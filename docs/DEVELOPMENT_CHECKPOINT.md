@@ -8452,3 +8452,23 @@ Six tests were added for:
 - Local tests/browser review are not available in this repository-only session. Exact-head frontend contracts, formatter, security and applicable test workflows must complete before acceptance.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no change was made to it.
 - Next: inspect exact-head CI, repair only evidence-backed failures, then continue remaining contextual assistance, global responsive/accessibility and route inventory work.
+
+
+## Assistant 2 UX — Project directory localization and frontend contract repairs — 2026-12-24
+
+- Active branch: `development`.
+- Starting HEAD for this slice: `d50d92027fd5368927473261ac6a77b8b23be404`.
+- Project directory localization implementation: `0a83a6f577ac8de1211cc028a27e98d9bbd4ed51` (`feat(ux): localize project directory and date ranges`).
+- Oxfmt commit produced from that implementation: `c698280a20f31fc40b34c84e723c37a7027cc984`.
+- Frontend contract corrections: `a1055efb5631807a177fa4d258c1ced2b5662113` and latest code/test HEAD `854c1f1bdbfc4afa47223a7f7ecf4a7c7af5dc93` (`test(ux): harden localized project and branch contracts`).
+- Project directory page `resources/js/pages/workspaces/projects/index.tsx` now uses the central locale dictionary for visible copy, permission badge, headers, status labels, empty state, detail action, and pagination in fa/en/zh/fr/ru. Date ranges use shared `formatLocaleDate` (Persian calendar for fa, Gregorian for other locales); numeric pagination follows the active locale; table alignment uses logical text direction.
+- No route, backend authorization, finance access rule, migration, database data, or project operation was changed. Existing `canViewFinance` continues to gate financial amounts and budget columns.
+- Added 25 directory translation keys to each of the five locale dictionaries and two frontend contract tests to `tests/Frontend/Workspaces/project-creation-localization.test.mjs`.
+- Exact-head test diagnosis on parent `d50d920`: SQLite PHPUnit, purchase-receipt integrity, workflow regression, migration rollback/reapply, static quality and OpenAPI lint all passed; frontend contracts were 670/671, with the sole failure in the branch rename helper assertion after Oxfmt reformatted a multiline `translate(...)` call. Frontend build and the later conditional suite steps were skipped after that failure.
+- Corrected the branch rename assertion to match the multiline call and fixed two escape bugs in the new project directory contract (whitespace normalization and end-of-Russian-dictionary boundary). These are test-only changes; they do not relax product behavior or assertions.
+- Security audit passed on implementation SHA `0a83a6f` and formatter SHA `c698280`. The test/MySQL runs on those intermediate SHAs were cancelled when later commits superseded them; no full-suite pass is claimed for them.
+- Latest exact HEAD at this checkpoint entry: `854c1f1bdbfc4afa47223a7f7ecf4a7c7af5dc93`. Its new exact-head workflows were queued/in progress at checkpoint time: format `51673810313`, tests `51673810296`, security `51673810301`, MySQL `51673810340`. No final result is claimed for this SHA yet.
+- Files changed in this slice: `resources/js/pages/workspaces/projects/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/Workspaces/project-creation-localization.test.mjs`, `tests/Frontend/Workspaces/branch-card-inline-rename.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- Browser/WAMP and full responsive/RTL/accessibility acceptance have not been performed in this repository-only environment.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no change, merge, PR or rebase was made by this UX slice.
+- Next: complete exact-head CI for the latest branch SHA; resolve only evidence-backed failures, then implement the mobile card fallback for the localized project list and continue route-wide responsive/accessibility acceptance. Keep all work on `development`.
