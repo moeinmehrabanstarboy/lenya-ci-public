@@ -8167,3 +8167,13 @@ Six tests were added for:
 - MySQL 8.4 migrations passed, but the full suite was cancelled by a concurrent push; its rollback/reapply step did not complete successfully. No MySQL pass is claimed.
 - Exact-head formatting, frontend contracts/build, SQLite/MySQL, security and browser acceptance remain pending for this correction.
 - No migration, PR, merge, rebase or change to `main`.
+
+
+## Workspace settings — safe copy-link quick action — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `5db1bc0e1b4ce2401313476ea0e174eee292fff9`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Added a one-click “Copy workspace link” action using the shared SSR-safe `useClipboard` hook. It constructs the target from the workspace's internal route and the current origin; no user-supplied or external URL is accepted.
+- Added success/failure toast feedback and fa/en/zh/fr/ru copy. The action is a non-submit button and does not change workspace permissions or data.
+- Extended the registered Settings localization contract to verify same-origin URL construction, shared clipboard use, feedback and all five locale keys.
+- The previous exact-head source correction `e0292fb` was followed by formatter commit `db522a2`; Security Audit succeeded on `f89d114`, while Tests/MySQL for that formatter descendant were cancelled by newer pushes before completion. Exact-head tests for the present change remain pending.
+- No migration, PR, merge, rebase or change to `main`.

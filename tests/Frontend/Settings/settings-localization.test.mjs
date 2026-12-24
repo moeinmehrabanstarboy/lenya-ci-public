@@ -139,6 +139,9 @@ const settingsKeys = [
     'workspace.settings.archive.dialog.title',
     'workspace.settings.archive.dialog.description',
     'workspace.settings.archive.confirm',
+    'workspace.settings.copyLink',
+    'workspace.settings.linkCopied',
+    'workspace.settings.linkCopyFailed',
 ];
 
 void test('profile settings use locale-aware copy and preserve email verification and profile controls', () => {
@@ -379,3 +382,17 @@ void test('business workspace settings are localized and direction-aware without
         );
     }
 });
+
+
+void test('workspace quick actions copy only a same-origin workspace URL and announce the result', () => {
+    assert.match(workspaceSettings, /useClipboard\(\)/);
+    assert.match(
+        workspaceSettings,
+        /new URL\(\s*'\/workspaces\/' \+ workspace\.id,\s*window\.location\.origin/,
+    );
+    assert.match(workspaceSettings, /copyText\(internalUrl\.toString\(\)\)/);
+    assert.match(workspaceSettings, /toast\.success\([\s\S]*workspace\.settings\.linkCopied/);
+    assert.match(workspaceSettings, /toast\.error\([\s\S]*workspace\.settings\.linkCopyFailed/);
+    assert.match(workspaceSettings, /type="button"[\s\S]*copyWorkspaceLink/);
+});
+

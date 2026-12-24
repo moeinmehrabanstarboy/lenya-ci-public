@@ -69,6 +69,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.archive.dialog.description':
             'ثبت و تغییر اطلاعات در «{name}» متوقف می‌شود؛ اما داده‌های مالی، سازمان، شعب و سوابق حذف نخواهند شد. در صورت داشتن سهمیه، مالک می‌تواند فضا را بازیابی کند.',
         'workspace.settings.archive.confirm': 'تأیید بایگانی',
+        'workspace.settings.copyLink': 'کپی لینک فضای کاری',
+        'workspace.settings.linkCopied': 'لینک داخلی فضای کاری کپی شد.',
+        'workspace.settings.linkCopyFailed': 'کپی لینک ممکن نشد. مجوز Clipboard مرورگر را بررسی کنید.',
         'appearance.system': 'پیروی از سیستم',
         'palette.title': 'رنگ‌بندی لنیا',
         'palette.description':
@@ -3080,6 +3083,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.archive.dialog.description':
             'New records and changes in “{name}” will stop, but financial data, organization details, branches and history will not be deleted. The owner can restore the workspace when quota is available.',
         'workspace.settings.archive.confirm': 'Confirm archive',
+        'workspace.settings.copyLink': 'Copy workspace link',
+        'workspace.settings.linkCopied': 'Workspace link copied.',
+        'workspace.settings.linkCopyFailed': 'Could not copy the link. Check the browser clipboard permission.',
         'appearance.system': 'System',
         'palette.title': 'Lenya color palette',
         'palette.description':
@@ -6215,6 +6221,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.archive.dialog.description':
             '“{name}”中的新记录和修改将停止，但财务数据、组织信息、分支和历史记录不会被删除。配额允许时，所有者可以恢复工作区。',
         'workspace.settings.archive.confirm': '确认归档',
+        'workspace.settings.copyLink': '复制工作区链接',
+        'workspace.settings.linkCopied': '工作区链接已复制。',
+        'workspace.settings.linkCopyFailed': '无法复制链接，请检查浏览器剪贴板权限。',
         'appearance.system': '跟随系统',
         'palette.title': 'Lenya 配色',
         'palette.description': '选择按钮、状态指示和交互元素使用的主题颜色。',
@@ -9006,6 +9015,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.archive.dialog.description':
             'Les nouvelles saisies et modifications dans « {name} » seront arrêtées, mais les données financières, l’organisation, les branches et l’historique ne seront pas supprimés. Le propriétaire peut restaurer l’espace si le quota le permet.',
         'workspace.settings.archive.confirm': 'Confirmer l’archivage',
+        'workspace.settings.copyLink': 'Copier le lien de l’espace',
+        'workspace.settings.linkCopied': 'Lien de l’espace de travail copié.',
+        'workspace.settings.linkCopyFailed': 'Impossible de copier le lien. Vérifiez l’autorisation du presse-papiers.',
         'appearance.system': 'Système',
         'palette.title': 'Palette de couleurs Lenya',
         'palette.description':
@@ -12296,6 +12308,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.archive.dialog.description':
             'Создание и изменение записей в «{name}» будет остановлено, но финансовые данные, сведения об организации, филиалы и история не будут удалены. Владелец сможет восстановить пространство при наличии квоты.',
         'workspace.settings.archive.confirm': 'Подтвердить архивацию',
+        'workspace.settings.copyLink': 'Скопировать ссылку на пространство',
+        'workspace.settings.linkCopied': 'Ссылка на рабочее пространство скопирована.',
+        'workspace.settings.linkCopyFailed': 'Не удалось скопировать ссылку. Проверьте разрешение буфера обмена.',
         'appearance.system': 'Системный',
         'palette.title': 'Цветовая палитра Lenya',
         'palette.description':

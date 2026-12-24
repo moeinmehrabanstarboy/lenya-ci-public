@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Save } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Copy, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { useClipboard } from '@/hooks/use-clipboard';
+import { toast } from 'sonner';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import {
     Dialog,
@@ -39,6 +41,7 @@ export default function EditWorkspaceSettings({
     const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
+    const [, copyText] = useClipboard();
     const form = useForm({ name: workspace.name });
     const validation = useSmartFormValidation(
         form.data,
@@ -65,6 +68,25 @@ export default function EditWorkspaceSettings({
                 preserveScroll: true,
                 onFinish: () => setArchiving(false),
             },
+        );
+    }
+
+    async function copyWorkspaceLink(): Promise<void> {
+        const internalUrl = new URL(
+            '/workspaces/' + workspace.id,
+            window.location.origin,
+        );
+        const copied = await copyText(internalUrl.toString());
+
+        if (copied) {
+            toast.success(
+                translate(locale, 'workspace.settings.linkCopied'),
+            );
+            return;
+        }
+
+        toast.error(
+            translate(locale, 'workspace.settings.linkCopyFailed'),
         );
     }
 
@@ -131,6 +153,14 @@ export default function EditWorkspaceSettings({
                                 'workspace.settings.backToDashboard',
                             )}
                         </Link>
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void copyWorkspaceLink()}
+                    >
+                        <Copy aria-hidden="true" className="me-2 size-4" />
+                        {translate(locale, 'workspace.settings.copyLink')}
                     </Button>
                     <h1 className="text-2xl font-bold">
                         {translate(locale, 'workspace.settings.heading')}
