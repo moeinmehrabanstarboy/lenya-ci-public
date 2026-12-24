@@ -28,18 +28,18 @@ const keys = [
 ];
 
 void test('project stage inline editor keeps its permission and persistence boundary', () => {
-    const source = page.replace(/\\s+/g, ' ');
+    const source = page.replace(/\s+/g, ' ');
     const editorStart = source.indexOf('{editingStageId === stage.id && (');
     const editorEnd = source.indexOf('</form>', editorStart);
     assert.notEqual(editorStart, -1, 'stage editor must remain present');
     assert.notEqual(editorEnd, -1, 'stage editor must remain a native form');
     const editor = source.slice(editorStart, editorEnd + '</form>'.length);
 
-    assert.match(source, /props\\.canManage && draftWbsRevision/);
-    assert.match(source, /stage\\.status === 'draft'/);
-    assert.match(source, /stageEditForm\\.patch\\(projectBase \\+ '\\/stages\\/' \\+ editingStageId/);
-    assert.match(editor, /dir=\\{direction\\}/);
-    assert.match(editor, /aria-label=\\{translate\\(locale, 'workspace\\.project\\.stageEdit\\.formLabel'\\)\\}/);
+    assert.match(source, /props\.canManage && draftWbsRevision/);
+    assert.match(source, /stage\.status === 'draft'/);
+    assert.match(source, /stageEditForm\.patch\(projectBase \+ '\/stages\/' \+ editingStageId/);
+    assert.match(editor, /dir=\{direction\}/);
+    assert.match(editor, /aria-label=\{translate\(locale, 'workspace\.project\.stageEdit\.formLabel'\)\}/);
 
     for (const key of keys.slice(2)) {
         assert.ok(editor.includes(`'${key}'`), `editor must use ${key}`);
