@@ -8641,3 +8641,17 @@ Six tests were added for:
 - Changed files in this slice: `resources/js/components/dashboard/dashboard-layout-builder.tsx`, `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs`, and this checkpoint.
 - No API, route, permission, persistence, database schema, migration or business data changed. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase was performed.
 - Next: collect exact-head formatter, Tests and MySQL results; continue remaining responsive/accessibility coverage in shared app navigation and business workspace routes.
+
+
+## Assistant 2 UX — Workspace sidebar touch target audit — 2026-12-24
+
+- Active branch: `development`; initial sidebar-size correction `3a897abf276073ff9b9fb37952017ec053565367`; toggle correction `ba42d17c8b18aa9af4b7220a52abbd303782d739`; admin-link correction `1cec59b2ddbd54b5d74073467864bd887182a850`; regression-test contract and current code/test head `8b67b51d6836830eb99095fed6a3a4407615e90a`.
+- Workspace sidebar command trigger, both responsive workspace-nav item rules and platform-admin nav items now have a minimum height of 2.75rem (44px). The sidebar collapse toggle is now 2.75rem square.
+- Existing larger targets remain: group triggers at 3.15rem / 2.85rem, mobile dock actions at 3.45rem, and workspace-switcher items at 3.2rem. Focus-visible rules and existing navigation behavior remain in place.
+- Added a workspace-navigation frontend contract that reads both CSS files and enforces target sizes for the sidebar toggle, command trigger, both nav-item variants, admin links, group triggers, mobile dock and workspace-switcher actions.
+- Static source checks passed for all of the above dimensions and CSS selector counts after narrowing the contract selectors to exact rules. No browser/physical-device review or local frontend suite was available.
+- Previous dashboard-layout source/test SHA `1855479013ad9d62bed10907477e0bb128eaaa91`: Security Audit #12398 (run `51685147857`) — **PASS**; changed-frontend Oxfmt #698 (run `51685147827`) — **PASS**. Tests #13010 (run `51685147824`) and Operations/MySQL #10974 (run `51685147851`) were cancelled when later commits superseded that SHA; no PHPUnit, frontend-contract, build or MySQL pass is claimed.
+- The current exact-head validation for `8b67b51d6836830eb99095fed6a3a4407615e90a` will be collected from its own CI workflows; predecessor results do not validate the current CSS/test changes.
+- Changed files in this slice: `resources/css/app-workspace-sidebar.css`, `resources/css/app-navigation.css`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
+- No routes, permissions, server behavior, business data, schema or migrations changed. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase occurred.
+- Next: verify current exact-head formatter, tests and MySQL workflows; then continue route-wide mobile/responsive and accessibility coverage. Keep the overall UX mission partial until end-to-end checks are complete.
