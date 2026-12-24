@@ -225,6 +225,47 @@ class BankReconciliationTest extends TestCase
             ->firstOrFail();
 
         $documents = app(FinancialDocumentService::class);
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $originalRefundDate = \Illuminate\Support\Carbon::parse(
+            (string) $refund->created_at,
+            'UTC',
+        )->setTimezone($timezone)->toDateString();
+        $originalRefundCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $originalRefundDate.',10.0000,USD,بازپرداخت اولیه مرجوعی,REF-SUPPLIER-REFUND-ORIGINAL',
+        ]);
+        $originalRefundImport = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('supplier-refund-original.csv', $originalRefundCsv),
+            (int) $bankAccount->getKey(),
+        );
+        $originalRefundTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $originalRefundImport['importId'])
+            ->value('id');
+
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            $originalRefundTransactionId,
+            (int) $refund->journal_entry_id,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $originalRefundTransactionId,
+            'amount' => '10.0000',
+            'currency' => 'USD',
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $refund->journal_entry_id,
+        ]);
+
         $reversalJournalId = $documents->reversePurchaseReturnCashRefund(
             $workspace->getKey(),
             $purchaseOrderId,
