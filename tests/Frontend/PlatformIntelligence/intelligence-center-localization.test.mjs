@@ -33,7 +33,7 @@ void test('Intelligence Center shell, overview, customers and navigation labels 
         'trends', 'experiments', 'privacy', 'reports',
     ].map((key) => 'section.' + key);
     const referencedKeys = Array.from(
-        page.matchAll(/adminIntelligence\\.index\\.([A-Za-z0-9_.]+)/g),
+        page.matchAll(/adminIntelligence\.index\.([A-Za-z0-9_.]+)/g),
         (match) => match[1],
     );
     const keys = [...new Set([...sectionKeys, ...referencedKeys])];
