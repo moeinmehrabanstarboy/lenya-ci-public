@@ -168,7 +168,9 @@ export default function ContextualHelp() {
         .split('\n')
         .map((tip) => tip.trim())
         .filter(Boolean);
-    const stepNumbers = guideId === 'workspace' ? [1, 2, 3, 4] : [1, 2, 3];
+    const currentPath = url.split(/[?#]/, 1)[0];
+    const isTenantMembersPage = /^\/tenant\/members(?:\/|$)/.test(currentPath);
+    const stepNumbers = isTenantMembersPage ? [1, 2, 3, 4] : [1, 2, 3];
     const steps = stepNumbers.map((step) => ({
         title: guideText('step.' + step + '.title'),
         description: guideText('step.' + step + '.description'),
