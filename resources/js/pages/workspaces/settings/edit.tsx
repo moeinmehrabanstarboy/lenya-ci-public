@@ -103,7 +103,11 @@ export default function EditWorkspaceSettings({
 
     return (
         <>
-            <Head title={translate(locale, 'workspace.settings.page.title', { name: workspace.name })} />
+            <Head
+                title={translate(locale, 'workspace.settings.page.title', {
+                    name: workspace.name,
+                })}
+            />
             <div
                 dir={direction}
                 className="workspace-command-page workspace-command-page--settings workspace-settings-page mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8"
@@ -112,14 +116,25 @@ export default function EditWorkspaceSettings({
                     <Button variant="ghost" asChild className="-ms-3">
                         <Link href="/dashboard">
                             {direction === 'rtl' ? (
-                                <ArrowRight aria-hidden="true" className="ms-2 size-4" />
+                                <ArrowRight
+                                    aria-hidden="true"
+                                    className="ms-2 size-4"
+                                />
                             ) : (
-                                <ArrowLeft aria-hidden="true" className="me-2 size-4" />
+                                <ArrowLeft
+                                    aria-hidden="true"
+                                    className="me-2 size-4"
+                                />
                             )}
-                            {translate(locale, 'workspace.settings.backToDashboard')}
+                            {translate(
+                                locale,
+                                'workspace.settings.backToDashboard',
+                            )}
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold">{translate(locale, 'workspace.settings.heading')}</h1>
+                    <h1 className="text-2xl font-bold">
+                        {translate(locale, 'workspace.settings.heading')}
+                    </h1>
                     <p className="text-sm leading-6 text-muted-foreground">
                         {translate(locale, 'workspace.settings.description')}
                     </p>
@@ -128,7 +143,10 @@ export default function EditWorkspaceSettings({
                 <BusinessTaskSection
                     className="workspace-settings-form-card"
                     title={translate(locale, 'workspace.settings.rename.title')}
-                    description={translate(locale, 'workspace.settings.rename.description')}
+                    description={translate(
+                        locale,
+                        'workspace.settings.rename.description',
+                    )}
                 >
                     <form
                         id="workspace-settings-form"
@@ -138,7 +156,10 @@ export default function EditWorkspaceSettings({
                     >
                         <div className="space-y-2">
                             <Label htmlFor="workspace-name">
-                                {translate(locale, 'workspace.settings.name.label')}
+                                {translate(
+                                    locale,
+                                    'workspace.settings.name.label',
+                                )}
                             </Label>
                             <Input
                                 id="workspace-name"
@@ -164,7 +185,10 @@ export default function EditWorkspaceSettings({
                                 id="workspace-name-help"
                                 className="text-xs text-muted-foreground"
                             >
-                                {translate(locale, 'workspace.settings.name.help')}
+                                {translate(
+                                    locale,
+                                    'workspace.settings.name.help',
+                                )}
                             </p>
                             <InputError
                                 id="workspace-name-error"
@@ -176,7 +200,12 @@ export default function EditWorkspaceSettings({
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="workspace-slug">{translate(locale, 'workspace.settings.slug.label')}</Label>
+                            <Label htmlFor="workspace-slug">
+                                {translate(
+                                    locale,
+                                    'workspace.settings.slug.label',
+                                )}
+                            </Label>
                             <Input
                                 id="workspace-slug"
                                 value={workspace.slug}
@@ -184,13 +213,21 @@ export default function EditWorkspaceSettings({
                                 disabled
                             />
                             <p className="text-xs text-muted-foreground">
-                                {translate(locale, 'workspace.settings.slug.help')}
+                                {translate(
+                                    locale,
+                                    'workspace.settings.slug.help',
+                                )}
                             </p>
                         </div>
 
                         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                             <Button type="button" variant="outline" asChild>
-                                <Link href="/dashboard">{translate(locale, 'workspace.settings.cancel')}</Link>
+                                <Link href="/dashboard">
+                                    {translate(
+                                        locale,
+                                        'workspace.settings.cancel',
+                                    )}
+                                </Link>
                             </Button>
                             <Button
                                 type="submit"
@@ -204,8 +241,14 @@ export default function EditWorkspaceSettings({
                                     className="ml-2 size-4"
                                 />
                                 {form.processing
-                                    ? translate(locale, 'workspace.settings.saving')
-                                    : translate(locale, 'workspace.settings.save')}
+                                    ? translate(
+                                          locale,
+                                          'workspace.settings.saving',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'workspace.settings.save',
+                                      )}
                             </Button>
                         </div>
                     </form>
@@ -214,9 +257,17 @@ export default function EditWorkspaceSettings({
                 {canArchive && (
                     <section className="workspace-settings-archive space-y-3 rounded-xl border border-destructive/30 p-5">
                         <div>
-                            <h2 className="font-semibold">{translate(locale, 'workspace.settings.archive.title')}</h2>
+                            <h2 className="font-semibold">
+                                {translate(
+                                    locale,
+                                    'workspace.settings.archive.title',
+                                )}
+                            </h2>
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                {translate(locale, 'workspace.settings.archive.description')}
+                                {translate(
+                                    locale,
+                                    'workspace.settings.archive.description',
+                                )}
                             </p>
                         </div>
                         <Button
@@ -226,8 +277,14 @@ export default function EditWorkspaceSettings({
                             onClick={() => setArchiveDialogOpen(true)}
                         >
                             {archiving
-                                ? translate(locale, 'workspace.settings.archive.loading')
-                                : translate(locale, 'workspace.settings.archive.action')}
+                                ? translate(
+                                      locale,
+                                      'workspace.settings.archive.loading',
+                                  )
+                                : translate(
+                                      locale,
+                                      'workspace.settings.archive.action',
+                                  )}
                         </Button>
                     </section>
                 )}
@@ -237,9 +294,18 @@ export default function EditWorkspaceSettings({
                 >
                     <DialogContent dir={direction} className="sm:max-w-md">
                         <DialogHeader className="text-start">
-                            <DialogTitle>{translate(locale, 'workspace.settings.archive.dialog.title')}</DialogTitle>
+                            <DialogTitle>
+                                {translate(
+                                    locale,
+                                    'workspace.settings.archive.dialog.title',
+                                )}
+                            </DialogTitle>
                             <DialogDescription className="leading-7">
-                                {translate(locale, 'workspace.settings.archive.dialog.description', { name: workspace.name })}
+                                {translate(
+                                    locale,
+                                    'workspace.settings.archive.dialog.description',
+                                    { name: workspace.name },
+                                )}
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter className="gap-2 sm:gap-2">
@@ -258,8 +324,14 @@ export default function EditWorkspaceSettings({
                                 onClick={archiveWorkspace}
                             >
                                 {archiving
-                                    ? translate(locale, 'workspace.settings.archive.loading')
-                                    : translate(locale, 'workspace.settings.archive.confirm')}
+                                    ? translate(
+                                          locale,
+                                          'workspace.settings.archive.loading',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'workspace.settings.archive.confirm',
+                                      )}
                             </Button>
                         </DialogFooter>
                     </DialogContent>

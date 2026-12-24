@@ -31,33 +31,43 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.light': 'روشن',
         'appearance.dark': 'تاریک',
         'appearance.densityTitle': 'تراکم داشبورد',
-        'appearance.densityDescription': 'فاصله کارت‌ها و بخش‌های داشبورد را برای این حساب تنظیم کنید.',
+        'appearance.densityDescription':
+            'فاصله کارت‌ها و بخش‌های داشبورد را برای این حساب تنظیم کنید.',
         'appearance.densityLabel': 'انتخاب تراکم داشبورد',
         'appearance.densityComfortable': 'راحت',
-        'appearance.densityComfortableDescription': 'فاصله‌های بیشتر برای نمایش آرام‌تر و خواناتر.',
+        'appearance.densityComfortableDescription':
+            'فاصله‌های بیشتر برای نمایش آرام‌تر و خواناتر.',
         'appearance.densityCompact': 'فشرده',
-        'appearance.densityCompactDescription': 'فاصله‌های کمتر، بدون حذف محتوا یا کوچک‌کردن متن و کنترل‌ها.',
+        'appearance.densityCompactDescription':
+            'فاصله‌های کمتر، بدون حذف محتوا یا کوچک‌کردن متن و کنترل‌ها.',
         'appearance.densitySaved': 'تراکم داشبورد در حساب کاربری ذخیره شد.',
-        'appearance.densityFailed': 'ذخیره تنظیم تراکم ناموفق بود. دوباره تلاش کنید.',
+        'appearance.densityFailed':
+            'ذخیره تنظیم تراکم ناموفق بود. دوباره تلاش کنید.',
         'workspace.settings.page.title': 'تنظیمات {name}',
         'workspace.settings.backToDashboard': 'بازگشت به داشبورد',
         'workspace.settings.heading': 'تنظیمات فضای کاری',
-        'workspace.settings.description': 'اطلاعات نمایشی فضای کاری را مدیریت کنید. تغییر نام، شناسه داخلی و ارتباط آن با سازمان و اطلاعات مالی را تغییر نمی‌دهد.',
+        'workspace.settings.description':
+            'اطلاعات نمایشی فضای کاری را مدیریت کنید. تغییر نام، شناسه داخلی و ارتباط آن با سازمان و اطلاعات مالی را تغییر نمی‌دهد.',
         'workspace.settings.rename.title': 'تغییر نام فضای کاری',
-        'workspace.settings.rename.description': 'نام نمایشی فضای کاری را ویرایش کنید.',
+        'workspace.settings.rename.description':
+            'نام نمایشی فضای کاری را ویرایش کنید.',
         'workspace.settings.name.label': 'نام فضای کاری',
-        'workspace.settings.name.help': 'آدرس داخلی فضای کاری به‌صورت خودکار و یکتا به‌روزرسانی می‌شود.',
+        'workspace.settings.name.help':
+            'آدرس داخلی فضای کاری به‌صورت خودکار و یکتا به‌روزرسانی می‌شود.',
         'workspace.settings.slug.label': 'شناسه خوانا',
-        'workspace.settings.slug.help': 'شناسه خوانا توسط سیستم مدیریت می‌شود و قابل تغییر مستقیم نیست.',
+        'workspace.settings.slug.help':
+            'شناسه خوانا توسط سیستم مدیریت می‌شود و قابل تغییر مستقیم نیست.',
         'workspace.settings.cancel': 'انصراف',
         'workspace.settings.save': 'ذخیره تغییرات',
         'workspace.settings.saving': 'در حال ذخیره…',
         'workspace.settings.archive.title': 'بایگانی فضای کاری',
-        'workspace.settings.archive.description': 'با بایگانی، ثبت و تغییر اطلاعات در این فضای کاری متوقف می‌شود. اطلاعات مالی، سازمان، شعب و سوابق حفظ می‌شوند و مالک می‌تواند در صورت داشتن سهمیه، فضا را بازیابی کند.',
+        'workspace.settings.archive.description':
+            'با بایگانی، ثبت و تغییر اطلاعات در این فضای کاری متوقف می‌شود. اطلاعات مالی، سازمان، شعب و سوابق حفظ می‌شوند و مالک می‌تواند در صورت داشتن سهمیه، فضا را بازیابی کند.',
         'workspace.settings.archive.action': 'بایگانی فضای کاری',
         'workspace.settings.archive.loading': 'در حال بایگانی…',
         'workspace.settings.archive.dialog.title': 'بایگانی فضای کاری؟',
-        'workspace.settings.archive.dialog.description': 'ثبت و تغییر اطلاعات در «{name}» متوقف می‌شود؛ اما داده‌های مالی، سازمان، شعب و سوابق حذف نخواهند شد. در صورت داشتن سهمیه، مالک می‌تواند فضا را بازیابی کند.',
+        'workspace.settings.archive.dialog.description':
+            'ثبت و تغییر اطلاعات در «{name}» متوقف می‌شود؛ اما داده‌های مالی، سازمان، شعب و سوابق حذف نخواهند شد. در صورت داشتن سهمیه، مالک می‌تواند فضا را بازیابی کند.',
         'workspace.settings.archive.confirm': 'تأیید بایگانی',
         'appearance.system': 'پیروی از سیستم',
         'palette.title': 'رنگ‌بندی لنیا',
@@ -3032,33 +3042,43 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.light': 'Light',
         'appearance.dark': 'Dark',
         'appearance.densityTitle': 'Dashboard density',
-        'appearance.densityDescription': 'Adjust dashboard card and section spacing for this account.',
+        'appearance.densityDescription':
+            'Adjust dashboard card and section spacing for this account.',
         'appearance.densityLabel': 'Choose dashboard density',
         'appearance.densityComfortable': 'Comfortable',
-        'appearance.densityComfortableDescription': 'More spacing for a calmer, more open layout.',
+        'appearance.densityComfortableDescription':
+            'More spacing for a calmer, more open layout.',
         'appearance.densityCompact': 'Compact',
-        'appearance.densityCompactDescription': 'Less spacing without hiding content or shrinking text and controls.',
+        'appearance.densityCompactDescription':
+            'Less spacing without hiding content or shrinking text and controls.',
         'appearance.densitySaved': 'Dashboard density saved to your account.',
-        'appearance.densityFailed': 'The density preference could not be saved. Try again.',
+        'appearance.densityFailed':
+            'The density preference could not be saved. Try again.',
         'workspace.settings.page.title': 'Settings · {name}',
         'workspace.settings.backToDashboard': 'Back to dashboard',
         'workspace.settings.heading': 'Workspace settings',
-        'workspace.settings.description': 'Manage the workspace\'s display details. Renaming does not change its internal identity or its links to the organization and financial records.',
+        'workspace.settings.description':
+            "Manage the workspace's display details. Renaming does not change its internal identity or its links to the organization and financial records.",
         'workspace.settings.rename.title': 'Rename workspace',
-        'workspace.settings.rename.description': 'Edit the display name for this workspace.',
+        'workspace.settings.rename.description':
+            'Edit the display name for this workspace.',
         'workspace.settings.name.label': 'Workspace name',
-        'workspace.settings.name.help': 'The workspace\'s internal address is updated automatically and remains unique.',
+        'workspace.settings.name.help':
+            "The workspace's internal address is updated automatically and remains unique.",
         'workspace.settings.slug.label': 'Readable identifier',
-        'workspace.settings.slug.help': 'The readable identifier is managed by the system and cannot be changed directly.',
+        'workspace.settings.slug.help':
+            'The readable identifier is managed by the system and cannot be changed directly.',
         'workspace.settings.cancel': 'Cancel',
         'workspace.settings.save': 'Save changes',
         'workspace.settings.saving': 'Saving…',
         'workspace.settings.archive.title': 'Archive workspace',
-        'workspace.settings.archive.description': 'Archiving stops new records and changes in this workspace. Financial data, organization details, branches and history are retained. The owner can restore the workspace when quota is available.',
+        'workspace.settings.archive.description':
+            'Archiving stops new records and changes in this workspace. Financial data, organization details, branches and history are retained. The owner can restore the workspace when quota is available.',
         'workspace.settings.archive.action': 'Archive workspace',
         'workspace.settings.archive.loading': 'Archiving…',
         'workspace.settings.archive.dialog.title': 'Archive this workspace?',
-        'workspace.settings.archive.dialog.description': 'New records and changes in “{name}” will stop, but financial data, organization details, branches and history will not be deleted. The owner can restore the workspace when quota is available.',
+        'workspace.settings.archive.dialog.description':
+            'New records and changes in “{name}” will stop, but financial data, organization details, branches and history will not be deleted. The owner can restore the workspace when quota is available.',
         'workspace.settings.archive.confirm': 'Confirm archive',
         'appearance.system': 'System',
         'palette.title': 'Lenya color palette',
@@ -6165,15 +6185,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.densityDescription': '为此账户调整仪表盘卡片和区块的间距。',
         'appearance.densityLabel': '选择仪表盘密度',
         'appearance.densityComfortable': '舒适',
-        'appearance.densityComfortableDescription': '更宽松的间距，让布局更清晰。',
+        'appearance.densityComfortableDescription':
+            '更宽松的间距，让布局更清晰。',
         'appearance.densityCompact': '紧凑',
-        'appearance.densityCompactDescription': '减少间距，不隐藏内容，也不缩小文字或控件。',
+        'appearance.densityCompactDescription':
+            '减少间距，不隐藏内容，也不缩小文字或控件。',
         'appearance.densitySaved': '仪表盘密度已保存到账户。',
         'appearance.densityFailed': '无法保存密度设置，请重试。',
         'workspace.settings.page.title': '设置 · {name}',
         'workspace.settings.backToDashboard': '返回仪表盘',
         'workspace.settings.heading': '工作区设置',
-        'workspace.settings.description': '管理工作区的显示信息。重命名不会更改内部标识，也不会影响其与组织及财务记录的关联。',
+        'workspace.settings.description':
+            '管理工作区的显示信息。重命名不会更改内部标识，也不会影响其与组织及财务记录的关联。',
         'workspace.settings.rename.title': '重命名工作区',
         'workspace.settings.rename.description': '编辑此工作区的显示名称。',
         'workspace.settings.name.label': '工作区名称',
@@ -6184,11 +6207,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.settings.save': '保存更改',
         'workspace.settings.saving': '正在保存…',
         'workspace.settings.archive.title': '归档工作区',
-        'workspace.settings.archive.description': '归档后将停止在此工作区中新建或修改记录。财务数据、组织信息、分支和历史记录会保留。配额允许时，所有者可以恢复工作区。',
+        'workspace.settings.archive.description':
+            '归档后将停止在此工作区中新建或修改记录。财务数据、组织信息、分支和历史记录会保留。配额允许时，所有者可以恢复工作区。',
         'workspace.settings.archive.action': '归档工作区',
         'workspace.settings.archive.loading': '正在归档…',
         'workspace.settings.archive.dialog.title': '归档此工作区？',
-        'workspace.settings.archive.dialog.description': '“{name}”中的新记录和修改将停止，但财务数据、组织信息、分支和历史记录不会被删除。配额允许时，所有者可以恢复工作区。',
+        'workspace.settings.archive.dialog.description':
+            '“{name}”中的新记录和修改将停止，但财务数据、组织信息、分支和历史记录不会被删除。配额允许时，所有者可以恢复工作区。',
         'workspace.settings.archive.confirm': '确认归档',
         'appearance.system': '跟随系统',
         'palette.title': 'Lenya 配色',
@@ -8941,33 +8966,45 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.light': 'Clair',
         'appearance.dark': 'Sombre',
         'appearance.densityTitle': 'Densité du tableau de bord',
-        'appearance.densityDescription': 'Réglez l’espacement des cartes et sections pour ce compte.',
+        'appearance.densityDescription':
+            'Réglez l’espacement des cartes et sections pour ce compte.',
         'appearance.densityLabel': 'Choisir la densité du tableau de bord',
         'appearance.densityComfortable': 'Aérée',
-        'appearance.densityComfortableDescription': 'Plus d’espace pour une présentation plus ouverte.',
+        'appearance.densityComfortableDescription':
+            'Plus d’espace pour une présentation plus ouverte.',
         'appearance.densityCompact': 'Compacte',
-        'appearance.densityCompactDescription': 'Moins d’espace sans masquer le contenu ni réduire les textes et contrôles.',
-        'appearance.densitySaved': 'La densité du tableau de bord a été enregistrée.',
-        'appearance.densityFailed': 'Impossible d’enregistrer la densité. Réessayez.',
+        'appearance.densityCompactDescription':
+            'Moins d’espace sans masquer le contenu ni réduire les textes et contrôles.',
+        'appearance.densitySaved':
+            'La densité du tableau de bord a été enregistrée.',
+        'appearance.densityFailed':
+            'Impossible d’enregistrer la densité. Réessayez.',
         'workspace.settings.page.title': 'Paramètres · {name}',
         'workspace.settings.backToDashboard': 'Retour au tableau de bord',
         'workspace.settings.heading': 'Paramètres de l’espace de travail',
-        'workspace.settings.description': 'Gérez les informations d’affichage de l’espace. Le renommage ne modifie ni son identifiant interne ni ses liens avec l’organisation et les données financières.',
+        'workspace.settings.description':
+            'Gérez les informations d’affichage de l’espace. Le renommage ne modifie ni son identifiant interne ni ses liens avec l’organisation et les données financières.',
         'workspace.settings.rename.title': 'Renommer l’espace de travail',
-        'workspace.settings.rename.description': 'Modifiez le nom affiché de cet espace de travail.',
+        'workspace.settings.rename.description':
+            'Modifiez le nom affiché de cet espace de travail.',
         'workspace.settings.name.label': 'Nom de l’espace de travail',
-        'workspace.settings.name.help': 'L’adresse interne de l’espace est mise à jour automatiquement et reste unique.',
+        'workspace.settings.name.help':
+            'L’adresse interne de l’espace est mise à jour automatiquement et reste unique.',
         'workspace.settings.slug.label': 'Identifiant lisible',
-        'workspace.settings.slug.help': 'L’identifiant lisible est géré par le système et ne peut pas être modifié directement.',
+        'workspace.settings.slug.help':
+            'L’identifiant lisible est géré par le système et ne peut pas être modifié directement.',
         'workspace.settings.cancel': 'Annuler',
         'workspace.settings.save': 'Enregistrer les modifications',
         'workspace.settings.saving': 'Enregistrement…',
         'workspace.settings.archive.title': 'Archiver l’espace de travail',
-        'workspace.settings.archive.description': 'L’archivage arrête les nouvelles saisies et modifications dans cet espace. Les données financières, l’organisation, les branches et l’historique sont conservés. Le propriétaire peut restaurer l’espace si le quota le permet.',
+        'workspace.settings.archive.description':
+            'L’archivage arrête les nouvelles saisies et modifications dans cet espace. Les données financières, l’organisation, les branches et l’historique sont conservés. Le propriétaire peut restaurer l’espace si le quota le permet.',
         'workspace.settings.archive.action': 'Archiver l’espace',
         'workspace.settings.archive.loading': 'Archivage…',
-        'workspace.settings.archive.dialog.title': 'Archiver cet espace de travail ?',
-        'workspace.settings.archive.dialog.description': 'Les nouvelles saisies et modifications dans « {name} » seront arrêtées, mais les données financières, l’organisation, les branches et l’historique ne seront pas supprimés. Le propriétaire peut restaurer l’espace si le quota le permet.',
+        'workspace.settings.archive.dialog.title':
+            'Archiver cet espace de travail ?',
+        'workspace.settings.archive.dialog.description':
+            'Les nouvelles saisies et modifications dans « {name} » seront arrêtées, mais les données financières, l’organisation, les branches et l’historique ne seront pas supprimés. Le propriétaire peut restaurer l’espace si le quota le permet.',
         'workspace.settings.archive.confirm': 'Confirmer l’archivage',
         'appearance.system': 'Système',
         'palette.title': 'Palette de couleurs Lenya',
@@ -8996,7 +9033,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.activeWorkspace': 'Espace actif',
         'navigation.primary': 'Navigation principale',
         'navigation.adminClubManagement': 'Gérer Lenya Club',
-        'navigation.adminMissionManagement': 'Gérer les missions et récompenses',
+        'navigation.adminMissionManagement':
+            'Gérer les missions et récompenses',
         'navigation.industryPackManagement': 'Gestion du pack métier',
         'navigation.brandIdentity': 'Identité de marque',
         'navigation.selectedWorkspace': 'Espace de travail sélectionné',
@@ -12219,33 +12257,44 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.light': 'Светлый',
         'appearance.dark': 'Тёмный',
         'appearance.densityTitle': 'Плотность панели',
-        'appearance.densityDescription': 'Настройте расстояния между карточками и разделами для этой учётной записи.',
+        'appearance.densityDescription':
+            'Настройте расстояния между карточками и разделами для этой учётной записи.',
         'appearance.densityLabel': 'Выберите плотность панели',
         'appearance.densityComfortable': 'Свободная',
-        'appearance.densityComfortableDescription': 'Больше пространства и более открытая компоновка.',
+        'appearance.densityComfortableDescription':
+            'Больше пространства и более открытая компоновка.',
         'appearance.densityCompact': 'Компактная',
-        'appearance.densityCompactDescription': 'Меньше отступов без скрытия содержимого и уменьшения текста или элементов управления.',
+        'appearance.densityCompactDescription':
+            'Меньше отступов без скрытия содержимого и уменьшения текста или элементов управления.',
         'appearance.densitySaved': 'Плотность панели сохранена в аккаунте.',
-        'appearance.densityFailed': 'Не удалось сохранить настройку плотности. Повторите попытку.',
+        'appearance.densityFailed':
+            'Не удалось сохранить настройку плотности. Повторите попытку.',
         'workspace.settings.page.title': 'Настройки · {name}',
         'workspace.settings.backToDashboard': 'Вернуться на панель',
         'workspace.settings.heading': 'Настройки рабочего пространства',
-        'workspace.settings.description': 'Управляйте отображаемыми данными рабочего пространства. Переименование не меняет внутренний идентификатор и связи с организацией и финансовыми записями.',
+        'workspace.settings.description':
+            'Управляйте отображаемыми данными рабочего пространства. Переименование не меняет внутренний идентификатор и связи с организацией и финансовыми записями.',
         'workspace.settings.rename.title': 'Переименовать рабочее пространство',
-        'workspace.settings.rename.description': 'Измените отображаемое название рабочего пространства.',
+        'workspace.settings.rename.description':
+            'Измените отображаемое название рабочего пространства.',
         'workspace.settings.name.label': 'Название рабочего пространства',
-        'workspace.settings.name.help': 'Внутренний адрес рабочего пространства обновляется автоматически и остаётся уникальным.',
+        'workspace.settings.name.help':
+            'Внутренний адрес рабочего пространства обновляется автоматически и остаётся уникальным.',
         'workspace.settings.slug.label': 'Понятный идентификатор',
-        'workspace.settings.slug.help': 'Понятный идентификатор управляется системой и не может быть изменён напрямую.',
+        'workspace.settings.slug.help':
+            'Понятный идентификатор управляется системой и не может быть изменён напрямую.',
         'workspace.settings.cancel': 'Отмена',
         'workspace.settings.save': 'Сохранить изменения',
         'workspace.settings.saving': 'Сохранение…',
         'workspace.settings.archive.title': 'Архивировать рабочее пространство',
-        'workspace.settings.archive.description': 'Архивация остановит создание и изменение записей в этом рабочем пространстве. Финансовые данные, сведения об организации, филиалы и история сохраняются. Владелец сможет восстановить пространство при наличии квоты.',
+        'workspace.settings.archive.description':
+            'Архивация остановит создание и изменение записей в этом рабочем пространстве. Финансовые данные, сведения об организации, филиалы и история сохраняются. Владелец сможет восстановить пространство при наличии квоты.',
         'workspace.settings.archive.action': 'Архивировать пространство',
         'workspace.settings.archive.loading': 'Архивация…',
-        'workspace.settings.archive.dialog.title': 'Архивировать это рабочее пространство?',
-        'workspace.settings.archive.dialog.description': 'Создание и изменение записей в «{name}» будет остановлено, но финансовые данные, сведения об организации, филиалы и история не будут удалены. Владелец сможет восстановить пространство при наличии квоты.',
+        'workspace.settings.archive.dialog.title':
+            'Архивировать это рабочее пространство?',
+        'workspace.settings.archive.dialog.description':
+            'Создание и изменение записей в «{name}» будет остановлено, но финансовые данные, сведения об организации, филиалы и история не будут удалены. Владелец сможет восстановить пространство при наличии квоты.',
         'workspace.settings.archive.confirm': 'Подтвердить архивацию',
         'appearance.system': 'Системный',
         'palette.title': 'Цветовая палитра Lenya',
