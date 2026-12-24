@@ -73,17 +73,6 @@ final class ManageWorkspacePermissionDefinitions
                 ]);
             }
 
-            $count = WorkspacePermissionDefinition::query()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->count();
-
-            if ($count >= 40) {
-                throw ValidationException::withMessages([
-                    'code' => 'هر فضای کاری حداکثر می‌تواند ۴۰ مجوز اختصاصی تعریف کند.',
-                ]);
-            }
-
             $definition = WorkspacePermissionDefinition::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
