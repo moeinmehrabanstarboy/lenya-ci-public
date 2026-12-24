@@ -2435,3 +2435,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current compare after correction: feature **1148 ahead / 762 behind** `development`; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`; observed development base SHA `4113fc5464aa78e12fb6424bf3ca3039ddceb9ac`. This is a material divergence and has not been reconciled because no rebase/merge/cherry-pick authorization exists.
 - No changes to `main` or `development`; no PR, merge, rebase or cherry-pick.
 - Next: collect CI for `cfa0b800`; continue the reservation durable operation lifecycle and the remaining commercial reconciliation/platform gaps. The application test suite remains pending.
+
+
+## Reservation registry CI formatting correction — 2026-12-24
+
+- Rechecked the dedicated feature branch and latest comparison before continuing: branch exists; feature was 1149 commits ahead and 980 behind `development`, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`; observed development HEAD `539135f12cade5e0b3141231bb5f27ff482d13f5`.
+- Exact candidate `cfa0b8002588d524d5786cc23032ded47bf1cce9` had PHPUnit pass (2,054 tests, 24,853 assertions, 22 skipped); workflow failed only because `scripts/check-changed-php-format.php` found formatting issues in `ReservationChannelRegistryTest.php`. Security audit and Operations MySQL job succeeded.
+- Corrected anonymous-class brace formatting and removed trailing blank lines in test file. Commit: `694175ac3b695b090c5d1041257d71af6ad2c77f`.
+- No production code, migrations, external provider calls, or protected branches changed.
+- Next: trigger and inspect exact-head CI for `694175a`; then continue the durable reservation operation lifecycle using the existing commerce operation primitives without duplicating or weakening scope checks, encrypted payload handling, idempotency, bounded retries, audit, or worker fencing.
+- Branch remains diverged and is not integration-ready. No merge, rebase, cherry-pick, or PR was performed.
