@@ -6776,11 +6776,17 @@ class SharedOperationsServiceTest extends TestCase
             'type' => 'bank',
             'currency' => 'USD',
         ]);
-        $paymentJournalId = $documents->payPayable($workspace->getKey(), $payableId, $owner, [
+        $paymentId = $documents->payPayable($workspace->getKey(), $payableId, $owner, [
             'amount' => '1.0000',
             'financial_account_id' => $cashAccount->getKey(),
             'idempotency_key' => 'supplier-partial-payment-0001',
         ]);
+        $paymentJournalId = (int) DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->value('journal_entry_id');
+        $this->assertGreaterThan(0, $paymentJournalId);
 
         $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
             'idempotency_key' => 'supplier-partial-credit-return-0001',
