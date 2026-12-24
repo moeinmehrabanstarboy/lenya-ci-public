@@ -31,6 +31,7 @@ class ReverseFinancialTransaction
         bool $allowPayrollRunCorrection = false,
         bool $allowChequeSettlementReversal = false,
         bool $allowCustomerCreditRefundReversal = false,
+        bool $allowSupplierCreditNoteReversal = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
@@ -44,6 +45,7 @@ class ReverseFinancialTransaction
             $allowPayrollRunCorrection,
             $allowChequeSettlementReversal,
             $allowCustomerCreditRefundReversal,
+            $allowSupplierCreditNoteReversal,
         ): LedgerEntry {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -95,6 +97,10 @@ class ReverseFinancialTransaction
                 'financial_receivable_credit_note_applications' => ['journal_entry_id'],
                 'financial_receivable_credit_note_refunds' => ['journal_entry_id'],
                 'financial_receivable_credit_note_refund_reversals' => [
+                    'original_journal_entry_id',
+                    'reversal_journal_entry_id',
+                ],
+                'financial_payable_credit_note_reversals' => [
                     'original_journal_entry_id',
                     'reversal_journal_entry_id',
                 ],
@@ -151,6 +157,16 @@ class ReverseFinancialTransaction
                 // retaining the immutable refund evidence row.
                 if ($allowCustomerCreditRefundReversal
                     && $table === 'financial_receivable_credit_note_refunds') {
+                    continue;
+                }
+
+                // A supplier credit note is referenced by both its immutable
+                // subledger row and the purchase-return source row. The
+                // dedicated payable workflow validates both before reversal.
+                if ($allowSupplierCreditNoteReversal && in_array($table, [
+                    'financial_payable_credit_notes',
+                    'operations_purchase_returns',
+                ], true)) {
                     continue;
                 }
 
