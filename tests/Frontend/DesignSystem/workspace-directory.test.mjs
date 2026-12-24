@@ -58,3 +58,19 @@ void test('the workspace directory localizes its content and follows the selecte
         assert.ok(page.includes("'" + key + "'"), key + ' must be used by the page');
     }
 });
+
+void test('workspace directory actions meet the 44px touch target', () => {
+    const buttons = [...page.matchAll(/<Button\\b[^>]*>/g)].map(
+        (match) => match[0],
+    );
+
+    assert.equal(buttons.length, 3);
+    for (const button of buttons) {
+        assert.match(button, /min-h-11/);
+    }
+
+    assert.match(
+        page,
+        /if \\(workspaces\\.length > 0\\)[\\s\\S]*markOnboardingStepCompleted\\('workspace'\\)/,
+    );
+});

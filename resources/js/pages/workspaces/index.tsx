@@ -108,7 +108,7 @@ export default function WorkspaceDirectory() {
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                className="min-h-10"
+                                className="min-h-11"
                                 onClick={() => router.visit('/tenant/members')}
                             >
                                 <Users className="size-4" aria-hidden="true" />
@@ -219,7 +219,7 @@ export default function WorkspaceDirectory() {
                         </p>
                         <Button
                             type="button"
-                            className="mt-4"
+                            className="mt-4 min-h-11"
                             variant="outline"
                             onClick={() => router.visit('/dashboard')}
                         >
