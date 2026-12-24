@@ -99,14 +99,38 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
 }[] = [
     { pattern: /^\/personal-finance(?:\/|$)/, slug: 'personal-finance' },
     { pattern: /^\/(?:ai|assistant)(?:\/|$)/, slug: 'flame-assistant' },
-    { pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant(?:\/|$)/, slug: 'restaurant-operations' },
-    { pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality(?:\/|$)/, slug: 'hospitality-operations' },
-    { pattern: /^\/workspaces\/[^/]+\/manufacturing(?:\/|$)/, slug: 'manufacturing-and-production' },
-    { pattern: /^\/workspaces\/[^/]+\/projects(?:\/|$)/, slug: 'project-accounting' },
-    { pattern: /^\/workspaces\/[^/]+\/store-catalog(?:\/|$)/, slug: 'store-catalog-and-inventory' },
-    { pattern: /^\/workspaces\/[^/]+\/store(?:\/|$)/, slug: 'store-purchasing-and-sales' },
-    { pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/, slug: 'payroll-and-workforce' },
-    { pattern: /^\/workspaces\/[^/]+\/operations(?:\/|$)/, slug: 'business-operations' },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant(?:\/|$)/,
+        slug: 'restaurant-operations',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality(?:\/|$)/,
+        slug: 'hospitality-operations',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/manufacturing(?:\/|$)/,
+        slug: 'manufacturing-and-production',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/projects(?:\/|$)/,
+        slug: 'project-accounting',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store-catalog(?:\/|$)/,
+        slug: 'store-catalog-and-inventory',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store(?:\/|$)/,
+        slug: 'store-purchasing-and-sales',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/,
+        slug: 'payroll-and-workforce',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/operations(?:\/|$)/,
+        slug: 'business-operations',
+    },
     { pattern: /^\/workspaces(?:\/|$)/, slug: 'workspaces-and-branches' },
 ];
 
@@ -529,7 +553,10 @@ export default function ContextualHelp() {
                                     href={'/docs/' + contextualArticleSlug}
                                     className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
                                 >
-                                    <BookOpen className="size-4" aria-hidden="true" />
+                                    <BookOpen
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
                                     {commonText('relatedGuide')}
                                 </Link>
                             ) : null}

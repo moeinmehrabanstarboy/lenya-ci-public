@@ -28,10 +28,7 @@ const preferenceRoute = readFileSync(
     fromRoot('../../../routes/settings.php'),
     'utf8',
 );
-const docsCatalog = readFileSync(
-    fromRoot('../../../config/docs.php'),
-    'utf8',
-);
+const docsCatalog = readFileSync(fromRoot('../../../config/docs.php'), 'utf8');
 
 const dashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/dashboard.tsx'),
@@ -311,16 +308,24 @@ void test('guided steps provide a keyboard-safe spotlight with reduced-motion be
     assert.ok(navigationCss.includes('prefers-reduced-motion: reduce'));
 });
 
-
 void test('contextual help links supported operations to their published public guides', () => {
     const contextualArticles = [
         ['/personal-finance/transactions', 'personal-finance'],
         ['/ai/chat', 'flame-assistant'],
-        ['/workspaces/12/branches/3/restaurant/orders', 'restaurant-operations'],
-        ['/workspaces/12/branches/3/hospitality/reservations', 'hospitality-operations'],
+        [
+            '/workspaces/12/branches/3/restaurant/orders',
+            'restaurant-operations',
+        ],
+        [
+            '/workspaces/12/branches/3/hospitality/reservations',
+            'hospitality-operations',
+        ],
         ['/workspaces/12/manufacturing/orders', 'manufacturing-and-production'],
         ['/workspaces/12/projects/4', 'project-accounting'],
-        ['/workspaces/12/store-catalog/products', 'store-catalog-and-inventory'],
+        [
+            '/workspaces/12/store-catalog/products',
+            'store-catalog-and-inventory',
+        ],
         ['/workspaces/12/store/sales', 'store-purchasing-and-sales'],
         ['/workspaces/12/payroll/reports', 'payroll-and-workforce'],
         ['/workspaces/12/operations/inventory', 'business-operations'],
@@ -328,8 +333,14 @@ void test('contextual help links supported operations to their published public 
     ];
 
     for (const [path, slug] of contextualArticles) {
-        assert.ok(guide.includes("slug: '" + slug + "'"), 'Missing mapping for ' + path);
-        assert.ok(docsCatalog.includes("'slug' => '" + slug + "'"), 'Missing public doc: ' + slug);
+        assert.ok(
+            guide.includes("slug: '" + slug + "'"),
+            'Missing mapping for ' + path,
+        );
+        assert.ok(
+            docsCatalog.includes("'slug' => '" + slug + "'"),
+            'Missing public doc: ' + slug,
+        );
     }
 
     assert.ok(guide.includes('function resolveContextualArticle(url: string)'));
