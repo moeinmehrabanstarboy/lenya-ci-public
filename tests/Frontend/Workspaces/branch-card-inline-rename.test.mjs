@@ -94,10 +94,7 @@ void test('branch inline rename explains its limited effect to assistive technol
             'aria-describedby={[ `branch-${branch.id}-rename-hint`,',
         ),
     );
-    assert.match(
-        card,
-        /translate\(\s*locale,\s*'branch\.card\.renameHint'/,
-    );
+    assert.match(card, /translate\(\s*locale,\s*'branch\.card\.renameHint'/);
 });
 
 void test('all branch inline rename messages exist exactly once in each supported locale', () => {
