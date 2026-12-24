@@ -204,6 +204,101 @@ final class AnnouncementInboxTest extends TestCase
                 ->has('inbox.data', 3));
     }
 
+
+    public function test_bulk_archive_is_recipient_scoped_idempotent_and_protects_security_announcements(): void
+    {
+        $recipient = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $regular = $this->deliver(
+            $recipient,
+            $recipient,
+            'اعلان محصول',
+            'اطلاعیه قابل بایگانی.',
+        );
+        $security = $this->deliver(
+            $recipient,
+            $recipient,
+            'اعلان امنیتی',
+            'هشدار اجباری امنیتی.',
+        );
+        $alreadyArchived = $this->deliver(
+            $recipient,
+            $recipient,
+            'اعلان قدیمی',
+            'این اعلان از قبل بایگانی شده است.',
+        );
+        $private = $this->deliver(
+            $otherUser,
+            $otherUser,
+            'اعلان خصوصی',
+            'این اعلان متعلق به حساب دیگر است.',
+        );
+
+        DB::table('platform_announcements')
+            ->where('id', $security->getKey())
+            ->update(['category' => 'security']);
+
+        DB::table('platform_announcement_user')
+            ->where('announcement_id', $alreadyArchived->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->update(['archived_at' => now(), 'updated_at' => now()]);
+
+        $archiveResponse = $this->actingAs($recipient)
+            ->from('/announcements')
+            ->patch('/announcements/archive-selected', [
+                'announcement_ids' => [
+                    $regular->getKey(),
+                    $security->getKey(),
+                    $alreadyArchived->getKey(),
+                    $private->getKey(),
+                ],
+            ])
+            ->assertRedirect('/announcements');
+
+        $archiveResponse->assertSessionHas('announcements_bulk_result', function (array $result): bool {
+            return $result['action'] === 'archive'
+                && $result['requested'] === 4
+                && $result['updated'] === 1
+                && $result['unchanged'] === 1
+                && $result['failed'] === 2;
+        });
+
+        $this->assertNotNull(DB::table('platform_announcement_user')
+            ->where('announcement_id', $regular->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->value('archived_at'));
+        $this->assertNull(DB::table('platform_announcement_user')
+            ->where('announcement_id', $security->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->value('archived_at'));
+        $this->assertNotNull(DB::table('platform_announcement_user')
+            ->where('announcement_id', $alreadyArchived->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->value('archived_at'));
+        $this->assertNull(DB::table('platform_announcement_user')
+            ->where('announcement_id', $private->getKey())
+            ->where('user_id', $otherUser->getKey())
+            ->value('archived_at'));
+
+        $this->actingAs($recipient)
+            ->from('/announcements')
+            ->patch('/announcements/read-selected', [
+                'announcement_ids' => [$security->getKey()],
+            ])
+            ->assertRedirect('/announcements')
+            ->assertSessionHas('announcements_bulk_result', function (array $result): bool {
+                return $result['action'] === 'read'
+                    && $result['failed'] === 1
+                    && $result['updated'] === 0;
+            });
+
+        $this->assertNull(DB::table('platform_announcement_user')
+            ->where('announcement_id', $security->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->value('read_at'));
+    }
+
     private function deliver(
         User $recipient,
         User $creator,

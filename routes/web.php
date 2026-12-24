@@ -118,6 +118,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
     Route::get('/announcements', [AnnouncementInboxController::class, 'index'])->name('announcements.index');
     Route::patch('/announcements/read-selected', [AnnouncementInboxController::class, 'markSelectedRead'])->middleware('throttle:10,1')->name('announcements.read-selected');
+    Route::patch('/announcements/archive-selected', [AnnouncementInboxController::class, 'archiveSelected'])->middleware('throttle:10,1')->name('announcements.archive-selected');
     Route::patch('/announcements/{announcement}/archive', [AnnouncementInboxController::class, 'archive'])->whereNumber('announcement')->middleware('throttle:30,1')->name('announcements.archive');
     Route::patch('/announcements/{announcement}/restore', [AnnouncementInboxController::class, 'restore'])->whereNumber('announcement')->middleware('throttle:30,1')->name('announcements.restore');
     Route::patch('/announcements/{announcement}/read', [AnnouncementInboxController::class, 'markRead'])->whereNumber('announcement')->middleware('throttle:60,1')->name('announcements.read');

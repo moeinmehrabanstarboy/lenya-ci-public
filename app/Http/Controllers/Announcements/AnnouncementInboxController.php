@@ -185,6 +185,7 @@ final class AnnouncementInboxController extends Controller
                         'recipient.announcement_id',
                         'recipient.read_at',
                         'recipient.archived_at',
+                        'announcement.category',
                         'announcement.title',
                     ]);
 
@@ -194,6 +195,15 @@ final class AnnouncementInboxController extends Controller
                         'title' => 'اعلان نامشخص',
                         'outcome' => 'failed',
                         'message' => __('announcements.bulk.not_found'),
+                    ];
+                }
+
+                if ($recipient->category === 'security') {
+                    return [
+                        'announcementId' => (int) $announcementId,
+                        'title' => $recipient->title,
+                        'outcome' => 'failed',
+                        'message' => __('announcements.bulk.security_required'),
                     ];
                 }
 
@@ -237,6 +247,106 @@ final class AnnouncementInboxController extends Controller
         }
 
         $summary = [
+            'action' => 'read',
+            'requested' => count($results),
+            'updated' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'updated',
+            )),
+            'unchanged' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'unchanged',
+            )),
+            'failed' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'failed',
+            )),
+            'items' => $results,
+        ];
+
+        return back()->with('announcements_bulk_result', $summary);
+    }
+
+
+    public function archiveSelected(Request $request): RedirectResponse
+    {
+        if (! $this->archiveSchemaReady()) {
+            return back()->withErrors([
+                'announcement_action' => __('announcements.setup_required'),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'announcement_ids' => ['required', 'array', 'min:1', 'max:50'],
+            'announcement_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+        ]);
+
+        $userId = (int) $request->user()->getKey();
+        $results = [];
+
+        foreach ($validated['announcement_ids'] as $announcementId) {
+            $result = DB::transaction(function () use ($announcementId, $userId): array {
+                $recipient = DB::table('platform_announcement_user as recipient')
+                    ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')
+                    ->where('recipient.announcement_id', (int) $announcementId)
+                    ->where('recipient.user_id', $userId)
+                    ->lockForUpdate()
+                    ->first([
+                        'recipient.announcement_id',
+                        'recipient.archived_at',
+                        'announcement.category',
+                        'announcement.title',
+                    ]);
+
+                if (! $recipient) {
+                    return [
+                        'announcementId' => (int) $announcementId,
+                        'title' => 'اعلان نامشخص',
+                        'outcome' => 'failed',
+                        'message' => __('announcements.bulk.not_found'),
+                    ];
+                }
+
+                if ($recipient->category === 'security') {
+                    return [
+                        'announcementId' => (int) $announcementId,
+                        'title' => $recipient->title,
+                        'outcome' => 'failed',
+                        'message' => __('announcements.bulk.security_required'),
+                    ];
+                }
+
+                if ($recipient->archived_at !== null) {
+                    return [
+                        'announcementId' => (int) $announcementId,
+                        'title' => $recipient->title,
+                        'outcome' => 'unchanged',
+                        'message' => __('announcements.bulk.already_archived'),
+                    ];
+                }
+
+                DB::table('platform_announcement_user')
+                    ->where('announcement_id', (int) $announcementId)
+                    ->where('user_id', $userId)
+                    ->whereNull('archived_at')
+                    ->update([
+                        'archived_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                return [
+                    'announcementId' => (int) $announcementId,
+                    'title' => $recipient->title,
+                    'outcome' => 'updated',
+                    'message' => __('announcements.bulk.archived_by_bulk'),
+                ];
+            });
+
+            $results[] = $result;
+        }
+
+        $summary = [
+            'action' => 'archive',
             'requested' => count($results),
             'updated' => count(array_filter(
                 $results,
