@@ -5,6 +5,7 @@ namespace Tests\Feature\Integrations;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WorkspaceIntegrationHealthService;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -288,6 +289,44 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertArrayNotHasKey('signing_secret', $health['webhooks']);
         $this->assertArrayNotHasKey('recipient_phone', $health['sms']);
         $this->assertArrayNotHasKey('body', $health['sms']);
+    }
+
+    public function test_workspace_member_without_integrations_view_cannot_read_health_or_trigger_provider_probes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Integration health authorization');
+        $member = User::factory()->create();
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(WorkspaceIntegrationHealthService::class)->dashboard(
+                (int) $workspace->getKey(),
+                $member,
+            );
+            $this->fail('A member without integrations.view must not read connection health.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+        }
     }
 
     public function test_health_distinguishes_provider_configuration_from_verified_email_or_sms_delivery(): void

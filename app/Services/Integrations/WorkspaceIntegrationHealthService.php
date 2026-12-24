@@ -5,12 +5,15 @@ namespace App\Services\Integrations;
 use App\Data\Integrations\IntegrationConnectionScope;
 use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 final class WorkspaceIntegrationHealthService
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
+        private readonly WorkspacePermission $permissions,
         private readonly WebhookService $webhooks,
         private readonly SmsService $sms,
         private readonly ReservationChannelRegistry $reservationChannels,
@@ -26,11 +29,31 @@ final class WorkspaceIntegrationHealthService
      */
     public function dashboard(int $workspaceId, User $actor): array
     {
-        // Existing services enforce active Workspace membership, operations.view
-        // and Workspace-wide access. Reuse those authorization boundaries.
+        $tenant = $this->currentTenant->require();
+        $tenantMember = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        if (! $tenantMember || $membership === null) {
+            throw new AuthorizationException('عضویت فعال در این Tenant و Workspace لازم است.');
+        }
+
+        $this->permissions->assert(
+            (string) $membership->role,
+            'integrations.view',
+            $workspaceId,
+        );
+
+        // Detailed delivery summaries retain their own module-level authorization.
         $webhookSummary = $this->webhooks->assistantDeliveryStatusSummary($workspaceId, $actor);
         $smsSummary = $this->sms->assistantDeliveryStatusSummary($workspaceId, $actor);
-        $tenant = $this->currentTenant->require();
         $integrationScope = new IntegrationConnectionScope((int) $tenant->getKey(), $workspaceId);
         $now = now();
         $staleBefore = $now->copy()->subMinutes(15);
