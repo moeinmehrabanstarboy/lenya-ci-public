@@ -179,7 +179,7 @@ final class RetentionRunStatusTest extends TestCase
         try {
             $recorder->heartbeat($oldToken);
             $this->fail('A stale retention worker must lose its lease and stop before further side effects.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertSame(
                 'The retention run lease is no longer owned by this worker.',
                 $exception->getMessage(),
@@ -194,7 +194,7 @@ final class RetentionRunStatusTest extends TestCase
         );
         $recorder->fail(
             $oldToken,
-            new \\RuntimeException('A stale worker must not overwrite the current run.'),
+            new \RuntimeException('A stale worker must not overwrite the current run.'),
             selectedCount: 999,
             eligibleCount: 999,
             affectedCount: 999,
