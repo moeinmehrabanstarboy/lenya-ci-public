@@ -1,0 +1,78 @@
+name: identity-v5-static-diagnostics
+
+on:
+  push:
+    branches:
+      - feature/lenya-identity-access-governance-v5
+    paths:
+      - .github/workflows/identity-v5-static-diagnostics.yml
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    if: ${{ !contains(github.event.head_commit.message, 'remove identity diagnostics') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout feature branch with history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel and frontend
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          npm ci
+          php artisan wayfinder:generate --with-form
+
+      - name: Diagnose each static quality command
+        shell: bash
+        env:
+          LENYA_BASE_REF: 823dd87a80c9d9844997e1de6516a6782607af59
+        run: |
+          set +e
+          failures=0
+
+          run_check() {
+            label="$1"
+            shift
+            logfile="/tmp/identity-${label}.log"
+            echo "::group::${label}"
+            "$@" >"$logfile" 2>&1
+            result=$?
+            tail -n 100 "$logfile"
+            echo "exit_code=${result}"
+            echo "::endgroup::"
+            if [ "$result" -ne 0 ]; then
+              failures=$((failures + 1))
+            fi
+          }
+
+          run_check changed-php-format php scripts/check-changed-php-format.php
+          run_check frontend-lint npm run check -- --no-fmt
+          run_check changed-frontend-format npm run format:check:changed
+          run_check typescript npm run types:check
+
+          echo "Static diagnostic command failures: ${failures}"
+          exit "$failures"
