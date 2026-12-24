@@ -40,6 +40,36 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'fin_credit_refund_rev_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'created_at'], 'fin_credit_refund_rev_branch_date_index');
         });
+
+        if (DB::getDriverName() === 'sqlite') {
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER financial_receivable_credit_note_refund_reversals_no_update
+BEFORE UPDATE ON financial_receivable_credit_note_refund_reversals
+BEGIN
+    SELECT RAISE(ABORT, 'financial receivable credit note refund reversals are immutable');
+END;
+SQL);
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER financial_receivable_credit_note_refund_reversals_no_delete
+BEFORE DELETE ON financial_receivable_credit_note_refund_reversals
+BEGIN
+    SELECT RAISE(ABORT, 'financial receivable credit note refund reversals are immutable');
+END;
+SQL);
+        } elseif (DB::getDriverName() === 'mysql') {
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER financial_receivable_credit_note_refund_reversals_no_update
+BEFORE UPDATE ON financial_receivable_credit_note_refund_reversals
+FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'financial receivable credit note refund reversals are immutable'
+SQL);
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER financial_receivable_credit_note_refund_reversals_no_delete
+BEFORE DELETE ON financial_receivable_credit_note_refund_reversals
+FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'financial receivable credit note refund reversals are immutable'
+SQL);
+        }
     }
 
     public function down(): void
