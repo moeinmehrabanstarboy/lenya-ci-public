@@ -3021,3 +3021,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `1a11cb1`: Tests `51675973995` pending; Security Audit `51675973958` pending; MySQL 8.4 `51675973976` queued. The service-only candidate's runs were superseded by the test push; no test-suite or audit pass is claimed yet.
 - Latest observed feature tip: `1a11cb192116d32aea94439486fb01a2f8a7be3d`. Comparison against `development`: 1,323 ahead / 1,044 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `0142a5f8ad5e504450d8be08cc6faef0b6d80b17`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
 - No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
+
+## Persisted commerce payload corruption handling — 2026-12-24
+
+- Extended the channel worker's fail-closed behavior: authenticated decryption failures and invalid JSON are now classified as permanent `stored_payload_unreadable` failures instead of consuming transient retry attempts. The worker does not call the external adapter for either condition.
+- Regression test `test_worker_fails_permanently_on_unreadable_persisted_payloads_without_provider_call` covers both invalid ciphertext and successfully decrypted but malformed JSON, including one-attempt termination, cleared processing tokens and durable failure audit events.
+- Commits: unreadable-payload service handling `bb21488cb36e99376b8a23cc237b2b8095ee1ad8`; regression tests `11f69c405e79cdbca97c94e39046fdad1f8ac3d7`. Payload hash verification and its mismatch regression remain in `56450be900f50a58ca8541dea8f6b6eaedefdec2` and `1a11cb192116d32aea94439486fb01a2f8a7be3d`.
+- Exact-head CI for `11f69c4`: Tests `51676151278` pending; MySQL 8.4 `51676151327` pending; Security Audit `51676151314` queued. The preceding service-only candidate was superseded by the test push. No new test-suite pass is claimed.
+- Latest observed feature tip: `11f69c405e79cdbca97c94e39046fdad1f8ac3d7`. Comparison against `development`: 1,326 ahead / 1,045 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `8cb97c86368dac324c09c7633cac487e399d163a`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
