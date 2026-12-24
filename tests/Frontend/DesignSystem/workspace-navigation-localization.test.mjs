@@ -413,42 +413,44 @@ void test('legacy sidebar and footer use account locale with internal SPA naviga
 });
 
 void test('workspace sidebar navigation controls meet minimum touch target sizing', () => {
-    const toggle = appNavigationCss.match(
-        /\.lenya-workspace-sidebar-toggle\s*\{([^}]*)\}/,
-    )?.[1] ?? '';
+    const toggle =
+        appNavigationCss.match(
+            /\.lenya-workspace-sidebar-toggle\s*\{([^}]*)\}/,
+        )?.[1] ?? '';
     assert.match(toggle, /width:\s*2\.75rem/);
     assert.match(toggle, /height:\s*2\.75rem/);
 
-    const appNavItem = appNavigationCss.match(
-        /^\.lenya-workspace-nav-item\s*\{([^}]*)\}/m,
-    )?.[1] ?? '';
+    const appNavItem =
+        appNavigationCss.match(
+            /^\.lenya-workspace-nav-item\s*\{([^}]*)\}/m,
+        )?.[1] ?? '';
     assert.match(appNavItem, /min-height:\s*2\.75rem/);
 
-    const commandPin = appNavigationCss.match(
-        /^\.lenya-command-pin\s*\{([^}]*)\}/m,
-    )?.[1] ?? '';
+    const commandPin =
+        appNavigationCss.match(/^\.lenya-command-pin\s*\{([^}]*)\}/m)?.[1] ??
+        '';
     assert.match(commandPin, /width:\s*2\.75rem/);
     assert.match(commandPin, /min-width:\s*2\.75rem/);
     assert.match(commandPin, /height:\s*2\.75rem/);
 
-    const appNavLink = appNavigationCss.match(
-        /^\.lenya-app-nav-link\s*\{([^}]*)\}/m,
-    )?.[1] ?? '';
+    const appNavLink =
+        appNavigationCss.match(/^\.lenya-app-nav-link\s*\{([^}]*)\}/m)?.[1] ??
+        '';
     assert.match(appNavLink, /min-height:\s*2\.75rem/);
 
-    const navUser = appNavigationCss.match(
-        /^\.lenya-nav-user\s*\{([^}]*)\}/m,
-    )?.[1] ?? '';
+    const navUser =
+        appNavigationCss.match(/^\.lenya-nav-user\s*\{([^}]*)\}/m)?.[1] ?? '';
     assert.match(navUser, /min-height:\s*2\.75rem/);
 
-    const skipLink = appNavigationCss.match(
-        /^\.lenya-app-skip-link\s*\{([^}]*)\}/m,
-    )?.[1] ?? '';
+    const skipLink =
+        appNavigationCss.match(/^\.lenya-app-skip-link\s*\{([^}]*)\}/m)?.[1] ??
+        '';
     assert.match(skipLink, /min-height:\s*2\.75rem/);
 
-    const commandTrigger = workspaceSidebarCss.match(
-        /\.lenya-workspace-command-trigger\s*\{([^}]*)\}/,
-    )?.[1] ?? '';
+    const commandTrigger =
+        workspaceSidebarCss.match(
+            /\.lenya-workspace-command-trigger\s*\{([^}]*)\}/,
+        )?.[1] ?? '';
     assert.match(commandTrigger, /min-height:\s*2\.75rem/);
 
     const navItemRules = [
@@ -461,9 +463,10 @@ void test('workspace sidebar navigation controls meet minimum touch target sizin
         assert.match(match[1], /min-height:\s*2\.75rem/);
     }
 
-    const adminItem = workspaceSidebarCss.match(
-        /\.lenya-workspace-admin-nav-item\s*\{([^}]*)\}/,
-    )?.[1] ?? '';
+    const adminItem =
+        workspaceSidebarCss.match(
+            /\.lenya-workspace-admin-nav-item\s*\{([^}]*)\}/,
+        )?.[1] ?? '';
     assert.match(adminItem, /min-height:\s*2\.75rem/);
 
     const groupTrigger = [
@@ -479,13 +482,14 @@ void test('workspace sidebar navigation controls meet minimum touch target sizin
         'workspace group triggers must retain at least a 44px target',
     );
 
-    const dockItem = appNavigationCss.match(
-        /\.lenya-mobile-dock-item\s*\{([^}]*)\}/,
-    )?.[1] ?? '';
+    const dockItem =
+        appNavigationCss.match(/\.lenya-mobile-dock-item\s*\{([^}]*)\}/)?.[1] ??
+        '';
     assert.match(dockItem, /min-height:\s*3\.45rem/);
 
-    const accessItem = workspaceSidebarCss.match(
-        /\.lenya-workspace-access-item\s*\{([^}]*)\}/,
-    )?.[1] ?? '';
+    const accessItem =
+        workspaceSidebarCss.match(
+            /\.lenya-workspace-access-item\s*\{([^}]*)\}/,
+        )?.[1] ?? '';
     assert.match(accessItem, /min-height:\s*3\.2rem/);
 });
