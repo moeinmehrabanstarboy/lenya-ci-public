@@ -6,10 +6,15 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use Inertia\Testing\AssertableInertia as Assert;
+use App\Services\Workspaces\CancelWorkspaceOwnershipTransfer;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class WorkspaceOwnershipTransferTest extends TestCase
@@ -253,7 +258,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             ]);
         }
 
-        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -293,7 +298,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -329,7 +334,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -370,7 +375,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -403,7 +408,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -436,14 +441,14 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
             $recipient,
         );
 
-        app(\App\Services\Workspaces\CancelWorkspaceOwnershipTransfer::class)->execute(
+        app(CancelWorkspaceOwnershipTransfer::class)->execute(
             $workspace,
             $transfer,
             $tenant,
@@ -486,7 +491,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -528,7 +533,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -641,9 +646,9 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'status' => 'active',
         ]);
 
-        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+        app(CurrentTenant::class)->set($tenant);
 
-        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
             $owner,
@@ -653,14 +658,14 @@ class WorkspaceOwnershipTransferTest extends TestCase
         User::query()->whereKey($owner->getKey())->update(['disabled_at' => now()]);
 
         try {
-            app(\App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer::class)->execute(
+            app(RespondToWorkspaceOwnershipTransfer::class)->execute(
                 $transfer,
                 $tenant,
                 $recipient,
                 true,
             );
             $this->fail('A disabled sender account must cancel an unaccepted ownership transfer.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('ownership', $exception->errors());
         }
 
