@@ -6920,6 +6920,31 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $after->received_amount));
         $this->assertSame('open', $after->status);
 
+        $reversedPage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
+        $reversedCard = collect($reversedPage['receivables'])->firstWhere('id', (int) $receivable->id);
+        $reversedNoteCard = collect($reversedCard['creditNotes'])->firstWhere('id', (int) $creditNote->id);
+        $this->assertSame('0.0000', $reversedNoteCard['availableCustomerCreditAmount']);
+        $this->assertSame($reversalId, $reversedNoteCard['reversalJournalEntryId']);
+        $this->assertNotNull($reversedNoteCard['reversedAt']);
+
+        try {
+            $documents->refundCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $receivable->id,
+                (int) $creditNote->id,
+                $owner,
+                [
+                    'amount' => '0.1000',
+                    'financial_account_id' => 999999,
+                    'reason' => 'تلاش برای بازپرداخت اعتبار برگشت‌خورده',
+                    'idempotency_key' => 'customer-credit-note-reversal-refund-block',
+                ],
+            );
+            $this->fail('A reversed customer credit note must not allow a new cash refund.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('credit_note_id', $exception->errors());
+        }
+
         $operations->returnSale($workspace->getKey(), $saleId, $owner, [
             'idempotency_key' => 'customer-credit-note-reversal-return-02',
             'reason' => 'ثبت مرجوعی دوم پس از برگشت اعتبار قبلی',
