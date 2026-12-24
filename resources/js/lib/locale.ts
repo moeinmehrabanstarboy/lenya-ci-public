@@ -1899,6 +1899,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.placeholder':
             'عنوان یا متن اعلان را جست‌وجو کنید',
         'announcements.page.search.submit': 'جست‌وجو',
+        'announcements.page.category.label': "دسته‌بندی اعلان‌ها",
+        'announcements.page.category.all': "همه دسته‌بندی‌ها",
         'announcements.page.view.aria': 'فیلتر اعلان‌ها',
         'announcements.page.view.all': 'همه',
         'announcements.page.view.unread': 'خوانده‌نشده',
@@ -4498,6 +4500,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.placeholder':
             'Search announcement title or message',
         'announcements.page.search.submit': 'Search',
+        'announcements.page.category.label': "Announcement category",
+        'announcements.page.category.all': "All categories",
         'announcements.page.view.aria': 'Filter announcements',
         'announcements.page.view.all': 'All',
         'announcements.page.view.unread': 'Unread',
@@ -6871,6 +6875,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.label': '搜索公告',
         'announcements.page.search.placeholder': '搜索公告标题或内容',
         'announcements.page.search.submit': '搜索',
+        'announcements.page.category.label': "公告类别",
+        'announcements.page.category.all': "所有类别",
         'announcements.page.view.aria': '筛选公告',
         'announcements.page.view.all': '全部',
         'announcements.page.view.unread': '未读',
@@ -9515,6 +9521,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.placeholder':
             'Rechercher dans le titre ou le message',
         'announcements.page.search.submit': 'Rechercher',
+        'announcements.page.category.label': "Catégorie d’annonce",
+        'announcements.page.category.all': "Toutes les catégories",
         'announcements.page.view.aria': 'Filtrer les annonces',
         'announcements.page.view.all': 'Toutes',
         'announcements.page.view.unread': 'Non lues',
@@ -12201,6 +12209,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'announcements.page.search.placeholder':
             'Поиск по заголовку или тексту объявления',
         'announcements.page.search.submit': 'Найти',
+        'announcements.page.category.label': "Категория объявления",
+        'announcements.page.category.all': "Все категории",
         'announcements.page.view.aria': 'Фильтр объявлений',
         'announcements.page.view.all': 'Все',
         'announcements.page.view.unread': 'Непрочитанные',

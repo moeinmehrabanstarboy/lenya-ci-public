@@ -27,6 +27,7 @@ import {
 
 type AnnouncementView = 'all' | 'unread' | 'archived';
 type AnnouncementCategory = 'product' | 'workspace' | 'billing' | 'security';
+type AnnouncementCategoryFilter = 'all' | AnnouncementCategory;
 
 type Announcement = {
     id: number;
@@ -42,6 +43,7 @@ type Props = {
     filters: {
         q: string;
         view: AnnouncementView;
+        category: AnnouncementCategoryFilter;
     };
     inbox: {
         data: Announcement[];
@@ -95,6 +97,8 @@ export default function AnnouncementsIndex({
         number | null
     >(null);
     const [searchQuery, setSearchQuery] = useState(filters.q);
+    const [categoryFilter, setCategoryFilter] =
+        useState<AnnouncementCategoryFilter>(filters.category);
     const [archiveProcessingId, setArchiveProcessingId] = useState<
         number | null
     >(null);
@@ -111,7 +115,8 @@ export default function AnnouncementsIndex({
     >(null);
     useEffect(() => {
         setSearchQuery(filters.q);
-    }, [filters.q]);
+        setCategoryFilter(filters.category);
+    }, [filters.q, filters.category]);
     const unreadAnnouncementIds = inbox.data
         .filter((item) => item.read_at === null && item.archived_at === null)
         .map((item) => item.id);
@@ -132,9 +137,16 @@ export default function AnnouncementsIndex({
         'announcements-inbox',
     );
 
-    function visitFilters(view: AnnouncementView = filters.view): void {
+    function visitFilters(
+        view: AnnouncementView = filters.view,
+        category: AnnouncementCategoryFilter = categoryFilter,
+    ): void {
         const query = searchQuery.trim();
-        const data: { q?: string; view: AnnouncementView } = { view };
+        const data: {
+            q?: string;
+            view: AnnouncementView;
+            category: AnnouncementCategoryFilter;
+        } = { view, category };
         if (query !== '') data.q = query;
 
         clear();
@@ -154,6 +166,11 @@ export default function AnnouncementsIndex({
 
     function updateView(view: AnnouncementView): void {
         visitFilters(view);
+    }
+
+    function updateCategory(category: AnnouncementCategoryFilter): void {
+        setCategoryFilter(category);
+        visitFilters(filters.view, category);
     }
 
     function updateAnnouncementArchive(
@@ -487,6 +504,49 @@ export default function AnnouncementsIndex({
                                     </Button>
                                 ),
                             )}
+                        </div>
+                        <div className="mt-4 flex flex-col gap-1.5 sm:max-w-xs">
+                            <label
+                                htmlFor="announcement-category-filter"
+                                className="text-sm font-semibold"
+                            >
+                                {translate(
+                                    locale,
+                                    'announcements.page.category.label',
+                                )}
+                            </label>
+                            <select
+                                id="announcement-category-filter"
+                                value={categoryFilter}
+                                onChange={(event) =>
+                                    updateCategory(
+                                        event.target.value as AnnouncementCategoryFilter,
+                                    )
+                                }
+                                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <option value="all">
+                                    {translate(
+                                        locale,
+                                        'announcements.page.category.all',
+                                    )}
+                                </option>
+                                {(
+                                    [
+                                        'product',
+                                        'workspace',
+                                        'billing',
+                                        'security',
+                                    ] as const
+                                ).map((category) => (
+                                    <option key={category} value={category}>
+                                        {translate(
+                                            locale,
+                                            'notifications.category.' + category,
+                                        )}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
                     </section>
                 )}

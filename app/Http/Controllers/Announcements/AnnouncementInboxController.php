@@ -18,9 +18,11 @@ final class AnnouncementInboxController extends Controller
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'view' => ['nullable', 'in:all,unread,archived'],
+            'category' => ['nullable', 'in:all,product,workspace,billing,security'],
         ]);
         $search = trim((string) ($validated['q'] ?? ''));
         $view = $validated['view'] ?? 'all';
+        $category = $validated['category'] ?? 'all';
         $tablesReady = Schema::hasTable('platform_announcements')
             && Schema::hasTable('platform_announcement_user')
             && Schema::hasColumn('platform_announcement_user', 'archived_at')
@@ -34,7 +36,7 @@ final class AnnouncementInboxController extends Controller
                     'total' => 0,
                 ],
                 'unreadCount' => 0,
-                'filters' => ['q' => $search, 'view' => $view],
+                'filters' => ['q' => $search, 'view' => $view, 'category' => $category],
                 'setupRequired' => true,
                 'bulkResult' => $request->session()->get('announcements_bulk_result'),
             ]);
@@ -54,6 +56,16 @@ final class AnnouncementInboxController extends Controller
             if ($view === 'unread') {
                 $inboxQuery->whereNull('recipient.read_at');
             }
+        }
+
+        if ($category !== 'all') {
+            $inboxQuery->where(function ($query) use ($category): void {
+                $query->where('announcement.category', $category);
+
+                if ($category !== 'security') {
+                    $query->orWhere('announcement.category', 'security');
+                }
+            });
         }
 
         if ($search !== '') {
@@ -83,7 +95,7 @@ final class AnnouncementInboxController extends Controller
                 ->whereNull('archived_at')
                 ->whereNull('read_at')
                 ->count(),
-            'filters' => ['q' => $search, 'view' => $view],
+            'filters' => ['q' => $search, 'view' => $view, 'category' => $category],
             'setupRequired' => false,
             'bulkResult' => $request->session()->get('announcements_bulk_result'),
         ]);

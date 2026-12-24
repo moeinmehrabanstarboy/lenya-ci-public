@@ -35,7 +35,7 @@
 | 18 | Dashboard Layout Builder & Theme | 🟡 پروفایل‌های per-user، reorder، مخفی‌سازی مجاز، اندازه نیم‌عرض/تمام‌عرض per-profile، Undo/Redo و پنج پالت light/dark پیاده‌سازی شده‌اند | browser acceptance، تست دقیق ذخیره/بازیابی اندازه، و ادامه پذیرش سراسری Theme/Responsive |
 | 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
-| 21 | Unified Notification Center | 🟡 Notification bell and announcements inbox are localized in fa/en/zh/fr/ru; recipient-scoped search, archive/restore, read states and account-scoped category preferences are connected. Security announcements remain mandatory. | Complete urgency/category filtering, retry/live activity, deduplication and safe integration of allowlisted database notifications |
+| 21 | Unified Notification Center | 🟡 Notification bell and announcements inbox are localized in fa/en/zh/fr/ru; recipient-scoped search, archive/restore, read states and account-scoped category preferences are connected. Inbox category filtering now preserves mandatory security announcements even when another category is selected. | Complete urgency/category analytics, retry/live activity, deduplication and safe integration of allowlisted database notifications |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
 | 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine covers admin/workspace navigation, dashboard, workspace cards, onboarding, ownership transfer, activity calendar, announcements, settings/security/privacy/MFA/passkeys, AI form metadata, Personal Finance overview, PWA status and the static offline fallback (using an allow-listed device locale). BigInt-backed exact locale-aware currency formatting remains. Other product pages and server/API errors still need coverage | Localize remaining pages and server/API messages; complete RTL/LTR QA and eliminate hard-coded user copy |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
@@ -390,3 +390,14 @@ This section records work performed after the original isolated-branch implement
 - Added request sequencing so stale overlapping write completions cannot replace the last requested copied value.
 - Feature Discovery already validates its copied internal URLs as same-origin and announces success/failure in all five locales; its existing tests continue to cover the UI outcome and locale coverage.
 - This improves clipboard reliability but does not implement a public read-only share grant. Secure public sharing still needs independent access scope, expiry, revocation and tests.
+
+
+## Notification inbox — category filter with mandatory security visibility — 2026-12-23
+
+- Added a recipient-scoped category query filter for all/product/workspace/billing/security and preserved it through search, unread/archive view changes and pagination.
+- Selecting product, workspace or billing also retains security announcements in the result. Selecting Security shows security notices only. The All option shows every category.
+- The security visibility guarantee applies to unread, all and archived views because category predicates are layered onto the existing recipient and archive/view query.
+- The global unread count remains global, so selecting a category does not make the application badge appear as though other unread messages vanished.
+- Added a feature regression covering billing + mandatory security, security-only view and all-category views, plus frontend contract and fa/en/zh/fr/ru label coverage.
+- Exact base HEAD: 2ec279c09ca67e961687d3b31fd790a63bab2cc5. Before this slice, current-head Security Audit `51473757229` failed on the known medium PKSA-5fcg-ymjr-sx1z dependency advisory; MySQL `51473753704` was in progress and Tests `51473750319` pending. Re-run all validation on the new exact head.
+- `main` was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged. No PR or merge.

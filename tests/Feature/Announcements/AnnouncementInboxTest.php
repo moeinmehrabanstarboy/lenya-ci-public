@@ -134,6 +134,76 @@ final class AnnouncementInboxTest extends TestCase
         ]);
     }
 
+
+    public function test_category_filter_keeps_security_announcements_visible_for_other_categories(): void
+    {
+        $recipient = User::factory()->create();
+
+        $product = $this->deliver(
+            $recipient,
+            $recipient,
+            'اعلان محصول',
+            'به‌روزرسانی محصول.',
+        );
+        $billing = $this->deliver(
+            $recipient,
+            $recipient,
+            'اعلان پرداخت',
+            'اطلاعیه پرداخت.',
+        );
+        $security = $this->deliver(
+            $recipient,
+            $recipient,
+            'اعلان امنیتی',
+            'هشدار امنیتی مهم.',
+        );
+
+        $timestamps = [
+            $product->getKey() => now()->subMinutes(2),
+            $billing->getKey() => now()->subMinute(),
+            $security->getKey() => now(),
+        ];
+
+        foreach ([
+            $product->getKey() => 'product',
+            $billing->getKey() => 'billing',
+            $security->getKey() => 'security',
+        ] as $id => $category) {
+            DB::table('platform_announcements')
+                ->where('id', $id)
+                ->update([
+                    'category' => $category,
+                    'created_at' => $timestamps[$id],
+                    'updated_at' => $timestamps[$id],
+                ]);
+        }
+
+        $this->actingAs($recipient)
+            ->get('/announcements?category=billing')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('announcements/index')
+                ->where('filters.category', 'billing')
+                ->has('inbox.data', 2)
+                ->where('inbox.data.0.category', 'security')
+                ->where('inbox.data.1.category', 'billing'));
+
+        $this->actingAs($recipient)
+            ->get('/announcements?category=security')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.category', 'security')
+                ->has('inbox.data', 1)
+                ->where('inbox.data.0.category', 'security'));
+
+        $this->actingAs($recipient)
+            ->get('/announcements?category=all')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.category', 'all')
+                ->has('inbox.data', 3));
+    }
+
     private function deliver(
         User $recipient,
         User $creator,

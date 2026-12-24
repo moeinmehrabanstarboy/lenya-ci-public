@@ -7789,3 +7789,17 @@ Six tests were added for:
 - Exact-base CI context: the latest workflow on predecessor `26b601a1d0adba9d6ee82569fead12da947ba09b` had Tests quality and MySQL 8.4 pass; Security Audit failed on medium Composer advisory PKSA-5fcg-ymjr-sx1z for `spomky-labs/pki-framework 1.6.4`, affected `>=1.6.2,<1.6.5`. On the current base `06c303dba9a62a5663038e70d34402754b9c16cb`, security audit `51473100444` has failed, MySQL `51473096984` is in progress, and Tests `51473093000` is pending. No audit suppression or unverified development dependency was introduced.
 - Public read-only share links remain open; only same-origin internal navigation links are copied today.
 - No PR, merge, rebase or change to `main`.
+
+
+## Notification inbox — category filtering and security visibility — 2026-12-23
+
+- Active branch: development; exact base HEAD: 2ec279c09ca67e961687d3b31fd790a63bab2cc5.
+- main was re-read as 0339f608ea3055254128e7008210a1311838a14d and remains unchanged.
+- Added server-validated category filter: all/product/workspace/billing/security. Results continue to be scoped to the current user's delivered announcement records.
+- Security notices remain visible when product, workspace or billing is selected; Security shows security-only; All shows every category. This invariant also applies to archived/unread views, because the category condition is applied to the same filtered recipient query.
+- The frontend category select preserves selected category when changing search text or all/unread/archived views. Pagination retains filters through the existing withQueryString behavior.
+- Global unread count remains global, rather than misleadingly shrinking when a category is selected.
+- Added feature tests for billing + security visibility, security-only view and all categories. Frontend contract and five-locale labels are updated.
+- Exact-base validation status before this implementation: Security Audit `51473757229` failed with the known Composer medium advisory PKSA-5fcg-ymjr-sx1z; MySQL `51473753704` was still running and Tests `51473750319` was queued. No test result for this new commit is claimed yet.
+- Next: run Oxfmt, frontend contracts, TS/build, AnnouncementInboxTest, SQLite/MySQL and security audit on the exact new SHA.
+- No PR, merge, rebase or change to main.

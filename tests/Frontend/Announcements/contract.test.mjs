@@ -170,6 +170,8 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
     ]);
 
     assert.match(controller, /'q' => \['nullable', 'string', 'max:120'\]/);
+    assert.match(controller, /'category' => \['nullable', 'in:all,product,workspace,billing,security'\]/);
+    assert.match(controller, /orWhere\('announcement\.category', 'security'\)/);
     assert.match(controller, /where\('recipient\.user_id', \$userId\)/);
     assert.match(controller, /whereNotNull\('recipient\.archived_at'\)/);
     assert.match(controller, /whereNull\('recipient\.archived_at'\)/);
@@ -186,6 +188,9 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
     assert.match(inbox, /function submitSearch\(/);
     assert.match(inbox, /router\.get\('\/announcements', data/);
     assert.match(inbox, /\['all', 'unread', 'archived'\]/);
+    assert.match(inbox, /announcement-category-filter/);
+    assert.match(inbox, /function updateCategory\(/);
+    assert.match(inbox, /category: AnnouncementCategoryFilter/);
     assert.match(inbox, /updateAnnouncementArchive/);
     assert.match(inbox, /announcements\.page\.action\.restore/);
     assert.match(inbox, /announcements\.page\.action\.archive/);
@@ -196,6 +201,8 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
         'announcements.page.search.placeholder',
         'announcements.page.search.submit',
         'announcements.page.view.aria',
+        'announcements.page.category.label',
+        'announcements.page.category.all',
         'announcements.page.view.all',
         'announcements.page.view.unread',
         'announcements.page.view.archived',
