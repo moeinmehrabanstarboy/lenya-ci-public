@@ -5057,6 +5057,232 @@ class FinancialDocumentService
     }
 
     /**
+     * Reverse a customer credit note only after all downstream applications and
+     * cash refunds have been compensated. Original note and evidence stay immutable.
+     */
+    public function reverseCustomerCreditNote(
+        int $workspaceId,
+        int $sourceReceivableId,
+        int $creditNoteId,
+        User $actor,
+        array $data,
+    ): int {
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت اعتبار مشتری باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت اعتبار مشتری معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $sourceReceivableId,
+            $creditNoteId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+            $branchScope,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $creditNote = DB::table('financial_receivable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('receivable_id', $sourceReceivableId)
+                ->where('id', $creditNoteId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($creditNote !== null, 404);
+
+            $sourceReceivable = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $sourceReceivableId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($sourceReceivable !== null, 404);
+
+            $branchId = $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id;
+            if (($creditNote->branch_id === null ? null : (int) $creditNote->branch_id) !== $branchId
+                || Decimal::compare((string) $creditNote->amount, '0') <= 0
+                || Decimal::compare((string) $creditNote->base_amount, '0') <= 0
+                || Decimal::compare((string) $creditNote->applied_amount, '0') < 0
+                || Decimal::compare((string) $creditNote->applied_amount, (string) $creditNote->amount) > 0) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'اعتبار مشتری با سند دریافتنی یا مقادیر مالی آن سازگار نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $payloadHash = hash('sha256', json_encode([
+                'source_receivable_id' => $sourceReceivableId,
+                'credit_note_id' => $creditNoteId,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingReversal = DB::table('financial_receivable_credit_note_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where(function ($query) use ($creditNoteId, $idempotencyKey): void {
+                    $query->where('credit_note_id', $creditNoteId)
+                        ->orWhere('idempotency_key', $idempotencyKey);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingReversal !== null) {
+                if (hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && (int) $existingReversal->credit_note_id === $creditNoteId) {
+                    return (int) $existingReversal->reversal_journal_entry_id;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این اعتبار مشتری قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                ]);
+            }
+
+            $hasApplications = DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->exists();
+
+            if ($hasApplications) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'این اعتبار قبلاً با فاکتور دیگری تهاتر شده است؛ ابتدا باید تهاتر آن از مسیر اختصاصی برگشت داده شود.',
+                ]);
+            }
+
+            $hasUnreversedRefunds = DB::table('financial_receivable_credit_note_refunds as refunds')
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $lockedWorkspace->getKey())
+                ->where('refunds.credit_note_id', $creditNoteId)
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_receivable_credit_note_refund_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'refunds.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'refunds.workspace_id')
+                        ->whereColumn('reversals.refund_id', 'refunds.id');
+                })
+                ->exists();
+
+            if ($hasUnreversedRefunds) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'ابتدا تمام بازپرداخت‌های نقدی این اعتبار را از مسیر برگشت بازپرداخت معکوس کنید.',
+                ]);
+            }
+
+            $newCreditedAmount = Decimal::subtract(
+                (string) ($sourceReceivable->credited_amount ?? '0.0000'),
+                (string) $creditNote->applied_amount,
+            );
+
+            if (Decimal::compare($newCreditedAmount, '0') < 0) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'مانده اعتبار ثبت‌شده در دریافتنی با مبلغ اعمال‌شده این سند سازگار نیست.',
+                ]);
+            }
+
+            $originalEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey((int) $creditNote->journal_entry_id)
+                ->firstOrFail();
+
+            if (($originalEntry->branch_id === null ? null : (int) $originalEntry->branch_id) !== $branchId) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'شعبه سند دفترکل اعتبار با شعبه دریافتنی یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $originalEntry,
+                $actor,
+                $reason,
+                allowCustomerCreditNoteReversal: true,
+            );
+            $reversalId = (int) $reversal->getKey();
+
+            $settledAfterReversal = Decimal::add(
+                (string) $sourceReceivable->received_amount,
+                $newCreditedAmount,
+            );
+            $newStatus = Decimal::compare($settledAfterReversal, (string) $sourceReceivable->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterReversal, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $sourceReceivableId)
+                ->update([
+                    'credited_amount' => $newCreditedAmount,
+                    'status' => $newStatus,
+                    'updated_at' => now(),
+                ]);
+
+            $evidenceId = (int) DB::table('financial_receivable_credit_note_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $branchId,
+                'credit_note_id' => $creditNoteId,
+                'original_journal_entry_id' => $originalEntry->getKey(),
+                'reversal_journal_entry_id' => $reversalId,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.receivable.credit_note.reversed',
+                'financial_receivable_credit_note_reversal',
+                $evidenceId,
+                [
+                    'receivable_id' => $sourceReceivableId,
+                    'credit_note_id' => $creditNoteId,
+                    'original_journal_entry_id' => (int) $originalEntry->getKey(),
+                    'reversal_journal_entry_id' => $reversalId,
+                    'credited_amount_before' => (string) $sourceReceivable->credited_amount,
+                    'credited_amount_after' => $newCreditedAmount,
+                    'received_amount_preserved' => (string) $sourceReceivable->received_amount,
+                ],
+            );
+
+            return $reversalId;
+        });
+    }
+
+    /**
      * Reverse a customer-credit payout through its dedicated immutable
      * compensation record. The original refund row and journal remain intact.
      */
