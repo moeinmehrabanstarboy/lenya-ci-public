@@ -83,6 +83,8 @@ class PruneGrowthMediaAssets extends Command
                     }
 
                     $eligible++;
+                    $runStatus->heartbeat($runToken);
+
                     if (Storage::disk('local')->exists($asset->path)
                         && ! Storage::disk('local')->delete($asset->path)) {
                         $this->warn("Skipped asset {$asset->id}: file deletion failed.");
