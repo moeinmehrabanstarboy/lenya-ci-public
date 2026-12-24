@@ -9,15 +9,9 @@ const topNav = readFileSync(
     fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
     'utf8',
 );
-const appSidebar = read(
-    'resources/js/components/app-sidebar.tsx',
-);
-const appNavMain = read(
-    'resources/js/components/nav-main.tsx',
-);
-const appNavFooter = read(
-    'resources/js/components/nav-footer.tsx',
-);
+const appSidebar = read('resources/js/components/app-sidebar.tsx');
+const appNavMain = read('resources/js/components/nav-main.tsx');
+const appNavFooter = read('resources/js/components/nav-footer.tsx');
 const workspaceNav = readFileSync(
     fromRoot('../../../resources/js/components/app-workspace-navigation.tsx'),
     'utf8',
@@ -350,16 +344,33 @@ void test('pinned, recent and frequently used shortcuts stay permission-aware an
     }
 });
 
-
 void test('legacy sidebar and footer use account locale with internal SPA navigation', () => {
     assert.ok(appSidebar.includes('normalizeLocale(localePreference)'));
     assert.ok(appSidebar.includes("translate(locale, 'header.dashboard')"));
-    assert.ok(appSidebar.includes("translate(locale, 'navigation.activeWorkspace')"));
-    assert.ok(appSidebar.includes("translate(locale, 'navigation.selectTenant')"));
-    assert.ok(appSidebar.includes("translate(locale, 'navigation.adminMissions')"));
-    assert.ok(appSidebar.includes("translate(locale, 'navigation.adminMissionManagement')"));
-    assert.ok(appSidebar.includes("translate(locale, 'navigation.adminClubManagement')"));
-    assert.ok(appSidebar.includes("translate(locale, 'contextualHelp.learningCenter')"));
+    assert.ok(
+        appSidebar.includes("translate(locale, 'navigation.activeWorkspace')"),
+    );
+    assert.ok(
+        appSidebar.includes("translate(locale, 'navigation.selectTenant')"),
+    );
+    assert.ok(
+        appSidebar.includes("translate(locale, 'navigation.adminMissions')"),
+    );
+    assert.ok(
+        appSidebar.includes(
+            "translate(locale, 'navigation.adminMissionManagement')",
+        ),
+    );
+    assert.ok(
+        appSidebar.includes(
+            "translate(locale, 'navigation.adminClubManagement')",
+        ),
+    );
+    assert.ok(
+        appSidebar.includes(
+            "translate(locale, 'contextualHelp.learningCenter')",
+        ),
+    );
     assert.ok(appSidebar.includes("href: '/docs'"));
     assert.ok(appSidebar.includes('growth.isPlatformAdmin'));
     assert.ok(appSidebar.includes("router.post('/tenant/switch'"));
