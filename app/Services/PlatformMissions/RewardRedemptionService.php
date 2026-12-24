@@ -145,6 +145,16 @@ final class RewardRedemptionService
                 ->mapWithKeys(static fn ($entitlement): array => [
                     $entitlement->feature_key => is_array($entitlement->value) ? $entitlement->value : [],
                 ])->all();
+            $quotaSnapshot = [];
+
+            if (DB::getSchemaBuilder()->hasTable('plan_quotas')) {
+                foreach (DB::table('plan_quotas')
+                    ->where('plan_id', $plan->getKey())
+                    ->orderBy('quota_key')
+                    ->get(['quota_key', 'quota_limit']) as $quota) {
+                    $quotaSnapshot[(string) $quota->quota_key] = (int) $quota->quota_limit;
+                }
+            }
 
             $localStartsAt = Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
             $startsAt = $localStartsAt->copy()->utc();
@@ -155,6 +165,7 @@ final class RewardRedemptionService
                 'plan_id' => $plan->getKey(),
                 'source_redemption_id' => $redemption->getKey(),
                 'entitlement_snapshot' => $entitlementSnapshot,
+                'quota_snapshot' => $quotaSnapshot,
                 'starts_at' => $startsAt,
                 'ends_at' => $endsAt,
                 'status' => 'active',
