@@ -503,8 +503,8 @@ void test('project creation opens guided setup dialogs for missing contractor re
     assert.match(page, /canViewPartnerDirectory/);
     assert.match(page, /canManageFinance/);
     assert.match(page, /!props\.canManageFinance \|\| !props\.canViewFinance/);
-    assert.match(page, /به‌روزرسانی فهرست/);
-    assert.match(page, /بازگشت به فرم پروژه/);
+    assert.match(page, /projects\\.guide\\.refresh/);
+    assert.match(page, /projects\\.guide\\.back/);
     assert.match(ledger, /id="cost-centers"/);
     assert.match(operationsPage, /ثبت طرف تجاری/);
     assert.match(operationsPage, /ثبت تأمین‌کننده/);

@@ -8396,3 +8396,14 @@ Six tests were added for:
 - The project-stage inline editor contract's aria-label assertion is already whitespace-tolerant after the previous test-only correction.
 - No application code or permission behavior changed in this adjustment.
 - Exact-head tests and MySQL validation for `9eb49d76116f38998ac50523b9ec836f63b0dfdf` were still active/pending at the time of this correction and will need a fresh exact-head run.
+
+
+## Assistant 2 UX — Project guide frontend contract compatibility — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `48870d8cbbe3bacccfafed0d7ced9e17ca753be7`; protected `main` unchanged.
+- Exact-head tests #51665390486: SQLite PHPUnit, purchase receipt integrity, workflow regression, migration rollback/reapply, static quality and OpenAPI lint all passed. MySQL 8.4 full Laravel suite #51665390442 passed; Security Audit #51665390466 passed; Oxfmt #51665390447 passed.
+- Frontend contract suite completed 668/670. The two failures were test assertions only: the new project guide test assumed Oxfmt-specific comma placement in multiline `translate(...)` calls, and an older WorkstreamThree contract still expected Persian copy that was intentionally moved to the central locale dictionary.
+- Updated the project guide test to assert translation-key usage independent of formatter layout, and updated the legacy contract to verify `projects.guide.refresh` / `projects.guide.back` keys instead of hardcoded Persian strings. Permission, partial-reload, external-link, and form-preservation assertions remain intact.
+- No application behavior, route, authorization rule, locale string, database schema or business data changed in this correction.
+- Next: rerun exact-head SQLite/frontend contracts, MySQL and security; inspect the final remaining frontend failures if any. Then apply the prepared Projects directory localization slice after exact validation.
+- No PR, merge, rebase or change to `main`.
