@@ -158,6 +158,7 @@ void test('all built-in Workspace groups, roles and permissions are translated i
 void test('role and permission mutations remain bound to the existing server endpoints', () => {
     assert.match(component, /\/workspaces\/'.*\/roles\//);
     assert.match(component, /\/workspaces\/'.*\/permissions\//);
-    assert.match(component, /role\.manage/ === /role\.manage/);
+    assert.match(component, /\/roles\/'.*'\/copy/);
+    assert.match(component, /router\.delete\(/);
     assert.match(component, /confirmPendingRoleAction/);
 });
