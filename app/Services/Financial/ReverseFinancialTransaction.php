@@ -30,6 +30,7 @@ class ReverseFinancialTransaction
         bool $allowFinancialDocumentPayment = false,
         bool $allowPayrollRunCorrection = false,
         bool $allowChequeSettlementReversal = false,
+        bool $allowCustomerCreditRefundReversal = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
@@ -42,6 +43,7 @@ class ReverseFinancialTransaction
             $allowFinancialDocumentPayment,
             $allowPayrollRunCorrection,
             $allowChequeSettlementReversal,
+            $allowCustomerCreditRefundReversal,
         ): LedgerEntry {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -92,6 +94,10 @@ class ReverseFinancialTransaction
                 'financial_receivable_credit_notes' => ['journal_entry_id'],
                 'financial_receivable_credit_note_applications' => ['journal_entry_id'],
                 'financial_receivable_credit_note_refunds' => ['journal_entry_id'],
+                'financial_receivable_credit_note_refund_reversals' => [
+                    'original_journal_entry_id',
+                    'reversal_journal_entry_id',
+                ],
                 'financial_purchase_return_refunds' => ['journal_entry_id'],
                 'financial_cheque_settlement_allocations' => ['journal_entry_id'],
                 'financial_bank_transaction_allocations' => ['journal_entry_id'],
@@ -137,6 +143,14 @@ class ReverseFinancialTransaction
                     // These rows are the immutable match history for the cheque
                     // settlement being reversed. The dedicated cheque workflow
                     // writes a separate reversal event and retains this history.
+                    continue;
+                }
+
+                // Customer-credit payouts have their own compensation workflow.
+                // Only that workflow may reverse the payout journal while
+                // retaining the immutable refund evidence row.
+                if ($allowCustomerCreditRefundReversal
+                    && $table === 'financial_receivable_credit_note_refunds') {
                     continue;
                 }
 
