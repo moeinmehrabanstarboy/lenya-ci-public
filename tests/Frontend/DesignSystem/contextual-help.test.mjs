@@ -445,4 +445,8 @@ void test('branch pages expose targets for contextual workspace spotlights', () 
         branchReportsPage,
         /<form[^>]*data-lenya-tour-target="workspace-actions"/,
     );
+    assert.match(
+        branchReportsPage,
+        /<section[^>]*data-lenya-tour-target="workspace-list"/,
+    );
 });

@@ -433,7 +433,7 @@ export default function OrganizationBranchReport({
                     </form>
                 </BusinessTaskSection>
 
-                <section className="workspace-branch-reports-section space-y-3">
+                <section data-lenya-tour-target="workspace-list" className="workspace-branch-reports-section space-y-3">
                     <h2 className="font-semibold">
                         {translate(locale, 'branch.report.organizationSummary')}
                     </h2>
