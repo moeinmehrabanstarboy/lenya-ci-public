@@ -43,6 +43,36 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.densitySaved': 'تراکم داشبورد در حساب کاربری ذخیره شد.',
         'appearance.densityFailed':
             'ذخیره تنظیم تراکم ناموفق بود. دوباره تلاش کنید.',
+        'workspace.settings.page.title': 'تنظیمات {name}',
+        'workspace.settings.backToDashboard': 'بازگشت به داشبورد',
+        'workspace.settings.heading': 'تنظیمات فضای کاری',
+        'workspace.settings.description':
+            'اطلاعات نمایشی فضای کاری را مدیریت کنید. تغییر نام، شناسه داخلی و ارتباط آن با سازمان و اطلاعات مالی را تغییر نمی‌دهد.',
+        'workspace.settings.rename.title': 'تغییر نام فضای کاری',
+        'workspace.settings.rename.description':
+            'نام نمایشی فضای کاری را ویرایش کنید.',
+        'workspace.settings.name.label': 'نام فضای کاری',
+        'workspace.settings.name.help':
+            'آدرس داخلی فضای کاری به‌صورت خودکار و یکتا به‌روزرسانی می‌شود.',
+        'workspace.settings.slug.label': 'شناسه خوانا',
+        'workspace.settings.slug.help':
+            'شناسه خوانا توسط سیستم مدیریت می‌شود و قابل تغییر مستقیم نیست.',
+        'workspace.settings.cancel': 'انصراف',
+        'workspace.settings.save': 'ذخیره تغییرات',
+        'workspace.settings.saving': 'در حال ذخیره…',
+        'workspace.settings.archive.title': 'بایگانی فضای کاری',
+        'workspace.settings.archive.description':
+            'با بایگانی، ثبت و تغییر اطلاعات در این فضای کاری متوقف می‌شود. اطلاعات مالی، سازمان، شعب و سوابق حفظ می‌شوند و مالک می‌تواند در صورت داشتن سهمیه، فضا را بازیابی کند.',
+        'workspace.settings.archive.action': 'بایگانی فضای کاری',
+        'workspace.settings.archive.loading': 'در حال بایگانی…',
+        'workspace.settings.archive.dialog.title': 'بایگانی فضای کاری؟',
+        'workspace.settings.archive.dialog.description':
+            'ثبت و تغییر اطلاعات در «{name}» متوقف می‌شود؛ اما داده‌های مالی، سازمان، شعب و سوابق حذف نخواهند شد. در صورت داشتن سهمیه، مالک می‌تواند فضا را بازیابی کند.',
+        'workspace.settings.archive.confirm': 'تأیید بایگانی',
+        'workspace.settings.copyLink': 'کپی لینک فضای کاری',
+        'workspace.settings.linkCopied': 'لینک داخلی فضای کاری کپی شد.',
+        'workspace.settings.linkCopyFailed':
+            'کپی لینک ممکن نشد. مجوز Clipboard مرورگر را بررسی کنید.',
         'appearance.system': 'پیروی از سیستم',
         'palette.title': 'رنگ‌بندی لنیا',
         'palette.description':
@@ -3169,6 +3199,36 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.densitySaved': 'Dashboard density saved to your account.',
         'appearance.densityFailed':
             'The density preference could not be saved. Try again.',
+        'workspace.settings.page.title': 'Settings · {name}',
+        'workspace.settings.backToDashboard': 'Back to dashboard',
+        'workspace.settings.heading': 'Workspace settings',
+        'workspace.settings.description':
+            "Manage the workspace's display details. Renaming does not change its internal identity or its links to the organization and financial records.",
+        'workspace.settings.rename.title': 'Rename workspace',
+        'workspace.settings.rename.description':
+            'Edit the display name for this workspace.',
+        'workspace.settings.name.label': 'Workspace name',
+        'workspace.settings.name.help':
+            "The workspace's internal address is updated automatically and remains unique.",
+        'workspace.settings.slug.label': 'Readable identifier',
+        'workspace.settings.slug.help':
+            'The readable identifier is managed by the system and cannot be changed directly.',
+        'workspace.settings.cancel': 'Cancel',
+        'workspace.settings.save': 'Save changes',
+        'workspace.settings.saving': 'Saving…',
+        'workspace.settings.archive.title': 'Archive workspace',
+        'workspace.settings.archive.description':
+            'Archiving stops new records and changes in this workspace. Financial data, organization details, branches and history are retained. The owner can restore the workspace when quota is available.',
+        'workspace.settings.archive.action': 'Archive workspace',
+        'workspace.settings.archive.loading': 'Archiving…',
+        'workspace.settings.archive.dialog.title': 'Archive this workspace?',
+        'workspace.settings.archive.dialog.description':
+            'New records and changes in “{name}” will stop, but financial data, organization details, branches and history will not be deleted. The owner can restore the workspace when quota is available.',
+        'workspace.settings.archive.confirm': 'Confirm archive',
+        'workspace.settings.copyLink': 'Copy workspace link',
+        'workspace.settings.linkCopied': 'Workspace link copied.',
+        'workspace.settings.linkCopyFailed':
+            'Could not copy the link. Check the browser clipboard permission.',
         'appearance.system': 'System',
         'palette.title': 'Lenya color palette',
         'palette.description':
@@ -6437,6 +6497,33 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '减少间距，不隐藏内容，也不缩小文字或控件。',
         'appearance.densitySaved': '仪表盘密度已保存到账户。',
         'appearance.densityFailed': '无法保存密度设置，请重试。',
+        'workspace.settings.page.title': '设置 · {name}',
+        'workspace.settings.backToDashboard': '返回仪表盘',
+        'workspace.settings.heading': '工作区设置',
+        'workspace.settings.description':
+            '管理工作区的显示信息。重命名不会更改内部标识，也不会影响其与组织及财务记录的关联。',
+        'workspace.settings.rename.title': '重命名工作区',
+        'workspace.settings.rename.description': '编辑此工作区的显示名称。',
+        'workspace.settings.name.label': '工作区名称',
+        'workspace.settings.name.help': '工作区内部地址会自动更新并保持唯一。',
+        'workspace.settings.slug.label': '可读标识',
+        'workspace.settings.slug.help': '可读标识由系统管理，不能直接修改。',
+        'workspace.settings.cancel': '取消',
+        'workspace.settings.save': '保存更改',
+        'workspace.settings.saving': '正在保存…',
+        'workspace.settings.archive.title': '归档工作区',
+        'workspace.settings.archive.description':
+            '归档后将停止在此工作区中新建或修改记录。财务数据、组织信息、分支和历史记录会保留。配额允许时，所有者可以恢复工作区。',
+        'workspace.settings.archive.action': '归档工作区',
+        'workspace.settings.archive.loading': '正在归档…',
+        'workspace.settings.archive.dialog.title': '归档此工作区？',
+        'workspace.settings.archive.dialog.description':
+            '“{name}”中的新记录和修改将停止，但财务数据、组织信息、分支和历史记录不会被删除。配额允许时，所有者可以恢复工作区。',
+        'workspace.settings.archive.confirm': '确认归档',
+        'workspace.settings.copyLink': '复制工作区链接',
+        'workspace.settings.linkCopied': '工作区链接已复制。',
+        'workspace.settings.linkCopyFailed':
+            '无法复制链接，请检查浏览器剪贴板权限。',
         'appearance.system': '跟随系统',
         'palette.title': 'Lenya 配色',
         'palette.description': '选择按钮、状态指示和交互元素使用的主题颜色。',
@@ -9328,6 +9415,37 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La densité du tableau de bord a été enregistrée.',
         'appearance.densityFailed':
             'Impossible d’enregistrer la densité. Réessayez.',
+        'workspace.settings.page.title': 'Paramètres · {name}',
+        'workspace.settings.backToDashboard': 'Retour au tableau de bord',
+        'workspace.settings.heading': 'Paramètres de l’espace de travail',
+        'workspace.settings.description':
+            'Gérez les informations d’affichage de l’espace. Le renommage ne modifie ni son identifiant interne ni ses liens avec l’organisation et les données financières.',
+        'workspace.settings.rename.title': 'Renommer l’espace de travail',
+        'workspace.settings.rename.description':
+            'Modifiez le nom affiché de cet espace de travail.',
+        'workspace.settings.name.label': 'Nom de l’espace de travail',
+        'workspace.settings.name.help':
+            'L’adresse interne de l’espace est mise à jour automatiquement et reste unique.',
+        'workspace.settings.slug.label': 'Identifiant lisible',
+        'workspace.settings.slug.help':
+            'L’identifiant lisible est géré par le système et ne peut pas être modifié directement.',
+        'workspace.settings.cancel': 'Annuler',
+        'workspace.settings.save': 'Enregistrer les modifications',
+        'workspace.settings.saving': 'Enregistrement…',
+        'workspace.settings.archive.title': 'Archiver l’espace de travail',
+        'workspace.settings.archive.description':
+            'L’archivage arrête les nouvelles saisies et modifications dans cet espace. Les données financières, l’organisation, les branches et l’historique sont conservés. Le propriétaire peut restaurer l’espace si le quota le permet.',
+        'workspace.settings.archive.action': 'Archiver l’espace',
+        'workspace.settings.archive.loading': 'Archivage…',
+        'workspace.settings.archive.dialog.title':
+            'Archiver cet espace de travail ?',
+        'workspace.settings.archive.dialog.description':
+            'Les nouvelles saisies et modifications dans « {name} » seront arrêtées, mais les données financières, l’organisation, les branches et l’historique ne seront pas supprimés. Le propriétaire peut restaurer l’espace si le quota le permet.',
+        'workspace.settings.archive.confirm': 'Confirmer l’archivage',
+        'workspace.settings.copyLink': 'Copier le lien de l’espace',
+        'workspace.settings.linkCopied': 'Lien de l’espace de travail copié.',
+        'workspace.settings.linkCopyFailed':
+            'Impossible de copier le lien. Vérifiez l’autorisation du presse-papiers.',
         'appearance.system': 'Système',
         'palette.title': 'Palette de couleurs Lenya',
         'palette.description':
@@ -12754,6 +12872,38 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'appearance.densitySaved': 'Плотность панели сохранена в аккаунте.',
         'appearance.densityFailed':
             'Не удалось сохранить настройку плотности. Повторите попытку.',
+        'workspace.settings.page.title': 'Настройки · {name}',
+        'workspace.settings.backToDashboard': 'Вернуться на панель',
+        'workspace.settings.heading': 'Настройки рабочего пространства',
+        'workspace.settings.description':
+            'Управляйте отображаемыми данными рабочего пространства. Переименование не меняет внутренний идентификатор и связи с организацией и финансовыми записями.',
+        'workspace.settings.rename.title': 'Переименовать рабочее пространство',
+        'workspace.settings.rename.description':
+            'Измените отображаемое название рабочего пространства.',
+        'workspace.settings.name.label': 'Название рабочего пространства',
+        'workspace.settings.name.help':
+            'Внутренний адрес рабочего пространства обновляется автоматически и остаётся уникальным.',
+        'workspace.settings.slug.label': 'Понятный идентификатор',
+        'workspace.settings.slug.help':
+            'Понятный идентификатор управляется системой и не может быть изменён напрямую.',
+        'workspace.settings.cancel': 'Отмена',
+        'workspace.settings.save': 'Сохранить изменения',
+        'workspace.settings.saving': 'Сохранение…',
+        'workspace.settings.archive.title': 'Архивировать рабочее пространство',
+        'workspace.settings.archive.description':
+            'Архивация остановит создание и изменение записей в этом рабочем пространстве. Финансовые данные, сведения об организации, филиалы и история сохраняются. Владелец сможет восстановить пространство при наличии квоты.',
+        'workspace.settings.archive.action': 'Архивировать пространство',
+        'workspace.settings.archive.loading': 'Архивация…',
+        'workspace.settings.archive.dialog.title':
+            'Архивировать это рабочее пространство?',
+        'workspace.settings.archive.dialog.description':
+            'Создание и изменение записей в «{name}» будет остановлено, но финансовые данные, сведения об организации, филиалы и история не будут удалены. Владелец сможет восстановить пространство при наличии квоты.',
+        'workspace.settings.archive.confirm': 'Подтвердить архивацию',
+        'workspace.settings.copyLink': 'Скопировать ссылку на пространство',
+        'workspace.settings.linkCopied':
+            'Ссылка на рабочее пространство скопирована.',
+        'workspace.settings.linkCopyFailed':
+            'Не удалось скопировать ссылку. Проверьте разрешение буфера обмена.',
         'appearance.system': 'Системный',
         'palette.title': 'Цветовая палитра Lenya',
         'palette.description':

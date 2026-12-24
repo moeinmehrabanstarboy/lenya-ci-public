@@ -147,16 +147,16 @@ void test('account-scoped dashboard density is accessible, localized and spacing
         ),
     );
     assert.match(appearanceDensity, /role="group"/);
-    assert.match(appearanceDensity, /aria-pressed=\\{selected\\}/);
-    assert.match(appearanceDensity, /aria-busy=\\{isSaving\\}/);
+    assert.ok(appearanceDensity.includes('aria-pressed={selected}'));
+    assert.ok(appearanceDensity.includes('aria-busy={isSaving}'));
     assert.match(appearanceDensity, /role="status"/);
     assert.match(appearanceDensity, /X-CSRF-TOKEN/);
-    assert.match(appearanceDensity, /credentials:\\s*'same-origin'/);
-    assert.match(appearanceDensity, /setDensity\\(value\\)/);
-    assert.doesNotMatch(appearanceDensity, /localStorage|document\\.cookie/);
-    assert.match(
-        densityCss,
-        /\\.dashboard-experience\\[data-density='compact'\\]/,
+    assert.ok(appearanceDensity.includes("credentials: 'same-origin'"));
+    assert.ok(appearanceDensity.includes('setDensity(value)'));
+    assert.ok(!appearanceDensity.includes('localStorage'));
+    assert.ok(!appearanceDensity.includes('document.cookie'));
+    assert.ok(
+        densityCss.includes(".dashboard-experience[data-density='compact']"),
     );
 
     const compactRules =
@@ -164,10 +164,9 @@ void test('account-scoped dashboard density is accessible, localized and spacing
             '/* Compact mode reduces dashboard whitespace without removing content or shrinking controls. */',
         )[1] ?? '';
     assert.notEqual(compactRules, '');
-    assert.doesNotMatch(
-        compactRules,
-        /display\\s*:\\s*none|font-size\\s*:|min-height\\s*:/,
-    );
+    assert.ok(!compactRules.includes('display: none'));
+    assert.ok(!compactRules.includes('font-size:'));
+    assert.ok(!compactRules.includes('min-height:'));
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = densityLocale.indexOf('    ' + language + ': {');

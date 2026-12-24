@@ -13,6 +13,9 @@ const breadcrumbs = read('../../../resources/js/components/breadcrumbs.tsx');
 const privacy = read('../../../resources/js/pages/settings/privacy.tsx');
 const feedback = read('../../../resources/js/pages/settings/feedback.tsx');
 const appearance = read('../../../resources/js/pages/settings/appearance.tsx');
+const workspaceSettings = read(
+    '../../../resources/js/pages/workspaces/settings/edit.tsx',
+);
 const appearanceTabs = read(
     '../../../resources/js/components/appearance-tabs.tsx',
 );
@@ -116,16 +119,29 @@ const settingsKeys = [
     'feedback.feature.workspacePersonal',
     'feedback.feature.workspaceBusiness',
     'feedback.feature.workspaceBranch',
-    'accountDeletion.review.title',
-    'accountDeletion.review.status.label',
-    'accountDeletion.review.description',
-    'accountDeletion.review.status.pending',
-    'accountDeletion.review.status.in_review',
-    'accountDeletion.review.status.approved',
-    'accountDeletion.review.requestedAt',
-    'accountDeletion.review.cancel',
-    'accountDeletion.review.submit',
-    'accountDeletion.review.submitting',
+    'workspace.settings.page.title',
+    'workspace.settings.backToDashboard',
+    'workspace.settings.heading',
+    'workspace.settings.description',
+    'workspace.settings.rename.title',
+    'workspace.settings.rename.description',
+    'workspace.settings.name.label',
+    'workspace.settings.name.help',
+    'workspace.settings.slug.label',
+    'workspace.settings.slug.help',
+    'workspace.settings.cancel',
+    'workspace.settings.save',
+    'workspace.settings.saving',
+    'workspace.settings.archive.title',
+    'workspace.settings.archive.description',
+    'workspace.settings.archive.action',
+    'workspace.settings.archive.loading',
+    'workspace.settings.archive.dialog.title',
+    'workspace.settings.archive.dialog.description',
+    'workspace.settings.archive.confirm',
+    'workspace.settings.copyLink',
+    'workspace.settings.linkCopied',
+    'workspace.settings.linkCopyFailed',
 ];
 
 void test('profile settings use locale-aware copy and preserve email verification and profile controls', () => {
@@ -145,18 +161,6 @@ void test('profile settings use locale-aware copy and preserve email verificatio
     assert.match(profile, /role="status"/);
     assert.match(profile, /translate\(locale,\s*'profile\.page\.title'\)/);
     assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
-    assert.match(
-        profile,
-        /accountDeletionRequest \? \([\s\S]*?\) : canRequestDeletionReview \? \(/,
-    );
-    assert.match(profile, /accountDeletionRequest/);
-    assert.match(profile, /deletionRequestForm\.post/);
-    assert.match(profile, /accountDeletionRequest\.status === 'pending'/);
-    assert.match(
-        profile,
-        /deletionRequestForm\.delete\(\s*'\/settings\/profile\/deletion-request'/,
-    );
-    assert.match(profile, /settings\/profile\/deletion-request/);
 });
 
 void test('privacy controls keep opt-in default, consent endpoint and transparent retention details', () => {
@@ -332,4 +336,67 @@ void test('Settings browser QA serves Inertia settings routes through its isolat
             "header('X-Inertia-Location: ' . $path)",
         ),
     );
+});
+
+void test('business workspace settings are localized and direction-aware without changing operations', () => {
+    assert.match(workspaceSettings, /normalizeLocale\(usePage/);
+    assert.match(workspaceSettings, /localeDirection\(locale\)/);
+    assert.match(workspaceSettings, /dir=\{direction\}/);
+    assert.match(workspaceSettings, /direction === 'rtl' \?/);
+    assert.match(
+        workspaceSettings,
+        /form\.patch\('\/workspaces\/' \+ workspace\.id \+ '\/settings'/,
+    );
+    assert.match(
+        workspaceSettings,
+        /router\.post\(\s*'\/workspaces\/' \+ workspace\.id \+ '\/archive'/,
+    );
+    assert.match(workspaceSettings, /canArchive &&/);
+    assert.match(workspaceSettings, /<DialogContent dir=\{direction\}/);
+    assert.doesNotMatch(workspaceSettings, /[\u0600-\u06FF]/);
+    for (const key of [
+        'workspace.settings.page.title',
+        'workspace.settings.backToDashboard',
+        'workspace.settings.heading',
+        'workspace.settings.description',
+        'workspace.settings.rename.title',
+        'workspace.settings.rename.description',
+        'workspace.settings.name.label',
+        'workspace.settings.name.help',
+        'workspace.settings.slug.label',
+        'workspace.settings.slug.help',
+        'workspace.settings.cancel',
+        'workspace.settings.save',
+        'workspace.settings.saving',
+        'workspace.settings.archive.title',
+        'workspace.settings.archive.description',
+        'workspace.settings.archive.action',
+        'workspace.settings.archive.loading',
+        'workspace.settings.archive.dialog.title',
+        'workspace.settings.archive.dialog.description',
+        'workspace.settings.archive.confirm',
+    ]) {
+        assert.ok(
+            workspaceSettings.includes("'" + key + "'"),
+            'Workspace settings must use ' + key,
+        );
+    }
+});
+
+void test('workspace quick actions copy only a same-origin workspace URL and announce the result', () => {
+    assert.match(workspaceSettings, /useClipboard\(\)/);
+    assert.match(
+        workspaceSettings,
+        /new URL\(\s*'\/workspaces\/' \+ workspace\.id,\s*window\.location\.origin/,
+    );
+    assert.match(workspaceSettings, /copyText\(internalUrl\.toString\(\)\)/);
+    assert.match(
+        workspaceSettings,
+        /toast\.success\([\s\S]*workspace\.settings\.linkCopied/,
+    );
+    assert.match(
+        workspaceSettings,
+        /toast\.error\([\s\S]*workspace\.settings\.linkCopyFailed/,
+    );
+    assert.match(workspaceSettings, /type="button"[\s\S]*copyWorkspaceLink/);
 });

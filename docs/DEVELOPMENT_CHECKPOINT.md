@@ -8148,11 +8148,42 @@ Six tests were added for:
 - No migration, PR, merge, rebase or change to `main`.
 
 
-## Assistant 3 identity integration sync — development HEAD 9104e7f — 2026-12-24
+## Workspace settings localization and RTL/LTR — 2026-12-24
 
-- Synced the latest `development` history at `9104e7f86608dd2e467ad772f1f832d85fc733cd`, including the adaptive-density source-contract correction and repository Oxfmt formatting. The updated UX roadmap, root checkpoint and density contract test are preserved from the latest base.
-- Identity frontend formatter run used the pinned repository Oxfmt binary: locale and density contract files now pass Oxfmt; PHP Pint had passed for all 39 touched PHP files and Oxlint passed across 396 JS/TS files on the prior exact candidate.
-- The invalid density component regex was replaced with a literal string assertion, then the current `development` version of that test was incorporated.
-- Temporary `.github/workflows/identity-temporary-frontend-formatter.yml` has been removed. No permanent formatter workflow changes remain from this workstream.
-- Latest validation before this sync: AI Core SQLite feature + unit tests passed; Security Audit and payment validation passed; Assistant 4 and WAMP validation passed; full-suite SQLite, MySQL 8.4 and settings/docs browser jobs were still in progress/pending on the previous candidate. An earlier static failure was solely caused by the invalid density test assertion; the candidate now carries the corrected test and the repository formatter output. All exact-head checks must be verified again after this sync.
-- PR #177 remains the authorized route to `development`; current feature base is now `9104e7f86608dd2e467ad772f1f832d85fc733cd`, with no intended changes to `main`.
+- Active branch: `development`; exact base HEAD: `9104e7f86608dd2e467ad772f1f832d85fc733cd`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Replaced Persian literals on `resources/js/pages/workspaces/settings/edit.tsx` with centralized fa/en/zh/fr/ru dictionary keys. Page title and archive confirmation interpolate the current workspace name.
+- The page now uses the shared `localeDirection` helper, switches the back icon for RTL/LTR, applies logical spacing, and gives the archive dialog the active direction.
+- Existing routes, request payloads, validation, owner-only archive visibility and archive semantics remain unchanged.
+- Extended `tests/Frontend/Settings/settings-localization.test.mjs` to enforce all new locale keys, use of centralized copy and preserve the rename/archive endpoints.
+- The immediately preceding adaptive-density commit’s Static Quality failure was a malformed slash-escaped JSX regex in its frontend contract; the corrected literal-string assertion is in commit `e0292fb`. SQLite PHPUnit and migrations on the density slice passed; Settings browser/RTL/Axe, Security and formatter also passed. Exact-head tests for the correction and this localization slice remain pending.
+- No migration, PR, merge, rebase or change to `main`.
+
+
+## Adaptive Experience — remove fragile regex from density contract — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `db522a26129cf7121578e2669ca4558c99f1d9e3`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Replaced the remaining over-escaped JSX/CSS regex assertions with explicit source-string assertions. This keeps checks for accessible button state, same-origin CSRF persistence, the dashboard density selector and the compact CSS selector without depending on slash/brace escaping.
+- Static Quality on feature head `e7a069` found one unterminated regex in `theme-palette.test.mjs`; SQLite PHPUnit, receipt integrity, workflow regression and SQLite migration rollback/reapply all passed before the static step. Security Audit and frontend formatter passed.
+- MySQL 8.4 migrations passed, but the full suite was cancelled by a concurrent push; its rollback/reapply step did not complete successfully. No MySQL pass is claimed.
+- Exact-head formatting, frontend contracts/build, SQLite/MySQL, security and browser acceptance remain pending for this correction.
+- No migration, PR, merge, rebase or change to `main`.
+
+
+## Workspace settings — safe copy-link quick action — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `5db1bc0e1b4ce2401313476ea0e174eee292fff9`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Added a one-click “Copy workspace link” action using the shared SSR-safe `useClipboard` hook. It constructs the target from the workspace's internal route and the current origin; no user-supplied or external URL is accepted.
+- Added success/failure toast feedback and fa/en/zh/fr/ru copy. The action is a non-submit button and does not change workspace permissions or data.
+- Extended the registered Settings localization contract to verify same-origin URL construction, shared clipboard use, feedback and all five locale keys.
+- The previous exact-head source correction `e0292fb` was followed by formatter commit `db522a2`; Security Audit succeeded on `f89d114`, while Tests/MySQL for that formatter descendant were cancelled by newer pushes before completion. Exact-head tests for the present change remain pending.
+- No migration, PR, merge, rebase or change to `main`.
+
+
+## Assistant 3 identity integration and public Docs guard — 2026-12-24
+
+- Synced latest `development` at `4113fc5464aa78e12fb6424bf3ca3039ddceb9ac`, including Workspace settings/localization, the UX roadmap-adjacent checkpoint, the updated density contract and the new Workspace settings editor/copy-link work. These are retained from development.
+- Rebuilt `resources/js/lib/locale.ts` from the exact latest development version and re-applied the 110 identity keys per locale (10 account-deletion review + 100 Workspace RBAC keys) without duplicating existing keys. Five locales are verified structurally.
+- Fixed public Docs onboarding side effect: `/docs` now records the learning step only when Inertia shared props contain an authenticated user. Guest browsing no longer sends `PATCH /settings/preferences/onboarding`; public article feedback remains the separate intentional POST.
+- Latest earlier exact-head evidence (before this sync): AI Core SQLite feature/unit tests passed; static PHP/JS/TS/Oxfmt passed; Security Audit passed; Settings browser passed; Assistant 4 and WAMP validation passed; payment gateway passed. Docs browser QA exposed the unauthenticated onboarding PATCH and is the specific fix in this commit. Full MySQL 8.4 and general tests were still in progress/pending at that point.
+- Re-run Docs browser QA, full SQLite suite, MySQL 8.4, static/format, security and Settings browser on this exact head before merging PR #177.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.

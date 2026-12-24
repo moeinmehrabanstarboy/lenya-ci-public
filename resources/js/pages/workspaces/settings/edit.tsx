@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
-import { ArrowRight, Save } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Copy, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -10,7 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
-import { normalizeLocale, translate } from '@/lib/locale';
+import { useClipboard } from '@/hooks/use-clipboard';
+import { toast } from 'sonner';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import {
     Dialog,
     DialogContent,
@@ -38,6 +40,8 @@ export default function EditWorkspaceSettings({
     const [archiving, setArchiving] = useState(false);
     const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
+    const [, copyText] = useClipboard();
     const form = useForm({ name: workspace.name });
     const validation = useSmartFormValidation(
         form.data,
@@ -65,6 +69,21 @@ export default function EditWorkspaceSettings({
                 onFinish: () => setArchiving(false),
             },
         );
+    }
+
+    async function copyWorkspaceLink(): Promise<void> {
+        const internalUrl = new URL(
+            '/workspaces/' + workspace.id,
+            window.location.origin,
+        );
+        const copied = await copyText(internalUrl.toString());
+
+        if (copied) {
+            toast.success(translate(locale, 'workspace.settings.linkCopied'));
+            return;
+        }
+
+        toast.error(translate(locale, 'workspace.settings.linkCopyFailed'));
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -102,32 +121,58 @@ export default function EditWorkspaceSettings({
 
     return (
         <>
-            <Head title={'تنظیمات ' + workspace.name} />
+            <Head
+                title={translate(locale, 'workspace.settings.page.title', {
+                    name: workspace.name,
+                })}
+            />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-command-page workspace-command-page--settings workspace-settings-page mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="workspace-settings-header space-y-2">
-                    <Button variant="ghost" asChild className="-mr-3">
+                    <Button variant="ghost" asChild className="-ms-3">
                         <Link href="/dashboard">
-                            <ArrowRight
-                                aria-hidden="true"
-                                className="ml-2 size-4"
-                            />
-                            بازگشت به داشبورد
+                            {direction === 'rtl' ? (
+                                <ArrowRight
+                                    aria-hidden="true"
+                                    className="ms-2 size-4"
+                                />
+                            ) : (
+                                <ArrowLeft
+                                    aria-hidden="true"
+                                    className="me-2 size-4"
+                                />
+                            )}
+                            {translate(
+                                locale,
+                                'workspace.settings.backToDashboard',
+                            )}
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold">تنظیمات فضای کاری</h1>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void copyWorkspaceLink()}
+                    >
+                        <Copy aria-hidden="true" className="me-2 size-4" />
+                        {translate(locale, 'workspace.settings.copyLink')}
+                    </Button>
+                    <h1 className="text-2xl font-bold">
+                        {translate(locale, 'workspace.settings.heading')}
+                    </h1>
                     <p className="text-sm leading-6 text-muted-foreground">
-                        نام فضای کاری را تغییر دهید. تغییر نام، شناسه داخلی و
-                        ارتباط آن با سازمان و اطلاعات مالی را تغییر نمی‌دهد.
+                        {translate(locale, 'workspace.settings.description')}
                     </p>
                 </header>
 
                 <BusinessTaskSection
                     className="workspace-settings-form-card"
-                    title="تغییر نام فضای کاری"
-                    description="نام نمایشی فضای کاری را ویرایش کنید."
+                    title={translate(locale, 'workspace.settings.rename.title')}
+                    description={translate(
+                        locale,
+                        'workspace.settings.rename.description',
+                    )}
                 >
                     <form
                         id="workspace-settings-form"
@@ -137,7 +182,10 @@ export default function EditWorkspaceSettings({
                     >
                         <div className="space-y-2">
                             <Label htmlFor="workspace-name">
-                                نام فضای کاری
+                                {translate(
+                                    locale,
+                                    'workspace.settings.name.label',
+                                )}
                             </Label>
                             <Input
                                 id="workspace-name"
@@ -163,8 +211,10 @@ export default function EditWorkspaceSettings({
                                 id="workspace-name-help"
                                 className="text-xs text-muted-foreground"
                             >
-                                آدرس داخلی فضای کاری به‌صورت خودکار و یکتا
-                                به‌روزرسانی می‌شود.
+                                {translate(
+                                    locale,
+                                    'workspace.settings.name.help',
+                                )}
                             </p>
                             <InputError
                                 id="workspace-name-error"
@@ -176,7 +226,12 @@ export default function EditWorkspaceSettings({
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="workspace-slug">شناسه خوانا</Label>
+                            <Label htmlFor="workspace-slug">
+                                {translate(
+                                    locale,
+                                    'workspace.settings.slug.label',
+                                )}
+                            </Label>
                             <Input
                                 id="workspace-slug"
                                 value={workspace.slug}
@@ -184,14 +239,21 @@ export default function EditWorkspaceSettings({
                                 disabled
                             />
                             <p className="text-xs text-muted-foreground">
-                                شناسه خوانا توسط سیستم مدیریت می‌شود و قابل تغییر
-                                مستقیم نیست.
+                                {translate(
+                                    locale,
+                                    'workspace.settings.slug.help',
+                                )}
                             </p>
                         </div>
 
                         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                             <Button type="button" variant="outline" asChild>
-                                <Link href="/dashboard">انصراف</Link>
+                                <Link href="/dashboard">
+                                    {translate(
+                                        locale,
+                                        'workspace.settings.cancel',
+                                    )}
+                                </Link>
                             </Button>
                             <Button
                                 type="submit"
@@ -205,8 +267,14 @@ export default function EditWorkspaceSettings({
                                     className="ml-2 size-4"
                                 />
                                 {form.processing
-                                    ? 'در حال ذخیره...'
-                                    : 'ذخیره تغییرات'}
+                                    ? translate(
+                                          locale,
+                                          'workspace.settings.saving',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'workspace.settings.save',
+                                      )}
                             </Button>
                         </div>
                     </form>
@@ -215,12 +283,17 @@ export default function EditWorkspaceSettings({
                 {canArchive && (
                     <section className="workspace-settings-archive space-y-3 rounded-xl border border-destructive/30 p-5">
                         <div>
-                            <h2 className="font-semibold">بایگانی فضای کاری</h2>
+                            <h2 className="font-semibold">
+                                {translate(
+                                    locale,
+                                    'workspace.settings.archive.title',
+                                )}
+                            </h2>
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                با بایگانی، ثبت و تغییر اطلاعات در این فضای کاری
-                                متوقف می‌شود. اطلاعات مالی، سازمان، شعب و سوابق
-                                حفظ می‌شوند و مالک می‌تواند در صورت داشتن سهمیه،
-                                فضا را بازیابی کند.
+                                {translate(
+                                    locale,
+                                    'workspace.settings.archive.description',
+                                )}
                             </p>
                         </div>
                         <Button
@@ -230,8 +303,14 @@ export default function EditWorkspaceSettings({
                             onClick={() => setArchiveDialogOpen(true)}
                         >
                             {archiving
-                                ? 'در حال بایگانی...'
-                                : 'بایگانی فضای کاری'}
+                                ? translate(
+                                      locale,
+                                      'workspace.settings.archive.loading',
+                                  )
+                                : translate(
+                                      locale,
+                                      'workspace.settings.archive.action',
+                                  )}
                         </Button>
                     </section>
                 )}
@@ -239,14 +318,20 @@ export default function EditWorkspaceSettings({
                     open={archiveDialogOpen}
                     onOpenChange={setArchiveDialogOpen}
                 >
-                    <DialogContent dir="rtl" className="sm:max-w-md">
-                        <DialogHeader className="text-right">
-                            <DialogTitle>بایگانی فضای کاری؟</DialogTitle>
+                    <DialogContent dir={direction} className="sm:max-w-md">
+                        <DialogHeader className="text-start">
+                            <DialogTitle>
+                                {translate(
+                                    locale,
+                                    'workspace.settings.archive.dialog.title',
+                                )}
+                            </DialogTitle>
                             <DialogDescription className="leading-7">
-                                ثبت و تغییر اطلاعات در «{workspace.name}» متوقف
-                                می‌شود؛ اما داده‌های مالی، سازمان، شعب و سوابق حذف
-                                نخواهند شد. در صورت داشتن سهمیه، مالک می‌تواند
-                                فضا را بازیابی کند.
+                                {translate(
+                                    locale,
+                                    'workspace.settings.archive.dialog.description',
+                                    { name: workspace.name },
+                                )}
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter className="gap-2 sm:gap-2">
@@ -256,7 +341,7 @@ export default function EditWorkspaceSettings({
                                 disabled={archiving}
                                 onClick={() => setArchiveDialogOpen(false)}
                             >
-                                انصراف
+                                {translate(locale, 'workspace.settings.cancel')}
                             </Button>
                             <Button
                                 type="button"
@@ -265,8 +350,14 @@ export default function EditWorkspaceSettings({
                                 onClick={archiveWorkspace}
                             >
                                 {archiving
-                                    ? 'در حال بایگانی...'
-                                    : 'تأیید بایگانی'}
+                                    ? translate(
+                                          locale,
+                                          'workspace.settings.archive.loading',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'workspace.settings.archive.confirm',
+                                      )}
                             </Button>
                         </DialogFooter>
                     </DialogContent>

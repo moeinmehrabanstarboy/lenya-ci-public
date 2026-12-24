@@ -375,3 +375,13 @@ Exact application-code source SHA: `fea39a911f37c4e3c8495d006a62bff993a5d514`.
 - Temporary `.github/workflows/identity-temporary-frontend-formatter.yml` has been removed. No permanent formatter workflow changes remain from this workstream.
 - Latest validation before this sync: AI Core SQLite feature + unit tests passed; Security Audit and payment validation passed; Assistant 4 and WAMP validation passed; full-suite SQLite, MySQL 8.4 and settings/docs browser jobs were still in progress/pending on the previous candidate. An earlier static failure was solely caused by the invalid density test assertion; the candidate now carries the corrected test and the repository formatter output. All exact-head checks must be verified again after this sync.
 - PR #177 remains the authorized route to `development`; current feature base is now `9104e7f86608dd2e467ad772f1f832d85fc733cd`, with no intended changes to `main`.
+
+
+## Assistant 3 identity integration and public Docs guard — 2026-12-24
+
+- Synced latest `development` at `4113fc5464aa78e12fb6424bf3ca3039ddceb9ac`, including Workspace settings/localization, the UX roadmap-adjacent checkpoint, the updated density contract and the new Workspace settings editor/copy-link work. These are retained from development.
+- Rebuilt `resources/js/lib/locale.ts` from the exact latest development version and re-applied the 110 identity keys per locale (10 account-deletion review + 100 Workspace RBAC keys) without duplicating existing keys. Five locales are verified structurally.
+- Fixed public Docs onboarding side effect: `/docs` now records the learning step only when Inertia shared props contain an authenticated user. Guest browsing no longer sends `PATCH /settings/preferences/onboarding`; public article feedback remains the separate intentional POST.
+- Latest earlier exact-head evidence (before this sync): AI Core SQLite feature/unit tests passed; static PHP/JS/TS/Oxfmt passed; Security Audit passed; Settings browser passed; Assistant 4 and WAMP validation passed; payment gateway passed. Docs browser QA exposed the unauthenticated onboarding PATCH and is the specific fix in this commit. Full MySQL 8.4 and general tests were still in progress/pending at that point.
+- Re-run Docs browser QA, full SQLite suite, MySQL 8.4, static/format, security and Settings browser on this exact head before merging PR #177.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.

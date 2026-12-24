@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowUpRight,
@@ -83,14 +83,20 @@ export default function DocsIndex({
     articles: Article[];
     query?: string;
 }) {
+    const { auth } = usePage<{
+        auth?: { user?: unknown | null };
+    }>().props;
+    const hasAuthenticatedUser = Boolean(auth?.user);
     const [search, setSearch] = useState(query);
     const searchRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => setSearch(query), [query]);
 
     useEffect(() => {
-        void markOnboardingStepCompleted('learning');
-    }, []);
+        if (hasAuthenticatedUser) {
+            void markOnboardingStepCompleted('learning');
+        }
+    }, [hasAuthenticatedUser]);
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
