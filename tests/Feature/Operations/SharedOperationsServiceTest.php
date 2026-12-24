@@ -1482,6 +1482,24 @@ class SharedOperationsServiceTest extends TestCase
         ]);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '3.0000']);
 
+        // Increase the current WAC after the sale. A later historical return
+        // must restore the sale's immutable unit-cost snapshot, not today's WAC.
+        app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '10.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'stock-after-sale-higher-cost',
+        ]);
+        $balanceAfterCostChange = DB::table('operations_stock_balances')
+            ->where('product_id', $product)
+            ->where('warehouse_id', $warehouse)
+            ->firstOrFail();
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $balanceAfterCostChange->quantity));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $balanceAfterCostChange->average_unit_cost));
+
         try {
             app(SharedOperationsService::class)->postSale($workspace->id, $orderId, $owner, []);
             $this->fail('Posted sales cannot be posted twice.');
@@ -1515,7 +1533,12 @@ class SharedOperationsServiceTest extends TestCase
             'amount' => '2.0000',
             'idempotency_key' => hash('sha256', 'financial.sale.return.inventory-cost:'.$saleReturn->id),
         ]);
-        $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '4.0000']);
+        $afterHistoricalReturn = DB::table('operations_stock_balances')
+            ->where('product_id', $product)
+            ->where('warehouse_id', $warehouse)
+            ->firstOrFail();
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $afterHistoricalReturn->quantity));
+        $this->assertSame('2.8000', Decimal::add('0.0000', (string) $afterHistoricalReturn->average_unit_cost));
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
     }
 
