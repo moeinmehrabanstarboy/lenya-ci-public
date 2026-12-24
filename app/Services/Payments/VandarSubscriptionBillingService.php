@@ -682,7 +682,7 @@ class VandarSubscriptionBillingService
                 || $lockedPayment->status === 'canceled'
                 || ! $subscriptionStillEligible;
 
-            if ($lockedPayment->status === 'pending') {
+            if (in_array($lockedPayment->status, ['pending', 'gateway_unknown'], true)) {
                 $lockedPayment->forceFill([
                     'provider_withdrawal_id' => $withdrawal['id'],
                     'tax_snapshot' => $mustCancel
@@ -725,7 +725,7 @@ class VandarSubscriptionBillingService
                 ->where('subscription_id', $subscription->getKey())
                 ->where('provider', 'vandar')
                 ->whereNotNull('billing_period_key')
-                ->where('status', 'pending')
+                ->whereIn('status', ['pending', 'gateway_unknown'])
                 ->latest('id')
                 ->lockForUpdate()
                 ->first();
@@ -735,6 +735,7 @@ class VandarSubscriptionBillingService
             }
 
             $snapshot = $payment->tax_snapshot ?? [];
+            unset($snapshot['vandar_cancel_track_not_found_at']);
             $snapshot['vandar_cancel_requested'] = true;
             $snapshot['vandar_cancel_requested_at'] = now()->toIso8601String();
             $payment->forceFill(['tax_snapshot' => $snapshot])->save();
@@ -765,13 +766,17 @@ class VandarSubscriptionBillingService
                 ->lockForUpdate()
                 ->first();
 
-            if ($payment === null || ! in_array($payment->status, ['pending', 'canceled'], true)) {
+            if ($payment === null || ! in_array($payment->status, ['pending', 'gateway_unknown', 'canceled'], true)) {
                 return;
             }
 
             $snapshot = $payment->tax_snapshot ?? [];
             $cancelledTrackId = $snapshot['vandar_track_id'] ?? null;
-            unset($snapshot['vandar_cancel_requested'], $snapshot['vandar_cancel_requested_at']);
+            unset(
+                $snapshot['vandar_cancel_requested'],
+                $snapshot['vandar_cancel_requested_at'],
+                $snapshot['vandar_cancel_track_not_found_at'],
+            );
             $snapshot['vandar_withdrawal_status'] = 'CANCELED';
             $snapshot['vandar_cancelled_withdrawal_id'] = $withdrawalId
                 ?? ($snapshot['vandar_cancelled_withdrawal_id'] ?? null);
@@ -826,8 +831,73 @@ class VandarSubscriptionBillingService
                             }
 
                             if ($requestIsStale) {
+                                $trackId = $snapshot['vandar_track_id'] ?? null;
+
+                                if (! is_string($trackId) || $trackId === '') {
+                                    throw ValidationException::withMessages([
+                                        'payment' => 'شناسه پیگیری برداشت برای بازیابی لغو موجود نیست.',
+                                    ]);
+                                }
+
+                                // A provider timeout may have created the withdrawal
+                                // even though its ID never reached our database.
+                                // Recover it by the stable track ID before deciding
+                                // that no remote withdrawal exists.
+                                $remoteWithdrawal = $this->directDebit->showWithdrawalByTrackId($trackId);
+
+                                if ($remoteWithdrawal !== null) {
+                                    $remoteId = $remoteWithdrawal['id'] ?? null;
+                                    if (! is_string($remoteId)
+                                        || ! hash_equals(
+                                            (string) $payment->provider_subscription_id,
+                                            (string) ($remoteWithdrawal['authorization_id'] ?? ''),
+                                        )
+                                        || ! hash_equals($trackId, (string) ($remoteWithdrawal['track_id'] ?? ''))
+                                        || (int) ($remoteWithdrawal['amount'] ?? 0) !== (int) $payment->amount) {
+                                        throw ValidationException::withMessages([
+                                            'payment' => 'برداشت بازیابی‌شده با مجوز، مبلغ یا شناسه پیگیری این تمدید مطابقت ندارد.',
+                                        ]);
+                                    }
+
+                                    $this->directDebit->cancelWithdrawal($remoteId);
+                                    $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), $remoteId);
+                                    $processed++;
+
+                                    continue;
+                                }
+
+                                // One 404 is not sufficient proof that an in-flight
+                                // provider request did not create a withdrawal.
+                                // Require a second independent not-found lookup
+                                // after a grace period before finalizing locally.
+                                $notFoundAt = $snapshot['vandar_cancel_track_not_found_at'] ?? null;
+                                $confirmedAbsent = false;
+
+                                if (is_string($notFoundAt) && $notFoundAt !== '') {
+                                    try {
+                                        $confirmedAbsent = Carbon::parse($notFoundAt)
+                                            ->lessThanOrEqualTo(now()->subMinutes(15));
+                                    } catch (\\Throwable) {
+                                        $confirmedAbsent = false;
+                                    }
+                                }
+
+                                if (! $confirmedAbsent) {
+                                    $snapshot['vandar_cancel_track_not_found_at'] = now()->toIso8601String();
+                                    DB::table('payments')
+                                        ->where('id', $payment->getKey())
+                                        ->whereIn('status', ['pending', 'gateway_unknown', 'canceled'])
+                                        ->update([
+                                            'tax_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+                                            'updated_at' => now(),
+                                        ]);
+
+                                    continue;
+                                }
+
                                 $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), null);
                                 $processed++;
+
                                 continue;
                             }
 
