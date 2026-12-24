@@ -7940,3 +7940,13 @@ Six tests were added for:
 - The customer table event column is explicitly labelled as events in the selected date range. Customer CSV remains disabled.
 - Added matching fa/en/zh/fr/ru copy, responsive control/card styling, and a frontend contract for consent semantics and aggregate-only output.
 - After this change, rerun exact-head PHP feature tests, frontend contracts, TypeScript, Oxfmt, frontend build, MySQL and security audit. No PR, merge, rebase or change to main.
+
+
+## Settings browser fixture routing correction — 2026-12-24
+
+- Active branch: development; base HEAD: 12d98487bc5d4f3a3d6d8cecf5faf66f5dbe6723. Protected main SHA: 0339f608ea3055254128e7008210a1311838a14d; main unchanged.
+- The Settings browser run on parent `a45a547` had 11/12 tests pass. The only failure was the first navigation test: the browser reached `/settings/profile`, but PHP's static document-root server returned 404.
+- A PHP router already existed and returned the fixture HTML for profile/appearance/security, with the expected Inertia 409 + X-Inertia-Location handoff. The workflow had never supplied this router script to `php -S`; it ran as a plain static file server. Added the router argument to the workflow and expanded the fixture route allow-list to include avatar and notifications, both already present in the harness.
+- Added a frontend source contract asserting all five Settings routes are allow-listed and the workflow actually starts the router. No production Settings routes or destructive behavior were changed.
+- Existing browser results: 11/12 on parent `a45a547`; axe serious/critical check for Profile, Appearance and Security passed. Re-run the exact-head Settings browser suite and current full SQLite/MySQL tests after this fix.
+- No PR, merge, rebase or change to main.

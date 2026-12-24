@@ -8,6 +8,8 @@ $fixtureRoutes = [
     '/settings/profile',
     '/settings/appearance',
     '/settings/security',
+    '/settings/avatar',
+    '/settings/notifications',
 ];
 
 if (is_string($path) && in_array(rtrim($path, '/') ?: '/', $fixtureRoutes, true)) {
