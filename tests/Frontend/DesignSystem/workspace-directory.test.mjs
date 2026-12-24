@@ -9,7 +9,10 @@ const page = readFileSync(
     'utf8',
 );
 const route = readFileSync(fromRoot('../../../routes/web.php'), 'utf8');
-const locale = readFileSync(fromRoot('../../../resources/js/lib/locale.ts'), 'utf8');
+const locale = readFileSync(
+    fromRoot('../../../resources/js/lib/locale.ts'),
+    'utf8',
+);
 const switchService = readFileSync(
     fromRoot('../../../app/Services/Workspaces/SwitchCurrentWorkspace.php'),
     'utf8',
@@ -35,7 +38,10 @@ void test('the workspace switch action rejects invalid identifiers and prevents 
 
 void test('the directory exposes selected state and an empty state without relying on hover', () => {
     assert.match(page, /aria-pressed=\{active\}/);
-    assert.match(page, /aria-label=\{translate\(locale, 'workspace\.directory\.listLabel'\)\}/);
+    assert.match(
+        page,
+        /aria-label=\{translate\(locale, 'workspace\.directory\.listLabel'\)\}/,
+    );
     assert.match(page, /'workspace\.directory\.emptyTitle'/);
 });
 
@@ -46,16 +52,33 @@ void test('the workspace directory localizes its content and follows the selecte
     assert.match(page, /workspace\.card\.role\.\$\{workspace\.role\}/);
 
     const keys = [
-        'pageTitle', 'brand', 'heading', 'description', 'available',
-        'listLabel', 'active', 'switching', 'current', 'switch',
-        'emptyTitle', 'emptyDescription', 'backToDashboard',
+        'pageTitle',
+        'brand',
+        'heading',
+        'description',
+        'available',
+        'listLabel',
+        'active',
+        'switching',
+        'current',
+        'switch',
+        'emptyTitle',
+        'emptyDescription',
+        'backToDashboard',
     ];
 
     for (const suffix of keys) {
         const key = 'workspace.directory.' + suffix;
         const occurrences = locale.split("'" + key + "':").length - 1;
-        assert.equal(occurrences, 5, key + ' must exist in all five locale dictionaries');
-        assert.ok(page.includes("'" + key + "'"), key + ' must be used by the page');
+        assert.equal(
+            occurrences,
+            5,
+            key + ' must exist in all five locale dictionaries',
+        );
+        assert.ok(
+            page.includes("'" + key + "'"),
+            key + ' must be used by the page',
+        );
     }
 });
 
