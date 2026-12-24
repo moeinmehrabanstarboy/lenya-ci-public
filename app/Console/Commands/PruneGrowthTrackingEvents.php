@@ -57,11 +57,16 @@ final class PruneGrowthTrackingEvents extends Command
                     break;
                 }
 
-                $deleted += DB::table('growth_tracking_events')
-                    ->whereIn('id', $ids)
-                    ->where('occurred_at', '<', $cutoff)
-                    ->delete();
-                $runStatus->heartbeat($runToken);
+                $deleted += DB::transaction(function () use ($ids, $cutoff, $runStatus, $runToken): int {
+                    // Hold the status-row write lock across the batch delete.
+                    // A stale-run reclaim cannot replace this token mid-batch.
+                    $runStatus->heartbeat($runToken);
+
+                    return DB::table('growth_tracking_events')
+                        ->whereIn('id', $ids)
+                        ->where('occurred_at', '<', $cutoff)
+                        ->delete();
+                }, attempts: 1);
             } while ($ids->count() === $batchSize);
 
             $runStatus->complete($runToken, $selected, $selected, $deleted);
