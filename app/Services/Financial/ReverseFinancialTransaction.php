@@ -172,10 +172,13 @@ class ReverseFinancialTransaction
                     continue;
                 }
 
-                // Purchase-return cash refunds retain immutable refund and source-return
-                // references; only the dedicated compensation workflow may reverse them.
+                // Purchase-return cash refunds retain immutable refund/source-return
+                // evidence and any original bank-statement match. The dedicated
+                // compensation workflow posts a separate reversal; it never rewrites
+                // the original reconciliation record.
                 if ($allowPurchaseReturnCashRefundReversal && in_array($table, [
                     'financial_purchase_return_refunds',
+                    'financial_bank_transactions',
                     'operations_purchase_returns',
                 ], true)) {
                     continue;
@@ -197,7 +200,7 @@ class ReverseFinancialTransaction
 
                 if ($hasEvidence) {
                     throw ValidationException::withMessages([
-                        'entry' => 'این ثبت به سابقه تغییرناپذیر یک زیرسیستم مالی، حقوق‌ودستمزد، تولید، انبار یا تطبیق بانکی متصل است؛ برگشت عمومی آن مجاز نیست. [evidence_table:'.$table.']',
+                        'entry' => 'این ثبت به سابقه تغییرناپذیر یک زیرسیستم مالی، حقوق‌ودستمزد، تولید، انبار یا تطبیق بانکی متصل است؛ برگشت عمومی آن مجاز نیست.',
                     ]);
                 }
             }
