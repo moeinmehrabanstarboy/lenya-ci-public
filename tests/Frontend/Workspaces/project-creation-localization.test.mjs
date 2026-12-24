@@ -230,7 +230,10 @@ void test('project directory provides a compact mobile card layout without losin
         page,
         /translate\(\s*locale,\s*'projects\.directory\.column\.contractor'/,
     );
-    assert.ok(source.includes('projectDateRange(project, locale)'));
+    assert.match(
+        page,
+        /projectDateRange\\(\\s*project,\\s*locale,?\\s*\\)/,
+    );
     assert.match(page, /props\.canViewFinance\s*&&\s*\(/);
     assert.match(
         page,
