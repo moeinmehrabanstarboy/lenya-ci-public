@@ -1,0 +1,56 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('financial_receivable_credit_note_refund_reversals', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('workspace_id');
+            $table->unsignedBigInteger('branch_id')->nullable();
+            $table->unsignedBigInteger('refund_id');
+            $table->unsignedBigInteger('original_journal_entry_id');
+            $table->unsignedBigInteger('reversal_journal_entry_id');
+            $table->string('idempotency_key', 100);
+            $table->char('payload_hash', 64);
+            $table->string('reason', 500);
+            $table->unsignedBigInteger('created_by');
+            $table->timestamps();
+
+            $table->foreign(['tenant_id', 'workspace_id'], 'fin_credit_refund_rev_workspace_fk')
+                ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'branch_id'], 'fin_credit_refund_rev_branch_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('branches')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'refund_id'], 'fin_credit_refund_rev_refund_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])
+                ->on('financial_receivable_credit_note_refunds')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'original_journal_entry_id'], 'fin_credit_refund_rev_original_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'reversal_journal_entry_id'], 'fin_credit_refund_rev_reversal_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
+            $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+
+            $table->unique(['tenant_id', 'workspace_id', 'refund_id'], 'fin_credit_refund_rev_refund_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'fin_credit_refund_rev_idem_unique');
+            $table->index(['tenant_id', 'workspace_id', 'branch_id', 'created_at'], 'fin_credit_refund_rev_branch_date_index');
+        });
+    }
+
+    public function down(): void
+    {
+        if (Schema::hasTable('financial_receivable_credit_note_refund_reversals')
+            && DB::table('financial_receivable_credit_note_refund_reversals')->exists()) {
+            throw new RuntimeException(
+                'Customer credit refund reversal evidence is immutable accounting history; retain or export it before rollback.',
+            );
+        }
+
+        Schema::dropIfExists('financial_receivable_credit_note_refund_reversals');
+    }
+};
