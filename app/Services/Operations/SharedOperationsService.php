@@ -1189,6 +1189,45 @@ class SharedOperationsService
         $orderItemsTable = $section === 'purchasing' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
         $orderKey = $section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id';
         $orderIds = collect($orders->items())->pluck('id')->all();
+
+        if ($section === 'purchasing' && $canViewFinancials && $orderIds !== []) {
+            $purchaseReturnHistory = DB::table('operations_purchase_returns as purchase_returns')
+                ->leftJoin('financial_purchase_return_refunds as refunds', function ($join): void {
+                    $join->on('refunds.purchase_return_id', '=', 'purchase_returns.id')
+                        ->on('refunds.tenant_id', '=', 'purchase_returns.tenant_id')
+                        ->on('refunds.workspace_id', '=', 'purchase_returns.workspace_id');
+                })
+                ->leftJoin('financial_purchase_return_refund_reversals as reversals', function ($join): void {
+                    $join->on('reversals.refund_id', '=', 'refunds.id')
+                        ->on('reversals.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('reversals.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->where('purchase_returns.tenant_id', $tenant->getKey())
+                ->where('purchase_returns.workspace_id', $workspace->getKey())
+                ->whereIn('purchase_returns.purchase_order_id', $orderIds)
+                ->orderBy('purchase_returns.id')
+                ->get([
+                    'purchase_returns.id',
+                    'purchase_returns.purchase_order_id',
+                    'purchase_returns.reason',
+                    'purchase_returns.created_at',
+                    'refunds.id as cash_refund_id',
+                    'refunds.amount as cash_refund_amount',
+                    'refunds.currency as cash_refund_currency',
+                    'refunds.journal_entry_id as cash_refund_journal_entry_id',
+                    'reversals.reversal_journal_entry_id',
+                    'reversals.reason as reversal_reason',
+                    'reversals.created_at as reversed_at',
+                ])
+                ->groupBy('purchase_order_id');
+
+            $orders->getCollection()->transform(static function (object $order) use ($purchaseReturnHistory): object {
+                $order->purchase_returns = $purchaseReturnHistory->get((int) $order->id, collect())->values()->all();
+
+                return $order;
+            });
+        }
+
         $orderItemsQuery = DB::table($orderItemsTable)->where($orderItemsTable.'.tenant_id', $tenant->id)->where($orderItemsTable.'.workspace_id', $workspace->id)->whereIn($orderItemsTable.'.'.$orderKey, $orderIds)
             ->join('operations_products', function ($join) use ($orderItemsTable) {
                 $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id');
