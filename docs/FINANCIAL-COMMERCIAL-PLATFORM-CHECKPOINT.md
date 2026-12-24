@@ -2932,3 +2932,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Failure: SQLite returned numeric scalar types for cheque allocation amounts, while the test compared raw values to formatted strings. The assertions now normalize via `Decimal::add` before comparison. Commit: `ed8f47279a213653fd4a7741a1244faace4f6699`.
 - Exact-head CI for `ed8f472`: Tests `51672049679` pending; MySQL `51672049746` pending; Security Audit `51672049827` queued. The immediately prior candidate `52acdc7` Security Audit passed (run `51671770888`); Tests were cancelled by the subsequent pushes; MySQL remained in progress. No full-suite pass is claimed yet.
 - Latest observed branch tip: `ed8f47279a213653fd4a7741a1244faace4f6699`. `main` and `development` remain untouched; no merge/rebase/cherry-pick or PR merge was performed.
+
+
+## Current CI progress and final validation guard — 2026-12-24
+
+- Tightened the dynamic validation-error key expression in the cash refund pair guard for parser clarity. Commit: `343008ff18985bf8d41bd2dba0fddcf9f53c6bc2`.
+- Exact-head workflows for `343008f`: Security Audit run `51672221090` passed. SQLite Tests run `51672221052`: full PHPUnit suite in progress; setup, dependency install, Laravel environment and route inventory steps passed. MySQL run `51672221053`: MySQL 8.4 container initialization, PHP application install, and all migrations passed; complete Laravel suite in progress; migration rollback/reapply pending. No full test-suite pass is claimed yet.
+- The previous failed run `51671185599` exposed one customer reversal error and two existing fixture/assertion mismatches; all three have been corrected in commits `5f880739`, `12b786a`, and `ed8f472`. The current run is the first candidate exercising those fixes together.
+- Latest observed branch tip: `343008ff18985bf8d41bd2dba0fddcf9f53c6bc2`. main and development remain untouched. No merge, rebase, cherry-pick or PR merge was performed.
