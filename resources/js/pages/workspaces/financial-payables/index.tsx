@@ -71,6 +71,9 @@ type SupplierCreditNote = {
     reason: string;
     createdAt: string;
     journalEntryId: number;
+    reversalJournalEntryId: number | null;
+    reversalReason: string | null;
+    reversedAt: string | null;
 };
 type Payable = {
     id: number;
@@ -137,6 +140,8 @@ export default function FinancialPayablesPage() {
     const paymentAttempts = useRef<PaymentAttemptMap>({});
     const reversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
     const [reversalReasons, setReversalReasons] = useState<Record<number, string>>({});
+    const supplierCreditNoteReversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
+    const [supplierCreditNoteReversalReasons, setSupplierCreditNoteReversalReasons] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
 
@@ -293,6 +298,39 @@ export default function FinancialPayablesPage() {
                     setNotice(
                         'پرداخت ثبت نشد؛ مانده، ارز حساب و نرخ تبدیل را بررسی کنید.',
                     ),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
+    function reverseSupplierCreditNote(item: Payable, creditNote: SupplierCreditNote) {
+        const reason = (supplierCreditNoteReversalReasons[creditNote.id] ?? '').trim();
+        if (reason.length < 5 || reason.length > 500) {
+            setNotice('برای برگشت اعتبار تأمین‌کننده، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.');
+            return;
+        }
+        if (busy !== null) return;
+
+        const previous = supplierCreditNoteReversalAttempts.current[creditNote.id];
+        const idempotencyKey = previous?.reason === reason
+            ? previous.idempotencyKey
+            : requestKey();
+        supplierCreditNoteReversalAttempts.current[creditNote.id] = { reason, idempotencyKey };
+        setBusy(item.id);
+
+        router.post(
+            '/workspaces/' + props.workspace.id +
+                '/financial-payables/' + item.id +
+                '/credit-notes/' + creditNote.id + '/reverse',
+            { reason, idempotency_key: idempotencyKey },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete supplierCreditNoteReversalAttempts.current[creditNote.id];
+                    setSupplierCreditNoteReversalReasons((current) => ({ ...current, [creditNote.id]: '' }));
+                    setNotice('اعتبار تأمین‌کننده برگشت داده شد و مانده پرداختنی بازیابی شد.');
+                },
+                onError: () => setNotice('برگشت اعتبار انجام نشد؛ وضعیت سند، دوره حسابداری و مجوز مالی را بررسی کنید.'),
                 onFinish: () => setBusy(null),
             },
         );
@@ -734,6 +772,33 @@ export default function FinancialPayablesPage() {
                                                     <p className="text-xs text-muted-foreground">
                                                         دلیل: {creditNote.reason}
                                                     </p>
+                                                    {creditNote.reversedAt !== null ? (
+                                                        <p className="text-xs text-amber-700 dark:text-amber-300">
+                                                            برگشت‌شده در {formatPersianDateTime(creditNote.reversedAt, props.policy.timezone)}
+                                                            {creditNote.reversalJournalEntryId !== null && ' · سند معکوس #' + creditNote.reversalJournalEntryId}
+                                                            {creditNote.reversalReason !== null && ' · ' + creditNote.reversalReason}
+                                                        </p>
+                                                    ) : props.canManage ? (
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <input
+                                                                maxLength={500}
+                                                                minLength={5}
+                                                                className="h-9 min-w-48 flex-1 rounded-md border bg-background px-3 text-xs"
+                                                                value={supplierCreditNoteReversalReasons[creditNote.id] ?? ''}
+                                                                onChange={(event) => setSupplierCreditNoteReversalReasons((current) => ({ ...current, [creditNote.id]: event.target.value }))}
+                                                                placeholder="دلیل برگشت اعتبار تأمین‌کننده"
+                                                            />
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                disabled={busy !== null}
+                                                                onClick={() => reverseSupplierCreditNote(item, creditNote)}
+                                                            >
+                                                                {busy === item.id ? 'در حال ثبت…' : 'برگشت اعتبار'}
+                                                            </Button>
+                                                        </div>
+                                                    ) : null}
                                                 </div>
                                             ))}
                                         </section>
