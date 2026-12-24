@@ -6,7 +6,7 @@ import {
     normalizeLocale,
     translate,
 } from '@/lib/locale';
-import { useMemo, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import {
     Activity,
     ArrowRight,
@@ -195,9 +195,7 @@ function ChipList({
 
     if (values.length === 0) {
         return (
-            <p className="intelligence-inline-note">
-                موردی در منبع داده ثبت نشده است.
-            </p>
+            <p className="intelligence-inline-note">{empty}</p>
         );
     }
 
@@ -224,14 +222,10 @@ export default function IntelligenceCustomerProfile({
             ? formatLocaleDateTime(value, locale) ||
               translate(locale, 'adminIntelligence.customer.notAvailable')
             : translate(locale, 'adminIntelligence.customer.notAvailable');
-    const formattedRecentActivity = useMemo(
-        () =>
-            data.recent_activity.map((event) => ({
-                ...event,
-                date: dateTime(event.occurred_at),
-            })),
-        [data.recent_activity, locale],
-    );
+    const formattedRecentActivity = data.recent_activity.map((event) => ({
+        ...event,
+        date: dateTime(event.occurred_at),
+    }));
 
     return (
         <>
@@ -443,8 +437,7 @@ export default function IntelligenceCustomerProfile({
                         </div>
                         <span className="intelligence-panel-caption">
                             {data.analytics_consent
-                                ? number(data.feature_usage_summary.total_recorded_uses, locale) +
-                                  ' استفاده ثبت‌شده'
+                                ? translate(locale, 'adminIntelligence.customer.recordedUses', { count: number(data.feature_usage_summary.total_recorded_uses, locale) })
                                 : translate(locale, 'adminIntelligence.customer.analyticsDisabled')}
                         </span>
                     </div>
@@ -539,12 +532,11 @@ export default function IntelligenceCustomerProfile({
                                         {data.unknown_features.map((feature) => (
                                             <li key={feature.feature_key}>
                                                 <code>{feature.feature_key}</code>
-                                                <span>
-                                                    {number(feature.uses, locale)} بار · اولین بار:{' '}
-                                                    {dateTime(feature.first_used_at)}{' '}
-                                                    · آخرین بار:{' '}
-                                                    {dateTime(feature.last_used_at)}
-                                                </span>
+                                                <span>{translate(locale, 'adminIntelligence.customer.unknownFeatureSummary', {
+                                                    count: number(feature.uses, locale),
+                                                    first: dateTime(feature.first_used_at),
+                                                    last: dateTime(feature.last_used_at),
+                                                })}</span>
                                             </li>
                                         ))}
                                     </ul>
