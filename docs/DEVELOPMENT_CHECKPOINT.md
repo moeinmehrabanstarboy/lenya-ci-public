@@ -8429,3 +8429,13 @@ Six tests were added for:
 - Exact-head CI for this new commit is pending; no test result is claimed yet. Prior security and other CI workflows on the superseded parent do not validate this new commit.
 - Next: verify current PR/branch refs, run exact-head CI, and inspect any failures before marking the PR ready for review.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d` and is untouched. No branch or PR was merged.
+
+
+## Assistant 1 compliance operations — final merge record (2026-12-24)
+
+- PR #179 was marked ready and squash-merged into `development` on 2026-12-24 at 21:29:21Z.
+- Merge commit: `44d5e68d088c21881fe3f53051c7e400f12baa3f`; merged source head: `9da5ce57126e8852411f02db511ce9e5606e133e`.
+- Exact-head validation before merge: complete SQLite/test workflow #51668951566 — PASS; assistant-2-validation #51668951467 — PASS including full Laravel suite on MySQL 8.4, security and payment; security-audit #51668951363 — PASS; assistant1 non-Moadian review #51668951421 — PASS; AI document intelligence #51668951372 — PASS. The separate operations-mysql workflow #51668951365 remained in progress at merge time; its same full Laravel MySQL suite had already passed in assistant-2-validation on the identical source SHA.
+- PR #178 remains closed without merge. Legacy diverged branch was not rewritten or merged.
+- `development` now contains the merged work. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not changed.
+- No schema, user data or configuration changes were introduced by this checkpoint record.
