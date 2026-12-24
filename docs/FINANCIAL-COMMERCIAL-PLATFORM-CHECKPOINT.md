@@ -3094,3 +3094,10 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `65da5d0`: Tests `51677936925` pending; MySQL 8.4 `51677936897` queued; Security Audit `51677936898` queued. Earlier `e32d637` test suite was in progress but superseded by this entitlement regression before completion. No test-suite or MySQL pass is claimed.
 - Latest observed feature tip: `65da5d0224a14a7368c9636954341080c882adf6`. Comparison against `development`: 1,348 ahead / 1,049 behind; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`. At this observation, `development` was `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, and `main` was `0339f608ea3055254128e7008210a1311838a14d`.
 - No merge, rebase, cherry-pick or PR merge was performed; `development` and `main` remain untouched.
+
+## Validation refresh after past-due lifecycle coverage — 2026-12-24
+
+- Checkpoint refreshed after the added fail-closed entitlement regression. Latest implementation/test commit remains `65da5d0224a14a7368c9636954341080c882adf6`; latest branch tip at observation is documentation-only `c2cff4afc7a40f491a98f304fad7770f6fe4adfb`.
+- Exact implementation-head CI (`65da5d0`): Security Audit `51677936898` completed **success** (Composer and npm audit steps both passed). MySQL 8.4 `51677936897` completed container, checkout, PHP setup and dependency install; migrations were still running at last poll; full suite and rollback/reapply remain pending. Tests `51677936925` remained pending with no job output published. No PHPUnit, migration or MySQL-suite pass is claimed yet.
+- Current branch comparison remains against the same merge base `abdd55484c8502d63508554e6a93f324cce50d04`; at the observation immediately before this note, feature was 1,348 ahead / 1,049 behind, `development` `6f6a4d9f294100f119a9e9ca579f74a5e2f11187`, `main` `0339f608ea3055254128e7008210a1311838a14d`.
+- No protected branch was changed and no history integration was performed.
