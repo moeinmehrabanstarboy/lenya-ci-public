@@ -518,6 +518,7 @@ class VandarSubscriptionBillingTest extends TestCase
                 // Simulate cancellation after the local renewal row exists but
                 // before the provider returns the new withdrawal ID.
                 $billing->cancelScheduledRenewal($subscription);
+                $subscription->forceFill(['cancel_at_period_end' => true])->save();
 
                 return Http::response([
                     'result' => ['withdrawal' => [
