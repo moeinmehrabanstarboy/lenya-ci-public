@@ -618,7 +618,7 @@
 
 .lenya-workspace-nav-item {
     display: flex;
-    min-height: 2.6rem;
+    min-height: 2.75rem;
     min-width: 0;
     align-items: center;
     gap: 0.65rem;
@@ -967,9 +967,9 @@
 
 .lenya-command-pin {
     align-self: center;
-    width: 2.5rem;
-    min-width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
     border: 1px solid var(--lenya-color-border);
     border-radius: 0.75rem;
     color: var(--lenya-color-content-secondary);
