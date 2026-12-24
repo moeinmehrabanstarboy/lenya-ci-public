@@ -332,6 +332,167 @@ class BankReconciliationTest extends TestCase
         ]);
     }
 
+    public function test_multiple_supplier_cash_refunds_can_be_allocated_to_one_bank_transaction(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $bankAccount] = $this->createBankWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $operations = app(SharedOperationsService::class);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده تخصیص چندسندی',
+            'type' => 'supplier',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'bank-multi-refund-product-0001',
+            'sku' => 'BANK-MULTI-REFUND',
+            'name' => 'کالای بازپرداخت چندسندی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BANK-MULTI-REFUND-WH',
+            'name' => 'انبار بازپرداخت چندسندی',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $refunds = [];
+        foreach ([1, 2] as $sequence) {
+            $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+                'party_id' => $supplierId,
+                'warehouse_id' => $warehouseId,
+                'currency' => 'USD',
+                'idempotency_key' => 'bank-multi-refund-purchase-'.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT),
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '1.0000',
+                    'unit_price' => '10.0000',
+                ]],
+            ]);
+            $purchaseItemId = (int) DB::table('operations_purchase_order_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->value('id');
+
+            $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+                'idempotency_key' => 'bank-multi-refund-receipt-'.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT),
+                'items' => [['order_item_id' => $purchaseItemId, 'quantity' => '1.0000']],
+            ]);
+            $operations->returnPurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+                'idempotency_key' => 'bank-multi-refund-return-'.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT),
+                'reason' => 'بازپرداخت نقدی برای تخصیص چندسندی بانکی',
+                'items' => [['order_item_id' => $purchaseItemId, 'quantity' => '1.0000']],
+                'refund_amount' => '10.0000',
+                'financial_account_id' => $bankAccount->getKey(),
+            ]);
+
+            $purchaseReturnId = (int) DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->value('id');
+            $refunds[] = DB::table('financial_purchase_return_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_return_id', $purchaseReturnId)
+                ->firstOrFail();
+        }
+
+        $this->assertCount(2, $refunds);
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $bankDate = \Illuminate\Support\Carbon::parse((string) $refunds[0]->created_at, 'UTC')
+            ->setTimezone($timezone)
+            ->toDateString();
+        $this->assertSame(
+            $bankDate,
+            \Illuminate\Support\Carbon::parse((string) $refunds[1]->created_at, 'UTC')
+                ->setTimezone($timezone)
+                ->toDateString(),
+        );
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',20.0000,USD,دو بازپرداخت تأمین‌کننده,REF-MULTI-SUPPLIER-REFUNDS',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('supplier-refunds-multi-allocation.csv', $csv),
+            (int) $bankAccount->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        try {
+            $documents->allocateBankTransaction(
+                (int) $workspace->getKey(),
+                $bankTransactionId,
+                $owner,
+                [
+                    ['ledger_entry_id' => (int) $refunds[0]->journal_entry_id, 'amount' => '9.0000'],
+                    ['ledger_entry_id' => (int) $refunds[1]->journal_entry_id, 'amount' => '11.0000'],
+                ],
+            );
+            $this->fail('A multi-allocation must reject a per-document amount that differs from its refund evidence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('allocations.0.ledger_entry_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_bank_transaction_allocations', 0);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'unmatched',
+            'matched_ledger_entry_id' => null,
+        ]);
+
+        $allocationCount = $documents->allocateBankTransaction(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+            [
+                ['ledger_entry_id' => (int) $refunds[0]->journal_entry_id, 'amount' => '10.0000'],
+                ['ledger_entry_id' => (int) $refunds[1]->journal_entry_id, 'amount' => '10.0000'],
+            ],
+        );
+
+        $this->assertSame(2, $allocationCount);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $bankTransactionId,
+            'amount' => '20.0000',
+            'currency' => 'USD',
+            'status' => 'matched',
+            'matched_ledger_entry_id' => null,
+        ]);
+        foreach ($refunds as $refund) {
+            $this->assertDatabaseHas('financial_bank_transaction_allocations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'bank_transaction_id' => $bankTransactionId,
+                'journal_entry_id' => $refund->journal_entry_id,
+                'amount' => '10.0000',
+            ]);
+        }
+        $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
+    }
+
     public function test_bank_transaction_allocations_require_exact_total_and_match_each_ledger_entry_once(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
