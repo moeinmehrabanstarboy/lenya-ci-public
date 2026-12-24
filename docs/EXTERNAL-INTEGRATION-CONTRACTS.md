@@ -31,4 +31,4 @@ No OTA provider is configured or connected by this change. A real provider still
 
 ### External commerce channels
 
-Marketplace and social-commerce order/catalog integrations are intentionally not represented as hotel reservation adapters. They need a separate commerce contract covering product identifiers, catalog updates, inventory reservations, orders, cancellations, fees and settlement reconciliation. No external commerce channel is reported as connected until that contract and provider implementation are added.
+Marketplace and social-commerce order/catalog integrations are intentionally not represented as hotel reservation adapters. Their provider-neutral request, authorization, webhook, retry and settlement reconciliation contract is documented in [Commerce Channel Provider Contract](integrations/commerce-channel-provider-contract.md). The contract defines the implementation gate; it does not claim that a concrete provider adapter or live connection exists. No external commerce channel is reported as connected until a provider is selected, official API/sandbox evidence is verified, and its adapter and credential lifecycle are implemented.
