@@ -178,6 +178,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'tenant.members.inactive': 'غیرفعال',
         'tenant.members.suspend': 'تعلیق دسترسی حساب',
         'tenant.members.restore': 'بازگردانی دسترسی حساب',
+        'tenant.members.updating': 'در حال به‌روزرسانی…',
+        'tenant.members.statusUpdated': 'وضعیت دسترسی عضو به‌روزرسانی شد.',
+        'tenant.members.statusUpdateFailed': 'به‌روزرسانی وضعیت دسترسی انجام نشد. مجوز و اتصال را بررسی کنید.',
         'tenant.members.disabledAccount':
             'حساب اصلی غیرفعال است؛ ابتدا وضعیت امنیتی حساب باید فعال شود.',
         'tenant.members.workspaceSummary':
@@ -3395,6 +3398,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'tenant.members.inactive': 'Inactive',
         'tenant.members.suspend': 'Suspend Tenant access',
         'tenant.members.restore': 'Restore Tenant access',
+        'tenant.members.updating': 'Updating…',
+        'tenant.members.statusUpdated': 'Member access status was updated.',
+        'tenant.members.statusUpdateFailed': 'Could not update member access. Check permissions and your connection.',
         'tenant.members.disabledAccount':
             'The main account is disabled. Enable the account through account security before restoring Tenant access.',
         'tenant.members.workspaceSummary':
@@ -6748,6 +6754,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'tenant.members.inactive': '已停用',
         'tenant.members.suspend': '暂停 Tenant 访问',
         'tenant.members.restore': '恢复 Tenant 访问',
+        'tenant.members.updating': '正在更新…',
+        'tenant.members.statusUpdated': '成员访问状态已更新。',
+        'tenant.members.statusUpdateFailed': '无法更新成员访问状态。请检查权限和网络连接。',
         'tenant.members.disabledAccount':
             '主账户已停用。请先通过账户安全设置启用账户，再恢复 Tenant 访问。',
         'tenant.members.workspaceSummary':
@@ -9737,6 +9746,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'tenant.members.inactive': 'Inactif',
         'tenant.members.suspend': 'Suspendre l’accès au Tenant',
         'tenant.members.restore': 'Rétablir l’accès au Tenant',
+        'tenant.members.updating': 'Mise à jour…',
+        'tenant.members.statusUpdated': 'Le statut d’accès du membre a été mis à jour.',
+        'tenant.members.statusUpdateFailed': 'Impossible de mettre à jour l’accès du membre. Vérifiez les autorisations et la connexion.',
         'tenant.members.disabledAccount':
             'Le compte principal est désactivé. Réactivez-le dans les paramètres de sécurité avant de rétablir l’accès au Tenant.',
         'tenant.members.workspaceSummary':
@@ -13262,6 +13274,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'tenant.members.inactive': 'Неактивен',
         'tenant.members.suspend': 'Приостановить доступ к Tenant',
         'tenant.members.restore': 'Восстановить доступ к Tenant',
+        'tenant.members.updating': 'Обновление…',
+        'tenant.members.statusUpdated': 'Статус доступа участника обновлён.',
+        'tenant.members.statusUpdateFailed': 'Не удалось обновить доступ участника. Проверьте права и подключение.',
         'tenant.members.disabledAccount':
             'Основной аккаунт отключён. Включите его в настройках безопасности перед восстановлением доступа к Tenant.',
         'tenant.members.workspaceSummary':
