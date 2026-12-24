@@ -331,6 +331,38 @@ class SubscriptionLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_past_due_subscription_is_not_expired_before_its_paid_period_ends(): void
+    {
+        [, $tenant, $subscription] = $this->createFiniteSubscription(endsAt: now()->addDay());
+        DB::table('subscriptions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('id', $subscription->getKey())
+            ->update(['status' => 'past_due']);
+
+        $exitCode = Artisan::call('subscriptions:expire');
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            'past_due',
+            DB::table('subscriptions')->where('id', $subscription->getKey())->value('status'),
+        );
+        $this->assertSame(
+            0,
+            DB::table('subscription_events')
+                ->where('subscription_id', $subscription->getKey())
+                ->whereIn('event_type', ['expired', 'canceled'])
+                ->count(),
+        );
+        $this->assertSame(
+            0,
+            DB::table('audit_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('subject_id', $subscription->getKey())
+                ->whereIn('event_key', ['subscription.expired', 'subscription.canceled'])
+                ->count(),
+        );
+    }
+
     public function test_subscription_event_history_cannot_be_updated_or_deleted_through_raw_queries(): void
     {
         [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
