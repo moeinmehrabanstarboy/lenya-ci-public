@@ -1443,16 +1443,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.onboardingStepper.position': 'مرحله {current} از {total}',
         'workspace.onboardingStepper.announce':
             'مرحله {current} از {total}: {step}',
-                        'branch.report.pageTitle': 'گزارش شعب',
+        'branch.report.pageTitle': 'گزارش شعب',
         'branch.report.back': 'بازگشت به مدیریت شعب',
         'branch.report.heading': 'گزارش تجمیعی و مقایسه‌ای شعب',
-        'branch.report.description': '{organization} · داده‌های عملیاتی ثبت‌شده در سامانه',
+        'branch.report.description':
+            '{organization} · داده‌های عملیاتی ثبت‌شده در سامانه',
         'branch.report.filterTitle': 'فیلتر و مقایسه گزارش شعب',
-        'branch.report.filterDescription': 'بازه زمانی، شعب مورد مقایسه و محدوده نتایج را انتخاب کنید.',
+        'branch.report.filterDescription':
+            'بازه زمانی، شعب مورد مقایسه و محدوده نتایج را انتخاب کنید.',
         'branch.report.fromDate': 'از تاریخ',
         'branch.report.toDate': 'تا تاریخ',
         'branch.report.branches': 'شعب مورد مقایسه',
-        'branch.report.branchHelp': 'برای انتخاب چند شعبه، کلید Ctrl یا Command را نگه دارید؛ خالی‌بودن یعنی همه شعب مجاز.',
+        'branch.report.branchHelp':
+            'برای انتخاب چند شعبه، کلید Ctrl یا Command را نگه دارید؛ خالی‌بودن یعنی همه شعب مجاز.',
         'branch.report.search': 'جست‌وجوی شعبه',
         'branch.report.searchPlaceholder': 'نام، کد یا شهر',
         'branch.report.status': 'وضعیت شعبه',
@@ -1471,20 +1474,26 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.quotaUsed': 'سهمیه مصرف‌شده',
         'branch.management.unlimited': 'بدون سقف مشخص',
         'branch.management.capacityFull': 'تمام ظرفیت شعب استفاده شده است.',
-        'branch.management.capacityNear': 'در حال استفاده از آخرین ظرفیت شعب هستید.',
+        'branch.management.capacityNear':
+            'در حال استفاده از آخرین ظرفیت شعب هستید.',
         'branch.management.readOnly': 'این فضای کاری در حالت فقط‌خواندنی است.',
         'branch.management.formSavingEdit': 'در حال ذخیره تغییرات شعبه…',
         'branch.management.formSavingCreate': 'در حال ثبت شعبه…',
         'branch.management.formSaved': 'تغییرات شعبه با موفقیت ذخیره شد.',
-        'branch.management.formFailed': 'ثبت اطلاعات شعبه انجام نشد. خطاهای فرم را بررسی کنید.',
-        'branch.management.deleteMainNeedsReplacement': 'برای حذف شعبه اصلی، یک شعبه فعال جایگزین انتخاب کنید.',
-        'branch.management.deleteMainSuccess': 'شعبه حذف شد و شعبه جایگزین به‌عنوان شعبه اصلی تعیین شد.',
+        'branch.management.formFailed':
+            'ثبت اطلاعات شعبه انجام نشد. خطاهای فرم را بررسی کنید.',
+        'branch.management.deleteMainNeedsReplacement':
+            'برای حذف شعبه اصلی، یک شعبه فعال جایگزین انتخاب کنید.',
+        'branch.management.deleteMainSuccess':
+            'شعبه حذف شد و شعبه جایگزین به‌عنوان شعبه اصلی تعیین شد.',
         'branch.management.deleteSuccess': 'شعبه با موفقیت حذف شد.',
-        'branch.management.deleteFailed': 'حذف شعبه انجام نشد. دسترسی و وضعیت وابستگی‌های شعبه را بررسی کنید.',
+        'branch.management.deleteFailed':
+            'حذف شعبه انجام نشد. دسترسی و وضعیت وابستگی‌های شعبه را بررسی کنید.',
         'branch.management.createdToast': 'شعبه جدید با موفقیت ثبت شد',
         'branch.management.formEditTitle': 'ویرایش شعبه',
         'branch.management.formCreateTitle': 'افزودن شعبه جدید',
-        'branch.management.formDescription': 'فیلدهای این فرم برای ثبت و ویرایش اطلاعات شعبه استفاده می‌شوند.',
+        'branch.management.formDescription':
+            'فیلدهای این فرم برای ثبت و ویرایش اطلاعات شعبه استفاده می‌شوند.',
         'branch.management.mainBranch': 'شعبه اصلی',
         'branch.management.status': 'وضعیت',
         'branch.management.active': 'فعال',
@@ -1493,28 +1502,35 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.saveChanges': 'ذخیره تغییرات',
         'branch.management.create': 'ثبت شعبه',
         'branch.management.listTitle': 'فهرست شعب ({total})',
-        'branch.management.mainFirst': 'شعبه اصلی در ابتدای فهرست نمایش داده می‌شود.',
-        'branch.management.resultsRange': 'نمایش {from} تا {to} از {total} شعبه',
+        'branch.management.mainFirst':
+            'شعبه اصلی در ابتدای فهرست نمایش داده می‌شود.',
+        'branch.management.resultsRange':
+            'نمایش {from} تا {to} از {total} شعبه',
         'branch.management.searchLabel': 'جست‌وجوی شعب',
         'branch.management.searchPlaceholder': 'جست‌وجو بر اساس نام، کد یا شهر',
         'branch.management.statusFilter': 'فیلتر وضعیت شعبه',
         'branch.management.allStatuses': 'همه وضعیت‌ها',
         'branch.management.applyFilters': 'اعمال فیلتر',
         'branch.management.emptyTitle': 'هنوز شعبه‌ای ثبت نشده است',
-        'branch.management.emptyDescription': 'برای مدیریت چند موقعیت کاری، اولین شعبه را اضافه کنید. در صورت ایجاد خودکار شعبه اصلی، آن شعبه در فهرست مشخص می‌شود.',
+        'branch.management.emptyDescription':
+            'برای مدیریت چند موقعیت کاری، اولین شعبه را اضافه کنید. در صورت ایجاد خودکار شعبه اصلی، آن شعبه در فهرست مشخص می‌شود.',
         'branch.management.noResults': 'نتیجه‌ای پیدا نشد',
-        'branch.management.noResultsDescription': 'عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید.',
+        'branch.management.noResultsDescription':
+            'عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید.',
         'branch.management.clearFilters': 'پاک‌کردن جست‌وجو و فیلترها',
         'branch.management.pagination': 'صفحه {current} از {last}',
         'branch.management.previous': 'صفحه قبل',
         'branch.management.next': 'صفحه بعد',
         'branch.management.deleteTitle': 'تأیید حذف شعبه',
         'branch.management.deleteConfirm': 'آیا از حذف «{name}» مطمئن هستید؟',
-        'branch.management.deleteMainDescription': 'حذف شعبه اصلی فقط با تعیین یک شعبه فعال جایگزین انجام می‌شود.',
-        'branch.management.deleteRecordsDescription': 'سوابق وابسته مانع حذف فیزیکی خواهند شد.',
+        'branch.management.deleteMainDescription':
+            'حذف شعبه اصلی فقط با تعیین یک شعبه فعال جایگزین انجام می‌شود.',
+        'branch.management.deleteRecordsDescription':
+            'سوابق وابسته مانع حذف فیزیکی خواهند شد.',
         'branch.management.replacementLabel': 'شعبه اصلی جایگزین',
         'branch.management.replacementPlaceholder': 'انتخاب شعبه فعال',
-        'branch.management.replacementEmpty': 'شعبه فعال دیگری برای جایگزینی وجود ندارد؛ ابتدا یک شعبه فعال ایجاد کنید.',
+        'branch.management.replacementEmpty':
+            'شعبه فعال دیگری برای جایگزینی وجود ندارد؛ ابتدا یک شعبه فعال ایجاد کنید.',
         'branch.management.deleting': 'در حال حذف…',
         'branch.management.delete': 'حذف شعبه',
         'branch.management.cancel': 'انصراف',
@@ -4903,16 +4919,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.onboardingStepper.position': 'Step {current} of {total}',
         'workspace.onboardingStepper.announce':
             'Step {current} of {total}: {step}',
-                        'branch.report.pageTitle': 'Branch report',
+        'branch.report.pageTitle': 'Branch report',
         'branch.report.back': 'Back to branch management',
         'branch.report.heading': 'Consolidated branch report and comparison',
-        'branch.report.description': '{organization} · Operational data recorded in the system',
+        'branch.report.description':
+            '{organization} · Operational data recorded in the system',
         'branch.report.filterTitle': 'Branch report filters and comparison',
-        'branch.report.filterDescription': 'Choose a date range, branches to compare, and the result scope.',
+        'branch.report.filterDescription':
+            'Choose a date range, branches to compare, and the result scope.',
         'branch.report.fromDate': 'From date',
         'branch.report.toDate': 'To date',
         'branch.report.branches': 'Branches to compare',
-        'branch.report.branchHelp': 'Hold Ctrl or Command to select multiple branches. Leave empty to include all permitted branches.',
+        'branch.report.branchHelp':
+            'Hold Ctrl or Command to select multiple branches. Leave empty to include all permitted branches.',
         'branch.report.search': 'Search branches',
         'branch.report.searchPlaceholder': 'Name, code, or city',
         'branch.report.status': 'Branch status',
@@ -4931,20 +4950,28 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.quotaUsed': 'Quota used',
         'branch.management.unlimited': 'No fixed limit',
         'branch.management.capacityFull': 'All branch capacity has been used.',
-        'branch.management.capacityNear': 'You are approaching the branch limit.',
+        'branch.management.capacityNear':
+            'You are approaching the branch limit.',
         'branch.management.readOnly': 'This workspace is read-only.',
         'branch.management.formSavingEdit': 'Saving branch changes…',
         'branch.management.formSavingCreate': 'Creating branch…',
-        'branch.management.formSaved': 'Branch changes were saved successfully.',
-        'branch.management.formFailed': 'Branch details could not be saved. Review the form errors.',
-        'branch.management.deleteMainNeedsReplacement': 'Choose an active replacement before deleting the main branch.',
-        'branch.management.deleteMainSuccess': 'The branch was deleted and the replacement is now the main branch.',
-        'branch.management.deleteSuccess': 'The branch was deleted successfully.',
-        'branch.management.deleteFailed': 'The branch could not be deleted. Check your access and the branch dependencies.',
+        'branch.management.formSaved':
+            'Branch changes were saved successfully.',
+        'branch.management.formFailed':
+            'Branch details could not be saved. Review the form errors.',
+        'branch.management.deleteMainNeedsReplacement':
+            'Choose an active replacement before deleting the main branch.',
+        'branch.management.deleteMainSuccess':
+            'The branch was deleted and the replacement is now the main branch.',
+        'branch.management.deleteSuccess':
+            'The branch was deleted successfully.',
+        'branch.management.deleteFailed':
+            'The branch could not be deleted. Check your access and the branch dependencies.',
         'branch.management.createdToast': 'Branch created successfully',
         'branch.management.formEditTitle': 'Edit branch',
         'branch.management.formCreateTitle': 'Add new branch',
-        'branch.management.formDescription': 'Use this form to create or update branch details.',
+        'branch.management.formDescription':
+            'Use this form to create or update branch details.',
         'branch.management.mainBranch': 'Main branch',
         'branch.management.status': 'Status',
         'branch.management.active': 'Active',
@@ -4953,28 +4980,36 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.saveChanges': 'Save changes',
         'branch.management.create': 'Create branch',
         'branch.management.listTitle': 'Branches ({total})',
-        'branch.management.mainFirst': 'The main branch appears first in the list.',
-        'branch.management.resultsRange': 'Showing {from} to {to} of {total} branches',
+        'branch.management.mainFirst':
+            'The main branch appears first in the list.',
+        'branch.management.resultsRange':
+            'Showing {from} to {to} of {total} branches',
         'branch.management.searchLabel': 'Search branches',
         'branch.management.searchPlaceholder': 'Search by name, code, or city',
         'branch.management.statusFilter': 'Filter branch status',
         'branch.management.allStatuses': 'All statuses',
         'branch.management.applyFilters': 'Apply filters',
         'branch.management.emptyTitle': 'No branches have been added yet',
-        'branch.management.emptyDescription': 'Add your first branch to manage multiple work locations. The main branch may be created automatically.',
+        'branch.management.emptyDescription':
+            'Add your first branch to manage multiple work locations. The main branch may be created automatically.',
         'branch.management.noResults': 'No results found',
-        'branch.management.noResultsDescription': 'Change your search term or status filter.',
+        'branch.management.noResultsDescription':
+            'Change your search term or status filter.',
         'branch.management.clearFilters': 'Clear search and filters',
         'branch.management.pagination': 'Page {current} of {last}',
         'branch.management.previous': 'Previous page',
         'branch.management.next': 'Next page',
         'branch.management.deleteTitle': 'Confirm branch deletion',
-        'branch.management.deleteConfirm': 'Are you sure you want to delete “{name}”?',
-        'branch.management.deleteMainDescription': 'The main branch can only be deleted after selecting an active replacement.',
-        'branch.management.deleteRecordsDescription': 'Dependent records will prevent physical deletion.',
+        'branch.management.deleteConfirm':
+            'Are you sure you want to delete “{name}”?',
+        'branch.management.deleteMainDescription':
+            'The main branch can only be deleted after selecting an active replacement.',
+        'branch.management.deleteRecordsDescription':
+            'Dependent records will prevent physical deletion.',
         'branch.management.replacementLabel': 'Replacement main branch',
         'branch.management.replacementPlaceholder': 'Select an active branch',
-        'branch.management.replacementEmpty': 'No other active branch is available. Create another active branch first.',
+        'branch.management.replacementEmpty':
+            'No other active branch is available. Create another active branch first.',
         'branch.management.deleting': 'Deleting…',
         'branch.management.delete': 'Delete branch',
         'branch.management.cancel': 'Cancel',
@@ -8352,16 +8387,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '第 {current} 步，共 {total} 步',
         'workspace.onboardingStepper.announce':
             '第 {current} 步，共 {total} 步：{step}',
-                        'branch.report.pageTitle': '分支报告',
+        'branch.report.pageTitle': '分支报告',
         'branch.report.back': '返回分支管理',
         'branch.report.heading': '分支汇总报告与比较',
         'branch.report.description': '{organization} · 系统中记录的运营数据',
         'branch.report.filterTitle': '分支报告筛选与比较',
-        'branch.report.filterDescription': '选择日期范围、要比较的分支以及结果范围。',
+        'branch.report.filterDescription':
+            '选择日期范围、要比较的分支以及结果范围。',
         'branch.report.fromDate': '开始日期',
         'branch.report.toDate': '结束日期',
         'branch.report.branches': '比较分支',
-        'branch.report.branchHelp': '按住 Ctrl 或 Command 可选择多个分支。留空表示包含所有有权限的分支。',
+        'branch.report.branchHelp':
+            '按住 Ctrl 或 Command 可选择多个分支。留空表示包含所有有权限的分支。',
         'branch.report.search': '搜索分支',
         'branch.report.searchPlaceholder': '名称、代码或城市',
         'branch.report.status': '分支状态',
@@ -8386,10 +8423,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.formSavingCreate': '正在创建分支…',
         'branch.management.formSaved': '分支信息已成功保存。',
         'branch.management.formFailed': '无法保存分支信息，请检查表单错误。',
-        'branch.management.deleteMainNeedsReplacement': '删除主分支前，请先选择一个启用的替代分支。',
-        'branch.management.deleteMainSuccess': '分支已删除，所选替代分支现已成为主分支。',
+        'branch.management.deleteMainNeedsReplacement':
+            '删除主分支前，请先选择一个启用的替代分支。',
+        'branch.management.deleteMainSuccess':
+            '分支已删除，所选替代分支现已成为主分支。',
         'branch.management.deleteSuccess': '分支已成功删除。',
-        'branch.management.deleteFailed': '无法删除分支，请检查访问权限和分支关联记录。',
+        'branch.management.deleteFailed':
+            '无法删除分支，请检查访问权限和分支关联记录。',
         'branch.management.createdToast': '分支创建成功',
         'branch.management.formEditTitle': '编辑分支',
         'branch.management.formCreateTitle': '添加新分支',
@@ -8403,27 +8443,33 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.create': '创建分支',
         'branch.management.listTitle': '分支列表（{total}）',
         'branch.management.mainFirst': '主分支显示在列表首位。',
-        'branch.management.resultsRange': '显示第 {from}–{to} 个，共 {total} 个分支',
+        'branch.management.resultsRange':
+            '显示第 {from}–{to} 个，共 {total} 个分支',
         'branch.management.searchLabel': '搜索分支',
         'branch.management.searchPlaceholder': '按名称、代码或城市搜索',
         'branch.management.statusFilter': '筛选分支状态',
         'branch.management.allStatuses': '全部状态',
         'branch.management.applyFilters': '应用筛选',
         'branch.management.emptyTitle': '尚未添加分支',
-        'branch.management.emptyDescription': '添加第一个分支以管理多个工作地点。主分支也可能由系统自动创建。',
+        'branch.management.emptyDescription':
+            '添加第一个分支以管理多个工作地点。主分支也可能由系统自动创建。',
         'branch.management.noResults': '未找到结果',
-        'branch.management.noResultsDescription': '请更改搜索词或状态筛选条件。',
+        'branch.management.noResultsDescription':
+            '请更改搜索词或状态筛选条件。',
         'branch.management.clearFilters': '清除搜索和筛选',
         'branch.management.pagination': '第 {current} / {last} 页',
         'branch.management.previous': '上一页',
         'branch.management.next': '下一页',
         'branch.management.deleteTitle': '确认删除分支',
         'branch.management.deleteConfirm': '确定要删除“{name}”吗？',
-        'branch.management.deleteMainDescription': '只有先指定一个启用的替代分支，才能删除主分支。',
-        'branch.management.deleteRecordsDescription': '存在关联记录，因此无法物理删除。',
+        'branch.management.deleteMainDescription':
+            '只有先指定一个启用的替代分支，才能删除主分支。',
+        'branch.management.deleteRecordsDescription':
+            '存在关联记录，因此无法物理删除。',
         'branch.management.replacementLabel': '替代主分支',
         'branch.management.replacementPlaceholder': '选择启用的分支',
-        'branch.management.replacementEmpty': '没有其他可用的启用分支。请先创建另一个启用分支。',
+        'branch.management.replacementEmpty':
+            '没有其他可用的启用分支。请先创建另一个启用分支。',
         'branch.management.deleting': '正在删除…',
         'branch.management.delete': '删除分支',
         'branch.management.cancel': '取消',
@@ -11701,16 +11747,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.onboardingStepper.position': 'Étape {current} sur {total}',
         'workspace.onboardingStepper.announce':
             'Étape {current} sur {total} : {step}',
-                        'branch.report.pageTitle': 'Rapport des succursales',
+        'branch.report.pageTitle': 'Rapport des succursales',
         'branch.report.back': 'Retour à la gestion des succursales',
-        'branch.report.heading': 'Rapport consolidé et comparaison des succursales',
-        'branch.report.description': '{organization} · Données opérationnelles enregistrées dans le système',
+        'branch.report.heading':
+            'Rapport consolidé et comparaison des succursales',
+        'branch.report.description':
+            '{organization} · Données opérationnelles enregistrées dans le système',
         'branch.report.filterTitle': 'Filtres et comparaison des rapports',
-        'branch.report.filterDescription': 'Choisissez une période, les succursales à comparer et le périmètre des résultats.',
+        'branch.report.filterDescription':
+            'Choisissez une période, les succursales à comparer et le périmètre des résultats.',
         'branch.report.fromDate': 'Date de début',
         'branch.report.toDate': 'Date de fin',
         'branch.report.branches': 'Succursales à comparer',
-        'branch.report.branchHelp': 'Maintenez Ctrl ou Commande pour sélectionner plusieurs succursales. Laissez vide pour inclure toutes les succursales autorisées.',
+        'branch.report.branchHelp':
+            'Maintenez Ctrl ou Commande pour sélectionner plusieurs succursales. Laissez vide pour inclure toutes les succursales autorisées.',
         'branch.report.search': 'Rechercher une succursale',
         'branch.report.searchPlaceholder': 'Nom, code ou ville',
         'branch.report.status': 'Statut de la succursale',
@@ -11728,21 +11778,30 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.activeBranches': 'Succursales actives',
         'branch.management.quotaUsed': 'Quota utilisé',
         'branch.management.unlimited': 'Aucune limite fixe',
-        'branch.management.capacityFull': 'Toute la capacité des succursales est utilisée.',
-        'branch.management.capacityNear': 'Vous approchez de la limite de succursales.',
-        'branch.management.readOnly': 'Cet espace de travail est en lecture seule.',
+        'branch.management.capacityFull':
+            'Toute la capacité des succursales est utilisée.',
+        'branch.management.capacityNear':
+            'Vous approchez de la limite de succursales.',
+        'branch.management.readOnly':
+            'Cet espace de travail est en lecture seule.',
         'branch.management.formSavingEdit': 'Enregistrement des modifications…',
         'branch.management.formSavingCreate': 'Création de la succursale…',
-        'branch.management.formSaved': 'Les modifications de la succursale ont été enregistrées.',
-        'branch.management.formFailed': 'Impossible d’enregistrer la succursale. Vérifiez les erreurs du formulaire.',
-        'branch.management.deleteMainNeedsReplacement': 'Choisissez une succursale active de remplacement avant de supprimer la succursale principale.',
-        'branch.management.deleteMainSuccess': 'La succursale a été supprimée et la remplaçante est désormais principale.',
+        'branch.management.formSaved':
+            'Les modifications de la succursale ont été enregistrées.',
+        'branch.management.formFailed':
+            'Impossible d’enregistrer la succursale. Vérifiez les erreurs du formulaire.',
+        'branch.management.deleteMainNeedsReplacement':
+            'Choisissez une succursale active de remplacement avant de supprimer la succursale principale.',
+        'branch.management.deleteMainSuccess':
+            'La succursale a été supprimée et la remplaçante est désormais principale.',
         'branch.management.deleteSuccess': 'La succursale a été supprimée.',
-        'branch.management.deleteFailed': 'Impossible de supprimer la succursale. Vérifiez vos autorisations et ses dépendances.',
+        'branch.management.deleteFailed':
+            'Impossible de supprimer la succursale. Vérifiez vos autorisations et ses dépendances.',
         'branch.management.createdToast': 'Succursale créée avec succès',
         'branch.management.formEditTitle': 'Modifier la succursale',
         'branch.management.formCreateTitle': 'Ajouter une succursale',
-        'branch.management.formDescription': 'Utilisez ce formulaire pour créer ou modifier les informations de la succursale.',
+        'branch.management.formDescription':
+            'Utilisez ce formulaire pour créer ou modifier les informations de la succursale.',
         'branch.management.mainBranch': 'Succursale principale',
         'branch.management.status': 'Statut',
         'branch.management.active': 'Active',
@@ -11751,28 +11810,39 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.saveChanges': 'Enregistrer les modifications',
         'branch.management.create': 'Créer la succursale',
         'branch.management.listTitle': 'Succursales ({total})',
-        'branch.management.mainFirst': 'La succursale principale apparaît en premier dans la liste.',
-        'branch.management.resultsRange': 'Affichage de {from} à {to} sur {total} succursales',
+        'branch.management.mainFirst':
+            'La succursale principale apparaît en premier dans la liste.',
+        'branch.management.resultsRange':
+            'Affichage de {from} à {to} sur {total} succursales',
         'branch.management.searchLabel': 'Rechercher des succursales',
-        'branch.management.searchPlaceholder': 'Rechercher par nom, code ou ville',
+        'branch.management.searchPlaceholder':
+            'Rechercher par nom, code ou ville',
         'branch.management.statusFilter': 'Filtrer le statut des succursales',
         'branch.management.allStatuses': 'Tous les statuts',
         'branch.management.applyFilters': 'Appliquer les filtres',
         'branch.management.emptyTitle': 'Aucune succursale enregistrée',
-        'branch.management.emptyDescription': 'Ajoutez votre première succursale pour gérer plusieurs sites. La succursale principale peut être créée automatiquement.',
+        'branch.management.emptyDescription':
+            'Ajoutez votre première succursale pour gérer plusieurs sites. La succursale principale peut être créée automatiquement.',
         'branch.management.noResults': 'Aucun résultat',
-        'branch.management.noResultsDescription': 'Modifiez votre recherche ou le filtre de statut.',
+        'branch.management.noResultsDescription':
+            'Modifiez votre recherche ou le filtre de statut.',
         'branch.management.clearFilters': 'Effacer la recherche et les filtres',
         'branch.management.pagination': 'Page {current} sur {last}',
         'branch.management.previous': 'Page précédente',
         'branch.management.next': 'Page suivante',
         'branch.management.deleteTitle': 'Confirmer la suppression',
-        'branch.management.deleteConfirm': 'Voulez-vous vraiment supprimer « {name} » ?',
-        'branch.management.deleteMainDescription': 'La succursale principale ne peut être supprimée qu’après avoir choisi une succursale active de remplacement.',
-        'branch.management.deleteRecordsDescription': 'Les enregistrements dépendants empêchent la suppression physique.',
-        'branch.management.replacementLabel': 'Succursale principale de remplacement',
-        'branch.management.replacementPlaceholder': 'Sélectionner une succursale active',
-        'branch.management.replacementEmpty': 'Aucune autre succursale active n’est disponible. Créez-en d’abord une autre.',
+        'branch.management.deleteConfirm':
+            'Voulez-vous vraiment supprimer « {name} » ?',
+        'branch.management.deleteMainDescription':
+            'La succursale principale ne peut être supprimée qu’après avoir choisi une succursale active de remplacement.',
+        'branch.management.deleteRecordsDescription':
+            'Les enregistrements dépendants empêchent la suppression physique.',
+        'branch.management.replacementLabel':
+            'Succursale principale de remplacement',
+        'branch.management.replacementPlaceholder':
+            'Sélectionner une succursale active',
+        'branch.management.replacementEmpty':
+            'Aucune autre succursale active n’est disponible. Créez-en d’abord une autre.',
         'branch.management.deleting': 'Suppression…',
         'branch.management.delete': 'Supprimer la succursale',
         'branch.management.cancel': 'Annuler',
@@ -15401,16 +15471,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.onboardingStepper.position': 'Этап {current} из {total}',
         'workspace.onboardingStepper.announce':
             'Этап {current} из {total}: {step}',
-                        'branch.report.pageTitle': 'Отчёт по филиалам',
+        'branch.report.pageTitle': 'Отчёт по филиалам',
         'branch.report.back': 'Вернуться к управлению филиалами',
         'branch.report.heading': 'Сводный отчёт и сравнение филиалов',
-        'branch.report.description': '{organization} · Операционные данные, зарегистрированные в системе',
+        'branch.report.description':
+            '{organization} · Операционные данные, зарегистрированные в системе',
         'branch.report.filterTitle': 'Фильтры и сравнение филиалов',
-        'branch.report.filterDescription': 'Выберите период, филиалы для сравнения и область результатов.',
+        'branch.report.filterDescription':
+            'Выберите период, филиалы для сравнения и область результатов.',
         'branch.report.fromDate': 'Дата начала',
         'branch.report.toDate': 'Дата окончания',
         'branch.report.branches': 'Филиалы для сравнения',
-        'branch.report.branchHelp': 'Удерживайте Ctrl или Command, чтобы выбрать несколько филиалов. Пустое поле включает все филиалы, доступные вам.',
+        'branch.report.branchHelp':
+            'Удерживайте Ctrl или Command, чтобы выбрать несколько филиалов. Пустое поле включает все филиалы, доступные вам.',
         'branch.report.search': 'Поиск филиала',
         'branch.report.searchPlaceholder': 'Название, код или город',
         'branch.report.status': 'Статус филиала',
@@ -15428,21 +15501,28 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.activeBranches': 'Активные филиалы',
         'branch.management.quotaUsed': 'Использовано квоты',
         'branch.management.unlimited': 'Без фиксированного ограничения',
-        'branch.management.capacityFull': 'Вся доступная квота филиалов использована.',
+        'branch.management.capacityFull':
+            'Вся доступная квота филиалов использована.',
         'branch.management.capacityNear': 'Вы приближаетесь к лимиту филиалов.',
-        'branch.management.readOnly': 'Это рабочее пространство доступно только для чтения.',
+        'branch.management.readOnly':
+            'Это рабочее пространство доступно только для чтения.',
         'branch.management.formSavingEdit': 'Сохранение изменений филиала…',
         'branch.management.formSavingCreate': 'Создание филиала…',
         'branch.management.formSaved': 'Изменения филиала успешно сохранены.',
-        'branch.management.formFailed': 'Не удалось сохранить данные филиала. Проверьте ошибки формы.',
-        'branch.management.deleteMainNeedsReplacement': 'Перед удалением главного филиала выберите активный филиал на замену.',
-        'branch.management.deleteMainSuccess': 'Филиал удалён, выбранный филиал теперь назначен главным.',
+        'branch.management.formFailed':
+            'Не удалось сохранить данные филиала. Проверьте ошибки формы.',
+        'branch.management.deleteMainNeedsReplacement':
+            'Перед удалением главного филиала выберите активный филиал на замену.',
+        'branch.management.deleteMainSuccess':
+            'Филиал удалён, выбранный филиал теперь назначен главным.',
         'branch.management.deleteSuccess': 'Филиал успешно удалён.',
-        'branch.management.deleteFailed': 'Не удалось удалить филиал. Проверьте права доступа и связанные записи.',
+        'branch.management.deleteFailed':
+            'Не удалось удалить филиал. Проверьте права доступа и связанные записи.',
         'branch.management.createdToast': 'Филиал успешно создан',
         'branch.management.formEditTitle': 'Изменить филиал',
         'branch.management.formCreateTitle': 'Добавить филиал',
-        'branch.management.formDescription': 'Используйте эту форму для создания или изменения данных филиала.',
+        'branch.management.formDescription':
+            'Используйте эту форму для создания или изменения данных филиала.',
         'branch.management.mainBranch': 'Главный филиал',
         'branch.management.status': 'Статус',
         'branch.management.active': 'Активен',
@@ -15451,28 +15531,37 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.management.saveChanges': 'Сохранить изменения',
         'branch.management.create': 'Создать филиал',
         'branch.management.listTitle': 'Филиалы ({total})',
-        'branch.management.mainFirst': 'Главный филиал отображается первым в списке.',
-        'branch.management.resultsRange': 'Показано с {from} по {to} из {total} филиалов',
+        'branch.management.mainFirst':
+            'Главный филиал отображается первым в списке.',
+        'branch.management.resultsRange':
+            'Показано с {from} по {to} из {total} филиалов',
         'branch.management.searchLabel': 'Поиск филиалов',
-        'branch.management.searchPlaceholder': 'Поиск по названию, коду или городу',
+        'branch.management.searchPlaceholder':
+            'Поиск по названию, коду или городу',
         'branch.management.statusFilter': 'Фильтр статуса филиала',
         'branch.management.allStatuses': 'Все статусы',
         'branch.management.applyFilters': 'Применить фильтры',
         'branch.management.emptyTitle': 'Филиалы ещё не добавлены',
-        'branch.management.emptyDescription': 'Добавьте первый филиал, чтобы управлять несколькими рабочими точками. Главный филиал может быть создан автоматически.',
+        'branch.management.emptyDescription':
+            'Добавьте первый филиал, чтобы управлять несколькими рабочими точками. Главный филиал может быть создан автоматически.',
         'branch.management.noResults': 'Ничего не найдено',
-        'branch.management.noResultsDescription': 'Измените запрос или фильтр статуса.',
+        'branch.management.noResultsDescription':
+            'Измените запрос или фильтр статуса.',
         'branch.management.clearFilters': 'Очистить поиск и фильтры',
         'branch.management.pagination': 'Страница {current} из {last}',
         'branch.management.previous': 'Предыдущая',
         'branch.management.next': 'Следующая',
         'branch.management.deleteTitle': 'Подтверждение удаления филиала',
-        'branch.management.deleteConfirm': 'Вы уверены, что хотите удалить «{name}»?',
-        'branch.management.deleteMainDescription': 'Главный филиал можно удалить только после выбора активного филиала на замену.',
-        'branch.management.deleteRecordsDescription': 'Связанные записи не позволяют выполнить физическое удаление.',
+        'branch.management.deleteConfirm':
+            'Вы уверены, что хотите удалить «{name}»?',
+        'branch.management.deleteMainDescription':
+            'Главный филиал можно удалить только после выбора активного филиала на замену.',
+        'branch.management.deleteRecordsDescription':
+            'Связанные записи не позволяют выполнить физическое удаление.',
         'branch.management.replacementLabel': 'Новый главный филиал',
         'branch.management.replacementPlaceholder': 'Выберите активный филиал',
-        'branch.management.replacementEmpty': 'Нет другого активного филиала для замены. Сначала создайте ещё один активный филиал.',
+        'branch.management.replacementEmpty':
+            'Нет другого активного филиала для замены. Сначала создайте ещё один активный филиал.',
         'branch.management.deleting': 'Удаление…',
         'branch.management.delete': 'Удалить филиал',
         'branch.management.cancel': 'Отмена',

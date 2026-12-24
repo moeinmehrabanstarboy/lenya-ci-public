@@ -196,7 +196,13 @@ export default function OrganizationBranchReport({
 
     return (
         <>
-            <Head title={translate(locale, 'branch.report.pageTitle') + ' · ' + organization.name} />
+            <Head
+                title={
+                    translate(locale, 'branch.report.pageTitle') +
+                    ' · ' +
+                    organization.name
+                }
+            />
             <div
                 dir={direction}
                 className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8"
@@ -218,7 +224,11 @@ export default function OrganizationBranchReport({
                                 {translate(locale, 'branch.report.heading')}
                             </h1>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(locale, 'branch.report.description', { organization: organization.name })}
+                                {translate(
+                                    locale,
+                                    'branch.report.description',
+                                    { organization: organization.name },
+                                )}
                             </p>
                         </div>
                         <Button type="button" variant="outline" asChild>
@@ -240,7 +250,10 @@ export default function OrganizationBranchReport({
                 <BusinessTaskSection
                     className="branch-report-filters-card"
                     title={translate(locale, 'branch.report.filterTitle')}
-                    description={translate(locale, 'branch.report.filterDescription')}
+                    description={translate(
+                        locale,
+                        'branch.report.filterDescription',
+                    )}
                 >
                     <div className="mb-4 flex items-center gap-2">
                         <Filter
@@ -253,7 +266,9 @@ export default function OrganizationBranchReport({
                         className="grid gap-4 md:grid-cols-2 xl:grid-cols-6"
                     >
                         <div className="space-y-2">
-                            <Label htmlFor="branch-report-from">{translate(locale, 'branch.report.fromDate')}</Label>
+                            <Label htmlFor="branch-report-from">
+                                {translate(locale, 'branch.report.fromDate')}
+                            </Label>
                             {locale === 'fa' ? (
                                 <PersianDateInput
                                     id="branch-report-from"
@@ -275,7 +290,9 @@ export default function OrganizationBranchReport({
                             )}
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="branch-report-to">{translate(locale, 'branch.report.toDate')}</Label>
+                            <Label htmlFor="branch-report-to">
+                                {translate(locale, 'branch.report.toDate')}
+                            </Label>
                             {locale === 'fa' ? (
                                 <PersianDateInput
                                     id="branch-report-to"
@@ -339,7 +356,10 @@ export default function OrganizationBranchReport({
                                 onChange={(event) =>
                                     form.setData('search', event.target.value)
                                 }
-                                placeholder={translate(locale, 'branch.report.searchPlaceholder')}
+                                placeholder={translate(
+                                    locale,
+                                    'branch.report.searchPlaceholder',
+                                )}
                             />
                         </div>
                         <div className="space-y-2">
@@ -358,9 +378,18 @@ export default function OrganizationBranchReport({
                                 }
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="all">{translate(locale, 'branch.report.all')}</option>
-                                <option value="active">{translate(locale, 'branch.report.active')}</option>
-                                <option value="inactive">{translate(locale, 'branch.report.inactive')}</option>
+                                <option value="all">
+                                    {translate(locale, 'branch.report.all')}
+                                </option>
+                                <option value="active">
+                                    {translate(locale, 'branch.report.active')}
+                                </option>
+                                <option value="inactive">
+                                    {translate(
+                                        locale,
+                                        'branch.report.inactive',
+                                    )}
+                                </option>
                             </select>
                         </div>
                         <div className="space-y-2">
@@ -401,62 +430,74 @@ export default function OrganizationBranchReport({
                         خلاصه سازمان در محدوده انتخاب‌شده
                     </h2>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="کل شعب"
                             value={summary.totalBranches}
                             icon={<Building2 className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="شعب فعال"
                             value={summary.activeBranches}
                             icon={<Building2 className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="شعب غیرفعال"
                             value={summary.inactiveBranches}
                             icon={<Building2 className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="کارکنان یکتا"
                             value={summary.activeStaff}
                             icon={<Users className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="سفارش‌های فروش ثبت‌شده"
                             value={summary.salesCount}
                             icon={<Receipt className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="سفارش‌های خرید"
                             value={summary.purchaseOrders}
                             icon={<ClipboardList className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="سفارش‌های رستوران"
                             value={summary.restaurantOrders}
                             icon={<ClipboardList className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="نشست‌های گیم‌نت"
                             value={summary.gamingSessions}
                             icon={<Gamepad2 className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="گردش‌های انبار"
                             value={summary.inventoryMovements}
                             icon={<Boxes className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="انتقال‌های خروجی"
                             value={summary.outgoingTransfers}
                             icon={<BarChart3 className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="انتقال‌های ورودی"
                             value={summary.incomingTransfers}
                             icon={<BarChart3 className="size-4" />}
                         />
-                        <Metric locale={locale}
+                        <Metric
+                            locale={locale}
                             label="انتقال‌های تکمیل‌شده"
                             value={summary.transfers.completed}
                             icon={<BarChart3 className="size-4" />}
@@ -527,7 +568,9 @@ export default function OrganizationBranchReport({
                                                     {item.currency}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {formatNumber(item.count ?? 0)}{' '}
+                                                    {formatNumber(
+                                                        item.count ?? 0,
+                                                    )}{' '}
                                                     سند ثبت‌شده
                                                 </p>
                                             </div>

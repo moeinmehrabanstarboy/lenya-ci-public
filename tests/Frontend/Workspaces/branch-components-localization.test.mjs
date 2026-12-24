@@ -25,7 +25,9 @@ const branchDirectory = readFileSync(
     'utf8',
 );
 const branchReport = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/branches/reports/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/branches/reports/index.tsx',
+    ),
     'utf8',
 );
 const locale = readFileSync(
@@ -247,7 +249,6 @@ void test('branch localization preserves existing route and operation guard cont
     assert.match(branchDirectory, /canManageBranches &&/);
 });
 
-
 void test('branch report shell uses five locale dictionaries, locale dates and number formatting', () => {
     const keys = [
         'branch.report.pageTitle',
@@ -268,29 +269,43 @@ void test('branch report shell uses five locale dictionaries, locale dates and n
         'branch.report.inactive',
         'branch.report.pageSize',
         'branch.report.apply',
-        'branch.report.clear'
+        'branch.report.clear',
     ];
 
     assert.match(branchReport, /localeDirection\(locale\)/);
     assert.match(branchReport, /dir=\{direction\}/);
-    assert.match(branchReport, /toLocaleString\(locale === 'fa' \? 'fa-IR' : locale\)/);
+    assert.match(
+        branchReport,
+        /toLocaleString\(locale === 'fa' \? 'fa-IR' : locale\)/,
+    );
     assert.ok(branchReport.includes("locale === 'fa' ? ("));
     assert.ok(branchReport.includes('type="date"'));
 
     for (const key of keys) {
-        assert.ok(branchReport.includes("'" + key + "'"), 'report page must use ' + key);
+        assert.ok(
+            branchReport.includes("'" + key + "'"),
+            'report page must use ' + key,
+        );
     }
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf('    ' + language + ': {');
         const later = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
             .filter((index) => index > start);
-        const end = later.length ? Math.min(...later) : locale.indexOf('\n};', start);
+        const end = later.length
+            ? Math.min(...later)
+            : locale.indexOf('\n};', start);
         const dictionary = locale.slice(start, end);
 
         for (const key of keys) {
-            assert.equal(dictionary.split("'" + key + "':").length - 1, 1, language + ' defines ' + key);
+            assert.equal(
+                dictionary.split("'" + key + "':").length - 1,
+                1,
+                language + ' defines ' + key,
+            );
         }
     }
 });
