@@ -7873,3 +7873,14 @@ Six tests were added for:
 - Prior exact-head evidence remains separate: MySQL 8.4 passed on `14fa754c`; that result does not certify the newer profile-localization changes.
 - Remaining: collect tests and MySQL completion on `67bad140`; repair any exact-head regressions; resolve the Composer advisory only after confirming a stable patched release; continue broader Customer 360/Intelligence Center localization and browser/keyboard/screen-reader/responsive acceptance.
 - No PR, merge, rebase or change to `main`.
+
+
+## CI status update — candidate 67bad140 — 2026-12-24
+
+- Documentation branch HEAD before this update: `faeeddbf652c14e9ecc836e18f1e102964958845`; application/test candidate remains `67bad140d4bfc2aff39555d19e1c2582b5b27e9e` (Oxfmt-only descendant of implementation commit `c66042b`).
+- Tests workflow `51538525666` on exact candidate has started. Its quality job completed checkout, PHP/Node setup, dependency installation, Laravel environment preparation and route inventory upload; it is currently at AI load-test tooling validation, with SQLite suite and subsequent quality/build/frontend-contract steps pending.
+- MySQL 8.4 workflow `51538528913` on exact candidate completed container setup, app installation and migrations successfully; full Laravel suite is still running, and migration rollback/reapply is pending.
+- Security Audit `51538532554` on the exact candidate has completed with failure at Composer audit due the known medium PKSA advisory; npm audit was skipped.
+- On predecessor `278b4236`, SQLite PHPUnit, purchase integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contract suite, frontend build and Loyalty regression steps all completed successfully before that workflow was cancelled by the subsequent application push. This is predecessor evidence, not a pass on `67bad140`.
+- Formatter run `51538409218` passed on `c66042b` and generated `67bad140`.
+- Next: wait for exact-candidate tests/build/contracts, MySQL suite and rollback/reapply; repair only evidence-backed regressions and keep the security advisory visible.
