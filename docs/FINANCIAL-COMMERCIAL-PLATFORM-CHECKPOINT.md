@@ -2774,3 +2774,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest implementation/test commit: `f3f19552c4afbade3520f529b56bc6765d05af6a`.
 - Exact-head CI for that commit: Tests `51667167699` and Security Audit `51667167688` pending; MySQL `51667167776` queued at last poll. No test result is claimed until these complete.
 - Branch remains isolated from `development` and `main`; no history integration was performed.
+
+## Compatibility hardening and current validation — 2026-12-24
+
+- Preserved backward compatibility for existing positional callers of `ReverseFinancialTransaction::execute`: the new `allowCustomerCreditNoteReversal` opt-in is appended after all pre-existing parameters rather than inserted between existing flags.
+- Latest implementation tip: `d09963eb573a48830c2f152734722ad6869b9a8f`. The functional test and return-cap correction are in ancestor commit `f3f19552c4afbade3520f529b56bc6765d05af6a`.
+- Exact-head CI for `d09963e...`: MySQL `51667230806`, Tests `51667230938`, Security Audit `51667230857`; all pending at last poll. Earlier candidate runs are not substitutes for exact-head validation.
+- Latest branch comparison: 1236 commits ahead / 1020 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Development is advancing independently; no rebase, merge, cherry-pick or PR merge was performed.
+- No local PHP/PHPUnit/MySQL tests were executed in this environment. No passing result is claimed pending exact-head CI.
+- Remaining immediate work: observe exact-head CI, add negative-path coverage for credit applications/refunds, then continue sales/purchase settlement reconciliation and commerce/platform tracks.
