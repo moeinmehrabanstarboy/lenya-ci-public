@@ -2697,3 +2697,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for the regression commit was queued when inspected: Tests `51664562633`, MySQL `51664562619`, Security Audit `51664562670`. No test pass is claimed until these jobs finish.
 - Local PHP/PHPUnit/MySQL execution is unavailable in this runtime. GitHub Actions is the validation source.
 - Next: inspect the exact-head CI results, then continue the remaining sales/receivable, customer credit/refund, purchase/AP settlement and bank-reconciliation invariants. No protected branch or history integration was performed.
+
+
+## Priority implementation — foreign-currency multi-document cheque settlement coverage — 2026-12-24
+
+- Added `test_foreign_currency_cheque_allocates_to_multiple_receivables_using_base_currency_bank_account` to cover the combined scenario not isolated by the earlier single-cheque FX and multi-document settlement tests.
+- The regression uses a USD cheque, EUR Workspace base currency and EUR bank account, a dated immutable 1.5000 USD-to-EUR rate, and two USD receivables. It allocates USD 2.00 and USD 3.00, then verifies each payment's original currency amount, FX snapshot, EUR account currency and EUR base amount (3.00 and 4.50), the exact USD 5.00 allocation total, and the EUR 7.50 bank-ledger debit total.
+- Test commit: `91700c5d99466fa0c6f9d9ea9ec372cc33e3efed`; assertion refinement: `2aca64bbb44e7af79b625ac1854d22c8a45d2c0d`.
+- Exact-head CI for `2aca64b` was queued: Tests `51664799804`, MySQL `51664799739`, Security Audit `51664799794`. No test pass is claimed yet.
+- Existing cheque coverage also exercises stored-rate settlement after later rate revisions, multi-document allocation/reversal, bank-statement reconciliation, customer-credit offsets, and immutable settlement evidence. This new case adds cross-currency, base-currency-bank and multi-document coverage in one path.
+- Next: collect exact-head CI results, then continue remaining refund/payment reversal and reconciliation edge cases before moving to commercial channel and platform lifecycle work.
