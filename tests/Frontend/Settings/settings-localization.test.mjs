@@ -13,6 +13,7 @@ const breadcrumbs = read('../../../resources/js/components/breadcrumbs.tsx');
 const privacy = read('../../../resources/js/pages/settings/privacy.tsx');
 const feedback = read('../../../resources/js/pages/settings/feedback.tsx');
 const appearance = read('../../../resources/js/pages/settings/appearance.tsx');
+const workspaceSettings = read('../../../resources/js/pages/workspaces/settings/edit.tsx');
 const appearanceTabs = read(
     '../../../resources/js/components/appearance-tabs.tsx',
 );
@@ -116,6 +117,26 @@ const settingsKeys = [
     'feedback.feature.workspacePersonal',
     'feedback.feature.workspaceBusiness',
     'feedback.feature.workspaceBranch',
+    'workspace.settings.page.title',
+    'workspace.settings.backToDashboard',
+    'workspace.settings.heading',
+    'workspace.settings.description',
+    'workspace.settings.rename.title',
+    'workspace.settings.rename.description',
+    'workspace.settings.name.label',
+    'workspace.settings.name.help',
+    'workspace.settings.slug.label',
+    'workspace.settings.slug.help',
+    'workspace.settings.cancel',
+    'workspace.settings.save',
+    'workspace.settings.saving',
+    'workspace.settings.archive.title',
+    'workspace.settings.archive.description',
+    'workspace.settings.archive.action',
+    'workspace.settings.archive.loading',
+    'workspace.settings.archive.dialog.title',
+    'workspace.settings.archive.dialog.description',
+    'workspace.settings.archive.confirm',
 ];
 
 void test('profile settings use locale-aware copy and preserve email verification and profile controls', () => {
@@ -311,3 +332,29 @@ void test('Settings browser QA serves Inertia settings routes through its isolat
         ),
     );
 });
+
+
+void test('business workspace settings are localized and direction-aware without changing operations', () => {
+    assert.match(workspaceSettings, /normalizeLocale\(usePage/);
+    assert.match(workspaceSettings, /localeDirection\(locale\)/);
+    assert.match(workspaceSettings, /dir=\{direction\}/);
+    assert.match(workspaceSettings, /direction === 'rtl' \?/);
+    assert.match(
+        workspaceSettings,
+        /form\.patch\('\/workspaces\/' \+ workspace\.id \+ '\/settings'/,
+    );
+    assert.match(
+        workspaceSettings,
+        /router\.post\(\s*'\/workspaces\/' \+ workspace\.id \+ '\/archive'/,
+    );
+    assert.match(workspaceSettings, /canArchive &&/);
+    assert.match(workspaceSettings, /<DialogContent dir=\{direction\}/);
+    assert.doesNotMatch(workspaceSettings, /[\u0600-\u06FF]/);
+    for (const key of ["workspace.settings.page.title","workspace.settings.backToDashboard","workspace.settings.heading","workspace.settings.description","workspace.settings.rename.title","workspace.settings.rename.description","workspace.settings.name.label","workspace.settings.name.help","workspace.settings.slug.label","workspace.settings.slug.help","workspace.settings.cancel","workspace.settings.save","workspace.settings.saving","workspace.settings.archive.title","workspace.settings.archive.description","workspace.settings.archive.action","workspace.settings.archive.loading","workspace.settings.archive.dialog.title","workspace.settings.archive.dialog.description","workspace.settings.archive.confirm"]) {
+        assert.ok(
+            workspaceSettings.includes("'" + key + "'"),
+            'Workspace settings must use ' + key,
+        );
+    }
+});
+

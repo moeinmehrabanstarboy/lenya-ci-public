@@ -8146,3 +8146,14 @@ Six tests were added for:
 - Replaced the fragile regex with an explicit literal-string assertion for `<AppearanceDensity />`; behavior and test coverage are unchanged.
 - Exact-head tests, build, static quality, security and MySQL acceptance must be rerun after this correction.
 - No migration, PR, merge, rebase or change to `main`.
+
+
+## Workspace settings localization and RTL/LTR — 2026-12-24
+
+- Active branch: `development`; exact base HEAD: `9104e7f86608dd2e467ad772f1f832d85fc733cd`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Replaced Persian literals on `resources/js/pages/workspaces/settings/edit.tsx` with centralized fa/en/zh/fr/ru dictionary keys. Page title and archive confirmation interpolate the current workspace name.
+- The page now uses the shared `localeDirection` helper, switches the back icon for RTL/LTR, applies logical spacing, and gives the archive dialog the active direction.
+- Existing routes, request payloads, validation, owner-only archive visibility and archive semantics remain unchanged.
+- Extended `tests/Frontend/Settings/settings-localization.test.mjs` to enforce all new locale keys, use of centralized copy and preserve the rename/archive endpoints.
+- The immediately preceding adaptive-density commit’s Static Quality failure was a malformed slash-escaped JSX regex in its frontend contract; the corrected literal-string assertion is in commit `e0292fb`. SQLite PHPUnit and migrations on the density slice passed; Settings browser/RTL/Axe, Security and formatter also passed. Exact-head tests for the correction and this localization slice remain pending.
+- No migration, PR, merge, rebase or change to `main`.
