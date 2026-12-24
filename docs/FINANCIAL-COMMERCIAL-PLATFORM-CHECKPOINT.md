@@ -2522,3 +2522,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Added a custom-role regression test proving a hospitality operator with `hospitality.manage` but without `finance.manage` cannot queue cancellation and creates no operation row.
 - Commits: service authorization `69683c680aca36bb4e90c566e24daac79e111d97`; test `81435fd11b55a18b9d5f48c384f6d0a57cd00d14`; exception reference correction `9e636fd883933ae827f683ab9cfda967d498f4ec`.
 - Exact candidate `9e636fd883933ae827f683ab9cfda967d498f4ec` has fresh Tests, MySQL and Security workflows queued/pending at checkpoint time. Prior candidate test failure was only a test-file syntax error, now corrected; no green status is claimed for this candidate yet.
+
+
+## Merge-readiness overlap audit — 2026-12-24
+
+- Compared both branch change sets from merge base `abdd55484c8502d63508554e6a93f324cce50d04`: feature changes 255 files; current development changes 290 files; **35 paths overlap**.
+- High-risk overlapping paths include `app/Services/Financial/FinancialDocumentService.php`, `app/Services/Operations/SharedOperationsService.php`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `app/Services/DataExchange/DataImportService.php`, `app/Services/Financial/ChequeManagementService.php`, `app/Services/Integrations/SmsService.php`, `app/Services/Procurement/WorkspaceProcurementService.php`, `routes/web.php`, `composer.lock`, and related financial/operations tests.
+- This is a path-overlap risk inventory, not proof of textual conflicts. No mergeability/conflict resolution is claimed.
+- Because development is more than 1,000 commits ahead and many core files overlap, synchronizing histories is a high-impact integration operation. No merge/rebase/cherry-pick was performed; explicit owner approval is required before changing feature history or integrating development.
