@@ -2087,7 +2087,7 @@ class SharedOperationsServiceTest extends TestCase
                     'idempotency_key' => 'customer-credit-application-after-refund',
                 ],
             );
-            $this->fail('A customer credit refund must reduce the amount still eligible for application.');
+            $this->fail('The restored customer credit balance must reject an amount above the available value.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('amount', $exception->errors());
         }
@@ -2150,6 +2150,11 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'financial.receivable.credit_note.refunded')
             ->where('subject_id', $refundId)
+            ->exists());
+        $this->assertTrue(AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.receivable.credit_note.refund_reversed')
+            ->where('subject_type', 'financial_receivable_credit_note_refund_reversal')
             ->exists());
 
         if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
