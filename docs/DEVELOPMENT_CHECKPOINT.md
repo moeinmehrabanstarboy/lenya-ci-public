@@ -8626,3 +8626,18 @@ Six tests were added for:
 - Changed files in this slice: `resources/js/components/workspaces/core/BranchCard.tsx`, `tests/Frontend/Workspaces/branch-card-inline-rename.test.mjs`, and this checkpoint.
 - No endpoint, permission, persistence, route, schema, migration or business data changed. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase was performed.
 - Next: collect exact-head formatter, Tests and MySQL results; continue remaining responsive/accessibility audit and operation-level contextual assistance on `development`.
+
+
+## Assistant 2 UX — Dashboard layout touch targets — 2026-12-24
+
+- Active branch: `development`; component implementation commit `e8231d74b00058985030b04f8c2d390f4ba43a0f`; frontend contract commit and current code/test head `1855479013ad9d62bed10907477e0bb128eaaa91`.
+- Dashboard layout editor actions now use minimum 44px touch targets: all eleven small text actions use `min-h-11`, both icon-only move-up/move-down controls use `min-h-11 min-w-11`, and the drag handle receives the same square target dimensions.
+- Existing keyboard alternatives for moving widgets, drag/drop, announcements, and Undo/Redo semantics remain unchanged.
+- Added a registered dashboard-layout contract asserting the eleven standard targets, three square target patterns (two move buttons and the drag handle), and the drag-handle utility classes.
+- Static checks passed: 11 small controls, 11 minimum-height classes, 3 square target patterns, and the new test are present. This source inspection is not a substitute for browser or touch-device testing.
+- Exact-head GitHub Actions for code/test SHA `1855479013ad9d62bed10907477e0bb128eaaa91`: Tests #13010 (run `51685147824`), Operations/MySQL #10974 (run `51685147851`), Security Audit #12398 (run `51685147857`), and changed-frontend Oxfmt #698 (run `51685147827`) were pending/queued at the last poll. No pass is claimed yet.
+- The previous exact-head validation for branch-card touch targets was superseded before its pending CI completed; the combined exact-head workflows above are the current acceptance set.
+- Local frontend contracts, TypeScript/build, and actual mobile/touch, keyboard, screen-reader and reduced-motion review were not run in this GitHub-only environment.
+- Changed files in this slice: `resources/js/components/dashboard/dashboard-layout-builder.tsx`, `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs`, and this checkpoint.
+- No API, route, permission, persistence, database schema, migration or business data changed. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge or rebase was performed.
+- Next: collect exact-head formatter, Tests and MySQL results; continue remaining responsive/accessibility coverage in shared app navigation and business workspace routes.
