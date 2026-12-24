@@ -166,7 +166,7 @@ const directoryKeys = [
 ];
 
 void test('project directory is localized across five languages and uses locale-aware dates', () => {
-    const source = page.replace(/\\s+/g, ' ');
+    const source = page.replace(/\s+/g, ' ');
 
     for (const key of directoryKeys) {
         assert.ok(
@@ -196,7 +196,7 @@ void test('project directory locale keys exist exactly once in fa/en/zh/fr/ru', 
             .filter((index) => index > start);
         const end = later.length
             ? Math.min(...later)
-            : locale.indexOf('\\n};', start);
+            : locale.indexOf('\n};', start);
         const dictionary = locale.slice(start, end);
 
         for (const key of directoryKeys) {
