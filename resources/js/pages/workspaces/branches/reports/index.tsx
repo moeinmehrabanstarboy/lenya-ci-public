@@ -158,7 +158,8 @@ export default function OrganizationBranchReport({
 }: Props) {
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
-    const formatNumber = (value: number) => formatNumber(value, locale);
+    const formatNumber = (value: number) =>
+        value.toLocaleString(locale === 'fa' ? 'fa-IR' : locale);
     const form = useForm({
         from: filters.from,
         to: filters.to,
