@@ -6646,4 +6646,138 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_supplier_credit_note_reconciles_against_remaining_payable_after_partial_settlement(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق اعتبار تأمین‌کننده پس از تسویه جزئی');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-PARTIAL-SETTLEMENT');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-PARTIAL-WH');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده تسویه جزئی',
+            'type' => 'supplier',
+        ]);
+
+        $this->receiveValuedStock(
+            $owner,
+            $workspace,
+            $productId,
+            $warehouseId,
+            '2.0000',
+            '6.0000',
+            'supplier-credit-partial-wac-seed',
+        );
+
+        $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'supplier-credit-partial-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => 'supplier-credit-partial-receipt',
+            'items' => [['order_item_id' => $orderItemId, 'quantity' => '2.0000']],
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
+        $payableJournalId = $documents->postPayable($workspace->getKey(), $payableId, $owner, []);
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'بانک تسویه جزئی تأمین‌کننده',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+        $paymentJournalId = $documents->payPayable($workspace->getKey(), $payableId, $owner, [
+            'amount' => '2.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'supplier-partial-payment-0001',
+        ]);
+
+        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => 'supplier-partial-credit-return-0001',
+            'reason' => 'مرجوعی پس از تسویه جزئی',
+            'supplier_credit_note_payable_id' => $payableId,
+            'items' => [['order_item_id' => $orderItemId, 'quantity' => '1.0000']],
+        ]);
+
+        $return = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->where('idempotency_key', 'supplier-partial-credit-return-0001')
+            ->firstOrFail();
+        $creditNote = DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $return->id)
+            ->firstOrFail();
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->firstOrFail();
+
+        $this->assertSame((int) $creditNote->journal_entry_id, (int) $return->ledger_entry_id);
+        $this->assertSame('6.0000', Decimal::add('0.0000', (string) $creditNote->payable_balance_before));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditNote->payable_balance_after));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $payable->total_amount));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $payable->paid_amount));
+        $this->assertSame('2.0000', Decimal::subtract(
+            (string) $payable->total_amount,
+            (string) $payable->paid_amount,
+        ));
+        $this->assertSame('partially_paid', $payable->status);
+
+        $controlAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '2000')
+            ->value('id');
+        $controlLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('chart_account_id', $controlAccountId)
+            ->whereIn('ledger_entry_id', [$payableJournalId, $paymentJournalId, $creditNote->journal_entry_id])
+            ->get();
+
+        $debits = '0.0000';
+        $credits = '0.0000';
+        foreach ($controlLines as $line) {
+            if ($line->side === 'debit') {
+                $debits = Decimal::add($debits, (string) $line->amount);
+            } else {
+                $credits = Decimal::add($credits, (string) $line->amount);
+            }
+        }
+
+        $this->assertSame('6.0000', $debits);
+        $this->assertSame('8.0000', $credits);
+        $this->assertSame('2.0000', Decimal::subtract($credits, $debits));
+        $this->assertSame(1, DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $return->id)
+            ->count());
+    }
+
 }
