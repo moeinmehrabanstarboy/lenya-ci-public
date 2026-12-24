@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Workspaces\WorkspaceIntegrationHealthController;
 use App\Http\Controllers\Workspaces\WorkspaceIntegrationCredentialsController;
+use App\Http\Controllers\Workspaces\WorkspaceCommerceSettlementController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
@@ -19,4 +20,16 @@ Route::middleware($dashboardMiddleware)
         Route::delete('/credentials/{credential}', [WorkspaceIntegrationCredentialsController::class, 'revoke'])
             ->middleware('throttle:20,1')
             ->name('workspaces.integrations.credentials.revoke');
+        Route::post('/commerce-settlements', [WorkspaceCommerceSettlementController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.integrations.commerce-settlements.store');
+        Route::post('/commerce-settlements/{batch}/lines/{line}/match-sale', [WorkspaceCommerceSettlementController::class, 'matchSaleLine'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.integrations.commerce-settlements.match-sale');
+        Route::post('/commerce-settlements/{batch}/lines/{line}/match-refund', [WorkspaceCommerceSettlementController::class, 'matchCreditNoteRefundLine'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.integrations.commerce-settlements.match-refund');
+        Route::post('/commerce-settlements/{batch}/bank-payout', [WorkspaceCommerceSettlementController::class, 'linkBankPayout'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.integrations.commerce-settlements.bank-payout');
     });
