@@ -3556,7 +3556,9 @@ class SharedOperationsServiceTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->value('timezone');
-        $bankDate = now($timezone)->toDateString();
+        $bankDate = Carbon::parse((string) $refundEvidence->created_at, 'UTC')
+            ->setTimezone($timezone)
+            ->toDateString();
         $bankCsv = implode("\n", [
             'date,amount,currency,description,reference',
             $bankDate.',2.0100,USD,بازپرداخت تأمین‌کننده مبلغ نامنطبق,PURCHASE-RETURN-REFUND-INVALID',
