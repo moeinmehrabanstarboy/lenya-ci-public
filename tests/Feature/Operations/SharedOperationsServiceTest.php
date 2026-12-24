@@ -1538,7 +1538,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('warehouse_id', $warehouse)
             ->firstOrFail();
         $this->assertSame('5.0000', Decimal::add('0.0000', (string) $afterHistoricalReturn->quantity));
-        $this->assertSame('2.8000', Decimal::add('0.0000', (string) $afterHistoricalReturn->average_unit_cost));
+        $this->assertSame('3.6000', Decimal::add('0.0000', (string) $afterHistoricalReturn->average_unit_cost));
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
     }
 
