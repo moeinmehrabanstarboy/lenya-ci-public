@@ -2246,10 +2246,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'فقط اطلاعات پروژه‌هایی که در این فهرست و فضای کاری مجاز به مشاهده آن‌ها هستید، در فایل قرار می‌گیرند. اطلاعات مالی فقط با مجوز مشاهده مالی صادر می‌شود.',
         'projects.bulk.export.confirm': 'ساخت فایل CSV',
         'projects.bulk.export.cancel': 'بازگشت',
-        'projects.bulk.tableAria': 'فهرست پروژه‌های فضای کاری',
-    },
-
-        // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'فهرست پروژه‌های فضای کاری',        // Workspace role-based access controls.
         'workspace.rbac.title': 'نقش‌های سفارشی',
         'workspace.rbac.description': 'برای هر نقش فقط دسترسی‌های موردنیاز را انتخاب کنید. مالکیت، مدیریت اعضا و کنترل اشتراک قابل واگذاری به نقش سفارشی نیست.',
         'workspace.rbac.permissionsTitle': 'مجوزهای اختصاصی فضای کاری',
@@ -2352,6 +2349,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.view': 'مشاهده دارایی‌ها، رزروها و قراردادهای اجاره',
         'workspace.rbac.permission.rental.manage': 'مدیریت دارایی‌ها، رزرو، تحویل و بازگشت کالا',
         'workspace.rbac.permission.reports.view': 'مشاهده گزارش‌ها',
+
+    },
+
 
     en: {
         'language.title': 'Interface language',
@@ -4698,10 +4698,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Only projects you can access in this workspace are included. Financial values are included only when you have finance-view permission.',
         'projects.bulk.export.confirm': 'Create CSV file',
         'projects.bulk.export.cancel': 'Back',
-        'projects.bulk.tableAria': 'Workspace projects',
-    },
-
-        // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'Workspace projects',        // Workspace role-based access controls.
         'workspace.rbac.title': 'Custom roles',
         'workspace.rbac.description': 'Choose only the access each role needs. Workspace ownership, member administration and subscription control cannot be delegated to custom roles.',
         'workspace.rbac.permissionsTitle': 'Workspace-specific permissions',
@@ -4804,6 +4801,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.view': 'View assets, reservations and rental contracts',
         'workspace.rbac.permission.rental.manage': 'Manage assets, bookings, handover and returns',
         'workspace.rbac.permission.reports.view': 'View reports',
+
+    },
+
 
     zh: {
         'language.title': '界面语言',
@@ -6858,10 +6858,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '仅导出你在此工作区有权查看的项目。只有拥有财务查看权限时才会包含财务数据。',
         'projects.bulk.export.confirm': '创建 CSV 文件',
         'projects.bulk.export.cancel': '返回',
-        'projects.bulk.tableAria': '工作区项目',
-    },
-
-        // Workspace role-based access controls.
+        'projects.bulk.tableAria': '工作区项目',        // Workspace role-based access controls.
         'workspace.rbac.title': '自定义角色',
         'workspace.rbac.description': '仅选择每个角色所需的访问权限。工作区所有权、成员管理和订阅控制不能委派给自定义角色。',
         'workspace.rbac.permissionsTitle': '工作区专属权限',
@@ -6964,6 +6961,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.view': '查看资产、预订和租赁合同',
         'workspace.rbac.permission.rental.manage': '管理资产、预订、交付和归还',
         'workspace.rbac.permission.reports.view': '查看报表',
+
+    },
+
 
     fr: {
         'language.title': 'Langue de l’interface',
@@ -9407,10 +9407,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Seuls les projets accessibles dans cet espace sont exportés. Les données financières sont incluses uniquement avec l’autorisation de consultation financière.',
         'projects.bulk.export.confirm': 'Créer le fichier CSV',
         'projects.bulk.export.cancel': 'Retour',
-        'projects.bulk.tableAria': 'Projets de l’espace de travail',
-    },
-
-        // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'Projets de l’espace de travail',        // Workspace role-based access controls.
         'workspace.rbac.title': 'Rôles personnalisés',
         'workspace.rbac.description': 'Choisissez uniquement les accès nécessaires à chaque rôle. La propriété de l’espace, l’administration des membres et le contrôle de l’abonnement ne peuvent pas être délégués à un rôle personnalisé.',
         'workspace.rbac.permissionsTitle': 'Autorisations propres à l’espace',
@@ -9513,6 +9510,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.view': 'Afficher les actifs, réservations et contrats de location',
         'workspace.rbac.permission.rental.manage': 'Gérer les actifs, réservations, remises et retours',
         'workspace.rbac.permission.reports.view': 'Afficher les rapports',
+
+    },
+
 
     ru: {
         'language.title': 'Язык интерфейса',
@@ -11890,10 +11890,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Экспортируются только проекты, доступные вам в этой рабочей области. Финансовые данные включаются только при наличии права на их просмотр.',
         'projects.bulk.export.confirm': 'Создать CSV-файл',
         'projects.bulk.export.cancel': 'Назад',
-        'projects.bulk.tableAria': 'Проекты рабочей области',
-    },
-
-        // Workspace role-based access controls.
+        'projects.bulk.tableAria': 'Проекты рабочей области',        // Workspace role-based access controls.
         'workspace.rbac.title': 'Пользовательские роли',
         'workspace.rbac.description': 'Выбирайте только те права, которые нужны каждой роли. Владение рабочей областью, управление участниками и подпиской нельзя делегировать пользовательской роли.',
         'workspace.rbac.permissionsTitle': 'Разрешения рабочей области',
@@ -11996,6 +11993,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.rental.view': 'Просмотр активов, бронирований и договоров аренды',
         'workspace.rbac.permission.rental.manage': 'Управление активами, бронированием, выдачей и возвратом',
         'workspace.rbac.permission.reports.view': 'Просмотр отчётов',
+
+    },
+
 
 };
 
