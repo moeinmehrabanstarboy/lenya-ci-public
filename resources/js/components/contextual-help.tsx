@@ -137,6 +137,18 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         pattern: /^\/workspaces\/[^/]+\/operations(?:\/|$)/,
         slug: 'business-operations',
     },
+    {
+        pattern: /^\\/workspaces\\/[^/]+\\/branch-reports(?:\\/|$)/,
+        slug: 'financial-reports-and-data',
+    },
+    {
+        pattern: /^\\/branches\\/[^/]+\\/members(?:\\/|$)/,
+        slug: 'members-and-access',
+    },
+    {
+        pattern: /^\\/branches\\/[^/]+\\/transfers(?:\\/|$)/,
+        slug: 'workspaces-and-branches',
+    },
     { pattern: /^\/tenant\/members(?:\/|$)/, slug: 'members-and-access' },
     { pattern: /^\/workspaces(?:\/|$)/, slug: 'workspaces-and-branches' },
 ];
