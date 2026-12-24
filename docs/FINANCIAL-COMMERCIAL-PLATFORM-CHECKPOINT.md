@@ -2173,3 +2173,22 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Candidate `db52c20a` CI: Operations MySQL `51581471581` queued; full tests `51581471603` pending; security audit `51581471489` in progress. No successful migration/test result is claimed until these complete.
 - Current observed `development` HEAD: `5c4b5926b5c6e0d93928e56c2cfec90c1c5c58a0`; `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`. Feature branch remains isolated and diverged (ahead **1090**, behind **737** at this candidate); no merge, rebase, cherry-pick or PR.
 - Next: verify MySQL migrations complete cleanly on a fresh runner, then review the SQLite/MySQL feature test results and repair any additional issues before continuing.
+
+
+## Sales discount approval UI and coverage — 2026-12-24
+
+- Implementation candidate: `7524154e8d783e19f4fbc9d89c1350ded85351a7`.
+- Exposed the existing two-level sales discount approval workflow in the operations sales page:
+  - Pending discounted orders show the required/completed level, discount amount/reason and approval history.
+  - Level one requires operations management; level two requires both operations and finance management. The backend still enforces a different approver for each level and prevents the creator from approving their own order.
+  - Approval reasons are required and validated; the UI submits through the existing throttled route and follows the backend permission boundary.
+- Added `test_sales_discount_requires_two_distinct_approvals_before_posting`: covers creator self-approval rejection, posting blocked before approval, level-one approval, same-user level-two rejection, level-two finance approval, final approval state and audit count.
+- Existing purchase approval path was rechecked: `WorkspaceProcurementService` already provides the staged procurement request/evaluation/approval flow and dedicated feature tests; no duplicate purchase-approval engine was introduced.
+- CI status:
+  - MySQL migration and rollback/reapply steps passed on candidate `db52c20a`; the full Laravel suite was cancelled by a newer push before completion. The cancelled MySQL job `51581471581` was queued for rerun.
+  - Quality/frontend workflow `51582344223` is running on candidate `5020c70b`; it includes the sales approval UI but predates the new sales approval feature test and the final permission-gate adjustment.
+  - Security audit `51582344350` failed on the known Composer advisory `PKSA-5fcg-ymjr-sx1z`; no dependency downgrade or advisory suppression was applied.
+  - No exact-head full test pass is claimed for `7524154`.
+- Updated progress estimate: Financial **89%**, Commercial **50%**, Integrations **70%**, Platform **36%**, overall **61%**.
+- Git state at this implementation candidate: `development` HEAD `5c4b5926b5c6e0d93928e56c2cfec90c1c5c58a0`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; feature ahead **1095**, behind **737**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was modified; no merge/rebase/cherry-pick/PR.
+- Next: complete the queued MySQL rerun, obtain an exact-head quality/test run after the current workflow queue clears, and fix any failures. Then continue the supplier cash-refund compensation gap and the remaining integration/platform work.
