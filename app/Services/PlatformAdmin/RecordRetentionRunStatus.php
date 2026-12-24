@@ -73,10 +73,14 @@ final class RecordRetentionRunStatus
             return;
         }
 
-        DB::table('platform_retention_status')
+        $updated = DB::table('platform_retention_status')
             ->where('run_token', $runToken)
             ->where('last_run_status', 'running')
             ->update(['updated_at' => now()]);
+
+        if ($updated !== 1) {
+            throw new \\RuntimeException('The retention run lease is no longer owned by this worker.');
+        }
     }
 
     public function complete(
