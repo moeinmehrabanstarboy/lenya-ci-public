@@ -27,7 +27,8 @@ final class ReservationChannelRegistryTest extends TestCase
 
     public function test_registered_adapter_exposes_only_capabilities_and_safe_health_metadata(): void
     {
-        $adapter = new class implements ReservationChannelAdapter {
+        $adapter = new class implements ReservationChannelAdapter
+{
             public function key(): string
             {
                 return 'test_channel';
@@ -118,6 +119,4 @@ final class ReservationChannelRegistryTest extends TestCase
         $this->expectException(\LogicException::class);
         app(ReservationChannelRegistry::class)->all();
     }
-
-
 }
