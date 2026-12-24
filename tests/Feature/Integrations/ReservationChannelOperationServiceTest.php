@@ -195,6 +195,75 @@ final class ReservationChannelOperationServiceTest extends TestCase
 
 
 
+
+    public function test_reservation_cancellation_requires_finance_permission(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createWorkspace();
+        $member = User::factory()->create();
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'reservation_operator',
+            'name' => 'اپراتور رزرو',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'hospitality.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'reservation_operator',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->registerAdapter();
+
+        try {
+            app(ReservationChannelOperationService::class)->submit(
+                (int) $workspace->getKey(),
+                (int) $branch->getKey(),
+                $member,
+                'test_reservations',
+                ReservationChannelOperation::CANCEL_RESERVATION,
+                'reservation-cancel-no-finance-01',
+                ['external_reservation_id' => 'reservation-42'],
+            );
+            $this->fail('Reservation cancellation must require finance.manage.');
+        } catch (\\Illuminate\\Auth\\Access\\AuthorizationException) {
+            $this->assertDatabaseMissing('reservation_channel_operations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'idempotency_key' => 'reservation-cancel-no-finance-01',
+            ]);
+        }
+    }
+
     public function test_worker_schedules_bounded_retry_for_transient_provider_failure(): void
     {
         [$owner, , $workspace, $branch] = $this->createWorkspace();
