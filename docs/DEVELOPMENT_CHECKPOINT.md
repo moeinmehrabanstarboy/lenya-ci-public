@@ -8439,3 +8439,16 @@ Six tests were added for:
 - PR #178 remains closed without merge. Legacy diverged branch was not rewritten or merged.
 - `development` now contains the merged work. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not changed.
 - No schema, user data or configuration changes were introduced by this checkpoint record.
+
+
+## Assistant 2 UX — Branch rename operation guidance — 2026-12-24
+
+- Starting development HEAD: `d70be403e6c9e28d45d99a219b9f1347f85b8788`; current task remains on `development`.
+- Added a five-locale operation hint to the Branch Cards inline rename form: only the display name changes; branch code and existing records remain unchanged.
+- Connected the helper text and conditional validation feedback to the rename input with `aria-describedby` for assistive-technology context.
+- Added a frontend contract for the visible hint, description relationship and five locale entries.
+- Changed files: `resources/js/components/workspaces/core/BranchCard.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/Workspaces/branch-card-inline-rename.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- No new route, permission, database/schema change, destructive action, public release, PR or merge.
+- Local tests/browser review are not available in this repository-only session. Exact-head frontend contracts, formatter, security and applicable test workflows must complete before acceptance.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no change was made to it.
+- Next: inspect exact-head CI, repair only evidence-backed failures, then continue remaining contextual assistance, global responsive/accessibility and route inventory work.

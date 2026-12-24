@@ -59,11 +59,19 @@ void test('branch inline rename provides accessible pending and result feedback'
     assert.match(source, /branch\.card\.renameCancel/);
 });
 
+void test('branch inline rename explains its limited effect to assistive technology', () => {
+    const source = card.replace(/\s+/g, ' ');
+
+    assert.ok(source.includes('id={`branch-${branch.id}-rename-hint`}'));
+    assert.ok(source.includes("aria-describedby={[ `branch-${branch.id}-rename-hint`,"));
+    assert.ok(source.includes("translate(locale, 'branch.card.renameHint')"));
+});
+
 void test('all branch inline rename messages exist exactly once in each supported locale', () => {
     const keys = [
         'rename', 'renameAria', 'renameLabel', 'renameSave', 'renameCancel',
         'renameSaving', 'renameSuccess', 'renameFailed', 'renameRequired',
-        'renameTooLong',
+        'renameTooLong', 'renameHint',
     ];
 
     for (const suffix of keys) {

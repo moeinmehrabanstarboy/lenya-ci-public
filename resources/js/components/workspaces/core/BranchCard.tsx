@@ -205,14 +205,21 @@ export default function BranchCard({
                                             'branch.card.renameLabel',
                                         )}
                                         aria-invalid={renameFeedback?.type === 'alert'}
-                                        aria-describedby={
-                                            renameFeedback?.type === 'alert'
-                                                ? `branch-${branch.id}-rename-feedback`
-                                                : undefined
-                                        }
+                                        aria-describedby={[
+                                            `branch-${branch.id}-rename-hint`,
+                                            ...(renameFeedback?.type === 'alert'
+                                                ? [`branch-${branch.id}-rename-feedback`]
+                                                : []),
+                                        ].join(' ')}
                                         dir={direction}
                                         className="h-10 min-w-0"
                                     />
+                                    <p
+                                        id={`branch-${branch.id}-rename-hint`}
+                                        className="mt-1 text-xs leading-5 text-muted-foreground"
+                                    >
+                                        {translate(locale, 'branch.card.renameHint')}
+                                    </p>
                                 </div>
                                 <Button
                                     type="submit"
