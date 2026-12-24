@@ -20,7 +20,7 @@ final class ListLegacyLedgerFxEntries
     ) {}
 
     /** @return array<string, mixed> */
-    public function pageData(Workspace $workspace, User $actor): array
+    public function pageData(Workspace $workspace, User $actor, int $page = 1): array
     {
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanView($workspace, $tenant, $actor, 'reports.view');
@@ -39,6 +39,9 @@ final class ListLegacyLedgerFxEntries
 
         $baseCurrency = strtoupper((string) $organization->currency);
         $timezone = (string) ($organization->timezone ?: config('app.timezone', 'UTC'));
+
+        $page = max(1, min(100000, $page));
+        $pageSize = 200;
 
         $entries = DB::table('ledger_entries as entries')
             ->leftJoin('branches', function ($join): void {
@@ -65,7 +68,8 @@ final class ListLegacyLedgerFxEntries
             })
             ->orderBy('entries.occurred_at')
             ->orderBy('entries.id')
-            ->limit(201)
+            ->offset(($page - 1) * $pageSize)
+            ->limit($pageSize + 1)
             ->get([
                 'entries.id',
                 'entries.branch_id',
@@ -84,7 +88,7 @@ final class ListLegacyLedgerFxEntries
             ->get(['period_start', 'period_end']);
 
         $eligibleEntries = [];
-        foreach ($entries->take(200) as $entry) {
+        foreach ($entries->take($pageSize) as $entry) {
             $localDate = CarbonImmutable::parse((string) $entry->occurred_at, 'UTC')
                 ->setTimezone($timezone)
                 ->toDateString();
@@ -176,7 +180,8 @@ final class ListLegacyLedgerFxEntries
             'baseCurrency' => $baseCurrency,
             'timezone' => $timezone,
             'entries' => $rows,
-            'hasMore' => $entries->count() > 200,
+            'hasMore' => $entries->count() > $pageSize,
+            'page' => $page,
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'cutoff' => self::LEGACY_SNAPSHOT_CUTOFF,
         ];
