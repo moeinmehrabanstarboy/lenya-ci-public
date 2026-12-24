@@ -700,7 +700,10 @@ export default function LenyaIntelligenceCenter({
                                     <div className="intelligence-date-filters">
                                         <label>
                                             <span>
-                                                {translate(locale, 'adminIntelligence.index.fromDate')}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.fromDate',
+                                                )}
                                             </span>
                                             <Input
                                                 name="from"
@@ -710,7 +713,10 @@ export default function LenyaIntelligenceCenter({
                                         </label>
                                         <label>
                                             <span>
-                                                {translate(locale, 'adminIntelligence.index.toDate')}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.toDate',
+                                                )}
                                             </span>
                                             <Input
                                                 name="to"
@@ -721,24 +727,42 @@ export default function LenyaIntelligenceCenter({
                                     </div>
                                     <label className="intelligence-cohort-filter">
                                         <span>
-                                            {translate(locale, 'adminIntelligence.index.customers.cohortLabel')}
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.index.customers.cohortLabel',
+                                            )}
                                         </span>
                                         <select
                                             name="cohort"
                                             defaultValue={filters.cohort}
-                                            aria-label={translate(locale, 'adminIntelligence.index.customers.cohortLabel')}
+                                            aria-label={translate(
+                                                locale,
+                                                'adminIntelligence.index.customers.cohortLabel',
+                                            )}
                                         >
                                             <option value="all">
-                                                {translate(locale, 'adminIntelligence.index.customers.cohort.all')}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohort.all',
+                                                )}
                                             </option>
                                             <option value="new">
-                                                {translate(locale, 'adminIntelligence.index.customers.cohort.new')}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohort.new',
+                                                )}
                                             </option>
                                             <option value="active">
-                                                {translate(locale, 'adminIntelligence.index.customers.cohort.active')}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohort.active',
+                                                )}
                                             </option>
                                             <option value="consented">
-                                                {translate(locale, 'adminIntelligence.index.customers.cohort.consented')}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.customers.cohort.consented',
+                                                )}
                                             </option>
                                         </select>
                                     </label>
@@ -977,40 +1001,77 @@ export default function LenyaIntelligenceCenter({
                             <>
                                 <div className="intelligence-metrics-grid intelligence-metrics-grid--four">
                                     <Metric
-                                        title={translate(locale, 'adminIntelligence.index.customers.cohortCounts.all')}
-                                        value={data.cohort_counts?.all ?? data.summary?.users ?? 0}
-                                        note={translate(locale, 'adminIntelligence.index.customers.totalUsersNote')}
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.all',
+                                        )}
+                                        value={
+                                            data.cohort_counts?.all ??
+                                            data.summary?.users ??
+                                            0
+                                        }
+                                        note={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.totalUsersNote',
+                                        )}
                                         icon={<Users />}
                                         tone="blue"
                                         locale={locale}
                                     />
                                     <Metric
-                                        title={translate(locale, 'adminIntelligence.index.customers.cohortCounts.new')}
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.new',
+                                        )}
                                         value={data.cohort_counts?.new ?? 0}
-                                        note={translate(locale, 'adminIntelligence.index.customers.cohortCounts.newNote')}
+                                        note={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.newNote',
+                                        )}
                                         icon={<ChartNoAxesCombined />}
                                         tone="violet"
                                         locale={locale}
                                     />
                                     <Metric
-                                        title={translate(locale, 'adminIntelligence.index.customers.cohortCounts.active')}
-                                        value={data.cohort_counts?.active ?? data.summary?.tracked_users ?? 0}
-                                        note={translate(locale, 'adminIntelligence.index.customers.cohortCounts.activeNote')}
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.active',
+                                        )}
+                                        value={
+                                            data.cohort_counts?.active ??
+                                            data.summary?.tracked_users ??
+                                            0
+                                        }
+                                        note={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.activeNote',
+                                        )}
                                         icon={<Activity />}
                                         tone="mint"
                                         locale={locale}
                                     />
                                     <Metric
-                                        title={translate(locale, 'adminIntelligence.index.customers.cohortCounts.consented')}
-                                        value={data.cohort_counts?.consented ?? 0}
-                                        note={translate(locale, 'adminIntelligence.index.customers.cohortCounts.consentedNote')}
+                                        title={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.consented',
+                                        )}
+                                        value={
+                                            data.cohort_counts?.consented ?? 0
+                                        }
+                                        note={translate(
+                                            locale,
+                                            'adminIntelligence.index.customers.cohortCounts.consentedNote',
+                                        )}
                                         icon={<ShieldCheck />}
                                         tone="amber"
                                         locale={locale}
                                     />
                                 </div>
                                 <p className="intelligence-inline-note">
-                                    {translate(locale, 'adminIntelligence.index.customers.cohortNote')}
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.index.customers.cohortNote',
+                                    )}
                                 </p>
                                 <article className="intelligence-panel">
                                     <div className="intelligence-panel-heading">
@@ -1026,7 +1087,10 @@ export default function LenyaIntelligenceCenter({
                                     </div>
                                     {(data.customers ?? []).length === 0 ? (
                                         <div className="intelligence-empty-inline">
-                                            {translate(locale, 'adminIntelligence.index.customers.noSearchResults')}
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.index.customers.noSearchResults',
+                                            )}
                                         </div>
                                     ) : (
                                         <div className="intelligence-table-wrap">
@@ -1036,7 +1100,12 @@ export default function LenyaIntelligenceCenter({
                                                         <th>مشتری</th>
                                                         <th>فضاها</th>
                                                         <th>سازمان‌ها</th>
-                                                        <th>{translate(locale, 'adminIntelligence.index.customers.eventsInRange')}</th>
+                                                        <th>
+                                                            {translate(
+                                                                locale,
+                                                                'adminIntelligence.index.customers.eventsInRange',
+                                                            )}
+                                                        </th>
                                                         <th>آخرین فعالیت</th>
                                                     </tr>
                                                 </thead>

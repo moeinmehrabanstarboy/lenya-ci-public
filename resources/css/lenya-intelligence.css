@@ -1155,7 +1155,6 @@
     }
 }
 
-
 .intelligence-feature-summary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
@@ -1212,7 +1211,6 @@
     direction: ltr;
     unicode-bidi: isolate;
 }
-
 
 @media (max-width: 900px) {
     .intelligence-metrics-grid--four {

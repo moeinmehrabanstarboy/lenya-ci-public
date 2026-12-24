@@ -2829,16 +2829,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohortLabel': 'گروه حساب‌ها',
         'adminIntelligence.index.customers.cohort.all': 'همه حساب‌های فعال',
         'adminIntelligence.index.customers.cohort.new': 'حساب‌های جدید در بازه',
-        'adminIntelligence.index.customers.cohort.active': 'کاربران دارای رویداد رضایت‌محور در بازه',
-        'adminIntelligence.index.customers.cohort.consented': 'حساب‌های دارای رضایت تحلیل',
+        'adminIntelligence.index.customers.cohort.active':
+            'کاربران دارای رویداد رضایت‌محور در بازه',
+        'adminIntelligence.index.customers.cohort.consented':
+            'حساب‌های دارای رضایت تحلیل',
         'adminIntelligence.index.customers.cohortCounts.all': 'کل حساب‌های فعال',
         'adminIntelligence.index.customers.cohortCounts.new': 'حساب‌های جدید',
-        'adminIntelligence.index.customers.cohortCounts.newNote': 'ایجادشده در بازهٔ انتخاب‌شده',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            'ایجادشده در بازهٔ انتخاب‌شده',
         'adminIntelligence.index.customers.cohortCounts.active': 'کاربران فعال',
-        'adminIntelligence.index.customers.cohortCounts.activeNote': 'دارای رویداد رضایت‌محور در بازه',
-        'adminIntelligence.index.customers.cohortCounts.consented': 'دارای رضایت تحلیل',
-        'adminIntelligence.index.customers.cohortCounts.consentedNote': 'رضایت ثبت‌شده در حساب',
-        'adminIntelligence.index.customers.cohortNote': 'گروه‌ها هم‌پوشانی دارند. فعالیت فقط از رویدادهای ثبت‌شده با رضایت تحلیل و در بازهٔ انتخاب‌شده محاسبه می‌شود؛ نبود رویداد به معنی عدم استفاده نیست.',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            'دارای رویداد رضایت‌محور در بازه',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            'دارای رضایت تحلیل',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            'رضایت ثبت‌شده در حساب',
+        'adminIntelligence.index.customers.cohortNote':
+            'گروه‌ها هم‌پوشانی دارند. فعالیت فقط از رویدادهای ثبت‌شده با رضایت تحلیل و در بازهٔ انتخاب‌شده محاسبه می‌شود؛ نبود رویداد به معنی عدم استفاده نیست.',
         'adminIntelligence.index.customers.eventsInRange': 'رویدادها در بازه',
         'adminIntelligence.index.fromDate': 'از تاریخ',
         'adminIntelligence.index.toDate': 'تا تاریخ',
@@ -5887,16 +5894,24 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohortLabel': 'Account cohort',
         'adminIntelligence.index.customers.cohort.all': 'All active accounts',
         'adminIntelligence.index.customers.cohort.new': 'New accounts in range',
-        'adminIntelligence.index.customers.cohort.active': 'Users with consented events in range',
-        'adminIntelligence.index.customers.cohort.consented': 'Accounts with analytics consent',
-        'adminIntelligence.index.customers.cohortCounts.all': 'All active accounts',
+        'adminIntelligence.index.customers.cohort.active':
+            'Users with consented events in range',
+        'adminIntelligence.index.customers.cohort.consented':
+            'Accounts with analytics consent',
+        'adminIntelligence.index.customers.cohortCounts.all':
+            'All active accounts',
         'adminIntelligence.index.customers.cohortCounts.new': 'New accounts',
-        'adminIntelligence.index.customers.cohortCounts.newNote': 'Created in the selected date range',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            'Created in the selected date range',
         'adminIntelligence.index.customers.cohortCounts.active': 'Active users',
-        'adminIntelligence.index.customers.cohortCounts.activeNote': 'Consented events in the selected range',
-        'adminIntelligence.index.customers.cohortCounts.consented': 'Analytics consent',
-        'adminIntelligence.index.customers.cohortCounts.consentedNote': 'Current account consent setting',
-        'adminIntelligence.index.customers.cohortNote': 'Cohorts overlap. Activity uses only consented events in the selected date range; no observed event is not evidence of non-use.',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            'Consented events in the selected range',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            'Analytics consent',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            'Current account consent setting',
+        'adminIntelligence.index.customers.cohortNote':
+            'Cohorts overlap. Activity uses only consented events in the selected date range; no observed event is not evidence of non-use.',
         'adminIntelligence.index.customers.eventsInRange': 'Events in range',
         'adminIntelligence.index.fromDate': 'From date',
         'adminIntelligence.index.toDate': 'To date',
@@ -8612,17 +8627,25 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customerSearch': '搜索客户姓名或邮箱',
         'adminIntelligence.index.customers.cohortLabel': '账户群组',
         'adminIntelligence.index.customers.cohort.all': '所有活跃账户',
-        'adminIntelligence.index.customers.cohort.new': '所选时间范围内的新账户',
-        'adminIntelligence.index.customers.cohort.active': '所选时间范围内有授权事件的用户',
-        'adminIntelligence.index.customers.cohort.consented': '已同意分析的账户',
+        'adminIntelligence.index.customers.cohort.new':
+            '所选时间范围内的新账户',
+        'adminIntelligence.index.customers.cohort.active':
+            '所选时间范围内有授权事件的用户',
+        'adminIntelligence.index.customers.cohort.consented':
+            '已同意分析的账户',
         'adminIntelligence.index.customers.cohortCounts.all': '活跃账户总数',
         'adminIntelligence.index.customers.cohortCounts.new': '新账户',
-        'adminIntelligence.index.customers.cohortCounts.newNote': '在所选日期范围内创建',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            '在所选日期范围内创建',
         'adminIntelligence.index.customers.cohortCounts.active': '活跃用户',
-        'adminIntelligence.index.customers.cohortCounts.activeNote': '所选范围内的授权事件',
-        'adminIntelligence.index.customers.cohortCounts.consented': '已同意分析',
-        'adminIntelligence.index.customers.cohortCounts.consentedNote': '账户当前的授权设置',
-        'adminIntelligence.index.customers.cohortNote': '群组可能重叠。活跃情况仅依据所选日期范围内、经用户同意记录的事件；没有观察到事件并不代表用户未使用。',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            '所选范围内的授权事件',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            '已同意分析',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            '账户当前的授权设置',
+        'adminIntelligence.index.customers.cohortNote':
+            '群组可能重叠。活跃情况仅依据所选日期范围内、经用户同意记录的事件；没有观察到事件并不代表用户未使用。',
         'adminIntelligence.index.customers.eventsInRange': '所选范围内的事件',
         'adminIntelligence.index.fromDate': '开始日期',
         'adminIntelligence.index.toDate': '结束日期',
@@ -11790,19 +11813,31 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customerSearch':
             'Rechercher le nom ou l’adresse e-mail du client',
         'adminIntelligence.index.customers.cohortLabel': 'Groupe de comptes',
-        'adminIntelligence.index.customers.cohort.all': 'Tous les comptes actifs',
-        'adminIntelligence.index.customers.cohort.new': 'Nouveaux comptes sur la période',
-        'adminIntelligence.index.customers.cohort.active': 'Utilisateurs avec événements consentis sur la période',
-        'adminIntelligence.index.customers.cohort.consented': 'Comptes ayant consenti aux analyses',
+        'adminIntelligence.index.customers.cohort.all':
+            'Tous les comptes actifs',
+        'adminIntelligence.index.customers.cohort.new':
+            'Nouveaux comptes sur la période',
+        'adminIntelligence.index.customers.cohort.active':
+            'Utilisateurs avec événements consentis sur la période',
+        'adminIntelligence.index.customers.cohort.consented':
+            'Comptes ayant consenti aux analyses',
         'adminIntelligence.index.customers.cohortCounts.all': 'Comptes actifs',
-        'adminIntelligence.index.customers.cohortCounts.new': 'Nouveaux comptes',
-        'adminIntelligence.index.customers.cohortCounts.newNote': 'Créés pendant la période sélectionnée',
-        'adminIntelligence.index.customers.cohortCounts.active': 'Utilisateurs actifs',
-        'adminIntelligence.index.customers.cohortCounts.activeNote': 'Événements consentis sur la période',
-        'adminIntelligence.index.customers.cohortCounts.consented': 'Consentement aux analyses',
-        'adminIntelligence.index.customers.cohortCounts.consentedNote': 'Consentement actuel du compte',
-        'adminIntelligence.index.customers.cohortNote': 'Les groupes peuvent se chevaucher. L’activité repose uniquement sur les événements consentis pendant la période sélectionnée ; l’absence d’événement observé ne prouve pas une absence d’utilisation.',
-        'adminIntelligence.index.customers.eventsInRange': 'Événements sur la période',
+        'adminIntelligence.index.customers.cohortCounts.new':
+            'Nouveaux comptes',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            'Créés pendant la période sélectionnée',
+        'adminIntelligence.index.customers.cohortCounts.active':
+            'Utilisateurs actifs',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            'Événements consentis sur la période',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            'Consentement aux analyses',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            'Consentement actuel du compte',
+        'adminIntelligence.index.customers.cohortNote':
+            'Les groupes peuvent se chevaucher. L’activité repose uniquement sur les événements consentis pendant la période sélectionnée ; l’absence d’événement observé ne prouve pas une absence d’utilisation.',
+        'adminIntelligence.index.customers.eventsInRange':
+            'Événements sur la période',
         'adminIntelligence.index.fromDate': 'Du',
         'adminIntelligence.index.toDate': 'Au',
         'adminIntelligence.index.applyFilters': 'Appliquer les filtres',
@@ -14920,17 +14955,27 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Поиск клиента по имени или электронной почте',
         'adminIntelligence.index.customers.cohortLabel': 'Группа аккаунтов',
         'adminIntelligence.index.customers.cohort.all': 'Все активные аккаунты',
-        'adminIntelligence.index.customers.cohort.new': 'Новые аккаунты за период',
-        'adminIntelligence.index.customers.cohort.active': 'Пользователи с событиями по согласию за период',
-        'adminIntelligence.index.customers.cohort.consented': 'Аккаунты с согласием на аналитику',
-        'adminIntelligence.index.customers.cohortCounts.all': 'Все активные аккаунты',
+        'adminIntelligence.index.customers.cohort.new':
+            'Новые аккаунты за период',
+        'adminIntelligence.index.customers.cohort.active':
+            'Пользователи с событиями по согласию за период',
+        'adminIntelligence.index.customers.cohort.consented':
+            'Аккаунты с согласием на аналитику',
+        'adminIntelligence.index.customers.cohortCounts.all':
+            'Все активные аккаунты',
         'adminIntelligence.index.customers.cohortCounts.new': 'Новые аккаунты',
-        'adminIntelligence.index.customers.cohortCounts.newNote': 'Созданы в выбранном периоде',
-        'adminIntelligence.index.customers.cohortCounts.active': 'Активные пользователи',
-        'adminIntelligence.index.customers.cohortCounts.activeNote': 'События с согласием за выбранный период',
-        'adminIntelligence.index.customers.cohortCounts.consented': 'Согласие на аналитику',
-        'adminIntelligence.index.customers.cohortCounts.consentedNote': 'Текущее согласие аккаунта',
-        'adminIntelligence.index.customers.cohortNote': 'Группы могут пересекаться. Активность учитывает только события, записанные с согласием за выбранный период; отсутствие события не означает отсутствие использования.',
+        'adminIntelligence.index.customers.cohortCounts.newNote':
+            'Созданы в выбранном периоде',
+        'adminIntelligence.index.customers.cohortCounts.active':
+            'Активные пользователи',
+        'adminIntelligence.index.customers.cohortCounts.activeNote':
+            'События с согласием за выбранный период',
+        'adminIntelligence.index.customers.cohortCounts.consented':
+            'Согласие на аналитику',
+        'adminIntelligence.index.customers.cohortCounts.consentedNote':
+            'Текущее согласие аккаунта',
+        'adminIntelligence.index.customers.cohortNote':
+            'Группы могут пересекаться. Активность учитывает только события, записанные с согласием за выбранный период; отсутствие события не означает отсутствие использования.',
         'adminIntelligence.index.customers.eventsInRange': 'События за период',
         'adminIntelligence.index.fromDate': 'С даты',
         'adminIntelligence.index.toDate': 'По дату',
