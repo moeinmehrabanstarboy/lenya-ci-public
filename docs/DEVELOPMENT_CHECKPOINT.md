@@ -8407,3 +8407,14 @@ Six tests were added for:
 - No application behavior, route, authorization rule, locale string, database schema or business data changed in this correction.
 - Next: rerun exact-head SQLite/frontend contracts, MySQL and security; inspect the final remaining frontend failures if any. Then apply the prepared Projects directory localization slice after exact validation.
 - No PR, merge, rebase or change to `main`.
+
+
+## Assistant 2 UX — Final WorkstreamThree guide regex correction — 2026-12-24
+
+- Current development base: `03295f1245f44ae004c18a65f1d97ba9e6db68bf`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head test run #51667082214: 668 of 669 frontend contracts passed after the prior assertions were fixed; the remaining failure is the WorkstreamThree guide contract using double-escaped dots in regex literals for `projects.guide.refresh` and `projects.guide.back`.
+- Corrected both regex literals to match the actual dot-separated translation keys. No product code, locale content, route or permission logic changed.
+- Exact-head Security Audit #51667082219 — PASS; Oxfmt #51667082086 and #51667082166 — PASS. MySQL 8.4 full Laravel suite #51667082186 remained in progress at the time this correction was prepared; result not yet claimed.
+- This test-only correction is prepared on parent `03295f1245f44ae004c18a65f1d97ba9e6db68bf` but is not yet attached to `development` so the in-progress MySQL workflow is not cancelled.
+- Next: attach only after the parent MySQL suite and rollback/reapply steps finish; then run exact-head full CI. Once contracts are green, apply the prepared project directory localization slice.
+- No PR, merge, rebase or change to `main`.
