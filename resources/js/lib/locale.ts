@@ -9304,7 +9304,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.activeWorkspace': 'Espace actif',
         'navigation.primary': 'Navigation principale',
         'navigation.adminClubManagement': 'Gérer Lenya Club',
-        'navigation.adminMissionManagement': 'Gérer les missions et récompenses',
+        'navigation.adminMissionManagement':
+            'Gérer les missions et récompenses',
         'navigation.industryPackManagement': 'Gestion du pack métier',
         'navigation.brandIdentity': 'Identité de marque',
         'navigation.selectedWorkspace': 'Espace de travail sélectionné',
