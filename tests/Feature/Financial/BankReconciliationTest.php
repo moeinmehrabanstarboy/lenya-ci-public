@@ -478,7 +478,7 @@ class BankReconciliationTest extends TestCase
             ->where('receivable_id', $receivable->id)
             ->where('financial_account_id', $bankAccount->id)
             ->firstOrFail();
-        $this->assertSame('2.0000', (string) $initialPayment->amount);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $initialPayment->amount));
         $documents = app(FinancialDocumentService::class);
         $reversalJournalId = $documents->reverseCustomerCreditNote(
             (int) $workspace->getKey(),

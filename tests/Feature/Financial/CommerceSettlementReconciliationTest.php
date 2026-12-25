@@ -438,6 +438,12 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ['name' => 'فضای تسویه کانال فروش'],
             ['name' => 'سازمان تسویه کانال فروش', 'business_type' => 'retail'],
         );
+        // These reconciliation fixtures use USD consistently for sales and bank accounts.
+        // Set the base currency explicitly rather than weakening the production FX policy.
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD']);
         app(CurrentTenant::class)->set($tenant);
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه تسویه',

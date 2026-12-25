@@ -8,11 +8,19 @@ use App\Data\Integrations\IntegrationConnectionScope;
 use App\Data\Integrations\ReservationChannelOperation;
 use App\Data\Integrations\ReservationChannelOperationResult;
 use App\Exceptions\Integrations\ReservationChannelNotConfigured;
+use App\Models\Plan;
+use App\Models\User;
 use App\Services\Integrations\ReservationChannelRegistry;
+use App\Services\Integrations\WorkspaceIntegrationCredentialService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 final class ReservationChannelRegistryTest extends TestCase
 {
+    use RefreshDatabase;
     public function test_empty_provider_configuration_does_not_claim_any_channel_is_connected(): void
     {
         config(['reservation_channels.providers' => []]);
@@ -27,6 +35,15 @@ final class ReservationChannelRegistryTest extends TestCase
 
     public function test_registered_adapter_exposes_only_capabilities_and_safe_health_metadata(): void
     {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        app(WorkspaceIntegrationCredentialService::class)->store(
+            (int) $workspace->getKey(),
+            $owner,
+            'test_channel',
+            'api_key',
+            'reservation-health-test-secret-0001',
+        );
+
         $adapter = new class implements ReservationChannelAdapter
 {
             public function key(): string
@@ -69,7 +86,11 @@ final class ReservationChannelRegistryTest extends TestCase
             'checked_at' => '2026-12-22T12:00:00+00:00',
             'reason_code' => 'credentials_not_verified',
             'capabilities' => [ReservationChannelOperation::PULL_RESERVATIONS],
-        ]], $registry->connectionOverview(new IntegrationConnectionScope(7, 18, 29)));
+        ]], $registry->connectionOverview(new IntegrationConnectionScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            29,
+        )));
     }
 
     public function test_operation_requires_tenant_workspace_branch_and_idempotency_scope(): void
@@ -118,5 +139,21 @@ final class ReservationChannelRegistryTest extends TestCase
 
         $this->expectException(\LogicException::class);
         app(ReservationChannelRegistry::class)->all();
+    }
+
+    private function createWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری آزمون کانال رزرو'],
+            ['name' => 'سازمان آزمون کانال رزرو', 'business_type' => 'hotel'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace];
     }
 }

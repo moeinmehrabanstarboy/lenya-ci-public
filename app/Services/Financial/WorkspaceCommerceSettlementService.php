@@ -376,10 +376,12 @@ final class WorkspaceCommerceSettlementService
                     $index,
                 );
 
+                // Fees and refunds can produce a legitimate negative payout movement.
+                // Keep the entire calculation exact without the non-negative subtract guard.
                 $net = Decimal::add(
-                    Decimal::subtract(
-                        Decimal::subtract(
-                            Decimal::subtract($gross, $discount),
+                    Decimal::subtractSigned(
+                        Decimal::subtractSigned(
+                            Decimal::subtractSigned($gross, $discount),
                             $fee,
                         ),
                         $refund,
