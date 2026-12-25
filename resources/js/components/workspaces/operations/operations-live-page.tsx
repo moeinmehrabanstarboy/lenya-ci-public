@@ -1071,7 +1071,8 @@ export default function OperationsLivePage({
         orders = rows(records.orders),
         orderItems = rows(records.orderItems);
     const discountApprovals =
-        records.discountApprovals && typeof records.discountApprovals === 'object'
+        records.discountApprovals &&
+        typeof records.discountApprovals === 'object'
             ? (records.discountApprovals as Record<string, Row[]>)
             : {};
     const pendingDiscountOrders = orders.filter(
@@ -1120,8 +1121,11 @@ export default function OperationsLivePage({
     );
     const [processing, setProcessing] = useState(false);
     const processingRef = useRef(false);
-    const [discountApprovalReasons, setDiscountApprovalReasons] = useState<Record<number, string>>({});
-    const [purchaseRefundReversalReasons, setPurchaseRefundReversalReasons] = useState<Record<number, string>>({});
+    const [discountApprovalReasons, setDiscountApprovalReasons] = useState<
+        Record<number, string>
+    >({});
+    const [purchaseRefundReversalReasons, setPurchaseRefundReversalReasons] =
+        useState<Record<number, string>>({});
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) =>
         setValues((old) => ({ ...old, [name]: value }));
@@ -1197,10 +1201,13 @@ export default function OperationsLivePage({
     ) => {
         const inventoryWrite = path.startsWith('/inventory/');
         const financePolicyWrite = path === '/sales/discount-policy';
-        const discountApprovalWrite = /^\/sales\/\d+\/discount-approvals$/.test(path) &&
+        const discountApprovalWrite =
+            /^\/sales\/\d+\/discount-approvals$/.test(path) &&
             (canManage || canManageFinancials);
-        const purchaseRefundReversalWrite = /^\/purchasing\/\d+\/returns\/\d+\/cash-refund\/reverse$/.test(path) &&
-            canManageFinancials;
+        const purchaseRefundReversalWrite =
+            /^\/purchasing\/\d+\/returns\/\d+\/cash-refund\/reverse$/.test(
+                path,
+            ) && canManageFinancials;
         const allowed =
             canManage ||
             (inventoryWrite && canManageInventory) ||
@@ -1333,7 +1340,11 @@ export default function OperationsLivePage({
             { reason },
             'post',
             false,
-            () => setDiscountApprovalReasons((current) => ({ ...current, [Number(order.id)]: '' })),
+            () =>
+                setDiscountApprovalReasons((current) => ({
+                    ...current,
+                    [Number(order.id)]: '',
+                })),
         );
     };
     const confirmAndSend = (
@@ -3861,20 +3872,22 @@ export default function OperationsLivePage({
                                                       '0.00',
                                                   ),
                                               ),
-                                              approval_level_1_threshold_percent: val(
-                                                  'policy_approval_level_1_threshold_percent',
-                                                  scalarString(
-                                                      salesDiscountPolicy.approval_level_1_threshold_percent,
-                                                      '0.00',
+                                              approval_level_1_threshold_percent:
+                                                  val(
+                                                      'policy_approval_level_1_threshold_percent',
+                                                      scalarString(
+                                                          salesDiscountPolicy.approval_level_1_threshold_percent,
+                                                          '0.00',
+                                                      ),
                                                   ),
-                                              ),
-                                              approval_level_2_threshold_percent: val(
-                                                  'policy_approval_level_2_threshold_percent',
-                                                  scalarString(
-                                                      salesDiscountPolicy.approval_level_2_threshold_percent,
-                                                      '0.00',
+                                              approval_level_2_threshold_percent:
+                                                  val(
+                                                      'policy_approval_level_2_threshold_percent',
+                                                      scalarString(
+                                                          salesDiscountPolicy.approval_level_2_threshold_percent,
+                                                          '0.00',
+                                                      ),
                                                   ),
-                                              ),
                                           },
                                           'patch',
                                       );
@@ -3891,7 +3904,10 @@ export default function OperationsLivePage({
                                               ),
                                           )}
                                           onChange={(value) =>
-                                              set('policy_max_discount_percent', value)
+                                              set(
+                                                  'policy_max_discount_percent',
+                                                  value,
+                                              )
                                           }
                                           type="number"
                                           min={0}
@@ -3909,7 +3925,10 @@ export default function OperationsLivePage({
                                               ),
                                           )}
                                           onChange={(value) =>
-                                              set('policy_minimum_margin_percent', value)
+                                              set(
+                                                  'policy_minimum_margin_percent',
+                                                  value,
+                                              )
                                           }
                                           type="number"
                                           min={0}
@@ -3962,16 +3981,23 @@ export default function OperationsLivePage({
                                   </div>
                                   <div className="flex flex-wrap items-center justify-between gap-3">
                                       <p className="text-xs text-muted-foreground">
-                                          {salesDiscountPolicy.configured === true
+                                          {salesDiscountPolicy.configured ===
+                                          true
                                               ? 'نسخه سیاست: ' +
-                                                display(salesDiscountPolicy.revision)
-                                              : 'سیاست هنوز پیکربندی نشده؛ تا زمان تعیین سقف، تخفیف فعال نیست.'}
-                                          {' '}آستانه دوم باید کمتر از آستانه اول نباشد و هیچ‌کدام از سقف تخفیف بیشتر نیستند.
+                                                display(
+                                                    salesDiscountPolicy.revision,
+                                                )
+                                              : 'سیاست هنوز پیکربندی نشده؛ تا زمان تعیین سقف، تخفیف فعال نیست.'}{' '}
+                                          آستانه دوم باید کمتر از آستانه اول
+                                          نباشد و هیچ‌کدام از سقف تخفیف بیشتر
+                                          نیستند.
                                       </p>
                                       <Button
                                           type="submit"
                                           size="sm"
-                                          disabled={processing || !canManageFinancials}
+                                          disabled={
+                                              processing || !canManageFinancials
+                                          }
                                       >
                                           ذخیره سیاست تخفیف
                                       </Button>
@@ -3985,42 +4011,118 @@ export default function OperationsLivePage({
                               'سفارش‌های دارای تخفیفِ نیازمند تأیید در اینجا نمایش داده می‌شوند. مرحله دوم به مجوز مدیریت عملیات و مالی نیاز دارد و باید توسط تأییدکننده‌ای متفاوت از مرحله اول ثبت شود.',
                               <div className="space-y-3">
                                   {pendingDiscountOrders.map((order) => {
-                                      const requiredLevel = Number(order.discount_approval_required_level ?? 0);
-                                      const completedLevel = Number(order.discount_approval_completed_level ?? 0);
+                                      const requiredLevel = Number(
+                                          order.discount_approval_required_level ??
+                                              0,
+                                      );
+                                      const completedLevel = Number(
+                                          order.discount_approval_completed_level ??
+                                              0,
+                                      );
                                       const nextLevel = completedLevel + 1;
-                                      const approvals = discountApprovals[String(order.id)] ?? [];
-                                      const canApprove = nextLevel === 1
-                                          ? canManage
-                                          : nextLevel === 2
-                                            ? canManage && canManageFinancials
-                                            : false;
+                                      const approvals =
+                                          discountApprovals[String(order.id)] ??
+                                          [];
+                                      const canApprove =
+                                          nextLevel === 1
+                                              ? canManage
+                                              : nextLevel === 2
+                                                ? canManage &&
+                                                  canManageFinancials
+                                                : false;
 
                                       return (
-                                          <div key={String(order.id)} className="grid gap-3 rounded-xl border p-3 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.8fr)]">
+                                          <div
+                                              key={String(order.id)}
+                                              className="grid gap-3 rounded-xl border p-3 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.8fr)]"
+                                          >
                                               <div className="min-w-0 space-y-1">
                                                   <div className="flex flex-wrap items-center gap-2">
                                                       <p className="font-semibold">
-                                                          سفارش {display(order.number ?? order.id)}
+                                                          سفارش{' '}
+                                                          {display(
+                                                              order.number ??
+                                                                  order.id,
+                                                          )}
                                                       </p>
                                                       <Badge variant="secondary">
-                                                          مرحله {nextLevel.toLocaleString('fa-IR')} از {requiredLevel.toLocaleString('fa-IR')}
+                                                          مرحله{' '}
+                                                          {nextLevel.toLocaleString(
+                                                              'fa-IR',
+                                                          )}{' '}
+                                                          از{' '}
+                                                          {requiredLevel.toLocaleString(
+                                                              'fa-IR',
+                                                          )}
                                                       </Badge>
                                                   </div>
                                                   <p className="text-xs text-muted-foreground">
-                                                      تخفیف {display(order.discount_total_amount)} از مبلغ ناخالص {display(order.gross_total_amount)} · {display(order.discount_reason)}
+                                                      تخفیف{' '}
+                                                      {display(
+                                                          order.discount_total_amount,
+                                                      )}{' '}
+                                                      از مبلغ ناخالص{' '}
+                                                      {display(
+                                                          order.gross_total_amount,
+                                                      )}{' '}
+                                                      ·{' '}
+                                                      {display(
+                                                          order.discount_reason,
+                                                      )}
                                                   </p>
                                                   {approvals.map((approval) => (
-                                                      <p key={String(approval.id)} className="text-xs text-muted-foreground">
-                                                          مرحله {display(approval.approval_level)} · {display(approval.approver_name)} · {display(approval.approved_at)}
-                                                          {approval.reason ? ' · ' + display(approval.reason) : ''}
+                                                      <p
+                                                          key={String(
+                                                              approval.id,
+                                                          )}
+                                                          className="text-xs text-muted-foreground"
+                                                      >
+                                                          مرحله{' '}
+                                                          {display(
+                                                              approval.approval_level,
+                                                          )}{' '}
+                                                          ·{' '}
+                                                          {display(
+                                                              approval.approver_name,
+                                                          )}{' '}
+                                                          ·{' '}
+                                                          {display(
+                                                              approval.approved_at,
+                                                          )}
+                                                          {approval.reason
+                                                              ? ' · ' +
+                                                                display(
+                                                                    approval.reason,
+                                                                )
+                                                              : ''}
                                                       </p>
                                                   ))}
                                               </div>
                                               {canApprove ? (
                                                   <div className="flex flex-wrap items-center gap-2">
                                                       <Input
-                                                          value={discountApprovalReasons[Number(order.id)] ?? ''}
-                                                          onChange={(event) => setDiscountApprovalReasons((current) => ({ ...current, [Number(order.id)]: event.target.value }))}
+                                                          value={
+                                                              discountApprovalReasons[
+                                                                  Number(
+                                                                      order.id,
+                                                                  )
+                                                              ] ?? ''
+                                                          }
+                                                          onChange={(event) =>
+                                                              setDiscountApprovalReasons(
+                                                                  (
+                                                                      current,
+                                                                  ) => ({
+                                                                      ...current,
+                                                                      [Number(
+                                                                          order.id,
+                                                                      )]:
+                                                                          event
+                                                                              .target
+                                                                              .value,
+                                                                  }),
+                                                              )
+                                                          }
                                                           placeholder="شرح تأیید تخفیف"
                                                           maxLength={255}
                                                           minLength={5}
@@ -4029,10 +4131,27 @@ export default function OperationsLivePage({
                                                       <Button
                                                           type="button"
                                                           size="sm"
-                                                          disabled={processing || (discountApprovalReasons[Number(order.id)] ?? '').trim().length < 5}
-                                                          onClick={() => approveSaleDiscount(order)}
+                                                          disabled={
+                                                              processing ||
+                                                              (
+                                                                  discountApprovalReasons[
+                                                                      Number(
+                                                                          order.id,
+                                                                      )
+                                                                  ] ?? ''
+                                                              ).trim().length <
+                                                                  5
+                                                          }
+                                                          onClick={() =>
+                                                              approveSaleDiscount(
+                                                                  order,
+                                                              )
+                                                          }
                                                       >
-                                                          تأیید مرحله {nextLevel.toLocaleString('fa-IR')}
+                                                          تأیید مرحله{' '}
+                                                          {nextLevel.toLocaleString(
+                                                              'fa-IR',
+                                                          )}
                                                       </Button>
                                                   </div>
                                               ) : (
@@ -4058,7 +4177,15 @@ export default function OperationsLivePage({
                                         label="حساب دریافت"
                                         value={val('pos_account')}
                                         onChange={(v) => set('pos_account', v)}
-                                        options={optionRows(accounts.filter((account) => account.type === 'cash' && account.currency === props.workspace.currency))}
+                                        options={optionRows(
+                                            accounts.filter(
+                                                (account) =>
+                                                    account.type === 'cash' &&
+                                                    account.currency ===
+                                                        props.workspace
+                                                            .currency,
+                                            ),
+                                        )}
                                         required
                                     />
                                 </div>,
@@ -4334,23 +4461,48 @@ export default function OperationsLivePage({
                                                   label: 'بهای تمام‌شده / حاشیه سود',
                                                   render: (row) => (
                                                       <div className="min-w-[13rem] space-y-2 text-xs">
-                                                          {orderLines(row.id).map((line) => (
+                                                          {orderLines(
+                                                              row.id,
+                                                          ).map((line) => (
                                                               <div
-                                                                  key={String(line.id)}
+                                                                  key={String(
+                                                                      line.id,
+                                                                  )}
                                                                   className="flex flex-wrap items-center justify-between gap-2"
                                                               >
                                                                   <span className="min-w-0 font-medium">
-                                                                      {display(line.product_name)}
+                                                                      {display(
+                                                                          line.product_name,
+                                                                      )}
                                                                   </span>
-                                                                  <span className="tabular-nums text-muted-foreground">
-                                                                      {line.unit_cost_snapshot === null || line.unit_cost_snapshot === undefined
+                                                                  <span className="text-muted-foreground tabular-nums">
+                                                                      {line.unit_cost_snapshot ===
+                                                                          null ||
+                                                                      line.unit_cost_snapshot ===
+                                                                          undefined
                                                                           ? 'بهای تمام‌شده ثبت نشده'
-                                                                          : String(display(line.unit_cost_snapshot)) + ' ' + String(display(line.margin_currency))}
+                                                                          : String(
+                                                                                display(
+                                                                                    line.unit_cost_snapshot,
+                                                                                ),
+                                                                            ) +
+                                                                            ' ' +
+                                                                            String(
+                                                                                display(
+                                                                                    line.margin_currency,
+                                                                                ),
+                                                                            )}
                                                                   </span>
-                                                                  {line.gross_margin_percent_snapshot !== null &&
-                                                                  line.gross_margin_percent_snapshot !== undefined ? (
+                                                                  {line.gross_margin_percent_snapshot !==
+                                                                      null &&
+                                                                  line.gross_margin_percent_snapshot !==
+                                                                      undefined ? (
                                                                       <span className="rounded-md bg-muted px-2 py-1 tabular-nums">
-                                                                          حاشیه {display(line.gross_margin_percent_snapshot)}٪
+                                                                          حاشیه{' '}
+                                                                          {display(
+                                                                              line.gross_margin_percent_snapshot,
+                                                                          )}
+                                                                          ٪
                                                                       </span>
                                                                   ) : null}
                                                               </div>
@@ -4366,59 +4518,159 @@ export default function OperationsLivePage({
                                         label: 'عملیات',
                                         render: (row) => (
                                             <div className="flex flex-wrap gap-2">
-                                                {purchase && canManageFinancials && Array.isArray(row.purchase_returns) ? (
+                                                {purchase &&
+                                                canManageFinancials &&
+                                                Array.isArray(
+                                                    row.purchase_returns,
+                                                ) ? (
                                                     <div className="basis-full space-y-2 rounded-md border p-2">
-                                                        {(row.purchase_returns as Row[]).map((purchaseReturn) => {
-                                                            const returnId = Number(purchaseReturn.id);
-                                                            const refundJournalId = purchaseReturn.cash_refund_journal_entry_id;
-                                                            if (!refundJournalId) return null;
-                                                            const reversalJournalId = purchaseReturn.reversal_journal_entry_id;
-                                                            return (
-                                                                <div key={returnId} className="flex flex-wrap items-center gap-2 text-xs">
-                                                                    <span>
-                                                                        بازپرداخت مرجوعی #{returnId} · {display(purchaseReturn.cash_refund_amount)} {display(purchaseReturn.cash_refund_currency)}
-                                                                    </span>
-                                                                    {reversalJournalId ? (
-                                                                        <Badge variant="outline">
-                                                                            برگشت ثبت شد · سند #{display(reversalJournalId)}
-                                                                        </Badge>
-                                                                    ) : (
-                                                                        <>
-                                                                            <Input
-                                                                                className="h-8 min-w-[12rem] flex-1"
-                                                                                maxLength={500}
-                                                                                minLength={5}
-                                                                                aria-label={`دلیل برگشت بازپرداخت مرجوعی ${returnId}`}
-                                                                                placeholder="دلیل برگشت بازپرداخت (حداقل ۵ نویسه)"
-                                                                                value={purchaseRefundReversalReasons[returnId] ?? ''}
-                                                                                onChange={(event) => setPurchaseRefundReversalReasons((current) => ({ ...current, [returnId]: event.target.value }))}
-                                                                            />
-                                                                            <Button
-                                                                                type="button"
-                                                                                size="sm"
-                                                                                variant="outline"
-                                                                                disabled={processing || (purchaseRefundReversalReasons[returnId] ?? '').trim().length < 5}
-                                                                                onClick={() => {
-                                                                                    const reason = (purchaseRefundReversalReasons[returnId] ?? '').trim();
-                                                                                    confirmAndSend(
-                                                                                        'برگشت کامل سند بازپرداخت نقدی در دفترکل ثبت شود؟ سابقه اصلی حفظ خواهد شد.',
-                                                                                        `/purchasing/${row.id}/returns/${returnId}/cash-refund/reverse`,
-                                                                                        { reason, idempotency_key: key() },
-                                                                                        'post',
-                                                                                        () => setPurchaseRefundReversalReasons((current) => ({ ...current, [returnId]: '' })),
-                                                                                    );
-                                                                                }}
-                                                                            >
-                                                                                برگشت بازپرداخت
-                                                                            </Button>
-                                                                        </>
-                                                                    )}
-                                                                    {purchaseReturn.reversal_reason ? (
-                                                                        <span className="text-muted-foreground">{display(purchaseReturn.reversal_reason)}</span>
-                                                                    ) : null}
-                                                                </div>
-                                                            );
-                                                        })}
+                                                        {(
+                                                            row.purchase_returns as Row[]
+                                                        ).map(
+                                                            (
+                                                                purchaseReturn,
+                                                            ) => {
+                                                                const returnId =
+                                                                    Number(
+                                                                        purchaseReturn.id,
+                                                                    );
+                                                                const refundJournalId =
+                                                                    purchaseReturn.cash_refund_journal_entry_id;
+                                                                if (
+                                                                    !refundJournalId
+                                                                )
+                                                                    return null;
+                                                                const reversalJournalId =
+                                                                    purchaseReturn.reversal_journal_entry_id;
+                                                                return (
+                                                                    <div
+                                                                        key={
+                                                                            returnId
+                                                                        }
+                                                                        className="flex flex-wrap items-center gap-2 text-xs"
+                                                                    >
+                                                                        <span>
+                                                                            بازپرداخت
+                                                                            مرجوعی
+                                                                            #
+                                                                            {
+                                                                                returnId
+                                                                            }{' '}
+                                                                            ·{' '}
+                                                                            {display(
+                                                                                purchaseReturn.cash_refund_amount,
+                                                                            )}{' '}
+                                                                            {display(
+                                                                                purchaseReturn.cash_refund_currency,
+                                                                            )}
+                                                                        </span>
+                                                                        {reversalJournalId ? (
+                                                                            <Badge variant="outline">
+                                                                                برگشت
+                                                                                ثبت
+                                                                                شد
+                                                                                ·
+                                                                                سند
+                                                                                #
+                                                                                {display(
+                                                                                    reversalJournalId,
+                                                                                )}
+                                                                            </Badge>
+                                                                        ) : (
+                                                                            <>
+                                                                                <Input
+                                                                                    className="h-8 min-w-[12rem] flex-1"
+                                                                                    maxLength={
+                                                                                        500
+                                                                                    }
+                                                                                    minLength={
+                                                                                        5
+                                                                                    }
+                                                                                    aria-label={`دلیل برگشت بازپرداخت مرجوعی ${returnId}`}
+                                                                                    placeholder="دلیل برگشت بازپرداخت (حداقل ۵ نویسه)"
+                                                                                    value={
+                                                                                        purchaseRefundReversalReasons[
+                                                                                            returnId
+                                                                                        ] ??
+                                                                                        ''
+                                                                                    }
+                                                                                    onChange={(
+                                                                                        event,
+                                                                                    ) =>
+                                                                                        setPurchaseRefundReversalReasons(
+                                                                                            (
+                                                                                                current,
+                                                                                            ) => ({
+                                                                                                ...current,
+                                                                                                [returnId]:
+                                                                                                    event
+                                                                                                        .target
+                                                                                                        .value,
+                                                                                            }),
+                                                                                        )
+                                                                                    }
+                                                                                />
+                                                                                <Button
+                                                                                    type="button"
+                                                                                    size="sm"
+                                                                                    variant="outline"
+                                                                                    disabled={
+                                                                                        processing ||
+                                                                                        (
+                                                                                            purchaseRefundReversalReasons[
+                                                                                                returnId
+                                                                                            ] ??
+                                                                                            ''
+                                                                                        ).trim()
+                                                                                            .length <
+                                                                                            5
+                                                                                    }
+                                                                                    onClick={() => {
+                                                                                        const reason =
+                                                                                            (
+                                                                                                purchaseRefundReversalReasons[
+                                                                                                    returnId
+                                                                                                ] ??
+                                                                                                ''
+                                                                                            ).trim();
+                                                                                        confirmAndSend(
+                                                                                            'برگشت کامل سند بازپرداخت نقدی در دفترکل ثبت شود؟ سابقه اصلی حفظ خواهد شد.',
+                                                                                            `/purchasing/${row.id}/returns/${returnId}/cash-refund/reverse`,
+                                                                                            {
+                                                                                                reason,
+                                                                                                idempotency_key:
+                                                                                                    key(),
+                                                                                            },
+                                                                                            'post',
+                                                                                            () =>
+                                                                                                setPurchaseRefundReversalReasons(
+                                                                                                    (
+                                                                                                        current,
+                                                                                                    ) => ({
+                                                                                                        ...current,
+                                                                                                        [returnId]:
+                                                                                                            '',
+                                                                                                    }),
+                                                                                                ),
+                                                                                        );
+                                                                                    }}
+                                                                                >
+                                                                                    برگشت
+                                                                                    بازپرداخت
+                                                                                </Button>
+                                                                            </>
+                                                                        )}
+                                                                        {purchaseReturn.reversal_reason ? (
+                                                                            <span className="text-muted-foreground">
+                                                                                {display(
+                                                                                    purchaseReturn.reversal_reason,
+                                                                                )}
+                                                                            </span>
+                                                                        ) : null}
+                                                                    </div>
+                                                                );
+                                                            },
+                                                        )}
                                                     </div>
                                                 ) : null}
                                                 {(purchase
@@ -5020,16 +5272,21 @@ export default function OperationsLivePage({
                                                         {canManageFinancials ? (
                                                             <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-2 lg:grid-cols-4">
                                                                 <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                                    ثبت بازپرداخت نقدی
-                                                                    اختیاری است؛ سند
-                                                                    متوازن با بهای
-                                                                    میانگین موزون
-                                                                    موجودی و اختلاف
-                                                                    قیمت خرید ثبت
+                                                                    ثبت
+                                                                    بازپرداخت
+                                                                    نقدی اختیاری
+                                                                    است؛ سند
+                                                                    متوازن با
+                                                                    بهای میانگین
+                                                                    موزون موجودی
+                                                                    و اختلاف قیمت
+                                                                    خرید ثبت
                                                                     می‌شود. اقلام
                                                                     غیرانبارگردانی
-                                                                    از این مسیر نقدی
-                                                                    پشتیبانی نمی‌شوند.
+                                                                    از این مسیر
+                                                                    نقدی
+                                                                    پشتیبانی
+                                                                    نمی‌شوند.
                                                                 </p>
                                                                 <label className="grid gap-1 text-xs">
                                                                     مبلغ دریافتی
@@ -5085,16 +5342,31 @@ export default function OperationsLivePage({
                                                                                 (
                                                                                     account,
                                                                                 ) =>
-                                                                                    ['cash', 'bank'].includes(
-                                                                                        String(account.type).toLowerCase(),
+                                                                                    [
+                                                                                        'cash',
+                                                                                        'bank',
+                                                                                    ].includes(
+                                                                                        String(
+                                                                                            account.type,
+                                                                                        ).toLowerCase(),
                                                                                     ) &&
                                                                                     [
                                                                                         scalarString(
                                                                                             row.currency,
-                                                                                            props.workspace.currency,
+                                                                                            props
+                                                                                                .workspace
+                                                                                                .currency,
                                                                                         ).toUpperCase(),
-                                                                                        String(props.workspace.currency).toUpperCase(),
-                                                                                    ].includes(String(account.currency).toUpperCase()),
+                                                                                        String(
+                                                                                            props
+                                                                                                .workspace
+                                                                                                .currency,
+                                                                                        ).toUpperCase(),
+                                                                                    ].includes(
+                                                                                        String(
+                                                                                            account.currency,
+                                                                                        ).toUpperCase(),
+                                                                                    ),
                                                                             )
                                                                             .map(
                                                                                 (
@@ -5117,24 +5389,78 @@ export default function OperationsLivePage({
                                                                     </select>
                                                                 </label>
                                                                 <label className="grid gap-1 text-xs sm:col-span-2">
-                                                                    ثبت به‌صورت اعتبار تأمین‌کننده
+                                                                    ثبت به‌صورت
+                                                                    اعتبار
+                                                                    تأمین‌کننده
                                                                     <select
                                                                         aria-label={`سند پرداختنی برای اعتبار مرجوعی ${display(row.number)}`}
-                                                                        value={val(`purchase_return_credit_note_payable_${row.id}`)}
-                                                                        onChange={(event) => set(`purchase_return_credit_note_payable_${row.id}`, event.target.value)}
+                                                                        value={val(
+                                                                            `purchase_return_credit_note_payable_${row.id}`,
+                                                                        )}
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            set(
+                                                                                `purchase_return_credit_note_payable_${row.id}`,
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            )
+                                                                        }
                                                                         className="h-9 rounded-md border bg-background px-2 text-sm"
                                                                     >
-                                                                        <option value="">بازپرداخت نقدی یا فقط مرجوعی کالا</option>
+                                                                        <option value="">
+                                                                            بازپرداخت
+                                                                            نقدی
+                                                                            یا
+                                                                            فقط
+                                                                            مرجوعی
+                                                                            کالا
+                                                                        </option>
                                                                         {supplierPayables
-                                                                            .filter((payable) =>
-                                                                                Number(payable.purchaseOrderId) === Number(row.id) &&
-                                                                                String(payable.currency).toUpperCase() === String(row.currency).toUpperCase(),
+                                                                            .filter(
+                                                                                (
+                                                                                    payable,
+                                                                                ) =>
+                                                                                    Number(
+                                                                                        payable.purchaseOrderId,
+                                                                                    ) ===
+                                                                                        Number(
+                                                                                            row.id,
+                                                                                        ) &&
+                                                                                    String(
+                                                                                        payable.currency,
+                                                                                    ).toUpperCase() ===
+                                                                                        String(
+                                                                                            row.currency,
+                                                                                        ).toUpperCase(),
                                                                             )
-                                                                            .map((payable) => (
-                                                                                <option key={payable.id} value={String(payable.id)}>
-                                                                                    {display(payable.documentNumber)} · مانده {display(payable.remaining)} {display(payable.currency)}
-                                                                                </option>
-                                                                            ))}
+                                                                            .map(
+                                                                                (
+                                                                                    payable,
+                                                                                ) => (
+                                                                                    <option
+                                                                                        key={
+                                                                                            payable.id
+                                                                                        }
+                                                                                        value={String(
+                                                                                            payable.id,
+                                                                                        )}
+                                                                                    >
+                                                                                        {display(
+                                                                                            payable.documentNumber,
+                                                                                        )}{' '}
+                                                                                        ·
+                                                                                        مانده{' '}
+                                                                                        {display(
+                                                                                            payable.remaining,
+                                                                                        )}{' '}
+                                                                                        {display(
+                                                                                            payable.currency,
+                                                                                        )}
+                                                                                    </option>
+                                                                                ),
+                                                                            )}
                                                                     </select>
                                                                 </label>
                                                             </div>
@@ -5271,12 +5597,20 @@ export default function OperationsLivePage({
                                                                     val(
                                                                         `purchase_return_account_${row.id}`,
                                                                     );
-                                                                const supplierCreditNotePayableId = val(
-                                                                    `purchase_return_credit_note_payable_${row.id}`,
-                                                                ).trim();
-                                                                if (refundAmount && supplierCreditNotePayableId) {
-                                                                    setFeedbackType('alert');
-                                                                    setFeedback('بازپرداخت نقدی و اعتبار تأمین‌کننده دو مسیر جدا هستند؛ یکی را انتخاب کنید.');
+                                                                const supplierCreditNotePayableId =
+                                                                    val(
+                                                                        `purchase_return_credit_note_payable_${row.id}`,
+                                                                    ).trim();
+                                                                if (
+                                                                    refundAmount &&
+                                                                    supplierCreditNotePayableId
+                                                                ) {
+                                                                    setFeedbackType(
+                                                                        'alert',
+                                                                    );
+                                                                    setFeedback(
+                                                                        'بازپرداخت نقدی و اعتبار تأمین‌کننده دو مسیر جدا هستند؛ یکی را انتخاب کنید.',
+                                                                    );
                                                                     return;
                                                                 }
                                                                 if (
@@ -5297,14 +5631,36 @@ export default function OperationsLivePage({
                                                                 }
                                                                 if (
                                                                     supplierCreditNotePayableId &&
-                                                                    !supplierPayables.some((payable) =>
-                                                                        Number(payable.id) === Number(supplierCreditNotePayableId) &&
-                                                                        Number(payable.purchaseOrderId) === Number(row.id) &&
-                                                                        String(payable.currency).toUpperCase() === String(row.currency).toUpperCase(),
+                                                                    !supplierPayables.some(
+                                                                        (
+                                                                            payable,
+                                                                        ) =>
+                                                                            Number(
+                                                                                payable.id,
+                                                                            ) ===
+                                                                                Number(
+                                                                                    supplierCreditNotePayableId,
+                                                                                ) &&
+                                                                            Number(
+                                                                                payable.purchaseOrderId,
+                                                                            ) ===
+                                                                                Number(
+                                                                                    row.id,
+                                                                                ) &&
+                                                                            String(
+                                                                                payable.currency,
+                                                                            ).toUpperCase() ===
+                                                                                String(
+                                                                                    row.currency,
+                                                                                ).toUpperCase(),
                                                                     )
                                                                 ) {
-                                                                    setFeedbackType('alert');
-                                                                    setFeedback('سند پرداختنی انتخاب‌شده برای این سفارش یا ارز قابل استفاده نیست.');
+                                                                    setFeedbackType(
+                                                                        'alert',
+                                                                    );
+                                                                    setFeedback(
+                                                                        'سند پرداختنی انتخاب‌شده برای این سفارش یا ارز قابل استفاده نیست.',
+                                                                    );
                                                                     return;
                                                                 }
                                                                 if (
@@ -5314,8 +5670,8 @@ export default function OperationsLivePage({
                                                                         supplierCreditNotePayableId
                                                                             ? 'مرجوعی ثبت و اعتبار تأمین‌کننده روی سند پرداختنی انتخاب‌شده اعمال شود؟ مانده بدهی و دفترکل به‌روزرسانی می‌شود.'
                                                                             : refundAmount
-                                                                                ? 'مرجوعی ثبت و بازپرداخت نقدی به بهای میانگین موزون موجودی در دفترکل ثبت شود؟'
-                                                                                : 'مرجوعی اقلام این سفارش بدون عملیات مالی ثبت شود؟',
+                                                                              ? 'مرجوعی ثبت و بازپرداخت نقدی به بهای میانگین موزون موجودی در دفترکل ثبت شود؟'
+                                                                              : 'مرجوعی اقلام این سفارش بدون عملیات مالی ثبت شود؟',
                                                                         `/purchasing/${row.id}/returns`,
                                                                         {
                                                                             idempotency_key:
@@ -5326,12 +5682,21 @@ export default function OperationsLivePage({
                                                                             items: lines,
                                                                             ...(refundAmount
                                                                                 ? {
-                                                                                      refund_amount: refundAmount,
-                                                                                      financial_account_id: Number(financialAccountId),
+                                                                                      refund_amount:
+                                                                                          refundAmount,
+                                                                                      financial_account_id:
+                                                                                          Number(
+                                                                                              financialAccountId,
+                                                                                          ),
                                                                                   }
                                                                                 : {}),
                                                                             ...(supplierCreditNotePayableId
-                                                                                ? { supplier_credit_note_payable_id: Number(supplierCreditNotePayableId) }
+                                                                                ? {
+                                                                                      supplier_credit_note_payable_id:
+                                                                                          Number(
+                                                                                              supplierCreditNotePayableId,
+                                                                                          ),
+                                                                                  }
                                                                                 : {}),
                                                                         },
                                                                         'post',
@@ -5451,7 +5816,8 @@ export default function OperationsLivePage({
                                                         {canManageFinancials ? (
                                                             <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-3">
                                                                 <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                                    سند بستانکاری
+                                                                    سند
+                                                                    بستانکاری
                                                                     مرجوعی همیشه
                                                                     ثبت می‌شود و
                                                                     ابتدا مانده
@@ -5547,7 +5913,6 @@ export default function OperationsLivePage({
                                                                             )}
                                                                     </select>
                                                                 </label>
-
                                                             </div>
                                                         ) : null}
                                                         <Input
@@ -5685,7 +6050,10 @@ export default function OperationsLivePage({
 
                                                                 if (
                                                                     refundAmount &&
-                                                                    compareDecimalAmounts(refundAmount, '0') !== 0 &&
+                                                                    compareDecimalAmounts(
+                                                                        refundAmount,
+                                                                        '0',
+                                                                    ) !== 0 &&
                                                                     (compareDecimalAmounts(
                                                                         refundAmount,
                                                                         '0',
@@ -5714,10 +6082,18 @@ export default function OperationsLivePage({
                                                                             ).trim(),
                                                                             items: lines,
                                                                             ...(refundAmount &&
-                                                                            compareDecimalAmounts(refundAmount, '0') === 1
+                                                                            compareDecimalAmounts(
+                                                                                refundAmount,
+                                                                                '0',
+                                                                            ) ===
+                                                                                1
                                                                                 ? {
-                                                                                      refund_amount: refundAmount,
-                                                                                      financial_account_id: Number(financialAccountId),
+                                                                                      refund_amount:
+                                                                                          refundAmount,
+                                                                                      financial_account_id:
+                                                                                          Number(
+                                                                                              financialAccountId,
+                                                                                          ),
                                                                                   }
                                                                                 : {}),
                                                                         },
@@ -5804,7 +6180,14 @@ export default function OperationsLivePage({
                                 label="حساب صندوق"
                                 value={val('financial_account_id')}
                                 onChange={(v) => set('financial_account_id', v)}
-                                options={optionRows(accounts.filter((account) => account.type === 'cash' && account.currency === props.workspace.currency))}
+                                options={optionRows(
+                                    accounts.filter(
+                                        (account) =>
+                                            account.type === 'cash' &&
+                                            account.currency ===
+                                                props.workspace.currency,
+                                    ),
+                                )}
                                 required
                             />
                             <SelectField
@@ -5941,23 +6324,32 @@ export default function OperationsLivePage({
                                 {
                                     key: 'closing_amount',
                                     label: 'موجودی شمارش‌شده',
-                                    render: (row) => row.closing_amount === null || row.closing_amount === undefined
-                                        ? '—'
-                                        : `${display(row.closing_amount)} ${display(row.closing_currency)}`,
+                                    render: (row) =>
+                                        row.closing_amount === null ||
+                                        row.closing_amount === undefined
+                                            ? '—'
+                                            : `${display(row.closing_amount)} ${display(row.closing_currency)}`,
                                 },
                                 {
                                     key: 'expected_closing_amount',
                                     label: 'موجودی مورد انتظار',
-                                    render: (row) => row.expected_closing_amount === null || row.expected_closing_amount === undefined
-                                        ? '—'
-                                        : `${display(row.expected_closing_amount)} ${display(row.closing_currency)}`,
+                                    render: (row) =>
+                                        row.expected_closing_amount === null ||
+                                        row.expected_closing_amount ===
+                                            undefined
+                                            ? '—'
+                                            : `${display(row.expected_closing_amount)} ${display(row.closing_currency)}`,
                                 },
                                 {
                                     key: 'closing_difference_amount',
                                     label: 'اختلاف شمارش',
-                                    render: (row) => row.closing_difference_amount === null || row.closing_difference_amount === undefined
-                                        ? '—'
-                                        : `${display(row.closing_difference_amount)} ${display(row.closing_currency)}`,
+                                    render: (row) =>
+                                        row.closing_difference_amount ===
+                                            null ||
+                                        row.closing_difference_amount ===
+                                            undefined
+                                            ? '—'
+                                            : `${display(row.closing_difference_amount)} ${display(row.closing_currency)}`,
                                 },
                                 {
                                     key: 'discrepancy_reason',
@@ -5991,9 +6383,17 @@ export default function OperationsLivePage({
                                                     دلیل اختلاف (در صورت مغایرت)
                                                     <Input
                                                         aria-label="دلیل اختلاف موجودی صندوق"
-                                                        value={val(`close_reason_${row.id}`)}
+                                                        value={val(
+                                                            `close_reason_${row.id}`,
+                                                        )}
                                                         maxLength={500}
-                                                        onChange={(event) => set(`close_reason_${row.id}`, event.target.value)}
+                                                        onChange={(event) =>
+                                                            set(
+                                                                `close_reason_${row.id}`,
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
                                                     />
                                                 </label>
                                                 <Button

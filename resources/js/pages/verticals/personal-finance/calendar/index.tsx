@@ -12,11 +12,7 @@ import {
     daysInPersianMonth,
     persianToGregorianDate,
 } from '@/lib/persian-calendar';
-import {
-    formatLocaleDate,
-    normalizeLocale,
-    translate,
-} from '@/lib/locale';
+import { formatLocaleDate, normalizeLocale, translate } from '@/lib/locale';
 
 type CalendarEvent = {
     id: string;
@@ -32,12 +28,18 @@ type CalendarEvent = {
 const LOCALES = ['fa', 'en', 'zh', 'fr', 'ru'] as const;
 type Locale = (typeof LOCALES)[number];
 
-function parseMonth(month: string, locale: Locale): { year: number; month: number } {
+function parseMonth(
+    month: string,
+    locale: Locale,
+): { year: number; month: number } {
     const match = month.match(/^(\d{4})-(\d{2})$/);
     if (!match) {
         return locale === 'fa'
             ? { year: 1404, month: 1 }
-            : { year: new Date().getUTCFullYear(), month: new Date().getUTCMonth() + 1 };
+            : {
+                  year: new Date().getUTCFullYear(),
+                  month: new Date().getUTCMonth() + 1,
+              };
     }
 
     const year = Number(match[1]);
@@ -45,7 +47,10 @@ function parseMonth(month: string, locale: Locale): { year: number; month: numbe
     if (monthNumber < 1 || monthNumber > 12) {
         return locale === 'fa'
             ? { year: 1404, month: 1 }
-            : { year: new Date().getUTCFullYear(), month: new Date().getUTCMonth() + 1 };
+            : {
+                  year: new Date().getUTCFullYear(),
+                  month: new Date().getUTCMonth() + 1,
+              };
     }
 
     return { year, month: monthNumber };
@@ -57,11 +62,18 @@ function monthKey(year: number, month: number): string {
 
 function shiftMonth(month: string, offset: number, locale: Locale): string {
     const current = parseMonth(month, locale);
-    const date = new Date(Date.UTC(current.year, current.month - 1 + offset, 1));
+    const date = new Date(
+        Date.UTC(current.year, current.month - 1 + offset, 1),
+    );
     return monthKey(date.getUTCFullYear(), date.getUTCMonth() + 1);
 }
 
-function dateForDay(year: number, month: number, day: number, locale: Locale): string | null {
+function dateForDay(
+    year: number,
+    month: number,
+    day: number,
+    locale: Locale,
+): string | null {
     if (locale === 'fa') {
         return persianToGregorianDate(year, month, day);
     }
@@ -80,7 +92,11 @@ function calendarDays(year: number, month: number, locale: Locale): number {
         : new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-function firstWeekdayOffset(year: number, month: number, locale: Locale): number {
+function firstWeekdayOffset(
+    year: number,
+    month: number,
+    locale: Locale,
+): number {
     const firstDate = dateForDay(year, month, 1, locale);
     if (!firstDate) return 0;
 
@@ -89,7 +105,8 @@ function firstWeekdayOffset(year: number, month: number, locale: Locale): number
 }
 
 function weekdayLabels(locale: Locale): string[] {
-    const order = locale === 'fa' ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6];
+    const order =
+        locale === 'fa' ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6];
     const sunday = Date.UTC(2026, 0, 4);
 
     return order.map((offset) =>
@@ -118,8 +135,12 @@ function initialSelectedDate(
                     year: 'numeric',
                     month: 'numeric',
                 }).formatToParts(new Date(date + 'T12:00:00Z'));
-                const eventYear = Number(parts.find((part) => part.type === 'year')?.value);
-                const eventMonth = Number(parts.find((part) => part.type === 'month')?.value);
+                const eventYear = Number(
+                    parts.find((part) => part.type === 'year')?.value,
+                );
+                const eventMonth = Number(
+                    parts.find((part) => part.type === 'month')?.value,
+                );
                 return eventYear === year && eventMonth === monthNumber;
             }
 
@@ -134,10 +155,15 @@ function monthLabel(month: string, locale: Locale): string {
     const { year, month: monthNumber } = parseMonth(month, locale);
 
     if (locale === 'fa') {
-        return translate(
-            locale,
-            'personalFinance.reports.month.' + String(monthNumber).padStart(2, '0'),
-        ) + ' ' + new Intl.NumberFormat('fa-IR').format(year);
+        return (
+            translate(
+                locale,
+                'personalFinance.reports.month.' +
+                    String(monthNumber).padStart(2, '0'),
+            ) +
+            ' ' +
+            new Intl.NumberFormat('fa-IR').format(year)
+        );
     }
 
     return new Intl.DateTimeFormat(locale, {
@@ -157,7 +183,9 @@ export default function PersonalFinanceCalendar({
     month: string;
     events: CalendarEvent[];
 }) {
-    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale) as Locale;
+    const locale = normalizeLocale(
+        usePage<{ locale?: string }>().props.locale,
+    ) as Locale;
     const t = (
         key: string,
         replacements?: Readonly<Record<string, string | number>>,
@@ -223,7 +251,9 @@ export default function PersonalFinanceCalendar({
                             size="icon"
                             variant="outline"
                             aria-label={t('previousMonth')}
-                            onClick={() => navigate(shiftMonth(month, -1, locale))}
+                            onClick={() =>
+                                navigate(shiftMonth(month, -1, locale))
+                            }
                         >
                             <ChevronLeft className="size-4" />
                         </Button>
@@ -234,7 +264,9 @@ export default function PersonalFinanceCalendar({
                             size="icon"
                             variant="outline"
                             aria-label={t('nextMonth')}
-                            onClick={() => navigate(shiftMonth(month, 1, locale))}
+                            onClick={() =>
+                                navigate(shiftMonth(month, 1, locale))
+                            }
                         >
                             <ChevronRight className="size-4" />
                         </Button>
@@ -264,11 +296,17 @@ export default function PersonalFinanceCalendar({
 
                         const count = eventMap.get(date)?.length ?? 0;
                         const selected = selectedDate === date;
-                        const dayNumber = new Intl.NumberFormat(locale).format(day);
+                        const dayNumber = new Intl.NumberFormat(locale).format(
+                            day,
+                        );
                         const dayLabel = count
-                            ? formatLocaleDate(date, locale) + ', ' + t('dayEventCount', {
-                                count: new Intl.NumberFormat(locale).format(count),
-                            })
+                            ? formatLocaleDate(date, locale) +
+                              ', ' +
+                              t('dayEventCount', {
+                                  count: new Intl.NumberFormat(locale).format(
+                                      count,
+                                  ),
+                              })
                             : formatLocaleDate(date, locale);
 
                         return (
@@ -290,7 +328,9 @@ export default function PersonalFinanceCalendar({
                                     <span className="mx-auto mt-2 flex items-center justify-center gap-1">
                                         <span className="size-1.5 rounded-full bg-primary" />
                                         <span className="text-[10px] text-muted-foreground">
-                                            {new Intl.NumberFormat(locale).format(count)}
+                                            {new Intl.NumberFormat(
+                                                locale,
+                                            ).format(count)}
                                         </span>
                                     </span>
                                 )}
@@ -323,15 +363,18 @@ export default function PersonalFinanceCalendar({
                                     <CalendarDays className="size-4" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="font-medium">{eventTitle(event)}</p>
+                                    <p className="font-medium">
+                                        {eventTitle(event)}
+                                    </p>
                                     <p className="mt-1 text-xs text-muted-foreground">
                                         {t('eventType.' + event.kind)}
                                         {event.amount && event.currency
-                                            ? ' · ' + formatCurrencyAmountInLocale(
-                                                event.amount,
-                                                event.currency,
-                                                locale,
-                                            )
+                                            ? ' · ' +
+                                              formatCurrencyAmountInLocale(
+                                                  event.amount,
+                                                  event.currency,
+                                                  locale,
+                                              )
                                             : ''}
                                     </p>
                                 </div>

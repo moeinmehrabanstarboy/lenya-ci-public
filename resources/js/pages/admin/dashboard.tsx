@@ -58,7 +58,10 @@ type Overview = {
             latest_created_at: string | null;
         }>;
         unprocessed_webhook_events_older_than_15m: number;
-        unprocessed_webhook_events_by_provider: Array<{ provider: string; event_count: number }>;
+        unprocessed_webhook_events_by_provider: Array<{
+            provider: string;
+            event_count: number;
+        }>;
     };
     storage: {
         total_used_bytes: number;
@@ -167,7 +170,7 @@ type MetricCardProps = {
 };
 
 const number = (value: number) => value.toLocaleString('fa-IR');
-const gib = (bytes: number) => Math.round((bytes / (1024 ** 3)) * 10) / 10;
+const gib = (bytes: number) => Math.round((bytes / 1024 ** 3) * 10) / 10;
 const dateLabel = (value: string | null) => formatPersianDate(value);
 
 function MetricCard({ label, value, detail, icon, tone }: MetricCardProps) {
@@ -380,11 +383,20 @@ export default function PlatformAdminDashboard({
                         />
                         <MetricCard
                             label="رکورد Webhook بدون نشانگر"
-                            value={overview.payments.unprocessed_webhook_events_older_than_15m}
+                            value={
+                                overview.payments
+                                    .unprocessed_webhook_events_older_than_15m
+                            }
                             detail={
                                 overview.payments.unprocessed_webhook_events_by_provider
-                                    .map((item) => item.provider.toUpperCase() + ': ' + number(item.event_count))
-                                    .join(' · ') || 'رکورد پردازش‌نشده‌ای وجود ندارد'
+                                    .map(
+                                        (item) =>
+                                            item.provider.toUpperCase() +
+                                            ': ' +
+                                            number(item.event_count),
+                                    )
+                                    .join(' · ') ||
+                                'رکورد پردازش‌نشده‌ای وجود ندارد'
                             }
                             icon={<Activity aria-hidden="true" />}
                             tone="amber"
@@ -394,7 +406,8 @@ export default function PlatformAdminDashboard({
                             value={overview.payments.refund_review}
                             detail={
                                 overview.payments.last_paid_at
-                                    ? 'آخرین پرداخت موفق ' + dateLabel(overview.payments.last_paid_at)
+                                    ? 'آخرین پرداخت موفق ' +
+                                      dateLabel(overview.payments.last_paid_at)
                                     : 'هنوز پرداخت موفقی ثبت نشده است'
                             }
                             icon={<CreditCard aria-hidden="true" />}
@@ -404,7 +417,11 @@ export default function PlatformAdminDashboard({
                             label="مصرف ذخیره‌سازی سهمیه‌دار"
                             value={gib(overview.storage.metered_used_bytes)}
                             detail={
-                                number(gib(overview.storage.configured_quota_bytes)) +
+                                number(
+                                    gib(
+                                        overview.storage.configured_quota_bytes,
+                                    ),
+                                ) +
                                 ' گیگابایت ظرفیت · ' +
                                 number(overview.storage.over_quota_tenants) +
                                 ' حساب بالاتر از سهمیه'
@@ -421,49 +438,92 @@ export default function PlatformAdminDashboard({
                         />
                         <MetricCard
                             label="فضاهای بالاتر از سهمیه پایه"
-                            value={overview.workspace_capacity.over_quota_workspaces}
+                            value={
+                                overview.workspace_capacity
+                                    .over_quota_workspaces
+                            }
                             detail={
-                                number(overview.workspace_capacity.tenants_over_quota) +
-                                ' حساب سازمانی نیازمند بازبینی ظرفیت'
+                                number(
+                                    overview.workspace_capacity
+                                        .tenants_over_quota,
+                                ) + ' حساب سازمانی نیازمند بازبینی ظرفیت'
                             }
                             icon={<Layers3 aria-hidden="true" />}
                             tone="amber"
                         />
                         <MetricCard
                             label="رویدادهای قدیمی Growth"
-                            value={overview.growth_retention.tracking.expired_events}
+                            value={
+                                overview.growth_retention.tracking
+                                    .expired_events
+                            }
                             detail={
                                 'از ' +
-                                number(overview.growth_retention.tracking.total_events) +
+                                number(
+                                    overview.growth_retention.tracking
+                                        .total_events,
+                                ) +
                                 ' رویداد · نگهداری ' +
-                                number(overview.growth_retention.tracking.retention_days) +
+                                number(
+                                    overview.growth_retention.tracking
+                                        .retention_days,
+                                ) +
                                 ' روز' +
                                 ' · ' +
-                                (overview.retention_runs.tracking.last_run_status === 'succeeded'
+                                (overview.retention_runs.tracking
+                                    .last_run_status === 'succeeded'
                                     ? 'آخرین اجرا موفق'
-                                    : overview.retention_runs.tracking.last_run_status === 'failed'
-                                        ? 'آخرین اجرا ناموفق'
-                                        : overview.retention_runs.tracking.last_run_status === 'running'
-                                            ? 'اجرا در حال انجام'
-                                            : 'هنوز اجرایی ثبت نشده') +
-                                (overview.retention_runs.tracking.last_run_finished_at
-                                    ? ' · ' + new Date(overview.retention_runs.tracking.last_run_finished_at).toLocaleString('fa-IR')
+                                    : overview.retention_runs.tracking
+                                            .last_run_status === 'failed'
+                                      ? 'آخرین اجرا ناموفق'
+                                      : overview.retention_runs.tracking
+                                              .last_run_status === 'running'
+                                        ? 'اجرا در حال انجام'
+                                        : 'هنوز اجرایی ثبت نشده') +
+                                (overview.retention_runs.tracking
+                                    .last_run_finished_at
+                                    ? ' · ' +
+                                      new Date(
+                                          overview.retention_runs.tracking
+                                              .last_run_finished_at,
+                                      ).toLocaleString('fa-IR')
                                     : '') +
                                 ' · بررسی‌شده: ' +
-                                number(overview.retention_runs.tracking.last_run_selected_count) +
+                                number(
+                                    overview.retention_runs.tracking
+                                        .last_run_selected_count,
+                                ) +
                                 ' · واجد شرایط: ' +
-                                number(overview.retention_runs.tracking.last_run_eligible_count) +
+                                number(
+                                    overview.retention_runs.tracking
+                                        .last_run_eligible_count,
+                                ) +
                                 ' · تغییر یافته: ' +
-                                number(overview.retention_runs.tracking.last_run_affected_count) +
+                                number(
+                                    overview.retention_runs.tracking
+                                        .last_run_affected_count,
+                                ) +
                                 ' · آخرین موفقیت: ' +
-                                (overview.retention_runs.tracking.last_success_at
-                                    ? new Date(overview.retention_runs.tracking.last_success_at).toLocaleString('fa-IR')
+                                (overview.retention_runs.tracking
+                                    .last_success_at
+                                    ? new Date(
+                                          overview.retention_runs.tracking
+                                              .last_success_at,
+                                      ).toLocaleString('fa-IR')
                                     : 'ثبت نشده') +
-                                (overview.retention_runs.tracking.last_failure_type
-                                    ? ' · آخرین خطا: ' + overview.retention_runs.tracking.last_failure_type +
-                                        (overview.retention_runs.tracking.last_failure_at
-                                            ? ' · ' + new Date(overview.retention_runs.tracking.last_failure_at).toLocaleString('fa-IR')
-                                            : '')
+                                (overview.retention_runs.tracking
+                                    .last_failure_type
+                                    ? ' · آخرین خطا: ' +
+                                      overview.retention_runs.tracking
+                                          .last_failure_type +
+                                      (overview.retention_runs.tracking
+                                          .last_failure_at
+                                          ? ' · ' +
+                                            new Date(
+                                                overview.retention_runs.tracking
+                                                    .last_failure_at,
+                                            ).toLocaleString('fa-IR')
+                                          : '')
                                     : '')
                             }
                             icon={<Activity aria-hidden="true" />}
@@ -471,37 +531,70 @@ export default function PlatformAdminDashboard({
                         />
                         <MetricCard
                             label="رسانه‌های گذشته از مهلت نگهداری"
-                            value={overview.growth_retention.media.expired_by_policy_date}
+                            value={
+                                overview.growth_retention.media
+                                    .expired_by_policy_date
+                            }
                             detail={
                                 'از ' +
-                                number(overview.growth_retention.media.total_assets) +
+                                number(
+                                    overview.growth_retention.media
+                                        .total_assets,
+                                ) +
                                 ' دارایی ثبت‌شده · ممکن است ارجاع منتشرشده داشته باشند' +
                                 ' · ' +
-                                (overview.retention_runs.media.last_run_status === 'succeeded'
+                                (overview.retention_runs.media
+                                    .last_run_status === 'succeeded'
                                     ? 'آخرین اجرا موفق'
-                                    : overview.retention_runs.media.last_run_status === 'failed'
-                                        ? 'آخرین اجرا ناموفق'
-                                        : overview.retention_runs.media.last_run_status === 'running'
-                                            ? 'اجرا در حال انجام'
-                                            : 'هنوز اجرایی ثبت نشده') +
-                                (overview.retention_runs.media.last_run_finished_at
-                                    ? ' · ' + new Date(overview.retention_runs.media.last_run_finished_at).toLocaleString('fa-IR')
+                                    : overview.retention_runs.media
+                                            .last_run_status === 'failed'
+                                      ? 'آخرین اجرا ناموفق'
+                                      : overview.retention_runs.media
+                                              .last_run_status === 'running'
+                                        ? 'اجرا در حال انجام'
+                                        : 'هنوز اجرایی ثبت نشده') +
+                                (overview.retention_runs.media
+                                    .last_run_finished_at
+                                    ? ' · ' +
+                                      new Date(
+                                          overview.retention_runs.media
+                                              .last_run_finished_at,
+                                      ).toLocaleString('fa-IR')
                                     : '') +
                                 ' · بررسی‌شده: ' +
-                                number(overview.retention_runs.media.last_run_selected_count) +
+                                number(
+                                    overview.retention_runs.media
+                                        .last_run_selected_count,
+                                ) +
                                 ' · واجد شرایط: ' +
-                                number(overview.retention_runs.media.last_run_eligible_count) +
+                                number(
+                                    overview.retention_runs.media
+                                        .last_run_eligible_count,
+                                ) +
                                 ' · تغییر یافته: ' +
-                                number(overview.retention_runs.media.last_run_affected_count) +
+                                number(
+                                    overview.retention_runs.media
+                                        .last_run_affected_count,
+                                ) +
                                 ' · آخرین موفقیت: ' +
                                 (overview.retention_runs.media.last_success_at
-                                    ? new Date(overview.retention_runs.media.last_success_at).toLocaleString('fa-IR')
+                                    ? new Date(
+                                          overview.retention_runs.media
+                                              .last_success_at,
+                                      ).toLocaleString('fa-IR')
                                     : 'ثبت نشده') +
                                 (overview.retention_runs.media.last_failure_type
-                                    ? ' · آخرین خطا: ' + overview.retention_runs.media.last_failure_type +
-                                        (overview.retention_runs.media.last_failure_at
-                                            ? ' · ' + new Date(overview.retention_runs.media.last_failure_at).toLocaleString('fa-IR')
-                                            : '')
+                                    ? ' · آخرین خطا: ' +
+                                      overview.retention_runs.media
+                                          .last_failure_type +
+                                      (overview.retention_runs.media
+                                          .last_failure_at
+                                          ? ' · ' +
+                                            new Date(
+                                                overview.retention_runs.media
+                                                    .last_failure_at,
+                                            ).toLocaleString('fa-IR')
+                                          : '')
                                     : '')
                             }
                             icon={<HardDrive aria-hidden="true" />}
@@ -530,43 +623,67 @@ export default function PlatformAdminDashboard({
                             </span>
                         </div>
                         <div className="admin-console-workspaces">
-                            {overview.payments.by_provider_currency_status.map((item) => (
-                                <article
-                                    className="admin-console-workspace-row"
-                                    key={item.provider + '-' + item.currency + '-' + item.status}
-                                >
-                                    <span className="admin-console-workspace-icon">
-                                        <CreditCard aria-hidden="true" />
-                                    </span>
-                                    <span className="min-w-0 flex-1">
-                                        <strong>
-                                            {item.provider.toUpperCase()} · {item.currency} · {
-                                                item.status === 'paid' ? 'موفق'
-                                                    : item.status === 'pending' ? 'در انتظار'
-                                                        : item.status === 'failed' ? 'ناموفق'
-                                                            : item.status === 'refund_pending' ? 'بازپرداخت در انتظار'
-                                                                : item.status === 'refund_failed' ? 'بازپرداخت نیازمند بررسی'
-                                                                    : item.status
-                                            }
-                                        </strong>
-                                        <span>
-                                            {number(item.payment_count)} سند · مبلغ ثبت‌شده: {item.total_amount_minor} واحد خرد · مالیات: {item.total_tax_minor} واحد خرد
+                            {overview.payments.by_provider_currency_status.map(
+                                (item) => (
+                                    <article
+                                        className="admin-console-workspace-row"
+                                        key={
+                                            item.provider +
+                                            '-' +
+                                            item.currency +
+                                            '-' +
+                                            item.status
+                                        }
+                                    >
+                                        <span className="admin-console-workspace-icon">
+                                            <CreditCard aria-hidden="true" />
                                         </span>
-                                    </span>
-                                    <span className="admin-console-workspace-type">
-                                        {item.latest_paid_at
-                                            ? 'آخرین پرداخت ' + dateLabel(item.latest_paid_at)
-                                            : item.latest_created_at
-                                                ? 'آخرین ثبت ' + dateLabel(item.latest_created_at)
-                                                : 'بدون زمان'}
-                                    </span>
-                                </article>
-                            ))}
+                                        <span className="min-w-0 flex-1">
+                                            <strong>
+                                                {item.provider.toUpperCase()} ·{' '}
+                                                {item.currency} ·{' '}
+                                                {item.status === 'paid'
+                                                    ? 'موفق'
+                                                    : item.status === 'pending'
+                                                      ? 'در انتظار'
+                                                      : item.status === 'failed'
+                                                        ? 'ناموفق'
+                                                        : item.status ===
+                                                            'refund_pending'
+                                                          ? 'بازپرداخت در انتظار'
+                                                          : item.status ===
+                                                              'refund_failed'
+                                                            ? 'بازپرداخت نیازمند بررسی'
+                                                            : item.status}
+                                            </strong>
+                                            <span>
+                                                {number(item.payment_count)} سند
+                                                · مبلغ ثبت‌شده:{' '}
+                                                {item.total_amount_minor} واحد
+                                                خرد · مالیات:{' '}
+                                                {item.total_tax_minor} واحد خرد
+                                            </span>
+                                        </span>
+                                        <span className="admin-console-workspace-type">
+                                            {item.latest_paid_at
+                                                ? 'آخرین پرداخت ' +
+                                                  dateLabel(item.latest_paid_at)
+                                                : item.latest_created_at
+                                                  ? 'آخرین ثبت ' +
+                                                    dateLabel(
+                                                        item.latest_created_at,
+                                                    )
+                                                  : 'بدون زمان'}
+                                        </span>
+                                    </article>
+                                ),
+                            )}
                         </div>
                     </section>
                 )}
 
-                {Object.keys(overview.workspace_capacity.by_plan).length > 0 && (
+                {Object.keys(overview.workspace_capacity.by_plan).length >
+                    0 && (
                     <section
                         className="admin-console-panel admin-console-section"
                         aria-labelledby="admin-workspace-capacity-title"
@@ -582,18 +699,24 @@ export default function PlatformAdminDashboard({
                                 </h2>
                             </div>
                             <span className="admin-console-panel-count">
-                                {number(overview.workspace_capacity.total_business_workspaces)} فضا
+                                {number(
+                                    overview.workspace_capacity
+                                        .total_business_workspaces,
+                                )}{' '}
+                                فضا
                             </span>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            {Object.entries(overview.workspace_capacity.by_plan).map(
-                                ([planCode, metrics]) => (
-                                    <article
-                                        key={planCode}
-                                        className="rounded-xl border bg-card p-4"
-                                    >
-                                        <h3 className="font-semibold">
-                                            {({
+                            {Object.entries(
+                                overview.workspace_capacity.by_plan,
+                            ).map(([planCode, metrics]) => (
+                                <article
+                                    key={planCode}
+                                    className="rounded-xl border bg-card p-4"
+                                >
+                                    <h3 className="font-semibold">
+                                        {(
+                                            {
                                                 personal: 'شخصی',
                                                 business: 'کسب‌وکار',
                                                 start: 'شروع',
@@ -601,37 +724,53 @@ export default function PlatformAdminDashboard({
                                                 growth_3: 'توسعه سه',
                                                 professional: 'حرفه‌ای',
                                                 enterprise: 'سازمانی',
-                                            } as Record<string, string>)[planCode] ?? planCode}
-                                        </h3>
-                                        <p className="mt-2 text-sm text-muted-foreground">
-                                            {number(metrics.tenants)} حساب · {number(metrics.workspaces)} فضای کسب‌وکار
-                                        </p>
-                                        <div className="mt-3 flex items-center justify-between gap-3 text-xs">
-                                            <span className="text-muted-foreground">در ظرفیت پایه</span>
-                                            <strong className="tabular-nums">
-                                                {number(metrics.within_capacity)}
-                                            </strong>
-                                        </div>
-                                        <div className="mt-2 flex items-center justify-between gap-3 text-xs">
-                                            <span className="text-muted-foreground">بالاتر از ظرفیت</span>
-                                            <strong className="tabular-nums">
-                                                {number(metrics.over_quota)}
-                                            </strong>
-                                        </div>
-                                    </article>
-                                ),
-                            )}
+                                            } as Record<string, string>
+                                        )[planCode] ?? planCode}
+                                    </h3>
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        {number(metrics.tenants)} حساب ·{' '}
+                                        {number(metrics.workspaces)} فضای
+                                        کسب‌وکار
+                                    </p>
+                                    <div className="mt-3 flex items-center justify-between gap-3 text-xs">
+                                        <span className="text-muted-foreground">
+                                            در ظرفیت پایه
+                                        </span>
+                                        <strong className="tabular-nums">
+                                            {number(metrics.within_capacity)}
+                                        </strong>
+                                    </div>
+                                    <div className="mt-2 flex items-center justify-between gap-3 text-xs">
+                                        <span className="text-muted-foreground">
+                                            بالاتر از ظرفیت
+                                        </span>
+                                        <strong className="tabular-nums">
+                                            {number(metrics.over_quota)}
+                                        </strong>
+                                    </div>
+                                </article>
+                            ))}
                         </div>
                         <p className="mt-3 text-xs leading-6 text-muted-foreground">
-                            این گزارش بر مبنای سهمیه تعریف‌شده روی پلن پایه است؛ هدیه‌های موقت اشتراک در این محاسبه منظور نشده‌اند و این عدد جایگزین کنترل دسترسی زنده Workspace نیست.
-                            {overview.workspace_capacity.unconfigured_tenants > 0
+                            این گزارش بر مبنای سهمیه تعریف‌شده روی پلن پایه است؛
+                            هدیه‌های موقت اشتراک در این محاسبه منظور نشده‌اند و
+                            این عدد جایگزین کنترل دسترسی زنده Workspace نیست.
+                            {overview.workspace_capacity.unconfigured_tenants >
+                            0
                                 ? ' سهمیه ' +
-                                  number(overview.workspace_capacity.unconfigured_tenants) +
+                                  number(
+                                      overview.workspace_capacity
+                                          .unconfigured_tenants,
+                                  ) +
                                   ' حساب نیازمند تکمیل تنظیمات پلن است.'
                                 : ''}
-                            {overview.workspace_capacity.tenants_without_active_subscription > 0
+                            {overview.workspace_capacity
+                                .tenants_without_active_subscription > 0
                                 ? ' ' +
-                                  number(overview.workspace_capacity.tenants_without_active_subscription) +
+                                  number(
+                                      overview.workspace_capacity
+                                          .tenants_without_active_subscription,
+                                  ) +
                                   ' حساب Workspace کسب‌وکاری بدون اشتراک مؤثر دارد.'
                                 : ''}
                         </p>
