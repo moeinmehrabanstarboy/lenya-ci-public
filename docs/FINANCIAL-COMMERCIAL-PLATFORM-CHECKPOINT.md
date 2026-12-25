@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `500bacc7910297b49e9d0bbff051740e1c3dae95`.
-- Latest branch HEAD before this checkpoint update: `500bacc7910297b49e9d0bbff051740e1c3dae95`.
-- Current observed `development` HEAD: `dbf7d45768232b26b79ba5b5fb508702380e2fc7`.
+- Latest implementation commit before this checkpoint update: `e089dffdc8b41fdac99d2838c8205fc18d3f24c7` (`fix(finance): enforce unique settlement refund and payout evidence`).
+- Latest branch HEAD before this checkpoint update: `e089dffdc8b41fdac99d2838c8205fc18d3f24c7`.
+- Current observed `development` HEAD: `94830299b5b83d7e808fe5e03030c2fee2742903`.
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
-- Git comparison against current `development` (before this checkpoint commit): ahead 1395 / behind 1116; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (before this checkpoint commit): ahead 1399 / behind 1122; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -3208,3 +3208,20 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Remaining implementation focus: connect `orders.pull` to the existing `SalesOrderDraftImportAdapter` as unposted, idempotent local Drafts; complete broader POS/cash-shift and supplier/channel settlement reconciliation; close platform retention/production-restore and support/SLA owner gates.
 - Do not claim provider connectivity without a configured official Provider and verified sandbox. No merge, rebase, PR merge or changes to `development`/`main` were performed.
 - Current implementation estimates remain Financial **97%**, Commercial **63%**, Integrations **89%**, Platform **38%**, Overall **72%**. The estimates are not test or production-readiness claims.
+
+
+## Verification refresh — 2026-12-24 (settlement hardening)
+
+- Code HEAD immediately before this checkpoint update: `e089dffdc8b41fdac99d2838c8205fc18d3f24c7`.
+- Latest branch commit observed: `e089dffdc8b41fdac99d2838c8205fc18d3f24c7` — `fix(finance): enforce unique settlement refund and payout evidence`.
+- Financial settlement hardening now rejects a credit note settlement match when a separate immutable refund record exists, and prevents that refund record from being matched after the same credit note was already matched. This avoids counting one cash refund twice across separate provider lines.
+- Provider payout linking now requires an exact bank `external_reference` whenever the settlement batch supplies a payout reference; amount-only or missing-reference matching is rejected.
+- Regression coverage added for a bank row with the exact payout amount but a missing Provider reference; it must fail before the correctly referenced payout row is linked.
+- Exact-HEAD CI observations:
+- security-audit: `in_progress/pending` — run `51692342261`.
+- tests: `pending/pending` — run `51692342369`.
+- operations-mysql: `queued/pending` — run `51692342279`.
+- Branch comparison against current `development`: ahead **1399** / behind **1122**, status `diverged`. The branch remains diverged and is not merge-ready.
+- `development` remains `94830299b5b83d7e808fe5e03030c2fee2742903`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to either branch.
+- Next implementation focus remains the safe handoff of `orders.pull` to `SalesOrderDraftImportAdapter` as unposted, idempotent drafts; this is intentionally not claimed complete until the adapter row/group contract is verified and covered.
+- Progress estimates unchanged: Financial **97%**, Commercial **63%**, Integrations **89%**, Platform **38%**, Overall **72%**. These are implementation estimates, not test or production-readiness claims.
