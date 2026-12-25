@@ -5459,3 +5459,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Latest implementation/test commit: `dc113cfad97781bb1c884e2d6f6c44df40964a05`. Security Audit `51845164005` succeeded; Tests `51845164236` remained pending; MySQL `51845164006` was installing PHP dependencies at last poll.
 - Financial checkpoint commit: `3a80e92ec2709d16bfffc975b74603425846d231`.
 - No development/main modifications or integration actions.
+
+
+### Assistant 4 — supplier payable multi-currency snapshot coverage
+- Latest implementation commit: `b2a0153546a9ca94c35da1de0d55d4641efe0625`.
+- Added a feature regression proving that a supplier payable retains its posted historical exchange-rate snapshot (1.1000; USD base total 11.0000) while a later partial payment uses the later 1.2000 rate (EUR 4.0000 → USD 4.8000).
+- The journal must debit the payable control by 4.4000 USD, debit FX loss by 0.4000 USD and credit the USD bank account by 4.8000. Exact payment replay must return the original payment ID and leave one payment row.
+- Financial checkpoint commit: `15bcdf6f95f426c7a8743e03f18bd550d4046334`.
+- Exact-HEAD Tests `51845359704` pending, MySQL `51845359881` pending and Security Audit `51845359712` queued at last poll; no pass claimed.
+- Latest observed development: `db2c64a336b1eb624729fb997a62b218f977c076`; main remains `0339f608ea3055254128e7008210a1311838a14d`. Branch remains separate and diverged; no integration.
