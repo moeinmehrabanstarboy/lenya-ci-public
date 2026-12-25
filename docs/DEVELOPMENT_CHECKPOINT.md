@@ -9000,3 +9000,17 @@ Six tests were added for:
 - Validation: source inspection confirms the route matchers correspond to GET routes present in `routes/web.php`, each target exists on its page, and the negative URL assertions are present. This is source-level validation only; Node/PHP/build/browser tests have not run here.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: exact-head CI and continue remaining UX mission domains plus browser/mobile/keyboard/screen-reader acceptance.
+
+
+## Assistant 2 UX — Laravel page-route alignment and page-only Spotlight contracts — 2026-12-25
+
+- Active branch: `development`; route-registry implementation commits: `9e401e77cb9e34c7344a7ebbd8ba1079537dd511`, `19e573125e9f862d1d857a1b402e95c570a7f33d`, `e1b075e0c58a98840538718140dfba1556c5eaeb`, `689ecdac7022a908138905a87209b0d2900d1f09`; frontend route-contract commit: `2c630e7fc9d6e05b57caa3d97be5444f5c7d677e`.
+- Inspected Laravel route definitions in `routes/web.php`, `routes/payroll.php` and `routes/projects.php`. Contextual Spotlight matching is now restricted to actual index/detail GET pages: Workspace Members, Workspace directory, Branch Members/Transfers/Reports, financial account/report pages, payroll index, and numeric project detail IDs.
+- Removed the unsupported standalone Workspace Invitations index assumption. Pending invitations live on `GET /workspaces/{workspace}/members`; that actual page now has three ordered targets: Workspace overview, pending invitation list, member roster.
+- Restricted nested branch mutation endpoints, financial report export, financial-account child endpoints, Payroll report subpages and non-numeric/nested project URLs from inheriting parent-page tours.
+- Extended `tests/Frontend/DesignSystem/contextual-help.test.mjs` to read the Laravel route files and assert that guided URLs correspond to actual GET definitions, as well as negative child-path cases. Payroll path coverage now uses the true base page route.
+- Source-level verification: route registry shows exact matchers for index-only paths and `\d+` for project IDs; test source imports the three Laravel route files, covers invitation roster on Workspace Members, and rejects nested mutation/download URLs. This is not test execution.
+- Validation limitations: no local Node/PHP/build/browser runner was available, and no CI workflow was returned for the exact documentation HEAD in the prior GitHub status query. Do not mark the contract as passed until a real exact-head run completes.
+- Changed files in this increment: `resources/js/lib/contextual-article-routes.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, this roadmap and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: run exact-head Node/PHP/build and browser accessibility suites when CI execution is available; continue remaining UI/UX domains and route-level WCAG acceptance.
