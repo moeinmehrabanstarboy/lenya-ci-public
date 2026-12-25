@@ -1806,6 +1806,11 @@ class SharedOperationsServiceTest extends TestCase
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق POS', 'type' => 'cash', 'currency' => 'USD',
         ]);
+        $operations = app(SharedOperationsService::class);
+        $cashShiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '0.0000',
+        ]);
         $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت فروش');
         app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
             'product_id' => $product, 'warehouse_id' => $warehouse, 'direction' => 'in',
@@ -1902,6 +1907,27 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('3.0000', Decimal::add('0.0000', (string) $returnCostLink->amount));
         $this->assertSame($saleCostLink->inventory_chart_account_id, $returnCostLink->inventory_chart_account_id);
         $this->assertSame($saleCostLink->cost_chart_account_id, $returnCostLink->cost_chart_account_id);
+
+        // A POS receipt and its cash refund are both advanced financial journals.
+        // The cash shift must include both ledger legs and reconcile to zero.
+        $operations->closeShift($workspace->getKey(), $cashShiftId, $owner, [
+            'closing_amount' => '0.0000',
+        ]);
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $cashShiftId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'closed',
+            'expected_closing_amount' => '0.0000',
+            'closing_amount' => '0.0000',
+            'closing_difference_amount' => '0.0000',
+            'discrepancy_reason' => null,
+        ]);
+        $this->assertSame(1, AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.cash_shift.closed')
+            ->where('subject_id', $cashShiftId)
+            ->count());
     }
 
     public function test_customer_credit_can_be_paid_out_once_and_only_remaining_value_can_be_applied(): void
