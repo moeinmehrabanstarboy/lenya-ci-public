@@ -46,6 +46,15 @@ const packageJson = JSON.parse(
     readFileSync(fromRoot('../../../package.json'), 'utf8'),
 );
 
+void test('AI form fields and primary actions meet the 44px touch-target baseline', () => {
+    assert.equal(
+        (form.match(/min-h-11/g) ?? []).length,
+        5,
+        'Text, select, checkbox and both primary actions must be at least 44px high',
+    );
+    assert.match(form, /textarea[\\s\\S]*?className="min-h-20/);
+});
+
 void test('required AI form fields are validated before a preview request', () => {
     assert.match(form, /if \(showPreview && missingFields\.length > 0\)/);
     assert.match(form, /translate\(locale, 'ai\.requiredField'\)/);
