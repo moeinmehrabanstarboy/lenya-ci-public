@@ -104,6 +104,54 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'دریافت از مشتری و سند تسویه ثبت شد.');
     }
 
+    public function reversePayablePayment(
+        Workspace $workspace,
+        int $payable,
+        int $payment,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $documents->reversePayablePayment(
+            (int) $workspace->getKey(),
+            $payable,
+            $payment,
+            $request->user(),
+            $data['reason'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('success', 'برگشت پرداخت بدهی در دفترکل ثبت شد.');
+    }
+
+    public function reverseReceivablePayment(
+        Workspace $workspace,
+        int $receivable,
+        int $payment,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $documents->reverseReceivablePayment(
+            (int) $workspace->getKey(),
+            $receivable,
+            $payment,
+            $request->user(),
+            $data['reason'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('success', 'برگشت دریافت مشتری در دفترکل ثبت شد.');
+    }
+
     public function bankReconciliation(
         Workspace $workspace,
         Request $request,

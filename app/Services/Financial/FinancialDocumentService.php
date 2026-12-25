@@ -28,6 +28,7 @@ class FinancialDocumentService
         private readonly EntitlementService $entitlements,
         private readonly ChartOfAccounts $chart,
         private readonly PostFinancialJournalEntry $journals,
+        private readonly ReverseFinancialTransaction $financialReversals,
         private readonly CurrencyPolicy $currencyPolicy,
         private readonly ReconcileProcurementBudgetCommitment $budgetCommitmentReconciliation,
     ) {}
@@ -823,6 +824,50 @@ class FinancialDocumentService
         ];
     }
 
+    /**
+     * Return payment IDs that must be reversed only through the cheque workflow.
+     *
+     * @param  list<int>  $paymentIds
+     * @return list<int>
+     */
+    private function chequeLinkedPaymentIds(int $tenantId, int $workspaceId, array $paymentIds): array
+    {
+        $paymentIds = array_values(array_unique(array_filter(
+            array_map(static fn ($id): int => (int) $id, $paymentIds),
+            static fn (int $id): bool => $id > 0,
+        )));
+
+        if ($paymentIds === []) {
+            return [];
+        }
+
+        $allocatedPaymentIds = DB::table('financial_cheque_settlement_allocations')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereIn('payment_id', $paymentIds)
+            ->pluck('payment_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $paymentNotes = array_map(
+            static fn (int $id): string => 'payment_id:'.$id,
+            $paymentIds,
+        );
+        $settledEventNotes = DB::table('financial_cheque_events')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('event_key', 'settled')
+            ->whereIn('note', $paymentNotes)
+            ->pluck('note')
+            ->all();
+        $eventPaymentIds = array_map(
+            static fn ($note): int => (int) substr((string) $note, strlen('payment_id:')),
+            $settledEventNotes,
+        );
+
+        return array_values(array_unique(array_merge($allocatedPaymentIds, $eventPaymentIds)));
+    }
+
     public function payablePageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
@@ -904,13 +949,21 @@ class FinancialDocumentService
                 'suppliers.name as supplier_name',
             ]);
 
-        $payments = DB::table('financial_payable_payments')
+        $paymentRows = DB::table('financial_payable_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('payable_id', $payables->pluck('id'))
             ->orderByDesc('paid_at')
-            ->get()
-            ->groupBy('payable_id');
+            ->get();
+        $chequeLinkedPaymentIds = array_fill_keys(
+            $this->chequeLinkedPaymentIds(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $paymentRows->pluck('id')->all(),
+            ),
+            true,
+        );
+        $payments = $paymentRows->groupBy('payable_id');
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
@@ -955,6 +1008,10 @@ class FinancialDocumentService
                     'reversalJournalEntryId' => $payment->reversal_journal_entry_id === null
                         ? null
                         : (int) $payment->reversal_journal_entry_id,
+                    'reversalReason' => $payment->reversal_reason === null
+                        ? null
+                        : (string) $payment->reversal_reason,
+                    'chequeLinked' => isset($chequeLinkedPaymentIds[(int) $payment->id]),
                 ])->values(),
             ])->values(),
             'accounts' => DB::table('financial_accounts')
@@ -1863,13 +1920,21 @@ class FinancialDocumentService
                 'customers.name as customer_name',
             ]);
 
-        $payments = DB::table('financial_receivable_payments')
+        $paymentRows = DB::table('financial_receivable_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('receivable_id', $receivables->pluck('id'))
             ->orderByDesc('received_at')
-            ->get()
-            ->groupBy('receivable_id');
+            ->get();
+        $chequeLinkedPaymentIds = array_fill_keys(
+            $this->chequeLinkedPaymentIds(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $paymentRows->pluck('id')->all(),
+            ),
+            true,
+        );
+        $payments = $paymentRows->groupBy('receivable_id');
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
@@ -1902,6 +1967,18 @@ class FinancialDocumentService
                     'receivedAt' => CarbonImmutable::parse($payment->received_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
                     'note' => $payment->note,
                     'journalEntryId' => (int) $payment->journal_entry_id,
+                    'reversedAt' => $payment->reversed_at === null
+                        ? null
+                        : CarbonImmutable::parse($payment->reversed_at, 'UTC')
+                            ->setTimezone($organization->timezone)
+                            ->format('Y-m-d H:i'),
+                    'reversalJournalEntryId' => $payment->reversal_journal_entry_id === null
+                        ? null
+                        : (int) $payment->reversal_journal_entry_id,
+                    'reversalReason' => $payment->reversal_reason === null
+                        ? null
+                        : (string) $payment->reversal_reason,
+                    'chequeLinked' => isset($chequeLinkedPaymentIds[(int) $payment->id]),
                 ])->values(),
             ])->values(),
             'accounts' => DB::table('financial_accounts')
@@ -2111,6 +2188,344 @@ class FinancialDocumentService
             );
 
             return $paymentId;
+        });
+    }
+
+    public function reversePayablePayment(
+        int $workspaceId,
+        int $payableId,
+        int $paymentId,
+        User $actor,
+        string $reason,
+        string $idempotencyKey,
+    ): int {
+        return $this->reverseDocumentPayment(
+            $workspaceId,
+            'payable',
+            $payableId,
+            $paymentId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+        );
+    }
+
+    public function reverseReceivablePayment(
+        int $workspaceId,
+        int $receivableId,
+        int $paymentId,
+        User $actor,
+        string $reason,
+        string $idempotencyKey,
+    ): int {
+        return $this->reverseDocumentPayment(
+            $workspaceId,
+            'receivable',
+            $receivableId,
+            $paymentId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+        );
+    }
+
+    private function reverseDocumentPayment(
+        int $workspaceId,
+        string $documentType,
+        int $documentId,
+        int $paymentId,
+        User $actor,
+        string $reason,
+        string $idempotencyKey,
+    ): int {
+        $reason = trim($reason);
+        $idempotencyKey = trim($idempotencyKey);
+
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت پرداخت باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت پرداخت معتبر نیست.',
+            ]);
+        }
+
+        if (! in_array($documentType, ['payable', 'receivable'], true)) {
+            throw ValidationException::withMessages([
+                'document' => 'نوع سند مالی برای برگشت معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $tenantId = (int) $tenant->getKey();
+        $lockedWorkspaceId = (int) $workspace->getKey();
+        $branchScope = $this->financialBranchScope($tenantId, $lockedWorkspaceId, $actor);
+        $payrollBranchScope = $documentType === 'payable'
+            ? $this->payrollCompensationBranchScope($tenantId, $lockedWorkspaceId, $actor)
+            : null;
+
+        $documentTable = $documentType === 'payable'
+            ? 'financial_payables'
+            : 'financial_receivables';
+        $paymentTable = $documentType === 'payable'
+            ? 'financial_payable_payments'
+            : 'financial_receivable_payments';
+        $otherPaymentTable = $documentType === 'payable'
+            ? 'financial_receivable_payments'
+            : 'financial_payable_payments';
+        $documentForeignKey = $documentType === 'payable' ? 'payable_id' : 'receivable_id';
+        $balanceColumn = $documentType === 'payable' ? 'paid_amount' : 'received_amount';
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $tenantId,
+            $lockedWorkspaceId,
+            $branchScope,
+            $payrollBranchScope,
+            $documentType,
+            $documentId,
+            $paymentId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+            $documentTable,
+            $paymentTable,
+            $otherPaymentTable,
+            $documentForeignKey,
+            $balanceColumn,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenantId)
+                ->whereKey($lockedWorkspaceId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+
+            // Match payment creation's workspace -> document -> payment lock
+            // order. The immutable payment reference is checked before locking
+            // the document so cross-document IDs remain indistinguishable.
+            $paymentReference = DB::table($paymentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $paymentId)
+                ->first([$documentForeignKey]);
+
+            abort_unless($paymentReference, 404);
+
+            if ((int) $paymentReference->{$documentForeignKey} !== $documentId) {
+                abort(404);
+            }
+
+            $document = DB::table($documentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $documentId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($document, 404);
+
+            $this->assertFinancialBranchAccess(
+                $document->branch_id === null ? null : (int) $document->branch_id,
+                $branchScope,
+            );
+
+            if ($documentType === 'payable' && $document->payroll_slip_id !== null) {
+                $this->assertPayrollPayableAccess($document, $payrollBranchScope);
+            }
+
+            if (! in_array((string) $document->status, ['open', 'partially_paid', 'paid'], true)) {
+                throw ValidationException::withMessages([
+                    'document' => 'وضعیت فعلی سند اجازه برگشت پرداخت را نمی‌دهد.',
+                ]);
+            }
+
+            $payment = DB::table($paymentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $paymentId)
+                ->where($documentForeignKey, $documentId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($payment, 404);
+
+            $payloadHash = hash('sha256', json_encode([
+                'document_type' => $documentType,
+                'document_id' => $documentId,
+                'payment_id' => $paymentId,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            if ($payment->reversed_at !== null || $payment->reversal_journal_entry_id !== null) {
+                $sameRequest = is_string($payment->reversal_idempotency_key)
+                    && hash_equals((string) $payment->reversal_idempotency_key, $idempotencyKey);
+
+                if (
+                    $sameRequest
+                    && is_string($payment->reversal_payload_hash)
+                    && hash_equals((string) $payment->reversal_payload_hash, $payloadHash)
+                    && (int) $payment->reversal_journal_entry_id > 0
+                ) {
+                    return (int) $payment->reversal_journal_entry_id;
+                }
+
+                if ($sameRequest) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'شناسه یکتای برگشت برای درخواست دیگری استفاده شده است.',
+                    ]);
+                }
+
+                throw ValidationException::withMessages([
+                    'payment' => 'این پرداخت قبلاً برگشت داده شده است.',
+                ]);
+            }
+
+            if (
+                $payment->reversal_idempotency_key !== null
+                || $payment->reversal_payload_hash !== null
+                || $payment->reversed_by !== null
+                || $payment->reversal_reason !== null
+            ) {
+                throw ValidationException::withMessages([
+                    'payment' => 'وضعیت ممیزی برگشت پرداخت ناسازگار است؛ عملیات متوقف شد.',
+                ]);
+            }
+
+            $keyAlreadyUsed = DB::table($paymentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('reversal_idempotency_key', $idempotencyKey)
+                ->where('id', '<>', $paymentId)
+                ->exists()
+                || DB::table($otherPaymentTable)
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $lockedWorkspaceId)
+                    ->where('reversal_idempotency_key', $idempotencyKey)
+                    ->exists();
+
+            if ($keyAlreadyUsed) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این شناسه قبلاً برای برگشت پرداخت دیگری استفاده شده است.',
+                ]);
+            }
+
+            // Cheque-linked payments must follow the cheque settlement reversal
+            // path so instrument state, allocation evidence and bank matching
+            // remain synchronized.
+            $linkedToSingleCheque = DB::table('financial_cheque_events')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('event_key', 'settled')
+                ->where('note', 'payment_id:'.$paymentId)
+                ->exists();
+            $linkedToAllocatedCheque = DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('payment_id', $paymentId)
+                ->exists();
+
+            if ($linkedToSingleCheque || $linkedToAllocatedCheque) {
+                throw ValidationException::withMessages([
+                    'payment' => 'پرداخت مرتبط با چک باید از مسیر برگشت تسویه همان چک انجام شود.',
+                ]);
+            }
+
+            $newBalance = Decimal::subtract(
+                (string) $document->{$balanceColumn},
+                (string) $payment->amount,
+            );
+
+            if (
+                Decimal::compare($newBalance, '0') < 0
+                || Decimal::compare((string) $payment->amount, '0') <= 0
+            ) {
+                throw ValidationException::withMessages([
+                    'document' => 'مانده سند با مبلغ پرداخت قابل برگشت سازگار نیست.',
+                ]);
+            }
+
+            $entry = LedgerEntry::query()
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->whereKey((int) $payment->journal_entry_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) ($entry->branch_id ?? 0) !== (int) ($document->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'journal_entry_id' => 'شعبه سند دفترکل با شعبه سند مالی یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $entry,
+                $actor,
+                $reason,
+                allowFinancialDocumentPayment: true,
+            );
+
+            $timestamp = now();
+            DB::table($paymentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $paymentId)
+                ->update([
+                    'reversed_at' => $timestamp,
+                    'reversal_journal_entry_id' => $reversal->getKey(),
+                    'reversed_by' => $actor->getKey(),
+                    'reversal_reason' => $reason,
+                    'reversal_idempotency_key' => $idempotencyKey,
+                    'reversal_payload_hash' => $payloadHash,
+                    'updated_at' => $timestamp,
+                ]);
+
+            $creditedBalance = $documentType === 'receivable'
+                ? Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'))
+                : '0.0000';
+            $settledAfterReversal = Decimal::add($newBalance, $creditedBalance);
+            $newDocumentStatus = Decimal::compare($settledAfterReversal, (string) $document->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterReversal, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table($documentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $documentId)
+                ->update([
+                    $balanceColumn => $newBalance,
+                    'status' => $newDocumentStatus,
+                    'updated_at' => $timestamp,
+                ]);
+
+            $this->audit(
+                $tenantId,
+                $lockedWorkspaceId,
+                (int) $actor->getKey(),
+                $documentType === 'payable'
+                    ? 'financial.payable.payment_reversed'
+                    : 'financial.receivable.payment_reversed',
+                $paymentTable,
+                $paymentId,
+                [
+                    'document_id' => $documentId,
+                    'original_journal_entry_id' => (int) $payment->journal_entry_id,
+                    'reversal_journal_entry_id' => (int) $reversal->getKey(),
+                    'amount' => (string) $payment->amount,
+                    'currency' => (string) $payment->currency,
+                    'reason_length' => mb_strlen($reason),
+                    'idempotency_key_hash' => hash('sha256', $idempotencyKey),
+                ],
+            );
+
+            return (int) $reversal->getKey();
         });
     }
 

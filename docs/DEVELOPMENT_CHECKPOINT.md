@@ -9258,3 +9258,18 @@ Six tests were added for:
 ### Validation for the new commit
 - These changes require a fresh exact-HEAD full test run, MySQL 8.4 run, Security Audit, frontend format, OpenAPI/static checks, frontend contracts, build and loyalty regression. No result is claimed yet.
 - Next: verify the branch update was a fast-forward from the expected HEAD, inspect exact-HEAD CI, and fix only any reproduced failures.
+
+
+
+## Assistant 4 — auditable supplier and customer payment reversals — 2026-12-25
+
+- Base HEAD: 7a7526b0fbf8202da4edea39d021516eb064c99c on development. Protected main remains 0339f608ea3055254128e7008210a1311838a14d; no PR or merge.
+- Implemented dedicated reversal workflows for supplier payable payments and customer receivable payments. A reversal creates a separate balanced ledger reversal entry, retains the original journal/payment row, restores the document paid/received balance, and records the reason, actor, reversal journal and idempotency evidence.
+- Added workspace-scoped permission and branch checks, payroll-compensation scoping for salary payables, cheque-link guards (single settlement events and multi-document settlement allocations), cross-table reversal-key uniqueness, payload-hash replay protection and rejection of second reversals.
+- Added the audit migration for reversed_by, reversal_reason, reversal_idempotency_key and reversal_payload_hash. Existing reversed_at and reversal_journal_entry_id columns are reused from the current cheque settlement migration. Rollback refuses to drop non-empty reversal audit evidence.
+- Added POST endpoints for payable and receivable payment reversal with bounded reason/key validation and request throttling.
+- Added tests for partial supplier payment reversal and partial customer receipt reversal, including idempotent retry, one compensating journal, restored balance/status and audit evidence; the payable test also verifies the generic ledger reversal cannot bypass the specialized payment workflow.
+- Payment-history page data now includes reversal reason/status and a cheque-linked flag so the UI can route cheque reversals through the cheque workflow. The UI action is the next increment and is not yet claimed complete in this commit.
+- Changed files: database/migrations/2026_12_25_130000_add_financial_document_payment_reversal_audit.php, app/Services/Financial/FinancialDocumentService.php, app/Http/Controllers/Workspaces/AdvancedFinancialController.php, routes/advanced-finance.php, tests/Feature/Operations/SharedOperationsServiceTest.php, docs/DEVELOPMENT_CHECKPOINT.md.
+- Tests: pending on the new exact HEAD. Prior exact HEAD 7a7526b0: Security Audit success; MySQL 8.4 suite success; Tests failed before frontend contracts/build due two Oxfmt-only files in the budget Undo/Redo parallel increment. The frontend formatter is expected to normalize the new TypeScript/PHP-adjacent test changes where applicable; no new CI result is claimed here.
+- Next: add visible, accessible reversal forms to payable/receivable payment histories; run the isolated reversal tests, full SQLite and MySQL 8.4 suites, frontend contracts/build and Security Audit; repair only reproduced failures.

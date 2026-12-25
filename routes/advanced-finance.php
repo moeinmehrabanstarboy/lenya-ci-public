@@ -190,11 +190,18 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('payable')->middleware('throttle:20,1')
             ->name('workspaces.financial-payables.payments.store');
 
+        Route::post('/financial-payables/{payable}/payments/{payment}/reverse', [AdvancedFinancialController::class, 'reversePayablePayment'])
+            ->whereNumber('payable')->whereNumber('payment')->middleware('throttle:10,1')
+            ->name('workspaces.financial-payables.payments.reverse');
+
         Route::get('/financial-receivables', [AdvancedFinancialController::class, 'receivables'])
             ->name('workspaces.financial-receivables.index');
         Route::post('/financial-receivables/{receivable}/payments', [AdvancedFinancialController::class, 'receiveReceivable'])
             ->whereNumber('receivable')->middleware('throttle:20,1')
             ->name('workspaces.financial-receivables.payments.store');
+        Route::post('/financial-receivables/{receivable}/payments/{payment}/reverse', [AdvancedFinancialController::class, 'reverseReceivablePayment'])
+            ->whereNumber('receivable')->whereNumber('payment')->middleware('throttle:10,1')
+            ->name('workspaces.financial-receivables.payments.reverse');
 
         Route::get('/bank-reconciliation', [AdvancedFinancialController::class, 'bankReconciliation'])
             ->name('workspaces.bank-reconciliation.index');

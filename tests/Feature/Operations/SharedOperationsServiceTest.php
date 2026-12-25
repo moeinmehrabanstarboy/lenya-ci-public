@@ -1039,6 +1039,262 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_supplier_payable_payment_reversal_restores_balance_and_is_idempotent(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('برگشت پرداخت تأمین‌کننده');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $product = $this->product($owner, $workspace, 'PAYABLE-REVERSAL-PRODUCT');
+        $warehouse = $this->warehouse($owner, $workspace, 'PAYABLE-REVERSAL-WH');
+        $supplierId = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده برگشت پرداخت',
+            'type' => 'supplier',
+        ]);
+        $orderId = app(SharedOperationsService::class)->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouse,
+            'currency' => 'USD',
+            'idempotency_key' => 'payable-reversal-order-0001',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        app(SharedOperationsService::class)->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'payable-reversal-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->firstOrFail();
+        $documents = app(FinancialDocumentService::class);
+        $documents->postPayable($workspace->getKey(), (int) $payable->id, $owner, []);
+
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پرداخت تأمین‌کننده',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $paymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
+            'amount' => '1.5000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'payable-payment-reversal-0001',
+        ]);
+        $payment = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+        $originalJournalId = (int) $payment->journal_entry_id;
+        $reason = 'اصلاح پرداخت ثبت‌شده تأمین‌کننده';
+        $reversalKey = 'payable-reversal-request-0001';
+
+        $reversalId = $documents->reversePayablePayment(
+            $workspace->getKey(),
+            (int) $payable->id,
+            $paymentId,
+            $owner,
+            $reason,
+            $reversalKey,
+        );
+        $retriedReversalId = $documents->reversePayablePayment(
+            $workspace->getKey(),
+            (int) $payable->id,
+            $paymentId,
+            $owner,
+            $reason,
+            $reversalKey,
+        );
+
+        $this->assertSame($reversalId, $retriedReversalId);
+        $this->assertDatabaseHas('financial_payable_payments', [
+            'id' => $paymentId,
+            'journal_entry_id' => $originalJournalId,
+            'reversal_journal_entry_id' => $reversalId,
+            'reversed_by' => $owner->getKey(),
+            'reversal_reason' => $reason,
+            'reversal_idempotency_key' => $reversalKey,
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $originalJournalId,
+            'type' => 'journal',
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $reversalId,
+            'type' => 'reversal',
+            'reversal_of_id' => $originalJournalId,
+        ]);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'paid_amount' => '0.0000',
+            'status' => 'open',
+        ]);
+        $this->assertSame(
+            1,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('reversal_of_id', $originalJournalId)
+                ->count(),
+        );
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.payable.payment_reversed',
+            'subject_type' => 'financial_payable_payments',
+            'subject_id' => $paymentId,
+        ]);
+
+        try {
+            $documents->reversePayablePayment(
+                $workspace->getKey(),
+                (int) $payable->id,
+                $paymentId,
+                $owner,
+                $reason,
+                'payable-reversal-request-0002',
+            );
+            $this->fail('A payment cannot be reversed a second time with another key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payment', $exception->errors());
+        }
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                LedgerEntry::query()->findOrFail($originalJournalId),
+                $owner,
+            );
+            $this->fail('A document payment must use its specialized reversal workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+    }
+
+    public function test_customer_receivable_payment_reversal_restores_balance_and_is_idempotent(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('برگشت دریافت مشتری');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $product = $this->product($owner, $workspace, 'RECEIVABLE-REVERSAL-PRODUCT');
+        $warehouse = $this->warehouse($owner, $workspace, 'RECEIVABLE-REVERSAL-WH');
+        $customerId = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری برگشت دریافت',
+            'type' => 'customer',
+        ]);
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'receivable-reversal-stock-0001',
+        ]);
+        $orderId = app(SharedOperationsService::class)->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouse,
+            'currency' => 'USD',
+            'idempotency_key' => 'receivable-reversal-order-001',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        app(SharedOperationsService::class)->postSale($workspace->getKey(), $orderId, $owner, []);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $orderId)
+            ->firstOrFail();
+        $this->assertSame('open', $receivable->status);
+
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب دریافت مشتری',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+        $paymentId = $documents->receiveReceivable($workspace->getKey(), (int) $receivable->id, $owner, [
+            'amount' => '1.5000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'receivable-payment-reversal-0001',
+        ]);
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+        $originalJournalId = (int) $payment->journal_entry_id;
+        $reason = 'اصلاح دریافت ثبت‌شده مشتری';
+        $reversalKey = 'receivable-reversal-request-0001';
+
+        $reversalId = $documents->reverseReceivablePayment(
+            $workspace->getKey(),
+            (int) $receivable->id,
+            $paymentId,
+            $owner,
+            $reason,
+            $reversalKey,
+        );
+        $retriedReversalId = $documents->reverseReceivablePayment(
+            $workspace->getKey(),
+            (int) $receivable->id,
+            $paymentId,
+            $owner,
+            $reason,
+            $reversalKey,
+        );
+
+        $this->assertSame($reversalId, $retriedReversalId);
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'id' => $paymentId,
+            'journal_entry_id' => $originalJournalId,
+            'reversal_journal_entry_id' => $reversalId,
+            'reversed_by' => $owner->getKey(),
+            'reversal_reason' => $reason,
+            'reversal_idempotency_key' => $reversalKey,
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $reversalId,
+            'type' => 'reversal',
+            'reversal_of_id' => $originalJournalId,
+        ]);
+        $this->assertDatabaseHas('financial_receivables', [
+            'id' => $receivable->id,
+            'received_amount' => '0.0000',
+            'status' => 'open',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.receivable.payment_reversed',
+            'subject_type' => 'financial_receivable_payments',
+            'subject_id' => $paymentId,
+        ]);
+    }
+
     public function test_sale_finalization_is_single_use_and_sale_return_restores_stock(): void
     {
         [$owner, , $workspace] = $this->business();
