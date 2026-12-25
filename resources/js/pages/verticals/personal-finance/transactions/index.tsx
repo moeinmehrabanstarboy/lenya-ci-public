@@ -996,7 +996,9 @@ export default function PersonalFinanceTransactions({
                         )}
                     />
                     <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
-                        <Button type="submit" size="sm">
+                        <Button type="submit" size="sm"
+                            className="min-h-11"
+                        >
                             {t('ledger.apply')}
                         </Button>
                         <Button
@@ -1010,6 +1012,8 @@ export default function PersonalFinanceTransactions({
                                 setTo('');
                                 router.get('/personal-finance/transactions');
                             }}
+                        
+                            className="min-h-11"
                         >
                             {t('ledger.clear')}
                         </Button>
@@ -1118,6 +1122,8 @@ export default function PersonalFinanceTransactions({
                                                     disabled={
                                                         reverseForm.processing
                                                     }
+                                                
+                                                    className="min-h-11"
                                                 >
                                                     <Undo2 className="size-4" />{' '}
                                                     {t('reverse.confirm')}
@@ -1129,6 +1135,8 @@ export default function PersonalFinanceTransactions({
                                                     onClick={() =>
                                                         setReversingId(null)
                                                     }
+                                                
+                                                    className="min-h-11"
                                                 >
                                                     {t('actions.cancel')}
                                                 </Button>
@@ -1142,6 +1150,8 @@ export default function PersonalFinanceTransactions({
                                                     reverseForm.clearErrors();
                                                     setReversingId(entry.id);
                                                 }}
+                                            
+                                                className="min-h-11"
                                             >
                                                 <Undo2 className="size-4" />{' '}
                                                 {t('reverse.action')}
@@ -1194,6 +1204,8 @@ export default function PersonalFinanceTransactions({
                                     onClick={() =>
                                         link.url && router.visit(link.url)
                                     }
+                                
+                                    className="min-h-11"
                                 >
                                     {label}
                                 </Button>

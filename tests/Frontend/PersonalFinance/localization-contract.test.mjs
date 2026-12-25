@@ -14,6 +14,9 @@ const accountsPage = read(
 const dashboard = read(
     '../../../resources/js/pages/verticals/personal-finance/index.tsx',
 );
+const transactionsPage = read(
+    '../../../resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+);
 const finance = read('../../../resources/js/lib/finance.ts');
 const locale = read('../../../resources/js/lib/locale.ts');
 
@@ -345,4 +348,64 @@ void test('Personal Finance calendar supports localized Gregorian and Solar Hijr
             );
         }
     }
+});
+
+
+function buttonOpeningTag(source, markerIndex) {
+    const start = source.lastIndexOf('<Button', markerIndex);
+    assert.ok(start >= 0, 'small action must belong to a Button');
+
+    let braces = 0;
+    let quote = null;
+    let escaped = false;
+    for (let index = start; index < source.length; index += 1) {
+        const character = source[index];
+        if (quote !== null) {
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+            if (character === '\\') {
+                escaped = true;
+                continue;
+            }
+            if (character === quote) {
+                quote = null;
+            }
+            continue;
+        }
+        if (character === '"' || character === "'" || character === '\`') {
+            quote = character;
+            continue;
+        }
+        if (character === '{') {
+            braces += 1;
+            continue;
+        }
+        if (character === '}') {
+            braces -= 1;
+            continue;
+        }
+        if (character === '>' && braces === 0) {
+            return source.slice(start, index + 1);
+        }
+    }
+
+    assert.fail('Button opening tag must terminate');
+}
+function assertSmallButtonsHave44pxTargets(source, expectedCount, label) {
+    const markers = [...source.matchAll(/size="sm"/g)];
+    assert.equal(markers.length, expectedCount, label + ' small action count');
+    for (const marker of markers) {
+        const openingTag = buttonOpeningTag(source, marker.index ?? 0);
+        assert.match(openingTag, /className="[^"]*\bmin-h-11\b[^"]*"/);
+    }
+}
+
+void test('Personal Finance transaction actions meet the 44px touch target', () => {
+    assertSmallButtonsHave44pxTargets(
+        transactionsPage,
+        6,
+        'Personal Finance transactions',
+    );
 });

@@ -1510,6 +1510,8 @@ export default function ProjectShow() {
                                                         ],
                                                     )
                                                 }
+                                            
+                                                className="min-h-11"
                                             >
                                                 افزودن مرحله پرداخت
                                             </Button>
@@ -1615,6 +1617,8 @@ export default function ProjectShow() {
                                                                     ),
                                                                 )
                                                             }
+                                                        
+                                                            className="min-h-11"
                                                         >
                                                             حذف
                                                         </Button>
@@ -2090,6 +2094,8 @@ export default function ProjectShow() {
                                                                             revision,
                                                                         )
                                                                     }
+                                                                
+                                                                    className="min-h-11"
                                                                 >
                                                                     ایجاد اصلاحیه
                                                                     از این نسخه
@@ -2120,6 +2126,8 @@ export default function ProjectShow() {
                                                                                 ),
                                                                             )
                                                                         }
+                                                                    
+                                                                        className="min-h-11"
                                                                     >
                                                                         تأیید
                                                                         نسخه
@@ -2145,6 +2153,8 @@ export default function ProjectShow() {
                                                                                 );
                                                                             }
                                                                         }}
+                                                                    
+                                                                        className="min-h-11"
                                                                     >
                                                                         لغو
                                                                         پیش‌نویس
@@ -2522,6 +2532,8 @@ export default function ProjectShow() {
                                                                 guarantee.id,
                                                             )
                                                         }
+                                                    
+                                                        className="min-h-11"
                                                     >
                                                         آزادسازی
                                                     </Button>
@@ -2607,6 +2619,8 @@ export default function ProjectShow() {
                                                                         );
                                                                     }
                                                                 }}
+                                                            
+                                                                className="min-h-11"
                                                             >
                                                                 لغو پیش‌نویس
                                                             </Button>
@@ -2896,6 +2910,8 @@ export default function ProjectShow() {
                                                                     stage,
                                                                 )
                                                             }
+                                                        
+                                                            className="min-h-11"
                                                         >
                                                             {translate(
                                                                 locale,
@@ -3671,6 +3687,8 @@ export default function ProjectShow() {
                                                                 leafStages.length ===
                                                                 0
                                                             }
+                                                        
+                                                            className="min-h-11"
                                                         >
                                                             تهیه گزارش اصلاحی
                                                         </Button>
@@ -3698,6 +3716,8 @@ export default function ProjectShow() {
                                                                         ),
                                                                     )
                                                                 }
+                                                            
+                                                                className="min-h-11"
                                                             >
                                                                 تأیید گزارش
                                                             </Button>
@@ -3764,6 +3784,8 @@ export default function ProjectShow() {
                                                                         },
                                                                     );
                                                                 }}
+                                                            
+                                                                className="min-h-11"
                                                             >
                                                                 برگشت برای اصلاح
                                                             </Button>
@@ -3993,6 +4015,8 @@ export default function ProjectShow() {
                                             asChild
                                             size="sm"
                                             variant="outline"
+                                        
+                                            className="min-h-11"
                                         >
                                             <Link
                                                 href={
@@ -4918,6 +4942,8 @@ export default function ProjectShow() {
                                                                 ),
                                                             )
                                                         }
+                                                    
+                                                        className="min-h-11"
                                                     >
                                                         تأیید و ثبت در دفترکل
                                                     </Button>
@@ -4942,6 +4968,8 @@ export default function ProjectShow() {
                                                                 );
                                                             }
                                                         }}
+                                                    
+                                                        className="min-h-11"
                                                     >
                                                         لغو پیش‌نویس
                                                     </Button>
@@ -4981,6 +5009,8 @@ export default function ProjectShow() {
                                                             retentionReleaseForm.data.release_note.trim()
                                                                 .length < 5
                                                         }
+                                                    
+                                                        className="min-h-11"
                                                     >
                                                         آزادسازی سپرده
                                                     </Button>
