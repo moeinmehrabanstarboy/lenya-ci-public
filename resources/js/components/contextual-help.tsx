@@ -33,7 +33,8 @@ type GuideId =
     | 'workspace'
     | 'admin'
     | 'general'
-    | 'notifications';
+    | 'notifications'
+    | 'announcements';
 
 type ContextualHelpPageProps = {
     locale?: string;
@@ -55,6 +56,10 @@ function resolveGuide(url: string): GuideId {
 
     if (path.startsWith('/settings/notifications')) {
         return 'notifications';
+    }
+
+    if (path.startsWith('/announcements')) {
+        return 'announcements';
     }
 
     if (
@@ -126,6 +131,7 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
         'notification-settings-overview',
         'notification-settings-options',
     ],
+    announcements: ['announcements-overview', 'announcements-inbox'],
 };
 
 export default function ContextualHelp() {
