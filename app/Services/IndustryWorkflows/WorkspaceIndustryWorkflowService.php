@@ -13,12 +13,13 @@ use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
-use App\Support\Operations\Decimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -244,8 +245,6 @@ final class WorkspaceIndustryWorkflowService
                 // branch and must never be presented as available stock.
                 $branchStockRows = DB::table('operations_stock_balances as balances')
                     ->join('operations_warehouses as warehouses', function ($join) use (
-                        $tenant,
-                        $lockedWorkspace,
                         $lockedBranch,
                     ): void {
                         $join->on('warehouses.id', '=', 'balances.warehouse_id')
@@ -337,8 +336,6 @@ final class WorkspaceIndustryWorkflowService
             if ($lotPairs !== []) {
                 $traceQuery = DB::table('operations_inventory_traceability_units as trace_units')
                     ->join('operations_warehouses as trace_warehouses', function ($join) use (
-                        $tenant,
-                        $lockedWorkspace,
                         $lockedBranch,
                     ): void {
                         $join->on('trace_warehouses.id', '=', 'trace_units.warehouse_id')
@@ -380,8 +377,7 @@ final class WorkspaceIndustryWorkflowService
                     ->groupBy('trace_units.product_id')
                     ->groupByRaw('LOWER(trace_units.lot_number)')
                     ->get()
-                    ->keyBy(static fn ($row): string =>
-                        (int) $row->product_id.'|'.Str::lower((string) $row->normalized_lot_number)
+                    ->keyBy(static fn ($row): string => (int) $row->product_id.'|'.Str::lower((string) $row->normalized_lot_number)
                     );
 
                 foreach ($lotCandidatesByItem as $itemId => $candidate) {
@@ -398,6 +394,7 @@ final class WorkspaceIndustryWorkflowService
                             'expiredUnitCount' => 0,
                             'expiryMismatch' => null,
                         ];
+
                         continue;
                     }
 
@@ -458,8 +455,6 @@ final class WorkspaceIndustryWorkflowService
             if ($serialPairs !== []) {
                 $serialTraceRows = DB::table('operations_inventory_traceability_units as trace_units')
                     ->join('operations_warehouses as trace_warehouses', function ($join) use (
-                        $tenant,
-                        $lockedWorkspace,
                         $lockedBranch,
                     ): void {
                         $join->on('trace_warehouses.id', '=', 'trace_units.warehouse_id')
@@ -491,8 +486,7 @@ final class WorkspaceIndustryWorkflowService
                     ->selectRaw("COALESCE(SUM(trace_units.remaining_quantity), '0.0000') AS physical_remaining")
                     ->groupBy('trace_units.product_id', 'trace_units.serial_number')
                     ->get()
-                    ->keyBy(static fn ($row): string =>
-                        (int) $row->product_id.'|'.(string) $row->serial_number
+                    ->keyBy(static fn ($row): string => (int) $row->product_id.'|'.(string) $row->serial_number
                     );
 
                 foreach ($serialCandidatesByItem as $itemId => $candidate) {
@@ -553,8 +547,7 @@ final class WorkspaceIndustryWorkflowService
         if ($definition['key'] === 'sports_facility') {
             $bookingReferences = $items
                 ->filter(static fn (IndustryWorkflowItem $item): bool => $item->record_type === 'facility_booking')
-                ->map(static fn (IndustryWorkflowItem $item): string =>
-                    Str::lower(trim((string) (($item->details ?? [])['booking_reference'] ?? '')))
+                ->map(static fn (IndustryWorkflowItem $item): string => Str::lower(trim((string) (($item->details ?? [])['booking_reference'] ?? '')))
                 )
                 ->filter()
                 ->unique()
@@ -601,16 +594,14 @@ final class WorkspaceIndustryWorkflowService
 
         if ($definition['key'] === 'distribution' && $canViewStoreOrders) {
             $deliveryStopIds = $items
-                ->filter(static fn (IndustryWorkflowItem $item): bool =>
-                    $item->record_type === 'delivery_stop' && $item->linked_sales_order_id !== null
+                ->filter(static fn (IndustryWorkflowItem $item): bool => $item->record_type === 'delivery_stop' && $item->linked_sales_order_id !== null
                 )
                 ->modelKeys();
 
             if ($deliveryStopIds !== []) {
                 if ($canViewDistributionCollections) {
                     $deliveryOrderIds = $items
-                        ->filter(static fn (IndustryWorkflowItem $item): bool =>
-                            $item->record_type === 'delivery_stop' && $item->linked_sales_order_id !== null
+                        ->filter(static fn (IndustryWorkflowItem $item): bool => $item->record_type === 'delivery_stop' && $item->linked_sales_order_id !== null
                         )
                         ->map(static fn (IndustryWorkflowItem $item): int => (int) $item->linked_sales_order_id)
                         ->unique()
@@ -1523,7 +1514,7 @@ final class WorkspaceIndustryWorkflowService
         foreach ($quantityRows as $quantityRow) {
             $recordType = (string) $quantityRow->record_type;
             $unit = (string) $quantityRow->unit;
-            $key = $recordType."\\0".$unit;
+            $key = $recordType.'\\0'.$unit;
 
             if (! isset($quantityTotals[$key])) {
                 $quantityTotals[$key] = [
@@ -1643,14 +1634,16 @@ final class WorkspaceIndustryWorkflowService
 
                 $expiresOn = trim((string) ($lotRow->expires_on ?? ''));
                 if ($expiresOn === '') {
-                    $lotExpiry['missingExpiry']++;
+                    ;
+
                     continue;
                 }
 
                 try {
                     $expiryDate = CarbonImmutable::parse($expiresOn)->toDateString();
                 } catch (\Throwable) {
-                    $lotExpiry['invalidExpiry']++;
+                    ;
+
                     continue;
                 }
 
@@ -1704,7 +1697,8 @@ final class WorkspaceIndustryWorkflowService
                         (string) ($batchRow->waste_quantity ?? '0'),
                     );
                 } catch (\Throwable) {
-                    $invalidBatchCount++;
+                    ;
+
                     continue;
                 }
 
@@ -1817,17 +1811,19 @@ final class WorkspaceIndustryWorkflowService
                 $materialGroup = trim((string) ($weightRow->material_group ?? ''));
                 $unit = trim((string) ($weightRow->weight_unit ?? ''));
                 if (! isset($materialGroupLabels[$materialGroup]) || ! in_array($unit, ['kg', 'ton'], true)) {
-                    $recyclingAnalytics['invalidWeightRecords']++;
+                    ;
+
                     continue;
                 }
 
                 try {
                     $weight = Decimal::add((string) ($weightRow->net_weight ?? ''), '0');
                     if (Decimal::compare($weight, '0') <= 0) {
-                        throw new \InvalidArgumentException('Recorded weight must be positive.');
+                        throw new InvalidArgumentException('Recorded weight must be positive.');
                     }
                 } catch (\Throwable) {
-                    $recyclingAnalytics['invalidWeightRecords']++;
+                    ;
+
                     continue;
                 }
 
@@ -1847,8 +1843,7 @@ final class WorkspaceIndustryWorkflowService
             }
 
             $weightTotals = array_values($recyclingAnalytics['weightTotals']);
-            usort($weightTotals, static fn (array $left, array $right): int =>
-                [$left['materialGroup'], $left['unit']] <=> [$right['materialGroup'], $right['unit']]
+            usort($weightTotals, static fn (array $left, array $right): int => [$left['materialGroup'], $left['unit']] <=> [$right['materialGroup'], $right['unit']]
             );
             $recyclingAnalytics['weightTotals'] = $weightTotals;
         }
@@ -1909,7 +1904,8 @@ final class WorkspaceIndustryWorkflowService
 
                 $rawCopies = trim((string) ($printRow->copy_count ?? ''));
                 if (! ctype_digit($rawCopies) || (int) $rawCopies < 1 || (int) $rawCopies > 100000) {
-                    $printAnalytics['invalidNumericCount']++;
+                    ;
+
                     continue;
                 }
 
@@ -1997,7 +1993,8 @@ final class WorkspaceIndustryWorkflowService
 
                 $rawGuests = trim((string) ($cateringRow->guest_count ?? ''));
                 if (! ctype_digit($rawGuests) || (int) $rawGuests < 1 || (int) $rawGuests > 100000) {
-                    $cateringAnalytics['invalidGuestCount']++;
+                    ;
+
                     continue;
                 }
 
@@ -2106,7 +2103,8 @@ final class WorkspaceIndustryWorkflowService
 
                 $promisedDate = trim((string) ($autoServiceRow->promised_date ?? ''));
                 if ($promisedDate === '') {
-                    $autoServiceAnalytics['missingPromisedDate']++;
+                    ;
+
                     continue;
                 }
 
@@ -2926,7 +2924,8 @@ final class WorkspaceIndustryWorkflowService
                 }
 
                 if ($hvacRow->scheduled_at === null) {
-                    $hvacAnalytics['missingScheduledAt']++;
+                    ;
+
                     continue;
                 }
 
@@ -4220,8 +4219,7 @@ final class WorkspaceIndustryWorkflowService
                 )
                 ->lockForUpdate()
                 ->get(['details'])
-                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
-                    Str::upper(trim((string) ($existing->details['service_order_reference'] ?? '')))
+                ->contains(static fn (IndustryWorkflowItem $existing): bool => Str::upper(trim((string) ($existing->details['service_order_reference'] ?? '')))
                         === $serviceOrderReference
                     && Str::lower(trim((string) ($existing->details['part_reference'] ?? '')))
                         === $partReference
@@ -4252,8 +4250,7 @@ final class WorkspaceIndustryWorkflowService
                 )
                 ->lockForUpdate()
                 ->get(['id', 'details'])
-                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
-                    Str::lower(trim((string) ($existing->details['policy_reference'] ?? '')))
+                ->contains(static fn (IndustryWorkflowItem $existing): bool => Str::lower(trim((string) ($existing->details['policy_reference'] ?? '')))
                     === Str::lower($policyReference)
                 );
 
@@ -4278,8 +4275,7 @@ final class WorkspaceIndustryWorkflowService
                 )
                 ->lockForUpdate()
                 ->get(['id', 'details'])
-                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
-                    Str::lower(trim((string) ($existing->details['claim_reference'] ?? '')))
+                ->contains(static fn (IndustryWorkflowItem $existing): bool => Str::lower(trim((string) ($existing->details['claim_reference'] ?? '')))
                     === Str::lower($claimReference)
                 );
 
@@ -4299,8 +4295,7 @@ final class WorkspaceIndustryWorkflowService
                 ->where('record_type', 'policy_record')
                 ->lockForUpdate()
                 ->get(['id', 'details', 'status'])
-                ->first(static fn (IndustryWorkflowItem $candidate): bool =>
-                    Str::lower(trim((string) ($candidate->details['policy_reference'] ?? '')))
+                ->first(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['policy_reference'] ?? '')))
                     === $normalizedPolicyReference
                 );
 
@@ -4378,8 +4373,7 @@ final class WorkspaceIndustryWorkflowService
                 ->where('record_type', 'facility_booking')
                 ->lockForUpdate()
                 ->get(['id', 'status', 'scheduled_at', 'details'])
-                ->first(static fn (IndustryWorkflowItem $candidate): bool =>
-                    Str::lower(trim((string) ($candidate->details['booking_reference'] ?? '')))
+                ->first(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['booking_reference'] ?? '')))
                     === Str::lower($bookingReference)
                 );
 
@@ -4472,8 +4466,7 @@ final class WorkspaceIndustryWorkflowService
                     ->where('record_type', 'attendance_entry')
                     ->lockForUpdate()
                     ->get(['details'])
-                    ->filter(static fn (IndustryWorkflowItem $entry): bool =>
-                        Str::lower(trim((string) ($entry->details['booking_reference'] ?? '')))
+                    ->filter(static fn (IndustryWorkflowItem $entry): bool => Str::lower(trim((string) ($entry->details['booking_reference'] ?? '')))
                         === Str::lower($bookingReference)
                     )
                     ->count();
@@ -4540,8 +4533,7 @@ final class WorkspaceIndustryWorkflowService
                 )
                 ->lockForUpdate()
                 ->get(['details'])
-                ->contains(static fn (IndustryWorkflowItem $existingStop): bool =>
-                    Str::upper(trim((string) ($existingStop->details['order_reference'] ?? ''))) === $orderReference
+                ->contains(static fn (IndustryWorkflowItem $existingStop): bool => Str::upper(trim((string) ($existingStop->details['order_reference'] ?? ''))) === $orderReference
                 );
 
             if ($duplicateOrderReference) {
@@ -4587,8 +4579,7 @@ final class WorkspaceIndustryWorkflowService
                 )
                 ->lockForUpdate()
                 ->get(['details'])
-                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
-                    Str::lower(trim((string) ($existing->details['member_reference'] ?? '')))
+                ->contains(static fn (IndustryWorkflowItem $existing): bool => Str::lower(trim((string) ($existing->details['member_reference'] ?? '')))
                     === Str::lower($memberReference)
                 );
 
@@ -4614,8 +4605,7 @@ final class WorkspaceIndustryWorkflowService
                 )
                 ->lockForUpdate()
                 ->get(['details'])
-                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
-                    Str::lower(trim((string) ($existing->details['booking_reference'] ?? '')))
+                ->contains(static fn (IndustryWorkflowItem $existing): bool => Str::lower(trim((string) ($existing->details['booking_reference'] ?? '')))
                     === Str::lower($bookingReference)
                 );
 
@@ -4685,7 +4675,7 @@ final class WorkspaceIndustryWorkflowService
      * Before dispatch, reconcile the declared manifest with all registered stops
      * and backfill scoped order identities for legacy stops created before the FK.
      *
-     * @param \Illuminate\Support\Collection<int, IndustryWorkflowItem> $stops
+     * @param  Collection<int, IndustryWorkflowItem>  $stops
      */
     private function assertDistributionRunOrderManifest(
         Tenant $tenant,
@@ -4747,7 +4737,7 @@ final class WorkspaceIndustryWorkflowService
      * cannot exceed the amount recorded as delivered; order-line fulfilment is
      * not inferred because a delivery stop does not yet carry product/unit lines.
      *
-     * @param array<string, mixed> $details
+     * @param  array<string, mixed>  $details
      */
     private function assertDistributionStopQuantities(
         string $domain,
@@ -4810,7 +4800,7 @@ final class WorkspaceIndustryWorkflowService
      * product. This creates only a scoped reference; it does not post stock,
      * reserve inventory, purchase, sell or create financial movements.
      *
-     * @param array<string, mixed> $details
+     * @param  array<string, mixed>  $details
      */
     private function resolveLinkedStoreProductId(
         Tenant $tenant,
@@ -5104,7 +5094,7 @@ final class WorkspaceIndustryWorkflowService
      * reference to the authoritative sales order, not a second inventory or
      * accounting posting path.
      *
-     * @param array<string, mixed> $details
+     * @param  array<string, mixed>  $details
      */
     private function resolvePostedDistributionSalesOrderId(
         Tenant $tenant,
@@ -5261,8 +5251,7 @@ final class WorkspaceIndustryWorkflowService
                 ->where('record_type', 'attendance_entry')
                 ->lockForUpdate()
                 ->get(['details'])
-                ->contains(static fn (IndustryWorkflowItem $attendance): bool =>
-                    Str::lower(trim((string) ($attendance->details['booking_reference'] ?? '')))
+                ->contains(static fn (IndustryWorkflowItem $attendance): bool => Str::lower(trim((string) ($attendance->details['booking_reference'] ?? '')))
                     === Str::lower($bookingReference)
                 );
 
@@ -5292,8 +5281,7 @@ final class WorkspaceIndustryWorkflowService
                     ->where('record_type', 'attendance_entry')
                     ->lockForUpdate()
                     ->get(['details'])
-                    ->filter(static fn (IndustryWorkflowItem $attendance): bool =>
-                        Str::lower(trim((string) ($attendance->details['member_reference'] ?? '')))
+                    ->filter(static fn (IndustryWorkflowItem $attendance): bool => Str::lower(trim((string) ($attendance->details['member_reference'] ?? '')))
                         === Str::lower($currentMemberReference)
                     )
                     ->values();
@@ -6620,8 +6608,7 @@ final class WorkspaceIndustryWorkflowService
                 ->where('record_type', 'membership')
                 ->lockForUpdate()
                 ->get(['status', 'details'])
-                ->first(static fn (IndustryWorkflowItem $candidate): bool =>
-                    Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
+                ->first(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
                     === Str::lower($memberReference)
                 );
 
