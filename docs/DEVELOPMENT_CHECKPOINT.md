@@ -8887,3 +8887,16 @@ Six tests were added for:
 - Extended the registered contextual-help contract to execute the resolver and verify each target is present on its actual page. It also checks unmatched paths and that callers cannot mutate the shared target registry.
 - This change still requires exact-head formatter, tests/build, MySQL and security validation. Browser/axe, WAMP, keyboard and screen-reader review for these pages have not been performed; browser-related jobs were skipped in the baseline run.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — Branch operation-specific Spotlight — 2026-12-25
+
+- Active branch: `development`. Route implementation commit: `2b464862d653a3d2e28f79f3eaa0d0bb15d43b3f`; route-contract commit: `af3a55f3e805b1ba7492847d3371dbe3fef2e9b2`.
+- Added operation-specific Spotlight resolution for the workspace branch directory, branch-member details, branch-transfer details and branch reports.
+- Reused the existing live page targets (`workspace-overview`, `workspace-actions`, `workspace-list`, `workspace-members`) rather than introducing synthetic or hidden targets.
+- Extended the executable contextual-help route contract with four real page-source checks and a negative boundary case to ensure a nested branch detail URL does not incorrectly inherit the branch-directory spotlight.
+- No backend authorization, persistence, route behavior or branch mutation logic changed.
+- Changed files: `resources/js/lib/contextual-article-routes.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, and this checkpoint.
+- Validation: the updated Node contract has not yet been executed locally. CI for exact head `af3a55f3e805b1ba7492847d3371dbe3fef2e9b2` must confirm frontend contracts, formatter, build, database and security checks. Browser/keyboard/screen-reader review remains outstanding.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: collect exact-head CI and continue operation-specific guide coverage for remaining high-use workspace flows, then perform browser and accessibility acceptance.
