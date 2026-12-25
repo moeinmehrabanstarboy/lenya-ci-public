@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `5dce1b0aee1b775571db6e90fd43fb5536188fbb` (`test(integrations): cover atomic and branch-safe commerce order imports`).
-- Latest branch HEAD before this checkpoint update: `5dce1b0aee1b775571db6e90fd43fb5536188fbb` (implementation, formatting and three negative regression tests).
-- Current observed `development` HEAD: `a0c1fe529ef2e785bb43d8ce324d0e5c3e7a80d5`.
+- Latest implementation commit before this checkpoint update: `e24e20f46b342ccee12e1c599ae8fd0adee71c38` (`test(integrations): verify idempotent order-pull lease recovery`).
+- Latest branch HEAD before this checkpoint update: `e24e20f46b342ccee12e1c599ae8fd0adee71c38` (Pint fix plus order-pull stale-worker lease replay coverage).
+- Current observed `development` HEAD: `6446cc173319e513d861700e9bb946fa62db9ea2`.
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
-- Git comparison against current `development` (before this checkpoint commit): ahead 1405 / behind 1150; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (before this checkpoint commit): ahead 1407 / behind 1153; status `diverged`; 285 changed files; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -21,7 +21,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 |---|---:|---|
 | Financial platform | 97% | Bank reconciliation now covers direct, multi-document, customer/supplier refund and reversal flows; FX account-balance snapshots are reversal-aware. Commerce settlement evidence imports, exact decimal checks, order/credit-note/refund/bank links and read-only reports now tie provider payouts to the bank without duplicate ledger posting. Remaining: local/statutory accounting policy and legacy FX reporting edge cases |
 | Commercial operations | 66% | Sales, purchase, returns, WAC and source-reference flows are implemented; immutable commerce settlement batches now reconcile source-order sales/refunds and exact net payouts against bank rows, with idempotent imports and branch restrictions. Remaining: broader cash/POS/supplier/channel settlement matrix and final concurrency suite |
-| External integrations | 92% | Commerce and reservation workers use tenant-scoped encrypted credentials; health probes fail closed without credentials; reservation payload integrity is verified; `settlements.pull` hands normalized batches to the financial evidence service. Remaining: `orders.pull` to local Draft import, concrete Provider adapters, verified Sandbox/live delivery and alerting |
+| External integrations | 92% | Commerce and reservation workers use tenant-scoped encrypted credentials; health probes fail closed without credentials; reservation payload integrity is verified; `settlements.pull` hands normalized batches to the financial evidence service. Remaining: concrete Provider adapters, verified Sandbox/live delivery and alerting |
 | Platform management | 38% | Subscription/Workspace quotas, archive lifecycle, privacy-safe capacity/retention telemetry, recovery controls and synthetic MySQL backup rehearsal are implemented. Remaining: owner/legal retention decisions, production restore/RPO/RTO evidence and support/SLA policy |
 | **Overall** | **73%** | Weighted implementation estimate across the four mission areas; not a test pass, production-readiness claim or merge approval |
 
@@ -3310,3 +3310,33 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - External provider adapters remain contract-driven; no real Marketplace/OTA account or verified sandbox is configured, so no live connection is claimed.
 - Platform completion still depends on legal/product retention decisions and production-like encrypted backup/restore evidence with approved RPO/RTO and support/SLA ownership.
 - The branch remains non-merge-ready while it is deeply diverged from `development`; owner approval is required before any history reconciliation. No PR was created.
+
+
+## Verification refresh — 2026-12-25 (exact HEAD e24e20f)
+
+### Git and branch safety
+- Code commit: `e24e20f46b342ccee12e1c599ae8fd0adee71c38` — `test(integrations): verify idempotent order-pull lease recovery`.
+- Branch head before this documentation commit: `e24e20f46b342ccee12e1c599ae8fd0adee71c38`.
+- Current observed `development`: `6446cc173319e513d861700e9bb946fa62db9ea2`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: `diverged`; ahead **1407**, behind **1153**, 285 changed files; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No write, merge, rebase or cherry-pick on `development` or `main`. No PR created.
+
+### Latest code changes
+- Added Symfony `HttpException` import and short-name union catch to satisfy Pint's last remaining style finding from exact HEAD `5dce1b0`.
+- Extended `orders.pull` worker test to simulate a stale worker losing its processing token after draft creation, then re-claim the expired lease and replay the response. The existing source-reference/idempotency behaviour must keep exactly one Draft.
+- The previous exact-head `5dce1b0` run had successful SQLite full PHPUnit, purchase-receipt integrity, workflow regression and SQLite migration rollback/reapply; its static quality step reported one Pint-only issue, addressed in `e24e20f`.
+- No migration or database schema change in `e24e20f).
+
+### CI for exact code HEAD e24e20f
+- Tests run `51781513175`: in progress; the full SQLite PHPUnit suite is running. Setup, dependency install and environment preparation succeeded. Static quality and later front-end/API steps have not yet run.
+- MySQL 8.4 run `51781513142`: in progress; migration step succeeded; complete Laravel suite running; rollback/reapply has not run yet.
+- Security audit run `51781513081`: **success** (Composer and npm dependency audits).
+- No exact-HEAD full test pass or MySQL full pass is claimed yet.
+
+### Remaining controls / integration gates
+- `orders.pull` now creates unposted branch-scoped local Drafts using validated normalized provider rows; it does not claim a concrete live provider connection.
+- Inventory purchases are paid through the financial payable lifecycle (`financial_payables`); the separate purchase-expense payment path intentionally refuses inventory-tracked orders to avoid misclassifying inventory assets as operating expense.
+- Concrete marketplace/OTA provider adapters and live delivery still require official provider contracts and credentials/sandbox evidence.
+- Platform gates remain: legal/product-approved retention policy for core records, production-like encrypted backup/restore evidence with approved RPO/RTO, and support/SLA ownership.
+- Estimates remain Financial **97%**, Commercial **66%**, Integrations **92%**, Platform **38%**, overall **73%**. These are implementation estimates only.
+- Merge-readiness is blocked by severe branch divergence (1407 ahead / 1153 behind and 285 changed files). Do not merge or rewrite history without explicit owner approval.
