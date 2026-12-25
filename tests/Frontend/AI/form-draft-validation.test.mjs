@@ -54,8 +54,8 @@ const packageJson = JSON.parse(
 void test('AI form fields and primary actions meet the 44px touch-target baseline', () => {
     assert.equal(
         (form.match(/min-h-11/g) ?? []).length,
-        5,
-        'Text, select, checkbox and both primary actions must be at least 44px high',
+        7,
+        'Text, select, Undo/Redo controls and primary actions must be at least 44px high',
     );
     assert.ok(
         form.includes('<textarea') && form.includes('className="min-h-20'),
@@ -347,10 +347,9 @@ void test('AI form drafts support bounded undo and redo with safe keyboard short
     assert.ok(
         form.includes("import { useUndoRedo } from '@/hooks/use-undo-redo'"),
     );
-    assert.ok(
-        form.includes(
-            'useUndoRedo(values, applyHistoryValues, cloneFormValues, 20)',
-        ),
+    assert.match(
+        form,
+        /useUndoRedo\(\s*values,\s*applyHistoryValues,\s*cloneFormValues,\s*20,?\s*\)/,
     );
     assert.ok(form.includes('undoRedo.reset()'));
     assert.ok(form.includes('undoRedo.commit({ ...values, [key]: value })'));
@@ -361,10 +360,9 @@ void test('AI form drafts support bounded undo and redo with safe keyboard short
     );
     assert.ok(form.includes('event.isComposing'));
     assert.ok(form.includes('event.repeat'));
-    assert.ok(
-        form.includes(
-            'target.closest(\n                        \'input, textarea, select, [contenteditable=\\"true\\"]\'',
-        ),
+    assert.match(
+        form,
+        /target\.closest\(\s*'input, textarea, select, \[contenteditable="true"\]'/,
     );
     assert.ok(form.includes('aria-keyshortcuts="Control+Z Meta+Z"'));
     assert.ok(

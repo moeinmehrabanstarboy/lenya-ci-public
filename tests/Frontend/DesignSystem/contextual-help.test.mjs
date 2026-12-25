@@ -863,7 +863,8 @@ void test('contextual help resolves Workspace vertical routes to published guide
             'Incorrect operation-specific spotlight targets for ' + path,
         );
         for (const target of targets) {
-            const isPayrollTab = target.startsWith('payroll-');
+            const isPayrollTab =
+                target === 'payroll-people' || target === 'payroll-periods';
             const hasRenderedTarget = isPayrollTab
                 ? pageSource.includes(
                       "data-lenya-tour-target={'payroll-' + key}",

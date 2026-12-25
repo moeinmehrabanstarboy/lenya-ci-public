@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, Plus, Target } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { ArrowRight, Plus, Redo2, Target, Undo2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -16,6 +16,7 @@ import { formatCurrencyAmount } from '@/lib/finance';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { normalizeLocale, translate } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { useUndoRedo } from '@/hooks/use-undo-redo';
 
 type Option = { id: number; name: string };
 
@@ -53,6 +54,10 @@ type BudgetForm = {
     branch_id: string;
 };
 
+function cloneBudgetForm(values: BudgetForm): BudgetForm {
+    return { ...values };
+}
+
 export default function WorkspaceBudgets({
     workspace,
     budgets,
@@ -79,6 +84,7 @@ export default function WorkspaceBudgets({
         ends_on: today,
         branch_id: '',
     });
+    const budgetFormRef = useRef<HTMLFormElement | null>(null);
     const budgetValidation = useSmartFormValidation(
         form.data,
         {
@@ -129,17 +135,106 @@ export default function WorkspaceBudgets({
         locale,
     );
 
+    const applyBudgetFormValues = useCallback(
+        (nextValues: BudgetForm) => {
+            const changedFields = (
+                Object.keys(nextValues) as (keyof BudgetForm)[]
+            ).filter((field) => form.data[field] !== nextValues[field]);
+
+            form.setData(nextValues);
+            for (const field of changedFields) {
+                form.clearErrors(field);
+                budgetValidation.clearFieldError(field);
+            }
+
+            // The end date is dependent on the start date.
+            if (changedFields.includes('starts_on')) {
+                form.clearErrors('ends_on');
+                budgetValidation.clearFieldError('ends_on');
+            }
+        },
+        [
+            form.data,
+            form.setData,
+            form.clearErrors,
+            budgetValidation.clearFieldError,
+        ],
+    );
+    const budgetUndoRedo = useUndoRedo(
+        form.data,
+        applyBudgetFormValues,
+        cloneBudgetForm,
+        20,
+    );
+
+    useEffect(() => {
+        const formElement = budgetFormRef.current;
+        if (!formElement) return;
+
+        const handleHistoryShortcut = (event: KeyboardEvent) => {
+            const key = event.key.toLowerCase();
+            const modifier = (event.ctrlKey || event.metaKey) && !event.altKey;
+            const undoShortcut = modifier && key === 'z' && !event.shiftKey;
+            const redoShortcut =
+                modifier &&
+                ((key === 'z' && event.shiftKey) ||
+                    (event.ctrlKey && key === 'y' && !event.shiftKey));
+
+            if (
+                (!undoShortcut && !redoShortcut) ||
+                form.processing ||
+                event.defaultPrevented ||
+                event.repeat ||
+                event.isComposing
+            ) {
+                return;
+            }
+
+            const target = event.target;
+            if (
+                target instanceof HTMLElement &&
+                (target.isContentEditable ||
+                    target.closest(
+                        'input, textarea, select, [contenteditable="true"]',
+                    ))
+            ) {
+                return;
+            }
+
+            if (redoShortcut) {
+                if (!budgetUndoRedo.canRedo) return;
+                event.preventDefault();
+                budgetUndoRedo.redo();
+                return;
+            }
+
+            if (!budgetUndoRedo.canUndo) return;
+            event.preventDefault();
+            budgetUndoRedo.undo();
+        };
+
+        formElement.addEventListener('keydown', handleHistoryShortcut);
+        return () =>
+            formElement.removeEventListener('keydown', handleHistoryShortcut);
+    }, [
+        budgetUndoRedo.canRedo,
+        budgetUndoRedo.canUndo,
+        budgetUndoRedo.redo,
+        budgetUndoRedo.undo,
+        form.processing,
+    ]);
+
     function setBudgetField<K extends keyof BudgetForm>(
         field: K,
         value: BudgetForm[K],
     ) {
-        form.setData((current) => {
-            const next = { ...current };
-            next[field] = value;
-            return next;
-        });
+        budgetUndoRedo.commit({ ...form.data, [field]: value });
         form.clearErrors(field);
         budgetValidation.clearFieldError(field);
+        if (field === 'starts_on') {
+            form.clearErrors('ends_on');
+            budgetValidation.clearFieldError('ends_on');
+        }
     }
 
     function toggleBudgetStatus(budget: Budget) {
@@ -213,6 +308,7 @@ export default function WorkspaceBudgets({
                     'financial.budget.create',
                 );
                 form.reset('name', 'category_id', 'target_amount', 'branch_id');
+                budgetUndoRedo.reset();
                 budgetValidation.clearErrors();
             },
             onError: focusBudgetInvalid,
@@ -265,6 +361,7 @@ export default function WorkspaceBudgets({
                         title="تعریف بودجه جدید"
                     >
                         <form
+                            ref={budgetFormRef}
                             id="workspace-budget-create-form"
                             onSubmit={submit}
                             className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
@@ -601,9 +698,34 @@ export default function WorkspaceBudgets({
                                 />
                             </div>
 
-                            <div className="flex items-end">
+                            <div className="flex flex-wrap items-end gap-2 md:col-span-2 xl:col-span-3">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="min-h-11"
+                                    disabled={!budgetUndoRedo.canUndo || form.processing}
+                                    onClick={budgetUndoRedo.undo}
+                                    aria-keyshortcuts="Control+Z Meta+Z"
+                                >
+                                    <Undo2 aria-hidden="true" className="size-4" />
+                                    {translate(locale, 'dashboard.layout.undo')}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="min-h-11"
+                                    disabled={!budgetUndoRedo.canRedo || form.processing}
+                                    onClick={budgetUndoRedo.redo}
+                                    aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+                                >
+                                    <Redo2 aria-hidden="true" className="size-4" />
+                                    {translate(locale, 'dashboard.layout.redo')}
+                                </Button>
                                 <Button
                                     type="submit"
+                                    className="min-h-11"
                                     disabled={
                                         form.processing ||
                                         categories.length === 0 ||

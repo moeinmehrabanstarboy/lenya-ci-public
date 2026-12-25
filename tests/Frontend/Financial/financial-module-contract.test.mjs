@@ -9,6 +9,7 @@ const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const financialAccountsPage = read(
     'resources/js/pages/workspaces/financial-accounts/index.tsx',
 );
+const budgetsPage = read('resources/js/pages/workspaces/budgets/index.tsx');
 
 const pages = [
     'resources/js/pages/workspaces/ledger/index.tsx',
@@ -265,4 +266,32 @@ void test('workspace financial account actions meet 44px touch targets', () => {
         2,
         'workspace financial accounts',
     );
+});
+
+
+await test('workspace budget drafts support bounded undo and redo before explicit validated submission', () => {
+    assert.match(budgetsPage, /import \{ useUndoRedo \} from '@\/hooks\/use-undo-redo'/);
+    assert.match(budgetsPage, /function cloneBudgetForm\(values: BudgetForm\)/);
+    assert.match(
+        budgetsPage,
+        /useUndoRedo\(\s*form\.data,\s*applyBudgetFormValues,\s*cloneBudgetForm,\s*20,?\s*\)/,
+    );
+    assert.match(budgetsPage, /budgetUndoRedo\.commit\(\{ \.\.\.form\.data, \[field\]: value \}\)/);
+    assert.match(budgetsPage, /budgetUndoRedo\.reset\(\)/);
+    assert.match(budgetsPage, /budgetFormRef/);
+    assert.match(budgetsPage, /event\.isComposing/);
+    assert.match(budgetsPage, /event\.repeat/);
+    assert.match(
+        budgetsPage,
+        /target\.closest\(\s*'input, textarea, select, \[contenteditable="true"\]'/,
+    );
+    assert.match(budgetsPage, /aria-keyshortcuts="Control\+Z Meta\+Z"/);
+    assert.match(
+        budgetsPage,
+        /aria-keyshortcuts="Control\+Shift\+Z Meta\+Shift\+Z Control\+Y"/,
+    );
+    assert.match(budgetsPage, /className="min-h-11"/);
+    assert.match(budgetsPage, /form\.post\(/);
+    assert.match(budgetsPage, /budgetValidation\.validate\(\)/);
+    assert.doesNotMatch(budgetsPage, /localStorage|sessionStorage/);
 });

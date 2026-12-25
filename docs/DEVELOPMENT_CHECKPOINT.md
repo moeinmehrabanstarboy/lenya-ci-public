@@ -9214,3 +9214,47 @@ Six tests were added for:
 1. Inspect formatter and exact-HEAD CI outcomes; fix any reproducible issue only.
 2. Continue the next unfinished UX mission item from the checkpoint, while keeping unrelated parallel changes intact.
 3. Keep production/legal/security owner-gated items explicit; no integration into `main`.
+
+
+---
+
+## Assistant continuation — exact-head UX contract correction and budget draft history — 2026-12-25
+
+### Git state and protected branch
+- Active branch: `development`; starting HEAD: `d2009304b91b03c2b9eb61f48373ccc88ddfbec7`.
+- Protected `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- No merge, rebase, cherry-pick or PR action.
+
+### Exact-head validation before this continuation
+- Security Audit `51860031555`: **success**.
+- SQLite full PHPUnit suite: **success**.
+- SQLite purchase receipt integrity: **success**.
+- SQLite workflow regressions: **success**.
+- SQLite migration rollback/reapply: **success**.
+- Static quality checks: **success**.
+- OpenAPI lint: **success**.
+- MySQL 8.4 full Laravel suite: **success**.
+- MySQL 8.4 migration rollback/reapply: **success**.
+- Frontend contract tests: **726 passed / 3 failed**. The failures were stale contracts, not observed runtime defects:
+  1. AI form touch-target count expected five, while the two new accessible Undo/Redo actions correctly raise the count to seven.
+  2. AI form Undo/Redo contract asserted a single-line hook call and brittle quote/whitespace formatting after Oxfmt; the implementation is multiline and the keyboard guard is present.
+  3. Payroll Spotlight contract treated the fixed `payroll-overview` target as a dynamic tab target. The DOM target exists in the root payroll page; only `payroll-people` and `payroll-periods` are data-driven.
+- Frontend build and post-contract loyalty regression were skipped by CI after the contract step failed; they remain unverified for this exact HEAD.
+
+### Changes in this continuation
+- Extend the existing bounded 20-step in-memory Undo/Redo history to the workspace budget creation draft. It operates only on local form values; no financial journal, budget record or server mutation happens until the existing validated explicit submit. Submission success resets the history.
+- Keep Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z/Ctrl+Y scoped to the budget form, skipping input/select/textarea/contenteditable, repeat/composition, and processing state.
+- Make the form-draft touch-target and Undo/Redo assertions resilient to the actual accessible controls and repository formatter.
+- Correct the payroll Spotlight contract so the static overview target is checked literally while only the two tab targets use the dynamic-tab source contract.
+- No permission, financial posting, persistence schema, external provider or production configuration changes.
+
+### Files changed
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `tests/Frontend/Financial/financial-module-contract.test.mjs`
+- `tests/Frontend/AI/form-draft-validation.test.mjs`
+- `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+- This checkpoint.
+
+### Validation for the new commit
+- These changes require a fresh exact-HEAD full test run, MySQL 8.4 run, Security Audit, frontend format, OpenAPI/static checks, frontend contracts, build and loyalty regression. No result is claimed yet.
+- Next: verify the branch update was a fast-forward from the expected HEAD, inspect exact-HEAD CI, and fix only any reproduced failures.
