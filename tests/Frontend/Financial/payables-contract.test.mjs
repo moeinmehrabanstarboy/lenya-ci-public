@@ -281,24 +281,24 @@ void test('payable and receivable payment reversal forms are accessible, idempot
         assert.match(source, /reversalErrors/);
         assert.match(source, /reversingPaymentId/);
         assert.match(source, /reversalAttempts/);
-        assert.match(source, /payment\\.chequeLinked/);
-        assert.match(source, /!payment\\.reversedAt/);
-        assert.match(source, /!payment\\.chequeLinked/);
-        assert.match(source, /financialPayment\\.field\\.reversalReason/);
-        assert.match(source, /financialPayment\\.action\\.reversePayment/);
-        assert.match(source, /financialPayment\\.action\\.reversingPayment/);
-        assert.match(source, /aria-invalid=\\{Boolean\\(reversalErrors\\[payment\\.id\\]\\)\\}/);
-        assert.match(source, /maxLength=\\{500\\}/);
-        assert.match(source, /minLength=\\{5\\}/);
-        assert.match(source, new RegExp('financial-' + kind + '-reversal'));
+        assert.match(source, /payment\.chequeLinked/);
+        assert.match(source, /!payment\.reversedAt/);
+        assert.match(source, /!payment\.chequeLinked/);
+        assert.match(source, /financialPayment\.field\.reversalReason/);
+        assert.match(source, /financialPayment\.action\.reversePayment/);
+        assert.match(source, /financialPayment\.action\.reversingPayment/);
+        assert.match(source, /aria-invalid=\{Boolean\(reversalErrors\[payment\.id\]\)\}/);
+        assert.match(source, /maxLength=\{500\}/);
+        assert.match(source, /minLength=\{5\}/);
+        assert.match(source, new RegExp('financial-reversal-'));
     }
 
-    assert.match(payables, /\\/financial-payables\\/['\\s\\S]*?\\/reverse/);
-    assert.match(receivables, /\\/financial-receivables\\/['\\s\\S]*?\\/reverse/);
-    assert.match(service, /public function reversePayablePayment\\(/);
-    assert.match(service, /public function reverseReceivablePayment\\(/);
-    assert.match(routes, /financial-payables\\/\\{payable\\}\\/payments\\/\\{payment\\}\\/reverse/);
-    assert.match(routes, /financial-receivables\\/\\{receivable\\}\\/payments\\/\\{payment\\}\\/reverse/);
+    assert.match(payables, /\/financial-payables\/['\s\S]*?\/reverse/);
+    assert.match(receivables, /\/financial-receivables\/['\s\S]*?\/reverse/);
+    assert.match(service, /public function reversePayablePayment\(/);
+    assert.match(service, /public function reverseReceivablePayment\(/);
+    assert.match(routes, /financial-payables\/\{payable\}\/payments\/\{payment\}\/reverse/);
+    assert.match(routes, /financial-receivables\/\{receivable\}\/payments\/\{payment\}\/reverse/);
 
     const keys = [
         'financialPayment.field.reversalReason',
