@@ -1094,7 +1094,7 @@ export default function ProjectShow() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header className="space-y-2">
+                <header data-lenya-tour-target="project-overview" className="space-y-2">
                     <Link
                         href={base}
                         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -2548,7 +2548,7 @@ export default function ProjectShow() {
 
                 <div className="grid gap-5 lg:grid-cols-2">
                     <Card>
-                        <CardHeader>
+                        <CardHeader data-lenya-tour-target="project-wbs">
                             <CardTitle>ساختار شکست کار (WBS)</CardTitle>
                             <CardDescription>
                                 وزن مراحل نهایی باید پیش از ثبت پیشرفت دقیقاً ۱۰۰
@@ -3264,7 +3264,7 @@ export default function ProjectShow() {
                     </Card>
 
                     <Card>
-                        <CardHeader>
+                        <CardHeader data-lenya-tour-target="project-progress">
                             <CardTitle>گزارش پیشرفت دوره‌ای</CardTitle>
                             <CardDescription>
                                 درصد کل فقط پس از تأیید گزارش و با وزن مصوب
