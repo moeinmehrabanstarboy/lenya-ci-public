@@ -216,7 +216,10 @@ void test('Smart Form field changes revalidate only their cross-field dependants
 });
 
 void test('AI form edits dismiss initial server errors and preview requests lock field values', () => {
-    assert.match(form, /dismissedServerFieldErrors\.has\(field\.key\)/);
+    assert.match(
+        form,
+        /dismissedServerFieldErrors\.has\(\s*field\.key,?\s*\)/,
+    );
     assert.match(form, /setDismissedServerFieldErrors\(\(current\) =>/);
     assert.match(form, /setDismissedServerFieldErrors\(new Set\(\)\)/);
     const previewLockedFields =

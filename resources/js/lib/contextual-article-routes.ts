@@ -108,7 +108,7 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'members-and-access',
     },
     {
-        pattern: /^\/branches\/[^/]+\/transfers$/,
+        pattern: /^\/branches\/[^/]+\/transfers(?:\/[^/]+)?$/,
         slug: 'workspaces-and-branches',
     },
     { pattern: /^\/tenant\/members(?:\/|$)/, slug: 'members-and-access' },
