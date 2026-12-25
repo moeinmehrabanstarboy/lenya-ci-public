@@ -200,10 +200,10 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /path\.startsWith\('\/personal-finance'\)/);
     assert.match(guide, /path\.startsWith\('\/tenant'\)/);
     assert.ok(
-        guide.includes(String.raw\`/^\/settings\/notifications(?:\/|$)/\`),
+        guide.includes('/^\\/settings\\/notifications(?:\\/|$)/'),
     );
     assert.ok(
-        guide.includes(String.raw\`/^\/announcements(?:\/|$)/\`),
+        guide.includes('/^\\/announcements(?:\\/|$)/'),
     );
 });
 
