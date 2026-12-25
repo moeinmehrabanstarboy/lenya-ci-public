@@ -1635,7 +1635,6 @@ export function AppTopNavigation({
         );
         router.reload({
             only: ['uxPreferences'],
-            preserveState: true,
         });
     }
 
