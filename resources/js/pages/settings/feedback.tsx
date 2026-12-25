@@ -1,5 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { MessageSquareText, Send, ShieldCheck, Star } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -7,8 +7,51 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import {
+    clearSessionFormDraft,
+    readSessionFormDraft,
+    writeSessionFormDraft,
+} from '@/lib/session-form-drafts';
 
 type Option = { value: string; label: string };
+
+type FeedbackFormValues = {
+    rating: number;
+    category: string;
+    module: string;
+    feature_key: string;
+};
+
+const FEEDBACK_DRAFT_NAMESPACE = 'lenya.session-form-draft.product-feedback.v1';
+
+function isFeedbackFormDraft(
+    value: unknown,
+    categories: ReadonlySet<string>,
+    modules: ReadonlySet<string>,
+    featureKeys: ReadonlySet<string>,
+): value is FeedbackFormValues {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+        return false;
+    }
+
+    const draft = value as Record<string, unknown>;
+    const allowedKeys = ['rating', 'category', 'module', 'feature_key'];
+
+    return (
+        Object.keys(draft).length === allowedKeys.length &&
+        allowedKeys.every((key) => Object.hasOwn(draft, key)) &&
+        typeof draft.rating === 'number' &&
+        Number.isInteger(draft.rating) &&
+        draft.rating >= 0 &&
+        draft.rating <= 5 &&
+        typeof draft.category === 'string' &&
+        (draft.category === '' || categories.has(draft.category)) &&
+        typeof draft.module === 'string' &&
+        (draft.module === '' || modules.has(draft.module)) &&
+        typeof draft.feature_key === 'string' &&
+        (draft.feature_key === '' || featureKeys.has(draft.feature_key))
+    );
+}
 
 const moduleLabelKeys: Record<string, string> = {
     dashboard: 'feedback.module.dashboard',
@@ -59,7 +102,11 @@ export default function ProductFeedback({
     modules,
     featureKeys,
 }: Props) {
-    const { locale: localePreference } = usePage<{ locale?: string }>().props;
+    const { locale: localePreference, auth } = usePage<{
+        locale?: string;
+        auth?: { user?: { id?: number | string | null } | null };
+    }>().props;
+    const draftUserId = auth?.user?.id ?? null;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
     const numberFormatter = new Intl.NumberFormat(
@@ -71,6 +118,18 @@ export default function ProductFeedback({
         module: '',
         feature_key: '',
     });
+    const allowedCategories = useMemo(
+        () => new Set(categories.map((item) => item.value)),
+        [categories],
+    );
+    const allowedModules = useMemo(() => new Set(modules), [modules]);
+    const allowedFeatures = useMemo(() => new Set(featureKeys), [featureKeys]);
+    const [draftReady, setDraftReady] = useState(false);
+    const [availableDraft, setAvailableDraft] =
+        useState<FeedbackFormValues | null>(null);
+    const [draftStatus, setDraftStatus] = useState<
+        'saved' | 'restored' | 'discarded' | 'storageError' | null
+    >(null);
     const validation = useSmartFormValidation(
         form.data,
         {
@@ -91,10 +150,111 @@ export default function ProductFeedback({
     );
 
     const successMessage = status === 'feedback-submitted';
+    const formLocked = !draftReady || availableDraft !== null || form.processing;
+
+    useEffect(() => {
+        setDraftReady(false);
+
+        if (successMessage) {
+            clearSessionFormDraft(FEEDBACK_DRAFT_NAMESPACE, draftUserId);
+            setAvailableDraft(null);
+            setDraftReady(true);
+            return;
+        }
+
+        const draft = readSessionFormDraft(
+            FEEDBACK_DRAFT_NAMESPACE,
+            draftUserId,
+            (value): value is FeedbackFormValues =>
+                isFeedbackFormDraft(
+                    value,
+                    allowedCategories,
+                    allowedModules,
+                    allowedFeatures,
+                ),
+        );
+
+        setAvailableDraft(draft);
+        setDraftReady(true);
+    }, [
+        allowedCategories,
+        allowedFeatures,
+        allowedModules,
+        draftUserId,
+        successMessage,
+    ]);
+
+    useEffect(() => {
+        if (
+            !draftReady ||
+            availableDraft !== null ||
+            draftUserId === null ||
+            form.processing
+        ) {
+            return;
+        }
+
+        const values: FeedbackFormValues = {
+            rating: form.data.rating,
+            category: form.data.category,
+            module: form.data.module,
+            feature_key: form.data.feature_key,
+        };
+        const hasValues =
+            values.rating > 0 ||
+            values.category !== '' ||
+            values.module !== '' ||
+            values.feature_key !== '';
+
+        if (!hasValues) {
+            clearSessionFormDraft(FEEDBACK_DRAFT_NAMESPACE, draftUserId);
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            const saved = writeSessionFormDraft(
+                FEEDBACK_DRAFT_NAMESPACE,
+                draftUserId,
+                values,
+            );
+
+            setDraftStatus(saved ? 'saved' : 'storageError');
+        }, 450);
+
+        return () => window.clearTimeout(timeout);
+    }, [
+        availableDraft,
+        draftReady,
+        draftUserId,
+        form.data.category,
+        form.data.feature_key,
+        form.data.module,
+        form.data.rating,
+        form.processing,
+    ]);
+
+    const restoreDraft = (): void => {
+        if (availableDraft === null) {
+            return;
+        }
+
+        form.setData(availableDraft);
+        validation.clearErrors();
+        setAvailableDraft(null);
+        setDraftStatus('restored');
+    };
+
+    const discardDraft = (): void => {
+        clearSessionFormDraft(FEEDBACK_DRAFT_NAMESPACE, draftUserId);
+        form.reset();
+        validation.clearErrors();
+        setAvailableDraft(null);
+        setDraftStatus('discarded');
+    };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (form.processing) return;
+        if (formLocked) return;
 
         if (!validation.validate()) {
             window.requestAnimationFrame(() => {
@@ -110,8 +270,10 @@ export default function ProductFeedback({
         form.post('/settings/feedback', {
             preserveScroll: true,
             onSuccess: () => {
+                clearSessionFormDraft(FEEDBACK_DRAFT_NAMESPACE, draftUserId);
                 form.reset();
                 validation.clearErrors();
+                setDraftStatus(null);
             },
             onError: () => {
                 window.requestAnimationFrame(() => {
@@ -150,6 +312,38 @@ export default function ProductFeedback({
                     </div>
                 ) : null}
 
+                {availableDraft !== null ? (
+                    <section
+                        className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+                        role="region"
+                        aria-labelledby="feedback-draft-title"
+                    >
+                        <p
+                            id="feedback-draft-title"
+                            className="text-sm leading-6"
+                        >
+                            {translate(locale, 'feedback.draft.available')}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                type="button"
+                                className="min-h-11"
+                                onClick={restoreDraft}
+                            >
+                                {translate(locale, 'feedback.draft.restore')}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="min-h-11"
+                                onClick={discardDraft}
+                            >
+                                {translate(locale, 'feedback.draft.discard')}
+                            </Button>
+                        </div>
+                    </section>
+                ) : null}
+
                 <form
                     id="product-feedback-form"
                     noValidate
@@ -185,7 +379,7 @@ export default function ProductFeedback({
                                             : 'outline'
                                     }
                                     aria-pressed={form.data.rating === rating}
-                                    disabled={form.processing}
+                                    disabled={formLocked}
                                     onClick={() => {
                                         form.setData('rating', rating);
                                         form.clearErrors('rating');
@@ -218,7 +412,7 @@ export default function ProductFeedback({
                                 aria-describedby="feedback-category-error"
                                 className="h-11 rounded-xl border bg-background px-3"
                                 value={form.data.category}
-                                disabled={form.processing}
+                                disabled={formLocked}
                                 onBlur={() => validation.validateField('category')}
                                 onChange={(event) => {
                                     form.setData('category', event.target.value);
@@ -260,7 +454,7 @@ export default function ProductFeedback({
                             <select
                                 className="h-11 rounded-xl border bg-background px-3"
                                 value={form.data.module}
-                                disabled={form.processing}
+                                disabled={formLocked}
                                 onChange={(event) =>
                                     form.setData('module', event.target.value)
                                 }
@@ -287,7 +481,7 @@ export default function ProductFeedback({
                         <select
                             className="h-11 rounded-xl border bg-background px-3"
                             value={form.data.feature_key}
-                            disabled={form.processing}
+                            disabled={formLocked}
                             onChange={(event) =>
                                 form.setData('feature_key', event.target.value)
                             }
@@ -314,6 +508,12 @@ export default function ProductFeedback({
                         {translate(locale, 'feedback.privacyNotice')}
                     </div>
 
+                    {draftStatus !== null ? (
+                        <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
+                            {translate(locale, 'feedback.draft.' + draftStatus)}
+                        </p>
+                    ) : null}
+
                     {(Object.keys(form.errors).length > 0 ||
                         Object.keys(validation.errors).length > 0) && (
                         <p role="alert" className="text-sm text-destructive">
@@ -325,7 +525,7 @@ export default function ProductFeedback({
                         <Button
                             type="submit"
                             disabled={
-                                form.processing ||
+                                formLocked ||
                                 form.data.rating === 0 ||
                                 !form.data.category
                             }

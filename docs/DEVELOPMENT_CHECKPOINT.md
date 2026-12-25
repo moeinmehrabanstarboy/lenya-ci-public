@@ -8837,3 +8837,13 @@ Six tests were added for:
 - Updated the dashboard history contract to verify the complete `Control+Shift+Z / Meta+Shift+Z / Control+Y` accessibility shortcut string; the account guide contract now checks the actual `currentPath` route discriminator; and Tenant member feedback contract accepts Oxfmt's whitespace around the dynamic `aria-live` expression.
 - MySQL 8.4 migrations succeeded; the full database suite was still running when this test-only correction was prepared. New exact-head CI must confirm frontend contracts/build and full MySQL.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — generic session draft recovery for Product Feedback — 2026-12-25
+
+- Active branch: `development`. Prepared against HEAD `39d13a6982c66fe30fb32b1459ca7b3bb4f26583`; this entry records the implementation staged in this checkpoint.
+- Added a reusable tab-session draft utility with account-scoped keys, schema versioning, a 12-hour TTL, caller-provided validation, defensive parsing, and graceful handling when session storage is unavailable.
+- Product Feedback drafts include only the existing four allowed fields (`rating`, `category`, `module`, `feature_key`). The component offers explicit restore/discard before editing an existing draft, debounces temporary saving, clears the draft after successful submission and leaves the server payload and validation rules unchanged.
+- Added fa/en/zh/fr/ru copy and a privacy notice explaining the tab-session-only behavior. No free text, contact details, payment data, or extra fields are stored or submitted.
+- Added the new draft UX to the already-registered Settings frontend contract. Exact-head frontend contracts, typecheck/build, formatter and CI remain pending; no local test result is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.

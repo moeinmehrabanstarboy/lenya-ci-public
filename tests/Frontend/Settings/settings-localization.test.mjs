@@ -12,6 +12,7 @@ const settingsLayout = read(
 const breadcrumbs = read('../../../resources/js/components/breadcrumbs.tsx');
 const privacy = read('../../../resources/js/pages/settings/privacy.tsx');
 const feedback = read('../../../resources/js/pages/settings/feedback.tsx');
+const sessionFormDrafts = read('../../../resources/js/lib/session-form-drafts.ts');
 const appearance = read('../../../resources/js/pages/settings/appearance.tsx');
 const workspaceSettings = read(
     '../../../resources/js/pages/workspaces/settings/edit.tsx',
@@ -90,6 +91,13 @@ const settingsKeys = [
     'feedback.feature.label',
     'feedback.none',
     'feedback.privacyNotice',
+    'feedback.draft.available',
+    'feedback.draft.restore',
+    'feedback.draft.discard',
+    'feedback.draft.saved',
+    'feedback.draft.restored',
+    'feedback.draft.discarded',
+    'feedback.draft.storageError',
     'feedback.action.submitting',
     'feedback.action.submit',
     'feedback.category.missing_feature',
@@ -173,6 +181,31 @@ void test('privacy controls keep opt-in default, consent endpoint and transparen
     assert.match(privacy, /privacy\.notRecorded\.credentials/);
     assert.match(privacy, /dir=\{direction\}/);
     assert.doesNotMatch(privacy, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
+});
+
+void test('feedback draft recovery is scoped to the signed-in user and current tab session', () => {
+    assert.match(feedback, /auth\?: \{\s*user\?: \{\s*id\?: number \| string/);
+    assert.match(feedback, /const draftUserId = auth\?\.user\?\.id/);
+    assert.match(feedback, /readSessionFormDraft\(/);
+    assert.match(feedback, /writeSessionFormDraft\(/);
+    assert.match(feedback, /clearSessionFormDraft\(/);
+    assert.match(feedback, /availableDraft !== null/);
+    assert.match(feedback, /restoreDraft/);
+    assert.match(feedback, /discardDraft/);
+    assert.match(feedback, /form\.post\('\/settings\/feedback'/);
+
+    assert.match(sessionFormDrafts, /window\.sessionStorage/);
+    assert.match(sessionFormDrafts, /expiresAt/);
+    assert.match(sessionFormDrafts, /SESSION_FORM_DRAFT_TTL_MS/);
+    assert.match(sessionFormDrafts, /envelope\.userId !== String\(userId\)/);
+    assert.match(sessionFormDrafts, /envelope\.expiresAt <= now/);
+    assert.doesNotMatch(sessionFormDrafts, /localStorage/);
+
+    for (const key of ['rating', 'category', 'module', 'feature_key']) {
+        assert.ok(feedback.includes(key));
+    }
+    assert.ok(feedback.includes('Object.keys(draft).length === allowedKeys.length'));
+    assert.doesNotMatch(feedback, /message:\s*''|email:\s*''|phone:\s*''/);
 });
 
 void test('feedback remains structured-only and posts the existing payload', () => {
