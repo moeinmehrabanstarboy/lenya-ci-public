@@ -262,7 +262,7 @@ final class CommerceChannelOperationServiceTest extends TestCase
         ]);
     }
 
-    public function test_pull_orders_worker_imports_provider_rows_as_unposted_branch_scoped_sales_drafts(): void
+    public function test_pull_orders_worker_replays_after_lease_loss_without_duplicate_drafts(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
         $operations = app(SharedOperationsService::class);
@@ -319,6 +319,13 @@ final class CommerceChannelOperationServiceTest extends TestCase
         ];
 
         $adapter = $this->adapter();
+        // Simulate a worker lease being replaced after the provider response but
+        // before the local operation result can be persisted.
+        $adapter->duringExecute = static function (CommerceChannelOperation $operation): void {
+            DB::table('commerce_channel_operations')
+                ->where('idempotency_key', $operation->idempotencyKey)
+                ->update(['processing_token' => str_repeat('z', 48)]);
+        };
         $adapter->nextResult = new CommerceChannelOperationResult(
             CommerceChannelOperationResult::SUCCEEDED,
             externalReference: 'provider-order-page-001',
@@ -367,6 +374,26 @@ final class CommerceChannelOperationServiceTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'id' => $operationId,
             'operation_type' => CommerceChannelOperation::PULL_ORDERS,
+            'status' => 'processing',
+        ]);
+
+        // The Draft committed before the stale worker lost its operation lease.
+        // Expire that lease and replay the exact provider rows; source-reference
+        // idempotency must skip the existing order instead of duplicating it.
+        DB::table('commerce_channel_operations')
+            ->where('id', $operationId)
+            ->update([
+                'processing_at' => now()->subMinutes(20),
+                'available_at' => now()->subSecond(),
+            ]);
+        $adapter->duringExecute = null;
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'operation_type' => CommerceChannelOperation::PULL_ORDERS,
             'status' => 'succeeded',
             'external_reference' => 'provider-order-page-001',
         ]);
@@ -376,8 +403,6 @@ final class CommerceChannelOperationServiceTest extends TestCase
             'event_key' => 'commerce.channel.operation_succeeded',
             'subject_id' => $operationId,
         ]);
-
-        app(CommerceChannelOperationService::class)->process($operationId);
         $this->assertSame(1, DB::table('operations_sales_orders')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())

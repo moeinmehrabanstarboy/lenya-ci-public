@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 final class CommerceChannelOperationService
@@ -405,7 +406,7 @@ final class CommerceChannelOperationService
                         }
                     }
                 }
-            } catch (AuthorizationException|ModelNotFoundException|\Symfony\Component\HttpKernel\Exception\HttpException) {
+            } catch (AuthorizationException|ModelNotFoundException|HttpException) {
                 $result = new CommerceChannelOperationResult(
                     CommerceChannelOperationResult::PERMANENT_FAILURE,
                     errorCode: 'operation_scope_unavailable',
