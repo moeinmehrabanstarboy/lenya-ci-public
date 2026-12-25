@@ -1064,7 +1064,7 @@ export default function FinancialPayablesPage() {
                                                                         className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
                                                                     />
                                                                     <InputError
-                                                                        id={\`payable-\${payment.id}-reverse-error\`}
+                                                                        id={'payable-' + payment.id + '-reverse-error'}
                                                                         role="alert"
                                                                         message={reversalErrors[payment.id]}
                                                                     />

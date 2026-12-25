@@ -9286,3 +9286,13 @@ Six tests were added for:
 - Validation: source-level changes committed; exact-HEAD frontend contract, TypeScript, formatter, production build, SQLite and MySQL CI results are to be recorded after the new GitHub run completes. No local browser/WAMP or database tests were run through the GitHub connector.
 - No branch merge, PR creation, rebase or force-push. `main` unchanged.
 - Next: inspect exact-HEAD CI, fix only reproducible failures, then continue remaining financial reconciliation and cheque/multi-currency gaps.
+
+
+## Assistant 4 — reversal-form parser correction — 2026-12-25
+
+- Base HEAD: `e5362580fafd3b98d7e59b462cbc3734cbef4e54` on `development`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-HEAD formatter/validation run `51866094336` exposed two malformed escaped JSX expressions in the reversal-error IDs (payable and receivable payment forms). Replaced them with valid JSX string expressions; no route, API, payment, or permission behavior changed.
+- Updated the older frontend contract assertion to validate the shared idempotency helper import rather than the removed page-local key generator.
+- First validation run result: formatter/parser failed on those two invalid escapes; MySQL and dependency audit were still in progress at the last poll. The new exact-HEAD CI run must complete before claiming a pass.
+- Changed files: both payment pages, `tests/Frontend/Financial/payables-contract.test.mjs`, and this checkpoint.
+- Next: inspect the new exact-HEAD formatter, frontend contracts/build, SQLite/MySQL and security results; fix only verified issues.

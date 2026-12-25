@@ -977,7 +977,7 @@ export default function FinancialReceivablesPage() {
                                                                     className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
                                                                 />
                                                                 <InputError
-                                                                    id={\`receivable-\${payment.id}-reverse-error\`}
+                                                                    id={'receivable-' + payment.id + '-reverse-error'}
                                                                     role="alert"
                                                                     message={reversalErrors[payment.id]}
                                                                 />
