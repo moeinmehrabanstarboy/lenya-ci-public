@@ -64,7 +64,7 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'store-purchasing-and-sales',
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/,
+        pattern: /^\/workspaces\/[^/]+\/payroll$/,
         slug: 'payroll-and-workforce',
     },
     {
@@ -156,11 +156,11 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         targets: ['project-directory-overview', 'project-directory-list'],
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/projects\/[^/]+$/,
+        pattern: /^\/workspaces\/[^/]+\/projects\/\d+$/,
         targets: ['project-overview', 'project-wbs', 'project-progress'],
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/financial-accounts(?:\/|$)/,
+        pattern: /^\/workspaces\/[^/]+\/financial-accounts$/,
         targets: [
             'financial-accounts-overview',
             'financial-accounts-create',
@@ -168,7 +168,7 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/financial-reports(?:\/|$)/,
+        pattern: /^\/workspaces\/[^/]+\/financial-reports$/,
         targets: [
             'financial-reports-overview',
             'financial-reports-filters',
@@ -192,7 +192,7 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/branch-reports(?:\/|$)/,
+        pattern: /^\/workspaces\/[^/]+\/branch-reports$/,
         targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
     },
 ];
