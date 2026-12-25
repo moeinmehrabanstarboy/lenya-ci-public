@@ -291,6 +291,40 @@ final class CommerceSettlementReconciliationTest extends TestCase
             $owner,
         );
 
+        $this->assertSame($bankMatchId, $service->linkBankPayout(
+            (int) $workspace->getKey(),
+            $batch['id'],
+            (int) $bankRows['PAYOUT-SETTLEMENT-0002']->id,
+            $owner,
+        ));
+
+        $secondBatchPayload = $payload;
+        $secondBatchPayload['settlement_reference'] = 'SETTLEMENT-TEST-SECOND-0002';
+        $secondBatchPayload['idempotency_key'] = 'settlement-idempotency-0003';
+        $secondBatch = $service->ingest(
+            (int) $workspace->getKey(),
+            $owner,
+            $secondBatchPayload,
+        );
+
+        try {
+            $service->linkBankPayout(
+                (int) $workspace->getKey(),
+                $secondBatch['id'],
+                (int) $bankRows['PAYOUT-SETTLEMENT-0002']->id,
+                $owner,
+            );
+            $this->fail('A bank transaction already linked to a batch must not be reused by another settlement batch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('bank_transaction_id', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('financial_commerce_settlement_bank_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bank_transaction_id', $bankRows['PAYOUT-SETTLEMENT-0002']->id)
+            ->count());
+
         $this->assertDatabaseHas('financial_commerce_settlement_bank_matches', [
             'id' => $bankMatchId,
             'tenant_id' => $tenant->getKey(),
