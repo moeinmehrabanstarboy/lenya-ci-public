@@ -267,6 +267,43 @@ class ChequeManagementTest extends TestCase
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->count());
+
+        $reversalReason = 'برگشت آزمایشی تسویه چک';
+        $reversalId = app(ChequeManagementService::class)->reverseSettlement(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            $reversalReason,
+        );
+
+        $this->assertGreaterThan(0, $reversalId);
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'id' => $paymentId,
+            'reversed_by' => $owner->getKey(),
+            'reversal_reason' => $reversalReason,
+        ]);
+        $this->assertDatabaseHas('financial_cheque_settlement_reversals', [
+            'id' => $reversalId,
+            'cheque_id' => $chequeId,
+            'payment_id' => $paymentId,
+            'reason' => $reversalReason,
+            'created_by' => $owner->getKey(),
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'returned',
+            'settlement_revision' => 1,
+        ]);
+        $this->assertSame(
+            '2.0000',
+            Decimal::add(
+                '0.0000',
+                (string) DB::table('financial_receivables')
+                    ->where('id', $receivable->id)
+                    ->value('received_amount'),
+            ),
+        );
+
     }
 
     public function test_cheque_event_history_is_append_only(): void
@@ -1081,6 +1118,13 @@ class ChequeManagementTest extends TestCase
             'status' => 'matched',
             'matched_ledger_entry_id' => null,
         ]);
+        $this->assertSame(2, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('reversed_by', $owner->getKey())
+            ->where('reversal_reason', 'برگشت آزمایشی تسویه چندسندی چک')
+            ->count());
+
     }
 
     public function test_bank_csv_preserves_identical_statement_rows_and_deduplicates_reuploads(): void

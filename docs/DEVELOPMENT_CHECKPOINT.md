@@ -9296,3 +9296,14 @@ Six tests were added for:
 - First validation run result: formatter/parser failed on those two invalid escapes; MySQL and dependency audit were still in progress at the last poll. The new exact-HEAD CI run must complete before claiming a pass.
 - Changed files: both payment pages, `tests/Frontend/Financial/payables-contract.test.mjs`, and this checkpoint.
 - Next: inspect the new exact-HEAD formatter, frontend contracts/build, SQLite/MySQL and security results; fix only verified issues.
+
+
+## Assistant 4 — cheque settlement payment-audit parity — 2026-12-25
+
+- Base HEAD: `ad1ad2210db41dec28a20d9f406a0dec82277653` on `development`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Fixed the single-settlement and multi-document cheque reversal paths to also populate the payment-row `reversed_by` and `reversal_reason` audit fields. The cheque reversal record already held the actor and reason, but the linked payment history row remained incomplete; it now agrees with the UI contract and specialized cheque audit trail.
+- Extended cheque feature coverage for both single incoming cheque settlement reversal and multi-document settlement reversal, asserting actor/reason metadata on every affected receivable payment plus restored receivable balance and returned cheque status.
+- No changes to cheque reversal routing, cheque state transitions, ledger entries, balances, or idempotency semantics; no schema migration needed because the audit fields were added by the payment-reversal migration already on development.
+- CI on prior source commit: frontend parser/format validation passed after correction; dependency vulnerability audit passed. The full SQLite/other checks and MySQL run were still active or canceled by subsequent HEAD updates; no full-suite pass is claimed.
+- Changed files: `app/Services/Financial/ChequeManagementService.php`, `tests/Feature/Financial/ChequeManagementTest.php`, and this checkpoint.
+- Next: verify current-HEAD MySQL, SQLite, frontend contracts/build and security results, then address verified financial reconciliation or multi-currency gaps.

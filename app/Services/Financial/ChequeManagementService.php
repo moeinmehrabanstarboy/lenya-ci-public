@@ -2668,6 +2668,8 @@ final class ChequeManagementService
                 ->update([
                     'reversed_at' => now(),
                     'reversal_journal_entry_id' => $reversal->getKey(),
+                    'reversed_by' => $actor->getKey(),
+                    'reversal_reason' => $reason,
                     'updated_at' => now(),
                 ]);
 
@@ -2866,6 +2868,8 @@ final class ChequeManagementService
                 ->update([
                     'reversed_at' => now(),
                     'reversal_journal_entry_id' => $reversal->getKey(),
+                    'reversed_by' => $actor->getKey(),
+                    'reversal_reason' => $reason,
                     'updated_at' => now(),
                 ]);
 
