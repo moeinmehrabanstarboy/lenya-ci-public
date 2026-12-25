@@ -2134,6 +2134,7 @@ export function AppTopNavigation({
                             <section
                                 className="space-y-3"
                                 aria-labelledby="lenya-global-search-results"
+                                aria-busy={globalSearchStatus === 'loading'}
                             >
                                 <h3
                                     id="lenya-global-search-results"
