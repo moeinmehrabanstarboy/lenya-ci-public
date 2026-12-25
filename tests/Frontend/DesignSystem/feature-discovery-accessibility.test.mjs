@@ -122,3 +122,30 @@ void test('shared clipboard hook is SSR-safe and ignores stale concurrent comple
     assert.ok(clipboardHook.includes('requestId === latestRequest.current'));
     assert.ok(!clipboardHook.includes('console.warn'));
 });
+
+
+void test('feature discovery interactive elements meet 44px touch targets and retain keyboard focus', () => {
+    const page = read('resources/js/pages/features/index.tsx');
+
+    assert.ok(
+        page.includes('className="inline-flex min-h-11 items-center'),
+    );
+    assert.ok(page.includes('className="size-11"'));
+    assert.ok(page.includes('className="size-11 shrink-0"'));
+    assert.equal(
+        (page.match(/className="min-h-11"/g) ?? []).length,
+        2,
+        'Both group filter controls must expose 44px minimum height',
+    );
+    assert.ok(page.includes('focus-visible:ring-2'));
+});
+
+void test('feature discovery async pin and copy controls expose busy state', () => {
+    const page = read('resources/js/pages/features/index.tsx');
+
+    assert.ok(page.includes('aria-busy={copyingHref === item.href}'));
+    assert.ok(page.includes('aria-busy={pinPending}'));
+    assert.ok(page.includes('aria-pressed={pinned}'));
+    assert.ok(page.includes("aria-pressed={selectedGroup === 'all'}"));
+    assert.ok(page.includes("aria-pressed={selectedGroup === group.id}"));
+});
