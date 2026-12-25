@@ -67,6 +67,14 @@ const dialogPrimitive = readFileSync(
     fromRoot('../../../resources/js/components/ui/dialog.tsx'),
     'utf8',
 );
+const sheetPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/sheet.tsx'),
+    'utf8',
+);
+const localeDictionary = readFileSync(
+    fromRoot('../../../resources/js/lib/locale.ts'),
+    'utf8',
+);
 const checkboxPrimitive = readFileSync(
     fromRoot('../../../resources/js/components/ui/checkbox.tsx'),
     'utf8',
@@ -157,16 +165,75 @@ void test('legacy navigation repository links point to the canonical public Leny
     assert.doesNotMatch(appHeader, /laravel\/react-starter-kit/);
 });
 
-void test('dialog close controls expose a 36px target and visible keyboard focus', () => {
-    const closeControl =
-        dialogPrimitive
-            .split('data-slot="dialog-internal-close"')[1]
-            ?.split('</DialogPrimitive.Close>')[0] ?? '';
+void test('dialog and sheet close controls expose 44px targets, RTL-safe placement and visible keyboard focus', () => {
+    const controls = [
+        {
+            name: 'Dialog',
+            source: dialogPrimitive,
+            slot: 'dialog-internal-close',
+            endTag: '</DialogPrimitive.Close>',
+        },
+        {
+            name: 'Sheet',
+            source: sheetPrimitive,
+            slot: 'sheet-internal-close',
+            endTag: '</SheetPrimitive.Close>',
+        },
+    ];
 
-    assert.match(closeControl, /size-9/);
-    assert.match(closeControl, /focus-visible:ring-2/);
-    assert.match(closeControl, /sr-only">Close<\/span>/);
-    assert.doesNotMatch(closeControl, /focus:ring-2/);
+    for (const control of controls) {
+        const closeControl =
+            control.source
+                .split('data-slot="' + control.slot + '"')[1]
+                ?.split(control.endTag)[0] ?? '';
+
+        assert.match(
+            closeControl,
+            /size-11/,
+            control.name + ' must have a 44px target',
+        );
+        assert.match(
+            closeControl,
+            /end-4/,
+            control.name + ' must use logical inline positioning',
+        );
+        assert.match(closeControl, /focus-visible:ring-2/);
+        assert.match(closeControl, /sr-only">\{closeLabel\}<\/span>/);
+        assert.match(closeControl, /XIcon aria-hidden="true"/);
+        assert.doesNotMatch(closeControl, /right-3|right-4|size-9|focus:ring-2/);
+        assert.ok(control.source.includes('usePage<{ locale?: string }>()'));
+        assert.ok(control.source.includes('"common.close"'));
+        assert.ok(control.source.includes('normalizeLocale(localePreference)'));
+    }
+});
+
+void test('shared dialog and sheet close labels are translated in all supported locales', () => {
+    const languages = {
+        fa: 'بستن',
+        en: 'Close',
+        zh: '关闭',
+        fr: 'Fermer',
+        ru: 'Закрыть',
+    };
+    const source = localeDictionary;
+
+    for (const [language, expectedLabel] of Object.entries(languages)) {
+        const start = source.indexOf('    ' + language + ': {');
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+
+        const nextLocale = Object.keys(languages)
+            .map((candidate) =>
+                source.indexOf('    ' + candidate + ': {', start + 1),
+            )
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0] ?? source.length;
+        const dictionary = source.slice(start, nextLocale);
+
+        assert.ok(
+            dictionary.includes("'common.close': '" + expectedLabel + "'"),
+            language,
+        );
+    }
 });
 
 void test('checkboxes keep a compact visual control with a minimum 24px hit area', () => {
