@@ -222,6 +222,14 @@ final class CommerceSettlementReconciliationTest extends TestCase
             $owner,
         );
 
+        $this->assertSame($matchId, $service->matchSaleLine(
+            (int) $workspace->getKey(),
+            $batch['id'],
+            $lineId,
+            $saleId,
+            $owner,
+        ));
+
         $this->assertDatabaseHas('financial_commerce_settlement_line_matches', [
             'id' => $matchId,
             'tenant_id' => $tenant->getKey(),
@@ -442,6 +450,14 @@ final class CommerceSettlementReconciliationTest extends TestCase
             $owner,
         );
 
+        $this->assertSame($matchId, $service->matchCreditNoteRefundLine(
+            (int) $workspace->getKey(),
+            $batch['id'],
+            $lineId,
+            (int) $creditNote->id,
+            $owner,
+        ));
+
         $this->assertDatabaseHas('financial_commerce_settlement_line_matches', [
             'id' => $matchId,
             'tenant_id' => $tenant->getKey(),
@@ -452,6 +468,133 @@ final class CommerceSettlementReconciliationTest extends TestCase
             'source_reference' => 'EXT-ORDER-REFUND-0001',
             'matched_amount' => '3.0000',
         ]);
+    }
+
+    public function test_refund_record_settlement_match_is_safe_to_retry(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account, $warehouse, $product, $customer] = $this->createWorkspace();
+        $saleId = $this->createPostedSale(
+            $owner,
+            $workspace,
+            $warehouse,
+            $product,
+            $customer,
+            'EXT-ORDER-REFUND-RECORD-0001',
+            'commerce-settlement-refund-record-sale-0001',
+        );
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+        $documents = app(FinancialDocumentService::class);
+        $documents->recordReceivablePayment(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            $owner,
+            [
+                'amount' => '10.0000',
+                'financial_account_id' => (int) $account->id,
+                'idempotency_key' => 'commerce-settlement-refund-record-prepay-001',
+            ],
+        );
+
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        app(SharedOperationsService::class)->returnSale(
+            (int) $workspace->getKey(),
+            $saleId,
+            $owner,
+            [
+                'idempotency_key' => 'commerce-settlement-refund-record-return-001',
+                'reason' => 'صدور اعتبار مشتری برای بازپرداخت مستقل',
+                'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            ],
+        );
+
+        $creditNote = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivable->id)
+            ->firstOrFail();
+        $refundId = $documents->refundCustomerCreditNote(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            (int) $creditNote->id,
+            $owner,
+            [
+                'amount' => '3.0000',
+                'financial_account_id' => (int) $account->id,
+                'reason' => 'بازپرداخت بخشی از اعتبار مشتری',
+                'idempotency_key' => 'commerce-settlement-refund-record-0001',
+            ],
+        );
+        $refund = DB::table('financial_receivable_credit_note_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $refundId)
+            ->firstOrFail();
+
+        $date = now('UTC')->toDateString();
+        $payload = $this->batchPayload(
+            (int) $account->id,
+            $date,
+            [[
+                'line_type' => 'refund',
+                'line_reference' => 'REFUND-RECORD-LINE-001',
+                'external_order_reference' => 'EXT-ORDER-REFUND-RECORD-0001',
+                'refund_amount' => '3.0000',
+            ]],
+            [
+                'gross_total' => '0.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '3.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '-3.0000',
+            ],
+            'settlement-idempotency-refund-record-0001',
+        );
+
+        $service = app(WorkspaceCommerceSettlementService::class);
+        $batch = $service->ingest((int) $workspace->getKey(), $owner, $payload);
+        $lineId = (int) DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch['id'])
+            ->value('id');
+
+        $matchId = $service->matchRefundRecordLine(
+            (int) $workspace->getKey(),
+            $batch['id'],
+            $lineId,
+            $refundId,
+            $owner,
+        );
+        $this->assertSame($matchId, $service->matchRefundRecordLine(
+            (int) $workspace->getKey(),
+            $batch['id'],
+            $lineId,
+            $refundId,
+            $owner,
+        ));
+
+        $this->assertDatabaseHas('financial_commerce_settlement_line_matches', [
+            'id' => $matchId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'batch_id' => $batch['id'],
+            'settlement_line_id' => $lineId,
+            'source_type' => 'credit_note_refund',
+            'credit_note_refund_id' => $refundId,
+            'source_reference' => 'EXT-ORDER-REFUND-RECORD-0001',
+            'matched_amount' => '3.0000',
+        ]);
+        $this->assertSame((int) $creditNote->id, (int) $refund->credit_note_id);
     }
 
     private function batchPayload(
