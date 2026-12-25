@@ -420,13 +420,19 @@ void test('mobile dock prioritizes per-user pins and recent authorized shortcuts
     assert.match(mobileNavigation, /navigationPreferences\.pinned/);
     assert.match(mobileNavigation, /navigationPreferences\.recent/);
     assert.match(mobileNavigation, /availableShortcutsByHref\.get\(href\)/);
-    assert.match(mobileNavigation, /filter\(\(item\) => !isCurrentOrParentUrl\(item\.href\)\)/);
+    assert.match(
+        mobileNavigation,
+        /filter\(\(item\) => !isCurrentOrParentUrl\(item\.href\)\)/,
+    );
     assert.match(
         mobileNavigation,
         /coreGroup\?\.items\.find\(\(item\) => item\.href === '\/dashboard'\)[\s\S]*?\.\.\.pinnedShortcuts[\s\S]*?activeShortcut[\s\S]*?\.\.\.recentShortcuts/,
     );
     assert.match(mobileNavigation, /\.slice\(0, 3\)/);
-    assert.match(mobileNavigation, /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/);
+    assert.match(
+        mobileNavigation,
+        /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
+    );
 });
 
 void test('mobile dock reuses authorized shortcuts and opens the shared command center', () => {
