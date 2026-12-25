@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ResolveFinancialExchangeRate;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
@@ -5682,12 +5683,26 @@ class SharedOperationsService
             if (DB::table('operations_purchase_receipts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این دریافت قبلاً ثبت شده است.']);
             }
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+            abort_unless($organization, 404);
+
+            $currencyPolicy = app(CurrencyPolicy::class);
+            $organizationCurrency = $currencyPolicy->assertCurrency((string) $organization->currency);
+            $receiptCurrency = $currencyPolicy->assertCurrency((string) $order->currency);
+            $organizationTimezone = (string) ($organization->timezone ?: config('app.timezone', 'UTC'));
+            $receivedAt = now('UTC');
+            $receiptEffectiveOn = $receivedAt->copy()->setTimezone($organizationTimezone)->toDateString();
+
             $receiptId = DB::table('operations_purchase_receipts')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
                 'warehouse_id' => $order->warehouse_id, 'idempotency_key' => $data['idempotency_key'],
-                'created_by' => $actor->id, 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                'created_by' => $actor->id, 'received_at' => $receivedAt, 'created_at' => now(), 'updated_at' => now(),
             ]);
             $received = false;
+            $inventoryExchangeRate = null;
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) {
@@ -5722,18 +5737,34 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
                 }
                 if ($product->track_inventory) {
-                    $organizationCurrency = strtoupper((string) DB::table('organizations')
-                        ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                        ->value('currency'));
-                    $receiptCurrency = strtoupper((string) $order->currency);
-                    if ($organizationCurrency === '' || $receiptCurrency !== $organizationCurrency) {
-                        throw ValidationException::withMessages(['currency' => 'دریافت خرید با ارز عملیاتی Workspace یکسان نیست؛ ثبت نرخ تبدیل تأییدشده هنوز در دسترس نیست.']);
+                    // Stock valuation is always held in the Workspace base
+                    // currency. Receipt/payable snapshots remain in order currency.
+                    if ($inventoryExchangeRate === null) {
+                        $inventoryExchangeRate = $receiptCurrency === $organizationCurrency
+                            ? '1.0000'
+                            : app(ResolveFinancialExchangeRate::class)->execute(
+                                (int) $tenant->getKey(),
+                                (int) $workspace->getKey(),
+                                $organizationCurrency,
+                                $receiptCurrency,
+                                $receiptEffectiveOn,
+                            );
                     }
+
+                    $inventoryUnitCost = $receiptCurrency === $organizationCurrency
+                        ? (string) $item->unit_price
+                        : $currencyPolicy->toBase(
+                            (string) $item->unit_price,
+                            $inventoryExchangeRate,
+                            (int) $organization->currency_precision,
+                            (string) $organization->rounding_mode,
+                        );
+
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
                         $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id),
                         $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null,
-                        (string) $item->unit_price, $receiptCurrency,
+                        $inventoryUnitCost, $organizationCurrency,
                         $quantity, (int) $stockUnit->id, '1.0000',
                     );
                 }
