@@ -625,6 +625,22 @@ final class WorkspaceCommerceSettlementService
                 ]);
             }
 
+            $existingMatchId = $this->existingLineMatch(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $batchId,
+                $lineId,
+                'sale',
+                $saleOrderId,
+                null,
+                null,
+                (string) $sale->source_reference,
+                $matchedRevenue,
+            );
+            if ($existingMatchId !== null) {
+                return $existingMatchId;
+            }
+
             $previous = (string) DB::table('financial_commerce_settlement_line_matches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -765,6 +781,22 @@ final class WorkspaceCommerceSettlementService
                 ]);
             }
 
+            $existingMatchId = $this->existingLineMatch(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $batchId,
+                $lineId,
+                'credit_note',
+                null,
+                $creditNoteId,
+                null,
+                (string) $note->source_reference,
+                $accountAmount,
+            );
+            if ($existingMatchId !== null) {
+                return $existingMatchId;
+            }
+
             $alreadyMatched = DB::table('financial_commerce_settlement_line_matches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -875,6 +907,7 @@ final class WorkspaceCommerceSettlementService
                     'refunds.amount',
                     'refunds.refund_base_amount',
                     'refunds.branch_id',
+                    'refunds.credit_note_id',
                     'sales.source_reference',
                 ]);
 
@@ -894,6 +927,22 @@ final class WorkspaceCommerceSettlementService
                 throw ValidationException::withMessages([
                     'line' => 'مبلغ بازپرداخت Provider با سند بازپرداخت نقدی محلی یکسان نیست.',
                 ]);
+            }
+
+            $existingMatchId = $this->existingLineMatch(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $batchId,
+                $lineId,
+                'credit_note_refund',
+                null,
+                null,
+                $refundRecordId,
+                (string) $refund->source_reference,
+                $accountAmount,
+            );
+            if ($existingMatchId !== null) {
+                return $existingMatchId;
             }
 
             $alreadyMatched = DB::table('financial_commerce_settlement_line_matches')
@@ -1105,19 +1154,60 @@ final class WorkspaceCommerceSettlementService
 
         abort_unless($line, 404);
 
-        $alreadyMatched = DB::table('financial_commerce_settlement_line_matches')
+        return $line;
+    }
+
+    /**
+     * Return an existing immutable settlement-line match only for an exact retry.
+     * Conflicting targets or amounts remain rejected as domain validation errors.
+     */
+    private function existingLineMatch(
+        int $tenantId,
+        int $workspaceId,
+        int $batchId,
+        int $lineId,
+        string $sourceType,
+        ?int $saleOrderId,
+        ?int $creditNoteId,
+        ?int $creditNoteRefundId,
+        string $sourceReference,
+        string $matchedAmount,
+    ): ?int {
+        $existing = DB::table('financial_commerce_settlement_line_matches')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('settlement_line_id', $lineId)
-            ->exists();
+            ->lockForUpdate()
+            ->first();
 
-        if ($alreadyMatched) {
-            throw ValidationException::withMessages([
-                'line' => 'این ریزخط قبلاً به سند مالی محلی متصل شده است.',
-            ]);
+        if (! $existing) {
+            return null;
         }
 
-        return $line;
+        $actualReferences = [
+            'sale_order_id' => $existing->sale_order_id === null ? null : (int) $existing->sale_order_id,
+            'credit_note_id' => $existing->credit_note_id === null ? null : (int) $existing->credit_note_id,
+            'credit_note_refund_id' => $existing->credit_note_refund_id === null ? null : (int) $existing->credit_note_refund_id,
+        ];
+        $expectedReferences = [
+            'sale_order_id' => $saleOrderId,
+            'credit_note_id' => $creditNoteId,
+            'credit_note_refund_id' => $creditNoteRefundId,
+        ];
+
+        $sameMatch = (int) $existing->batch_id === $batchId
+            && (string) $existing->source_type === $sourceType
+            && $actualReferences === $expectedReferences
+            && hash_equals((string) $existing->source_reference, $sourceReference)
+            && Decimal::compare((string) $existing->matched_amount, $matchedAmount) === 0;
+
+        if ($sameMatch) {
+            return (int) $existing->id;
+        }
+
+        throw ValidationException::withMessages([
+            'line' => 'این ریزخط قبلاً با سند یا مبلغ متفاوتی تطبیق داده شده است.',
+        ]);
     }
 
     private function validateLineShape(
