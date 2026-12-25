@@ -625,13 +625,12 @@ void test('contextual help resolves Workspace vertical routes to published guide
             workspacePage,
         ],
         [
-            '/workspaces/12/invitations?status=pending',
-            ['workspace-overview', 'workspace-invitations'],
-            workspaceMembersPage,
-        ],
-        [
             '/workspaces/12/members?filter=active',
-            ['workspace-overview', 'workspace-members'],
+            [
+                'workspace-overview',
+                'workspace-invitations',
+                'workspace-members',
+            ],
             workspaceMembersPage,
         ],
         [
@@ -640,12 +639,12 @@ void test('contextual help resolves Workspace vertical routes to published guide
             branchIndexPage,
         ],
         [
-            '/branches/3/members/12',
+            '/branches/3/members',
             ['workspace-overview', 'workspace-actions', 'workspace-members'],
             branchMembersPage,
         ],
         [
-            '/branches/3/transfers/7',
+            '/branches/3/transfers',
             ['workspace-overview', 'workspace-actions', 'workspace-list'],
             branchTransfersPage,
         ],
@@ -731,6 +730,21 @@ void test('contextual help resolves Workspace vertical routes to published guide
         resolveContextualSpotlightTargets('/workspaces/12/memberships'),
         null,
         'Member page spotlights must respect route segment boundaries',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/invitations'),
+        null,
+        'Invitation actions must not be presented as a standalone invitation index',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/branches/3/members/12'),
+        null,
+        'Branch member mutation paths must not inherit the members index guide',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/branches/3/transfers/7'),
+        null,
+        'Branch transfer mutation paths must not inherit the transfers index guide',
     );
     assert.deepEqual(
         resolveContextualSpotlightTargets(
