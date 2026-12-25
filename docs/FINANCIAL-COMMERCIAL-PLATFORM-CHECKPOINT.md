@@ -3188,3 +3188,23 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Complete concrete Provider onboarding only after official API contract, account mapping, credential scopes and sandbox verification are available.
 - Platform gates still needing owner/legal/production evidence: retention policy decisions, restore rehearsal against production-like encrypted backup, approved RPO/RTO and support/SLA policy.
 - Estimates are implementation estimates only: Financial **97%**, Commercial **63%**, Integrations **89%**, Platform **38%**, Overall **72%**.
+
+
+## Checkpoint refresh — 2026-12-24 (latest repository verification)
+
+- Branch HEAD before this docs-only checkpoint commit: `bc32de479ea39d81899067337f835eaf1cd5cfa3`.
+- Latest code commit observed: `500bacc7910297b49e9d0bbff051740e1c3dae95` — `perf(finance): scope settlement overview aggregate queries`.
+- `development` HEAD: `ed3a7d7856dd3571007b87b4e3be471d9ab4f9af`; `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: ahead **1396** / behind **1118**; merge status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Current branch CI observations:
+- operations-mysql: `in_progress/pending` — run `51690014063`, SHA `500bacc79102`.
+- security-audit: `completed/success` — run `51690014079`, SHA `500bacc79102`.
+- tests: `completed/failure` — run `51690014051`, SHA `500bacc79102`.
+- operations-mysql: `completed/cancelled` — run `51689822484`, SHA `4d30ffa07e14`.
+- security-audit: `completed/success` — run `51689822464`, SHA `4d30ffa07e14`.
+- tests: `completed/cancelled` — run `51689822480`, SHA `4d30ffa07e14`.
+- security-audit: `completed/success` — run `51689723856`, SHA `1d31e55af910`.
+- operations-mysql: `completed/cancelled` — run `51689723840`, SHA `1d31e55af910`.
+- Remaining implementation focus: connect `orders.pull` to the existing `SalesOrderDraftImportAdapter` as unposted, idempotent local Drafts; complete broader POS/cash-shift and supplier/channel settlement reconciliation; close platform retention/production-restore and support/SLA owner gates.
+- Do not claim provider connectivity without a configured official Provider and verified sandbox. No merge, rebase, PR merge or changes to `development`/`main` were performed.
+- Current implementation estimates remain Financial **97%**, Commercial **63%**, Integrations **89%**, Platform **38%**, Overall **72%**. The estimates are not test or production-readiness claims.
