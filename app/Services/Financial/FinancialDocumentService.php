@@ -2,6 +2,7 @@
 
 namespace App\Services\Financial;
 
+use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Integrations\SmsService;
@@ -2281,7 +2282,6 @@ class FinancialDocumentService
 
         return DB::transaction(function () use (
             $tenant,
-            $workspace,
             $tenantId,
             $lockedWorkspaceId,
             $branchScope,
