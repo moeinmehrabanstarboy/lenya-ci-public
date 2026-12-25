@@ -1517,7 +1517,8 @@ final class WorkspaceIndustryWorkflowService
             ->orderBy('record_type')
             ->orderBy('unit')
             ->orderBy('id')
-            ->toBase()->cursor(['record_type', 'quantity', 'unit']);
+            ->select(['record_type', 'quantity', 'unit'])
+                ->toBase()->cursor();
 
         foreach ($quantityRows as $quantityRow) {
             $recordType = (string) $quantityRow->record_type;
@@ -1628,10 +1629,11 @@ final class WorkspaceIndustryWorkflowService
             $lotRows = (clone $baseQuery)
                 ->where('record_type', 'food_lot')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->expires_on as expires_on',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($lotRows as $lotRow) {
                 $lotExpiry['totalLots']++;
@@ -1666,12 +1668,13 @@ final class WorkspaceIndustryWorkflowService
             $batchRows = (clone $baseQuery)
                 ->where('record_type', 'food_batch')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'details->planned_quantity as planned_quantity',
                     'details->actual_quantity as actual_quantity',
                     'details->waste_quantity as waste_quantity',
                     'details->unit as unit',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($batchRows as $batchRow) {
                 $unit = trim((string) ($batchRow->unit ?? ''));
@@ -1758,7 +1761,7 @@ final class WorkspaceIndustryWorkflowService
             $weightRows = (clone $baseQuery)
                 ->where('record_type', 'material_lot')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->material_group as material_group',
                     'details->net_weight as net_weight',
@@ -1768,7 +1771,8 @@ final class WorkspaceIndustryWorkflowService
                     'details->weigh_ticket_reference as weigh_ticket_reference',
                     'details->settlement_reference as settlement_reference',
                     'details->settled_on as settled_on',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($weightRows as $weightRow) {
                 $recyclingAnalytics['totalLots']++;
@@ -1870,13 +1874,14 @@ final class WorkspaceIndustryWorkflowService
             $printRows = (clone $baseQuery)
                 ->where('record_type', 'print_job')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->promised_date as promised_date',
                     'details->page_count as page_count',
                     'details->copy_count as copy_count',
                     'details->color_mode as color_mode',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($printRows as $printRow) {
                 $printAnalytics['totalJobs']++;
@@ -1946,12 +1951,13 @@ final class WorkspaceIndustryWorkflowService
             $cateringRows = (clone $baseQuery)
                 ->where('record_type', 'catering_order')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->event_date as event_date',
                     'details->guest_count as guest_count',
                     'details->food_safety_check_reference as food_safety_check_reference',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($cateringRows as $cateringRow) {
                 $cateringAnalytics['totalOrders']++;
@@ -2023,7 +2029,7 @@ final class WorkspaceIndustryWorkflowService
             $autoServiceRows = (clone $baseQuery)
                 ->where('record_type', 'service_order')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->inspection_summary as inspection_summary',
                     'details->estimate_reference as estimate_reference',
@@ -2033,7 +2039,8 @@ final class WorkspaceIndustryWorkflowService
                     'details->delivery_reference as delivery_reference',
                     'details->delivered_on as delivered_on',
                     'details->promised_date as promised_date',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             $postInspectionStatuses = ['estimate_pending', 'approved', 'in_service', 'quality_check', 'ready', 'delivered'];
             $postEstimateStatuses = ['approved', 'in_service', 'quality_check', 'ready', 'delivered'];
@@ -2137,7 +2144,7 @@ final class WorkspaceIndustryWorkflowService
             $batchRows = (clone $baseQuery)
                 ->where('record_type', 'production_batch')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->planned_quantity as planned_quantity',
                     'details->actual_quantity as actual_quantity',
@@ -2145,7 +2152,8 @@ final class WorkspaceIndustryWorkflowService
                     'details->unit as unit',
                     'details->quality_check_reference as quality_check_reference',
                     'details->best_before as best_before',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             $postProductionStatuses = ['produced', 'quality_hold', 'released', 'sold'];
 
@@ -2270,7 +2278,7 @@ final class WorkspaceIndustryWorkflowService
             $jobRows = (clone $baseQuery)
                 ->where('record_type', 'production_job')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->sheet_count as sheet_count',
                     'details->quotation_reference as quotation_reference',
@@ -2279,7 +2287,8 @@ final class WorkspaceIndustryWorkflowService
                     'details->quality_check_reference as quality_check_reference',
                     'details->delivery_reference as delivery_reference',
                     'details->delivery_date as delivery_date',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($jobRows as $jobRow) {
                 $woodMdfAnalytics['totalJobs']++;
@@ -2363,12 +2372,13 @@ final class WorkspaceIndustryWorkflowService
             $appointmentRows = (clone $baseQuery)
                 ->where('record_type', 'appointment')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'scheduled_at',
                     'details->confirmation_reference as confirmation_reference',
                     'details->attendance_reference as attendance_reference',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             $now = CarbonImmutable::now();
             foreach ($appointmentRows as $appointmentRow) {
@@ -2447,12 +2457,13 @@ final class WorkspaceIndustryWorkflowService
             $beautyAppointments = (clone $baseQuery)
                 ->where('record_type', 'appointment')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'scheduled_at',
                     'details->consent_reference as consent_reference',
                     'details->service_completion_reference as service_completion_reference',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             $now = CarbonImmutable::now();
             foreach ($beautyAppointments as $appointmentRow) {
@@ -2506,7 +2517,8 @@ final class WorkspaceIndustryWorkflowService
             $packageRows = (clone $baseQuery)
                 ->where('record_type', 'service_package')
                 ->orderBy('id')
-                ->toBase()->cursor(['status', 'details->valid_until as valid_until']);
+                ->select(['status', 'details->valid_until as valid_until'])
+                ->toBase()->cursor();
 
             foreach ($packageRows as $packageRow) {
                 $beautyAnalytics['totalPackages']++;
@@ -2566,12 +2578,13 @@ final class WorkspaceIndustryWorkflowService
             $policyRows = (clone $baseQuery)
                 ->where('record_type', 'policy_record')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->policy_reference as policy_reference',
                     'details->insurer_quote_reference as insurer_quote_reference',
                     'details->expires_on as expires_on',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             $policyReferenceStatuses = ['issued', 'active', 'renewal_due', 'renewed'];
             $quoteReferenceStatuses = ['quoted', 'awaiting_documents', 'issued', 'active', 'renewal_due', 'renewed'];
@@ -2626,12 +2639,13 @@ final class WorkspaceIndustryWorkflowService
             $claimRows = (clone $baseQuery)
                 ->where('record_type', 'claim_case')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->documentation_reference as documentation_reference',
                     'details->insurer_case_reference as insurer_case_reference',
                     'details->insurer_decision_reference as insurer_decision_reference',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($claimRows as $claimRow) {
                 $insuranceAnalytics['totalClaims']++;
@@ -2696,11 +2710,12 @@ final class WorkspaceIndustryWorkflowService
             $membershipRows = (clone $baseQuery)
                 ->where('record_type', 'membership')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->member_reference as member_reference',
                     'details->end_date as end_date',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($membershipRows as $membershipRow) {
                 $sportsAnalytics['totalMemberships']++;
@@ -2740,11 +2755,12 @@ final class WorkspaceIndustryWorkflowService
             $bookingRows = (clone $baseQuery)
                 ->where('record_type', 'facility_booking')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'scheduled_at',
                     'details->attendance_reference as attendance_reference',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($bookingRows as $bookingRow) {
                 $sportsAnalytics['totalBookings']++;
@@ -2786,7 +2802,8 @@ final class WorkspaceIndustryWorkflowService
             $attendanceRows = (clone $baseQuery)
                 ->where('record_type', 'attendance_entry')
                 ->orderBy('id')
-                ->toBase()->cursor(['status', 'details->attendance_result as attendance_result']);
+                ->select(['status', 'details->attendance_result as attendance_result'])
+                ->toBase()->cursor();
 
             foreach ($attendanceRows as $attendanceRow) {
                 $sportsAnalytics['totalAttendanceEntries']++;
@@ -2818,13 +2835,14 @@ final class WorkspaceIndustryWorkflowService
             $afterSalesRows = (clone $baseQuery)
                 ->where('record_type', 'support_case')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'details->warranty_reference as warranty_reference',
                     'details->purchase_reference as purchase_reference',
                     'details->resolution_type as resolution_type',
                     'details->rma_reference as rma_reference',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             foreach ($afterSalesRows as $afterSalesRow) {
                 $afterSalesAnalytics['totalCases']++;
@@ -2874,11 +2892,12 @@ final class WorkspaceIndustryWorkflowService
             $hvacRows = (clone $baseQuery)
                 ->where('record_type', 'service_order')
                 ->orderBy('id')
-                ->toBase()->cursor([
+                ->select([
                     'status',
                     'scheduled_at',
                     'details->warranty_reference as warranty_reference',
-                ]);
+                ])
+                ->toBase()->cursor();
 
             $scheduleRelevantStatuses = [
                 'scheduled',
