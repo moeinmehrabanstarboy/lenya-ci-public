@@ -63,7 +63,9 @@ const payrollPage = readFileSync(
     'utf8',
 );
 const payrollReportsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/payroll/reports/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/payroll/reports/index.tsx',
+    ),
     'utf8',
 );
 
@@ -964,7 +966,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'Account mutation paths must not inherit the account directory tour',
     );
     assert.equal(
-        resolveContextualSpotlightTargets('/workspaces/12/payroll/reports/2026'),
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/payroll/reports/2026',
+        ),
         null,
         'Unknown nested report routes must not inherit the report page tour',
     );
