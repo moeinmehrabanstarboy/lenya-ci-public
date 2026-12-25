@@ -17,7 +17,7 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر و dismissal حساب‌محور؛ مسیرهای مالی، اعضا/دسترسی، تنظیمات Workspace، اعلان‌ها، حساب/امنیت/حریم خصوصی، Club و Admin پوشش دارند؛ URL ورودی Workspace/Branch برای رستوران، اقامتگاه، گیمینگ و وفاداری مقاله تخصصی می‌گیرد؛ صفحات حساب‌های مالی، گزارش مالی و حقوق‌ودستمزد اکنون هدف‌های Spotlight عملیاتی و قابل مشاهده دارند و تست قرارداد resolver با DOM هماهنگ شده است | توسعه targetهای عملیاتی به سایر صفحات، راهنمای درون فرم‌ها/اقدام‌ها و پذیرش مرورگر/صفحه‌خوان |
+| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر و dismissal حساب‌محور؛ مسیرهای مالی، اعضا/دسترسی، تنظیمات Workspace، اعلان‌ها، حساب/امنیت/حریم خصوصی، Club و Admin پوشش دارند؛ URL ورودی Workspace/Branch برای رستوران، اقامتگاه، گیمینگ و وفاداری مقاله تخصصی می‌گیرد؛ صفحات حساب‌های مالی، گزارش مالی و حقوق‌ودستمزد اکنون هدف‌های Spotlight عملیاتی و قابل مشاهده دارند و تست قرارداد resolver با DOM هماهنگ شده است؛ فهرست شعب، اعضای شعبه، انتقال‌ها و گزارش شعبه نیز به هدف‌های واقعی Spotlight متصل شده‌اند و تست مسیر/مرز URL افزوده شده است | توسعه targetهای عملیاتی به سایر صفحات، راهنمای درون فرم‌ها/اقدام‌ها و پذیرش مرورگر/صفحه‌خوان |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, five-locale checklist copy/RTL-LTR behavior and localized business-workspace setup stepper are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ polling اعلان‌ها با visibility و single-flight کنترل می‌شود؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
@@ -542,3 +542,15 @@ This section records work performed after the original isolated-branch implement
 - No endpoint, permission, authorization, persistence, audit, schema or branch behavior changed.
 - Exact-head CI is pending; local WAMP/browser validation is unavailable in this repository-only editing session. Do not mark the slice accepted until exact-head contracts, formatter, security and applicable test workflows pass.
 - Next: collect exact-head CI and continue remaining operation-level help, page-level responsive/accessibility acceptance and route inventory. No PR or merge; `main` untouched.
+
+
+## Assistant 2 UX — Branch operation-specific Spotlight — 2026-12-25
+
+- Active branch: `development`. Route implementation commit: `2b464862d653a3d2e28f79f3eaa0d0bb15d43b3f`; route-contract commit: `af3a55f3e805b1ba7492847d3371dbe3fef2e9b2`.
+- Added operation-specific Spotlight resolution for the workspace branch directory, branch-member details, branch-transfer details and branch reports.
+- Reused the existing live page targets (`workspace-overview`, `workspace-actions`, `workspace-list`, `workspace-members`) rather than introducing synthetic or hidden targets.
+- Extended the executable contextual-help route contract with four real page-source checks and a negative boundary case to ensure a nested branch detail URL does not incorrectly inherit the branch-directory spotlight.
+- No backend authorization, persistence, route behavior or branch mutation logic changed.
+- Validation: the updated Node contract has not yet been executed locally. CI for exact head `af3a55f3e805b1ba7492847d3371dbe3fef2e9b2` must confirm frontend contracts, formatter, build, database and security checks. Browser/keyboard/screen-reader review remains outstanding.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: collect exact-head CI and continue operation-specific guide coverage for remaining high-use workspace flows, then perform browser and accessibility acceptance.
