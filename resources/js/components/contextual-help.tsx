@@ -114,6 +114,8 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
     { pattern: /^\/(?:plans|subscription)(?:\/|$)/, slug: 'plans-and-subscriptions' },
     { pattern: /^\/missions(?:\/|$)/, slug: 'missions-and-rewards' },
     { pattern: /^\/club\/games(?:\/|$)/, slug: 'missions-and-rewards' },
+    { pattern: /^\/club(?:\/|$)/, slug: 'start-with-lenya' },
+    { pattern: /^\/admin(?:\/|$)/, slug: 'platform-growth-management' },
     { pattern: /^\/personal-finance(?:\/|$)/, slug: 'personal-finance' },
     { pattern: /^\/(?:ai|assistant)(?:\/|$)/, slug: 'flame-assistant' },
     {

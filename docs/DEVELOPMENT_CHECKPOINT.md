@@ -8780,3 +8780,13 @@ Six tests were added for:
 - CI for predecessor `340adcc`: Security Audit passed; live Piper/Whisper and Qwen Persian jobs passed; full Tests and MySQL suites were still running. Frontend formatter ran Oxfmt successfully but its bot push was rejected as non-fast-forward; treat that as a workflow race, not a formatting pass for the new commit. Re-run exact-head CI after this change.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR or main modification.
 - Next: poll exact-head CI; continue remaining contextual route and real browser/accessibility verification. Mission remains partial.
+
+
+## Assistant 2 UX — Club and platform-admin contextual guides — 2026-12-25
+
+- Active branch: `development`. Base HEAD: `38c6802798c868963ffd865c2261e17d53714f07`.
+- Added contextual guidance for the Club entry points and tools (`/club`, QR builder and poster studio) using the existing `start-with-lenya` guide, and for platform-admin/growth screens using `platform-growth-management`.
+- Added route-contract cases for Club and platform-admin paths. Corrected the session settings fixture to use the route's actual 64-character hexadecimal reference constraint.
+- The previous formatter workflow successfully ran Oxfmt but failed to push its formatting commit because newer checkpoint commits had advanced `development` during that run (non-fast-forward). This increment is committed atomically so the formatter can complete without concurrent branch writes.
+- Tests/TypeScript/build/browser checks have not been locally executed. Exact-head CI is required; mission remains partial.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR or main modification.
