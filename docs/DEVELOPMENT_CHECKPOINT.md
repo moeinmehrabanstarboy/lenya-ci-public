@@ -5503,3 +5503,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current exact-head CI for `dfd26763`: Tests `51866714857`, MySQL `51866714770`, Security Audit `51866714818` were started by the implementation/test pushes. No pass is claimed until these exact-head workflows finish.
 - Next: inspect the exact-head SQLite and MySQL suites, verify the dated rate and stock valuation assertions on both database engines, fix only reproduced failures, then continue the remaining cheque settlement, bank reconciliation and commercial settlement coverage.
 - No merge, PR, rebase, cherry-pick or force-push. No changes to `main` or `development`.
+
+
+### Assistant 4 — idempotent direct and multi-document bank reconciliation — 2026-12-25
+
+- Starting feature HEAD: `a61eb3b7dce8c38fe898565b0d45aa6aa5cbc21d`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Hardened `FinancialDocumentService::matchBankTransaction`: a retry for an already-matched bank row returns successfully only when the exact same scoped ledger-entry ID remains linked and that ledger entry still exists. A different ledger-entry ID is rejected; no duplicate match Audit event is written. Exact retry is checked before period mutation guards because it performs no state change.
+- Hardened `allocateBankTransaction`: an already-matched multi-document bank row is replayable only when the complete persisted allocation set exactly matches the request. Row ordering does not matter; changing a ledger ID or amount, even when the new sum is equal to the bank amount, is rejected. Missing/incomplete evidence does not get accepted as a retry.
+- Added regression coverage for direct exact replay, rejection of a different ledger entry, one matching Audit event, reordered multi-document allocation replay, changed-amount rejection with the same total, and one allocation Audit event.
+- Implementation commits: `401f72eb5106b0c0c661a6bb255a07c4e2fbd26d`, `1fede78e11d8671e81b14d4b74d8dfb98d193952`; test commits: `a61eb3b7dce8c38fe898565b0d45aa6aa5cbc21d`, `[pending final test commit]`.
+- Changed files: `app/Services/Financial/FinancialDocumentService.php`, `tests/Feature/Financial/BankReconciliationTest.php`, and checkpoints.
+- Previous exact FX-fix candidate `dfd26763aa41592258dc5223c7bdf9b6526ee4c6`: Security Audit **success**; Tests were still in progress when superseded; MySQL 8.4 migrated successfully and entered the Laravel suite but was cancelled by the subsequent feature push. No full test or MySQL pass is claimed.
+- Current exact HEAD CI must be checked for SQLite, MySQL 8.4, migration rollback/reapply and Security Audit before recording a pass.
+- No merge, PR, rebase, cherry-pick or force-push. No changes to `main` or `development`.
