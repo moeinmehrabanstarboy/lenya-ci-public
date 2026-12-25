@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import * as ts from 'typescript';
 import { fileURLToPath } from 'node:url';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -210,6 +211,138 @@ void test('feedback draft recovery is scoped to the signed-in user and current t
         feedback.includes('Object.keys(draft).length === allowedKeys.length'),
     );
     assert.doesNotMatch(feedback, /message:\s*''|email:\s*''|phone:\s*''/);
+});
+
+
+void test('session form drafts enforce account scope, expiry, validation and safe storage failure', async () => {
+    const transpiled = ts.transpileModule(sessionFormDrafts, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(transpiled.outputText).toString('base64');
+    const drafts = await import(moduleUrl);
+    const entries = new Map();
+    const storage = {
+        getItem(key) {
+            return entries.has(key) ? entries.get(key) : null;
+        },
+        setItem(key, value) {
+            entries.set(key, String(value));
+        },
+        removeItem(key) {
+            entries.delete(key);
+        },
+    };
+    const previousWindow = Object.getOwnPropertyDescriptor(
+        globalThis,
+        'window',
+    );
+
+    Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: { sessionStorage: storage },
+    });
+
+    try {
+        const isRecord = (value) =>
+            value !== null && typeof value === 'object' && !Array.isArray(value);
+        const namespace = 'lenya.test.feedback';
+        const userId = 42;
+        const key = namespace + ':user:42';
+        const values = {
+            rating: 5,
+            category: 'performance',
+            module: 'dashboard',
+            feature_key: '',
+        };
+        const startedAt = Date.now();
+
+        assert.equal(drafts.writeSessionFormDraft(namespace, null, values), false);
+        assert.equal(drafts.writeSessionFormDraft(namespace, '', values), false);
+        assert.equal(
+            drafts.writeSessionFormDraft(
+                namespace,
+                userId,
+                values,
+                Number.MAX_SAFE_INTEGER,
+            ),
+            true,
+        );
+        assert.deepEqual(
+            drafts.readSessionFormDraft(namespace, userId, isRecord),
+            values,
+        );
+        assert.equal(drafts.readSessionFormDraft(namespace, 43, isRecord), null);
+
+        const savedEnvelope = JSON.parse(entries.get(key));
+        assert.equal(savedEnvelope.userId, String(userId));
+        assert.ok(
+            savedEnvelope.expiresAt <=
+                startedAt + drafts.SESSION_FORM_DRAFT_TTL_MS,
+            'caller-supplied TTL must never exceed the 12-hour cap',
+        );
+
+        assert.equal(
+            drafts.readSessionFormDraft(
+                namespace,
+                userId,
+                isRecord,
+                savedEnvelope.expiresAt,
+            ),
+            null,
+        );
+        assert.equal(entries.has(key), false, 'expired draft must be removed');
+
+        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), true);
+        const invalidEnvelope = JSON.parse(entries.get(key));
+        invalidEnvelope.version += 1;
+        entries.set(key, JSON.stringify(invalidEnvelope));
+        assert.equal(drafts.readSessionFormDraft(namespace, userId, isRecord), null);
+        assert.equal(entries.has(key), false, 'unsupported schema must be removed');
+
+        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), true);
+        const foreignEnvelope = JSON.parse(entries.get(key));
+        foreignEnvelope.userId = 'another-user';
+        entries.set(key, JSON.stringify(foreignEnvelope));
+        assert.equal(drafts.readSessionFormDraft(namespace, userId, isRecord), null);
+        assert.equal(entries.has(key), false, 'mismatched user data must be removed');
+
+        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), true);
+        assert.equal(
+            drafts.readSessionFormDraft(namespace, userId, () => false),
+            null,
+        );
+        assert.equal(entries.has(key), false, 'schema-invalid values must be removed');
+
+        entries.set(key, '{invalid-json');
+        assert.equal(drafts.readSessionFormDraft(namespace, userId, isRecord), null);
+        assert.equal(entries.has(key), false, 'corrupt JSON must be removed');
+
+        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), true);
+        assert.equal(drafts.clearSessionFormDraft(namespace, userId), true);
+        assert.equal(entries.has(key), false);
+        assert.equal(drafts.clearSessionFormDraft(namespace, null), false);
+
+        Object.defineProperty(globalThis.window, 'sessionStorage', {
+            configurable: true,
+            get() {
+                throw new Error('session storage denied');
+            },
+        });
+        assert.equal(drafts.readSessionFormDraft(namespace, userId, isRecord), null);
+        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), false);
+        assert.equal(drafts.clearSessionFormDraft(namespace, userId), false);
+    } finally {
+        if (previousWindow) {
+            Object.defineProperty(globalThis, 'window', previousWindow);
+        } else {
+            delete globalThis.window;
+        }
+    }
 });
 
 void test('feedback remains structured-only and posts the existing payload', () => {

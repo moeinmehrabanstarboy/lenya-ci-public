@@ -8857,3 +8857,12 @@ Six tests were added for:
 - Included reusable Product Feedback session-draft recovery in this push: user-scoped sessionStorage, versioned schema and 12-hour TTL, allow-listed four-field payload, restore/discard prompt, debounced save and clear-on-success, five-locale copy and frontend contract coverage. Backend submission payload remains unchanged.
 - Exact-head push CI must now verify the complete combined change, including frontend contracts, build, browser/Axe and MySQL. No local execution is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — behavioral tests for tab-session form draft storage — 2026-12-25
+
+- Active branch: `development`. Base HEAD: `3e3ab949b743f5b9b2e4c30fdbc157d9b211608e`.
+- Verified CI for exact implementation HEAD `3e3ab949b743f5b9b2e4c30fdbc157d9b211608e`: Tests/quality job, including SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, Static Quality, OpenAPI lint, frontend contracts, frontend build and SQLite loyalty regression all passed. MySQL 8.4 full Laravel suite and rollback/reapply passed. Security Audit passed. The frontend formatter succeeded on the preceding implementation commit and the only subsequent diff was its formatting commit.
+- Added behavioral tests that transpile the standalone TypeScript storage helper and exercise it against a mock tab session store: user scoping, absent user rejection, TTL cap and expiry, schema version, user mismatch, validator rejection, corrupt JSON cleanup, explicit clear, and blocked-storage graceful failure.
+- CI exact-head must rerun the expanded frontend contract suite and full checks; no local test result is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
