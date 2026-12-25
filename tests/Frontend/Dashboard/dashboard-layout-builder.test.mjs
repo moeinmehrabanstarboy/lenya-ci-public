@@ -29,6 +29,14 @@ void test('dashboard widgets can be reordered without drag and drop', () => {
     assert.match(builder, /disabled=\{index === 0 \|\| saving\}/);
 });
 
+void test('dashboard drops are ignored outside the active editing session', () => {
+    assert.match(
+        builder,
+        /event\.preventDefault\(\);[\s\S]*if \(!editing \|\| saving\) \{[\s\S]*setDraggingId\(null\);[\s\S]*setDropTargetId\(null\);[\s\S]*return;/,
+    );
+    assert.match(builder, /if \(!editing \|\| saving \|\| !draggingId\) return;/);
+});
+
 void test('drag feedback remains paired with a live keyboard-accessible status', () => {
     assert.match(builder, /draggable=\{!saving\}/);
     assert.match(builder, /dashboard-layout-item--drop-target/);
