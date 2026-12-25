@@ -176,7 +176,15 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/,
+        pattern: /^\/workspaces\/[^/]+\/payroll\/reports$/,
+        targets: [
+            'payroll-report-overview',
+            'payroll-report-filters',
+            'payroll-report-results',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/payroll$/,
         targets: ['payroll-overview', 'payroll-people', 'payroll-periods'],
     },
     {

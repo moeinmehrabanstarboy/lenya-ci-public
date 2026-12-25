@@ -85,7 +85,10 @@ export default function WorkspacePayrollReportsIndex({
                             <ArrowRight className="size-4" />
                             بازگشت به حقوق و دستمزد
                         </Link>
-                        <h1 className="text-2xl font-bold">
+                        <h1
+                            data-lenya-tour-target="payroll-report-overview"
+                            className="text-2xl font-bold"
+                        >
                             گزارش حقوق و دستمزد
                         </h1>
                         <p className="text-sm text-muted-foreground">
@@ -99,8 +102,9 @@ export default function WorkspacePayrollReportsIndex({
                     </div>
                 </header>
 
-                <BusinessTaskSection
-                    className="payroll-report-filters-card"
+                <div data-lenya-tour-target="payroll-report-filters">
+                    <BusinessTaskSection
+                        className="payroll-report-filters-card"
                     title="فیلترهای گزارش حقوق"
                     description="بازه زمانی و نحوه تجمیع گزارش را مشخص کنید."
                 >
@@ -188,7 +192,8 @@ export default function WorkspacePayrollReportsIndex({
                             </Link>
                         </div>
                     </Form>
-                </BusinessTaskSection>
+                    </BusinessTaskSection>
+                </div>
 
                 {postedCorrectionsIncluded ? (
                     <p className="rounded-lg border p-3 text-xs leading-6 text-muted-foreground">
@@ -274,7 +279,10 @@ export default function WorkspacePayrollReportsIndex({
                     )}
                 </section>
 
-                <section className="space-y-3">
+                <section
+                    data-lenya-tour-target="payroll-report-results"
+                    className="space-y-3"
+                >
                     <h2 className="font-semibold">
                         {filters.groupBy === 'workspace'
                             ? 'گزارش فضای کاری'

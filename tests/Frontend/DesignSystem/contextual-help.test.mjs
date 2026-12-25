@@ -62,6 +62,10 @@ const payrollPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/payroll/index.tsx'),
     'utf8',
 );
+const payrollReportsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/payroll/reports/index.tsx'),
+    'utf8',
+);
 
 const dashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/dashboard.tsx'),
@@ -781,9 +785,18 @@ void test('contextual help resolves Workspace vertical routes to published guide
             financialReportsPage,
         ],
         [
-            '/workspaces/12/payroll/reports',
+            '/workspaces/12/payroll',
             ['payroll-overview', 'payroll-people', 'payroll-periods'],
             payrollPage,
+        ],
+        [
+            '/workspaces/12/payroll/reports',
+            [
+                'payroll-report-overview',
+                'payroll-report-filters',
+                'payroll-report-results',
+            ],
+            payrollReportsPage,
         ],
         [
             '/workspaces?type=business',
@@ -951,9 +964,14 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'Account mutation paths must not inherit the account directory tour',
     );
     assert.equal(
-        resolveContextualSpotlightTargets('/workspaces/12/payroll/reports'),
+        resolveContextualSpotlightTargets('/workspaces/12/payroll/reports/2026'),
         null,
-        'Payroll report pages must not inherit the payroll directory tour',
+        'Unknown nested report routes must not inherit the report page tour',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/payroll-archive'),
+        null,
+        'Payroll Spotlight matching must respect complete path segments',
     );
     assert.equal(
         resolveContextualSpotlightTargets(
