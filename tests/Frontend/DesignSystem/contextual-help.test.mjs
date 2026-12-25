@@ -199,12 +199,8 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /function resolveGuide\(url: string\)/);
     assert.match(guide, /path\.startsWith\('\/personal-finance'\)/);
     assert.match(guide, /path\.startsWith\('\/tenant'\)/);
-    assert.ok(
-        guide.includes('/^\\/settings\\/notifications(?:\\/|$)/'),
-    );
-    assert.ok(
-        guide.includes('/^\\/announcements(?:\\/|$)/'),
-    );
+    assert.ok(guide.includes('/^\\/settings\\/notifications(?:\\/|$)/'));
+    assert.ok(guide.includes('/^\\/announcements(?:\\/|$)/'));
 });
 
 void test('every contextual guide and control is translated in all supported locales', () => {
@@ -406,7 +402,8 @@ void test('announcements inbox exposes dedicated contextual guide targets', () =
         /data-lenya-tour-target="announcements-inbox"/,
     );
     assert.equal(
-        (localeMessages.match(/'contextualHelp\.announcements\.title':/g) ?? []).length,
+        (localeMessages.match(/'contextualHelp\.announcements\.title':/g) ?? [])
+            .length,
         supportedLocales.length,
     );
 });
@@ -421,7 +418,8 @@ void test('notification preferences expose dedicated contextual guide targets', 
         /data-lenya-tour-target="notification-settings-options"/,
     );
     assert.equal(
-        (localeMessages.match(/'contextualHelp\.notifications\.title':/g) ?? []).length,
+        (localeMessages.match(/'contextualHelp\.notifications\.title':/g) ?? [])
+            .length,
         supportedLocales.length,
     );
 });
@@ -668,10 +666,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
         [
             '/settings/notifications?tab=workspace',
-            [
-                'notification-settings-overview',
-                'notification-settings-options',
-            ],
+            ['notification-settings-overview', 'notification-settings-options'],
             notificationSettingsPage,
         ],
         [
