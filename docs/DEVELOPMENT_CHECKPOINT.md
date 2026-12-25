@@ -5477,3 +5477,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Financial checkpoint commit: `04c4cb0bf3496c4caedbe8b360d523579b1b85ae`.
 - Exact-HEAD Tests `51845693692` and MySQL `51845693691` were pending; Security Audit `51845693687` was queued at last poll. No pass claimed.
 - Latest observed development: `6b11f11771cfd9f2f64179ab2c8b0c9df190244c`; main remains `0339f608ea3055254128e7008210a1311838a14d`. No integration or history rewrite.
+
+
+### Assistant 4 — frontend security-contract test correction
+- Diagnosed the only failure in frontend contracts for exact test HEAD `dc113cfad97781bb1c884e2d6f6c44df40964a05`: one outdated regex expected a separate `unit_price` array spread, while current code groups all price-bearing item columns inside the same `$canViewFinancials`-gated projection.
+- Confirmed the source still makes `unit_price` and `entered_unit_price` conditional on finance-view permission; this was a stale test shape, not an observed exposure.
+- Updated the assertion to validate the complete permission-gated projection: commit `39395f09d1c6230056b0478ff39785882f6fb3ba`.
+- SQLite PHPUnit and targeted purchase-receipt/workflow/migration checks passed on prior `dc113cf`; frontend contracts were 587 pass / 1 fail due to the stale assertion.
+- Current exact HEAD `39395f0`: Tests `51845902797` pending, MySQL `51845902823` pending, Security Audit `51845902863` in progress at last poll.
+- Financial checkpoint commit: `a5f9eb65524c79fe36d36929685094920d4f71e7`. No development/main modifications or integration.
