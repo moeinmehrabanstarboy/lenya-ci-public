@@ -5423,3 +5423,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Removed the accidental duplicated end of the supplier settlement test and kept a single ordered flow: idempotent partial payment, rejected overpayment, first shift close at 8.5000, payment reversal in a later shift, and second shift close at 10.0000.
 - The second shift uses an explicitly advanced test clock with try/finally reset, ensuring the original payment journal's timestamp cannot leak into the later shift snapshot.
 - Exact-HEAD tests `51844182852` pending, security audit `51844182923` queued, MySQL `51844183026` pending at last poll. No passing result claimed.
+
+
+### Assistant 4 — branch-scoped supplier payment regression
+- Latest implementation commit: `0edb8182279e18d158ee71a1d24dedcf1157e346`; financial checkpoint commit: `db5809b5932600be8b87fb034c4cdeaeef92e956`.
+- Added a finance-enabled branch manager limited to branch A. The regression verifies branch-A payable/account payment succeeds, branch-B payable is denied (403), and branch-A payable funded from a branch-B account is denied (403).
+- Rejected attempts must not create additional payment rows; the branch-B payable must remain open and unpaid.
+- This remains separate feature-branch work. No commits or file changes were made to development or main by this mission.
+- Exact-HEAD Tests `51844454638` pending, MySQL `51844454637` pending, Security Audit `51844454824` queued at last poll. No pass claimed.
