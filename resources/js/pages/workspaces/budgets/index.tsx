@@ -704,11 +704,17 @@ export default function WorkspaceBudgets({
                                     variant="ghost"
                                     size="sm"
                                     className="min-h-11"
-                                    disabled={!budgetUndoRedo.canUndo || form.processing}
+                                    disabled={
+                                        !budgetUndoRedo.canUndo ||
+                                        form.processing
+                                    }
                                     onClick={budgetUndoRedo.undo}
                                     aria-keyshortcuts="Control+Z Meta+Z"
                                 >
-                                    <Undo2 aria-hidden="true" className="size-4" />
+                                    <Undo2
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                     {translate(locale, 'dashboard.layout.undo')}
                                 </Button>
                                 <Button
@@ -716,11 +722,17 @@ export default function WorkspaceBudgets({
                                     variant="ghost"
                                     size="sm"
                                     className="min-h-11"
-                                    disabled={!budgetUndoRedo.canRedo || form.processing}
+                                    disabled={
+                                        !budgetUndoRedo.canRedo ||
+                                        form.processing
+                                    }
                                     onClick={budgetUndoRedo.redo}
                                     aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
                                 >
-                                    <Redo2 aria-hidden="true" className="size-4" />
+                                    <Redo2
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                     {translate(locale, 'dashboard.layout.redo')}
                                 </Button>
                                 <Button

@@ -268,15 +268,20 @@ void test('workspace financial account actions meet 44px touch targets', () => {
     );
 });
 
-
 await test('workspace budget drafts support bounded undo and redo before explicit validated submission', () => {
-    assert.match(budgetsPage, /import \{ useUndoRedo \} from '@\/hooks\/use-undo-redo'/);
+    assert.match(
+        budgetsPage,
+        /import \{ useUndoRedo \} from '@\/hooks\/use-undo-redo'/,
+    );
     assert.match(budgetsPage, /function cloneBudgetForm\(values: BudgetForm\)/);
     assert.match(
         budgetsPage,
         /useUndoRedo\(\s*form\.data,\s*applyBudgetFormValues,\s*cloneBudgetForm,\s*20,?\s*\)/,
     );
-    assert.match(budgetsPage, /budgetUndoRedo\.commit\(\{ \.\.\.form\.data, \[field\]: value \}\)/);
+    assert.match(
+        budgetsPage,
+        /budgetUndoRedo\.commit\(\{ \.\.\.form\.data, \[field\]: value \}\)/,
+    );
     assert.match(budgetsPage, /budgetUndoRedo\.reset\(\)/);
     assert.match(budgetsPage, /budgetFormRef/);
     assert.match(budgetsPage, /event\.isComposing/);
