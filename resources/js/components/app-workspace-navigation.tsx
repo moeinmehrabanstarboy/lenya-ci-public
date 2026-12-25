@@ -698,6 +698,7 @@ export function AppWorkspaceNavigation({
                                         type="button"
                                         className="lenya-workspace-access-item"
                                         data-active={selected}
+                                        aria-busy={switching}
                                         aria-current={
                                             selected ? 'page' : undefined
                                         }
