@@ -6,6 +6,8 @@ import test from 'node:test';
 const root = process.cwd();
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
+const financialAccountsPage = read('resources/js/pages/workspaces/financial-accounts/index.tsx');
+
 const pages = [
     'resources/js/pages/workspaces/ledger/index.tsx',
     'resources/js/pages/workspaces/financial-receivables/index.tsx',
@@ -202,4 +204,64 @@ await test('cheque status transitions are confirmed, guarded, localized and trac
             );
         }
     }
+});
+
+
+function buttonOpeningTag(source, markerIndex) {
+    const start = source.lastIndexOf('<Button', markerIndex);
+    assert.ok(start >= 0, 'small action must belong to a Button');
+
+    let braces = 0;
+    let quote = null;
+    let escaped = false;
+    for (let index = start; index < source.length; index += 1) {
+        const character = source[index];
+        if (quote !== null) {
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+            if (character === '\\') {
+                escaped = true;
+                continue;
+            }
+            if (character === quote) {
+                quote = null;
+            }
+            continue;
+        }
+        if (character === '"' || character === "'" || character === '\`') {
+            quote = character;
+            continue;
+        }
+        if (character === '{') {
+            braces += 1;
+            continue;
+        }
+        if (character === '}') {
+            braces -= 1;
+            continue;
+        }
+        if (character === '>' && braces === 0) {
+            return source.slice(start, index + 1);
+        }
+    }
+
+    assert.fail('Button opening tag must terminate');
+}
+function assertSmallButtonsHave44pxTargets(source, expectedCount, label) {
+    const markers = [...source.matchAll(/size="sm"/g)];
+    assert.equal(markers.length, expectedCount, label + ' small action count');
+    for (const marker of markers) {
+        const openingTag = buttonOpeningTag(source, marker.index ?? 0);
+        assert.match(openingTag, /className="[^"]*\bmin-h-11\b[^"]*"/);
+    }
+}
+
+void test('workspace financial account actions meet 44px touch targets', () => {
+    assertSmallButtonsHave44pxTargets(
+        financialAccountsPage,
+        2,
+        'workspace financial accounts',
+    );
 });

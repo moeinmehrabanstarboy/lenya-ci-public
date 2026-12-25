@@ -454,6 +454,8 @@ export default function PersonalFinanceAccounts({
                                 variant={kind === value ? 'default' : 'outline'}
                                 aria-pressed={kind === value}
                                 onClick={() => setKind(value)}
+                            
+                                className="min-h-11"
                             >
                                 {label}
                             </Button>
@@ -536,6 +538,8 @@ export default function PersonalFinanceAccounts({
                                     size="sm"
                                     variant="outline"
                                     onClick={() => openEdit(account)}
+                                
+                                    className="min-h-11"
                                 >
                                     {t('personalFinance.accounts.action.edit')}
                                 </Button>
@@ -544,6 +548,8 @@ export default function PersonalFinanceAccounts({
                                     variant="outline"
                                     disabled={updatingAccountId !== null}
                                     onClick={() => toggleStatus(account)}
+                                
+                                    className="min-h-11"
                                 >
                                     {updatingAccountId === account.id
                                         ? t(

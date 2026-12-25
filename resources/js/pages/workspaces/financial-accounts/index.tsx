@@ -1454,6 +1454,8 @@ export default function WorkspaceFinancialAccounts({
                                                           )
                                                         : startEditing(account)
                                                 }
+                                            
+                                                className="min-h-11"
                                             >
                                                 {editingAccountId === account.id
                                                     ? 'بستن ویرایش'
@@ -1473,6 +1475,8 @@ export default function WorkspaceFinancialAccounts({
                                                 onClick={() =>
                                                     toggleAccountStatus(account)
                                                 }
+                                            
+                                                className="min-h-11"
                                             >
                                                 {pendingAccountId === account.id
                                                     ? 'در حال ذخیره...'
