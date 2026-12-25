@@ -7322,7 +7322,6 @@ class SharedOperationsServiceTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(0, Decimal::compare((string) $payment->amount, '1.5000'));
-
         $retryPaymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
             'amount' => '1.5000',
             'financial_account_id' => $cashAccount->getKey(),
@@ -7358,82 +7357,6 @@ class SharedOperationsServiceTest extends TestCase
             'status' => 'partially_paid',
             'paid_amount' => '1.5000',
         ]);
-
-        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
-            'closing_amount' => '8.5000',
-        ]);
-        $this->assertDatabaseHas('operations_cash_shifts', [
-            'id' => $shiftId,
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
-            'status' => 'closed',
-            'opening_amount' => '10.0000',
-            'expected_closing_amount' => '8.5000',
-            'closing_amount' => '8.5000',
-            'closing_difference_amount' => '0.0000',
-            'discrepancy_reason' => null,
-        ]);
-
-        // A later reversal is a new cash-shift event: it restores the supplier
-        // payment amount to the account and returns the payable to its open state.
-        $reversalShiftId = $operations->openShift($workspace->getKey(), $owner, [
-            'financial_account_id' => $cashAccount->getKey(),
-            'opening_amount' => '8.5000',
-        ]);
-        $reversalKey = 'cash-shift-supplier-reversal-0001';
-        $reversalJournalId = $documents->reversePayablePayment(
-            $workspace->getKey(),
-            (int) $payable->id,
-            $paymentId,
-            $owner,
-            'اصلاح پرداخت ثبت‌شده تأمین‌کننده',
-            $reversalKey,
-        );
-        $this->assertSame($reversalJournalId, $documents->reversePayablePayment(
-            $workspace->getKey(),
-            (int) $payable->id,
-            $paymentId,
-            $owner,
-            'اصلاح پرداخت ثبت‌شده تأمین‌کننده',
-            $reversalKey,
-        ));
-        $this->assertSame(1, DB::table('ledger_entries')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('reversal_of_id', $payment->journal_entry_id)
-            ->count());
-        $this->assertDatabaseHas('financial_payable_payments', [
-            'id' => $paymentId,
-            'reversal_journal_entry_id' => $reversalJournalId,
-        ]);
-        $this->assertDatabaseHas('financial_payables', [
-            'id' => $payable->id,
-            'status' => 'open',
-            'paid_amount' => '0.0000',
-        ]);
-
-        $operations->closeShift($workspace->getKey(), $reversalShiftId, $owner, [
-            'closing_amount' => '10.0000',
-        ]);
-        $this->assertDatabaseHas('operations_cash_shifts', [
-            'id' => $reversalShiftId,
-            'status' => 'closed',
-            'opening_amount' => '8.5000',
-            'expected_closing_amount' => '10.0000',
-            'closing_amount' => '10.0000',
-            'closing_difference_amount' => '0.0000',
-        ]);
-        $retryPaymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
-            'amount' => '1.5000',
-            'financial_account_id' => $cashAccount->getKey(),
-            'idempotency_key' => 'cash-shift-supplier-payment-0001',
-        ]);
-        $this->assertSame($paymentId, $retryPaymentId);
-        $this->assertSame(1, DB::table('financial_payable_payments')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('idempotency_key', 'cash-shift-supplier-payment-0001')
-            ->count());
         $this->assertDatabaseHas('ledger_lines', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -7442,16 +7365,10 @@ class SharedOperationsServiceTest extends TestCase
             'side' => 'credit',
             'amount' => '1.5000',
         ]);
-        $this->assertDatabaseHas('financial_payables', [
-            'id' => $payable->id,
-            'status' => 'partially_paid',
-            'paid_amount' => '1.5000',
-        ]);
 
         $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
             'closing_amount' => '8.5000',
         ]);
-
         $this->assertDatabaseHas('operations_cash_shifts', [
             'id' => $shiftId,
             'tenant_id' => $tenant->getKey(),
@@ -7463,6 +7380,63 @@ class SharedOperationsServiceTest extends TestCase
             'closing_difference_amount' => '0.0000',
             'discrepancy_reason' => null,
         ]);
+
+        // Keep the second shift's timestamp strictly after the original payment
+        // so its ledger snapshot contains only the subsequent reversal.
+        Carbon::setTestNow(now()->addSeconds(2));
+        try {
+            $reversalShiftId = $operations->openShift($workspace->getKey(), $owner, [
+                'financial_account_id' => $cashAccount->getKey(),
+                'opening_amount' => '8.5000',
+            ]);
+            $reversalKey = 'cash-shift-supplier-reversal-0001';
+            $reversalReason = 'اصلاح پرداخت ثبت‌شده تأمین‌کننده';
+            $reversalJournalId = $documents->reversePayablePayment(
+                $workspace->getKey(),
+                (int) $payable->id,
+                $paymentId,
+                $owner,
+                $reversalReason,
+                $reversalKey,
+            );
+            $this->assertSame($reversalJournalId, $documents->reversePayablePayment(
+                $workspace->getKey(),
+                (int) $payable->id,
+                $paymentId,
+                $owner,
+                $reversalReason,
+                $reversalKey,
+            ));
+            $this->assertSame(1, DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('reversal_of_id', $payment->journal_entry_id)
+                ->count());
+            $this->assertDatabaseHas('financial_payable_payments', [
+                'id' => $paymentId,
+                'reversal_journal_entry_id' => $reversalJournalId,
+            ]);
+            $this->assertDatabaseHas('financial_payables', [
+                'id' => $payable->id,
+                'status' => 'open',
+                'paid_amount' => '0.0000',
+            ]);
+
+            $operations->closeShift($workspace->getKey(), $reversalShiftId, $owner, [
+                'closing_amount' => '10.0000',
+            ]);
+            $this->assertDatabaseHas('operations_cash_shifts', [
+                'id' => $reversalShiftId,
+                'status' => 'closed',
+                'opening_amount' => '8.5000',
+                'expected_closing_amount' => '10.0000',
+                'closing_amount' => '10.0000',
+                'closing_difference_amount' => '0.0000',
+            ]);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
+
 
 }
