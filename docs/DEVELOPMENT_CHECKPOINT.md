@@ -5516,3 +5516,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Previous exact FX-fix candidate `dfd26763aa41592258dc5223c7bdf9b6526ee4c6`: Security Audit **success**; Tests were still in progress when superseded; MySQL 8.4 migrated successfully and entered the Laravel suite but was cancelled by the subsequent feature push. No full test or MySQL pass is claimed.
 - Exact code/test HEAD `adbff6f93a0e7174e539da09ddd8a2894467e12d`: Tests `51867250544` **pending**; MySQL 8.4 `51867250468` **in progress** (container setup starting); Security Audit `51867250472` **in progress**. These workflows were started for the exact changed PHP/test tree; docs-only checkpoint commits after this SHA do not change that tree.
 - No merge, PR, rebase, cherry-pick or force-push. No changes to `main` or `development`.
+
+
+### Assistant 4 — supplier cash refund to cash-shift reconciliation — 2026-12-25
+
+- Active feature branch: `feature/lenya-financial-commercial-platform`; code/test HEAD: `de0dd0c603ee9a438438ef2e97fa18495104fd38`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added a cross-module feature regression covering: supplier purchase and stock receipt; posting and fully paying the payable from a cash-shift account; opening a shift with USD 5.00; returning one stock item for an exact USD 2.00 supplier cash refund; and closing at USD 3.00 after the USD 4.00 payment outflow and USD 2.00 refund inflow.
+- The regression replays the same purchase-return payload, verifies one immutable cash-refund record, one return movement, one refund journal/audit event, exact cash-account debit/credit legs, and rejects a changed refund amount under the same idempotency key.
+- Test commits: `c538645ed5960e827ad167a2891981e46f5aed7d`, `de0dd0c603ee9a438438ef2e97fa18495104fd38`.
+- Exact-head CI for `de0dd0c`: Tests `51867470076`, MySQL 8.4 `51867470056`, Security Audit `51867470081` are pending at the latest poll. Previous candidates were cancelled when the follow-up test commit superseded them; no test pass is claimed.
+- No changes to `main` or `development`, and no merge, rebase, cherry-pick or PR action.
