@@ -5431,3 +5431,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Rejected attempts must not create additional payment rows; the branch-B payable must remain open and unpaid.
 - This remains separate feature-branch work. No commits or file changes were made to development or main by this mission.
 - Exact-HEAD Tests `51844454638` pending, MySQL `51844454637` pending, Security Audit `51844454824` queued at last poll. No pass claimed.
+
+
+### Assistant 4 — idempotent commerce payout matching
+- Latest implementation commits: `ee3f05319a44ff4aa2ae56ad1ff1e797e14c1847` (service) and `a8668c98547435fc63b6378dd5503b635fa0746d` (regression test).
+- `linkBankPayout` now returns the prior match ID on an exact retry, rejects a conflicting payout within an already-matched batch, and rejects reuse of a bank transaction across settlement batches with a domain validation response.
+- Added regression coverage for exact retry, second-batch conflict and single persisted bank match. Payout reconciliation remains evidence-only and does not post an extra ledger journal.
+- Financial checkpoint commit: `b69202676846a70753e7eaf73de8be4ea6483e35`.
+- Exact-HEAD CI is pending inspection; no pass is assumed.
+- Work remains only on the dedicated feature branch; no changes to development/main and no integration action.
