@@ -1450,14 +1450,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.admin.step.3.description':
             'مجوز و پیامد تغییر را بررسی و سپس اقدام مجاز را ثبت کن.',
         'contextualHelp.account.title': 'راهنمای حساب',
-        'contextualHelp.account.description': 'اطلاعات شخصی، امنیت ورود و کنترل‌های حریم خصوصی حساب خود را مدیریت کن.',
-        'contextualHelp.account.tips': 'اطلاعات نمایه و ایمیل تأییدشده را به‌روز نگه دار.\nرمز عبور، روش‌های ورود امن و نشست‌های فعال را از تنظیمات امنیت بررسی کن.\nدر بخش حریم خصوصی، رضایت تحلیل و خروجی داده‌های حساب را کنترل کن.',
+        'contextualHelp.account.description':
+            'اطلاعات شخصی، امنیت ورود و کنترل‌های حریم خصوصی حساب خود را مدیریت کن.',
+        'contextualHelp.account.tips':
+            'اطلاعات نمایه و ایمیل تأییدشده را به‌روز نگه دار.\nرمز عبور، روش‌های ورود امن و نشست‌های فعال را از تنظیمات امنیت بررسی کن.\nدر بخش حریم خصوصی، رضایت تحلیل و خروجی داده‌های حساب را کنترل کن.',
         'contextualHelp.account.step.1.title': 'اطلاعات حساب را مرور کن',
-        'contextualHelp.account.step.1.description': 'نام، ایمیل و اطلاعات نمایه را بررسی و در صورت نیاز به‌روزرسانی کن.',
+        'contextualHelp.account.step.1.description':
+            'نام، ایمیل و اطلاعات نمایه را بررسی و در صورت نیاز به‌روزرسانی کن.',
         'contextualHelp.account.step.2.title': 'ورود و نشست‌ها را ایمن کن',
-        'contextualHelp.account.step.2.description': 'رمز عبور، تأیید دومرحله‌ای، گذرواژه‌های عبور و نشست‌های فعال را بررسی کن.',
-        'contextualHelp.account.step.3.title': 'حریم خصوصی و داده‌ها را کنترل کن',
-        'contextualHelp.account.step.3.description': 'رضایت تحلیل و دامنه خروجی اطلاعات حساب را پیش از دریافت مرور کن.',
+        'contextualHelp.account.step.2.description':
+            'رمز عبور، تأیید دومرحله‌ای، گذرواژه‌های عبور و نشست‌های فعال را بررسی کن.',
+        'contextualHelp.account.step.3.title':
+            'حریم خصوصی و داده‌ها را کنترل کن',
+        'contextualHelp.account.step.3.description':
+            'رضایت تحلیل و دامنه خروجی اطلاعات حساب را پیش از دریافت مرور کن.',
         'contextualHelp.general.title': 'راهنمای این صفحه',
         'contextualHelp.general.description':
             'از نکات این راهنما برای شناخت بخش‌های صفحه و انجام امن‌تر عملیات استفاده کن.',
@@ -5156,14 +5162,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.admin.step.3.description':
             'Check permission and impact, then submit the permitted action.',
         'contextualHelp.account.title': 'Account guide',
-        'contextualHelp.account.description': 'Manage your personal details, sign-in security, and account privacy controls.',
-        'contextualHelp.account.tips': 'Keep your profile details and verified email up to date.\nReview your password, secure sign-in methods, and active sessions in Security.\nUse Privacy to control analytics consent and account data exports.',
+        'contextualHelp.account.description':
+            'Manage your personal details, sign-in security, and account privacy controls.',
+        'contextualHelp.account.tips':
+            'Keep your profile details and verified email up to date.\nReview your password, secure sign-in methods, and active sessions in Security.\nUse Privacy to control analytics consent and account data exports.',
         'contextualHelp.account.step.1.title': 'Review your account details',
-        'contextualHelp.account.step.1.description': 'Check your name, email, and profile information, then update anything that has changed.',
+        'contextualHelp.account.step.1.description':
+            'Check your name, email, and profile information, then update anything that has changed.',
         'contextualHelp.account.step.2.title': 'Secure sign-in and sessions',
-        'contextualHelp.account.step.2.description': 'Review your password, two-factor authentication, passkeys, and active sessions.',
-        'contextualHelp.account.step.3.title': 'Review privacy and account data',
-        'contextualHelp.account.step.3.description': 'Check analytics consent and the scope of your account data export before downloading it.',
+        'contextualHelp.account.step.2.description':
+            'Review your password, two-factor authentication, passkeys, and active sessions.',
+        'contextualHelp.account.step.3.title':
+            'Review privacy and account data',
+        'contextualHelp.account.step.3.description':
+            'Check analytics consent and the scope of your account data export before downloading it.',
         'contextualHelp.general.title': 'Page guide',
         'contextualHelp.general.description':
             'Use these tips to understand the page and complete actions more safely.',
@@ -8875,14 +8887,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.admin.step.3.description':
             '确认权限和影响后再提交允许的操作。',
         'contextualHelp.account.title': '账户指南',
-        'contextualHelp.account.description': '管理个人资料、登录安全和账户隐私设置。',
-        'contextualHelp.account.tips': '及时更新个人资料和已验证的电子邮箱。\n在安全设置中检查密码、安全登录方式和活动会话。\n在隐私页面管理分析授权及账户数据导出。',
+        'contextualHelp.account.description':
+            '管理个人资料、登录安全和账户隐私设置。',
+        'contextualHelp.account.tips':
+            '及时更新个人资料和已验证的电子邮箱。\n在安全设置中检查密码、安全登录方式和活动会话。\n在隐私页面管理分析授权及账户数据导出。',
         'contextualHelp.account.step.1.title': '检查账户资料',
-        'contextualHelp.account.step.1.description': '查看姓名、邮箱和个人资料，并按需更新。',
+        'contextualHelp.account.step.1.description':
+            '查看姓名、邮箱和个人资料，并按需更新。',
         'contextualHelp.account.step.2.title': '保护登录和会话',
-        'contextualHelp.account.step.2.description': '检查密码、双重验证、通行密钥和活动会话。',
+        'contextualHelp.account.step.2.description':
+            '检查密码、双重验证、通行密钥和活动会话。',
         'contextualHelp.account.step.3.title': '检查隐私和账户数据',
-        'contextualHelp.account.step.3.description': '下载前确认分析授权设置和账户数据导出的范围。',
+        'contextualHelp.account.step.3.description':
+            '下载前确认分析授权设置和账户数据导出的范围。',
         'contextualHelp.general.title': '页面指南',
         'contextualHelp.general.description':
             '使用这些提示了解页面结构并更安全地完成操作。',
@@ -12461,14 +12478,22 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.admin.step.3.description':
             'Contrôlez les autorisations et les conséquences avant de valider.',
         'contextualHelp.account.title': 'Guide du compte',
-        'contextualHelp.account.description': 'Gérez vos informations personnelles, la sécurité de connexion et les paramètres de confidentialité.',
-        'contextualHelp.account.tips': 'Maintenez votre profil et votre adresse e-mail vérifiée à jour.\nDans Sécurité, vérifiez votre mot de passe, les méthodes de connexion et les sessions actives.\nDans Confidentialité, gérez le consentement analytique et les exports de données.',
-        'contextualHelp.account.step.1.title': 'Vérifier les informations du compte',
-        'contextualHelp.account.step.1.description': 'Vérifiez votre nom, votre e-mail et votre profil, puis mettez-les à jour si nécessaire.',
-        'contextualHelp.account.step.2.title': 'Sécuriser la connexion et les sessions',
-        'contextualHelp.account.step.2.description': 'Vérifiez votre mot de passe, l’authentification à deux facteurs, les clés d’accès et les sessions actives.',
-        'contextualHelp.account.step.3.title': 'Gérer la confidentialité et les données',
-        'contextualHelp.account.step.3.description': 'Vérifiez le consentement analytique et le périmètre de l’export avant le téléchargement.',
+        'contextualHelp.account.description':
+            'Gérez vos informations personnelles, la sécurité de connexion et les paramètres de confidentialité.',
+        'contextualHelp.account.tips':
+            'Maintenez votre profil et votre adresse e-mail vérifiée à jour.\nDans Sécurité, vérifiez votre mot de passe, les méthodes de connexion et les sessions actives.\nDans Confidentialité, gérez le consentement analytique et les exports de données.',
+        'contextualHelp.account.step.1.title':
+            'Vérifier les informations du compte',
+        'contextualHelp.account.step.1.description':
+            'Vérifiez votre nom, votre e-mail et votre profil, puis mettez-les à jour si nécessaire.',
+        'contextualHelp.account.step.2.title':
+            'Sécuriser la connexion et les sessions',
+        'contextualHelp.account.step.2.description':
+            'Vérifiez votre mot de passe, l’authentification à deux facteurs, les clés d’accès et les sessions actives.',
+        'contextualHelp.account.step.3.title':
+            'Gérer la confidentialité et les données',
+        'contextualHelp.account.step.3.description':
+            'Vérifiez le consentement analytique et le périmètre de l’export avant le téléchargement.',
         'contextualHelp.general.title': 'Guide de cette page',
         'contextualHelp.general.description':
             'Utilisez ces conseils pour comprendre la page et effectuer les actions plus sûrement.',
@@ -12732,7 +12757,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branch.report.pagination': 'Page {current} sur {last}',
         'branch.report.previous': 'Page précédente',
         'branch.report.next': 'Page suivante',
-        'branch.report.paginationNavigation': 'Pagination du rapport des succursales',
+        'branch.report.paginationNavigation':
+            'Pagination du rapport des succursales',
         'branch.report.financeDisclaimer':
             'Les montants sont visibles uniquement pour les rôles disposant des droits financiers. Les devises restent séparées. Les ventes sont brutes et avant retours ; les soldes nets proviennent du grand livre. Les commandes d’achat sont présentées par quantité et statut et ne sont pas considérées comme des dépenses définitives.',
         'branch.management.pageTitle': 'Gestion des succursales',
@@ -16440,14 +16466,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.admin.step.3.description':
             'Убедитесь в наличии прав и понятных последствиях, затем выполните действие.',
         'contextualHelp.account.title': 'Справка по аккаунту',
-        'contextualHelp.account.description': 'Управляйте личными данными, безопасностью входа и настройками конфиденциальности.',
-        'contextualHelp.account.tips': 'Поддерживайте данные профиля и подтверждённую почту в актуальном состоянии.\nВ разделе безопасности проверяйте пароль, способы входа и активные сеансы.\nВ разделе конфиденциальности управляйте согласием на аналитику и экспортом данных.',
+        'contextualHelp.account.description':
+            'Управляйте личными данными, безопасностью входа и настройками конфиденциальности.',
+        'contextualHelp.account.tips':
+            'Поддерживайте данные профиля и подтверждённую почту в актуальном состоянии.\nВ разделе безопасности проверяйте пароль, способы входа и активные сеансы.\nВ разделе конфиденциальности управляйте согласием на аналитику и экспортом данных.',
         'contextualHelp.account.step.1.title': 'Проверьте данные аккаунта',
-        'contextualHelp.account.step.1.description': 'Проверьте имя, электронную почту и профиль, при необходимости обновите их.',
+        'contextualHelp.account.step.1.description':
+            'Проверьте имя, электронную почту и профиль, при необходимости обновите их.',
         'contextualHelp.account.step.2.title': 'Защитите вход и сеансы',
-        'contextualHelp.account.step.2.description': 'Проверьте пароль, двухфакторную аутентификацию, ключи доступа и активные сеансы.',
-        'contextualHelp.account.step.3.title': 'Проверьте конфиденциальность и данные',
-        'contextualHelp.account.step.3.description': 'Перед загрузкой проверьте согласие на аналитику и состав экспорта данных аккаунта.',
+        'contextualHelp.account.step.2.description':
+            'Проверьте пароль, двухфакторную аутентификацию, ключи доступа и активные сеансы.',
+        'contextualHelp.account.step.3.title':
+            'Проверьте конфиденциальность и данные',
+        'contextualHelp.account.step.3.description':
+            'Перед загрузкой проверьте согласие на аналитику и состав экспорта данных аккаунта.',
         'contextualHelp.general.title': 'Справка по странице',
         'contextualHelp.general.description':
             'Используйте эти подсказки, чтобы понять страницу и безопаснее выполнять действия.',

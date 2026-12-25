@@ -49,7 +49,9 @@ function resolveGuide(url: string): GuideId {
     }
 
     if (
-        /^\/settings\/(?:profile|avatar|privacy|security|password|sessions)(?:\/|$)/.test(path) ||
+        /^\/settings\/(?:profile|avatar|privacy|security|password|sessions)(?:\/|$)/.test(
+            path,
+        ) ||
         path === '/personal-account' ||
         path.startsWith('/personal-account/')
     ) {
