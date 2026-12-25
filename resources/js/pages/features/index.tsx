@@ -304,7 +304,7 @@ export default function FeatureDiscoveryPage() {
                         }
                         onClick={(event) => handleFeatureOpen(event, item)}
                         aria-current={active ? 'page' : undefined}
-                        className="rounded-sm text-sm font-semibold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         {item.title}
                     </Link>
@@ -328,8 +328,9 @@ export default function FeatureDiscoveryPage() {
                         type="button"
                         size="icon"
                         variant="ghost"
-                        className="size-9"
+                        className="size-11"
                         disabled={copyingHref !== null}
+                        aria-busy={copyingHref === item.href}
                         aria-label={translate(
                             locale,
                             'featureDiscovery.copyLink',
@@ -346,8 +347,9 @@ export default function FeatureDiscoveryPage() {
                         type="button"
                         size="icon"
                         variant="ghost"
-                        className="size-9 shrink-0"
+                        className="size-11 shrink-0"
                         disabled={pendingPinHref !== null}
+                        aria-busy={pinPending}
                         aria-pressed={pinned}
                         aria-label={translate(
                             locale,
@@ -472,6 +474,7 @@ export default function FeatureDiscoveryPage() {
                                         : 'outline'
                                 }
                                 size="sm"
+                                className="min-h-11"
                                 aria-pressed={selectedGroup === 'all'}
                                 onClick={() => setSelectedGroup('all')}
                             >
@@ -490,6 +493,7 @@ export default function FeatureDiscoveryPage() {
                                             : 'outline'
                                     }
                                     size="sm"
+                                    className="min-h-11"
                                     aria-pressed={selectedGroup === group.id}
                                     onClick={() => setSelectedGroup(group.id)}
                                 >
