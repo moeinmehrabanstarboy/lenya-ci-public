@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { forgetOnboardingStepCompletion } from '@/lib/onboarding-progress';
+import type { Tenancy } from '@/types';
 
 type StepId = 'profile' | 'appearance' | 'workspace' | 'learning';
 type StepState = 'completed' | 'skipped';
@@ -23,6 +24,7 @@ type PreferencePageProps = {
     uxPreferences?: {
         onboardingChecklist?: StepStatus;
     };
+    tenancy?: Pick<Tenancy, 'subscription'>;
     locale?: string;
 };
 
@@ -67,6 +69,17 @@ export default function ProgressiveOnboardingChecklist() {
     const { props } = usePage<PreferencePageProps>();
     const locale = normalizeLocale(props.locale);
     const direction = localeDirection(locale);
+    const workspaceQuota = props.tenancy?.subscription?.businessWorkspace;
+    const workspaceDescriptionKey =
+        workspaceQuota?.mode === 'none'
+            ? 'onboarding.step.workspace.personalDescription'
+            : workspaceQuota?.canCreate === true
+              ? 'onboarding.step.workspace.availableDescription'
+              : workspaceQuota?.mode === 'limited' &&
+                  workspaceQuota.limit !== null &&
+                  workspaceQuota.used >= workspaceQuota.limit
+                ? 'onboarding.step.workspace.limitDescription'
+                : 'onboarding.step.workspace.description';
     const numberFormatter = new Intl.NumberFormat(
         locale === 'fa' ? 'fa-IR' : locale,
     );
@@ -309,7 +322,12 @@ export default function ProgressiveOnboardingChecklist() {
                                         {translate(locale, step.titleKey)}
                                     </h3>
                                     <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                                        {translate(locale, step.descriptionKey)}
+                                        {translate(
+                                            locale,
+                                            step.id === 'workspace'
+                                                ? workspaceDescriptionKey
+                                                : step.descriptionKey,
+                                        )}
                                     </p>
                                     <Link
                                         href={step.href}
