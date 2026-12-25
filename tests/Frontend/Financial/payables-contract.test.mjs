@@ -260,3 +260,77 @@ void test('store purchase payment confirmation and feedback use all supported lo
         }
     }
 });
+
+
+void test('payable and receivable payment reversal forms are accessible, idempotent and cheque-aware', () => {
+    const payables = read(
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+    );
+    const receivables = read(
+        'resources/js/pages/workspaces/financial-receivables/index.tsx',
+    );
+    const service = read('app/Services/Financial/FinancialDocumentService.php');
+    const routes = read('routes/advanced-finance.php');
+    const locale = read('resources/js/lib/locale.ts');
+
+    for (const [source, kind] of [
+        [payables, 'payable'],
+        [receivables, 'receivable'],
+    ]) {
+        assert.match(source, /reversalReasons/);
+        assert.match(source, /reversalErrors/);
+        assert.match(source, /reversingPaymentId/);
+        assert.match(source, /reversalAttempts/);
+        assert.match(source, /payment\\.chequeLinked/);
+        assert.match(source, /!payment\\.reversedAt/);
+        assert.match(source, /!payment\\.chequeLinked/);
+        assert.match(source, /financialPayment\\.field\\.reversalReason/);
+        assert.match(source, /financialPayment\\.action\\.reversePayment/);
+        assert.match(source, /financialPayment\\.action\\.reversingPayment/);
+        assert.match(source, /aria-invalid=\\{Boolean\\(reversalErrors\\[payment\\.id\\]\\)\\}/);
+        assert.match(source, /maxLength=\\{500\\}/);
+        assert.match(source, /minLength=\\{5\\}/);
+        assert.match(source, new RegExp('financial-' + kind + '-reversal'));
+    }
+
+    assert.match(payables, /\\/financial-payables\\/['\\s\\S]*?\\/reverse/);
+    assert.match(receivables, /\\/financial-receivables\\/['\\s\\S]*?\\/reverse/);
+    assert.match(service, /public function reversePayablePayment\\(/);
+    assert.match(service, /public function reverseReceivablePayment\\(/);
+    assert.match(routes, /financial-payables\\/\\{payable\\}\\/payments\\/\\{payment\\}\\/reverse/);
+    assert.match(routes, /financial-receivables\\/\\{receivable\\}\\/payments\\/\\{payment\\}\\/reverse/);
+
+    const keys = [
+        'financialPayment.field.reversalReason',
+        'financialPayment.action.reversePayment',
+        'financialPayment.action.reversingPayment',
+        'financialPayment.payment.reversalReason',
+        'financialPayment.payment.chequeLinked',
+        'financialPayment.payment.reversedSuccess',
+        'financialPayment.payment.reverseFailed',
+        'financialPayment.validation.reversalReason',
+        'financialPayment.confirm.reversePayment',
+    ];
+    const languages = ['fa', 'en', 'zh', 'fr', 'ru'];
+    for (const language of languages) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale = languages
+            .map((candidate) =>
+                locale.indexOf('    ' + candidate + ': {', start + 1),
+            )
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0];
+        const dictionary = locale.slice(
+            start,
+            nextLocale === undefined ? locale.length : nextLocale,
+        );
+
+        assert.notEqual(start, -1, language + ' dictionary must exist');
+        for (const key of keys) {
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
+        }
+    }
+});
