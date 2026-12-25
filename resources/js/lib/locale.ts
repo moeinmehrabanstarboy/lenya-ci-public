@@ -7,6 +7,7 @@ type Dictionary = Record<string, string>;
 
 const messages: Record<LenyaLocale, Dictionary> = {
     fa: {
+        'common.close': 'بستن',
         'pwa.offline.message':
             'اتصال اینترنت برقرار نیست؛ ممکن است اطلاعات نمایش‌داده‌شده به‌روز نباشد. عملیات وابسته به سرور پس از اتصال دوباره در دسترس خواهند بود.',
         'pwa.update.available': 'نسخه تازهٔ لنیا آماده است.',
@@ -3729,6 +3730,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.reports.view': 'مشاهده گزارش‌ها',
     },
     en: {
+        'common.close': 'Close',
         'pwa.offline.message':
             'Your device appears to be offline. Displayed information may be out of date; actions that need the server will be available after you reconnect.',
         'pwa.update.available': 'A new Lenya version is ready.',
@@ -7612,6 +7614,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.reports.view': 'View reports',
     },
     zh: {
+        'common.close': '关闭',
         'pwa.offline.message':
             '当前设备似乎处于离线状态。显示的信息可能不是最新内容；需要服务器的操作将在重新连接后恢复。',
         'pwa.update.available': 'Lenya 新版本已就绪。',
@@ -11068,6 +11071,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.reports.view': '查看报表',
     },
     fr: {
+        'common.close': 'Fermer',
         'pwa.offline.message':
             'Votre appareil semble hors ligne. Les informations affichées peuvent ne pas être à jour ; les actions nécessitant le serveur seront disponibles après la reconnexion.',
         'pwa.update.available': 'Une nouvelle version de Lenya est prête.',
@@ -15138,6 +15142,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.reports.view': 'Afficher les rapports',
     },
     ru: {
+        'common.close': 'Закрыть',
         'pwa.offline.message':
             'Устройство, похоже, не подключено к интернету. Отображаемые данные могут быть неактуальными; действия, требующие сервера, станут доступны после восстановления соединения.',
         'pwa.update.available': 'Доступна новая версия Lenya.',
