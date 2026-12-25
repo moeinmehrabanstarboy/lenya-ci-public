@@ -441,8 +441,8 @@ void test('contextual help links supported operations to their published public 
     }
 
     assert.ok(guide.includes('function resolveContextualArticle(url: string)'));
-    assert.ok(guide.includes("pattern: /^\\/club\\/flame(?:\\/|$)/"));
-    assert.ok(guide.includes("pattern: /^\\/rewards(?:\\/|$)/"));
+    assert.ok(guide.includes('pattern: /^\\/club\\/flame(?:\\/|$)/'));
+    assert.ok(guide.includes('pattern: /^\\/rewards(?:\\/|$)/'));
     assert.match(guide, /isTenantMembersPage \? \[1, 2, 3, 4\] : \[1, 2, 3\]/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);
     assert.match(
