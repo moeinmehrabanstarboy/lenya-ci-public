@@ -46,6 +46,10 @@ const financialReportsPage = readFileSync(
     ),
     'utf8',
 );
+const projectIndexPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/projects/index.tsx'),
+    'utf8',
+);
 const projectDetailsPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/projects/show.tsx'),
     'utf8',
@@ -597,6 +601,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
             branchReportsPage,
         ],
         [
+            '/workspaces/12/projects?status=active',
+            ['project-directory-overview', 'project-directory-list'],
+            projectIndexPage,
+        ],
+        [
             '/workspaces/12/projects/42?tab=progress',
             ['project-overview', 'project-wbs', 'project-progress'],
             projectDetailsPage,
@@ -649,10 +658,15 @@ void test('contextual help resolves Workspace vertical routes to published guide
         null,
         'Member page spotlights must respect route segment boundaries',
     );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets('/workspaces/12/projects?status=active'),
+        ['project-directory-overview', 'project-directory-list'],
+        'Project index must resolve only its own directory spotlights',
+    );
     assert.equal(
-        resolveContextualSpotlightTargets('/workspaces/12/projects'),
+        resolveContextualSpotlightTargets('/workspaces/12/projects/42/archive'),
         null,
-        'Project index must not inherit project detail spotlights',
+        'Project detail spotlights must not leak into nested non-page routes',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/workspaces/12/projects-archive/42'),
