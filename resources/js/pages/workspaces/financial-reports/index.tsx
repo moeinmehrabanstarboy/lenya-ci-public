@@ -111,9 +111,9 @@ export default function WorkspaceFinancialReport({
                         )}
                     </Link>
                     <h1
-                         data-lenya-tour-target="financial-reports-overview"
-                         className="text-2xl font-bold"
-                     >
+                        data-lenya-tour-target="financial-reports-overview"
+                        className="text-2xl font-bold"
+                    >
                         {translate(locale, 'workspace.financialReport.heading')}
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">

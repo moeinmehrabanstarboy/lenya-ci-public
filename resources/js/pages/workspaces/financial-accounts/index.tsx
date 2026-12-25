@@ -396,9 +396,9 @@ export default function WorkspaceFinancialAccounts({
                         بازگشت به داشبورد
                     </Link>
                     <h1
-                         data-lenya-tour-target="financial-accounts-overview"
-                         className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white"
-                     >
+                        data-lenya-tour-target="financial-accounts-overview"
+                        className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white"
+                    >
                         حساب‌های مالی
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -819,9 +819,9 @@ export default function WorkspaceFinancialAccounts({
                     </h2>
                     {accounts.length === 0 ? (
                         <div
-                             data-lenya-tour-target="financial-accounts-list"
-                             className="rounded-xl border p-8 text-center"
-                         >
+                            data-lenya-tour-target="financial-accounts-list"
+                            className="rounded-xl border p-8 text-center"
+                        >
                             <Wallet className="mx-auto mb-3 size-9 text-muted-foreground" />
                             <p className="font-medium">
                                 هنوز حسابی تعریف نشده است.
@@ -833,9 +833,9 @@ export default function WorkspaceFinancialAccounts({
                         </div>
                     ) : (
                         <div
-                             data-lenya-tour-target="financial-accounts-list"
-                             className="grid gap-3 md:grid-cols-2"
-                         >
+                            data-lenya-tour-target="financial-accounts-list"
+                            className="grid gap-3 md:grid-cols-2"
+                        >
                             {accounts.map((account) => (
                                 <article
                                     key={account.id}

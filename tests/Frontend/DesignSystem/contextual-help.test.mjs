@@ -35,11 +35,15 @@ const contextualArticleRoutes = readFileSync(
     'utf8',
 );
 const financialAccountsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/financial-accounts/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/financial-accounts/index.tsx',
+    ),
     'utf8',
 );
 const financialReportsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/financial-reports/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/financial-reports/index.tsx',
+    ),
     'utf8',
 );
 const payrollPage = readFileSync(
@@ -518,7 +522,8 @@ void test('contextual help resolves Workspace vertical routes to published guide
     const moduleUrl =
         'data:text/javascript;base64,' +
         Buffer.from(transpiled.outputText).toString('base64');
-    const { resolveContextualArticle, resolveContextualSpotlightTargets } = await import(moduleUrl);
+    const { resolveContextualArticle, resolveContextualSpotlightTargets } =
+        await import(moduleUrl);
 
     for (const [path, slug] of contextualArticles) {
         assert.equal(
@@ -569,7 +574,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
         for (const target of targets) {
             const isPayrollTab = target.startsWith('payroll-');
             const hasRenderedTarget = isPayrollTab
-                ? pageSource.includes("data-lenya-tour-target={'payroll-' + key}") &&
+                ? pageSource.includes(
+                      "data-lenya-tour-target={'payroll-' + key}",
+                  ) &&
                   pageSource.includes(
                       "['" + target.slice('payroll-'.length) + "'",
                   )
