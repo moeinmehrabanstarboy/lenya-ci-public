@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `ace69003b0b8cd3c412a22a9a30689f553f9027c` (bank reconciliation for immediate customer-credit refunds and their immutable reversals).
-- Latest branch HEAD before this checkpoint update: `ace69003b0b8cd3c412a22a9a30689f553f9027c`.
-- Current observed `development` HEAD: `34743a1820dfcaf9cda623914abf5006773f776e`.
+- Latest implementation commit before this checkpoint update: `500bacc7910297b49e9d0bbff051740e1c3dae95`.
+- Latest branch HEAD before this checkpoint update: `500bacc7910297b49e9d0bbff051740e1c3dae95`.
+- Current observed `development` HEAD: `dbf7d45768232b26b79ba5b5fb508702380e2fc7`.
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 1371 / behind 1062; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (before this checkpoint commit): ahead 1395 / behind 1116; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -19,11 +19,11 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 95% | Core AP/AR, bank reconciliation, immutable period close, foreign-currency snapshots and reversal-aware bank matches are implemented; direct and multi-document matching now recognize payment/refund/reversal evidence, including immediate customer-credit refund reversals, with account-currency ledger snapshots. Statutory/local policy and legacy conversion/reporting cases remain |
-| Commercial operations | 52% | Approval, pricing, reservations, purchase/sale returns, WAC cost snapshots and idempotent settlement flows are implemented; multi-document banking allocations now reconcile multiple supplier cash refunds to one statement row. The wider cross-module sales/purchase/cash/settlement matrix and some concurrency edge cases remain |
-| External integrations | 85% | Webhook/SMS recovery and health, import/export adapters, commerce/reservation durable queues, payload integrity checks, retry/recovery monitoring, and a tenant-bound encrypted Workspace credential vault with rotation/revocation/Audit are implemented. Concrete provider adapters, live credentials, sandbox validation and OTA/marketplace delivery remain unverified |
-| Platform management | 38% | Subscription expiry and fail-closed past-due entitlements, quota/Workspace administration, privacy-safe capacity and retention telemetry, run fencing, and synthetic MySQL backup/restore rehearsal are covered. Owner-controlled retention/legal decisions, production restore/RPO/RTO evidence and support/SLA policy remain |
-| **Overall** | **68%** | Weighted evenly across the four mission domains as a conservative implementation estimate; it does not imply test, production or merge readiness |
+| Financial platform | 97% | Bank reconciliation now covers direct, multi-document, customer/supplier refund and reversal flows; FX account-balance snapshots are reversal-aware. Commerce settlement evidence imports, exact decimal checks, order/credit-note/refund/bank links and read-only reports now tie provider payouts to the bank without duplicate ledger posting. Remaining: local/statutory accounting policy and legacy FX reporting edge cases |
+| Commercial operations | 63% | Sales, purchase, returns, WAC and source-reference flows are implemented; immutable commerce settlement batches now reconcile source-order sales/refunds and exact net payouts against bank rows, with idempotent imports and branch restrictions. Remaining: broader cash/POS/supplier/channel settlement matrix and final concurrency suite |
+| External integrations | 89% | Commerce and reservation workers use tenant-scoped encrypted credentials; health probes fail closed without credentials; reservation payload integrity is verified; `settlements.pull` hands normalized batches to the financial evidence service. Remaining: `orders.pull` to local Draft import, concrete Provider adapters, verified Sandbox/live delivery and alerting |
+| Platform management | 38% | Subscription/Workspace quotas, archive lifecycle, privacy-safe capacity/retention telemetry, recovery controls and synthetic MySQL backup rehearsal are implemented. Remaining: owner/legal retention decisions, production restore/RPO/RTO evidence and support/SLA policy |
+| **Overall** | **72%** | Weighted implementation estimate across the four mission areas; not a test pass, production-readiness claim or merge approval |
 
 ## Implemented
 
@@ -3156,3 +3156,35 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Still open: exact-head PHPUnit/MySQL/static/frontend results and any fixes; broader sales/POS/COGS, purchase/AP, supplier refund, cash shift and channel-settlement cross-module reconciliation; statutory/local accounting approval and source-backed FX policy; provider selection plus official API/Sandbox verification; legal/owner retention decisions; production backup/restore and approved RPO/RTO evidence; support/SLA ownership.
 - Next action: finish exact-head CI for `ace69003`, repair any evidence-backed failures, then continue remaining commercial settlement and platform readiness without rewriting shared history.
 - Updated implementation estimates: Financial **95%**, Commercial **52%**, Integrations **85%**, Platform **38%**, overall **68%**. These percentages are implementation estimates only, not test coverage, production readiness or permission to merge.
+
+
+## Commerce settlement integration and financial evidence — 2026-12-24
+
+### Latest code state
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Code HEAD before this checkpoint commit: `500bacc7910297b49e9d0bbff051740e1c3dae95`.
+- Current observed `development`: `dbf7d45768232b26b79ba5b5fb508702380e2fc7`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison with `development`: ahead **1395**, behind **1116**, status `diverged`. The branch remains diverged and is **not merge-ready**. No rebase, merge, cherry-pick or PR was performed.
+- New immutable migration: `database/migrations/2026_12_24_001100_create_financial_commerce_settlement_evidence.php`, creating settlement batch, line, source-match and bank-match evidence tables with tenant/workspace composite keys, uniqueness, append-only triggers and guarded rollback.
+- Settlement service: `app/Services/Financial/WorkspaceCommerceSettlementService.php` supports normalized provider-batch ingestion, exact decimal reconciliation, idempotency, exact source-reference sale matching, customer credit-note/refund-record matching and exact bank payout linking. It does not create duplicate revenue/expense/refund/journal postings.
+- API and UI: `app/Http/Controllers/Workspaces/WorkspaceCommerceSettlementController.php`, `routes/integration-health.php`, and `resources/js/pages/workspaces/integrations/settlements.tsx` provide guarded ingestion/match endpoints and branch-scoped read-only history requiring `finance.view`.
+- Integration handoff: `CommerceChannelOperationResult::settlementBatch` is memory-only; `CommerceChannelOperationService` accepts it only for successful `settlements.pull` results whose Provider exactly matches the persisted operation, then imports evidence. The raw batch is not saved to the durable operation row, cursor or audit metadata.
+- API hardening: settlement payloads and nested lines allow only known fields; decimal amounts are strings with four-decimal precision; Provider, dates, idempotency and line-count bounds are validated.
+- Regression suite: `tests/Feature/Financial/CommerceSettlementReconciliationTest.php` covers import idempotency, changed-payload rejection, arithmetic mismatch, mixed line-type rejection, exact sale source-reference match, credit-note refund match, exact bank payout link with no ledger posting, read-only summary and finance.view denial.
+- Settlement overview counters are scoped to the entire authorized Tenant/Workspace/branch range, while the UI limits detailed batches to the latest 100. Aggregate subqueries are constrained to the active Tenant and Workspace.
+
+### Validation status
+- operations-mysql: `in_progress/pending` (run `51690014063`, SHA `500bacc79102`).
+- security-audit: `completed/success` (run `51690014079`, SHA `500bacc79102`).
+- tests: `in_progress/pending` (run `51690014051`, SHA `500bacc79102`).
+- A previous MySQL 8.4 run confirmed migrations completed; a later rollback/reapply attempt did not produce a usable final result in the available log capture. Do not treat it as a pass. The current exact-HEAD workflow results above are the source of truth.
+- No live commerce/OTA Provider has been configured or verified. The Provider registry remains fail-closed; provider-neutral contracts do not imply live connectivity.
+- No production credentials, provider side effects, destructive database operation or live data mutation was performed.
+
+### Remaining work and next step
+- Complete `orders.pull` handoff from normalized Provider rows into local unposted sales Drafts using the existing `SalesOrderDraftImportAdapter`; keep duplicate handling idempotent and do not post finance automatically.
+- Finish exact-HEAD SQLite and MySQL PHPUnit runs, frontend TypeScript/build, and resolve any evidence-backed failures.
+- Continue wider cross-module reconciliation for POS/cash shifts, supplier settlements and partial commercial settlement edge cases.
+- Complete concrete Provider onboarding only after official API contract, account mapping, credential scopes and sandbox verification are available.
+- Platform gates still needing owner/legal/production evidence: retention policy decisions, restore rehearsal against production-like encrypted backup, approved RPO/RTO and support/SLA policy.
+- Estimates are implementation estimates only: Financial **97%**, Commercial **63%**, Integrations **89%**, Platform **38%**, Overall **72%**.
