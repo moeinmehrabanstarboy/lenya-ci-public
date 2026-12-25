@@ -28,23 +28,35 @@ export type UseCurrentUrlReturn = {
 
 export function useCurrentUrl(): UseCurrentUrlReturn {
     const page = usePage();
-    const currentUrlPath = new URL(
-        page.url,
-        typeof window !== 'undefined'
-            ? window.location.origin
-            : 'http://localhost',
-    ).pathname;
+    const normalizePath = (path: string): string => {
+        const pathname = new URL(
+            path,
+            typeof window !== 'undefined'
+                ? window.location.origin
+                : 'http://localhost',
+        ).pathname;
+
+        return pathname.length > 1 ? pathname.replace(/\\/+$/, '') : pathname;
+    };
+    const currentUrlPath = normalizePath(page.url);
 
     const isCurrentUrl: IsCurrentUrlFn = (
         urlToCheck: NonNullable<InertiaLinkProps['href']>,
         currentUrl?: string,
         startsWith: boolean = false,
     ) => {
-        const urlToCompare = currentUrl ?? currentUrlPath;
-        const urlString = toUrl(urlToCheck);
+        const urlToCompare = normalizePath(currentUrl ?? currentUrlPath);
+        const pathToCompare = normalizePath(toUrl(urlToCheck));
 
-        const comparePath = (path: string): boolean =>
-            startsWith ? urlToCompare.startsWith(path) : path === urlToCompare;
+        const comparePath = (path: string): boolean => {
+            if (!startsWith) {
+                return path === urlToCompare;
+            }
+
+            return path === '/'
+                ? urlToCompare.startsWith('/')
+                : urlToCompare === path || urlToCompare.startsWith(path + '/');
+        };
 
         if (!urlString.startsWith('http')) {
             return comparePath(urlString);
