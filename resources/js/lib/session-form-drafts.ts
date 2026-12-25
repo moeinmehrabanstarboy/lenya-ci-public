@@ -26,9 +26,8 @@ function getScopedKey(
     namespace: string,
     userId: SessionDraftUserId | null | undefined,
 ): string | null {
-    const normalizedUserId = userId === null || userId === undefined
-        ? ''
-        : String(userId).trim();
+    const normalizedUserId =
+        userId === null || userId === undefined ? '' : String(userId).trim();
 
     if (!namespace.trim() || !normalizedUserId) {
         return null;
@@ -110,9 +109,10 @@ export function writeSessionFormDraft<T>(
         return false;
     }
 
-    const duration = Number.isFinite(ttlMs) && ttlMs > 0
-        ? Math.min(ttlMs, SESSION_FORM_DRAFT_TTL_MS)
-        : SESSION_FORM_DRAFT_TTL_MS;
+    const duration =
+        Number.isFinite(ttlMs) && ttlMs > 0
+            ? Math.min(ttlMs, SESSION_FORM_DRAFT_TTL_MS)
+            : SESSION_FORM_DRAFT_TTL_MS;
 
     try {
         storage.setItem(

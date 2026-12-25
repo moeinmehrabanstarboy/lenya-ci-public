@@ -2179,13 +2179,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.none': 'بدون انتخاب',
         'feedback.privacyNotice':
             'این فرم فقط امتیاز و دسته‌بندی ساختاریافته می‌گیرد؛ متن آزاد، شماره تماس و اطلاعات پرداخت دریافت نمی‌شود. ارسال مستقیم بازخورد به رضایت تحلیل رفتاری وابسته نیست. پیش‌نویس ثبت‌نشده فقط موقتاً در نشست همین تب ذخیره می‌شود و تا زمان ارسال به سرور فرستاده نمی‌شود.',
-        'feedback.draft.available': 'یک پیش‌نویس ثبت‌نشده از همین تب پیدا شد. بازیابی‌اش می‌کنی؟',
+        'feedback.draft.available':
+            'یک پیش‌نویس ثبت‌نشده از همین تب پیدا شد. بازیابی‌اش می‌کنی؟',
         'feedback.draft.restore': 'بازیابی پیش‌نویس',
         'feedback.draft.discard': 'دورریختن پیش‌نویس',
         'feedback.draft.saved': 'پیش‌نویس موقت این تب ذخیره شد.',
         'feedback.draft.restored': 'پیش‌نویس بازیابی شد.',
         'feedback.draft.discarded': 'پیش‌نویس دور ریخته شد.',
-        'feedback.draft.storageError': 'ذخیره موقت در این تب در دسترس نیست؛ همچنان می‌توانی فرم را ارسال کنی.',
+        'feedback.draft.storageError':
+            'ذخیره موقت در این تب در دسترس نیست؛ همچنان می‌توانی فرم را ارسال کنی.',
         'feedback.action.submitting': 'در حال ثبت…',
         'feedback.action.submit': 'ثبت بازخورد',
         'feedback.category.missing_feature': 'قابلیت موردنیاز وجود ندارد',
@@ -5955,13 +5957,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.none': 'None selected',
         'feedback.privacyNotice':
             'This form collects only a rating and structured categories. It does not collect free text, phone numbers, or payment information. Submitting feedback does not depend on behavioral analytics consent. An unsubmitted draft stays temporarily in this tab session and is not sent to the server until you submit.',
-        'feedback.draft.available': 'An unsubmitted draft from this tab is available. Would you like to restore it?',
+        'feedback.draft.available':
+            'An unsubmitted draft from this tab is available. Would you like to restore it?',
         'feedback.draft.restore': 'Restore draft',
         'feedback.draft.discard': 'Discard draft',
         'feedback.draft.saved': 'Draft saved temporarily in this tab.',
         'feedback.draft.restored': 'Draft restored.',
         'feedback.draft.discarded': 'Draft discarded.',
-        'feedback.draft.storageError': 'Temporary session storage is unavailable; you can still submit the form.',
+        'feedback.draft.storageError':
+            'Temporary session storage is unavailable; you can still submit the form.',
         'feedback.action.submitting': 'Submitting…',
         'feedback.action.submit': 'Submit feedback',
         'feedback.category.missing_feature': 'Missing feature',
@@ -9540,7 +9544,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.draft.saved': '草稿已临时保存在此标签页。',
         'feedback.draft.restored': '草稿已恢复。',
         'feedback.draft.discarded': '草稿已丢弃。',
-        'feedback.draft.storageError': '当前标签页无法使用临时会话存储；你仍然可以提交表单。',
+        'feedback.draft.storageError':
+            '当前标签页无法使用临时会话存储；你仍然可以提交表单。',
         'feedback.action.submitting': '正在提交…',
         'feedback.action.submit': '提交反馈',
         'feedback.category.missing_feature': '缺少所需功能',
@@ -13320,13 +13325,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.none': 'Aucun',
         'feedback.privacyNotice':
             'Ce formulaire recueille uniquement une note et des catégories structurées. Il ne recueille ni texte libre, ni numéro de téléphone, ni information de paiement. L’envoi d’un retour ne dépend pas du consentement à l’analyse comportementale. Un brouillon non envoyé reste temporairement dans la session de cet onglet et n’est transmis au serveur qu’après validation.',
-        'feedback.draft.available': 'Un brouillon non envoyé de cet onglet est disponible. Voulez-vous le restaurer ?',
+        'feedback.draft.available':
+            'Un brouillon non envoyé de cet onglet est disponible. Voulez-vous le restaurer ?',
         'feedback.draft.restore': 'Restaurer le brouillon',
         'feedback.draft.discard': 'Supprimer le brouillon',
-        'feedback.draft.saved': 'Brouillon enregistré temporairement dans cet onglet.',
+        'feedback.draft.saved':
+            'Brouillon enregistré temporairement dans cet onglet.',
         'feedback.draft.restored': 'Brouillon restauré.',
         'feedback.draft.discarded': 'Brouillon supprimé.',
-        'feedback.draft.storageError': 'Le stockage temporaire de cet onglet est indisponible ; vous pouvez toujours envoyer le formulaire.',
+        'feedback.draft.storageError':
+            'Le stockage temporaire de cet onglet est indisponible ; vous pouvez toujours envoyer le formulaire.',
         'feedback.action.submitting': 'Envoi…',
         'feedback.action.submit': 'Envoyer le retour',
         'feedback.category.missing_feature': 'Fonctionnalité manquante',
@@ -17292,13 +17300,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.none': 'Не выбрано',
         'feedback.privacyNotice':
             'Форма собирает только оценку и структурированные категории. Свободный текст, номера телефонов и платёжные данные не собираются. Отправка отзыва не зависит от согласия на поведенческую аналитику. Неотправленный черновик временно хранится только в сеансе этой вкладки и не передаётся на сервер до отправки.',
-        'feedback.draft.available': 'В этой вкладке найден неотправленный черновик. Восстановить его?',
+        'feedback.draft.available':
+            'В этой вкладке найден неотправленный черновик. Восстановить его?',
         'feedback.draft.restore': 'Восстановить черновик',
         'feedback.draft.discard': 'Удалить черновик',
         'feedback.draft.saved': 'Черновик временно сохранён в этой вкладке.',
         'feedback.draft.restored': 'Черновик восстановлен.',
         'feedback.draft.discarded': 'Черновик удалён.',
-        'feedback.draft.storageError': 'Временное хранилище сеанса недоступно; форму всё равно можно отправить.',
+        'feedback.draft.storageError':
+            'Временное хранилище сеанса недоступно; форму всё равно можно отправить.',
         'feedback.action.submitting': 'Отправка…',
         'feedback.action.submit': 'Отправить отзыв',
         'feedback.category.missing_feature': 'Необходимой функции нет',

@@ -39,7 +39,9 @@ function isFeedbackFormDraft(
 
     return (
         Object.keys(draft).length === allowedKeys.length &&
-        allowedKeys.every((key) => Object.prototype.hasOwnProperty.call(draft, key)) &&
+        allowedKeys.every((key) =>
+            Object.prototype.hasOwnProperty.call(draft, key),
+        ) &&
         typeof draft.rating === 'number' &&
         Number.isInteger(draft.rating) &&
         draft.rating >= 0 &&
@@ -150,7 +152,8 @@ export default function ProductFeedback({
     );
 
     const successMessage = status === 'feedback-submitted';
-    const formLocked = !draftReady || availableDraft !== null || form.processing;
+    const formLocked =
+        !draftReady || availableDraft !== null || form.processing;
 
     useEffect(() => {
         setDraftReady(false);
@@ -320,7 +323,7 @@ export default function ProductFeedback({
                     >
                         <h2
                             id="feedback-draft-title"
-                            className="text-sm font-semibold leading-6"
+                            className="text-sm leading-6 font-semibold"
                         >
                             {translate(locale, 'feedback.draft.available')}
                         </h2>
@@ -357,8 +360,16 @@ export default function ProductFeedback({
                         <div
                             className="flex flex-wrap gap-2"
                             role="group"
-                            tabIndex={Object.keys(validation.errors).includes('rating') || form.errors.rating ? -1 : undefined}
-                            aria-invalid={Boolean(validation.errors.rating || form.errors.rating)}
+                            tabIndex={
+                                Object.keys(validation.errors).includes(
+                                    'rating',
+                                ) || form.errors.rating
+                                    ? -1
+                                    : undefined
+                            }
+                            aria-invalid={Boolean(
+                                validation.errors.rating || form.errors.rating,
+                            )}
                             aria-describedby={
                                 form.errors.rating || validation.errors.rating
                                     ? 'feedback-rating-error'
@@ -408,14 +419,22 @@ export default function ProductFeedback({
                             {translate(locale, 'feedback.category.label')}
                             <select
                                 required
-                                aria-invalid={Boolean(form.errors.category ?? validation.errors.category)}
+                                aria-invalid={Boolean(
+                                    form.errors.category ??
+                                    validation.errors.category,
+                                )}
                                 aria-describedby="feedback-category-error"
                                 className="h-11 rounded-xl border bg-background px-3"
                                 value={form.data.category}
                                 disabled={formLocked}
-                                onBlur={() => validation.validateField('category')}
+                                onBlur={() =>
+                                    validation.validateField('category')
+                                }
                                 onChange={(event) => {
-                                    form.setData('category', event.target.value);
+                                    form.setData(
+                                        'category',
+                                        event.target.value,
+                                    );
                                     form.clearErrors('category');
                                     validation.clearFieldError('category');
                                 }}
@@ -486,7 +505,9 @@ export default function ProductFeedback({
                                 form.setData('feature_key', event.target.value)
                             }
                         >
-                            <option value="">{translate(locale, 'feedback.none')}</option>
+                            <option value="">
+                                {translate(locale, 'feedback.none')}
+                            </option>
                             {featureKeys.map((feature) => (
                                 <option key={feature} value={feature}>
                                     {featureLabelKeys[feature]
@@ -509,7 +530,11 @@ export default function ProductFeedback({
                     </div>
 
                     {draftStatus !== null ? (
-                        <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
+                        <p
+                            role="status"
+                            aria-live="polite"
+                            className="text-xs text-muted-foreground"
+                        >
                             {translate(locale, 'feedback.draft.' + draftStatus)}
                         </p>
                     ) : null}

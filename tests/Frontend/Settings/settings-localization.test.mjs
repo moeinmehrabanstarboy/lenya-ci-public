@@ -12,7 +12,9 @@ const settingsLayout = read(
 const breadcrumbs = read('../../../resources/js/components/breadcrumbs.tsx');
 const privacy = read('../../../resources/js/pages/settings/privacy.tsx');
 const feedback = read('../../../resources/js/pages/settings/feedback.tsx');
-const sessionFormDrafts = read('../../../resources/js/lib/session-form-drafts.ts');
+const sessionFormDrafts = read(
+    '../../../resources/js/lib/session-form-drafts.ts',
+);
 const appearance = read('../../../resources/js/pages/settings/appearance.tsx');
 const workspaceSettings = read(
     '../../../resources/js/pages/workspaces/settings/edit.tsx',
@@ -204,7 +206,9 @@ void test('feedback draft recovery is scoped to the signed-in user and current t
     for (const key of ['rating', 'category', 'module', 'feature_key']) {
         assert.ok(feedback.includes(key));
     }
-    assert.ok(feedback.includes('Object.keys(draft).length === allowedKeys.length'));
+    assert.ok(
+        feedback.includes('Object.keys(draft).length === allowedKeys.length'),
+    );
     assert.doesNotMatch(feedback, /message:\s*''|email:\s*''|phone:\s*''/);
 });
 
