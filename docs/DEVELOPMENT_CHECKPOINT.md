@@ -5440,3 +5440,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Financial checkpoint commit: `b69202676846a70753e7eaf73de8be4ea6483e35`.
 - Exact-HEAD CI is pending inspection; no pass is assumed.
 - Work remains only on the dedicated feature branch; no changes to development/main and no integration action.
+
+
+### Assistant 4 — idempotent commerce settlement matching and refund-record fix
+- Latest implementation commits: `fc76c38d931179d556f0cc8bd20fd53a907b40db` (service) and `dc113cfad97781bb1c884e2d6f6c44df40964a05` (regression tests).
+- Exact retries for sale, direct credit-note refund, and separate refund-record settlement-line matches now return the existing immutable match ID. Conflicting replay targets or amounts are rejected.
+- Fixed the refund-record query to select `refunds.credit_note_id`, required by the existing safeguard that prevents duplicate matching of a credit note and its separate refund record.
+- Added exact-replay coverage for sale and direct credit-note matching plus a complete separate refund-record matching test.
+- Financial checkpoint commit: `35dd1e0caef42b948341e6409a6ade90e8f285d6`.
+- Exact-HEAD CI must be checked for `dc113cfa`; no pass is assumed.
+- Work remains on the dedicated feature branch; no changes were made to `development` or `main`, and no integration was performed.
