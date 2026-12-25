@@ -15,7 +15,9 @@ use App\Services\Integrations\CommerceChannelOperationService;
 use App\Services\Integrations\CommerceChannelRegistry;
 use App\Services\Integrations\WorkspaceIntegrationCredentialService;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Support\Operations\Decimal;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -260,6 +262,129 @@ final class CommerceChannelOperationServiceTest extends TestCase
         ]);
     }
 
+    public function test_pull_orders_worker_imports_provider_rows_as_unposted_branch_scoped_sales_drafts(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $operations = app(SharedOperationsService::class);
+
+        $customerId = $operations->storeParty((int) $workspace->getKey(), $owner, [
+            'name' => 'مشتری کانال سفارش خارجی',
+            'type' => 'customer',
+        ]);
+        $firstProductId = $operations->storeProduct((int) $workspace->getKey(), $owner, [
+            'idempotency_key' => 'commerce-order-pull-product-0001',
+            'sku' => 'CHANNEL-ORDER-01',
+            'name' => 'کالای سفارش کانال اول',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $secondProductId = $operations->storeProduct((int) $workspace->getKey(), $owner, [
+            'idempotency_key' => 'commerce-order-pull-product-0002',
+            'sku' => 'CHANNEL-ORDER-02',
+            'name' => 'کالای سفارش کانال دوم',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse((int) $workspace->getKey(), $owner, [
+            'name' => 'انبار دریافت سفارش کانال',
+            'branch_id' => (int) $branch->getKey(),
+        ]);
+
+        $customerCode = (string) DB::table('operations_parties')->where('id', $customerId)->value('code');
+        $firstSku = (string) DB::table('operations_products')->where('id', $firstProductId)->value('sku');
+        $secondSku = (string) DB::table('operations_products')->where('id', $secondProductId)->value('sku');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouseId)->value('code');
+
+        $rows = [
+            [
+                'source_reference' => 'EXT-ORDER-PULL-0001',
+                'party_code' => $customerCode,
+                'warehouse_code' => $warehouseCode,
+                'currency' => 'USD',
+                'product_sku' => $firstSku,
+                'quantity' => '2.0000',
+                'unit_price' => '9.0000',
+            ],
+            [
+                'source_reference' => 'EXT-ORDER-PULL-0001',
+                'party_code' => $customerCode,
+                'warehouse_code' => $warehouseCode,
+                'currency' => 'USD',
+                'product_sku' => $secondSku,
+                'quantity' => '1.0000',
+                'unit_price' => '12.0000',
+            ],
+        ];
+
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            externalReference: 'provider-order-page-001',
+            nextCursor: 'provider-order-cursor-001',
+            salesOrderDraftRows: $rows,
+        );
+        $this->registerAdapter($adapter);
+
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'commerce-order-pull-worker-0001',
+            ['page_size' => 100],
+        );
+
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $order = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_reference', 'EXT-ORDER-PULL-0001')
+            ->firstOrFail();
+
+        $this->assertSame('draft', $order->status);
+        $this->assertNull($order->ledger_entry_id);
+        $this->assertSame(2, DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $order->id)
+            ->count());
+        $this->assertSame(
+            $ledgerCountBefore,
+            DB::table('ledger_entries')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+        );
+
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'operation_type' => CommerceChannelOperation::PULL_ORDERS,
+            'status' => 'succeeded',
+            'external_reference' => 'provider-order-page-001',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'commerce.channel.operation_succeeded',
+            'subject_id' => $operationId,
+        ]);
+
+        app(CommerceChannelOperationService::class)->process($operationId);
+        $this->assertSame(1, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_reference', 'EXT-ORDER-PULL-0001')
+            ->count());
+    }
+
     public function test_pull_settlements_worker_ingests_normalized_batch_as_financial_evidence_without_posting_a_journal(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
@@ -342,7 +467,7 @@ final class CommerceChannelOperationServiceTest extends TestCase
             ->where('provider', 'test_marketplace')
             ->where('settlement_reference', 'EXT-SETTLEMENT-PULL-0001')
             ->firstOrFail();
-        $this->assertSame('9.0000', $batch->net_payout);
+        $this->assertSame(0, Decimal::compare('9.0000', (string) $batch->net_payout));
         $this->assertSame(2, (int) $batch->line_count);
         $this->assertSame(2, DB::table('financial_commerce_settlement_lines')
             ->where('tenant_id', $tenant->getKey())

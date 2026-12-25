@@ -324,6 +324,22 @@ final class CommerceSettlementReconciliationTest extends TestCase
             'commerce-settlement-refund-sale-001',
         );
 
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+        app(FinancialDocumentService::class)->recordReceivablePayment(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            $owner,
+            [
+                'amount' => '10.0000',
+                'financial_account_id' => (int) $account->id,
+                'idempotency_key' => 'commerce-settlement-refund-prepay-001',
+            ],
+        );
+
         $itemId = (int) DB::table('operations_sales_order_items')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -443,7 +459,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
         DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->update(['currency' => 'USD']);
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
         app(CurrentTenant::class)->set($tenant);
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه تسویه',

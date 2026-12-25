@@ -34,6 +34,7 @@ final class CommerceChannelOperationService
         private readonly CommerceChannelRegistry $channels,
         private readonly WorkspaceIntegrationCredentialService $credentialService,
         private readonly WorkspaceCommerceSettlementService $settlements,
+        private readonly CommerceOrderDraftImportService $orderDraftImports,
     ) {}
 
     public function submit(
@@ -254,6 +255,7 @@ final class CommerceChannelOperationService
         }
 
         $result = null;
+        $importedSalesOrderDrafts = null;
         $previousTenant = $this->currentTenant->get();
         $tenant = Tenant::query()->find((int) $claim->tenant_id);
         $actor = User::query()->find((int) $claim->requested_by);
@@ -328,7 +330,12 @@ final class CommerceChannelOperationService
                             );
                             $result = $adapter->execute($operation);
 
-                            if ($result->settlementBatch !== null) {
+                            if ($result->settlementBatch !== null && $result->salesOrderDraftRows !== null) {
+                                $result = new CommerceChannelOperationResult(
+                                    CommerceChannelOperationResult::PERMANENT_FAILURE,
+                                    errorCode: 'multiple_operation_result_payloads',
+                                );
+                            } elseif ($result->settlementBatch !== null) {
                                 if (! $result->succeeded()
                                     || (string) $claim->operation_type !== CommerceChannelOperation::PULL_SETTLEMENTS) {
                                     $result = new CommerceChannelOperationResult(
@@ -357,6 +364,38 @@ final class CommerceChannelOperationService
                                         );
                                     }
                                 }
+                            } elseif ($result->salesOrderDraftRows !== null) {
+                                if (! $result->succeeded()
+                                    || (string) $claim->operation_type !== CommerceChannelOperation::PULL_ORDERS) {
+                                    $result = new CommerceChannelOperationResult(
+                                        CommerceChannelOperationResult::PERMANENT_FAILURE,
+                                        errorCode: 'unexpected_order_draft_payload',
+                                    );
+                                } else {
+                                    try {
+                                        $importedSalesOrderDrafts = $this->orderDraftImports->import(
+                                            (int) $claim->tenant_id,
+                                            (int) $claim->workspace_id,
+                                            (int) $claim->branch_id,
+                                            $actor,
+                                            $result->salesOrderDraftRows,
+                                            (string) $claim->idempotency_key,
+                                        );
+                                    } catch (ValidationException) {
+                                        // Malformed or out-of-scope provider rows must not be retried
+                                        // as transient failures or partially imported as Drafts.
+                                        $result = new CommerceChannelOperationResult(
+                                            CommerceChannelOperationResult::PERMANENT_FAILURE,
+                                            errorCode: 'order_draft_payload_invalid',
+                                        );
+                                    }
+                                }
+                            } elseif ($result->succeeded()
+                                && (string) $claim->operation_type === CommerceChannelOperation::PULL_ORDERS) {
+                                $result = new CommerceChannelOperationResult(
+                                    CommerceChannelOperationResult::PERMANENT_FAILURE,
+                                    errorCode: 'order_draft_payload_missing',
+                                );
                             }
                         }
                     }
@@ -386,7 +425,13 @@ final class CommerceChannelOperationService
             }
         }
 
-        $this->persistResult($operationId, (string) $claim->processing_token, (int) $claim->attempt_count, $result);
+        $this->persistResult(
+            $operationId,
+            (string) $claim->processing_token,
+            (int) $claim->attempt_count,
+            $result,
+            $importedSalesOrderDrafts,
+        );
     }
 
     private function persistResult(
@@ -394,6 +439,7 @@ final class CommerceChannelOperationService
         string $processingToken,
         int $attempt,
         CommerceChannelOperationResult $result,
+        ?int $importedSalesOrderDrafts = null,
     ): void {
         $externalReference = $this->safeProviderValue($result->externalReference, 160);
         $nextCursor = $this->safeProviderValue($result->nextCursor, 4096);
@@ -435,6 +481,7 @@ final class CommerceChannelOperationService
             $cursorCiphertext,
             $retryAt,
             $attempt,
+            $importedSalesOrderDrafts,
         ): ?object {
             $row = DB::table('commerce_channel_operations')
                 ->where('id', $operationId)
@@ -471,19 +518,24 @@ final class CommerceChannelOperationService
                 'unsupported' => 'commerce.channel.operation_unsupported',
                 default => 'commerce.channel.operation_failed',
             };
+            $auditMetadata = [
+                'provider' => (string) $row->provider,
+                'operation_type' => (string) $row->operation_type,
+                'status' => $status,
+                'attempt_count' => $attempt,
+                'error_code' => $result->errorCode,
+            ];
+            if ($importedSalesOrderDrafts !== null) {
+                $auditMetadata['sales_order_drafts_imported'] = $importedSalesOrderDrafts;
+            }
+
             $this->audit(
                 (int) $row->tenant_id,
                 (int) $row->workspace_id,
                 (int) $row->requested_by,
                 $event,
                 $operationId,
-                [
-                    'provider' => (string) $row->provider,
-                    'operation_type' => (string) $row->operation_type,
-                    'status' => $status,
-                    'attempt_count' => $attempt,
-                    'error_code' => $result->errorCode,
-                ],
+                $auditMetadata,
             );
 
             return $row;
