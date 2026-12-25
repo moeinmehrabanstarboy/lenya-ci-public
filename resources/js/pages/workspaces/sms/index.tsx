@@ -226,7 +226,11 @@ function UnknownOutcomeResolutionForm({
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.patch(
-            '/workspaces/' + workspaceId + '/sms/messages/' + messageId + '/outcome',
+            '/workspaces/' +
+                workspaceId +
+                '/sms/messages/' +
+                messageId +
+                '/outcome',
             {
                 preserveScroll: true,
             },
@@ -239,13 +243,18 @@ function UnknownOutcomeResolutionForm({
                 aria-label="نتیجه بررسی پیامک"
                 value={form.data.resolution}
                 onChange={(event) =>
-                    form.setData('resolution', event.target.value as 'sent' | 'delivered' | 'failed')
+                    form.setData(
+                        'resolution',
+                        event.target.value as 'sent' | 'delivered' | 'failed',
+                    )
                 }
                 className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
             >
                 <option value="failed">Provider پیام را نپذیرفته است</option>
                 <option value="sent">Provider ارسال را پذیرفته است</option>
-                <option value="delivered">تحویل در Provider تأیید شده است</option>
+                <option value="delivered">
+                    تحویل در Provider تأیید شده است
+                </option>
             </select>
             {needsProviderId ? (
                 <div className="space-y-1">
@@ -255,11 +264,16 @@ function UnknownOutcomeResolutionForm({
                         value={form.data.provider_message_id}
                         maxLength={120}
                         onChange={(event) =>
-                            form.setData('provider_message_id', event.target.value)
+                            form.setData(
+                                'provider_message_id',
+                                event.target.value,
+                            )
                         }
                     />
                     {form.errors.provider_message_id ? (
-                        <p className="text-xs text-destructive">{form.errors.provider_message_id}</p>
+                        <p className="text-xs text-destructive">
+                            {form.errors.provider_message_id}
+                        </p>
                     ) : null}
                 </div>
             ) : null}
@@ -269,23 +283,40 @@ function UnknownOutcomeResolutionForm({
                     placeholder="شرح بررسی (حداقل ۱۰ نویسه)"
                     value={form.data.reason}
                     maxLength={500}
-                    onChange={(event) => form.setData('reason', event.target.value)}
+                    onChange={(event) =>
+                        form.setData('reason', event.target.value)
+                    }
                 />
                 {form.errors.reason ? (
-                    <p className="text-xs text-destructive">{form.errors.reason}</p>
+                    <p className="text-xs text-destructive">
+                        {form.errors.reason}
+                    </p>
                 ) : null}
                 {form.errors.resolution ? (
-                    <p className="text-xs text-destructive">{form.errors.resolution}</p>
+                    <p className="text-xs text-destructive">
+                        {form.errors.resolution}
+                    </p>
                 ) : null}
-                {(form.errors as unknown as Record<string, string | undefined>).message ? (
-                    <p className="text-xs text-destructive">{(form.errors as unknown as Record<string, string | undefined>).message}</p>
+                {(form.errors as unknown as Record<string, string | undefined>)
+                    .message ? (
+                    <p className="text-xs text-destructive">
+                        {
+                            (
+                                form.errors as unknown as Record<
+                                    string,
+                                    string | undefined
+                                >
+                            ).message
+                        }
+                    </p>
                 ) : null}
             </div>
             <Button type="submit" size="sm" disabled={form.processing}>
                 {form.processing ? 'در حال ثبت…' : 'ثبت نتیجه بررسی‌شده'}
             </Button>
             <p className="text-xs text-muted-foreground">
-                این کار فقط وضعیت و Audit را ثبت می‌کند و پیامک جدیدی ارسال نمی‌کند.
+                این کار فقط وضعیت و Audit را ثبت می‌کند و پیامک جدیدی ارسال
+                نمی‌کند.
             </p>
         </form>
     );
@@ -412,7 +443,11 @@ export default function SmsIndex({
                         </p>
                     </div>
                     <Link
-                        href={'/workspaces/' + workspace.id + '/integrations/health'}
+                        href={
+                            '/workspaces/' +
+                            workspace.id +
+                            '/integrations/health'
+                        }
                         className="inline-flex items-center rounded-lg border px-3 py-2 text-sm hover:bg-muted"
                     >
                         سلامت یکپارچگی‌ها
@@ -457,12 +492,15 @@ export default function SmsIndex({
                         </p>
                     </article>
                     <article className="rounded-xl border border-amber-500/40 p-4">
-                        <p className="text-sm text-muted-foreground">نتیجه نامشخص</p>
+                        <p className="text-sm text-muted-foreground">
+                            نتیجه نامشخص
+                        </p>
                         <p className="mt-2 text-2xl font-semibold tabular-nums">
                             {summary.unknown}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            پیش از ارسال دوباره، وضعیت را در پنل Provider بررسی کنید.
+                            پیش از ارسال دوباره، وضعیت را در پنل Provider بررسی
+                            کنید.
                         </p>
                     </article>
                 </section>
@@ -1064,7 +1102,9 @@ export default function SmsIndex({
                                                 <UnknownOutcomeResolutionForm
                                                     workspaceId={workspace.id}
                                                     messageId={message.id}
-                                                    providerMessageId={message.provider_message_id}
+                                                    providerMessageId={
+                                                        message.provider_message_id
+                                                    }
                                                 />
                                             ) : (
                                                 '—'

@@ -80,9 +80,7 @@ export default function WorkspaceFinancialAccounts({
     reservationReturnUrl,
     createdAccountId,
 }: Props) {
-    const locale = normalizeLocale(
-        usePage<{ locale?: string }>().props.locale,
-    );
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const createdAccount = accounts.find(
         (account) => account.id === createdAccountId,
     );
@@ -276,7 +274,10 @@ export default function WorkspaceFinancialAccounts({
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    recordPlatformFeatureUse('workspace', 'financial.account.create');
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'financial.account.create',
+                    );
                     form.reset(
                         'name',
                         'institution_name',
@@ -398,7 +399,10 @@ export default function WorkspaceFinancialAccounts({
                                         accountValidation.validateField('name')
                                     }
                                     onChange={(event) =>
-                                        setAccountField('name', event.target.value)
+                                        setAccountField(
+                                            'name',
+                                            event.target.value,
+                                        )
                                     }
                                     maxLength={120}
                                     required
@@ -473,7 +477,9 @@ export default function WorkspaceFinancialAccounts({
                                             : undefined
                                     }
                                     onBlur={() =>
-                                        accountValidation.validateField('currency')
+                                        accountValidation.validateField(
+                                            'currency',
+                                        )
                                     }
                                     onChange={(event) =>
                                         setAccountField(
@@ -508,17 +514,21 @@ export default function WorkspaceFinancialAccounts({
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={form.data.shared_account_id}
                                             aria-invalid={Boolean(
-                                                accountValidation.errors.shared_account_id ||
+                                                accountValidation.errors
+                                                    .shared_account_id ||
                                                 form.errors.shared_account_id,
                                             )}
                                             aria-describedby={
-                                                accountValidation.errors.shared_account_id ||
+                                                accountValidation.errors
+                                                    .shared_account_id ||
                                                 form.errors.shared_account_id
                                                     ? 'financial-account-shared-error'
                                                     : undefined
                                             }
                                             onBlur={() =>
-                                                accountValidation.validateField('shared_account_id')
+                                                accountValidation.validateField(
+                                                    'shared_account_id',
+                                                )
                                             }
                                             onChange={(event) =>
                                                 setAccountField(
@@ -557,7 +567,8 @@ export default function WorkspaceFinancialAccounts({
                                         <InputError
                                             id="financial-account-shared-error"
                                             message={
-                                                accountValidation.errors.shared_account_id ??
+                                                accountValidation.errors
+                                                    .shared_account_id ??
                                                 form.errors.shared_account_id
                                             }
                                         />
@@ -572,17 +583,21 @@ export default function WorkspaceFinancialAccounts({
                                     id="institution_name"
                                     value={form.data.institution_name}
                                     aria-invalid={Boolean(
-                                        accountValidation.errors.institution_name ||
+                                        accountValidation.errors
+                                            .institution_name ||
                                         form.errors.institution_name,
                                     )}
                                     aria-describedby={
-                                        accountValidation.errors.institution_name ||
+                                        accountValidation.errors
+                                            .institution_name ||
                                         form.errors.institution_name
                                             ? 'financial-account-institution-error'
                                             : undefined
                                     }
                                     onBlur={() =>
-                                        accountValidation.validateField('institution_name')
+                                        accountValidation.validateField(
+                                            'institution_name',
+                                        )
                                     }
                                     onChange={(event) =>
                                         setAccountField(
@@ -595,7 +610,8 @@ export default function WorkspaceFinancialAccounts({
                                 <InputError
                                     id="financial-account-institution-error"
                                     message={
-                                        accountValidation.errors.institution_name ??
+                                        accountValidation.errors
+                                            .institution_name ??
                                         form.errors.institution_name
                                     }
                                 />
@@ -609,17 +625,21 @@ export default function WorkspaceFinancialAccounts({
                                     id="reference_hint"
                                     value={form.data.reference_hint}
                                     aria-invalid={Boolean(
-                                        accountValidation.errors.reference_hint ||
+                                        accountValidation.errors
+                                            .reference_hint ||
                                         form.errors.reference_hint,
                                     )}
                                     aria-describedby={
-                                        accountValidation.errors.reference_hint ||
+                                        accountValidation.errors
+                                            .reference_hint ||
                                         form.errors.reference_hint
                                             ? 'financial-account-reference-error'
                                             : undefined
                                     }
                                     onBlur={() =>
-                                        accountValidation.validateField('reference_hint')
+                                        accountValidation.validateField(
+                                            'reference_hint',
+                                        )
                                     }
                                     onChange={(event) =>
                                         setAccountField(
@@ -632,7 +652,8 @@ export default function WorkspaceFinancialAccounts({
                                 <InputError
                                     id="financial-account-reference-error"
                                     message={
-                                        accountValidation.errors.reference_hint ??
+                                        accountValidation.errors
+                                            .reference_hint ??
                                         form.errors.reference_hint
                                     }
                                 />
@@ -655,10 +676,15 @@ export default function WorkspaceFinancialAccounts({
                                             : undefined
                                     }
                                     onBlur={() =>
-                                        accountValidation.validateField('branch_id')
+                                        accountValidation.validateField(
+                                            'branch_id',
+                                        )
                                     }
                                     onChange={(event) =>
-                                        setAccountField('branch_id', event.target.value)
+                                        setAccountField(
+                                            'branch_id',
+                                            event.target.value,
+                                        )
                                     }
                                 >
                                     <option value="">

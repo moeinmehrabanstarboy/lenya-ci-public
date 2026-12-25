@@ -63,9 +63,7 @@ export default function WorkspaceBudgets({
     canManageWorkspaceWide,
     today,
 }: Props) {
-    const locale = normalizeLocale(
-        usePage<{ locale?: string }>().props.locale,
-    );
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const statusMutationRef = useRef(false);
     const [pendingBudgetId, setPendingBudgetId] = useState<number | null>(null);
     const [statusFeedback, setStatusFeedback] = useState<{
@@ -197,7 +195,10 @@ export default function WorkspaceBudgets({
         form.post('/workspaces/' + workspace.id + '/budgets', {
             preserveScroll: true,
             onSuccess: () => {
-                recordPlatformFeatureUse('workspace', 'financial.budget.create');
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'financial.budget.create',
+                );
                 form.reset('name', 'category_id', 'target_amount', 'branch_id');
                 budgetValidation.clearErrors();
             },
@@ -269,9 +270,14 @@ export default function WorkspaceBudgets({
                                             ? 'budget-name-error'
                                             : undefined
                                     }
-                                    onBlur={() => budgetValidation.validateField('name')}
+                                    onBlur={() =>
+                                        budgetValidation.validateField('name')
+                                    }
                                     onChange={(event) =>
-                                        setBudgetField('name', event.target.value)
+                                        setBudgetField(
+                                            'name',
+                                            event.target.value,
+                                        )
                                     }
                                     maxLength={120}
                                     required
@@ -348,7 +354,9 @@ export default function WorkspaceBudgets({
                                             : undefined
                                     }
                                     onBlur={() =>
-                                        budgetValidation.validateField('target_amount')
+                                        budgetValidation.validateField(
+                                            'target_amount',
+                                        )
                                     }
                                     onValueChange={(value) =>
                                         setBudgetField('target_amount', value)
@@ -385,10 +393,15 @@ export default function WorkspaceBudgets({
                                                 : undefined
                                         }
                                         onBlur={() =>
-                                            budgetValidation.validateField('currency')
+                                            budgetValidation.validateField(
+                                                'currency',
+                                            )
                                         }
                                         onChange={(event) =>
-                                            setBudgetField('currency', event.target.value)
+                                            setBudgetField(
+                                                'currency',
+                                                event.target.value,
+                                            )
                                         }
                                         required
                                     >
@@ -416,7 +429,9 @@ export default function WorkspaceBudgets({
                                                 : undefined
                                         }
                                         onBlur={() =>
-                                            budgetValidation.validateField('currency')
+                                            budgetValidation.validateField(
+                                                'currency',
+                                            )
                                         }
                                         onChange={(event) =>
                                             setBudgetField(
@@ -458,11 +473,18 @@ export default function WorkspaceBudgets({
                                             : undefined
                                     }
                                     onBlur={() =>
-                                        budgetValidation.validateField('starts_on')
+                                        budgetValidation.validateField(
+                                            'starts_on',
+                                        )
                                     }
                                     onChange={(event) => {
-                                        setBudgetField('starts_on', event.target.value);
-                                        budgetValidation.clearFieldError('ends_on');
+                                        setBudgetField(
+                                            'starts_on',
+                                            event.target.value,
+                                        );
+                                        budgetValidation.clearFieldError(
+                                            'ends_on',
+                                        );
                                     }}
                                     required
                                 />
@@ -492,10 +514,15 @@ export default function WorkspaceBudgets({
                                             : undefined
                                     }
                                     onBlur={() =>
-                                        budgetValidation.validateField('ends_on')
+                                        budgetValidation.validateField(
+                                            'ends_on',
+                                        )
                                     }
                                     onChange={(event) =>
-                                        setBudgetField('ends_on', event.target.value)
+                                        setBudgetField(
+                                            'ends_on',
+                                            event.target.value,
+                                        )
                                     }
                                     required
                                 />
@@ -527,10 +554,15 @@ export default function WorkspaceBudgets({
                                             : undefined
                                     }
                                     onBlur={() =>
-                                        budgetValidation.validateField('branch_id')
+                                        budgetValidation.validateField(
+                                            'branch_id',
+                                        )
                                     }
                                     onChange={(event) =>
-                                        setBudgetField('branch_id', event.target.value)
+                                        setBudgetField(
+                                            'branch_id',
+                                            event.target.value,
+                                        )
                                     }
                                 >
                                     {canManageWorkspaceWide && (
