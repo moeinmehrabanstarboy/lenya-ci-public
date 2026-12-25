@@ -138,10 +138,26 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'business-operations',
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/(?:financial-accounts|ledger|budgets)(?:\/|$)/,
+        pattern: /^\/workspaces\/[^/]+\/(?:financial-accounts|ledger|budgets|financial-categories|cost-centers|financial-reports)(?:\/|$)/,
         slug: 'advanced-finance',
     },
-        {
+    {
+        pattern: /^\/workspaces\/[^/]+\/(?:members|roles|permissions|invitations)(?:\/|$)/,
+        slug: 'members-and-access',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/(?:settings|organization|branding|branches|industry-pack)(?:\/|$)/,
+        slug: 'workspaces-and-branches',
+    },
+    {
+        pattern: /^\/dashboard\/activity(?:\/|$)/,
+        slug: 'notifications-and-activity',
+    },
+    {
+        pattern: /^\/announcements(?:\/|$)/,
+        slug: 'announcements',
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/branch-reports(?:\/|$)/,
         slug: 'financial-reports-and-data',
     },
