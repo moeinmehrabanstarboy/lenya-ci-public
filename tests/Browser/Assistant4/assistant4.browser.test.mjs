@@ -397,7 +397,15 @@ async function openFixture(options = {}) {
     await page
         .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
         .waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: 'متن', exact: true }).click();
+    const textModeButton = page.getByRole('button', {
+        name: 'متن',
+        exact: true,
+    });
+    await textModeButton.waitFor({ state: 'visible' });
+
+    if ((await textModeButton.getAttribute('aria-pressed')) !== 'true') {
+        await textModeButton.click();
+    }
     const pageChatPanel = page.locator('.lenya-ai-experience__chat-panel');
     const pageComposer = pageChatPanel.locator('#ai-message-composer');
 

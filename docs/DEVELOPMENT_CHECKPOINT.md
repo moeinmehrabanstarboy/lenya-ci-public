@@ -8819,3 +8819,12 @@ Six tests were added for:
 - Also removed unnecessary backtick escapes reported by the linter in the Personal Finance, Settings localization and project-stage inline-editor contracts. Runtime behavior is unchanged.
 - Exact-head formatting, Tests, Security Audit and MySQL checks are required on the repaired commit; no local test result is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — repair exact-head CI static and browser test failures — 2026-12-25
+
+- Active branch: `development`. Base HEAD: `6446cc173319e513d861700e9bb946fa62db9ea2`.
+- Exact-head Tests run `51781934302` failed at Static Quality due to one remaining unnecessary backtick escape in `tests/Frontend/Financial/financial-module-contract.test.mjs:234`; the other duplicate helper issues are already fixed. Removed only that unnecessary escape.
+- Assistant 4 browser/Axe run passed 13 of 14 tests; the only failure was the test helper clicking the already-selected `متن` mode while the floating launcher was enabled. The helper now verifies the mode button is visible and clicks only when it is not already selected, removing an unnecessary pointer interaction without weakening the assertion that text mode is active.
+- Full SQLite PHPUnit, purchase-receipt integrity, workflow regression and SQLite migration rollback/reapply passed on `6446cc173319e513d861700e9bb946fa62db9ea2`. Qwen3.5 Persian inference/tool calls, Piper/Whisper round trip, Security Audit and frontend formatter passed. MySQL 8.4 full suite was still running at the last poll; exact-head CI must be rerun after these test-only corrections.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
