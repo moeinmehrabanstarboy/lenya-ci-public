@@ -35,7 +35,7 @@ export default function WorkspaceOnboardingStepper({
                                 aria-current={active ? 'step' : undefined}
                                 onClick={() => onStepChange(index)}
                                 className={[
-                                    'workspace-onboarding-step flex min-h-16 w-full items-center gap-2 rounded-lg border px-3 py-2 text-right text-sm transition-colors',
+                                    'workspace-onboarding-step flex min-h-16 w-full items-center gap-2 rounded-lg border px-3 py-2 text-start text-sm transition-colors',
                                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                                     active
                                         ? 'border-primary bg-primary/5 text-foreground'
