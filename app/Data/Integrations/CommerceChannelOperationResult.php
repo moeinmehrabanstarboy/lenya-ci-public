@@ -7,8 +7,11 @@ use InvalidArgumentException;
 final readonly class CommerceChannelOperationResult
 {
     public const SUCCEEDED = 'succeeded';
+
     public const RETRYABLE_FAILURE = 'retryable_failure';
+
     public const PERMANENT_FAILURE = 'permanent_failure';
+
     public const UNSUPPORTED = 'unsupported';
 
     public function __construct(

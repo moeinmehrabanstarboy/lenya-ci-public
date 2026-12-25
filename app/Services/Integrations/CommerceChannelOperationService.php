@@ -4,17 +4,20 @@ namespace App\Services\Integrations;
 
 use App\Data\Integrations\CommerceChannelOperation;
 use App\Data\Integrations\CommerceChannelOperationResult;
+use App\Exceptions\Integrations\CommerceChannelNotConfigured;
 use App\Jobs\ProcessCommerceChannelOperation;
-use App\Services\Financial\WorkspaceCommerceSettlementService;
 use App\Models\AuditEvent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Financial\WorkspaceCommerceSettlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -24,7 +27,9 @@ use Throwable;
 final class CommerceChannelOperationService
 {
     private const MAX_ATTEMPTS = 8;
+
     private const MAX_PAYLOAD_BYTES = 65536;
+
     private const PROCESSING_LEASE_MINUTES = 15;
 
     public function __construct(
@@ -400,17 +405,17 @@ final class CommerceChannelOperationService
                         }
                     }
                 }
-            } catch (AuthorizationException | \Illuminate\Database\Eloquent\ModelNotFoundException | \Symfony\Component\HttpKernel\Exception\HttpException) {
+            } catch (AuthorizationException|ModelNotFoundException|\Symfony\Component\HttpKernel\Exception\HttpException) {
                 $result = new CommerceChannelOperationResult(
                     CommerceChannelOperationResult::PERMANENT_FAILURE,
                     errorCode: 'operation_scope_unavailable',
                 );
-            } catch (\App\Exceptions\Integrations\CommerceChannelNotConfigured) {
+            } catch (CommerceChannelNotConfigured) {
                 $result = new CommerceChannelOperationResult(
                     CommerceChannelOperationResult::PERMANENT_FAILURE,
                     errorCode: 'provider_not_configured',
                 );
-            } catch (\Illuminate\Contracts\Encryption\DecryptException | \JsonException) {
+            } catch (DecryptException|\JsonException) {
                 $result = new CommerceChannelOperationResult(
                     CommerceChannelOperationResult::PERMANENT_FAILURE,
                     errorCode: 'stored_payload_unreadable',

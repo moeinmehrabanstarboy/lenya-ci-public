@@ -26,7 +26,7 @@ final class CommerceOrderDraftImportService
      * adapter. This deliberately creates Drafts only; it never posts a sale,
      * reserves stock, or writes a journal entry.
      *
-     * @param list<array<string, string>> $rows
+     * @param  list<array<string, string>>  $rows
      * @return int number of newly created local Draft orders
      */
     public function import(

@@ -23,6 +23,7 @@ use Tests\TestCase;
 final class CommerceChannelRegistryTest extends TestCase
 {
     use RefreshDatabase;
+
     public function test_empty_configuration_does_not_claim_a_marketplace_is_connected(): void
     {
         config(['commerce_channels.providers' => []]);
@@ -47,7 +48,8 @@ final class CommerceChannelRegistryTest extends TestCase
             'commerce-health-test-secret-0001',
         );
 
-        $adapter = new class implements CommerceChannelAdapter {
+        $adapter = new class implements CommerceChannelAdapter
+        {
             public ?IntegrationConnectionScope $receivedScope = null;
 
             public function key(): string
@@ -145,7 +147,8 @@ final class CommerceChannelRegistryTest extends TestCase
             'commerce-health-failure-secret-0001',
         );
 
-        $adapter = new class implements CommerceChannelAdapter {
+        $adapter = new class implements CommerceChannelAdapter
+        {
             public bool $checked = false;
 
             public function key(): string

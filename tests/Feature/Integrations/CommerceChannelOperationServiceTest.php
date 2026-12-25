@@ -11,15 +11,15 @@ use App\Exceptions\Integrations\CommerceChannelNotConfigured;
 use App\Jobs\ProcessCommerceChannelOperation;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Integrations\CommerceChannelOperationService;
 use App\Services\Integrations\CommerceChannelRegistry;
 use App\Services\Integrations\WorkspaceIntegrationCredentialService;
-use App\Services\Financial\CreateFinancialAccount;
-use App\Support\Operations\Decimal;
-use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -383,6 +383,174 @@ final class CommerceChannelOperationServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('source_reference', 'EXT-ORDER-PULL-0001')
             ->count());
+    }
+
+    public function test_pull_orders_worker_rejects_a_warehouse_from_another_branch_without_creating_a_draft(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز دوم برای انبار',
+            'status' => 'active',
+        ]);
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct((int) $workspace->getKey(), $owner, [
+            'idempotency_key' => 'commerce-order-wrong-branch-product-0001',
+            'sku' => 'CHANNEL-WRONG-BRANCH-01',
+            'name' => 'کالای انبار شعبه دیگر',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse((int) $workspace->getKey(), $owner, [
+            'name' => 'انبار خارج از شعبه عملیات',
+            'branch_id' => (int) $otherBranch->getKey(),
+        ]);
+        $sku = (string) DB::table('operations_products')->where('id', $productId)->value('sku');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouseId)->value('code');
+
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            externalReference: 'provider-order-wrong-branch-001',
+            salesOrderDraftRows: [[
+                'source_reference' => 'EXT-ORDER-WRONG-BRANCH-0001',
+                'party_code' => '',
+                'warehouse_code' => $warehouseCode,
+                'currency' => 'USD',
+                'product_sku' => $sku,
+                'quantity' => '1.0000',
+                'unit_price' => '2.0000',
+            ]],
+        );
+        $this->registerAdapter($adapter);
+
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'commerce-order-wrong-branch-0001',
+            ['page_size' => 100],
+        );
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $this->assertDatabaseMissing('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'source_reference' => 'EXT-ORDER-WRONG-BRANCH-0001',
+        ]);
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'status' => 'failed',
+            'error_code' => 'order_draft_payload_invalid',
+        ]);
+    }
+
+    public function test_pull_orders_worker_validates_the_entire_page_before_creating_any_draft(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct((int) $workspace->getKey(), $owner, [
+            'idempotency_key' => 'commerce-order-page-validation-product-0001',
+            'sku' => 'CHANNEL-PAGE-VALIDATION-01',
+            'name' => 'کالای اعتبارسنجی صفحه سفارش',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse((int) $workspace->getKey(), $owner, [
+            'name' => 'انبار اعتبارسنجی صفحه سفارش',
+            'branch_id' => (int) $branch->getKey(),
+        ]);
+        $sku = (string) DB::table('operations_products')->where('id', $productId)->value('sku');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouseId)->value('code');
+
+        $validRow = [
+            'party_code' => '',
+            'warehouse_code' => $warehouseCode,
+            'currency' => 'USD',
+            'product_sku' => $sku,
+            'quantity' => '1.0000',
+            'unit_price' => '2.0000',
+        ];
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            externalReference: 'provider-order-page-invalid-001',
+            salesOrderDraftRows: [
+                ['source_reference' => 'EXT-ORDER-PAGE-VALID-0001', ...$validRow],
+                // Reject floats rather than silently round binary floating-point values.
+                ['source_reference' => 'EXT-ORDER-PAGE-INVALID-0002', ...$validRow, 'quantity' => 1.25],
+            ],
+        );
+        $this->registerAdapter($adapter);
+
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'commerce-order-page-invalid-0001',
+            ['page_size' => 100],
+        );
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $this->assertDatabaseMissing('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'source_reference' => 'EXT-ORDER-PAGE-VALID-0001',
+        ]);
+        $this->assertDatabaseMissing('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'source_reference' => 'EXT-ORDER-PAGE-INVALID-0002',
+        ]);
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'status' => 'failed',
+            'error_code' => 'order_draft_payload_invalid',
+        ]);
+    }
+
+    public function test_successful_orders_pull_without_normalized_order_rows_is_not_marked_succeeded(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createCommerceWorkspace();
+        $adapter = $this->adapter();
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            externalReference: 'provider-order-empty-response-001',
+        );
+        $this->registerAdapter($adapter);
+
+        $operationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'commerce-order-empty-result-0001',
+            ['page_size' => 100],
+        );
+        app(CommerceChannelOperationService::class)->process($operationId);
+
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $operationId,
+            'status' => 'failed',
+            'error_code' => 'order_draft_payload_missing',
+        ]);
+        $this->assertDatabaseMissing('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'source_reference' => 'EXT-ORDER-EMPTY-RESPONSE-0001',
+        ]);
     }
 
     public function test_pull_settlements_worker_ingests_normalized_batch_as_financial_evidence_without_posting_a_journal(): void
@@ -1281,7 +1449,9 @@ final class CommerceChannelOperationServiceTest extends TestCase
             public ?CommerceChannelOperation $receivedOperation = null;
 
             public ?CommerceChannelOperationResult $nextResult = null;
+
             public ?IntegrationConnectionScope $receivedScope = null;
+
             public int $connectionCheckCount = 0;
 
             public bool $throwOnExecute = false;
