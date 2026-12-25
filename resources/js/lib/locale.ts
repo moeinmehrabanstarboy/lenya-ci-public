@@ -1478,6 +1478,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.general.step.3.title': 'نتیجه را تأیید کن',
         'contextualHelp.general.step.3.description':
             'پیام موفقیت یا خطا را بخوان و در صورت نیاز عملیات را اصلاح کن.',
+        'contextualHelp.notifications.title': 'تنظیم اعلان‌ها',
+        'contextualHelp.notifications.description':
+            'ترجیحات دریافت پیام‌های محصول، فضای کاری و صورتحساب را کنترل کن.',
+        'contextualHelp.notifications.tips':
+            'اعلان‌های محصول، فضای کاری و صورتحساب را جداگانه تنظیم کن.\nاعلان‌های امنیتی همیشه فعال می‌مانند و قابل خاموش‌کردن نیستند.\nپس از تغییر گزینه‌ها، ذخیره را بزن و پیام نتیجه را بررسی کن.',
+        'contextualHelp.notifications.step.1.title': 'دسته‌های اعلان را مرور کن',
+        'contextualHelp.notifications.step.1.description':
+            'اعلان‌های محصول، فضای کاری و صورتحساب را جداگانه بررسی کن.',
+        'contextualHelp.notifications.step.2.title': 'تنظیمات را ذخیره کن',
+        'contextualHelp.notifications.step.2.description':
+            'گزینه‌های انتخابی را ذخیره کن؛ هشدارهای امنیتی اجباری باقی می‌مانند.',
+        'contextualHelp.notifications.step.3.title': 'نتیجه را بررسی کن',
+        'contextualHelp.notifications.step.3.description':
+            'پیام ذخیره یا خطا را بخوان و در صورت نیاز دوباره تلاش کن.',
         'ownership.title': 'درخواست‌های انتقال مالکیت',
         'ownership.description':
             'مالکیت هیچ فضای کاری بدون تأیید شما و ورود دوباره رمز عبور تغییر نمی‌کند. درخواست‌ها پس از ۷۲ ساعت منقضی می‌شوند.',
@@ -5199,6 +5213,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.general.step.3.title': 'Check the result',
         'contextualHelp.general.step.3.description':
             'Read the success or error message and adjust if needed.',
+        'contextualHelp.notifications.title': 'Notification settings',
+        'contextualHelp.notifications.description':
+            'Choose which product, workspace and billing updates you receive.',
+        'contextualHelp.notifications.tips':
+            'Set product, workspace and billing updates separately.\nSecurity alerts stay enabled and cannot be turned off.\nSave your choices and check the result message.',
+        'contextualHelp.notifications.step.1.title': 'Review notification categories',
+        'contextualHelp.notifications.step.1.description':
+            'Review product, workspace and billing updates separately.',
+        'contextualHelp.notifications.step.2.title': 'Save your preferences',
+        'contextualHelp.notifications.step.2.description':
+            'Save your selected options; required security alerts remain enabled.',
+        'contextualHelp.notifications.step.3.title': 'Check the result',
+        'contextualHelp.notifications.step.3.description':
+            'Read the save or error message and retry if needed.',
         'ownership.title': 'Ownership transfer requests',
         'ownership.description':
             'Workspace ownership changes only after your confirmation and password re-entry. Requests expire after 72 hours.',
@@ -8932,6 +8960,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.general.step.3.title': '检查结果',
         'contextualHelp.general.step.3.description':
             '阅读成功或错误消息，并按需调整。',
+        'contextualHelp.notifications.title': '通知设置',
+        'contextualHelp.notifications.description':
+            '选择您希望接收的产品、工作区和账单更新。',
+        'contextualHelp.notifications.tips':
+            '分别设置产品、工作区和账单通知。\n安全提醒始终启用，无法关闭。\n保存选择后，请查看操作结果消息。',
+        'contextualHelp.notifications.step.1.title': '查看通知类别',
+        'contextualHelp.notifications.step.1.description':
+            '分别查看产品、工作区和账单更新。',
+        'contextualHelp.notifications.step.2.title': '保存偏好设置',
+        'contextualHelp.notifications.step.2.description':
+            '保存所选选项；必要的安全提醒仍会保持启用。',
+        'contextualHelp.notifications.step.3.title': '检查结果',
+        'contextualHelp.notifications.step.3.description':
+            '阅读保存成功或错误消息，并在需要时重试。',
         'ownership.title': '所有权转移请求',
         'ownership.description':
             '只有在您确认并重新输入密码后，工作区所有权才会变更。请求将在 72 小时后过期。',
@@ -12534,6 +12576,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.general.step.3.title': 'Vérifier le résultat',
         'contextualHelp.general.step.3.description':
             'Lisez le message de réussite ou d’erreur et ajustez si nécessaire.',
+        'contextualHelp.notifications.title': 'Paramètres des notifications',
+        'contextualHelp.notifications.description':
+            'Choisissez les actualités produit, espace de travail et facturation que vous souhaitez recevoir.',
+        'contextualHelp.notifications.tips':
+            'Réglez séparément les notifications produit, espace de travail et facturation.\nLes alertes de sécurité restent activées et ne peuvent pas être désactivées.\nEnregistrez vos choix et vérifiez le message de résultat.',
+        'contextualHelp.notifications.step.1.title': 'Examiner les catégories',
+        'contextualHelp.notifications.step.1.description':
+            'Consultez séparément les mises à jour produit, espace de travail et facturation.',
+        'contextualHelp.notifications.step.2.title': 'Enregistrer les préférences',
+        'contextualHelp.notifications.step.2.description':
+            'Enregistrez vos choix ; les alertes de sécurité obligatoires restent activées.',
+        'contextualHelp.notifications.step.3.title': 'Vérifier le résultat',
+        'contextualHelp.notifications.step.3.description':
+            'Lisez le message de réussite ou d’erreur et réessayez si nécessaire.',
         'ownership.title': 'Demandes de transfert de propriété',
         'ownership.description':
             'La propriété d’un espace ne change qu’après votre confirmation et une nouvelle saisie du mot de passe. Les demandes expirent après 72 heures.',
@@ -16530,6 +16586,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.general.step.3.title': 'Проверьте результат',
         'contextualHelp.general.step.3.description':
             'Прочитайте сообщение об успехе или ошибке и при необходимости исправьте действие.',
+        'contextualHelp.notifications.title': 'Настройки уведомлений',
+        'contextualHelp.notifications.description':
+            'Выберите, какие обновления продукта, рабочего пространства и оплаты получать.',
+        'contextualHelp.notifications.tips':
+            'Настраивайте уведомления о продукте, рабочем пространстве и оплате отдельно.\nОповещения безопасности всегда включены, и их нельзя отключить.\nСохраните настройки и проверьте сообщение о результате.',
+        'contextualHelp.notifications.step.1.title': 'Проверьте категории уведомлений',
+        'contextualHelp.notifications.step.1.description':
+            'Отдельно просмотрите обновления продукта, рабочего пространства и оплаты.',
+        'contextualHelp.notifications.step.2.title': 'Сохраните настройки',
+        'contextualHelp.notifications.step.2.description':
+            'Сохраните выбранные параметры; обязательные оповещения безопасности останутся включёнными.',
+        'contextualHelp.notifications.step.3.title': 'Проверьте результат',
+        'contextualHelp.notifications.step.3.description':
+            'Прочитайте сообщение об успехе или ошибке и при необходимости повторите попытку.',
         'ownership.title': 'Запросы на передачу владения',
         'ownership.description':
             'Владелец рабочего пространства меняется только после вашего подтверждения и повторного ввода пароля. Срок действия запроса — 72 часа.',
