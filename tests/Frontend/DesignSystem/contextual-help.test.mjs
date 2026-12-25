@@ -563,6 +563,26 @@ void test('contextual help resolves Workspace vertical routes to published guide
             ['payroll-overview', 'payroll-people', 'payroll-periods'],
             payrollPage,
         ],
+        [
+            '/workspaces/12/branches',
+            ['workspace-overview', 'workspace-actions', 'workspace-list'],
+            branchIndexPage,
+        ],
+        [
+            '/branches/3/members/12',
+            ['workspace-overview', 'workspace-actions', 'workspace-members'],
+            branchMembersPage,
+        ],
+        [
+            '/branches/3/transfers/7',
+            ['workspace-overview', 'workspace-actions', 'workspace-list'],
+            branchTransfersPage,
+        ],
+        [
+            '/workspaces/12/branch-reports?period=month',
+            ['workspace-overview', 'workspace-actions', 'workspace-list'],
+            branchReportsPage,
+        ],
     ];
 
     for (const [path, targets, pageSource] of spotlightCases) {
@@ -600,6 +620,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
         resolveContextualSpotlightTargets('/workspaces/12/other'),
         null,
         'Unmapped routes must retain the default workspace guide',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/branches/3'),
+        null,
+        'Branch index spotlights must not leak into unrelated nested branch routes',
     );
 
     const isolatedTargets = resolveContextualSpotlightTargets(
