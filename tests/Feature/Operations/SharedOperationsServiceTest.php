@@ -7252,4 +7252,105 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_supplier_payable_partial_cash_payment_reconciles_to_open_cash_shift(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق پرداخت جزئی تأمین‌کننده با شیفت صندوق');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'CASH-SHIFT-SUPPLIER-PAYABLE');
+        $warehouseId = $this->warehouse($owner, $workspace, 'CASH-SHIFT-SUPPLIER-WAREHOUSE');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده شیفت صندوق',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'cash-shift-supplier-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $purchaseOrderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'cash-shift-supplier-receipt-0001',
+            'items' => [[
+                'order_item_id' => $purchaseOrderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->firstOrFail();
+        $documents = app(FinancialDocumentService::class);
+        $documents->postPayable($workspace->getKey(), (int) $payable->id, $owner, []);
+
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق پرداخت تأمین‌کننده',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $cashAccount->getKey(),
+            'opening_amount' => '10.0000',
+        ]);
+
+        $paymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
+            'amount' => '1.5000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'cash-shift-supplier-payment-0001',
+        ]);
+        $payment = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+
+        $this->assertSame(0, Decimal::compare((string) $payment->amount, '1.5000'));
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $payment->journal_entry_id,
+            'financial_account_id' => $cashAccount->getKey(),
+            'side' => 'credit',
+            'amount' => '1.5000',
+        ]);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'status' => 'partially_paid',
+            'paid_amount' => '1.5000',
+        ]);
+
+        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+            'closing_amount' => '8.5000',
+        ]);
+
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'closed',
+            'opening_amount' => '10.0000',
+            'expected_closing_amount' => '8.5000',
+            'closing_amount' => '8.5000',
+            'closing_difference_amount' => '0.0000',
+            'discrepancy_reason' => null,
+        ]);
+    }
+
 }
