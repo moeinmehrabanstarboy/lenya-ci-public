@@ -213,7 +213,6 @@ void test('feedback draft recovery is scoped to the signed-in user and current t
     assert.doesNotMatch(feedback, /message:\s*''|email:\s*''|phone:\s*''/);
 });
 
-
 void test('session form drafts enforce account scope, expiry, validation and safe storage failure', async () => {
     const transpiled = ts.transpileModule(sessionFormDrafts, {
         compilerOptions: {
@@ -249,7 +248,9 @@ void test('session form drafts enforce account scope, expiry, validation and saf
 
     try {
         const isRecord = (value) =>
-            value !== null && typeof value === 'object' && !Array.isArray(value);
+            value !== null &&
+            typeof value === 'object' &&
+            !Array.isArray(value);
         const namespace = 'lenya.test.feedback';
         const userId = 42;
         const key = namespace + ':user:42';
@@ -261,8 +262,14 @@ void test('session form drafts enforce account scope, expiry, validation and saf
         };
         const startedAt = Date.now();
 
-        assert.equal(drafts.writeSessionFormDraft(namespace, null, values), false);
-        assert.equal(drafts.writeSessionFormDraft(namespace, '', values), false);
+        assert.equal(
+            drafts.writeSessionFormDraft(namespace, null, values),
+            false,
+        );
+        assert.equal(
+            drafts.writeSessionFormDraft(namespace, '', values),
+            false,
+        );
         assert.equal(
             drafts.writeSessionFormDraft(
                 namespace,
@@ -276,7 +283,10 @@ void test('session form drafts enforce account scope, expiry, validation and saf
             drafts.readSessionFormDraft(namespace, userId, isRecord),
             values,
         );
-        assert.equal(drafts.readSessionFormDraft(namespace, 43, isRecord), null);
+        assert.equal(
+            drafts.readSessionFormDraft(namespace, 43, isRecord),
+            null,
+        );
 
         const savedEnvelope = JSON.parse(entries.get(key));
         assert.equal(savedEnvelope.userId, String(userId));
@@ -297,32 +307,65 @@ void test('session form drafts enforce account scope, expiry, validation and saf
         );
         assert.equal(entries.has(key), false, 'expired draft must be removed');
 
-        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), true);
+        assert.equal(
+            drafts.writeSessionFormDraft(namespace, userId, values),
+            true,
+        );
         const invalidEnvelope = JSON.parse(entries.get(key));
         invalidEnvelope.version += 1;
         entries.set(key, JSON.stringify(invalidEnvelope));
-        assert.equal(drafts.readSessionFormDraft(namespace, userId, isRecord), null);
-        assert.equal(entries.has(key), false, 'unsupported schema must be removed');
+        assert.equal(
+            drafts.readSessionFormDraft(namespace, userId, isRecord),
+            null,
+        );
+        assert.equal(
+            entries.has(key),
+            false,
+            'unsupported schema must be removed',
+        );
 
-        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), true);
+        assert.equal(
+            drafts.writeSessionFormDraft(namespace, userId, values),
+            true,
+        );
         const foreignEnvelope = JSON.parse(entries.get(key));
         foreignEnvelope.userId = 'another-user';
         entries.set(key, JSON.stringify(foreignEnvelope));
-        assert.equal(drafts.readSessionFormDraft(namespace, userId, isRecord), null);
-        assert.equal(entries.has(key), false, 'mismatched user data must be removed');
+        assert.equal(
+            drafts.readSessionFormDraft(namespace, userId, isRecord),
+            null,
+        );
+        assert.equal(
+            entries.has(key),
+            false,
+            'mismatched user data must be removed',
+        );
 
-        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), true);
+        assert.equal(
+            drafts.writeSessionFormDraft(namespace, userId, values),
+            true,
+        );
         assert.equal(
             drafts.readSessionFormDraft(namespace, userId, () => false),
             null,
         );
-        assert.equal(entries.has(key), false, 'schema-invalid values must be removed');
+        assert.equal(
+            entries.has(key),
+            false,
+            'schema-invalid values must be removed',
+        );
 
         entries.set(key, '{invalid-json');
-        assert.equal(drafts.readSessionFormDraft(namespace, userId, isRecord), null);
+        assert.equal(
+            drafts.readSessionFormDraft(namespace, userId, isRecord),
+            null,
+        );
         assert.equal(entries.has(key), false, 'corrupt JSON must be removed');
 
-        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), true);
+        assert.equal(
+            drafts.writeSessionFormDraft(namespace, userId, values),
+            true,
+        );
         assert.equal(drafts.clearSessionFormDraft(namespace, userId), true);
         assert.equal(entries.has(key), false);
         assert.equal(drafts.clearSessionFormDraft(namespace, null), false);
@@ -333,8 +376,14 @@ void test('session form drafts enforce account scope, expiry, validation and saf
                 throw new Error('session storage denied');
             },
         });
-        assert.equal(drafts.readSessionFormDraft(namespace, userId, isRecord), null);
-        assert.equal(drafts.writeSessionFormDraft(namespace, userId, values), false);
+        assert.equal(
+            drafts.readSessionFormDraft(namespace, userId, isRecord),
+            null,
+        );
+        assert.equal(
+            drafts.writeSessionFormDraft(namespace, userId, values),
+            false,
+        );
         assert.equal(drafts.clearSessionFormDraft(namespace, userId), false);
     } finally {
         if (previousWindow) {
