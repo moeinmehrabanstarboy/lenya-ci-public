@@ -199,11 +199,12 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /function resolveGuide\(url: string\)/);
     assert.match(guide, /path\.startsWith\('\/personal-finance'\)/);
     assert.match(guide, /path\.startsWith\('\/tenant'\)/);
-    assert.match(
-        guide,
-        /path\.startsWith\('\/settings\/notifications'\)/,
+    assert.ok(
+        guide.includes(String.raw\`/^\/settings\/notifications(?:\/|$)/\`),
     );
-    assert.match(guide, /path\.startsWith\('\/announcements'\)/);
+    assert.ok(
+        guide.includes(String.raw\`/^\/announcements(?:\/|$)/\`),
+    );
 });
 
 void test('every contextual guide and control is translated in all supported locales', () => {
