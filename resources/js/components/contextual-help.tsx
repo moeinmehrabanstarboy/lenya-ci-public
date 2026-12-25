@@ -17,6 +17,12 @@ import {
     resolveContextualSpotlightTargets,
 } from '@/lib/contextual-article-routes';
 import {
+    normalizeContextualHelpPath,
+    resolveContextualHelpAccountSpotlightTargets,
+    resolveContextualHelpGuide,
+    type GuideId,
+} from '@/lib/contextual-help-routes';
+import {
     Sheet,
     SheetContent,
     SheetDescription,
@@ -24,82 +30,12 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 
-type GuideId =
-    | 'dashboard'
-    | 'appearance'
-    | 'assistant'
-    | 'account'
-    | 'finance'
-    | 'workspace'
-    | 'admin'
-    | 'general'
-    | 'notifications'
-    | 'announcements';
-
 type ContextualHelpPageProps = {
     locale?: string;
     uxPreferences?: {
         contextualHelpDismissed?: string[];
     };
 };
-
-function resolveGuide(url: string): GuideId {
-    const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
-
-    if (path === '/dashboard' || path.startsWith('/dashboard/')) {
-        return 'dashboard';
-    }
-
-    if (path.startsWith('/settings/appearance')) {
-        return 'appearance';
-    }
-
-    if (/^\/settings\/notifications(?:\/|$)/.test(path)) {
-        return 'notifications';
-    }
-
-    if (/^\/announcements(?:\/|$)/.test(path)) {
-        return 'announcements';
-    }
-
-    if (
-        /^\/settings\/(?:profile|avatar|privacy|security|password|sessions)(?:\/|$)/.test(
-            path,
-        ) ||
-        path === '/personal-account' ||
-        path.startsWith('/personal-account/')
-    ) {
-        return 'account';
-    }
-
-    if (path.startsWith('/ai') || path.startsWith('/assistant')) {
-        return 'assistant';
-    }
-
-    if (path.startsWith('/personal-finance')) {
-        return 'finance';
-    }
-
-    if (path.startsWith('/admin')) {
-        return 'admin';
-    }
-
-    if (
-        path.startsWith('/tenant') ||
-        path.startsWith('/workspace') ||
-        path.startsWith('/workspaces') ||
-        path === '/branches' ||
-        path.startsWith('/branches/') ||
-        path.startsWith('/organizations/') ||
-        path.startsWith('/invitations/') ||
-        path.startsWith('/workspace-ownership-transfers/') ||
-        path.startsWith('/projects')
-    ) {
-        return 'workspace';
-    }
-
-    return 'general';
-}
 
 const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
     dashboard: [
@@ -142,7 +78,7 @@ export default function ContextualHelp() {
         locale === 'fa' ? 'fa-IR' : locale,
     );
     const preferences = props.uxPreferences;
-    const guideId = resolveGuide(url);
+    const guideId = resolveContextualHelpGuide(url);
     const contextualArticleSlug = resolveContextualArticle(url);
     const guideKey = 'contextualHelp.' + guideId;
     const guideText = (key: string) => translate(locale, guideKey + '.' + key);
@@ -152,24 +88,9 @@ export default function ContextualHelp() {
         .split('\n')
         .map((tip) => tip.trim())
         .filter(Boolean);
-    const currentPath = url.split(/[?#]/, 1)[0];
-    const accountSpotlightTargets = currentPath.startsWith('/settings/security')
-        ? [
-              'account-security-password',
-              'account-security-sessions',
-              'account-security-methods',
-          ]
-        : currentPath.startsWith('/settings/privacy')
-          ? [
-                'account-privacy-consent',
-                'account-privacy-export',
-                'account-privacy-account-links',
-            ]
-          : [
-                'account-profile-form',
-                'account-profile-fields',
-                'account-profile-save',
-            ];
+    const currentPath = normalizeContextualHelpPath(url);
+    const accountSpotlightTargets =
+        resolveContextualHelpAccountSpotlightTargets(currentPath);
     const routeSpotlightTargets =
         resolveContextualSpotlightTargets(currentPath);
     const spotlightTargets =
