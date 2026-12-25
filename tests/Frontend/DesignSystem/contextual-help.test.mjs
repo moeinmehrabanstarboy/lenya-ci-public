@@ -34,6 +34,10 @@ const contextualArticleRoutes = readFileSync(
     fromRoot('../../../resources/js/lib/contextual-article-routes.ts'),
     'utf8',
 );
+const contextualHelpRoutes = readFileSync(
+    fromRoot('../../../resources/js/lib/contextual-help-routes.ts'),
+    'utf8',
+);
 const financialAccountsPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/financial-accounts/index.tsx',
@@ -237,11 +241,108 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
         assert.ok(preferenceService.includes("'" + id + "'"));
     }
 
-    assert.match(guide, /function resolveGuide\(url: string\)/);
-    assert.match(guide, /path\.startsWith\('\/personal-finance'\)/);
-    assert.match(guide, /path\.startsWith\('\/tenant'\)/);
+    assert.match(guide, /resolveContextualHelpGuide/);
+    assert.match(guide, /normalizeContextualHelpPath/);
+    assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
     assert.ok(guide.includes('/^\\/settings\\/notifications(?:\\/|$)/'));
     assert.ok(guide.includes('/^\\/announcements(?:\\/|$)/'));
+});
+
+void test('contextual-help guides match complete route segments and isolate account Spotlights', async () => {
+    const transpiled = ts.transpileModule(contextualHelpRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(transpiled.outputText).toString('base64');
+    const {
+        normalizeContextualHelpPath,
+        resolveContextualHelpAccountSpotlightTargets,
+        resolveContextualHelpGuide,
+    } = await import(moduleUrl);
+
+    const guideCases = [
+        ['/dashboard?tab=activity', 'dashboard'],
+        ['/dashboard/activity', 'dashboard'],
+        ['/settings/appearance', 'appearance'],
+        ['/settings/appearance/palette', 'appearance'],
+        ['/settings/appearance-extra', 'general'],
+        ['/settings/notifications/options', 'notifications'],
+        ['/settings/notification-preferences', 'general'],
+        ['/announcements/42', 'announcements'],
+        ['/personal-account/privacy', 'account'],
+        ['/settings/profile', 'account'],
+        ['/settings/security/password', 'account'],
+        ['/settings/security-archive', 'general'],
+        ['/settings/privacy/exports', 'account'],
+        ['/settings/privacy-tools', 'general'],
+        ['/ai/chat', 'assistant'],
+        ['/ai-tools', 'general'],
+        ['/assistant/voice', 'assistant'],
+        ['/assistant-tools', 'general'],
+        ['/personal-finance/transactions', 'finance'],
+        ['/personal-finance-archive', 'general'],
+        ['/admin/growth', 'admin'],
+        ['/administrator', 'general'],
+        ['/tenant/members', 'workspace'],
+        ['/tenant-tools', 'general'],
+        ['/workspace/ownership', 'workspace'],
+        ['/workspace-ownership-transfers/7', 'workspace'],
+        ['/workspaces/12/projects', 'workspace'],
+        ['/workspaces-archive', 'general'],
+        ['/branches/3', 'workspace'],
+        ['/branching', 'general'],
+        ['/organizations/12', 'workspace'],
+        ['/organization-tools', 'general'],
+        ['/invitations/secure-token', 'workspace'],
+        ['/invitation-tools', 'general'],
+        ['/projects/12', 'workspace'],
+        ['/projector', 'general'],
+        ['/unmapped', 'general'],
+    ];
+
+    for (const [path, expected] of guideCases) {
+        assert.equal(
+            resolveContextualHelpGuide(path),
+            expected,
+            'Incorrect guide for ' + path,
+        );
+    }
+
+    assert.equal(
+        normalizeContextualHelpPath('/settings/security///?tab=sessions'),
+        '/settings/security',
+    );
+    assert.deepEqual(
+        resolveContextualHelpAccountSpotlightTargets(
+            '/settings/security/sessions',
+        ),
+        [
+            'account-security-password',
+            'account-security-sessions',
+            'account-security-methods',
+        ],
+    );
+    assert.deepEqual(
+        resolveContextualHelpAccountSpotlightTargets('/settings/privacy/exports'),
+        [
+            'account-privacy-consent',
+            'account-privacy-export',
+            'account-privacy-account-links',
+        ],
+    );
+    assert.deepEqual(
+        resolveContextualHelpAccountSpotlightTargets('/settings/security-old'),
+        [
+            'account-profile-form',
+            'account-profile-fields',
+            'account-profile-save',
+        ],
+        'Security-like routes must not inherit the security tour',
+    );
 });
 
 void test('every contextual guide and control is translated in all supported locales', () => {
