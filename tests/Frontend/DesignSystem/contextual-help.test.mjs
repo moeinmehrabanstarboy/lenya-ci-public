@@ -46,6 +46,10 @@ const financialReportsPage = readFileSync(
     ),
     'utf8',
 );
+const projectDetailsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/projects/show.tsx'),
+    'utf8',
+);
 const payrollPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/payroll/index.tsx'),
     'utf8',
@@ -592,6 +596,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
             ['workspace-overview', 'workspace-actions', 'workspace-list'],
             branchReportsPage,
         ],
+        [
+            '/workspaces/12/projects/42?tab=progress',
+            ['project-overview', 'project-wbs', 'project-progress'],
+            projectDetailsPage,
+        ],
     ];
 
     for (const [path, targets, pageSource] of spotlightCases) {
@@ -639,6 +648,16 @@ void test('contextual help resolves Workspace vertical routes to published guide
         resolveContextualSpotlightTargets('/workspaces/12/memberships'),
         null,
         'Member page spotlights must respect route segment boundaries',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/projects'),
+        null,
+        'Project index must not inherit project detail spotlights',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/projects-archive/42'),
+        null,
+        'Project detail spotlights must respect route segment boundaries',
     );
 
     const isolatedTargets = resolveContextualSpotlightTargets(
