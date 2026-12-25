@@ -1004,6 +1004,41 @@ final class WorkspaceCommerceSettlementService
                 ]);
             }
 
+            $existingBatchMatch = DB::table('financial_commerce_settlement_bank_matches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('batch_id', $batchId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingBatchMatch) {
+                $sameMatch = (int) $existingBatchMatch->bank_transaction_id === $bankTransactionId
+                    && (int) $existingBatchMatch->financial_account_id === (int) $batch->financial_account_id
+                    && strtoupper((string) $existingBatchMatch->currency) === strtoupper((string) $batch->currency)
+                    && Decimal::compare((string) $existingBatchMatch->matched_amount, (string) $batch->net_payout) === 0;
+
+                if ($sameMatch) {
+                    return (int) $existingBatchMatch->id;
+                }
+
+                throw ValidationException::withMessages([
+                    'bank_transaction_id' => 'این تسویه قبلاً به تراکنش بانکی دیگری متصل شده است و شواهد ثبت‌شده تغییرناپذیر هستند.',
+                ]);
+            }
+
+            $existingBankMatch = DB::table('financial_commerce_settlement_bank_matches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bank_transaction_id', $bankTransactionId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingBankMatch) {
+                throw ValidationException::withMessages([
+                    'bank_transaction_id' => 'این تراکنش بانکی قبلاً به یک batch تسویه دیگر متصل شده است.',
+                ]);
+            }
+
             $matchId = (int) DB::table('financial_commerce_settlement_bank_matches')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
