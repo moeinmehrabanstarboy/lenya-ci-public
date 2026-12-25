@@ -1,7 +1,9 @@
+import { usePage } from "@inertiajs/react"
 import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 import * as React from "react"
 
+import { normalizeLocale, translate } from "@/lib/locale"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -50,6 +52,12 @@ function SheetContent({
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
 }) {
+  const { locale: localePreference } = usePage<{ locale?: string }>().props
+  const closeLabel = translate(
+    normalizeLocale(localePreference),
+    "common.close",
+  )
+
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -70,9 +78,9 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close data-slot="sheet-internal-close" className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
-          <XIcon className="size-4" />
-          <span className="sr-only">بستن</span>
+        <SheetPrimitive.Close data-slot="sheet-internal-close" className="ring-offset-background data-[state=open]:bg-secondary absolute top-4 end-4 inline-flex size-11 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none">
+          <XIcon aria-hidden="true" className="size-4" />
+          <span className="sr-only">{closeLabel}</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>
     </SheetPortal>
