@@ -941,7 +941,7 @@ export default function BranchMembersPage({
                                                 </div>
                                                 <p
                                                     dir="ltr"
-                                                    className="mt-1 text-right text-sm text-muted-foreground"
+                                                    className="mt-1 text-start text-sm text-muted-foreground"
                                                 >
                                                     {member.email}
                                                 </p>

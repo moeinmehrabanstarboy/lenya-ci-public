@@ -704,3 +704,24 @@ void test('branch page inline actions meet the 44px touch target', () => {
         }
     }
 });
+
+void test('branch member email and transfer tables honor locale-aware text direction', () => {
+    assert.match(
+        branchMembers,
+        /dir="ltr"[\s\S]*className="mt-1 text-start text-sm text-muted-foreground"/,
+    );
+    assert.match(
+        branchTransfers,
+        /<table className="w-full min-w-\[36rem\] text-start text-sm">/,
+    );
+    assert.match(
+        branchTransfers,
+        /<th className="px-3 py-2 text-end font-medium">[\s\S]*'branchTransferPage\.tableQuantity'/,
+    );
+    assert.match(
+        branchTransfers,
+        /<td className="px-3 py-2 text-end tabular-nums">[\s\S]*\{item\.quantity\}/,
+    );
+    assert.doesNotMatch(branchMembers, /text-right/);
+    assert.doesNotMatch(branchTransfers, /min-w-\[36rem\] text-right/);
+});

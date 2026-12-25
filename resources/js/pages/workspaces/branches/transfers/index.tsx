@@ -1425,7 +1425,7 @@ export default function BranchTransfersPage({
                                     </div>
 
                                     <div className="overflow-x-auto rounded-lg border">
-                                        <table className="w-full min-w-[36rem] text-right text-sm">
+                                        <table className="w-full min-w-[36rem] text-start text-sm">
                                             <thead className="bg-muted/50">
                                                 <tr>
                                                     <th className="px-3 py-2 font-medium">
@@ -1446,7 +1446,7 @@ export default function BranchTransfersPage({
                                                             'branchTransferPage.tableDestination',
                                                         )}
                                                     </th>
-                                                    <th className="px-3 py-2 font-medium">
+                                                    <th className="px-3 py-2 text-end font-medium">
                                                         {translate(
                                                             locale,
                                                             'branchTransferPage.tableQuantity',
@@ -1483,7 +1483,7 @@ export default function BranchTransfersPage({
                                                                     item.destination_warehouse_name
                                                                 }
                                                             </td>
-                                                            <td className="px-3 py-2 tabular-nums">
+                                                            <td className="px-3 py-2 text-end tabular-nums">
                                                                 {item.quantity}
                                                             </td>
                                                         </tr>
