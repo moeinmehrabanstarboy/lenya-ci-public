@@ -8914,3 +8914,16 @@ Six tests were added for:
 - Validation: no local project test/build or browser session was available in this repository-only environment. Exact-head CI is required; no passing result is claimed. Keyboard/screen-reader/mobile acceptance remains outstanding.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: collect exact-head checks and continue operation-specific help for remaining high-use Workspace flows, then complete page-level browser and WCAG acceptance.
+
+
+## Assistant 2 UX — Project detail contextual Spotlight — 2026-12-25
+
+- Active branch: `development`. Route resolver commit: `496a10ae3c53c8ccb95490893673212cf0ea923a`; live page target commit: `190ab7cd2748654d12e82bed7fa8893961b5ce34`; route-contract commit: `f0bfa733f7d143a4b5366aeb4cfc5828c59f3ad1`.
+- Added a route-specific three-step guide for `/workspaces/{workspace}/projects/{project}`: project overview, WBS and periodic progress report.
+- Attached Spotlight markers to the real project header and actual WBS/progress CardHeaders; the targets remain visible independently of role-specific form controls.
+- Added route resolver coverage for query-string handling and actual page target checks, plus negative cases proving the project-list route and similarly named archive path do not inherit detail Spotlights.
+- No project data, business action, endpoint or authorization behavior changed.
+- Changed files: `resources/js/lib/contextual-article-routes.ts`, `resources/js/pages/workspaces/projects/show.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, mission roadmap and this checkpoint.
+- Validation: frontend contract, formatter, build, PHP/DB and browser checks have not run in this repository-only environment. Exact-head CI is required; no passing result is claimed. Visual/mobile/keyboard/screen-reader review remains outstanding.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: add operation guidance to project index and collect exact-head validation; then complete page-level browser/WCAG acceptance.
