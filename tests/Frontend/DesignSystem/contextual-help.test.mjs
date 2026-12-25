@@ -249,7 +249,11 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /resolveContextualHelpGuide/);
     assert.match(guide, /normalizeContextualHelpPath/);
     assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
-    assert.ok(contextualHelpRoutes.includes('/^\\/settings\\/notifications(?:\\/|$)/'));
+    assert.ok(
+        contextualHelpRoutes.includes(
+            '/^\\/settings\\/notifications(?:\\/|$)/',
+        ),
+    );
     assert.ok(contextualHelpRoutes.includes('/^\\/announcements(?:\\/|$)/'));
 });
 
@@ -575,8 +579,16 @@ void test('notification preferences expose dedicated contextual guide targets', 
 
 void test('account guides resolve profile, security and privacy pages to real spotlight targets', () => {
     assert.ok(contextualHelpRoutes.includes("return 'account'"));
-    assert.ok(contextualHelpRoutes.includes("isPathWithin(path, '/settings/security')"));
-    assert.ok(contextualHelpRoutes.includes("isPathWithin(path, '/settings/privacy')"));
+    assert.ok(
+        contextualHelpRoutes.includes(
+            "isPathWithin(path, '/settings/security')",
+        ),
+    );
+    assert.ok(
+        contextualHelpRoutes.includes(
+            "isPathWithin(path, '/settings/privacy')",
+        ),
+    );
     assert.ok(guide.includes('const accountSpotlightTargets'));
     assert.ok(guide.includes("guideId === 'account'"));
 

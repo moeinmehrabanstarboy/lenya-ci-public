@@ -1504,7 +1504,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'پیام‌های تازه، خوانده‌شده و بایگانی‌شده را مرور و مدیریت کن.',
         'contextualHelp.announcements.tips':
             'برای پیدا کردن پیام از جست‌وجو و فیلتر دسته‌بندی استفاده کن.\nاعلان‌های امنیتی قابل بایگانی یا انتخاب گروهی نیستند.\nپس از تغییر وضعیت، پیام بازخورد را برای تأیید نتیجه بررسی کن.',
-        'contextualHelp.announcements.step.1.title': 'نما و فیلترها را انتخاب کن',
+        'contextualHelp.announcements.step.1.title':
+            'نما و فیلترها را انتخاب کن',
         'contextualHelp.announcements.step.1.description':
             'میان همه، خوانده‌نشده و بایگانی‌شده جابه‌جا شو و دسته‌بندی را محدود کن.',
         'contextualHelp.announcements.step.2.title': 'پیام‌ها را مرور کن',
@@ -5246,7 +5247,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Choose which product, workspace and billing updates you receive.',
         'contextualHelp.notifications.tips':
             'Set product, workspace and billing updates separately.\nSecurity alerts stay enabled and cannot be turned off.\nSave your choices and check the result message.',
-        'contextualHelp.notifications.step.1.title': 'Review notification categories',
+        'contextualHelp.notifications.step.1.title':
+            'Review notification categories',
         'contextualHelp.notifications.step.1.description':
             'Review product, workspace and billing updates separately.',
         'contextualHelp.notifications.step.2.title': 'Save your preferences',
@@ -5260,7 +5262,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Review and manage new, read and archived announcements.',
         'contextualHelp.announcements.tips':
             'Use search and category filters to find a message.\nSecurity announcements cannot be archived or bulk-selected.\nAfter changing a message, check the feedback to confirm the result.',
-        'contextualHelp.announcements.step.1.title': 'Choose a view and filters',
+        'contextualHelp.announcements.step.1.title':
+            'Choose a view and filters',
         'contextualHelp.announcements.step.1.description':
             'Switch between all, unread and archived messages, then narrow the category.',
         'contextualHelp.announcements.step.2.title': 'Review your messages',
@@ -12654,18 +12657,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.notifications.step.1.title': 'Examiner les catégories',
         'contextualHelp.notifications.step.1.description':
             'Consultez séparément les mises à jour produit, espace de travail et facturation.',
-        'contextualHelp.notifications.step.2.title': 'Enregistrer les préférences',
+        'contextualHelp.notifications.step.2.title':
+            'Enregistrer les préférences',
         'contextualHelp.notifications.step.2.description':
             'Enregistrez vos choix ; les alertes de sécurité obligatoires restent activées.',
         'contextualHelp.notifications.step.3.title': 'Vérifier le résultat',
         'contextualHelp.notifications.step.3.description':
             'Lisez le message de réussite ou d’erreur et réessayez si nécessaire.',
-        'contextualHelp.announcements.title': 'Boîte de réception des notifications',
+        'contextualHelp.announcements.title':
+            'Boîte de réception des notifications',
         'contextualHelp.announcements.description':
             'Consultez et gérez les annonces nouvelles, lues et archivées.',
         'contextualHelp.announcements.tips':
             'Utilisez la recherche et les filtres par catégorie pour trouver un message.\nLes annonces de sécurité ne peuvent être ni archivées ni sélectionnées en masse.\nAprès une modification, vérifiez le message de retour.',
-        'contextualHelp.announcements.step.1.title': 'Choisir une vue et des filtres',
+        'contextualHelp.announcements.step.1.title':
+            'Choisir une vue et des filtres',
         'contextualHelp.announcements.step.1.description':
             'Passez des annonces toutes aux non lues ou archivées, puis filtrez par catégorie.',
         'contextualHelp.announcements.step.2.title': 'Consulter les messages',
@@ -16682,7 +16688,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Выберите, какие обновления продукта, рабочего пространства и оплаты получать.',
         'contextualHelp.notifications.tips':
             'Настраивайте уведомления о продукте, рабочем пространстве и оплате отдельно.\nОповещения безопасности всегда включены, и их нельзя отключить.\nСохраните настройки и проверьте сообщение о результате.',
-        'contextualHelp.notifications.step.1.title': 'Проверьте категории уведомлений',
+        'contextualHelp.notifications.step.1.title':
+            'Проверьте категории уведомлений',
         'contextualHelp.notifications.step.1.description':
             'Отдельно просмотрите обновления продукта, рабочего пространства и оплаты.',
         'contextualHelp.notifications.step.2.title': 'Сохраните настройки',
@@ -16696,7 +16703,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Просматривайте и управляйте новыми, прочитанными и архивными уведомлениями.',
         'contextualHelp.announcements.tips':
             'Используйте поиск и фильтры категорий, чтобы найти сообщение.\nУведомления безопасности нельзя архивировать или выбирать массово.\nПосле изменения проверьте сообщение с результатом операции.',
-        'contextualHelp.announcements.step.1.title': 'Выберите представление и фильтры',
+        'contextualHelp.announcements.step.1.title':
+            'Выберите представление и фильтры',
         'contextualHelp.announcements.step.1.description':
             'Переключайтесь между всеми, непрочитанными и архивными сообщениями, затем выберите категорию.',
         'contextualHelp.announcements.step.2.title': 'Просмотрите сообщения',

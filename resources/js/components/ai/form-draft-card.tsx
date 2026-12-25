@@ -401,10 +401,11 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     const value = values[field.key] ?? '';
                     const fieldId = `ai-field-${draft.id}-${field.key}`;
                     const fieldErrorId = `ai-field-error-${draft.id}-${field.key}`;
-                    const initialServerError =
-                        dismissedServerFieldErrors.has(field.key)
-                            ? undefined
-                            : field.error ?? draft.validationErrors?.[field.key];
+                    const initialServerError = dismissedServerFieldErrors.has(
+                        field.key,
+                    )
+                        ? undefined
+                        : (field.error ?? draft.validationErrors?.[field.key]);
                     const fieldError =
                         validationErrors[field.key] ?? initialServerError;
                     const describedBy = fieldError ? fieldErrorId : undefined;

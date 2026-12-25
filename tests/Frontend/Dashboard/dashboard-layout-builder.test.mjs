@@ -36,7 +36,10 @@ void test('dashboard drops are ignored outside the active editing session', () =
         builder,
         /event\.preventDefault\(\);[\s\S]*if \(!editing \|\| saving\) \{[\s\S]*setDraggingId\(null\);[\s\S]*setDropTargetId\(null\);[\s\S]*return;/,
     );
-    assert.match(builder, /if \(!editing \|\| saving \|\| !draggingId\) return;/);
+    assert.match(
+        builder,
+        /if \(!editing \|\| saving \|\| !draggingId\) return;/,
+    );
 });
 
 void test('drag feedback remains paired with a live keyboard-accessible status', () => {
@@ -90,10 +93,11 @@ void test('undo and redo history stays bounded for minimum, default and invalid 
         ['second'],
         'a one-entry history must discard the previous entry',
     );
-    assert.deepEqual(
-        appendUndoRedoHistory(['a', 'b', 'c'], 'd', 3),
-        ['b', 'c', 'd'],
-    );
+    assert.deepEqual(appendUndoRedoHistory(['a', 'b', 'c'], 'd', 3), [
+        'b',
+        'c',
+        'd',
+    ]);
     assert.deepEqual(
         appendUndoRedoHistory(['old'], 'new', 0),
         ['new'],

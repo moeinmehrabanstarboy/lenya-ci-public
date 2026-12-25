@@ -200,7 +200,10 @@ void test('dialog and sheet close controls expose 44px targets, RTL-safe placeme
         assert.match(closeControl, /focus-visible:ring-2/);
         assert.match(closeControl, /sr-only">\{closeLabel\}<\/span>/);
         assert.match(closeControl, /XIcon aria-hidden="true"/);
-        assert.doesNotMatch(closeControl, /right-3|right-4|size-9|focus:ring-2/);
+        assert.doesNotMatch(
+            closeControl,
+            /right-3|right-4|size-9|focus:ring-2/,
+        );
         assert.ok(control.source.includes('usePage<{ locale?: string }>()'));
         assert.ok(control.source.includes('"common.close"'));
         assert.ok(control.source.includes('normalizeLocale(localePreference)'));
@@ -221,12 +224,13 @@ void test('shared dialog and sheet close labels are translated in all supported 
         const start = source.indexOf('    ' + language + ': {');
         assert.notEqual(start, -1, language + ' dictionary must exist');
 
-        const nextLocale = Object.keys(languages)
-            .map((candidate) =>
-                source.indexOf('    ' + candidate + ': {', start + 1),
-            )
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? source.length;
+        const nextLocale =
+            Object.keys(languages)
+                .map((candidate) =>
+                    source.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? source.length;
         const dictionary = source.slice(start, nextLocale);
 
         assert.ok(
