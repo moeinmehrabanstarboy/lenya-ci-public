@@ -3555,3 +3555,19 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 1. Inspect exact-HEAD CI for all settlement-line retry cases and branch-scoped supplier-payment tests.
 2. Continue cross-module FX, partial supplier payment, refund and branch-level settlement cases.
 3. Keep production-provider onboarding, legal retention, production restore/RPO/RTO and support/SLA decisions owner-gated.
+
+
+### Validation refresh — CI evidence after payout idempotency tranche
+- Previous exact tested code HEAD `a8668c98547435fc63b6378dd5503b635fa0746d`:
+  - Full SQLite PHPUnit suite: **success**.
+  - SQLite purchase-receipt integrity tests: **success**.
+  - SQLite workflow regression tests: **success**.
+  - SQLite migration rollback/reapply: **success**.
+  - Security Audit: **success**.
+  - Static quality checks were still running at last poll; OpenAPI lint, frontend contracts, production build and loyalty regression steps had not started.
+  - MySQL 8.4 migrations: **success**; migration rollback/reapply: **success**; complete Laravel suite: **cancelled** by a later branch push. No full MySQL suite pass is claimed.
+- Current matching code HEAD `dc113cfad97781bb1c884e2d6f6c44df40964a05`:
+  - Security Audit run `51845164005`: **success**.
+  - Tests run `51845164236`: queued/pending at last poll.
+  - MySQL 8.4 run `51845164006`: in progress; environment setup and checkout succeeded, PHP application installation was in progress; migrations and full Laravel suite had not started.
+- No current-HEAD test or MySQL pass is claimed.
