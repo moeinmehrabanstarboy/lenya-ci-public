@@ -9014,3 +9014,16 @@ Six tests were added for:
 - Changed files in this increment: `resources/js/lib/contextual-article-routes.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, this roadmap and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: run exact-head Node/PHP/build and browser accessibility suites when CI execution is available; continue remaining UI/UX domains and route-level WCAG acceptance.
+
+
+## Assistant 2 UX — Event-aware and plan-aware progressive onboarding — 2026-12-25
+
+- Active branch: `development`; implementation/test HEAD before docs: `8396011b7118a4443e1538d5a52b0c01a2d33d11`.
+- Updated `resources/js/lib/onboarding-progress.ts` so automatic completion triggered after a successful product action also records `experience.onboarding.step.complete` through the existing consent-aware Platform Intelligence API. Analytics only runs after the onboarding PATCH returns a successful response; existing in-flight/session deduplication remains intact. Commit: `89a99fc25d22d81fd0fce2c4bd13d653553830e3`.
+- Made the Workspace onboarding description entitlement-aware using the shared server `tenancy.subscription.businessWorkspace` snapshot: personal-only mode, create-allowed mode, and exhausted limited quota each display a different explanation. This changes explanatory copy only; the destination, step state and server entitlements are not changed. Commit: `7e57b605242e76327c68b6803b12154566237b88`.
+- Added the three explanatory variants in fa/en/zh/fr/ru. Commit: `d0a5a74910915631a025821c4ed4ab899388c864`.
+- Extended `tests/Frontend/DesignSystem/onboarding-checklist.test.mjs` to cover post-persistence event ordering, session/in-flight idempotency, plan-mode branches and five-language key counts. Commit: `8396011b7118a4443e1538d5a52b0c01a2d33d11`.
+- Source inspection confirms the analytics call follows the successful response check, all three new translation keys occur exactly five times, the component reads the actual shared quota snapshot, and the test source includes the new contracts. This is not test execution.
+- Validation: Node/PHP/build/browser tests have not run in this repository-only environment. Exact-head CI is required; no passing result is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: complete plan-aware treatment for other onboarding steps where entitlements materially change available actions, then run end-to-end funnel/browser and accessibility acceptance.
