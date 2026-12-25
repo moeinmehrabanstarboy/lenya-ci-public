@@ -185,7 +185,11 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     },
     {
         pattern: /^\/branches\/[^/]+\/members$/,
-        targets: ['workspace-overview', 'workspace-actions', 'workspace-members'],
+        targets: [
+            'workspace-overview',
+            'workspace-actions',
+            'workspace-members',
+        ],
     },
     {
         pattern: /^\/branches\/[^/]+\/transfers$/,
