@@ -4012,7 +4012,7 @@ export default function OperationsLivePage({
                                                   {approvals.map((approval) => (
                                                       <p key={String(approval.id)} className="text-xs text-muted-foreground">
                                                           مرحله {display(approval.approval_level)} · {display(approval.approver_name)} · {display(approval.approved_at)}
-                                                          {approval.reason ? ' · ' + String(approval.reason) : ''}
+                                                          {approval.reason ? ' · ' + display(approval.reason) : ''}
                                                       </p>
                                                   ))}
                                               </div>

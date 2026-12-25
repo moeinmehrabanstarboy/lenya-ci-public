@@ -11,7 +11,6 @@ import { formatCurrencyAmountInLocale } from '@/lib/finance';
 import {
     daysInPersianMonth,
     persianToGregorianDate,
-    toPersianDigits,
 } from '@/lib/persian-calendar';
 import {
     formatLocaleDate,

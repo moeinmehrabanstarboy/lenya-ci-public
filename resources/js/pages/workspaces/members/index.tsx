@@ -7,7 +7,7 @@ import {
     UserX,
     Trash2,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';

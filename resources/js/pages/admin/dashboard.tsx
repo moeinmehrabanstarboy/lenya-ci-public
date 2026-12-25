@@ -114,7 +114,7 @@ type Overview = {
     };
     workspace_memberships: number;
     workspace_capacity: {
-        basis: 'base_plan_entitlement' | string;
+        basis: 'base_plan_entitlement';
         tenants_with_business_workspaces: number;
         tenants_without_active_subscription: number;
         configured_tenants: number;
