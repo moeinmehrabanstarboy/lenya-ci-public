@@ -7533,7 +7533,7 @@ class SharedOperationsServiceTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame((int) $purchaseReturn->ledger_entry_id, (int) $refund->journal_entry_id);
-        $this->assertSame((int) $payment->journal_entry_id > 0, true);
+        $this->assertGreaterThan(0, (int) $payment->journal_entry_id);
         $this->assertSame('2.0000', Decimal::add('0.0000', (string) $refund->amount));
         $this->assertSame('USD', strtoupper((string) $refund->currency));
         $this->assertSame(1, DB::table('financial_purchase_return_refunds')
