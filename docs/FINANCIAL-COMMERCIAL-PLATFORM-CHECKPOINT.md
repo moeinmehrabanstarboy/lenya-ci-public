@@ -5,11 +5,11 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `57edb5b3fbcadf20998d370bea8fe401207f4efe` (`feat(integrations): import pulled commerce orders as scoped drafts`).
-- Latest branch HEAD before this checkpoint update: `74143080c89b8f3986dded157faacaaa34f2ad42` (implementation plus checkpoint refresh).
-- Current observed `development` HEAD: `38c6802798c868963ffd865c2261e17d53714f07`.
+- Latest implementation commit before this checkpoint update: `5dce1b0aee1b775571db6e90fd43fb5536188fbb` (`test(integrations): cover atomic and branch-safe commerce order imports`).
+- Latest branch HEAD before this checkpoint update: `5dce1b0aee1b775571db6e90fd43fb5536188fbb` (implementation, formatting and three negative regression tests).
+- Current observed `development` HEAD: `a0c1fe529ef2e785bb43d8ce324d0e5c3e7a80d5`.
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
-- Git comparison against current `development` (before this checkpoint commit): ahead 1403 / behind 1146; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (before this checkpoint commit): ahead 1405 / behind 1150; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -20,10 +20,10 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 97% | Bank reconciliation now covers direct, multi-document, customer/supplier refund and reversal flows; FX account-balance snapshots are reversal-aware. Commerce settlement evidence imports, exact decimal checks, order/credit-note/refund/bank links and read-only reports now tie provider payouts to the bank without duplicate ledger posting. Remaining: local/statutory accounting policy and legacy FX reporting edge cases |
-| Commercial operations | 63% | Sales, purchase, returns, WAC and source-reference flows are implemented; immutable commerce settlement batches now reconcile source-order sales/refunds and exact net payouts against bank rows, with idempotent imports and branch restrictions. Remaining: broader cash/POS/supplier/channel settlement matrix and final concurrency suite |
-| External integrations | 89% | Commerce and reservation workers use tenant-scoped encrypted credentials; health probes fail closed without credentials; reservation payload integrity is verified; `settlements.pull` hands normalized batches to the financial evidence service. Remaining: `orders.pull` to local Draft import, concrete Provider adapters, verified Sandbox/live delivery and alerting |
+| Commercial operations | 66% | Sales, purchase, returns, WAC and source-reference flows are implemented; immutable commerce settlement batches now reconcile source-order sales/refunds and exact net payouts against bank rows, with idempotent imports and branch restrictions. Remaining: broader cash/POS/supplier/channel settlement matrix and final concurrency suite |
+| External integrations | 92% | Commerce and reservation workers use tenant-scoped encrypted credentials; health probes fail closed without credentials; reservation payload integrity is verified; `settlements.pull` hands normalized batches to the financial evidence service. Remaining: `orders.pull` to local Draft import, concrete Provider adapters, verified Sandbox/live delivery and alerting |
 | Platform management | 38% | Subscription/Workspace quotas, archive lifecycle, privacy-safe capacity/retention telemetry, recovery controls and synthetic MySQL backup rehearsal are implemented. Remaining: owner/legal retention decisions, production restore/RPO/RTO evidence and support/SLA policy |
-| **Overall** | **72%** | Weighted implementation estimate across the four mission areas; not a test pass, production-readiness claim or merge approval |
+| **Overall** | **73%** | Weighted implementation estimate across the four mission areas; not a test pass, production-readiness claim or merge approval |
 
 ## Implemented
 
@@ -3272,3 +3272,41 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Finish integrations only against published Provider contracts and real sandbox evidence. No marketplace, hotel OTA or other external Provider is currently represented as live-connected.
 - Platform gates remain: legal/product-approved retention policy for core business records, production-like encrypted backup/restore evidence with approved RPO/RTO, and support/SLA ownership.
 - Implementation estimates after the scoped `orders.pull` handoff: Financial **97%**, Commercial **66%**, Integrations **92%**, Platform **38%**, overall **73%**. These are implementation estimates, not test coverage, production readiness or merge approval.
+
+
+## Verification refresh — 2026-12-25 (Pint and order-pull negative tests)
+
+### Git state
+- Code commit: `5dce1b0aee1b775571db6e90fd43fb5536188fbb` — `test(integrations): cover atomic and branch-safe commerce order imports`.
+- Branch head at this checkpoint update: `5dce1b0aee1b775571db6e90fd43fb5536188fbb`.
+- Latest observed `development`: `a0c1fe529ef2e785bb43d8ce324d0e5c3e7a80d5`; latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison at this point: ahead **1405** / behind **1150**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Neither `development` nor `main` was changed. No rebase, merge, cherry-pick or PR was performed.
+
+### Commit contents
+- Addressed all six changed-file formatting issues reported by `scripts/check-changed-php-format.php`: class-constant separation, import ordering, catch type imports/union formatting, PHPDoc parameter alignment and anonymous-class formatting.
+- Added three negative feature tests:
+  - A provider order referencing a warehouse belonging to a different branch is rejected and creates no Draft.
+  - The entire provider page is validated before any Draft is persisted; a later float-valued quantity rejects the whole page.
+  - A provider response cannot report `orders.pull` as succeeded without normalized order rows.
+- No migration or database schema change.
+
+### Exact-HEAD CI evidence
+- Previous code SHA `57edb5b3fbcadf20998d370bea8fe401207f4efe`:
+  - Full SQLite PHPUnit suite: **success**.
+  - SQLite purchase-receipt integrity tests: **success**.
+  - SQLite workflow regression tests: **success**.
+  - SQLite migration rollback/reapply: **success**.
+  - Static Quality: **failure**, limited to six PHP formatting issues. Those six findings are corrected in `5dce1b0`; they have not yet been rerun on the new exact HEAD.
+  - MySQL 8.4 run `51779851855`: automatically cancelled by the subsequent push. Migrations succeeded and the full Laravel suite had started, but no final MySQL suite or rollback/reapply result is claimed.
+- Current code SHA `5dce1b0aee1b775571db6e90fd43fb5536188fbb`:
+  - Tests run `51780847507`: `in_progress`.
+  - Security Audit run `51780847436`: `in_progress`.
+  - MySQL 8.4 run `51780847500`: `queued`.
+  - No exact-HEAD full pass is claimed yet.
+
+### Current implementation estimates and gates
+- Financial **97%**, Commercial **66%**, Integrations **92%**, Platform **38%**, overall **73%**.
+- External provider adapters remain contract-driven; no real Marketplace/OTA account or verified sandbox is configured, so no live connection is claimed.
+- Platform completion still depends on legal/product retention decisions and production-like encrypted backup/restore evidence with approved RPO/RTO and support/SLA ownership.
+- The branch remains non-merge-ready while it is deeply diverged from `development`; owner approval is required before any history reconciliation. No PR was created.
