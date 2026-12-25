@@ -37,6 +37,8 @@ type Payment = {
     journalEntryId: number;
     reversedAt: string | null;
     reversalJournalEntryId: number | null;
+    reversalReason: string | null;
+    chequeLinked: boolean;
 };
 type Payable = {
     id: number;
@@ -80,6 +82,9 @@ const requestKey = () =>
     globalThis.crypto?.randomUUID?.() ??
     'payment-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 const money = (amount: string, currency: string) => amount + ' ' + currency;
+const reverseRequestKey = () =>
+    globalThis.crypto?.randomUUID?.() ??
+    'financial-reversal-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 
 export default function FinancialPayablesPage() {
     const props = usePage().props as unknown as Props;
@@ -97,6 +102,10 @@ export default function FinancialPayablesPage() {
     const [paymentErrors, setPaymentErrors] = useState<
         Record<number, Record<string, string>>
     >({});
+    const [reversalReasons, setReversalReasons] = useState<Record<number, string>>({});
+    const [reversalErrors, setReversalErrors] = useState<Record<number, string>>({});
+    const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null);
+    const reversalAttempts = useRef<Record<number, { reason: string; key: string }>>({});
     const [postingErrors, setPostingErrors] = useState<
         Record<number, Record<string, string>>
     >({});
@@ -495,6 +504,85 @@ export default function FinancialPayablesPage() {
         );
     }
 
+
+    function reversePayment(item: Payable, payment: Payment): void {
+        const reason = (reversalReasons[payment.id] ?? '').trim();
+        if (reason.length < 5 || reason.length > 500) {
+            setReversalErrors((current) => ({
+                ...current,
+                [payment.id]: translate(locale, 'financialPayment.validation.reversalReason'),
+            }));
+            document.getElementById(\`payable-\${payment.id}-reverse-reason\`)?.focus();
+            return;
+        }
+        if (
+            !props.canManage ||
+            payment.reversedAt ||
+            payment.chequeLinked ||
+            busy !== null ||
+            reversingPaymentId !== null
+        ) {
+            return;
+        }
+        if (
+            !window.confirm(
+                translate(locale, 'financialPayment.confirm.reversePayment', {
+                    amount: payment.amount + ' ' + payment.currency,
+                    paymentId: payment.id,
+                }),
+            )
+        ) {
+            return;
+        }
+
+        const previousAttempt = reversalAttempts.current[payment.id];
+        const idempotencyKey =
+            previousAttempt?.reason === reason
+                ? previousAttempt.key
+                : reverseRequestKey();
+        reversalAttempts.current[payment.id] = { reason, key: idempotencyKey };
+
+        setReversingPaymentId(payment.id);
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/financial-payables/' +
+                item.id +
+                '/payments/' +
+                payment.id +
+                '/reverse',
+            { reason, idempotency_key: idempotencyKey },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete reversalAttempts.current[payment.id];
+                    setReversalReasons((current) => ({
+                        ...current,
+                        [payment.id]: '',
+                    }));
+                    setReversalErrors((current) => {
+                        const next = { ...current };
+                        delete next[payment.id];
+                        return next;
+                    });
+                    setNotice(
+                        translate(locale, 'financialPayment.payment.reversedSuccess'),
+                    );
+                },
+                onError: (serverErrors) => {
+                    setReversalErrors((current) => ({
+                        ...current,
+                        [payment.id]:
+                            (serverErrors.reason as string | undefined) ??
+                            (serverErrors.idempotency_key as string | undefined) ??
+                            translate(locale, 'financialPayment.payment.reverseFailed'),
+                    }));
+                },
+                onFinish: () => setReversingPaymentId(null),
+            },
+        );
+    }
+
     return (
         <>
             <Head title={'حساب‌های پرداختنی | ' + props.workspace.name} />
@@ -843,53 +931,120 @@ export default function FinancialPayablesPage() {
                                             {item.payments.map((payment) => (
                                                 <div
                                                     key={payment.id}
-                                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
+                                                    className="grid gap-2 rounded-lg border p-3 text-sm"
                                                 >
-                                                    <span>
-                                                        {formatPersianDateTime(
-                                                            payment.paidAt,
-                                                            props.policy
-                                                                .timezone,
-                                                        )}
-                                                        {payment.note
-                                                            ? ' · ' +
-                                                              payment.note
-                                                            : ''}
-                                                        {payment.reversedAt
-                                                            ? ' · تاریخ برگشت: ' +
-                                                              formatPersianDateTime(
-                                                                  payment.reversedAt,
-                                                                  props.policy
-                                                                      .timezone,
-                                                              )
-                                                            : ''}
-                                                    </span>
-                                                    <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
-                                                        <Badge
-                                                            variant={
-                                                                payment.reversedAt
-                                                                    ? 'destructive'
-                                                                    : 'outline'
-                                                            }
-                                                        >
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <span>
+                                                            {formatPersianDateTime(
+                                                                payment.paidAt,
+                                                                props.policy.timezone,
+                                                            )}
+                                                            {payment.note
+                                                                ? ' · ' + payment.note
+                                                                : ''}
+                                                            {payment.reversedAt
+                                                                ? ' · ' +
+                                                                  translate(
+                                                                      locale,
+                                                                      'financialPayment.payment.reversalReason',
+                                                                  ) +
+                                                                  ': ' +
+                                                                  (payment.reversalReason ?? '')
+                                                                : ''}
+                                                        </span>
+                                                        <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
+                                                            <Badge
+                                                                variant={
+                                                                    payment.reversedAt
+                                                                        ? 'destructive'
+                                                                        : 'outline'
+                                                                }
+                                                            >
+                                                                {translate(
+                                                                    locale,
+                                                                    payment.reversedAt
+                                                                        ? 'financialPayment.paymentStatus.reversed'
+                                                                        : 'financialPayment.paymentStatus.recorded',
+                                                                )}
+                                                            </Badge>
+                                                            {money(payment.amount, payment.currency)} ·
+                                                            { ' ' }سند #{payment.journalEntryId}
+                                                            {payment.reversalJournalEntryId
+                                                                ? ' · سند برگشت #' +
+                                                                  payment.reversalJournalEntryId
+                                                                : ''}
+                                                        </span>
+                                                    </div>
+                                                    {payment.chequeLinked && !payment.reversedAt && (
+                                                        <p className="text-xs text-muted-foreground">
                                                             {translate(
                                                                 locale,
-                                                                payment.reversedAt
-                                                                    ? 'financialPayment.paymentStatus.reversed'
-                                                                    : 'financialPayment.paymentStatus.recorded',
+                                                                'financialPayment.payment.chequeLinked',
                                                             )}
-                                                        </Badge>
-                                                        {money(
-                                                            payment.amount,
-                                                            payment.currency,
-                                                        )}{' '}
-                                                        · سند #
-                                                        {payment.journalEntryId}
-                                                        {payment.reversalJournalEntryId
-                                                            ? ' · سند برگشت #' +
-                                                              payment.reversalJournalEntryId
-                                                            : ''}
-                                                    </span>
+                                                        </p>
+                                                    )}
+                                                    {props.canManage &&
+                                                        !payment.reversedAt &&
+                                                        !payment.chequeLinked && (
+                                                            <form
+                                                                className="grid gap-2 rounded-md bg-muted/40 p-3 sm:grid-cols-[minmax(0,1fr)_auto]"
+                                                                onSubmit={(event) => {
+                                                                    event.preventDefault();
+                                                                    reversePayment(item, payment);
+                                                                }}
+                                                            >
+                                                                <div className="grid gap-1">
+                                                                    <label
+                                                                        htmlFor={\`payable-\${payment.id}-reverse-reason\`}
+                                                                        className="text-xs font-medium"
+                                                                    >
+                                                                        {translate(
+                                                                            locale,
+                                                                            'financialPayment.field.reversalReason',
+                                                                        )}
+                                                                    </label>
+                                                                    <textarea
+                                                                        id={\`payable-\${payment.id}-reverse-reason\`}
+                                                                        value={reversalReasons[payment.id] ?? ''}
+                                                                        onChange={(event) => {
+                                                                            setReversalReasons((current) => ({
+                                                                                ...current,
+                                                                                [payment.id]: event.target.value,
+                                                                            }));
+                                                                            setReversalErrors((current) => {
+                                                                                const next = { ...current };
+                                                                                delete next[payment.id];
+                                                                                return next;
+                                                                            });
+                                                                        }}
+                                                                        minLength={5}
+                                                                        maxLength={500}
+                                                                        rows={2}
+                                                                        required
+                                                                        aria-invalid={Boolean(reversalErrors[payment.id])}
+                                                                        aria-describedby={reversalErrors[payment.id] ? \`payable-\${payment.id}-reverse-error\` : undefined}
+                                                                        className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                                                    />
+                                                                    <InputError
+                                                                        id={\`payable-\${payment.id}-reverse-error\`}
+                                                                        role="alert"
+                                                                        message={reversalErrors[payment.id]}
+                                                                    />
+                                                                </div>
+                                                                <div className="flex items-end">
+                                                                    <Button
+                                                                        type="submit"
+                                                                        size="sm"
+                                                                        variant="destructive"
+                                                                        disabled={busy !== null || reversingPaymentId !== null}
+                                                                    >
+                                                                        {reversingPaymentId === payment.id
+                                                                            ? translate(locale, 'financialPayment.action.reversingPayment')
+                                                                            : translate(locale, 'financialPayment.action.reversePayment')}
+                                                                    </Button>
+                                                                </div>
+                                                            </form>
+                                                        )}
                                                 </div>
                                             ))}
                                         </section>
