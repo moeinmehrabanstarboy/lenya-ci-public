@@ -5416,3 +5416,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added a second cash-shift cycle: reverse the original partial supplier payment, replay the same reversal idempotency key, verify exactly one reversal journal and restored open payable balance, then reconcile the cash account from 8.5000 to 10.0000.
 - This remains feature-branch work only. `development` and `main` were not changed; no integration or branch rewrite was performed.
 - Exact-HEAD CI must be checked for `ae91f65`; no pass is assumed.
+
+
+### Assistant 4 — test isolation correction
+- Corrective implementation commit: `768bd26b0935550c7aa0df1c5e3db8b493186321`; financial checkpoint commit: `dcf31bc1c8ce15c8ad0ecf5e524cd2a232b70374`.
+- Removed the accidental duplicated end of the supplier settlement test and kept a single ordered flow: idempotent partial payment, rejected overpayment, first shift close at 8.5000, payment reversal in a later shift, and second shift close at 10.0000.
+- The second shift uses an explicitly advanced test clock with try/finally reset, ensuring the original payment journal's timestamp cannot leak into the later shift snapshot.
+- Exact-HEAD tests `51844182852` pending, security audit `51844182923` queued, MySQL `51844183026` pending at last poll. No passing result claimed.
