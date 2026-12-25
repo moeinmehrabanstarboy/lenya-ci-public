@@ -737,6 +737,21 @@ class SharedOperationsServiceTest extends TestCase
             'idempotency_key' => 'branch-scope-stock-b',
         ]);
 
+        $saleId = app(SharedOperationsService::class)->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseA,
+            'currency' => (string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency'),
+            'idempotency_key' => 'branch-scope-financial-price-hidden',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '1.0000',
+                'unit_price' => '12.0000',
+            ]],
+        ]);
+
         $page = app(SharedOperationsService::class)->pageData(
             $workspace->getKey(),
             $manager,
@@ -760,6 +775,11 @@ class SharedOperationsServiceTest extends TestCase
         );
         $this->assertSame(2, $page['records']['balances']->total());
         $this->assertSame(2, $page['records']['movements']->total());
+        $saleItem = $page['records']['orderItems']->firstWhere('sale_order_id', $saleId);
+        $this->assertNotNull($saleItem);
+        $this->assertFalse(property_exists($saleItem, 'entered_unit_price'));
+        $this->assertFalse(property_exists($saleItem, 'unit_price'));
+        $this->assertFalse(property_exists($saleItem, 'unit_cost_snapshot'));
         $this->assertSame(0, $page['records']['accounts']->count());
         $this->assertSame(0, $page['records']['parties']->total());
 

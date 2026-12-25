@@ -1252,11 +1252,11 @@ class SharedOperationsService
                 $orderItemsTable.'.entered_quantity',
                 $orderItemsTable.'.entered_unit_id',
                 $orderItemsTable.'.unit_conversion_factor',
-                $orderItemsTable.'.entered_unit_price',
                 'entered_units.name as entered_unit_name',
                 'entered_units.symbol as entered_unit_symbol',
                 $orderItemsTable.'.returned_quantity',
                 ...($canViewFinancials ? [
+                    $orderItemsTable.'.entered_unit_price',
                     $orderItemsTable.'.unit_price',
                     ...($section === 'sales' ? [
                         $orderItemsTable.'.discount_percent',
