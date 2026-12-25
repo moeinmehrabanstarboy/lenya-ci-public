@@ -8875,3 +8875,15 @@ Six tests were added for:
 - Extracted contextual article matching into `resources/js/lib/contextual-article-routes.ts` and added executable resolver tests (TypeScript transpile + Node import), covering real Workspace/Branch restaurant, hospitality, gaming, loyalty, query strings, trailing slash and segment-boundary fallback. Published article slugs verified against the docs catalog.
 - Exact-head CI for this combined correction is required; no local test result is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — operation-specific contextual Spotlight — 2026-12-25
+
+- Active branch: `development`. Base HEAD: `071a3b5dea8ece9f39cdd13de9ba9d6eacd87536`.
+- Exact-head baseline validation on `071a3b5`: Tests run `51837654525` succeeded. Full SQLite PHPUnit, purchase-receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, all **710/710 frontend contracts**, frontend build and SQLite loyalty regression succeeded.
+- Operations/MySQL run `51837657011` succeeded: MySQL 8.4 migrations, full Laravel suite and rollback/reapply all passed. Security Audit run `51837659269` succeeded. The formatting workflow produced Oxfmt-only descendant `071a3b5`; static quality passed on that exact head.
+- Added a reusable operation-specific spotlight resolver for Workspace financial accounts, financial reports and payroll. Route patterns are segment-safe and handle nested URLs/query strings.
+- Attached the resolver targets to always-visible page elements: account heading/create form/list (including empty state), report heading/filter form/results heading, and payroll overview/people/period tab controls.
+- Extended the registered contextual-help contract to execute the resolver and verify each target is present on its actual page. It also checks unmatched paths and that callers cannot mutate the shared target registry.
+- This change still requires exact-head formatter, tests/build, MySQL and security validation. Browser/axe, WAMP, keyboard and screen-reader review for these pages have not been performed; browser-related jobs were skipped in the baseline run.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.

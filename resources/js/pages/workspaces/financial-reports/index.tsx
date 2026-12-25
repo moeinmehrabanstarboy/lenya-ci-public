@@ -110,7 +110,10 @@ export default function WorkspaceFinancialReport({
                             'workspace.financialReport.backToLedger',
                         )}
                     </Link>
-                    <h1 className="text-2xl font-bold">
+                    <h1
+                         data-lenya-tour-target="financial-reports-overview"
+                         className="text-2xl font-bold"
+                     >
                         {translate(locale, 'workspace.financialReport.heading')}
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -158,6 +161,7 @@ export default function WorkspaceFinancialReport({
                     )}
                 >
                     <form
+                        data-lenya-tour-target="financial-reports-filters"
                         onSubmit={submit}
                         className="grid gap-4 md:grid-cols-4"
                     >
@@ -374,6 +378,7 @@ export default function WorkspaceFinancialReport({
                 <section className="space-y-3">
                     <h2
                         id="financial-report-categories-heading"
+                        data-lenya-tour-target="financial-reports-results"
                         className="font-semibold"
                     >
                         {translate(

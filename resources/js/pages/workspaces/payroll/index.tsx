@@ -343,7 +343,10 @@ export default function WorkspacePayrollIndex(props: Props) {
                         >
                             <ArrowRight className="size-4" /> بازگشت به دفترکل
                         </Link>
-                        <h1 className="text-2xl font-bold md:text-3xl">
+                        <h1
+                             data-lenya-tour-target="payroll-overview"
+                             className="text-2xl font-bold md:text-3xl"
+                         >
                             حقوق و دستمزد
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
@@ -461,6 +464,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                         <button
                             key={key}
                             id={'payroll-section-toggle-' + key}
+                            data-lenya-tour-target={'payroll-' + key}
                             type="button"
                             aria-pressed={tab === key}
                             aria-controls={'payroll-section-' + key}

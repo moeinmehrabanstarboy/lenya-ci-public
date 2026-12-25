@@ -123,3 +123,40 @@ export function resolveContextualArticle(url: string): string | null {
             ?.slug ?? null
     );
 }
+
+const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
+    pattern: RegExp;
+    targets: readonly string[];
+}[] = [
+    {
+        pattern: /^\/workspaces\/[^/]+\/financial-accounts(?:\/|$)/,
+        targets: [
+            'financial-accounts-overview',
+            'financial-accounts-create',
+            'financial-accounts-list',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/financial-reports(?:\/|$)/,
+        targets: [
+            'financial-reports-overview',
+            'financial-reports-filters',
+            'financial-reports-results',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/,
+        targets: ['payroll-overview', 'payroll-people', 'payroll-periods'],
+    },
+];
+
+export function resolveContextualSpotlightTargets(
+    url: string,
+): string[] | null {
+    const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
+    const targets = CONTEXTUAL_SPOTLIGHT_ROUTES.find(({ pattern }) =>
+        pattern.test(path),
+    )?.targets;
+
+    return targets ? [...targets] : null;
+}

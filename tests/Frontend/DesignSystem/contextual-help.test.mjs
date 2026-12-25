@@ -34,6 +34,18 @@ const contextualArticleRoutes = readFileSync(
     fromRoot('../../../resources/js/lib/contextual-article-routes.ts'),
     'utf8',
 );
+const financialAccountsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/financial-accounts/index.tsx'),
+    'utf8',
+);
+const financialReportsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/financial-reports/index.tsx'),
+    'utf8',
+);
+const payrollPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/payroll/index.tsx'),
+    'utf8',
+);
 
 const dashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/dashboard.tsx'),
@@ -506,7 +518,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
     const moduleUrl =
         'data:text/javascript;base64,' +
         Buffer.from(transpiled.outputText).toString('base64');
-    const { resolveContextualArticle } = await import(moduleUrl);
+    const { resolveContextualArticle, resolveContextualSpotlightTargets } = await import(moduleUrl);
 
     for (const [path, slug] of contextualArticles) {
         assert.equal(
@@ -520,6 +532,78 @@ void test('contextual help resolves Workspace vertical routes to published guide
         resolveContextualArticle('/workspaces/12/restaurant-archive'),
         'workspaces-and-branches',
         'vertical routes must respect path-segment boundaries',
+    );
+
+    const spotlightCases = [
+        [
+            '/workspaces/12/financial-accounts',
+            [
+                'financial-accounts-overview',
+                'financial-accounts-create',
+                'financial-accounts-list',
+            ],
+            financialAccountsPage,
+        ],
+        [
+            '/workspaces/12/financial-reports?from=2026-01-01',
+            [
+                'financial-reports-overview',
+                'financial-reports-filters',
+                'financial-reports-results',
+            ],
+            financialReportsPage,
+        ],
+        [
+            '/workspaces/12/payroll/reports',
+            ['payroll-overview', 'payroll-people', 'payroll-periods'],
+            payrollPage,
+        ],
+    ];
+
+    for (const [path, targets, pageSource] of spotlightCases) {
+        assert.deepEqual(
+            resolveContextualSpotlightTargets(path),
+            targets,
+            'Incorrect operation-specific spotlight targets for ' + path,
+        );
+        for (const target of targets) {
+            const isPayrollTab = target.startsWith('payroll-');
+            const hasRenderedTarget = isPayrollTab
+                ? pageSource.includes("data-lenya-tour-target={'payroll-' + key}") &&
+                  pageSource.includes(
+                      "['" + target.slice('payroll-'.length) + "'",
+                  )
+                : pageSource.includes(
+                      'data-lenya-tour-target="' + target + '"',
+                  );
+
+            assert.ok(
+                hasRenderedTarget,
+                'Missing live DOM target ' + target + ' on ' + path,
+            );
+        }
+    }
+
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/financial-reporting'),
+        null,
+        'Spotlight routes must not match partial URL segments',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/other'),
+        null,
+        'Unmapped routes must retain the default workspace guide',
+    );
+
+    const isolatedTargets = resolveContextualSpotlightTargets(
+        '/workspaces/12/payroll',
+    );
+    assert.ok(isolatedTargets);
+    isolatedTargets[0] = 'mutated-by-caller';
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/payroll')?.[0],
+        'payroll-overview',
+        'caller changes must not mutate the shared route registry',
     );
     assert.ok(
         contextualArticleRoutes.includes(

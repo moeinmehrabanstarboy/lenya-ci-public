@@ -395,7 +395,10 @@ export default function WorkspaceFinancialAccounts({
                         <ArrowRight className="size-4" />
                         بازگشت به داشبورد
                     </Link>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+                    <h1
+                         data-lenya-tour-target="financial-accounts-overview"
+                         className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white"
+                     >
                         حساب‌های مالی
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -464,6 +467,7 @@ export default function WorkspaceFinancialAccounts({
                         description="حساب مالی جدید را با نوع، ارز و اطلاعات بانکی ثبت کنید."
                     >
                         <form
+                            data-lenya-tour-target="financial-accounts-create"
                             onSubmit={submit}
                             className="grid gap-4 md:grid-cols-2"
                             noValidate
@@ -814,7 +818,10 @@ export default function WorkspaceFinancialAccounts({
                         فهرست حساب‌ها ({accounts.length})
                     </h2>
                     {accounts.length === 0 ? (
-                        <div className="rounded-xl border p-8 text-center">
+                        <div
+                             data-lenya-tour-target="financial-accounts-list"
+                             className="rounded-xl border p-8 text-center"
+                         >
                             <Wallet className="mx-auto mb-3 size-9 text-muted-foreground" />
                             <p className="font-medium">
                                 هنوز حسابی تعریف نشده است.
@@ -825,7 +832,10 @@ export default function WorkspaceFinancialAccounts({
                             </p>
                         </div>
                     ) : (
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div
+                             data-lenya-tour-target="financial-accounts-list"
+                             className="grid gap-3 md:grid-cols-2"
+                         >
                             {accounts.map((account) => (
                                 <article
                                     key={account.id}

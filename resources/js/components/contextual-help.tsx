@@ -12,7 +12,10 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
-import { resolveContextualArticle } from '@/lib/contextual-article-routes';
+import {
+    resolveContextualArticle,
+    resolveContextualSpotlightTargets,
+} from '@/lib/contextual-article-routes';
 import {
     Sheet,
     SheetContent,
@@ -152,10 +155,12 @@ export default function ContextualHelp() {
                 'account-profile-fields',
                 'account-profile-save',
             ];
+    const routeSpotlightTargets =
+        resolveContextualSpotlightTargets(currentPath);
     const spotlightTargets =
         guideId === 'account'
             ? accountSpotlightTargets
-            : GUIDE_SPOTLIGHT_TARGETS[guideId];
+            : (routeSpotlightTargets ?? GUIDE_SPOTLIGHT_TARGETS[guideId]);
     const isTenantMembersPage = /^\/tenant\/members(?:\/|$)/.test(currentPath);
     const stepNumbers = isTenantMembersPage ? [1, 2, 3, 4] : [1, 2, 3];
     const steps = stepNumbers.map((step) => ({
