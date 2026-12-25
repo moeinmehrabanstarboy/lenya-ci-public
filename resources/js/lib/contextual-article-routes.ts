@@ -129,6 +129,10 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     targets: readonly string[];
 }[] = [
     {
+        pattern: /^\/announcements(?:\/|$)/,
+        targets: ['announcements-overview', 'announcements-inbox'],
+    },
+    {
         pattern: /^\/settings\/notifications(?:\/|$)/,
         targets: [
             'notification-settings-overview',
