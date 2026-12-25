@@ -49,6 +49,10 @@ const service = readFileSync(
     fromRoot('../../../app/Services/UserPreferences/UserPreferenceService.php'),
     'utf8',
 );
+const progressHelper = readFileSync(
+    fromRoot('../../../resources/js/lib/onboarding-progress.ts'),
+    'utf8',
+);
 const request = readFileSync(
     fromRoot(
         '../../../app/Http/Requests/Settings/UpdateOnboardingStepRequest.php',
@@ -109,6 +113,21 @@ void test('onboarding checklist links and status actions meet 44px touch targets
 
     assert.match(checklist, /<Link[\s\S]*?className="[^"]*min-h-11[^"]*"/);
     assert.doesNotMatch(checklist, /min-h-10/);
+});
+
+void test('automatic onboarding completion records analytics only after persistence succeeds', () => {
+    assert.match(
+        progressHelper,
+        /if \(!response\.ok\) return false;[\s\S]*completedStepsThisSession\.add\(step\);[\s\S]*recordPlatformFeatureUse\([\s\S]*'experience'[\s\S]*'experience\.onboarding\.step\.complete'/,
+    );
+    assert.match(
+        progressHelper,
+        /window\.dispatchEvent\([\s\S]*lenya:onboarding-step-completed/,
+    );
+    assert.match(
+        progressHelper,
+        /completedStepsThisSession\.has\(step\)[\s\S]*inFlightSteps\.has\(step\)/,
+    );
 });
 
 void test('all onboarding steps complete only after their real product actions', () => {
