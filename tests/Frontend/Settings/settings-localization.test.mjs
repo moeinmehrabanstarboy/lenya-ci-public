@@ -424,7 +424,7 @@ function buttonOpeningTag(source, markerIndex) {
             }
             continue;
         }
-        if (character === '"' || character === "'" || character === '\`') {
+        if (character === '"' || character === "'" || character === '`') {
             quote = character;
             continue;
         }

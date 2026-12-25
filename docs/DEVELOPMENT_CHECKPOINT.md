@@ -8810,3 +8810,12 @@ Six tests were added for:
 - Extended frontend translation/target contracts and the feature test to verify account-guide dismissal persistence.
 - Predecessor `a0c1fe5`: formatter and Security Audit succeeded; full Tests/SQLite and Operations/MySQL 8.4 suites were still in progress at the last poll. Exact-head CI is required; no local Node, PHP, TypeScript, build or browser pass is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — repair static-quality duplicate helper failure — 2026-12-25
+
+- Active branch: `development`. Formatter child base HEAD: `1a7e3b0c1b605f91fa969b36a4d7370e6b664fbb`; prior implementation commit: `d054dee2159be4961bcb8f414d7f57ab17a24c5a`.
+- CI on predecessor `a0c1fe5` failed at `Run static quality checks`: `tests/Frontend/PersonalFinance/localization-contract.test.mjs` declared `buttonOpeningTag` and `assertSmallButtonsHave44pxTargets` twice at top level. Removed only the duplicate second helper block; both transaction and account touch-target tests remain and reuse the retained helper.
+- Also removed unnecessary backtick escapes reported by the linter in the Personal Finance, Settings localization and project-stage inline-editor contracts. Runtime behavior is unchanged.
+- Exact-head formatting, Tests, Security Audit and MySQL checks are required on the repaired commit; no local test result is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
