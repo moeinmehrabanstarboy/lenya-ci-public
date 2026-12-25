@@ -104,11 +104,11 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'financial-reports-and-data',
     },
     {
-        pattern: /^\/branches\/[^/]+\/members(?:\/|$)/,
+        pattern: /^\/branches\/[^/]+\/members$/,
         slug: 'members-and-access',
     },
     {
-        pattern: /^\/branches\/[^/]+\/transfers(?:\/|$)/,
+        pattern: /^\/branches\/[^/]+\/transfers$/,
         slug: 'workspaces-and-branches',
     },
     { pattern: /^\/tenant\/members(?:\/|$)/, slug: 'members-and-access' },
@@ -144,12 +144,12 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/invitations(?:\/|$)/,
-        targets: ['workspace-overview', 'workspace-invitations'],
-    },
-    {
-        pattern: /^\/workspaces\/[^/]+\/members(?:\/|$)/,
-        targets: ['workspace-overview', 'workspace-members'],
+        pattern: /^\/workspaces\/[^/]+\/members$/,
+        targets: [
+            'workspace-overview',
+            'workspace-invitations',
+            'workspace-members',
+        ],
     },
     {
         pattern: /^\/workspaces\/[^/]+\/projects$/,
