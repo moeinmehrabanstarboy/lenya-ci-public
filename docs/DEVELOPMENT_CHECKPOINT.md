@@ -8761,3 +8761,11 @@ Six tests were added for:
 - Added six corresponding route-contract cases. Confirmed all six test cases and their target guide slugs are present in the current files; target slugs were verified in `config/docs.php` before changes.
 - Exact-head push workflow lookup returned no runs at poll time. No test/format/build success is claimed; run these checks in the project CI/local environment.
 - Next: inspect and expand contextual help for invitation acceptance, ownership transfers, announcements and the learning-center journey; then run the frontend contract suite and full acceptance checks. Mission remains partial.
+
+## Assistant 2 UX — Invitation and ownership contextual guides — 2026-12-25
+
+- Active branch: `development`. Implementation commit: `77f755380dd504b081e0a0198ff3bed138fb8d1a`; route-contract commit: `340adccf70d0ad92f2b07d7277846c1ba1128da0`.
+- Added contextual guidance for invitation acceptance, workspace ownership-transfer records, workspace switching and tenant switching. The flows use the existing `workspaces-and-branches` documentation article.
+- Added four route-contract cases and verified each path is represented in both the contextual mapping and the regression test file.
+- Exact-head push workflows: `operations-mysql` pending, `security-audit` queued, `tests` pending and `development-frontend-format` pending at poll time. These are not passing results; no test/build pass is claimed.
+- Next: inspect and expand any remaining contextual route coverage, then use the exact-head CI results to fix evidenced failures. Browser, keyboard, screen-reader and mobile acceptance remain outstanding; mission remains partial.
