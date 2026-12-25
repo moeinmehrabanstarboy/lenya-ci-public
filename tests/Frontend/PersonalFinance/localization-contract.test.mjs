@@ -350,7 +350,6 @@ void test('Personal Finance calendar supports localized Gregorian and Solar Hijr
     }
 });
 
-
 function buttonOpeningTag(source, markerIndex) {
     const start = source.lastIndexOf('<Button', markerIndex);
     assert.ok(start >= 0, 'small action must belong to a Button');

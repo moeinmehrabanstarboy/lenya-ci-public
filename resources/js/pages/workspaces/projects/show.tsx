@@ -1510,7 +1510,7 @@ export default function ProjectShow() {
                                                         ],
                                                     )
                                                 }
-                                            
+
                                                 className="min-h-11"
                                             >
                                                 افزودن مرحله پرداخت
@@ -1617,7 +1617,7 @@ export default function ProjectShow() {
                                                                     ),
                                                                 )
                                                             }
-                                                        
+
                                                             className="min-h-11"
                                                         >
                                                             حذف
@@ -2094,7 +2094,7 @@ export default function ProjectShow() {
                                                                             revision,
                                                                         )
                                                                     }
-                                                                
+
                                                                     className="min-h-11"
                                                                 >
                                                                     ایجاد اصلاحیه
@@ -2126,7 +2126,7 @@ export default function ProjectShow() {
                                                                                 ),
                                                                             )
                                                                         }
-                                                                    
+
                                                                         className="min-h-11"
                                                                     >
                                                                         تأیید
@@ -2153,7 +2153,7 @@ export default function ProjectShow() {
                                                                                 );
                                                                             }
                                                                         }}
-                                                                    
+
                                                                         className="min-h-11"
                                                                     >
                                                                         لغو
@@ -2532,7 +2532,7 @@ export default function ProjectShow() {
                                                                 guarantee.id,
                                                             )
                                                         }
-                                                    
+
                                                         className="min-h-11"
                                                     >
                                                         آزادسازی
@@ -2619,7 +2619,7 @@ export default function ProjectShow() {
                                                                         );
                                                                     }
                                                                 }}
-                                                            
+
                                                                 className="min-h-11"
                                                             >
                                                                 لغو پیش‌نویس
@@ -2910,7 +2910,7 @@ export default function ProjectShow() {
                                                                     stage,
                                                                 )
                                                             }
-                                                        
+
                                                             className="min-h-11"
                                                         >
                                                             {translate(
@@ -3687,7 +3687,7 @@ export default function ProjectShow() {
                                                                 leafStages.length ===
                                                                 0
                                                             }
-                                                        
+
                                                             className="min-h-11"
                                                         >
                                                             تهیه گزارش اصلاحی
@@ -3716,7 +3716,7 @@ export default function ProjectShow() {
                                                                         ),
                                                                     )
                                                                 }
-                                                            
+
                                                                 className="min-h-11"
                                                             >
                                                                 تأیید گزارش
@@ -3784,7 +3784,7 @@ export default function ProjectShow() {
                                                                         },
                                                                     );
                                                                 }}
-                                                            
+
                                                                 className="min-h-11"
                                                             >
                                                                 برگشت برای اصلاح
@@ -4015,7 +4015,7 @@ export default function ProjectShow() {
                                             asChild
                                             size="sm"
                                             variant="outline"
-                                        
+
                                             className="min-h-11"
                                         >
                                             <Link
@@ -4942,7 +4942,7 @@ export default function ProjectShow() {
                                                                 ),
                                                             )
                                                         }
-                                                    
+
                                                         className="min-h-11"
                                                     >
                                                         تأیید و ثبت در دفترکل
@@ -4968,7 +4968,7 @@ export default function ProjectShow() {
                                                                 );
                                                             }
                                                         }}
-                                                    
+
                                                         className="min-h-11"
                                                     >
                                                         لغو پیش‌نویس
@@ -5009,7 +5009,7 @@ export default function ProjectShow() {
                                                             retentionReleaseForm.data.release_note.trim()
                                                                 .length < 5
                                                         }
-                                                    
+
                                                         className="min-h-11"
                                                     >
                                                         آزادسازی سپرده

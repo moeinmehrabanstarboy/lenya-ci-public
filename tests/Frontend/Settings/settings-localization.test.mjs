@@ -401,7 +401,6 @@ void test('workspace quick actions copy only a same-origin workspace URL and ann
     assert.match(workspaceSettings, /type="button"[\s\S]*copyWorkspaceLink/);
 });
 
-
 function buttonOpeningTag(source, markerIndex) {
     const start = source.lastIndexOf('<Button', markerIndex);
     assert.ok(start >= 0, 'small action must belong to a Button');

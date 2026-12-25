@@ -438,7 +438,7 @@ export default function Profile() {
                                             },
                                         )
                                     }
-                                
+
                                     className="min-h-11"
                                 >
                                     {translate(
