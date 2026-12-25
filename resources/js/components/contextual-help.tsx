@@ -155,6 +155,10 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'workspaces-and-branches',
     },
     {
+        pattern: /^\/(?:invitations|workspace-ownership-transfers|workspace\/switch|tenant\/switch)(?:\/|$)/,
+        slug: 'workspaces-and-branches',
+    },
+    {
         pattern: /^\/dashboard\/activity(?:\/|$)/,
         slug: 'notifications-and-activity',
     },
