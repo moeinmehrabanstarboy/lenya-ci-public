@@ -2847,7 +2847,7 @@ class FinancialDocumentService
             // recorded FX revision must not turn a replay into a new payment.
             $exchangeRateOverride = $data['exchange_rate'] ?? null;
             $rate = $existingPayment !== null && $exchangeRateOverride === null
-                ? (string) $existingPayment->exchange_rate
+                ? $this->currencyPolicy->normalize((string) $existingPayment->exchange_rate, 4)
                 : $this->fxRate(
                     $organization,
                     $currency,
@@ -5614,7 +5614,7 @@ class FinancialDocumentService
             // rate even if a later FX revision is recorded for the same date.
             $exchangeRateOverride = $data['exchange_rate'] ?? null;
             $rate = $existingPayment !== null && $exchangeRateOverride === null
-                ? (string) $existingPayment->exchange_rate
+                ? $this->currencyPolicy->normalize((string) $existingPayment->exchange_rate, 4)
                 : $this->fxRate(
                     $organization,
                     $currency,
