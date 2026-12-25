@@ -3428,3 +3428,31 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Extended the supplier-payable/cash-shift scenario to replay the same payment request with the same idempotency key.
 - The test now asserts the retry returns the original payment ID and persists exactly one payment row; the subsequent cash-shift close still expects the original 8.5000 balance.
 - Exact-HEAD validation is pending for this follow-up commit; no test result is claimed.
+
+
+---
+
+## Continuation — supplier overpayment and payment reversal — 2026-12-25
+
+### Git state
+- Implementation commit: `ae91f65c058d9401e33afbb9a5d8536e3ea9018d` — `test(finance): cover supplier overpayment and payment reversal`.
+- Active branch remains `feature/lenya-financial-commercial-platform`.
+- No merge, rebase, cherry-pick or PR action.
+
+### Regression coverage added
+- The supplier partial-payment/cash-shift scenario now asserts that replaying the same idempotency key returns the original payment and creates no second payment row.
+- A second payment request above the remaining payable balance is rejected; the test verifies no additional ledger entry is persisted and the payable remains partially paid at 1.5000.
+- The first cash shift closes at the reconciled balance of 8.5000.
+- A second shift begins at 8.5000, reverses the supplier payment through `reversePayablePayment`, and retries the same reversal request.
+- The test verifies one reversal journal only, restored payable state (`open`, `paid_amount=0.0000`), and a second cash-shift close at 10.0000 with zero difference.
+- This is source-level regression coverage only until exact-HEAD SQLite and MySQL workflows complete.
+
+### Validation
+- New exact-HEAD workflows are triggered by `ae91f65c058d9401e33afbb9a5d8536e3ea9018d`; final results are not yet available.
+- Previous exact tested code `a62fb8d7d5325877bc304268031be517e8c475f4`: Security Audit succeeded; Tests and MySQL 8.4 were still in progress at the last poll and were superseded by this new commit. No full pass is claimed.
+
+### Next
+1. Inspect CI for `ae91f65`; fix only failures supported by exact logs.
+2. Expand branch-scoped supplier payment reversal and settlement scenarios.
+3. Continue provider adapter work only with official API contracts and sandbox validation.
+4. Address platform legal-retention, production restore/RPO/RTO and support/SLA owner gates.
