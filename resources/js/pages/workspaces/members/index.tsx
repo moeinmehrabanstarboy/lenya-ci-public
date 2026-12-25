@@ -1534,7 +1534,7 @@ export default function WorkspaceMembers({
                     </section>
                 )}
 
-                <section className="space-y-3">
+                <section data-lenya-tour-target="workspace-invitations" className="space-y-3">
                     <h2 className="font-semibold">
                         دعوت‌های در انتظار ({invitations.length})
                     </h2>
