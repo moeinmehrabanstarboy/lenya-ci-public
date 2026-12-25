@@ -9111,3 +9111,16 @@ Six tests were added for:
 - Changed files: `resources/js/hooks/use-current-url.ts`, `tests/Frontend/SPA/navigation-contract.test.mjs`, roadmap and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: continue keyboard/focus review in Command Center and verify nested route active states on desktop and mobile in a browser.
+
+
+## Assistant 2 UX — Command Center async status and exact-head CI review — 2026-12-25
+
+- Active branch at review: `development` HEAD `b8dac3f48d0ceb1f86d0226278b931b3e4e7a37e`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Updated the Command Center's global search result region with `aria-busy={globalSearchStatus === 'loading'}`. Existing polite live announcements, autofocus and Sheet dialog focus handling remain in place. Implementation: `f575219002429eef764f1cce944ddd67e709f488`; contract: `6b11f11771cfd9f2f64179ab2c8b0c9df190244c`.
+- Segment-aware current/parent route matching remains in `resources/js/hooks/use-current-url.ts`; the Oxfmt bot committed formatting-only changes to `tests/Frontend/SPA/navigation-contract.test.mjs` as `b8dac3f48d0ceb1f86d0226278b931b3e4e7a37e` (latest development head at this review).
+- CI for pre-format HEAD `6b11f117`: `development-frontend-format` succeeded (run 821). The `tests` workflow was cancelled before job creation (run 13210). The `security-audit` workflow was cancelled during npm audit after Composer reported no advisories and npm output reported zero vulnerabilities (run 12601). The `operations-mysql` job was cancelled while waiting for the MySQL 8.4 service; checkout and migrations were skipped, and a cleanup rollback step then reported `Could not open input file: artisan` because checkout had not run (run 11121). This is not evidence of a migration failure.
+- The cancellation coincided with the formatter bot pushing the new `b8dac3f` commit to the same development ref while the workflow concurrency group uses `cancel-in-progress: true`. The formatter commit is from `github-actions[bot]` and changes only the navigation test file. No workflow run or commit status was returned for the latest bot-formatted HEAD during this review.
+- Validation summary: formatting/changed-frontend validation passed on `6b11f117`; comprehensive tests, security audit completion, MySQL migrations/full Laravel suite and browser accessibility acceptance remain unverified on latest HEAD `b8dac3f`.
+- Changed files in this increment: `resources/js/components/app-top-navigation.tsx`, `tests/Frontend/SPA/navigation-contract.test.mjs`, and this roadmap/checkpoint.
+- Next: obtain full CI for latest development head without overlapping pushes, then browser-check Command Center focus/keyboard, search announcements, and nested route highlighting on desktop and mobile.
+- No PR or merge was created; `main` was not changed.
