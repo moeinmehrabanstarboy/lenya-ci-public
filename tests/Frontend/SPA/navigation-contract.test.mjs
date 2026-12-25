@@ -383,6 +383,7 @@ void test('workspace sidebar lists only membership-approved workspaces and switc
         /aria-current=\{\s*selected \? 'page' : undefined\s*\}/,
     );
     assert.match(workspaceNavigation, /aria-pressed=\{selected\}/);
+    assert.match(workspaceNavigation, /aria-busy=\{switching\}/);
     assert.match(workspaceNavigation, /router\.post\(/);
     assert.ok(workspaceNavigation.includes("'/workspace/switch'"));
     assert.match(
