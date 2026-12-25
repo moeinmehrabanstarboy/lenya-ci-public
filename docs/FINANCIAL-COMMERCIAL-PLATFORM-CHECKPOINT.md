@@ -3571,3 +3571,36 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
   - Tests run `51845164236`: queued/pending at last poll.
   - MySQL 8.4 run `51845164006`: in progress; environment setup and checkout succeeded, PHP application installation was in progress; migrations and full Laravel suite had not started.
 - No current-HEAD test or MySQL pass is claimed.
+
+
+---
+
+## Continuation — supplier payable FX snapshot regression — 2026-12-25
+
+### Git state
+- Implementation commit: `b2a0153546a9ca94c35da1de0d55d4641efe0625` — `test(finance): verify supplier payable payment FX snapshots`.
+- Active branch remains `feature/lenya-financial-commercial-platform`.
+- Latest observed `development`: `db2c64a336b1eb624729fb997a62b218f977c076`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Compare: diverged, ahead **1448**, behind **1264**, 300 changed files; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR action.
+
+### Regression coverage added
+- Records a dated EUR→USD document rate of 1.1000 and posts a supplier payable of EUR 10.0000, snapshotting USD 11.0000.
+- Records a later revision at 1.2000 without rewriting the posted payable's original rate/base total.
+- Pays EUR 4.0000 from a USD bank account at the payment-date rate; the payment snapshot must be USD 4.8000.
+- Asserts the payable remains partially paid at EUR 4.0000 while preserving its historical 1.1000 document rate and USD 11.0000 base total.
+- Asserts the payment journal debits payable control by USD 4.4000, debits FX loss by USD 0.4000, and credits the USD bank account by USD 4.8000.
+- Replays the same payment idempotency key and verifies only one payment record exists.
+
+### Exact-HEAD validation
+- Current code HEAD `b2a0153546a9ca94c35da1de0d55d4641efe0625`:
+  - Tests run `51845359704`: pending at last poll.
+  - MySQL 8.4 run `51845359881`: pending at last poll.
+  - Security Audit run `51845359712`: queued at last poll.
+- Prior exact test HEAD `dc113cfad97781bb1c884e2d6f6c44df40964a05`: Security Audit succeeded; Tests and MySQL remained in progress at the last poll. No complete test or MySQL pass is claimed for that HEAD.
+
+### Next
+1. Inspect exact-HEAD CI for supplier FX snapshots and commerce settlement line retry cases.
+2. Continue supplier payment reversal/refund and commercial settlement branch/concurrency coverage.
+3. Keep production integrations, legal retention, production restore/RPO/RTO and support/SLA decisions owner-gated.
