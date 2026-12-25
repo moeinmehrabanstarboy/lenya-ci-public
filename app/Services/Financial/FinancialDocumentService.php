@@ -7996,7 +7996,7 @@ class FinancialDocumentService
                     if ($journalEntryId < 1
                         || isset($requestedAllocations[$journalEntryId])
                         || (! is_string($rawAmount) && ! is_int($rawAmount))
-                        || preg_match('/^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,4})?$/', (string) $rawAmount) !== 1
+                        || preg_match('/^(0|[1-9][0-9]{0,15})(\.[0-9]{1,4})?$/', (string) $rawAmount) !== 1
                         || Decimal::compare((string) $rawAmount, '0') <= 0) {
                         throw ValidationException::withMessages([
                             "allocations.{$index}" => 'تخصیص تکراری یا نامعتبر با سابقه ثبت‌شده مطابقت ندارد.',
