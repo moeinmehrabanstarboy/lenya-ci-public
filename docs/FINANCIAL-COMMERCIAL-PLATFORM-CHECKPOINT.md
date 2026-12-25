@@ -3657,8 +3657,9 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Direct match retries succeed only for the already-linked ledger entry; changed journal references remain rejected.
 - Multi-document retries compare the complete immutable set by ledger-entry ID and decimal amount, ignoring only submitted row order. Changed amounts or entry IDs are rejected, even if the altered amounts still sum to the bank transaction total.
 - Regressions verify one Audit event per successful direct or allocated match, exact retry without duplicate rows, changed-payload rejection, and reordered multi-document replay.
-- Implementation: `401f72eb5106b0c0c661a6bb255a07c4e2fbd26d`, `1fede78e11d8671e81b14d4b74d8dfb98d193952`. Test additions: `a61eb3b7dce8c38fe898565b0d45aa6aa5cbc21d` and the checkpoint-following regression refinement.
-- Validation for the FX-fix candidate `dfd26763`: Security Audit succeeded; SQLite Tests were still in progress and the MySQL 8.4 full suite was cancelled after migrations succeeded and suite execution started. The bank-reconciliation change has fresh exact-HEAD CI; no pass is claimed until it finishes.
+- Implementation: `401f72eb5106b0c0c661a6bb255a07c4e2fbd26d`, `1fede78e11d8671e81b14d4b74d8dfb98d193952`. Test additions: `a61eb3b7dce8c38fe898565b0d45aa6aa5cbc21d`, `adbff6f93a0e7174e539da09ddd8a2894467e12d`.
+- Validation for the FX-fix candidate `dfd26763`: Security Audit succeeded; SQLite Tests were still in progress and the MySQL 8.4 full suite was cancelled after migrations succeeded and suite execution started.
+- Exact code/test HEAD `adbff6f93a0e7174e539da09ddd8a2894467e12d`: Tests `51867250544` pending; MySQL 8.4 `51867250468` in progress; Security Audit `51867250472` in progress. No exact-HEAD pass is claimed yet.
 - The previous multi-currency receipt changes are retained: foreign-currency receipt cost snapshots remain in order currency while stock movement is valued in the Workspace base currency at the approved effective-dated rate.
 - Next: inspect exact-HEAD CI; then continue remaining supplier/customer refund settlement and channel/branch reconciliation cases. Live Provider delivery, retention policy, restore RPO/RTO and support/SLA remain evidence/owner-gated.
 - No changes to `development` or `main`; no history integration.
