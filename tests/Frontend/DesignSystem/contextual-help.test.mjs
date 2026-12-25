@@ -576,6 +576,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
             payrollPage,
         ],
         [
+            '/workspaces?type=business',
+            ['workspace-overview', 'workspace-actions', 'workspace-list'],
+            workspacePage,
+        ],
+        [
             '/workspaces/12/members?filter=active',
             ['workspace-overview', 'workspace-members'],
             workspaceMembersPage,
@@ -647,6 +652,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
         resolveContextualSpotlightTargets('/workspaces/12/other'),
         null,
         'Unmapped routes must retain the default workspace guide',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12'),
+        null,
+        'Workspace detail routes must not inherit the directory tour',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/workspaces/12/branches/3'),
