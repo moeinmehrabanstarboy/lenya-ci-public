@@ -5486,3 +5486,20 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - SQLite PHPUnit and targeted purchase-receipt/workflow/migration checks passed on prior `dc113cf`; frontend contracts were 587 pass / 1 fail due to the stale assertion.
 - Current exact HEAD `39395f0`: Tests `51845902797` pending, MySQL `51845902823` pending, Security Audit `51845902863` in progress at last poll.
 - Financial checkpoint commit: `a5f9eb65524c79fe36d36929685094920d4f71e7`. No development/main modifications or integration.
+
+
+### Assistant 4 — SQLite FX replay and multi-currency receipt valuation fixes — 2026-12-25
+
+- Starting feature HEAD: `8704a79fccb8ba9df144d97ca7c4c44d9158b589`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is separate and was not changed by this feature-branch continuation.
+- Reproduced the exact-head CI failures from Tests `51845902797` and MySQL `51845902823`:
+  - SQLite payment retries for supplier payables and customer receivables produced a different payload hash because SQLite may read a persisted decimal FX rate without its four-digit scale.
+  - MySQL and SQLite both failed the tracked-product foreign-currency purchase receipt regression because receipt stock valuation rejected every purchase currency that differed from the Workspace base currency, even when a valid dated Workspace FX rate existed.
+- Fixed both payment replay paths by normalizing the persisted original exchange rate to four decimal places before constructing the replay payload hash. Explicit rate changes still remain payload mismatches.
+- Enabled tracked-product purchase receipts in foreign currency only when the Workspace exchange-rate resolver can provide an approved rate effective on the receipt’s local date. Inventory unit cost is converted to the Workspace base currency for moving-average valuation; the immutable purchase receipt cost/currency snapshot remains in the supplier order currency. The receipt timestamp used for rate resolution is the same UTC timestamp stored on the receipt and later used to date its draft payable.
+- Extended the supplier FX regression to assert the split of evidence: receipt snapshot remains EUR 5.0000, while stock inventory movement is USD 5.5000 per unit / USD 11.0000 total. The existing payable test continues to verify the historical 1.1000 document rate and later 1.2000 payment rate.
+- Implementation commits: `0d1dc0734d88c6a146671c4ee81564d2e6448092`, `b3802e6572cbce88f45c76d355d7302fe9e09b0a`; regression commit: `dfd26763aa41592258dc5223c7bdf9b6526ee4c6`.
+- Changed files: `app/Services/Financial/FinancialDocumentService.php`, `app/Services/Operations/SharedOperationsService.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`, and this checkpoint.
+- Prior exact-head CI results: security audit succeeded on `39395f09`; SQLite had 4 failures (3 SQLite-only payment replay hash mismatches and the shared foreign-currency receipt guard); MySQL had 1 failure (the shared foreign-currency receipt guard), with 2,114 tests passing and 3 skipped.
+- Current exact-head CI for `dfd26763`: Tests `51866714857`, MySQL `51866714770`, Security Audit `51866714818` were started by the implementation/test pushes. No pass is claimed until these exact-head workflows finish.
+- Next: inspect the exact-head SQLite and MySQL suites, verify the dated rate and stock valuation assertions on both database engines, fix only reproduced failures, then continue the remaining cheque settlement, bank reconciliation and commercial settlement coverage.
+- No merge, PR, rebase, cherry-pick or force-push. No changes to `main` or `development`.
