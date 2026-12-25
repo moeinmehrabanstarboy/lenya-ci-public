@@ -5408,3 +5408,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-code CI: security audit run `51843537763` in progress, MySQL run `51843537747` pending, Tests run `51843537815` queued at last poll. No pass claimed.
 - Current observed `development`: `d0a5a74910915631a025821c4ed4ab899388c864`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Branch comparison: diverged, ahead 1427 / behind 1234. No integration or history rewrite.
+
+
+### Assistant 4 — supplier overpayment and reversal regression
+- Latest implementation commit: `ae91f65c058d9401e33afbb9a5d8536e3ea9018d`; financial checkpoint commit: `ad46d0d5031e5126b744bb3f0f393c7bdb617e0a`.
+- Extended supplier payable/cash-shift coverage to reject payment above remaining balance without writing another ledger entry.
+- Added a second cash-shift cycle: reverse the original partial supplier payment, replay the same reversal idempotency key, verify exactly one reversal journal and restored open payable balance, then reconcile the cash account from 8.5000 to 10.0000.
+- This remains feature-branch work only. `development` and `main` were not changed; no integration or branch rewrite was performed.
+- Exact-HEAD CI must be checked for `ae91f65`; no pass is assumed.
