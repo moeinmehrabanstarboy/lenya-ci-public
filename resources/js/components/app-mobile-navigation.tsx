@@ -9,7 +9,11 @@ import {
 import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { Tenancy } from '@/types';
-import { localeDirection, translate } from '@/lib/locale';
+import { normalizeLocale, localeDirection, translate } from '@/lib/locale';
+import {
+    DEFAULT_NAVIGATION_PREFERENCES,
+    type NavigationShortcutPreferences,
+} from '@/lib/navigation-preferences';
 
 import '../../css/app-navigation.css';
 
@@ -19,10 +23,18 @@ type Props = {
 
 export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { tenancy, locale } = usePage<{
+    const {
+        tenancy,
+        locale: localePreference,
+        uxPreferences,
+    } = usePage<{
         tenancy: Tenancy;
         locale?: string;
+        uxPreferences?: {
+            navigation?: NavigationShortcutPreferences;
+        };
     }>().props;
+    const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
 
@@ -33,9 +45,33 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
     const canCreateWorkspace =
         tenancy.subscription?.businessWorkspace.canCreate ?? false;
     const groups = useMemo(
-        () => buildShortcutGroups(activeWorkspace, canCreateWorkspace),
-        [activeWorkspace, canCreateWorkspace],
+        () => buildShortcutGroups(activeWorkspace, canCreateWorkspace, locale),
+        [activeWorkspace, canCreateWorkspace, locale],
     );
+    const navigationPreferences =
+        uxPreferences?.navigation ?? DEFAULT_NAVIGATION_PREFERENCES;
+    const availableShortcutItems = useMemo(
+        () => groups.flatMap((group) => group.items),
+        [groups],
+    );
+    const availableShortcutsByHref = useMemo(
+        () =>
+            new Map(
+                availableShortcutItems.map(
+                    (item) => [item.href, item] as const,
+                ),
+            ),
+        [availableShortcutItems],
+    );
+    const pinnedShortcuts = navigationPreferences.pinned
+        .map((href) => availableShortcutsByHref.get(href))
+        .filter((item): item is ShortcutItem => item !== undefined);
+    const pinnedHrefs = new Set(navigationPreferences.pinned);
+    const recentShortcuts = navigationPreferences.recent
+        .filter((href) => !pinnedHrefs.has(href))
+        .map((href) => availableShortcutsByHref.get(href))
+        .filter((item): item is ShortcutItem => item !== undefined)
+        .filter((item) => !isCurrentOrParentUrl(item.href));
 
     const coreGroup = groups.find((group) => group.id === 'core');
     const activeGroup = groups.find(
@@ -52,7 +88,9 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
 
     const candidates = [
         coreGroup?.items.find((item) => item.href === '/dashboard'),
+        ...pinnedShortcuts,
         activeShortcut,
+        ...recentShortcuts,
         secondaryGroup?.items[0],
         coreGroup?.items.find((item) => item.href === '/plans'),
         ...groups.flatMap((group) => group.items),
