@@ -8940,3 +8940,14 @@ Six tests were added for:
 - Validation: the updated Node contract, Oxfmt, frontend build, PHP/DB and browser checks have not run here. Exact-head CI is required; no passing result is claimed. Visual/mobile/keyboard/screen-reader acceptance remains outstanding.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: collect exact-head CI and continue remaining UX mission domains; complete visual, mobile, keyboard and screen-reader acceptance.
+
+
+## Assistant 2 UX — Workspace directory tour correction — 2026-12-25
+
+- Active branch: `development`. Route mapping commit: `96d8b6eaa9325cb731f02cb982d730041d3e9c59`; contract commit: `f7c15a3548c7b12c2fe0b4d8563049216965f222`.
+- The exact `/workspaces` route now resolves to its three actual targets: overview, actions and workspace list. This avoids the generic four-step guide requesting a members target that is absent from the directory page.
+- The shared resolver continues to strip query strings and trailing slashes; Workspace detail paths do not inherit the directory-only Spotlight.
+- No workspace switching, membership, authorization or persistence behavior changed.
+- Changed files: `resources/js/lib/contextual-article-routes.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, mission roadmap and this checkpoint.
+- Validation: exact-head tests, formatter, build and browser checks remain unverified; no pass is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
