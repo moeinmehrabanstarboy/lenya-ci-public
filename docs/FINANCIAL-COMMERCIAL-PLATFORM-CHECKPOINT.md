@@ -3639,3 +3639,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 1. Inspect exact-HEAD SQLite and MySQL tests for the FX replay change.
 2. Continue commercial settlement and cheque/payment concurrency cases.
 3. Keep provider onboarding, legal retention, production restore/RPO/RTO and support/SLA decisions owner-gated.
+
+
+### Validation / static contract correction — 2026-12-25
+- Exact test HEAD `dc113cfad97781bb1c884e2d6f6c44df40964a05`:
+  - Full SQLite PHPUnit suite and the targeted purchase-receipt, workflow-regression and migration rollback/reapply steps completed successfully.
+  - Frontend contract suite completed with **587 passing / 1 failing**. The sole failure was a stale assertion in `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`: it expected a standalone conditional spread for `unit_price`, while the service now places `entered_unit_price`, `unit_price` and related details in one finance-permission-gated projection. The implementation still omits those fields when `finance.view` is absent.
+- Corrected the contract to assert that `unit_price` remains inside the complete `$canViewFinancials` conditional projection regardless of the internal grouping: `39395f09d1c6230056b0478ff39785882f6fb3ba`.
+- On exact code HEAD `c50ec15d1f89e7131df6c2051dd185fd6c7381e0`, Security Audit succeeded; SQLite PHPUnit was still running. The MySQL run was cancelled during its migration step by the later test-contract update; no full MySQL suite pass is claimed.
+- New exact-HEAD validation for `39395f0`: Tests run `51845902797` pending, MySQL run `51845902823` pending, Security Audit run `51845902863` in progress at last poll.
