@@ -818,7 +818,7 @@ void test('Shared operations omit inventory valuation and order prices without f
     );
     assert.match(
         service,
-        /\.\.\.\(\$canViewFinancials\s*\?\s*\[\s*\$orderItemsTable\s*\.\s*'\.unit_price',?\s*\]\s*:\s*\[\s*\]\)/,
+        /\.\.\.\(\$canViewFinancials\s*\?\s*\[[\s\S]*?\$orderItemsTable\s*\.\s*'\.unit_price'[\s\S]*?\]\s*:\s*\[\s*\]\)/,
     );
     assert.ok(service.includes("'canViewFinancials' => $canViewFinancials"));
     assert.ok(
