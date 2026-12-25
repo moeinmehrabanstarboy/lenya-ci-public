@@ -378,7 +378,7 @@ export default function FinancialReceivablesPage() {
                 ...current,
                 [payment.id]: translate(locale, 'financialPayment.validation.reversalReason'),
             }));
-            document.getElementById(\`receivable-\${payment.id}-reverse-reason\`)?.focus();
+            document.getElementById('receivable-' + payment.id + '-reverse-reason')?.focus();
             return;
         }
         if (
@@ -908,7 +908,7 @@ export default function FinancialReceivablesPage() {
                                                         >
                                                             <div className="grid gap-1">
                                                                 <label
-                                                                    htmlFor={\`receivable-\${payment.id}-reverse-reason\`}
+                                                                    htmlFor={'receivable-' + payment.id + '-reverse-reason'}
                                                                     className="text-xs font-medium"
                                                                 >
                                                                     {translate(
@@ -917,7 +917,7 @@ export default function FinancialReceivablesPage() {
                                                                     )}
                                                                 </label>
                                                                 <textarea
-                                                                    id={\`receivable-\${payment.id}-reverse-reason\`}
+                                                                    id={'receivable-' + payment.id + '-reverse-reason'}
                                                                     value={reversalReasons[payment.id] ?? ''}
                                                                     onChange={(event) => {
                                                                         setReversalReasons((current) => ({
@@ -935,7 +935,7 @@ export default function FinancialReceivablesPage() {
                                                                     rows={2}
                                                                     required
                                                                     aria-invalid={Boolean(reversalErrors[payment.id])}
-                                                                    aria-describedby={reversalErrors[payment.id] ? \`receivable-\${payment.id}-reverse-error\` : undefined}
+                                                                    aria-describedby={reversalErrors[payment.id] ? 'receivable-' + payment.id + '-reverse-error' : undefined}
                                                                     className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
                                                                 />
                                                                 <InputError
