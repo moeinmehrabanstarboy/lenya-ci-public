@@ -875,20 +875,33 @@ class BankReconciliationTest extends TestCase
             'amount' => '7.0000',
         ]);
 
+        // Replay the same mapping in a different row order; immutable evidence
+        // is returned rather than duplicated.
+        $retryCount = $documents->allocateBankTransaction(
+            (int) $workspace->getKey(),
+            $matchingBankTransactionId,
+            $owner,
+            [
+                ['ledger_entry_id' => $secondEntry->getKey(), 'amount' => '7.0000'],
+                ['ledger_entry_id' => $firstEntry->getKey(), 'amount' => '5.0000'],
+            ],
+        );
+        $this->assertSame(2, $retryCount);
+        $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
+
         try {
             $documents->allocateBankTransaction(
                 (int) $workspace->getKey(),
                 $matchingBankTransactionId,
                 $owner,
                 [
-                    ['ledger_entry_id' => $firstEntry->getKey(), 'amount' => '5.0000'],
-                    ['ledger_entry_id' => $secondEntry->getKey(), 'amount' => '7.0000'],
+                    ['ledger_entry_id' => $firstEntry->getKey(), 'amount' => '6.0000'],
+                    ['ledger_entry_id' => $secondEntry->getKey(), 'amount' => '6.0000'],
                 ],
             );
-
-            $this->fail('A matched bank transaction cannot be allocated a second time.');
+            $this->fail('A matched bank row must reject changed allocation amounts even when the new total is unchanged.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('transaction', $exception->errors());
+            $this->assertArrayHasKey('allocations', $exception->errors());
         }
 
         $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
@@ -988,7 +1001,49 @@ class BankReconciliationTest extends TestCase
             (int) $entry->getKey(),
             $owner,
         );
+        // A lost response must not make an exact retry fail or duplicate audit.
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $bankTransactionIds[0],
+            (int) $entry->getKey(),
+            $owner,
+        );
 
+        $secondEntry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '9.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'واریز جایگزین',
+            'idempotency_key' => 'bank-direct-match-0002',
+            'occurred_at' => $occurredAt,
+        ]);
+
+        try {
+            $documents->matchBankTransaction(
+                (int) $workspace->getKey(),
+                (int) $bankTransactionIds[0],
+                (int) $secondEntry->getKey(),
+                $owner,
+            );
+            $this->fail('A matched bank row must reject a different ledger entry on replay.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('transaction', $exception->errors());
+        }
+
+        $this->assertSame(
+            1,
+            DB::table('audit_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('event_key', 'financial.bank.transaction_matched')
+                ->where('subject_id', $bankTransactionIds[0])
+                ->count(),
+        );
         $this->assertDatabaseHas('financial_bank_transactions', [
             'id' => $bankTransactionIds[0],
             'status' => 'matched',
