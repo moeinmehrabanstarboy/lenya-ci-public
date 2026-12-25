@@ -7781,20 +7781,18 @@ class SharedOperationsServiceTest extends TestCase
         ]);
 
         $operations = app(SharedOperationsService::class);
-        $productId = $this->product($owner, $workspace, 'RECEIVABLE-FX-REPLAY-PRODUCT');
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'receivable-fx-replay-product-0001',
+            'sku' => 'RECEIVABLE-FX-REPLAY-SERVICE',
+            'name' => 'خدمت فروش ارزی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
         $warehouseId = $this->warehouse($owner, $workspace, 'RECEIVABLE-FX-REPLAY-WAREHOUSE');
         $customerId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'مشتری دریافت ارزی',
             'type' => 'customer',
-        ]);
-        $operations->adjustInventory($workspace->getKey(), $owner, [
-            'product_id' => $productId,
-            'warehouse_id' => $warehouseId,
-            'direction' => 'in',
-            'quantity' => '1.0000',
-            'unit_cost' => '1.0000',
-            'currency' => 'USD',
-            'idempotency_key' => 'receivable-fx-replay-stock-0001',
         ]);
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'بانک دریافت ارزی تکرارپذیر',
