@@ -375,7 +375,10 @@ void test('contextual help links supported operations to their published public 
         ['/settings/privacy/export', 'account-profile'],
         ['/settings/security', 'account-profile'],
         ['/settings/password', 'account-profile'],
-        ['/settings/sessions/abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789', 'account-profile'],
+        [
+            '/settings/sessions/abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',
+            'account-profile',
+        ],
         ['/settings/notifications', 'notifications-and-activity'],
         ['/settings/feedback', 'troubleshooting'],
         ['/search?q=members', 'dashboard-and-workspaces'],

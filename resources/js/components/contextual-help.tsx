@@ -105,13 +105,23 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
 }[] = [
     { pattern: /^\/features(?:\/|$)/, slug: 'start-with-lenya' },
     { pattern: /^\/personal-account(?:\/|$)/, slug: 'account-profile' },
-    { pattern: /^\/settings\/(?:profile|avatar|privacy|security|password|sessions)(?:\/|$)/, slug: 'account-profile' },
-    { pattern: /^\/settings\/notifications(?:\/|$)/, slug: 'notifications-and-activity' },
+    {
+        pattern:
+            /^\/settings\/(?:profile|avatar|privacy|security|password|sessions)(?:\/|$)/,
+        slug: 'account-profile',
+    },
+    {
+        pattern: /^\/settings\/notifications(?:\/|$)/,
+        slug: 'notifications-and-activity',
+    },
     { pattern: /^\/settings\/feedback(?:\/|$)/, slug: 'troubleshooting' },
     { pattern: /^\/search(?:\/|$)/, slug: 'dashboard-and-workspaces' },
     { pattern: /^\/(?:pricing)(?:\/|$)/, slug: 'plans-and-subscriptions' },
     { pattern: /^\/docs(?:\/|$)/, slug: 'getting-started' },
-    { pattern: /^\/(?:plans|subscription)(?:\/|$)/, slug: 'plans-and-subscriptions' },
+    {
+        pattern: /^\/(?:plans|subscription)(?:\/|$)/,
+        slug: 'plans-and-subscriptions',
+    },
     { pattern: /^\/missions(?:\/|$)/, slug: 'missions-and-rewards' },
     { pattern: /^\/club\/games(?:\/|$)/, slug: 'missions-and-rewards' },
     { pattern: /^\/club(?:\/|$)/, slug: 'start-with-lenya' },
@@ -151,19 +161,23 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'business-operations',
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/(?:financial-accounts|ledger|budgets|financial-categories|cost-centers|financial-reports)(?:\/|$)/,
+        pattern:
+            /^\/workspaces\/[^/]+\/(?:financial-accounts|ledger|budgets|financial-categories|cost-centers|financial-reports)(?:\/|$)/,
         slug: 'advanced-finance',
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/(?:members|roles|permissions|invitations)(?:\/|$)/,
+        pattern:
+            /^\/workspaces\/[^/]+\/(?:members|roles|permissions|invitations)(?:\/|$)/,
         slug: 'members-and-access',
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/(?:settings|organization|branding|branches|industry-pack)(?:\/|$)/,
+        pattern:
+            /^\/workspaces\/[^/]+\/(?:settings|organization|branding|branches|industry-pack)(?:\/|$)/,
         slug: 'workspaces-and-branches',
     },
     {
-        pattern: /^\/(?:invitations|workspace-ownership-transfers|workspace\/switch|tenant\/switch)(?:\/|$)/,
+        pattern:
+            /^\/(?:invitations|workspace-ownership-transfers|workspace\/switch|tenant\/switch)(?:\/|$)/,
         slug: 'workspaces-and-branches',
     },
     {
