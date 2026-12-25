@@ -7439,4 +7439,164 @@ class SharedOperationsServiceTest extends TestCase
     }
 
 
+
+    public function test_branch_finance_manager_cannot_pay_supplier_payables_or_accounts_outside_assigned_branch(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('محدودیت پرداختنی تأمین‌کننده بر اساس شعبه');
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مالی مجاز',
+            'code' => 'SUPPLIER-FINANCE-A',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مالی محدود',
+            'code' => 'SUPPLIER-FINANCE-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $branchA,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-FINANCE-BRANCH-SKU');
+        $warehouseA = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'SUPPLIER-FINANCE-WH-A',
+            'name' => 'انبار مالی شعبه مجاز',
+            'branch_id' => $branchA->getKey(),
+        ]);
+        $warehouseB = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'SUPPLIER-FINANCE-WH-B',
+            'name' => 'انبار مالی شعبه محدود',
+            'branch_id' => $branchB->getKey(),
+        ]);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده مشترک دو شعبه',
+            'type' => 'supplier',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+
+        $createPostedPayable = function (int $warehouseId, string $key) use (
+            $operations,
+            $workspace,
+            $owner,
+            $tenant,
+            $supplierId,
+            $productId,
+            $documents,
+        ): int {
+            $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+                'party_id' => $supplierId,
+                'warehouse_id' => $warehouseId,
+                'currency' => 'USD',
+                'idempotency_key' => $key.'-order',
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '1.0000',
+                    'unit_price' => '5.0000',
+                ]],
+            ]);
+            $orderItemId = (int) DB::table('operations_purchase_order_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_order_id', $purchaseId)
+                ->value('id');
+
+            $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+                'idempotency_key' => $key.'-receipt',
+                'items' => [[
+                    'order_item_id' => $orderItemId,
+                    'quantity' => '1.0000',
+                ]],
+            ]);
+
+            $payableId = (int) DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_order_id', $purchaseId)
+                ->value('id');
+            $documents->postPayable($workspace->getKey(), $payableId, $owner, []);
+
+            return $payableId;
+        };
+
+        $payableA = $createPostedPayable($warehouseA, 'supplier-finance-a');
+        $payableB = $createPostedPayable($warehouseB, 'supplier-finance-b');
+        $accountA = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پرداخت تأمین‌کننده شعبه مجاز',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branchA->getKey(),
+        ]);
+        $accountB = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پرداخت تأمین‌کننده شعبه دیگر',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branchB->getKey(),
+        ]);
+
+        $allowedPaymentId = $documents->payPayable($workspace->getKey(), $payableA, $manager, [
+            'amount' => '1.0000',
+            'financial_account_id' => $accountA->getKey(),
+            'idempotency_key' => 'supplier-branch-a-payment-0001',
+        ]);
+        $this->assertGreaterThan(0, $allowedPaymentId);
+
+        try {
+            $documents->payPayable($workspace->getKey(), $payableB, $manager, [
+                'amount' => '1.0000',
+                'financial_account_id' => $accountB->getKey(),
+                'idempotency_key' => 'supplier-branch-b-denied-0001',
+            ]);
+            $this->fail('A finance manager assigned to branch A must not pay a branch B supplier payable.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        try {
+            $documents->payPayable($workspace->getKey(), $payableA, $manager, [
+                'amount' => '1.0000',
+                'financial_account_id' => $accountB->getKey(),
+                'idempotency_key' => 'supplier-branch-a-wrong-account-0001',
+            ]);
+            $this->fail('A branch A payable must not be paid from a branch B financial account.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $this->assertSame(1, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payableA,
+            'status' => 'partially_paid',
+            'paid_amount' => '1.0000',
+        ]);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payableB,
+            'status' => 'open',
+            'paid_amount' => '0.0000',
+        ]);
+    }
+
+
 }
