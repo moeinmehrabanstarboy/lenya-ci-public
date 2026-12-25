@@ -1518,7 +1518,7 @@ final class WorkspaceIndustryWorkflowService
             ->orderBy('unit')
             ->orderBy('id')
             ->select(['record_type', 'quantity', 'unit'])
-                ->toBase()->cursor();
+            ->toBase()->cursor();
 
         foreach ($quantityRows as $quantityRow) {
             $recordType = (string) $quantityRow->record_type;

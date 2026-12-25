@@ -258,7 +258,7 @@ void test('Store return financial controls are permission-gated and use the matc
     assert.ok(page.includes('afterSuccess?: () => void'));
     assert.ok(
         page.includes(
-            'send(path, data, method, afterSuccess === undefined, afterSuccess)',
+            'send(path, data, method, false, afterSuccess)',
         ),
     );
     assert.match(

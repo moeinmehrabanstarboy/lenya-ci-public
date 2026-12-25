@@ -310,6 +310,7 @@ export default function FixedAssetStocktakeShow({ workspace, stocktake, items, e
                         <Link href={'/workspaces/' + workspace.id + '/fixed-assets/stocktakes'} className="text-sm text-muted-foreground hover:text-foreground">بازگشت به جلسات موجودی‌برداری</Link>
                         <a
                             href={'/workspaces/' + workspace.id + '/fixed-assets/stocktakes/' + stocktake.id + '/export.csv'}
+                            download
                             className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
                         >
                             خروجی شمارش (CSV)
