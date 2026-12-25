@@ -10,6 +10,10 @@ const checklist = readFileSync(
     ),
     'utf8',
 );
+const localeMessages = readFileSync(
+    fromRoot('../../../resources/js/lib/locale.ts'),
+    'utf8',
+);
 
 const profilePage = readFileSync(
     fromRoot('../../../resources/js/pages/settings/profile.tsx'),
@@ -98,6 +102,39 @@ void test('checklist progress is accessible, reversible and account-persisted', 
     assert.match(service, /where\('user_id', \$user->getKey\(\)\)/);
     assert.match(request, /ONBOARDING_STEPS/);
     assert.match(route, /settings\.preferences\.onboarding\.update/);
+});
+
+void test('workspace onboarding copy adapts to the current subscription quota', () => {
+    assert.match(
+        checklist,
+        /props\.tenancy\?\.subscription\?\.businessWorkspace/,
+    );
+    assert.match(checklist, /workspaceQuota\?\.mode === 'none'/);
+    assert.match(checklist, /workspaceQuota\?\.canCreate === true/);
+    assert.match(
+        checklist,
+        /workspaceQuota\.used >= workspaceQuota\.limit/,
+    );
+    assert.match(
+        checklist,
+        /step\.id === 'workspace'[\s\S]*workspaceDescriptionKey/,
+    );
+    for (const key of [
+        'personalDescription',
+        'availableDescription',
+        'limitDescription',
+    ]) {
+        assert.equal(
+            (localeMessages.match(
+                new RegExp(
+                    "'onboarding\\.step\\.workspace\\." + key + "':",
+                    'g',
+                ),
+            ) ?? []).length,
+            5,
+            'Missing five-language workspace onboarding copy: ' + key,
+        );
+    }
 });
 
 void test('onboarding checklist links and status actions meet 44px touch targets', () => {
