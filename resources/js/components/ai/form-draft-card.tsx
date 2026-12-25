@@ -128,6 +128,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const [validationErrors, setValidationErrors] = useState<
         Record<string, string>
     >({});
+    const [dismissedServerFieldErrors, setDismissedServerFieldErrors] =
+        useState<Set<string>>(() => new Set());
     const [preview, setPreview] = useState<AiFormPreviewResult | null>(null);
 
     useEffect(() => {
@@ -135,6 +137,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         setValues(initialValues);
         setPersistedValues(initialValues);
         setValidationErrors({});
+        setDismissedServerFieldErrors(new Set());
         setPreview(null);
         setAutoSaveBlockedSignature(null);
         setNotice(null);
@@ -363,6 +366,16 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
             return next;
         });
+        setDismissedServerFieldErrors((current) => {
+            if (current.has(key)) {
+                return current;
+            }
+
+            const next = new Set(current);
+            next.add(key);
+
+            return next;
+        });
         setError(null);
         setPreview(null);
         setNotice(null);
@@ -388,10 +401,12 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     const value = values[field.key] ?? '';
                     const fieldId = `ai-field-${draft.id}-${field.key}`;
                     const fieldErrorId = `ai-field-error-${draft.id}-${field.key}`;
+                    const initialServerError =
+                        dismissedServerFieldErrors.has(field.key)
+                            ? undefined
+                            : field.error ?? draft.validationErrors?.[field.key];
                     const fieldError =
-                        validationErrors[field.key] ??
-                        field.error ??
-                        draft.validationErrors?.[field.key];
+                        validationErrors[field.key] ?? initialServerError;
                     const describedBy = fieldError ? fieldErrorId : undefined;
 
                     return (
@@ -420,6 +435,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                         )
                                     }
                                     disabled={
+                                        busy === 'preview' ||
                                         Boolean(preview?.actionPreview) ||
                                         field.readOnly
                                     }
@@ -441,6 +457,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                         )
                                     }
                                     disabled={
+                                        busy === 'preview' ||
                                         Boolean(preview?.actionPreview) ||
                                         field.readOnly
                                     }
@@ -474,6 +491,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                             )
                                         }
                                         disabled={
+                                            busy === 'preview' ||
                                             Boolean(preview?.actionPreview) ||
                                             field.readOnly
                                         }
@@ -506,6 +524,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                         )
                                     }
                                     disabled={
+                                        busy === 'preview' ||
                                         Boolean(preview?.actionPreview) ||
                                         field.readOnly
                                     }
