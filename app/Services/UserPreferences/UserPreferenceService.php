@@ -31,6 +31,7 @@ final class UserPreferenceService
         'workspace',
         'admin',
         'general',
+        'notifications',
     ];
 
     public const ONBOARDING_STEPS = [
