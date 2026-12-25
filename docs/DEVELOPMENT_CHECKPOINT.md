@@ -9052,3 +9052,16 @@ Six tests were added for:
 - Changed files: `resources/js/components/dashboard/dashboard-layout-builder.tsx`, `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs`, `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`, roadmap and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: execute exact-head Dashboard tests, then browser-check mouse/touch/keyboard reordering and animation visibility when a runner is available.
+
+
+## Assistant 2 UX — Mobile dock uses per-user pinned and recent shortcuts — 2026-12-25
+
+- Active branch: `development`; mobile navigation implementation commit: `8ba50b97090b7873b91f8342109876b95e5bc725`; SPA navigation contract commit: `83db3f9fe9be3c5d3a7c20d879fb67ef73986339`.
+- Updated `resources/js/components/app-mobile-navigation.tsx` to read `uxPreferences.navigation` with the same default fallback as desktop navigation. It resolves pins and recents through `buildShortcutGroups` for the active workspace, so unavailable/unauthorized destinations are dropped instead of being rendered directly from stored preferences.
+- Mobile dock candidate order: dashboard, authorized pinned destinations, current active-workspace shortcut, authorized recent destinations, then existing secondary-group/plan/catalog fallbacks. Duplicate URLs are removed and the three-shortcut cap is preserved; the shared Command Center remains available as the fourth dock action.
+- Reused the normalized locale for shortcut titles and descriptions; existing branch-setup guard remains in place for pages requiring an active branch.
+- Extended `tests/Frontend/SPA/navigation-contract.test.mjs` to cover user preference reads, authorization by catalog lookup, pinned-before-recent ordering, active route exclusion from recents, three-item cap and locale-aware group construction.
+- Validation: source inspection confirms the desktop/mobile components consume the same preference schema and mobile links are looked up only in the active authorized group catalog. Automated Node execution and browser/device testing have not run here; no pass is claimed.
+- Changed files: `resources/js/components/app-mobile-navigation.tsx`, `tests/Frontend/SPA/navigation-contract.test.mjs`, roadmap and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: verify current/active/pinned priority and nested route highlighting in desktop/mobile browser; inspect legacy sidebar/header mount points before deciding whether alignment is still needed.
