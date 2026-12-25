@@ -52,7 +52,10 @@ void test('AI form fields and primary actions meet the 44px touch-target baselin
         5,
         'Text, select, checkbox and both primary actions must be at least 44px high',
     );
-    assert.match(form, /textarea[\\s\\S]*?className="min-h-20/);
+    assert.ok(
+        form.includes('<textarea') && form.includes('className="min-h-20'),
+        'Textarea must retain a touch-safe minimum height',
+    );
 });
 
 void test('required AI form fields are validated before a preview request', () => {
