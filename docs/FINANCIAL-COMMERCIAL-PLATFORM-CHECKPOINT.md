@@ -3456,3 +3456,10 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 2. Expand branch-scoped supplier payment reversal and settlement scenarios.
 3. Continue provider adapter work only with official API contracts and sandbox validation.
 4. Address platform legal-retention, production restore/RPO/RTO and support/SLA owner gates.
+
+
+### Source review correction — cash-shift test isolation
+- Rebuilt the supplier settlement regression as one single flow and removed an accidentally duplicated trailing assertion block before accepting its results.
+- The second cash shift now advances the test clock by two seconds, inside a try/finally reset, so the prior payment journal cannot be included in the second shift's timestamp-bounded ledger snapshot.
+- Corrective implementation commit: `768bd26b0935550c7aa0df1c5e3db8b493186321`.
+- Exact-HEAD CI runs for this corrective commit: tests `51844182852` pending, security audit `51844182923` queued, MySQL `51844183026` pending at the last poll. No result is claimed.
