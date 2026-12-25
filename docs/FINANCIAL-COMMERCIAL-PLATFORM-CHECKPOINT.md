@@ -3366,3 +3366,25 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Feature vs `development`: `diverged`; ahead **1409**, behind **1153**, **287 changed files**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No PR, merge, rebase or history rewrite performed.
 - Current implementation estimates remain Financial **97%**, Commercial **66%**, Integrations **92%**, Platform **38%**, overall **73%**. The branch is not merge-ready until exact-head CI is complete and the significant divergence is safely resolved.
+
+
+## Verification update — 2026-12-25 (Oxfmt and TypeScript quality)
+
+### Repository state
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Branch HEAD observed during this checkpoint update: `6537f7ced1b9efbefd29ea43ba393dcaf5c42695`.
+- Current `development`: `3e3ab949b743f5b9b2e4c30fdbc157d9b211608e`.
+- Current `main`: `0339f608ea3055254128e7008210a1311838a14d` (not modified).
+- Compare to `development`: `diverged`, ahead **1412**, behind **1160**, changed files **288**; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR action was performed.
+
+### Exact code commit tested
+- Canonical Oxfmt completed successfully on commit `6537f7ced1b9efbefd29ea43ba393dcaf5c42695`; formatter run `51783589459` succeeded and created that style-only commit.
+- Security Audit `51783696590`: **success** for `6537f7c`.
+- SQLite Tests run `51783691254`: **failure** for `6537f7c`. PHPUnit and migration checks passed earlier in this run; static TypeScript checking failed with 15 errors in existing navigation, operations table, profile form, budget/account/project forms, financial FX/period forms, integrations pages and SMS page. Therefore no full green Tests result is claimed.
+- MySQL 8.4 run `51783693570`: **success** for `6537f7c`; the last confirmed state had migrations successful and the Laravel suite in progress. Do not treat this as a completed MySQL pass without refreshed status.
+- A TypeScript remediation batch was prepared against the reported diagnostics, but no successful exact-HEAD TypeScript check has been confirmed here. The next step is to verify the current branch head, validate any newer commit if present, rerun `vp check --no-fmt` / frontend build and both database workflows, and address only the remaining reported failures.
+
+### Merge readiness
+- The feature branch remains **not merge-ready** until exact-HEAD TypeScript/static quality and final frontend build pass, MySQL suite and rollback/reapply finish successfully, and the large branch divergence is reconciled with owner approval.
+- Implementation estimate remains Financial **97%**, Commercial **66%**, Integrations **92%**, Platform **38%**, overall **73%**. These are implementation estimates, not test coverage or production-readiness claims.
