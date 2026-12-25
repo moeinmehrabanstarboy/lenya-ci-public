@@ -129,6 +129,13 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     targets: readonly string[];
 }[] = [
     {
+        pattern: /^\/settings\/notifications(?:\/|$)/,
+        targets: [
+            'notification-settings-overview',
+            'notification-settings-options',
+        ],
+    },
+    {
         pattern: /^\/workspaces$/,
         targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
     },
