@@ -5400,3 +5400,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-HEAD workflows for implementation commit `138a9917`: security audit run `51843403768` was in progress; tests run `51843403807` and MySQL run `51843403845` were pending at the last poll. No passing result is claimed.
 - Next: verify exact-HEAD CI; continue supplier/branch/partial settlement and POS/channel reconciliation; keep tests/typecheck/build evidence current. Platform retention, production restore/RPO/RTO and support/SLA decisions remain owner gates.
 - This note records Assistant 4's feature-branch handoff only. It does not authorize or perform integration into `development`; `main` remains untouched.
+
+
+### Assistant 4 follow-up — supplier payment idempotency
+- Latest code commit: `a62fb8d7d5325877bc304268031be517e8c475f4`; financial checkpoint commit: `88abb2aa91204c7bfc4ea3df3564dae37e070b4a`.
+- Extended the supplier payable/cash-shift regression to replay the same partial payment with the same idempotency key and assert the original payment ID is returned and only one payment row exists.
+- Exact-code CI: security audit run `51843537763` in progress, MySQL run `51843537747` pending, Tests run `51843537815` queued at last poll. No pass claimed.
+- Current observed `development`: `d0a5a74910915631a025821c4ed4ab899388c864`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: diverged, ahead 1427 / behind 1234. No integration or history rewrite.
