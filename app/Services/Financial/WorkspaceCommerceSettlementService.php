@@ -751,6 +751,18 @@ final class WorkspaceCommerceSettlementService
                 ]);
             }
 
+            $hasSeparateRefundRecords = DB::table('financial_receivable_credit_note_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->exists();
+
+            if ($hasSeparateRefundRecords) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'برای این اعتبارنامه سند بازپرداخت مستقل وجود دارد؛ همان سند بازپرداخت را به ریزخط Provider متصل کنید.',
+                ]);
+            }
+
             $alreadyMatched = DB::table('financial_commerce_settlement_line_matches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -885,8 +897,15 @@ final class WorkspaceCommerceSettlementService
             $alreadyMatched = DB::table('financial_commerce_settlement_line_matches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('source_type', 'credit_note_refund')
-                ->where('credit_note_refund_id', $refundRecordId)
+                ->where(function ($query) use ($refundRecordId, $refund): void {
+                    $query->where(function ($nested) use ($refundRecordId): void {
+                        $nested->where('source_type', 'credit_note_refund')
+                            ->where('credit_note_refund_id', $refundRecordId);
+                    })->orWhere(function ($nested) use ($refund): void {
+                        $nested->where('source_type', 'credit_note')
+                            ->where('credit_note_id', $refund->credit_note_id);
+                    });
+                })
                 ->exists();
             if ($alreadyMatched) {
                 throw ValidationException::withMessages([
@@ -976,8 +995,8 @@ final class WorkspaceCommerceSettlementService
             }
 
             if ($batch->payout_reference !== null
-                && $bank->external_reference !== null
-                && ! hash_equals((string) $batch->payout_reference, (string) $bank->external_reference)) {
+                && ($bank->external_reference === null
+                    || ! hash_equals((string) $batch->payout_reference, (string) $bank->external_reference))) {
                 throw ValidationException::withMessages([
                     'bank_transaction_id' => 'شناسه واریز Provider با مرجع تراکنش بانکی یکسان نیست.',
                 ]);
