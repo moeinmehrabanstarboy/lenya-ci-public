@@ -156,7 +156,7 @@ void test('shared Smart Form validation safely accepts runtime field paths', () 
     );
     assert.match(
         smartFormHook,
-        /getSmartFormFieldsAffectedByChange\(schema, field\)/,
+        /getSmartFormFieldsAffectedByChange\s*\(\s*schema,\s*field,?\s*\)/,
     );
     assert.match(
         smartFormHook,
