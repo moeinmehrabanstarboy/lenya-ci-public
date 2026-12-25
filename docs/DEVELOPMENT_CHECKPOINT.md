@@ -9099,3 +9099,15 @@ Six tests were added for:
 - Exact-head CI is still required; no passing result is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: verify current/nested route highlighting and keyboard/screen-reader navigation in desktop and mobile layouts, then continue remaining Smart Navigation work.
+
+
+## Assistant 2 UX — Segment-aware active navigation matching — 2026-12-25
+
+- Active branch: `development`; route hook correction commit: `bdec93ac07d395ac652ef2b345ae21c56f097a98`; route contract commit: `5f00fa051771ab9d2dececfd3939d06cc137ad47`; contract terminator cleanup commit: `d43faea0e48204e1c3cf80d67b2b93ee610a8b5a`.
+- Updated `resources/js/hooks/use-current-url.ts` so exact current-page matching and parent-route matching normalize query strings, absolute/relative URLs and trailing slashes. Parent matching now requires an exact route or a slash-delimited descendant; e.g. `/payroll/reports` is a child of `/payroll`, but `/payroll-archive` is not.
+- Invalid URL normalization returns `false` rather than throwing. This hook is shared by the desktop workspace navigation, Command Center and mobile dock, so active-state matching is consistent across those surfaces.
+- Extended `tests/Frontend/SPA/navigation-contract.test.mjs` with source contracts for normalization, error handling and segment boundaries.
+- Validation: source review confirms no stale variable reference, no regex escaping issue, and one well-formed test block. The test runner and actual browser navigation have not been executed; no pass is claimed.
+- Changed files: `resources/js/hooks/use-current-url.ts`, `tests/Frontend/SPA/navigation-contract.test.mjs`, roadmap and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: continue keyboard/focus review in Command Center and verify nested route active states on desktop and mobile in a browser.
