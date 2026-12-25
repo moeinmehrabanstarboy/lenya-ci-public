@@ -343,7 +343,6 @@ void test('payable and receivable payment reversal forms are accessible, idempot
     }
 });
 
-
 void test('payment reversal retries keep an idempotency key across reloads without storing the reason', () => {
     const payables = read(
         'resources/js/pages/workspaces/financial-payables/index.tsx',
@@ -351,16 +350,15 @@ void test('payment reversal retries keep an idempotency key across reloads witho
     const receivables = read(
         'resources/js/pages/workspaces/financial-receivables/index.tsx',
     );
-    const helper = read('resources/js/lib/financial-payment-reversal-attempt.ts');
+    const helper = read(
+        'resources/js/lib/financial-payment-reversal-attempt.ts',
+    );
 
     for (const [source, kind] of [
         [payables, 'payable'],
         [receivables, 'receivable'],
     ]) {
-        assert.match(
-            source,
-            /getFinancialPaymentReversalAttempt\(/,
-        );
+        assert.match(source, /getFinancialPaymentReversalAttempt\(/);
         assert.match(
             source,
             new RegExp('lenya:financial-' + kind + '-reversal:'),
@@ -376,8 +374,5 @@ void test('payment reversal retries keep an idempotency key across reloads witho
     assert.match(helper, /sessionStorage\.setItem\(/);
     assert.match(helper, /storedAttempt\?\.signatureHash === signatureHash/);
     assert.match(helper, /sessionStorage\.removeItem\(storageKey\)/);
-    assert.doesNotMatch(
-        helper,
-        /JSON\.stringify\(\{[^}]*reason\s*:/s,
-    );
+    assert.doesNotMatch(helper, /JSON\.stringify\(\{[^}]*reason\s*:/s);
 });

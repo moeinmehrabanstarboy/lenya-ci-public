@@ -82,10 +82,18 @@ export default function FinancialReceivablesPage() {
     const [paymentErrors, setPaymentErrors] = useState<
         Record<number, Record<string, string>>
     >({});
-    const [reversalReasons, setReversalReasons] = useState<Record<number, string>>({});
-    const [reversalErrors, setReversalErrors] = useState<Record<number, string>>({});
-    const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null);
-    const reversalAttempts = useRef<Record<number, { reason: string; key: string }>>({});
+    const [reversalReasons, setReversalReasons] = useState<
+        Record<number, string>
+    >({});
+    const [reversalErrors, setReversalErrors] = useState<
+        Record<number, string>
+    >({});
+    const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(
+        null,
+    );
+    const reversalAttempts = useRef<
+        Record<number, { reason: string; key: string }>
+    >({});
     const reversalSubmissionLock = useRef(false);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const validationValues = useMemo(() => {
@@ -372,8 +380,10 @@ export default function FinancialReceivablesPage() {
         );
     }
 
-
-    async function reversePayment(item: Receivable, payment: Payment): Promise<void> {
+    async function reversePayment(
+        item: Receivable,
+        payment: Payment,
+    ): Promise<void> {
         if (
             !props.canManage ||
             payment.reversedAt ||
@@ -389,9 +399,14 @@ export default function FinancialReceivablesPage() {
         if (reason.length < 5 || reason.length > 500) {
             setReversalErrors((current) => ({
                 ...current,
-                [payment.id]: translate(locale, 'financialPayment.validation.reversalReason'),
+                [payment.id]: translate(
+                    locale,
+                    'financialPayment.validation.reversalReason',
+                ),
             }));
-            document.getElementById('receivable-' + payment.id + '-reverse-reason')?.focus();
+            document
+                .getElementById('receivable-' + payment.id + '-reverse-reason')
+                ?.focus();
             return;
         }
 
@@ -467,7 +482,10 @@ export default function FinancialReceivablesPage() {
                         return next;
                     });
                     setNotice(
-                        translate(locale, 'financialPayment.payment.reversedSuccess'),
+                        translate(
+                            locale,
+                            'financialPayment.payment.reversedSuccess',
+                        ),
                     );
                 },
                 onError: (serverErrors) => {
@@ -475,8 +493,13 @@ export default function FinancialReceivablesPage() {
                         ...current,
                         [payment.id]:
                             (serverErrors.reason as string | undefined) ??
-                            (serverErrors.idempotency_key as string | undefined) ??
-                            translate(locale, 'financialPayment.payment.reverseFailed'),
+                            (serverErrors.idempotency_key as
+                                | string
+                                | undefined) ??
+                            translate(
+                                locale,
+                                'financialPayment.payment.reverseFailed',
+                            ),
                     }));
                 },
                 onFinish: () => {
@@ -900,10 +923,12 @@ export default function FinancialReceivablesPage() {
                                                     <span>
                                                         {formatPersianDateTime(
                                                             payment.receivedAt,
-                                                            props.policy.timezone,
+                                                            props.policy
+                                                                .timezone,
                                                         )}{' '}
                                                         ·{' '}
-                                                        {payment.note ?? 'بدون یادداشت'}
+                                                        {payment.note ??
+                                                            'بدون یادداشت'}
                                                         {payment.reversedAt
                                                             ? ' · ' +
                                                               translate(
@@ -911,42 +936,58 @@ export default function FinancialReceivablesPage() {
                                                                   'financialPayment.payment.reversalReason',
                                                               ) +
                                                               ': ' +
-                                                              (payment.reversalReason ?? '')
+                                                              (payment.reversalReason ??
+                                                                  '')
                                                             : ''}
                                                     </span>
                                                     <span className="tabular-nums">
-                                                        {payment.amount} {payment.currency}
+                                                        {payment.amount}{' '}
+                                                        {payment.currency}
                                                         {payment.reversalJournalEntryId
-                                                            ? ' · سند برگشت #' + payment.reversalJournalEntryId
+                                                            ? ' · سند برگشت #' +
+                                                              payment.reversalJournalEntryId
                                                             : ''}
                                                     </span>
                                                 </div>
                                                 {payment.reversedAt && (
                                                     <Badge variant="destructive">
-                                                        {translate(locale, 'financialPayment.paymentStatus.reversed')}
-                                                    </Badge>
-                                                )}
-                                                {payment.chequeLinked && !payment.reversedAt && (
-                                                    <p className="text-xs text-muted-foreground">
                                                         {translate(
                                                             locale,
-                                                            'financialPayment.payment.chequeLinked',
+                                                            'financialPayment.paymentStatus.reversed',
                                                         )}
-                                                    </p>
+                                                    </Badge>
                                                 )}
+                                                {payment.chequeLinked &&
+                                                    !payment.reversedAt && (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'financialPayment.payment.chequeLinked',
+                                                            )}
+                                                        </p>
+                                                    )}
                                                 {props.canManage &&
                                                     !payment.reversedAt &&
                                                     !payment.chequeLinked && (
                                                         <form
                                                             className="grid gap-2 rounded-md bg-muted/40 p-3 sm:grid-cols-[minmax(0,1fr)_auto]"
-                                                            onSubmit={(event) => {
+                                                            onSubmit={(
+                                                                event,
+                                                            ) => {
                                                                 event.preventDefault();
-                                                                reversePayment(item, payment);
+                                                                reversePayment(
+                                                                    item,
+                                                                    payment,
+                                                                );
                                                             }}
                                                         >
                                                             <div className="grid gap-1">
                                                                 <label
-                                                                    htmlFor={'receivable-' + payment.id + '-reverse-reason'}
+                                                                    htmlFor={
+                                                                        'receivable-' +
+                                                                        payment.id +
+                                                                        '-reverse-reason'
+                                                                    }
                                                                     className="text-xs font-medium"
                                                                 >
                                                                     {translate(
@@ -955,42 +996,109 @@ export default function FinancialReceivablesPage() {
                                                                     )}
                                                                 </label>
                                                                 <textarea
-                                                                    id={'receivable-' + payment.id + '-reverse-reason'}
-                                                                    value={reversalReasons[payment.id] ?? ''}
-                                                                    onChange={(event) => {
-                                                                        setReversalReasons((current) => ({
-                                                                            ...current,
-                                                                            [payment.id]: event.target.value,
-                                                                        }));
-                                                                        setReversalErrors((current) => {
-                                                                            const next = { ...current };
-                                                                            delete next[payment.id];
-                                                                            return next;
-                                                                        });
+                                                                    id={
+                                                                        'receivable-' +
+                                                                        payment.id +
+                                                                        '-reverse-reason'
+                                                                    }
+                                                                    value={
+                                                                        reversalReasons[
+                                                                            payment
+                                                                                .id
+                                                                        ] ?? ''
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) => {
+                                                                        setReversalReasons(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [payment.id]:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            }),
+                                                                        );
+                                                                        setReversalErrors(
+                                                                            (
+                                                                                current,
+                                                                            ) => {
+                                                                                const next =
+                                                                                    {
+                                                                                        ...current,
+                                                                                    };
+                                                                                delete next[
+                                                                                    payment
+                                                                                        .id
+                                                                                ];
+                                                                                return next;
+                                                                            },
+                                                                        );
                                                                     }}
-                                                                    minLength={5}
-                                                                    maxLength={500}
+                                                                    minLength={
+                                                                        5
+                                                                    }
+                                                                    maxLength={
+                                                                        500
+                                                                    }
                                                                     rows={2}
                                                                     required
-                                                                    aria-invalid={Boolean(reversalErrors[payment.id])}
-                                                                    aria-describedby={reversalErrors[payment.id] ? 'receivable-' + payment.id + '-reverse-error' : undefined}
+                                                                    aria-invalid={Boolean(
+                                                                        reversalErrors[
+                                                                            payment
+                                                                                .id
+                                                                        ],
+                                                                    )}
+                                                                    aria-describedby={
+                                                                        reversalErrors[
+                                                                            payment
+                                                                                .id
+                                                                        ]
+                                                                            ? 'receivable-' +
+                                                                              payment.id +
+                                                                              '-reverse-error'
+                                                                            : undefined
+                                                                    }
                                                                     className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
                                                                 />
                                                                 <InputError
-                                                                    id={'receivable-' + payment.id + '-reverse-error'}
+                                                                    id={
+                                                                        'receivable-' +
+                                                                        payment.id +
+                                                                        '-reverse-error'
+                                                                    }
                                                                     role="alert"
-                                                                    message={reversalErrors[payment.id]}
+                                                                    message={
+                                                                        reversalErrors[
+                                                                            payment
+                                                                                .id
+                                                                        ]
+                                                                    }
                                                                 />
                                                             </div>
                                                             <div className="flex items-end">
                                                                 <button
                                                                     type="submit"
-                                                                    disabled={busy !== null || reversingPaymentId !== null}
+                                                                    disabled={
+                                                                        busy !==
+                                                                            null ||
+                                                                        reversingPaymentId !==
+                                                                            null
+                                                                    }
                                                                     className="h-10 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground disabled:opacity-50"
                                                                 >
-                                                                    {reversingPaymentId === payment.id
-                                                                        ? translate(locale, 'financialPayment.action.reversingPayment')
-                                                                        : translate(locale, 'financialPayment.action.reversePayment')}
+                                                                    {reversingPaymentId ===
+                                                                    payment.id
+                                                                        ? translate(
+                                                                              locale,
+                                                                              'financialPayment.action.reversingPayment',
+                                                                          )
+                                                                        : translate(
+                                                                              locale,
+                                                                              'financialPayment.action.reversePayment',
+                                                                          )}
                                                                 </button>
                                                             </div>
                                                         </form>
