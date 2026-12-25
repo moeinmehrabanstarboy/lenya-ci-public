@@ -458,10 +458,14 @@ void test('contextual guide controls meet 44px touch targets', () => {
     for (const match of smallButtons) {
         const nextButton = guide.indexOf('<Button', (match.index ?? 0) + 1);
         const classStart = guide.indexOf('className="', match.index ?? 0);
-        assert.ok(classStart >= 0 && (nextButton < 0 || classStart < nextButton));
+        assert.ok(
+            classStart >= 0 && (nextButton < 0 || classStart < nextButton),
+        );
         const valueStart = classStart + 'className="'.length;
         const valueEnd = guide.indexOf('"', valueStart);
-        assert.ok(guide.slice(valueStart, valueEnd).split(/\s+/).includes('min-h-11'));
+        assert.ok(
+            guide.slice(valueStart, valueEnd).split(/\s+/).includes('min-h-11'),
+        );
     }
 
     assert.match(guide, /className="min-h-11 w-full justify-start"/);

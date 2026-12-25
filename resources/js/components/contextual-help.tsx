@@ -533,7 +533,7 @@ export default function ContextualHelp() {
                                     <Button
                                         type="button"
                                         size="sm"
-                                    className="min-h-11"
+                                        className="min-h-11"
                                         onClick={() =>
                                             setStep((current) =>
                                                 Math.min(
@@ -550,7 +550,7 @@ export default function ContextualHelp() {
                                     <Button
                                         type="button"
                                         size="sm"
-                                    className="min-h-11"
+                                        className="min-h-11"
                                         disabled={syncStatus === 'saving'}
                                         onClick={() => void saveDismissal()}
                                     >
