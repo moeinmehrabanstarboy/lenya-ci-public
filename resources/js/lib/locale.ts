@@ -1336,6 +1336,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'onboarding.step.workspace.title': 'آشنایی با فضای کاری',
         'onboarding.step.workspace.description':
             'فضاهای شخصی یا کاری در دسترس خودت را بشناس.',
+        'onboarding.step.workspace.personalDescription':
+            'فضای شخصی برای کارهای خودت در دسترس است. از فهرست، همین فضا را مرور کن.',
+        'onboarding.step.workspace.availableDescription':
+            'اشتراک فعلی امکان ساخت فضای کاری تجاری را می‌دهد. از فهرست برای ایجاد یا مدیریت آن استفاده کن.',
+        'onboarding.step.workspace.limitDescription':
+            'سهمیه فضای کاری فعلی تکمیل شده است. می‌توانی فضاهای موجود را ببینی و مدیریت کنی.',
         'onboarding.step.workspace.action': 'مشاهده فضاها',
         'onboarding.step.learning.title': 'کشف مرکز آموزش',
         'onboarding.step.learning.description':
@@ -5083,6 +5089,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'onboarding.step.workspace.title': 'Explore your workspace',
         'onboarding.step.workspace.description':
             'Discover the personal and business workspaces available to you.',
+        'onboarding.step.workspace.personalDescription':
+            'Your personal workspace is available for your own work. Open the list to explore it.',
+        'onboarding.step.workspace.availableDescription':
+            'Your current subscription allows a business workspace. Use the list to create or manage one.',
+        'onboarding.step.workspace.limitDescription':
+            'Your current workspace allowance is full. You can review and manage your existing workspaces.',
         'onboarding.step.workspace.action': 'View workspaces',
         'onboarding.step.learning.title': 'Discover the learning center',
         'onboarding.step.learning.description':
@@ -8852,6 +8864,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'onboarding.step.workspace.title': '了解工作区',
         'onboarding.step.workspace.description':
             '了解您可以访问的个人和业务工作区。',
+        'onboarding.step.workspace.personalDescription':
+            '您可以使用个人工作区处理自己的事务。打开列表即可查看。',
+        'onboarding.step.workspace.availableDescription':
+            '您当前的订阅允许创建业务工作区。请在列表中创建或管理工作区。',
+        'onboarding.step.workspace.limitDescription':
+            '当前工作区名额已用完。您仍可查看和管理现有工作区。',
         'onboarding.step.workspace.action': '查看工作区',
         'onboarding.step.learning.title': '探索学习中心',
         'onboarding.step.learning.description':
@@ -12470,6 +12488,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'onboarding.step.workspace.title': 'Découvrir l’espace de travail',
         'onboarding.step.workspace.description':
             'Découvrez les espaces personnels et professionnels auxquels vous avez accès.',
+        'onboarding.step.workspace.personalDescription':
+            'Votre espace personnel est disponible pour vos activités. Ouvrez la liste pour le découvrir.',
+        'onboarding.step.workspace.availableDescription':
+            'Votre abonnement actuel permet de créer un espace professionnel. Utilisez la liste pour en créer ou gérer un.',
+        'onboarding.step.workspace.limitDescription':
+            'Votre quota actuel d’espaces est atteint. Vous pouvez consulter et gérer les espaces existants.',
         'onboarding.step.workspace.action': 'Voir les espaces',
         'onboarding.step.learning.title': 'Découvrir le centre d’apprentissage',
         'onboarding.step.learning.description':
@@ -16494,6 +16518,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'onboarding.step.workspace.title': 'Знакомство с рабочим пространством',
         'onboarding.step.workspace.description':
             'Узнайте о доступных личных и бизнес-пространствах.',
+        'onboarding.step.workspace.personalDescription':
+            'Для личных задач вам доступно персональное пространство. Откройте список, чтобы просмотреть его.',
+        'onboarding.step.workspace.availableDescription':
+            'Текущая подписка позволяет создать рабочее пространство для бизнеса. Используйте список, чтобы создать его или управлять им.',
+        'onboarding.step.workspace.limitDescription':
+            'Лимит рабочих пространств исчерпан. Вы можете просматривать и управлять уже существующими пространствами.',
         'onboarding.step.workspace.action': 'Посмотреть пространства',
         'onboarding.step.learning.title': 'Открыть центр обучения',
         'onboarding.step.learning.description':
