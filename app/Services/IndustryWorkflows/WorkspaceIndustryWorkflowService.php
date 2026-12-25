@@ -1634,7 +1634,7 @@ final class WorkspaceIndustryWorkflowService
 
                 $expiresOn = trim((string) ($lotRow->expires_on ?? ''));
                 if ($expiresOn === '') {
-                    ;
+                    $lotExpiry['missingExpiry']++;
 
                     continue;
                 }
@@ -1642,7 +1642,7 @@ final class WorkspaceIndustryWorkflowService
                 try {
                     $expiryDate = CarbonImmutable::parse($expiresOn)->toDateString();
                 } catch (\Throwable) {
-                    ;
+                    $lotExpiry['invalidExpiry']++;
 
                     continue;
                 }
@@ -1697,7 +1697,7 @@ final class WorkspaceIndustryWorkflowService
                         (string) ($batchRow->waste_quantity ?? '0'),
                     );
                 } catch (\Throwable) {
-                    ;
+                    $invalidBatchCount++;
 
                     continue;
                 }
@@ -1811,7 +1811,7 @@ final class WorkspaceIndustryWorkflowService
                 $materialGroup = trim((string) ($weightRow->material_group ?? ''));
                 $unit = trim((string) ($weightRow->weight_unit ?? ''));
                 if (! isset($materialGroupLabels[$materialGroup]) || ! in_array($unit, ['kg', 'ton'], true)) {
-                    ;
+                    $recyclingAnalytics['invalidWeightRecords']++;
 
                     continue;
                 }
@@ -1822,7 +1822,7 @@ final class WorkspaceIndustryWorkflowService
                         throw new InvalidArgumentException('Recorded weight must be positive.');
                     }
                 } catch (\Throwable) {
-                    ;
+                    $recyclingAnalytics['invalidWeightRecords']++;
 
                     continue;
                 }
@@ -1904,7 +1904,7 @@ final class WorkspaceIndustryWorkflowService
 
                 $rawCopies = trim((string) ($printRow->copy_count ?? ''));
                 if (! ctype_digit($rawCopies) || (int) $rawCopies < 1 || (int) $rawCopies > 100000) {
-                    ;
+                    $printAnalytics['invalidNumericCount']++;
 
                     continue;
                 }
@@ -1993,7 +1993,7 @@ final class WorkspaceIndustryWorkflowService
 
                 $rawGuests = trim((string) ($cateringRow->guest_count ?? ''));
                 if (! ctype_digit($rawGuests) || (int) $rawGuests < 1 || (int) $rawGuests > 100000) {
-                    ;
+                    $cateringAnalytics['invalidGuestCount']++;
 
                     continue;
                 }
@@ -2103,7 +2103,7 @@ final class WorkspaceIndustryWorkflowService
 
                 $promisedDate = trim((string) ($autoServiceRow->promised_date ?? ''));
                 if ($promisedDate === '') {
-                    ;
+                    $autoServiceAnalytics['missingPromisedDate']++;
 
                     continue;
                 }
@@ -2924,7 +2924,7 @@ final class WorkspaceIndustryWorkflowService
                 }
 
                 if ($hvacRow->scheduled_at === null) {
-                    ;
+                    $hvacAnalytics['missingScheduledAt']++;
 
                     continue;
                 }
