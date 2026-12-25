@@ -660,6 +660,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
         contextualArticleRoutes.includes('pattern: /^\\/rewards(?:\\/|$)/'),
     );
     assert.match(guide, /isTenantMembersPage \? \[1, 2, 3, 4\] : \[1, 2, 3\]\.slice\(0, spotlightTargets\.length\)/);
+    assert.match(guide, /\}, \[guideId, dismissed, currentPath\]\);/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);
     assert.match(
         tenantMembersPage,
