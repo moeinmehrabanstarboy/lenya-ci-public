@@ -8753,3 +8753,11 @@ Six tests were added for:
 - Exact-head workflow lookup for `11696230e27587390f6279790bda379c3d3cfb8c` returned no associated push workflow runs at poll time. This is not a test pass; Node contract execution, formatter, typecheck and frontend build remain unverified in this environment.
 - Files changed in this increment: `resources/js/components/contextual-help.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, and this checkpoint.
 - Next: broaden contextual guide coverage for personal finance, onboarding, workspace invitations/ownership transfer and Club flows where route/article mappings are supported; then execute exact-head CI and local browser/accessibility verification. Mission remains partial and not merge-ready.
+
+## Assistant 2 UX — Discovery and account contextual guides — 2026-12-25
+
+- Active branch: `development`. Implementation commit: `d1dc826ff5d580849602a10389ebfc60930c453c`; route-contract commit: `772b23b12375e9c8b48225fcfafa424cbd2934a6`.
+- Added contextual help mapping for feature discovery (`/features`), personal account profile entry (`/personal-account/*`), plans and subscription flows (`/plans`, `/subscription/*`), missions (`/missions`) and Club games (`/club/games/*`).
+- Added six corresponding route-contract cases. Confirmed all six test cases and their target guide slugs are present in the current files; target slugs were verified in `config/docs.php` before changes.
+- Exact-head push workflow lookup returned no runs at poll time. No test/format/build success is claimed; run these checks in the project CI/local environment.
+- Next: inspect and expand contextual help for invitation acceptance, ownership transfers, announcements and the learning-center journey; then run the frontend contract suite and full acceptance checks. Mission remains partial.
