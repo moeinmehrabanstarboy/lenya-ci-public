@@ -3604,3 +3604,38 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 1. Inspect exact-HEAD CI for supplier FX snapshots and commerce settlement line retry cases.
 2. Continue supplier payment reversal/refund and commercial settlement branch/concurrency coverage.
 3. Keep production integrations, legal retention, production restore/RPO/RTO and support/SLA decisions owner-gated.
+
+
+---
+
+## Continuation — FX-stable idempotent receivable/payable retries — 2026-12-25
+
+### Git state
+- Implementation commits:
+  - `c1199d60c7a4f950ed4bccb2eb6c1ca97d327694` — `fix(finance): preserve original FX rate on payment retries`.
+  - `06e74131e3f937149c730756a6d3babc0efa4d1e` — `test(finance): verify FX payment replays survive new revisions`.
+  - `c50ec15d1f89e7131df6c2051dd185fd6c7381e0` — isolate the receivable FX test on a non-inventory service fixture.
+- Latest observed `development`: `6b11f11771cfd9f2f64179ab2c8b0c9df190244c`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Current comparison: diverged, ahead **1453**, behind **1272**, 300 changed files; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR action.
+
+### Delivered
+- Receivable collection and payable payment now look up an existing idempotency record before resolving the current default FX rate.
+- When no explicit rate override is supplied on a replay, the original persisted payment rate is used to verify the request hash and return the original record. An explicit caller-supplied rate remains part of the idempotency comparison and changed request data is rejected.
+- This prevents a later effective-dated FX revision from making an otherwise identical retry look like a different payment, while preserving the original journal and immutable FX evidence.
+- Supplier FX regression now records a third rate revision after the initial payment but before retry; retry must retain the payment's 1.2000 rate and one payment row.
+- Added matching customer-receivable regression: partial EUR collection into USD bank at 1.2000, followed by a 1.3000 revision, must replay the original payment ID/rate/base amount.
+- The receivable test uses a service product to isolate the FX lifecycle from inventory-cost behavior.
+
+### Exact-HEAD validation
+- Current code HEAD `c50ec15d1f89e7131df6c2051dd185fd6c7381e0`:
+  - Tests run `51845693692`: pending at last poll.
+  - MySQL 8.4 run `51845693691`: pending at last poll.
+  - Security Audit run `51845693687`: queued at last poll.
+- Earlier runs for intermediate FX commits were superseded by subsequent pushes. No pass is claimed for the new FX-idempotency changes.
+
+### Next
+1. Inspect exact-HEAD SQLite and MySQL tests for the FX replay change.
+2. Continue commercial settlement and cheque/payment concurrency cases.
+3. Keep provider onboarding, legal retention, production restore/RPO/RTO and support/SLA decisions owner-gated.
