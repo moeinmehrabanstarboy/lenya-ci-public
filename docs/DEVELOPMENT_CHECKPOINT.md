@@ -5385,3 +5385,18 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Continue checking telemetry catalog alignment and consent behavior, recording actions only after successful mutations.
 - Perform the final test/type-check/lint/build pass together at the end and record actual outcomes.
 - Preserve `main`; no merge is authorized.
+
+
+---
+
+## Assistant 4 — financial/commercial continuation handoff — 2026-12-25
+
+- Active work branch: `feature/lenya-financial-commercial-platform`; this mission remains separate from `development`.
+- Latest implementation commit: `138a9917fed5cd067a76e3a113a9f8061d913a41` (supplier partial payment reconciled against an open cash shift).
+- Latest checkpoint commit: `098edc68ff351ae4bce2f8721d353022203d1dad`.
+- Latest observed `development`: `dd11e70fbf8bd303b3291dee2407b883ae937f29`; `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Feature branch comparison: `diverged`, ahead 1423 / behind 1232; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR action.
+- Added a feature regression covering purchase receipt → supplier payable → partial cash payment → cash-shift closing (10.0000 opening − 1.5000 payment = 8.5000 expected close). Assertions cover payable partial-paid state and the cash-account credit journal line.
+- Exact-HEAD workflows for implementation commit `138a9917`: security audit run `51843403768` was in progress; tests run `51843403807` and MySQL run `51843403845` were pending at the last poll. No passing result is claimed.
+- Next: verify exact-HEAD CI; continue supplier/branch/partial settlement and POS/channel reconciliation; keep tests/typecheck/build evidence current. Platform retention, production restore/RPO/RTO and support/SLA decisions remain owner gates.
+- This note records Assistant 4's feature-branch handoff only. It does not authorize or perform integration into `development`; `main` remains untouched.
