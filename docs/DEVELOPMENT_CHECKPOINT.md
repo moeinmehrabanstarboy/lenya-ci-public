@@ -9074,3 +9074,16 @@ Six tests were added for:
 - Mobile dock now reads the same account-scoped navigation preferences as desktop and resolves pinned/recent hrefs only against the currently available shortcut catalogue. Active branch permissions and branch setup gates remain authoritative.
 - Validation performed: inspected the app bootstrap/layout imports and navigation preference consumer paths. No code test or browser run occurred.
 - Next: verify current route highlighting across nested paths and browser/mobile keyboard navigation; decide on a separate deprecation cleanup only after confirming all actual consumers.
+
+
+## Assistant 2 UX — Smart Form 44px controls — 2026-12-25
+
+- Active branch: `development`; component commit: `f2b254657a00d4d2d8c1f52d1effcb4510f7c880`; test improvement commit: `124ef97d476f5ceef0df04d1bdc4b7a4648c9937`; final robust textarea assertion commit: `7ce61728cb7d88ebf3d617b0a49cee1efcff6b1e`.
+- Updated the AI Form Draft text input, select, checkbox container, Save and Preview controls from `min-h-10` to `min-h-11` (44px). The textarea keeps its existing 80px minimum, so no shrinkage or behavior change.
+- Extended `tests/Frontend/AI/form-draft-validation.test.mjs` to assert exactly five 44px controls and the textarea's retained minimum size.
+- Source inspection: zero `min-h-10` and five `min-h-11` remain in `form-draft-card.tsx`; test source covers these five controls and textarea. This is not test execution.
+- No validation, autosave, preview, permission or backend behavior changed.
+- Changed files: `resources/js/components/ai/form-draft-card.tsx`, `tests/Frontend/AI/form-draft-validation.test.mjs`, roadmap and this checkpoint.
+- Test execution and browser/device verification remain pending exact-head CI/manual acceptance.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: broaden accessible touch-target and async error-focus review to remaining high-traffic forms; run exact-head contract/build and browser accessibility suites.
