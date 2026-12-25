@@ -8732,3 +8732,13 @@ Six tests were added for:
 - This continuation was a GitHub-only source/metadata review. No local Node/PHP/TypeScript/build command, WAMP, browser, touch-device, keyboard-only, screen-reader, axe or manual RTL/LTR review was executed here.
 - Remaining acceptance blockers: run exact-current-head frontend contracts, typecheck/build, SQLite and MySQL workflows; resolve any evidence-backed failures; then perform real browser/WAMP checks for desktop/mobile, RTL/LTR, keyboard, screen reader, reduced motion, theme contrast, drag/drop alternatives, form recovery and route transitions.
 - Next implementation focus: continue the route-wide accessibility and operation-level contextual-help sweep on `development`, while preserving existing permission guards, current loading transitions, and all concurrent commits. Update this checkpoint after each verified implementation/test increment. Mission remains partial and is not merge-ready.
+
+
+## Assistant 2 UX — Contextual finance guide coverage — 2026-12-25
+
+- Active branch: `development`. Contextual-help implementation commit: `903c9627a02d22ef778182432b7188fe44c1a0f0`; registered regression-contract commit: `55b7f2476a3adda23caddbaab4d163ee3ed3118a`.
+- Added route-specific contextual article resolution for workspace financial accounts, ledger and budgets. These routes now resolve to the existing public `advanced-finance` guide instead of falling through to the generic workspace guide.
+- Added three regression cases for `/workspaces/12/financial-accounts`, `/workspaces/12/ledger` and `/workspaces/12/budgets`. Confirmed the `advanced-finance` slug exists in `config/docs.php` and all three paths are present in the registered contextual-help contract.
+- Exact-head CI lookup on `55b7f2476a3adda23caddbaab4d163ee3ed3118a`: Tests and development-frontend-format workflows were pending at the last poll; no pass is claimed. No local Node test, typecheck or build was run.
+- Files changed: `resources/js/components/contextual-help.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, and this checkpoint.
+- Next: collect exact-head formatter and Tests results; then continue route-specific help coverage for workspace settings, financial reporting and other operational modules. Mission remains partial.
