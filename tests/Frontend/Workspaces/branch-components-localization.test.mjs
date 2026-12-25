@@ -211,7 +211,7 @@ void test('branch management page is localized across all five supported locales
 
     assert.match(
         branchDirectory,
-        /translate\(locale, 'branch\.management\.deleteConfirm'/,
+        /translate\(\s*locale,\s*'branch\.management\.deleteConfirm'/,
     );
     assert.match(branchDirectory, /replacement_branch_id/);
     assert.match(branchDirectory, /canManageBranches/);

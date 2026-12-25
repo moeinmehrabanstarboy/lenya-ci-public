@@ -31,7 +31,7 @@ void test('Tenant member quick actions preserve server authority and provide acc
         source,
         /router\.patch\( `\/tenant\/members\/\$\{member\.id\}\/status`/,
     );
-    assert.match(source, /disabled=\{updatingId !== null/);
+    assert.match(source, /disabled=\{\s*updatingId !== null/);
     assert.match(source, /onSuccess: \(\) => setFeedback/);
     assert.match(source, /onError: \(\) => setFeedback/);
     assert.match(
@@ -94,5 +94,5 @@ void test('tenant member status action meets the 44px touch target', () => {
     assert.ok(start >= 0 && end > start);
     assert.match(action, /size="sm"/);
     assert.match(action, /className="min-h-11"/);
-    assert.match(action, /disabled=\{updatingId !== null/);
+    assert.match(action, /disabled=\{\s*updatingId !== null/);
 });

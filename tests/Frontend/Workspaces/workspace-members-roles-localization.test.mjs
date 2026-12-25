@@ -199,19 +199,19 @@ void test('role and permission mutations remain bound to the existing server end
 });
 
 void test('workspace members small actions meet 44px touch targets', () => {
-    const smallActions = [...page.matchAll(/size="sm"/g)];
+    const smallActions = [...component.matchAll(/size="sm"/g)];
     assert.equal(smallActions.length, 13);
 
     for (const match of smallActions) {
-        const nextButton = page.indexOf('<Button', (match.index ?? 0) + 1);
-        const classStart = page.indexOf('className="', match.index ?? 0);
+        const nextButton = component.indexOf('<Button', (match.index ?? 0) + 1);
+        const classStart = component.indexOf('className="', match.index ?? 0);
         assert.ok(
             classStart >= 0 && (nextButton < 0 || classStart < nextButton),
         );
 
         const valueStart = classStart + 'className="'.length;
-        const valueEnd = page.indexOf('"', valueStart);
-        const classes = page.slice(valueStart, valueEnd).split(/\s+/);
+        const valueEnd = component.indexOf('"', valueStart);
+        const classes = component.slice(valueStart, valueEnd).split(/\s+/);
         assert.ok(classes.includes('min-h-11'));
     }
 });
