@@ -7686,6 +7686,16 @@ class SharedOperationsServiceTest extends TestCase
             'financial_account_id' => $cashAccount->getKey(),
             'idempotency_key' => 'supplier-fx-payment-0001',
         ]);
+
+        // A later FX revision must not alter the hash or replay result of the
+        // original payment whose applied rate is already immutable evidence.
+        $rates->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.3000',
+            'effective_on' => '2026-01-01',
+            'source' => 'manual',
+        ]);
+
         $replayedPaymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
             'amount' => '4.0000',
             'financial_account_id' => $cashAccount->getKey(),
@@ -7745,6 +7755,133 @@ class SharedOperationsServiceTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('idempotency_key', 'supplier-fx-payment-0001')
+            ->count());
+    }
+
+
+
+    public function test_receivable_payment_replay_keeps_original_fx_rate_after_new_revision(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تثبیت نرخ پرداخت دریافتی در retry چندارزی');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'timezone' => 'UTC',
+            ]);
+
+        $rates = app(ManageWorkspaceExchangeRates::class);
+        $rates->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.1000',
+            'effective_on' => '2026-01-01',
+            'source' => 'manual',
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'RECEIVABLE-FX-REPLAY-PRODUCT');
+        $warehouseId = $this->warehouse($owner, $workspace, 'RECEIVABLE-FX-REPLAY-WAREHOUSE');
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری دریافت ارزی',
+            'type' => 'customer',
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'receivable-fx-replay-stock-0001',
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'بانک دریافت ارزی تکرارپذیر',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'EUR',
+            'idempotency_key' => 'receivable-fx-replay-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $receivable->exchange_rate));
+
+        $rates->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.2000',
+            'effective_on' => '2026-01-01',
+            'source' => 'manual',
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $paymentPayload = [
+            'amount' => '4.0000',
+            'financial_account_id' => $account->getKey(),
+            'idempotency_key' => 'receivable-fx-replay-payment-0001',
+        ];
+        $paymentId = $documents->recordReceivablePayment(
+            $workspace->getKey(),
+            (int) $receivable->id,
+            $owner,
+            $paymentPayload,
+        );
+
+        $rates->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.3000',
+            'effective_on' => '2026-01-01',
+            'source' => 'manual',
+        ]);
+
+        $replayedPaymentId = $documents->recordReceivablePayment(
+            $workspace->getKey(),
+            (int) $receivable->id,
+            $owner,
+            $paymentPayload,
+        );
+        $this->assertSame($paymentId, $replayedPaymentId);
+
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $payment->amount));
+        $this->assertSame('4.8000', Decimal::add('0.0000', (string) $payment->base_amount));
+        $this->assertSame('1.2000', Decimal::add('0.0000', (string) $payment->exchange_rate));
+        $this->assertSame('EUR', strtoupper((string) $payment->currency));
+        $this->assertSame('USD', strtoupper((string) $payment->account_currency));
+
+        $updatedReceivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivable->id)
+            ->firstOrFail();
+        $this->assertSame('partially_paid', $updatedReceivable->status);
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $updatedReceivable->received_amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $updatedReceivable->exchange_rate));
+        $this->assertSame('11.0000', Decimal::add('0.0000', (string) $updatedReceivable->base_total));
+
+        $this->assertSame(1, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'receivable-fx-replay-payment-0001')
             ->count());
     }
 
