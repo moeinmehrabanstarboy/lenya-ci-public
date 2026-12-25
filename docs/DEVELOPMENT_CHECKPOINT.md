@@ -8927,3 +8927,16 @@ Six tests were added for:
 - Validation: frontend contract, formatter, build, PHP/DB and browser checks have not run in this repository-only environment. Exact-head CI is required; no passing result is claimed. Visual/mobile/keyboard/screen-reader review remains outstanding.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: add operation guidance to project index and collect exact-head validation; then complete page-level browser/WCAG acceptance.
+
+
+## Assistant 2 UX — Project directory contextual Spotlight — 2026-12-25
+
+- Active branch: `development`. Route-registry correction commit: `ec6d9c6c64ecb877c00fa3743e6af399c14cb786`; project-directory page target commit: `cbe3b5309d31e3b6038c4cb5076cca4471d8ebde`; route-contract commit: `ce3dfe4afc5d7cc69367b10760d4536518c060eb`.
+- Added a two-step route-specific guide for the exact `/workspaces/{workspace}/projects` route: page overview and project list. Both targets are attached to always-visible page elements and work independently of project-create permissions.
+- Kept project detail as a separate exact one-segment route with its own overview/WBS/progress targets; nested archive-like paths do not inherit project detail Spotlights.
+- Corrected the Spotlight registry structure by removing a duplicate route property and normalizing the branch route regular expressions. The registry now distinguishes exact project list/detail routes and branch routes with segment-aware matchers.
+- Extended the registered contextual-help contract with project list/detail routes, query-string handling and negative nested-path assertions.
+- Changed files in this increment: `resources/js/lib/contextual-article-routes.ts`, `resources/js/pages/workspaces/projects/index.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, mission roadmap and this checkpoint.
+- Validation: the updated Node contract, Oxfmt, frontend build, PHP/DB and browser checks have not run here. Exact-head CI is required; no passing result is claimed. Visual/mobile/keyboard/screen-reader acceptance remains outstanding.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: collect exact-head CI and continue remaining UX mission domains; complete visual, mobile, keyboard and screen-reader acceptance.
