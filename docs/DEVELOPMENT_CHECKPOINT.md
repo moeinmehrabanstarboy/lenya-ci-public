@@ -8742,3 +8742,14 @@ Six tests were added for:
 - Exact-head CI lookup on `55b7f2476a3adda23caddbaab4d163ee3ed3118a`: Tests and development-frontend-format workflows were pending at the last poll; no pass is claimed. No local Node test, typecheck or build was run.
 - Files changed: `resources/js/components/contextual-help.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, and this checkpoint.
 - Next: collect exact-head formatter and Tests results; then continue route-specific help coverage for workspace settings, financial reporting and other operational modules. Mission remains partial.
+
+
+## Assistant 2 UX — Workspace contextual guide expansion — 2026-12-25
+
+- Active branch: `development`. Contextual-help implementation commit: `4b350405a46b686a2e70465a7e11d1eda16f4f6f`; route-contract test commit: `11696230e27587390f6279790bda379c3d3cfb8c`.
+- Expanded contextual article resolution for workspace financial categories, cost centers and financial reports; workspace members, roles, permissions and invitations; workspace settings, organization, branding, branches and industry-pack pages; dashboard activity; and announcements.
+- Added matching route-contract cases for each new mapping. Confirmed each test path exists in the contract and every target slug is registered in the contextual guide mapping. Target documentation slugs are present in `config/docs.php` based on the existing catalog inventory.
+- Preserved the existing route-specific patterns and the generic workspace fallback. No authorization or backend behavior changed.
+- Exact-head workflow lookup for `11696230e27587390f6279790bda379c3d3cfb8c` returned no associated push workflow runs at poll time. This is not a test pass; Node contract execution, formatter, typecheck and frontend build remain unverified in this environment.
+- Files changed in this increment: `resources/js/components/contextual-help.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, and this checkpoint.
+- Next: broaden contextual guide coverage for personal finance, onboarding, workspace invitations/ownership transfer and Club flows where route/article mappings are supported; then execute exact-head CI and local browser/accessibility verification. Mission remains partial and not merge-ready.
