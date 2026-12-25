@@ -225,12 +225,28 @@ void test('assistant workspace preserves the shared shell and its home navigatio
 });
 
 void test('current and parent URL matching respects route segment boundaries', () => {
-    assert.ok(currentUrlHook.includes('const normalizePath = (path: string): string =>'));
-    assert.ok(currentUrlHook.includes("const currentUrlPath = normalizePath(page.url);"));
-    assert.ok(currentUrlHook.includes("const pathToCompare = normalizePath(toUrl(urlToCheck));"));
+    assert.ok(
+        currentUrlHook.includes(
+            'const normalizePath = (path: string): string =>',
+        ),
+    );
+    assert.ok(
+        currentUrlHook.includes(
+            'const currentUrlPath = normalizePath(page.url);',
+        ),
+    );
+    assert.ok(
+        currentUrlHook.includes(
+            'const pathToCompare = normalizePath(toUrl(urlToCheck));',
+        ),
+    );
     assert.ok(currentUrlHook.includes("path === '/'"));
-    assert.ok(currentUrlHook.includes("urlToCompare === path || urlToCompare.startsWith(path + '/')"));
-    assert.ok(currentUrlHook.includes("return path === urlToCompare;"));
+    assert.ok(
+        currentUrlHook.includes(
+            "urlToCompare === path || urlToCompare.startsWith(path + '/')",
+        ),
+    );
+    assert.ok(currentUrlHook.includes('return path === urlToCompare;'));
 });
 
 void test('workspace navigation is a contextual, keyboard-accessible information architecture', () => {
