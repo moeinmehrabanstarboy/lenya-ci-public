@@ -129,6 +129,10 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     targets: readonly string[];
 }[] = [
     {
+        pattern: /^\/workspaces$/,
+        targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/members(?:\/|$)/,
         targets: ['workspace-overview', 'workspace-members'],
     },
