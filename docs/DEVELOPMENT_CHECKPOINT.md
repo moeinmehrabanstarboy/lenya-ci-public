@@ -8866,3 +8866,12 @@ Six tests were added for:
 - Added behavioral tests that transpile the standalone TypeScript storage helper and exercise it against a mock tab session store: user scoping, absent user rejection, TTL cap and expiry, schema version, user mismatch, validator rejection, corrupt JSON cleanup, explicit clear, and blocked-storage graceful failure.
 - CI exact-head must rerun the expanded frontend contract suite and full checks; no local test result is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — repair draft TTL assertion and add executable vertical route resolution — 2026-12-25
+
+- Active branch: `development`. Base HEAD: `a9edb21f637a23534d2451e21f0802e2f5f8227b`.
+- Exact-head Tests run `51835860486` on `a9edb21`: SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality and OpenAPI lint all passed. Frontend contracts: 709/710; the sole failure was a timing-flawed test comparing expiration to a timestamp taken before the helper invoked `Date.now()`. The storage implementation correctly caps the TTL; the assertion now compares against the later observed time. MySQL 8.4 full Laravel suite/rollback-reapply and Security Audit passed. Build was skipped due to the single frontend contract failure.
+- Extracted contextual article matching into `resources/js/lib/contextual-article-routes.ts` and added executable resolver tests (TypeScript transpile + Node import), covering real Workspace/Branch restaurant, hospitality, gaming, loyalty, query strings, trailing slash and segment-boundary fallback. Published article slugs verified against the docs catalog.
+- Exact-head CI for this combined correction is required; no local test result is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.

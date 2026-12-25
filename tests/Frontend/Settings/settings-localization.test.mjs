@@ -260,8 +260,7 @@ void test('session form drafts enforce account scope, expiry, validation and saf
             module: 'dashboard',
             feature_key: '',
         };
-        const startedAt = Date.now();
-
+        
         assert.equal(
             drafts.writeSessionFormDraft(namespace, null, values),
             false,
@@ -290,9 +289,11 @@ void test('session form drafts enforce account scope, expiry, validation and saf
 
         const savedEnvelope = JSON.parse(entries.get(key));
         assert.equal(savedEnvelope.userId, String(userId));
+        const observedAt = Date.now();
+        assert.ok(savedEnvelope.expiresAt > observedAt);
         assert.ok(
             savedEnvelope.expiresAt <=
-                startedAt + drafts.SESSION_FORM_DRAFT_TTL_MS,
+                observedAt + drafts.SESSION_FORM_DRAFT_TTL_MS,
             'caller-supplied TTL must never exceed the 12-hour cap',
         );
 

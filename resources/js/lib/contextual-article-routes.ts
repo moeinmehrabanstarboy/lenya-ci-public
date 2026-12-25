@@ -1,0 +1,126 @@
+const CONTEXTUAL_GUIDE_ARTICLES: readonly {
+    pattern: RegExp;
+    slug: string;
+}[] = [
+    { pattern: /^\/features(?:\/|$)/, slug: 'start-with-lenya' },
+    { pattern: /^\/personal-account(?:\/|$)/, slug: 'account-profile' },
+    {
+        pattern:
+            /^\/settings\/(?:profile|avatar|privacy|security|password|sessions)(?:\/|$)/,
+        slug: 'account-profile',
+    },
+    {
+        pattern: /^\/settings\/notifications(?:\/|$)/,
+        slug: 'notifications-and-activity',
+    },
+    { pattern: /^\/settings\/feedback(?:\/|$)/, slug: 'troubleshooting' },
+    { pattern: /^\/search(?:\/|$)/, slug: 'dashboard-and-workspaces' },
+    { pattern: /^\/(?:pricing)(?:\/|$)/, slug: 'plans-and-subscriptions' },
+    { pattern: /^\/docs(?:\/|$)/, slug: 'getting-started' },
+    {
+        pattern: /^\/(?:plans|subscription)(?:\/|$)/,
+        slug: 'plans-and-subscriptions',
+    },
+    { pattern: /^\/missions(?:\/|$)/, slug: 'missions-and-rewards' },
+    { pattern: /^\/club\/flame(?:\/|$)/, slug: 'flame-assistant' },
+    { pattern: /^\/club\/games(?:\/|$)/, slug: 'missions-and-rewards' },
+    { pattern: /^\/rewards(?:\/|$)/, slug: 'missions-and-rewards' },
+    { pattern: /^\/club(?:\/|$)/, slug: 'start-with-lenya' },
+    { pattern: /^\/admin(?:\/|$)/, slug: 'platform-growth-management' },
+    { pattern: /^\/personal-finance(?:\/|$)/, slug: 'personal-finance' },
+    { pattern: /^\/(?:ai|assistant)(?:\/|$)/, slug: 'flame-assistant' },
+    {
+        pattern:
+            /^\/workspaces\/[^/]+(?:\/branches\/[^/]+)?\/restaurant(?:\/|$)/,
+        slug: 'restaurant-operations',
+    },
+    {
+        pattern:
+            /^\/workspaces\/[^/]+(?:\/branches\/[^/]+)?\/hospitality(?:\/|$)/,
+        slug: 'hospitality-operations',
+    },
+    {
+        pattern:
+            /^\/workspaces\/[^/]+(?:\/branches\/[^/]+)?\/gaming(?:\/|$)/,
+        slug: 'gaming-center-operations',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/loyalty(?:\/|$)/,
+        slug: 'loyalty-and-growth',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/manufacturing(?:\/|$)/,
+        slug: 'manufacturing-and-production',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/projects(?:\/|$)/,
+        slug: 'project-accounting',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store-catalog(?:\/|$)/,
+        slug: 'store-catalog-and-inventory',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store(?:\/|$)/,
+        slug: 'store-purchasing-and-sales',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/,
+        slug: 'payroll-and-workforce',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/operations(?:\/|$)/,
+        slug: 'business-operations',
+    },
+    {
+        pattern:
+            /^\/workspaces\/[^/]+\/(?:financial-accounts|ledger|budgets|financial-categories|cost-centers|financial-reports)(?:\/|$)/,
+        slug: 'advanced-finance',
+    },
+    {
+        pattern:
+            /^\/workspaces\/[^/]+\/(?:members|roles|permissions|invitations)(?:\/|$)/,
+        slug: 'members-and-access',
+    },
+    {
+        pattern:
+            /^\/workspaces\/[^/]+\/(?:settings|organization|branding|branches|industry-pack)(?:\/|$)/,
+        slug: 'workspaces-and-branches',
+    },
+    {
+        pattern:
+            /^\/(?:invitations|workspace-ownership-transfers|workspace\/switch|tenant\/switch)(?:\/|$)/,
+        slug: 'workspaces-and-branches',
+    },
+    {
+        pattern: /^\/dashboard\/activity(?:\/|$)/,
+        slug: 'notifications-and-activity',
+    },
+    {
+        pattern: /^\/announcements(?:\/|$)/,
+        slug: 'announcements',
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branch-reports(?:\/|$)/,
+        slug: 'financial-reports-and-data',
+    },
+    {
+        pattern: /^\/branches\/[^/]+\/members(?:\/|$)/,
+        slug: 'members-and-access',
+    },
+    {
+        pattern: /^\/branches\/[^/]+\/transfers(?:\/|$)/,
+        slug: 'workspaces-and-branches',
+    },
+    { pattern: /^\/tenant\/members(?:\/|$)/, slug: 'members-and-access' },
+    { pattern: /^\/workspaces(?:\/|$)/, slug: 'workspaces-and-branches' },
+];
+
+export function resolveContextualArticle(url: string): string | null {
+    const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
+
+    return (
+        CONTEXTUAL_GUIDE_ARTICLES.find(({ pattern }) => pattern.test(path))
+            ?.slug ?? null
+    );
+}

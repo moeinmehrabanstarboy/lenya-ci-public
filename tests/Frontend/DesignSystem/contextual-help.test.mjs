@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import * as ts from 'typescript';
 import { fileURLToPath } from 'node:url';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -29,6 +30,10 @@ const preferenceRoute = readFileSync(
     'utf8',
 );
 const docsCatalog = readFileSync(fromRoot('../../../config/docs.php'), 'utf8');
+const contextualArticleRoutes = readFileSync(
+    fromRoot('../../../resources/js/lib/contextual-article-routes.ts'),
+    'utf8',
+);
 
 const dashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/dashboard.tsx'),
@@ -386,18 +391,27 @@ void test('guided steps provide a keyboard-safe spotlight with reduced-motion be
     assert.ok(navigationCss.includes('prefers-reduced-motion: reduce'));
 });
 
-void test('contextual help links supported operations to their published public guides', () => {
+void test('contextual help resolves Workspace vertical routes to published guides', async () => {
     const contextualArticles = [
         ['/personal-finance/transactions', 'personal-finance'],
         ['/ai/chat', 'flame-assistant'],
+        ['/workspaces/12/restaurant', 'restaurant-operations'],
+        ['/workspaces/12/restaurant/', 'restaurant-operations'],
+        ['/workspaces/12/branches/3/restaurant', 'restaurant-operations'],
         [
-            '/workspaces/12/branches/3/restaurant/orders',
+            '/workspaces/12/branches/3/restaurant/orders?status=open',
             'restaurant-operations',
         ],
+        ['/workspaces/12/hospitality', 'hospitality-operations'],
+        ['/workspaces/12/branches/3/hospitality', 'hospitality-operations'],
         [
             '/workspaces/12/branches/3/hospitality/reservations',
             'hospitality-operations',
         ],
+        ['/workspaces/12/gaming', 'gaming-center-operations'],
+        ['/workspaces/12/branches/3/gaming/sessions', 'gaming-center-operations'],
+        ['/workspaces/12/loyalty', 'loyalty-and-growth'],
+        ['/workspaces/12/loyalty/rewards/4', 'loyalty-and-growth'],
         ['/workspaces/12/manufacturing/orders', 'manufacturing-and-production'],
         ['/workspaces/12/projects/4', 'project-accounting'],
         [
@@ -471,7 +485,7 @@ void test('contextual help links supported operations to their published public 
 
     for (const [path, slug] of contextualArticles) {
         assert.ok(
-            guide.includes("slug: '" + slug + "'"),
+            contextualArticleRoutes.includes("slug: '" + slug + "'"),
             'Missing mapping for ' + path,
         );
         assert.ok(
@@ -480,9 +494,32 @@ void test('contextual help links supported operations to their published public 
         );
     }
 
-    assert.ok(guide.includes('function resolveContextualArticle(url: string)'));
-    assert.ok(guide.includes('pattern: /^\\/club\\/flame(?:\\/|$)/'));
-    assert.ok(guide.includes('pattern: /^\\/rewards(?:\\/|$)/'));
+    const transpiled = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(transpiled.outputText).toString('base64');
+    const { resolveContextualArticle } = await import(moduleUrl);
+
+    for (const [path, slug] of contextualArticles) {
+        assert.equal(
+            resolveContextualArticle(path),
+            slug,
+            'Incorrect contextual guide resolution for ' + path,
+        );
+    }
+
+    assert.equal(
+        resolveContextualArticle('/workspaces/12/restaurant-archive'),
+        'workspaces-and-branches',
+        'vertical routes must respect path-segment boundaries',
+    );
+    assert.ok(contextualArticleRoutes.includes('pattern: /^\\/club\\/flame(?:\\/|$)/'));
+    assert.ok(contextualArticleRoutes.includes('pattern: /^\\/rewards(?:\\/|$)/'));
     assert.match(guide, /isTenantMembersPage \? \[1, 2, 3, 4\] : \[1, 2, 3\]/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);
     assert.match(
