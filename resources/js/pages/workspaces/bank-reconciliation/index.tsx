@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
@@ -410,7 +411,8 @@ export default function BankReconciliationPage() {
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     شروع دوره
-                                    <input
+                                    <PersianDateInput
+                                        id="reconciliation-period-start"
                                         required
                                         type="date"
                                         className="h-10 w-full rounded-md border bg-background px-3"
@@ -420,7 +422,8 @@ export default function BankReconciliationPage() {
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     پایان دوره
-                                    <input
+                                    <PersianDateInput
+                                        id="reconciliation-period-end"
                                         required
                                         type="date"
                                         className="h-10 w-full rounded-md border bg-background px-3"

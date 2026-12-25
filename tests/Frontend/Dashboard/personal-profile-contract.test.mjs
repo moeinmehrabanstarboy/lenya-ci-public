@@ -17,7 +17,9 @@ void test('personal dashboard combines the authenticated profile with the origin
     assert.match(dashboard, /settings\/profile/);
     assert.match(dashboard, /<UserActivityCalendar/);
     assert.match(dashboard, /initialTimezone=\{userActivityTimezone/);
-    assert.match(dashboard, /dashboard-profile-activity-grid/);
+    assert.match(dashboard, /dashboardLayoutItems/);
+    assert.match(dashboard, /id: 'profile-card'/);
+    assert.match(dashboard, /id: 'activity-calendar'/);
     assert.match(calendar, /type CalendarRange = 30 \| 90 \| 365/);
     assert.match(calendar, /currentStreak/);
     assert.match(calendar, /longestStreak/);
@@ -70,7 +72,7 @@ void test('personal dashboard layout is persisted per account with keyboard alte
         dashboardLayoutBuilder,
         /settings\/preferences\/dashboard-layout/,
     );
-    assert.match(dashboardLayoutBuilder, /function moveBy/);
+    assert.match(dashboardLayoutBuilder, /const moveBy\s*=\s*\(/);
     assert.match(dashboardLayoutBuilder, /dashboard\.layout\.moveUp/);
     assert.match(dashboardLayoutBuilder, /dashboard\.layout\.moveDown/);
     assert.match(dashboardLayoutBuilder, /draggable/);

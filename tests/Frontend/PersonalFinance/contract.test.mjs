@@ -174,15 +174,15 @@ void test('Personal Finance calendar is marked live and opens on its first event
     );
     assert.match(
         source,
-        /function initialSelectedDate\(month: string, events: CalendarEvent\[\]\)/,
+        /function initialSelectedDate\(\s*month:\s*string,\s*events:\s*CalendarEvent\[\],\s*locale:\s*Locale,\s*\)/,
     );
     assert.match(
         source,
-        /useState\(\s*\(\)\s*=>\s*initialSelectedDate\(month,\s*events\)\s*,?\s*\)/,
+        /useState\(\s*\(\)\s*=>\s*initialSelectedDate\(month,\s*events,\s*locale\)\s*,?\s*\)/,
     );
     assert.match(
         source,
-        /setSelectedDate\(\s*initialSelectedDate\(month,\s*events\)\s*\)/,
+        /setSelectedDate\(\s*initialSelectedDate\(month,\s*events,\s*locale\)\s*\)/,
     );
     assert.match(
         source,
@@ -277,11 +277,11 @@ void test('Personal Finance transaction validation summaries are announced acces
     );
     assert.match(
         source,
-        /Object\.values\(form\.errors\)[\s\S]{0,240}role="alert"/,
+        /transactionErrorMessages[\s\S]{0,400}role="alert"/,
     );
     assert.match(
         source,
-        /Object\.values\(reverseForm\.errors\)[\s\S]{0,320}role="alert"/,
+        /Object\.values\(reverseForm\.errors\)[\s\S]{0,500}role="alert"/,
     );
 });
 

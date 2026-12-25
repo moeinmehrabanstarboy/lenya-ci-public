@@ -248,8 +248,10 @@ void test('Store return financial controls are permission-gated and use the matc
         ),
     );
     assert.ok(page.includes('{canManageFinancials ? ('));
-    assert.ok(page.includes('incomeCategories.map'));
-    assert.ok(page.includes('expenseCategories.map'));
+    assert.match(
+        page,
+        /options=\{optionRows\(\s*val\('direction', 'in'\) === 'in'\s*\?\s*incomeCategories\s*:\s*expenseCategories\s*,?\s*\)\}/,
+    );
     assert.ok(
         /financial_account_id:\s*Number\(\s*financialAccountId\s*,?\s*\)/.test(
             page,
@@ -806,15 +808,13 @@ void test('Shared operations omit inventory valuation and order prices without f
             "...($canViewFinancials ? ['operations_purchase_orders.total_amount'] : [])",
         ),
     );
-    assert.ok(
-        service.includes(
-            "...($canViewFinancials ? ['operations_sales_orders.total_amount'] : [])",
-        ),
+    assert.match(
+        service,
+        /\.\.\.\(\$canViewFinancials\s*\?\s*\[\s*'operations_sales_orders\.total_amount',?\s*\]\s*:\s*\[\s*\]\)/,
     );
-    assert.ok(
-        service.includes(
-            "...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : [])",
-        ),
+    assert.match(
+        service,
+        /\.\.\.\(\$canViewFinancials\s*\?\s*\[\s*\$orderItemsTable\s*\.\s*'\.unit_price',?\s*\]\s*:\s*\[\s*\]\)/,
     );
     assert.ok(service.includes("'canViewFinancials' => $canViewFinancials"));
     assert.ok(

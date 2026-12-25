@@ -163,7 +163,7 @@ await test('legacy FX snapshot controls are read-only without workspace-wide fin
 
     assert.ok(page.includes('canManage: boolean'));
     assert.ok(page.includes('{canManage ? ('));
-    assert.ok(page.includes('<form onSubmit={submit}'));
+    assert.match(page, /<form\s+onSubmit=\{submit\}/);
     assert.ok(page.includes('canManage={props.canManage}'));
     assert.ok(page.includes('role="status"'));
     assert.ok(service.includes('assertCanManageWorkspaceWide('));
@@ -227,7 +227,7 @@ await test('purchase return cash refunds post WAC inventory and purchase price v
     assert.ok(financial.includes("'code' => '5200'") || chart.includes("'code' => '5200'"));
     assert.ok(operations.includes('postPurchaseReturnCashRefund('));
     assert.ok(controller.includes("private function purchaseReturnRules(): array"));
-    assert.ok(page.includes("['cash', 'bank'].includes"));
+    assert.match(page, /\[\s*'cash'\s*,\s*'bank'\s*,?\s*\]\s*\.includes\(/);
     assert.ok(!page.includes('purchase_return_category_'));
 });
 

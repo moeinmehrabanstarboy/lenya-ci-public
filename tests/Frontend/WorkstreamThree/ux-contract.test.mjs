@@ -142,11 +142,10 @@ void test('personal finance monthly chart includes year and accessible bar label
     const source = read(
         'resources/js/pages/verticals/personal-finance/reports/index.tsx',
     );
-    assert.ok(
-        source.includes('toPersianDigits(year)') &&
-            source.includes('months[month - 1]'),
-        'Monthly Solar Hijri labels must include the Persian year and month name.',
-    );
+    assert.match(source, /function monthLabel/);
+    assert.match(source, /const monthKey = 'month\.'/);
+    assert.match(source, /t\(monthKey\)/);
+    assert.match(source, /new Intl\.NumberFormat\('fa-IR'\)\.format\(year\)/);
     assert.equal(
         (source.match(/role="img"/g) ?? []).length,
         2,

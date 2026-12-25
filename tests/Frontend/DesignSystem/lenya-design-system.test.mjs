@@ -373,7 +373,7 @@ void test('shared utility classes keep their existing application contracts', ()
 
 void test('dashboard profile, activity and workspace sections use live account data', () => {
     assert.match(dashboardPage, /className="dashboard-experience/);
-    assert.match(dashboardPage, /className="dashboard-profile-activity-grid"/);
+    assert.match(dashboardPage, /<DashboardLayoutBuilder[\s\S]*items=\{dashboardLayoutItems\}/);
     assert.match(dashboardPage, /function PersonalProfileCard/);
     assert.match(dashboardPage, /auth\.user/);
     assert.match(dashboardPage, /<UserActivityCalendar/);

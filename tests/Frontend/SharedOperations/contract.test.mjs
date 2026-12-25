@@ -163,7 +163,7 @@ void test('shared operations mutations use a single-flight request guard and vis
     assert.match(content, /if \(!allowed \|\| processingRef\.current\) return/);
     assert.match(
         content,
-        /const allowed = canManage \|\| \(inventoryWrite && canManageInventory\)/,
+        /const allowed =\s*canManage \|\|\s*\(inventoryWrite && canManageInventory\) \|\|\s*\(financePolicyWrite && canManageFinancials\)/,
     );
     assert.match(content, /processingRef\.current = true/);
     assert.match(content, /onFinish:/);
@@ -179,7 +179,8 @@ void test('shared operations confirms high-impact inventory, sales and cash muta
     assert.ok(content.includes('window.confirm(message)'));
     assert.ok(content.includes('گردش موجودی ثبت شود'));
     assert.ok(content.includes('انتقال موجودی ثبت شود'));
-    assert.ok(content.includes('شیفت صندوق بسته شود'));
+    assert.ok(content.includes('بستن شیفت'));
+    assert.ok(content.includes('موجودی پایان با دفترکل تطبیق داده و شیفت با حفظ سابقه بسته شود؟'));
 });
 
 void test('purchase and sales returns require a user-entered reason', () => {
@@ -278,7 +279,7 @@ void test('catalog and inventory workflows are wired through immutable backend r
     assert.match(component, /path\.startsWith\('\/inventory\/'\)/);
     assert.match(
         component,
-        /const allowed = canManage \|\| \(inventoryWrite && canManageInventory\)/,
+        /const allowed =\s*canManage \|\|\s*\(inventoryWrite && canManageInventory\) \|\|\s*\(financePolicyWrite && canManageFinancials\)/,
     );
     assert.match(
         component,

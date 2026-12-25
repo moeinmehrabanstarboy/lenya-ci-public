@@ -307,11 +307,11 @@ void test('Personal Finance calendar supports localized Gregorian and Solar Hijr
         '../../../resources/js/pages/verticals/personal-finance/calendar/index.tsx',
     );
     const controller = read(
-        '../../../../app/Http/Controllers/PersonalFinance/PersonalFinanceCalendarController.php',
+        '../../../app/Http/Controllers/PersonalFinance/PersonalFinanceCalendarController.php',
     );
 
     assert.match(calendar, /normalizeLocale\(usePage/);
-    assert.match(calendar, /calendar === 'fa'/);
+    assert.match(calendar, /locale === 'fa'/);
     assert.match(calendar, /calendar: locale === 'fa' \? 'persian' : 'gregory'/);
     assert.match(calendar, /formatLocaleDate\(event\.date, locale\)/);
     assert.match(calendar, /formatCurrencyAmountInLocale/);

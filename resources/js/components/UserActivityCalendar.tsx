@@ -488,7 +488,7 @@ export default function UserActivityCalendar({
 
             <div
                 className="uac-stats"
-                aria-label="{translate(locale, 'activity.stats.aria')}"
+                aria-label={translate(locale, 'activity.stats.aria')}
             >
                 <div className="uac-stat">
                     <span>

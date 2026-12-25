@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
+const read = (path) => readFileSync(fromRoot('../../../' + path), 'utf8');
 const topNav = readFileSync(
     fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
     'utf8',

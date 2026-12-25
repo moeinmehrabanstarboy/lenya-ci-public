@@ -224,8 +224,9 @@ void test('money input component uses the active language for copy and validatio
         'utf8',
     );
     assert.match(component, /normalizeLocale\(usePage/);
-    assert.match(component, /moneyInput\.toman\.title/);
-    assert.match(component, /moneyInput\.error\.minimum/);
+    assert.match(component, /translate\(locale,\s*'moneyInput\.'\s*\+\s*key/);
+    assert.match(component, /translate\(locale,\s*'moneyInput\.error\.'\s*\+\s*key/);
+    assert.match(component, /t\('toman\.title'\)/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
     assert.match(component, /dir=\{locale === 'fa' \? 'rtl' : 'ltr'\}/);

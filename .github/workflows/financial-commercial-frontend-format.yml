@@ -21,6 +21,9 @@ on:
       - 'resources/js/pages/workspaces/integrations/settlements.tsx'
       - 'resources/js/pages/workspaces/projects/index.tsx'
       - 'resources/js/pages/workspaces/sms/index.tsx'
+      - 'resources/js/pages/workspaces/bank-reconciliation/index.tsx'
+      - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/components/UserActivityCalendar.tsx'
 
 permissions:
   contents: write
@@ -70,6 +73,9 @@ jobs:
             resources/js/pages/workspaces/integrations/settlements.tsx
             resources/js/pages/workspaces/projects/index.tsx
             resources/js/pages/workspaces/sms/index.tsx
+            resources/js/pages/workspaces/bank-reconciliation/index.tsx
+            resources/js/pages/dashboard.tsx
+            resources/js/components/UserActivityCalendar.tsx
           )
           ./node_modules/.bin/vp fmt "${files[@]}"
           ./node_modules/.bin/vp fmt --check "${files[@]}"
@@ -104,6 +110,9 @@ jobs:
             resources/js/pages/workspaces/integrations/settlements.tsx
             resources/js/pages/workspaces/projects/index.tsx
             resources/js/pages/workspaces/sms/index.tsx
+            resources/js/pages/workspaces/bank-reconciliation/index.tsx
+            resources/js/pages/dashboard.tsx
+            resources/js/components/UserActivityCalendar.tsx
           )
 
           if ! git diff --quiet -- "${files[@]}"; then

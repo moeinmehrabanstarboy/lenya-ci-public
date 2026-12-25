@@ -166,7 +166,7 @@ void test('appearance controls retain accessible selection and locale wiring', (
     assert.match(appearanceTabs, /aria-pressed=\{appearance === value\}/);
     assert.match(
         appearanceTabs,
-        /onClick=\{\(\) => updateAppearance\(value\)\}/,
+        /onClick=\{\(\)\s*=>\s*\{[\s\S]{0,120}updateAppearance\(value\)/,
     );
 });
 
