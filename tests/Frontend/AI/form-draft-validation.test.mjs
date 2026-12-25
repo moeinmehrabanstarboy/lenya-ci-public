@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import * as ts from 'typescript';
 import { fileURLToPath } from 'node:url';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -18,6 +19,10 @@ const smartFormHook = readFileSync(
 );
 const smartFormTypes = readFileSync(
     fromRoot('../../../resources/js/lib/smart-form-validation.ts'),
+    'utf8',
+);
+const smartFormDependencies = readFileSync(
+    fromRoot('../../../resources/js/lib/smart-form-dependencies.ts'),
     'utf8',
 );
 const appTopNavigation = readFileSync(
@@ -151,13 +156,76 @@ void test('shared Smart Form validation safely accepts runtime field paths', () 
     );
     assert.match(
         smartFormHook,
-        /validateSmartForm\(values, schema, locale, field\)/,
+        /getSmartFormFieldsAffectedByChange\(schema, field\)/,
+    );
+    assert.match(
+        smartFormHook,
+        /for \(const affectedField of affectedFields\)/,
+    );
+    assert.match(
+        smartFormHook,
+        /validateSmartForm\(values, schema, locale, affectedField\)/,
     );
     assert.match(
         smartFormHook,
         /const clearFieldError = useCallback\(\(field: string\)/,
     );
     assert.match(smartFormTypes, /Record<string, string \| undefined>/);
+});
+
+void test('Smart Form field changes revalidate only their cross-field dependants', async () => {
+    const transpiled = ts.transpileModule(smartFormDependencies, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(transpiled.outputText).toString('base64');
+    const { getSmartFormFieldsAffectedByChange } = await import(moduleUrl);
+    const schema = {
+        startDate: { type: 'date' },
+        endDate: { type: 'date', afterOrEqual: 'startDate' },
+        password: { required: true },
+        passwordConfirmation: { equals: 'password' },
+        email: { type: 'email' },
+        recoveryEmail: { type: 'email', differentFrom: 'email' },
+        description: { type: 'string', maxLength: 120 },
+    };
+
+    assert.deepEqual(
+        getSmartFormFieldsAffectedByChange(schema, 'startDate'),
+        ['startDate', 'endDate'],
+    );
+    assert.deepEqual(
+        getSmartFormFieldsAffectedByChange(schema, 'password'),
+        ['password', 'passwordConfirmation'],
+    );
+    assert.deepEqual(
+        getSmartFormFieldsAffectedByChange(schema, 'email'),
+        ['email', 'recoveryEmail'],
+    );
+    assert.deepEqual(
+        getSmartFormFieldsAffectedByChange(schema, 'endDate'),
+        ['endDate'],
+    );
+    assert.deepEqual(
+        getSmartFormFieldsAffectedByChange(schema, 'description'),
+        ['description'],
+    );
+});
+
+void test('AI form edits dismiss initial server errors and preview requests lock field values', () => {
+    assert.match(form, /dismissedServerFieldErrors\.has\(field\.key\)/);
+    assert.match(form, /setDismissedServerFieldErrors\(\(current\) =>/);
+    assert.match(form, /setDismissedServerFieldErrors\(new Set\(\)\)/);
+    assert.equal(
+        (form.match(/busy === 'preview'/g) ?? []).length,
+        4,
+        'textarea, select, checkbox and input must lock while a preview is generated',
+    );
+    assert.match(form, /validationErrors\[field\.key\] \?\? initialServerError/);
 });
 
 void test('generic workspace form setters preserve key/value types with functional updates', () => {
