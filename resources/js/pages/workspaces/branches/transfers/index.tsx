@@ -1427,7 +1427,11 @@ export default function BranchTransfersPage({
                                     <div className="space-y-2 lg:hidden">
                                         {transfer.items.map((item, index) => (
                                             <dl
-                                                key={transfer.id + '-mobile-' + index}
+                                                key={
+                                                    transfer.id +
+                                                    '-mobile-' +
+                                                    index
+                                                }
                                                 className="grid gap-3 rounded-lg border p-3 text-sm"
                                             >
                                                 <div className="grid gap-1">
@@ -1437,7 +1441,7 @@ export default function BranchTransfersPage({
                                                             'branchTransferPage.tableProduct',
                                                         )}
                                                     </dt>
-                                                    <dd className="break-words font-medium">
+                                                    <dd className="font-medium break-words">
                                                         {item.product_name}{' '}
                                                         <span className="text-xs text-muted-foreground">
                                                             ({item.sku})
@@ -1453,7 +1457,9 @@ export default function BranchTransfersPage({
                                                             )}
                                                         </dt>
                                                         <dd className="mt-1 break-words">
-                                                            {item.source_warehouse_name}
+                                                            {
+                                                                item.source_warehouse_name
+                                                            }
                                                         </dd>
                                                     </div>
                                                     <div className="min-w-0">
@@ -1464,7 +1470,9 @@ export default function BranchTransfersPage({
                                                             )}
                                                         </dt>
                                                         <dd className="mt-1 break-words">
-                                                            {item.destination_warehouse_name}
+                                                            {
+                                                                item.destination_warehouse_name
+                                                            }
                                                         </dd>
                                                     </div>
                                                 </div>
