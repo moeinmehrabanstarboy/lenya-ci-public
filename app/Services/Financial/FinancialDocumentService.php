@@ -7591,6 +7591,25 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($bank, 404);
+            // A retry after a committed match is a read of immutable evidence,
+            // not a new posting. Return only when the exact ledger entry is linked.
+            if ($bank->status === 'matched'
+                && (int) ($bank->matched_ledger_entry_id ?? 0) === $journalEntryId) {
+                $existingEntry = DB::table('ledger_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $journalEntryId)
+                    ->exists();
+
+                if ($existingEntry) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'transaction' => 'سابقه تطبیق بانکی به سند دفترکل موجودی اشاره نمی‌کند؛ بررسی دستی لازم است.',
+                ]);
+            }
+
             $this->assertBankTransactionPeriodOpen(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -7956,6 +7975,68 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($bank, 404);
+
+            // Multi-document allocation evidence is immutable. A network retry
+            // may return the prior result only when the entire requested mapping
+            // is identical; reordered rows are equivalent, changed amounts/IDs
+            // or incomplete evidence are rejected.
+            if ($bank->status === 'matched' && $bank->matched_ledger_entry_id === null) {
+                $existingAllocations = DB::table('financial_bank_transaction_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('bank_transaction_id', $bankTransactionId)
+                    ->orderBy('journal_entry_id')
+                    ->get(['journal_entry_id', 'amount']);
+
+                $requestedAllocations = [];
+                foreach ($allocations as $index => $allocation) {
+                    $journalEntryId = (int) ($allocation['ledger_entry_id'] ?? 0);
+                    $rawAmount = $allocation['amount'] ?? null;
+
+                    if ($journalEntryId < 1
+                        || isset($requestedAllocations[$journalEntryId])
+                        || (! is_string($rawAmount) && ! is_int($rawAmount))
+                        || preg_match('/^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,4})?$/', (string) $rawAmount) !== 1
+                        || Decimal::compare((string) $rawAmount, '0') <= 0) {
+                        throw ValidationException::withMessages([
+                            "allocations.{$index}" => 'تخصیص تکراری یا نامعتبر با سابقه ثبت‌شده مطابقت ندارد.',
+                        ]);
+                    }
+
+                    $requestedAllocations[$journalEntryId] = (string) $rawAmount;
+                }
+
+                ksort($requestedAllocations);
+                $storedAllocations = [];
+                $storedTotal = '0.0000';
+                foreach ($existingAllocations as $allocation) {
+                    $journalEntryId = (int) $allocation->journal_entry_id;
+                    $storedAllocations[$journalEntryId] = (string) $allocation->amount;
+                    $storedTotal = Decimal::add($storedTotal, (string) $allocation->amount);
+                }
+
+                $bankAmount = ltrim((string) $bank->amount, '-');
+                $sameAllocationSet = count($storedAllocations) === count($requestedAllocations)
+                    && array_keys($storedAllocations) === array_keys($requestedAllocations);
+
+                if ($sameAllocationSet) {
+                    foreach ($storedAllocations as $journalEntryId => $storedAmount) {
+                        if (Decimal::compare($storedAmount, $requestedAllocations[$journalEntryId]) !== 0) {
+                            $sameAllocationSet = false;
+                            break;
+                        }
+                    }
+                }
+
+                if ($sameAllocationSet && Decimal::compare($storedTotal, $bankAmount) === 0) {
+                    return count($existingAllocations);
+                }
+
+                throw ValidationException::withMessages([
+                    'allocations' => 'این تراکنش قبلاً با تخصیص دیگری ثبت شده است؛ تغییر یا تکمیل شواهد تطبیق مجاز نیست.',
+                ]);
+            }
+
             $this->assertBankTransactionPeriodOpen(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
