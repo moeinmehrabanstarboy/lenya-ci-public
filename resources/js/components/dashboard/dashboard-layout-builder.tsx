@@ -242,12 +242,25 @@ export default function DashboardLayoutBuilder({
         if (!editor) return;
 
         const handleHistoryShortcut = (event: KeyboardEvent) => {
-            const isUndoRedoShortcut =
-                (event.ctrlKey || event.metaKey) &&
-                !event.altKey &&
-                event.key.toLowerCase() === 'z';
+            const key = event.key.toLowerCase();
+            const hasHistoryModifier =
+                (event.ctrlKey || event.metaKey) && !event.altKey;
+            const isUndoShortcut =
+                hasHistoryModifier && key === 'z' && !event.shiftKey;
+            const isRedoShortcut =
+                hasHistoryModifier &&
+                ((key === 'z' && event.shiftKey) ||
+                    (event.ctrlKey && key === 'y' && !event.shiftKey));
 
-            if (!isUndoRedoShortcut || saving || event.defaultPrevented) return;
+            if (
+                (!isUndoShortcut && !isRedoShortcut) ||
+                saving ||
+                event.defaultPrevented ||
+                event.repeat ||
+                event.isComposing
+            ) {
+                return;
+            }
 
             const target = event.target;
             if (
@@ -260,7 +273,7 @@ export default function DashboardLayoutBuilder({
                 return;
             }
 
-            if (event.shiftKey) {
+            if (isRedoShortcut) {
                 if (!undoRedo.canRedo) return;
                 event.preventDefault();
                 undoRedo.redo();
@@ -691,7 +704,7 @@ export default function DashboardLayoutBuilder({
                                 className="min-h-11"
                                 disabled={!undoRedo.canRedo || saving}
                                 onClick={undoRedo.redo}
-                                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
+                                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
                             >
                                 <Redo2 aria-hidden="true" className="size-4" />
                                 {translate(locale, 'dashboard.layout.redo')}

@@ -45,6 +45,10 @@ void test('layout changes expose undo and redo controls and shortcuts', () => {
         /aria-keyshortcuts="Control\+Shift\+Z Meta\+Shift\+Z"/,
     );
     assert.match(builder, /event\.shiftKey/);
+    assert.match(builder, /key === 'y'/);
+    assert.match(builder, /event\.repeat/);
+    assert.match(builder, /event\.isComposing/);
+    assert.match(builder, /aria-keyshortcuts="Control\\+Shift\\+Z Meta\\+Shift\\+Z Control\\+Y"/);
     assert.match(builder, /event\.defaultPrevented/);
     assert.match(builder, /target\.closest\(/);
     assert.match(undoRedo, /maxHistory = 20/);

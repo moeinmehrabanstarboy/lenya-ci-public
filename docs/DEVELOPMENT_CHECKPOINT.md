@@ -8790,3 +8790,13 @@ Six tests were added for:
 - The previous formatter workflow successfully ran Oxfmt but failed to push its formatting commit because newer checkpoint commits had advanced `development` during that run (non-fast-forward). This increment is committed atomically so the formatter can complete without concurrent branch writes.
 - Tests/TypeScript/build/browser checks have not been locally executed. Exact-head CI is required; mission remains partial.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR or main modification.
+
+
+## Assistant 2 UX — Flame Lab contextual help and keyboard Redo — 2026-12-25
+
+- Active branch: `development`. Base HEAD: `a77556a38d9cde160ba5a4648eeb47c85644dd0a`.
+- Added the dedicated `flame-assistant` guide for Club Flame Lab and `missions-and-rewards` guide for reward redemption paths. Added regression route cases and direct pattern assertions.
+- Dashboard layout history now supports Windows `Ctrl+Y` Redo alongside `Ctrl/Command+Shift+Z`; it ignores repeated keydown and IME composition events while preserving the existing editable-field and default-prevented guards.
+- Added frontend contract assertions for the new route mappings and keyboard behavior. All changes remain on `development`.
+- Predecessor `a77556a`: frontend formatter and Security Audit passed; full Tests/SQLite and MySQL 8.4 were still in progress at last poll. No test/build pass is claimed for this new commit until exact-head CI completes.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
