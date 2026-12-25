@@ -9173,3 +9173,44 @@ Six tests were added for:
 - Files changed in this mission increment include `resources/js/components/ui/dialog.tsx`, `resources/js/components/ui/sheet.tsx`, `resources/js/lib/locale.ts`, `resources/js/lib/contextual-help-routes.ts`, `resources/js/lib/contextual-article-routes.ts`, `resources/js/components/contextual-help.tsx`, `resources/js/lib/smart-form-dependencies.ts`, `resources/js/hooks/use-smart-form-validation.ts`, `resources/js/components/ai/form-draft-card.tsx`, `resources/js/lib/undo-redo-history.ts`, `resources/js/hooks/use-undo-redo.ts`, `tests/Frontend/AI/form-draft-validation.test.mjs`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`, and `.github/workflows/development-frontend-format.yml`.
 - Remaining acceptance work: complete current exact-HEAD CI; manually verify touch and keyboard/screen-reader behavior on mobile and desktop RTL/LTR; continue mission-wide coverage beyond the existing dashboard-layout Undo/Redo integration (form and additional business-operation histories), route-by-route contextual help/Spotlight coverage, bulk actions, progressive onboarding, drag/drop integration, Feature Discovery Hub usage reporting, and WCAG 2.2 AA audit. These are not claimed complete.
 - Next: let the exact-HEAD tests/MySQL finish, fix only evidence-backed failures, rerun formatter and exact-HEAD CI, then continue remaining mission items and update this checkpoint after each verified increment.
+
+
+---
+
+## Assistant continuation — payroll contextual help route boundary — 2026-12-25
+
+### Git state
+- Active branch: `development`.
+- Protected `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Code commits:
+  - `933a0d8b8575f8be37d542e86f998ac3f84e91d8` — `fix(ux): resolve nested payroll contextual routes`.
+  - `baac98c4672045557cbed994fb7e1060c35bd0c1` — `test(ux): cover payroll report guide and spotlight routes`.
+- No branch merge, rebase, cherry-pick or PR action.
+
+### CI evidence and correction
+- Prior exact validation HEAD `7712d3f0940d5b3c9e3c762a534c7b41b49cea68`:
+  - MySQL 8.4 full Laravel suite: **success**.
+  - Security Audit: **success**.
+  - Frontend contract suite: **727 passed / 1 failed**.
+- The sole frontend failure was `contextual-help.test.mjs`: route `/workspaces/12/payroll/reports` expected the payroll guide and payroll Spotlight targets, but both regexes only matched the exact `/workspaces/{id}/payroll` URL.
+- Updated both article and Spotlight route patterns to match the payroll root and slash-delimited descendants (`(?:/|$)`), preserving segment boundaries and avoiding collisions with unrelated paths such as `/payroll-archive`.
+- Added article resolver assertions for `/workspaces/12/payroll/reports` and a nested annual report route with query parameters. Existing route-specific Spotlight assertion now exercises the same nested route.
+- No payment, financial logic, permissions or database schema was changed in this increment.
+
+### Validation on the code commits
+- Exact HEAD `baac98c4672045557cbed994fb7e1060c35bd0c1`:
+  - Tests run `51859392102`: pending at last poll.
+  - Security Audit run `51859392157`: pending at last poll.
+  - Frontend formatter run `51859392140`: pending at last poll.
+  - Operations/MySQL run `51859392112`: queued at last poll.
+- The intermediate code HEAD `933a0d8` triggered tests run `51859388224` and formatter run `51859388181`; Security Audit `51859388216` was cancelled by the subsequent test commit. No pass is claimed for the new route fix yet.
+
+### Changed files
+- `resources/js/lib/contextual-article-routes.ts`
+- `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+- This checkpoint.
+
+### Next
+1. Inspect formatter and exact-HEAD CI outcomes; fix any reproducible issue only.
+2. Continue the next unfinished UX mission item from the checkpoint, while keeping unrelated parallel changes intact.
+3. Keep production/legal/security owner-gated items explicit; no integration into `main`.
