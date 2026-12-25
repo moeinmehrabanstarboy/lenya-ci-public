@@ -6,7 +6,9 @@ import test from 'node:test';
 const root = process.cwd();
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
-const financialAccountsPage = read('resources/js/pages/workspaces/financial-accounts/index.tsx');
+const financialAccountsPage = read(
+    'resources/js/pages/workspaces/financial-accounts/index.tsx',
+);
 
 const pages = [
     'resources/js/pages/workspaces/ledger/index.tsx',
@@ -205,7 +207,6 @@ await test('cheque status transitions are confirmed, guarded, localized and trac
         }
     }
 });
-
 
 function buttonOpeningTag(source, markerIndex) {
     const start = source.lastIndexOf('<Button', markerIndex);

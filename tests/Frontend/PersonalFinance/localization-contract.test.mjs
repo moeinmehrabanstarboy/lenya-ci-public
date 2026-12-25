@@ -409,7 +409,6 @@ void test('Personal Finance transaction actions meet the 44px touch target', () 
     );
 });
 
-
 function buttonOpeningTag(source, markerIndex) {
     const start = source.lastIndexOf('<Button', markerIndex);
     assert.ok(start >= 0, 'small action must belong to a Button');
@@ -462,5 +461,9 @@ function assertSmallButtonsHave44pxTargets(source, expectedCount, label) {
 }
 
 void test('personal finance account actions meet 44px touch targets', () => {
-    assertSmallButtonsHave44pxTargets(accountsPage, 3, 'personal finance accounts');
+    assertSmallButtonsHave44pxTargets(
+        accountsPage,
+        3,
+        'personal finance accounts',
+    );
 });
