@@ -4413,8 +4413,7 @@ final class WorkspaceIndustryWorkflowService
                 ->where('record_type', 'membership')
                 ->lockForUpdate()
                 ->get(['id', 'status', 'details'])
-                ->first(static fn (IndustryWorkflowItem $candidate): bool =>
-                    Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
+                ->first(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
                     === Str::lower($memberReference)
                 );
 
@@ -6555,8 +6554,7 @@ final class WorkspaceIndustryWorkflowService
             ->orderBy('id')
             ->lockForUpdate()
             ->get(['details'])
-            ->contains(static fn (IndustryWorkflowItem $partRequest): bool =>
-                Str::upper(trim((string) ($partRequest->details['service_order_reference'] ?? '')))
+            ->contains(static fn (IndustryWorkflowItem $partRequest): bool => Str::upper(trim((string) ($partRequest->details['service_order_reference'] ?? '')))
                 === $serviceOrderReference
             );
     }
@@ -6590,8 +6588,7 @@ final class WorkspaceIndustryWorkflowService
             ->orderBy('id')
             ->lockForUpdate()
             ->get(['status', 'details'])
-            ->filter(static fn (IndustryWorkflowItem $entry): bool =>
-                Str::lower(trim((string) ($entry->details['booking_reference'] ?? '')))
+            ->filter(static fn (IndustryWorkflowItem $entry): bool => Str::lower(trim((string) ($entry->details['booking_reference'] ?? '')))
                 === Str::lower($bookingReference)
             )
             ->values();
