@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import * as ts from 'typescript';
 import { resolve } from 'node:path';
 
 const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
@@ -9,6 +10,7 @@ const builder = read(
 );
 const dashboard = read('resources/js/pages/dashboard.tsx');
 const undoRedo = read('resources/js/hooks/use-undo-redo.ts');
+const undoRedoHistory = read('resources/js/lib/undo-redo-history.ts');
 const locale = read('resources/js/lib/locale.ts');
 
 void test('dashboard widgets can be reordered without drag and drop', () => {
@@ -63,6 +65,51 @@ void test('layout changes expose undo and redo controls and shortcuts', () => {
     assert.match(undoRedo, /maxHistory = 20/);
     assert.match(undoRedo, /const undo = useCallback/);
     assert.match(undoRedo, /const redo = useCallback/);
+    assert.equal(
+        undoRedo.split('appendUndoRedoHistory(').length - 1,
+        3,
+        'commit, undo and redo must share the same bounded-history helper',
+    );
+});
+
+void test('undo and redo history stays bounded for minimum, default and invalid capacities', async () => {
+    const transpiled = ts.transpileModule(undoRedoHistory, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(transpiled.outputText).toString('base64');
+    const { appendUndoRedoHistory } = await import(moduleUrl);
+
+    assert.deepEqual(appendUndoRedoHistory([], 'first', 1), ['first']);
+    assert.deepEqual(
+        appendUndoRedoHistory(['first'], 'second', 1),
+        ['second'],
+        'a one-entry history must discard the previous entry',
+    );
+    assert.deepEqual(
+        appendUndoRedoHistory(['a', 'b', 'c'], 'd', 3),
+        ['b', 'c', 'd'],
+    );
+    assert.deepEqual(
+        appendUndoRedoHistory(['old'], 'new', 0),
+        ['new'],
+        'zero capacity is normalized to the smallest safe history',
+    );
+
+    const defaultHistory = Array.from({ length: 20 }, (_, index) => index);
+    assert.deepEqual(
+        appendUndoRedoHistory(defaultHistory, 20),
+        Array.from({ length: 20 }, (_, index) => index + 1),
+    );
+    assert.equal(
+        appendUndoRedoHistory([1, 2], 3, Number.NaN).length,
+        3,
+        'non-finite capacity uses the default limit',
+    );
 });
 
 void test('keyboard movement labels are translated in all supported locales', () => {

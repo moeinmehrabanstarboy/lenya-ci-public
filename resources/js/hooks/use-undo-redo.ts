@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 
+import { appendUndoRedoHistory } from '@/lib/undo-redo-history';
+
 export type UndoRedoController<T> = {
     canUndo: boolean;
     canRedo: boolean;
@@ -24,10 +26,13 @@ export function useUndoRedo<T>(
 
     const commit = useCallback(
         (nextValue: T) => {
-            setPast((current) => [
-                ...current.slice(-(Math.max(1, maxHistory) - 1)),
-                cloneValue(currentValue),
-            ]);
+            setPast((current) =>
+                appendUndoRedoHistory(
+                    current,
+                    cloneValue(currentValue),
+                    maxHistory,
+                ),
+            );
             setFuture([]);
             onChange(cloneValue(nextValue));
         },
@@ -39,10 +44,13 @@ export function useUndoRedo<T>(
 
         const previous = past[past.length - 1];
         setPast((current) => current.slice(0, -1));
-        setFuture((current) => [
-            ...current.slice(-(Math.max(1, maxHistory) - 1)),
-            cloneValue(currentValue),
-        ]);
+        setFuture((current) =>
+            appendUndoRedoHistory(
+                current,
+                cloneValue(currentValue),
+                maxHistory,
+            ),
+        );
         onChange(cloneValue(previous));
     }, [cloneValue, currentValue, maxHistory, onChange, past]);
 
@@ -51,10 +59,13 @@ export function useUndoRedo<T>(
 
         const next = future[future.length - 1];
         setFuture((current) => current.slice(0, -1));
-        setPast((current) => [
-            ...current.slice(-(Math.max(1, maxHistory) - 1)),
-            cloneValue(currentValue),
-        ]);
+        setPast((current) =>
+            appendUndoRedoHistory(
+                current,
+                cloneValue(currentValue),
+                maxHistory,
+            ),
+        );
         onChange(cloneValue(next));
     }, [cloneValue, currentValue, maxHistory, onChange, future]);
 

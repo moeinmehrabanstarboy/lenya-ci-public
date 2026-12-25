@@ -64,10 +64,26 @@ jobs:
                       {
                           git diff --name-only --diff-filter=ACMR "$PUSH_BEFORE" "$GITHUB_SHA" -- \
                               '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html'
-                          printf '%s\n' \
-                              'resources/js/components/contextual-help.tsx' \
-                              'resources/js/components/progressive-onboarding-checklist.tsx' \
-                              'resources/js/hooks/use-lenya-palette.ts' \
+                          printf '%s\\n' \\
+                              'resources/js/components/ai/form-draft-card.tsx' \\
+                              'resources/js/components/contextual-help.tsx' \\
+                              'resources/js/components/dashboard/dashboard-layout-builder.tsx' \\
+                              'resources/js/components/progressive-onboarding-checklist.tsx' \\
+                              'resources/js/components/ui/dialog.tsx' \\
+                              'resources/js/components/ui/sheet.tsx' \\
+                              'resources/js/hooks/use-lenya-palette.ts' \\
+                              'resources/js/hooks/use-smart-form-validation.ts' \\
+                              'resources/js/hooks/use-undo-redo.ts' \\
+                              'resources/js/lib/contextual-article-routes.ts' \\
+                              'resources/js/lib/contextual-help-routes.ts' \\
+                              'resources/js/lib/locale.ts' \\
+                              'resources/js/lib/smart-form-dependencies.ts' \\
+                              'resources/js/lib/undo-redo-history.ts' \\
+                              'tests/Frontend/AI/form-draft-validation.test.mjs' \\
+                              'tests/Frontend/Assistant4/vertical-ux-contract.test.mjs' \\
+                              'tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs' \\
+                              'tests/Frontend/DesignSystem/contextual-help.test.mjs' \\
+                              'tests/Frontend/DesignSystem/lenya-design-system.test.mjs' \\
                               'tests/Frontend/DesignSystem/theme-palette.test.mjs'
                       } | sort -u
                   )
