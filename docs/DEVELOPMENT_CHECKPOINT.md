@@ -8951,3 +8951,15 @@ Six tests were added for:
 - Changed files: `resources/js/lib/contextual-article-routes.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, mission roadmap and this checkpoint.
 - Validation: exact-head tests, formatter, build and browser checks remain unverified; no pass is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — Dedicated notification settings guide — 2026-12-25
+
+- Active branch: `development`. Commits: locale copy `3a45e0eeded1e5d027ef5c3f9c934ac4fb4b3070`, guide identity/resolver `89969f44f89239db4eec3abe2f3a126d8f7cd3ce`, server dismissal allow-list `3ca9c52f23b617e6864eefd338a7e8dde7d15594`, live page targets `637295da776713d747d73209e4322bc770a35928`, route mapping `6adcdb9838c9111145d35f7fac3dc71bde5a1759`, frontend contract `780fefe42d2a7625603e06629ececc3a32c68bf3`.
+- Added a distinct `notifications` guide identity and server-side dismissal allow-list entry.
+- Added title, description, tips and three step copy across fa/en/zh/fr/ru. The notification settings route uses its real page-overview and preference-category targets.
+- Added actual DOM targets to the settings page and frontend contract assertions for the resolver, page markers, five-language copy and server allow-list.
+- The guide explains that security alerts remain mandatory; no delivery logic, preference persistence or server policy changed.
+- Validation performed: source inspection counted all nine notification-guide translation keys exactly five times and confirmed both DOM targets, guide identity, resolver path and server allow-list. This is not a test execution. Frontend contract, formatter, build, PHP/DB and browser/keyboard/screen-reader checks remain pending exact-head CI/manual acceptance.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: exact-head validation, then continue route-aware guidance and accessibility acceptance across remaining page families.
