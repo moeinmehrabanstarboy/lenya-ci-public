@@ -3463,3 +3463,36 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The second cash shift now advances the test clock by two seconds, inside a try/finally reset, so the prior payment journal cannot be included in the second shift's timestamp-bounded ledger snapshot.
 - Corrective implementation commit: `768bd26b0935550c7aa0df1c5e3db8b493186321`.
 - Exact-HEAD CI runs for this corrective commit: tests `51844182852` pending, security audit `51844182923` queued, MySQL `51844183026` pending at the last poll. No result is claimed.
+
+
+---
+
+## Continuation — branch-scoped supplier payment authorization — 2026-12-25
+
+### Git state
+- Implementation commit: `0edb8182279e18d158ee71a1d24dedcf1157e346` — `test(finance): enforce branch-scoped supplier payments`.
+- Active branch remains `feature/lenya-financial-commercial-platform`.
+- Latest observed `development`: `2799da039e3de9252869d566e6545036962ae664`; latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Current comparison: diverged, ahead **1435**, behind **1246**, 300 changed files; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR action.
+
+### Regression coverage added
+- Added a finance-enabled branch manager scoped only to branch A.
+- The test creates supplier payables and bank accounts for branches A and B.
+- A payment from the authorized branch-A account to the branch-A payable succeeds.
+- Paying the branch-B payable is rejected with HTTP 403.
+- Paying the branch-A payable from the branch-B account is rejected with HTTP 403.
+- The test confirms the rejected attempts create no extra payment row and leave the branch-B payable open and unpaid.
+- This is a regression test for existing tenant/workspace and branch guards; it does not weaken permissions or alter application financial logic.
+
+### Exact-HEAD CI
+- Tests run `51844454638`: pending.
+- MySQL 8.4 run `51844454637`: pending.
+- Security Audit run `51844454824`: queued.
+- Prior exact-head tests/MySQL for `768bd26` were still in progress at the last poll; security audit succeeded. No complete test or MySQL pass is claimed.
+
+### Next
+1. Inspect exact-HEAD CI for the supplier cash-shift and branch-scope tests.
+2. Continue remaining payment reversal/refund and commercial settlement cross-module coverage.
+3. Continue provider integrations only against official API contracts and sandbox verification.
+4. Keep retention, production restore/RPO/RTO and support/SLA decisions as explicit owner gates.
