@@ -8828,3 +8828,12 @@ Six tests were added for:
 - Assistant 4 browser/Axe run passed 13 of 14 tests; the only failure was the test helper clicking the already-selected `متن` mode while the floating launcher was enabled. The helper now verifies the mode button is visible and clicks only when it is not already selected, removing an unnecessary pointer interaction without weakening the assertion that text mode is active.
 - Full SQLite PHPUnit, purchase-receipt integrity, workflow regression and SQLite migration rollback/reapply passed on `6446cc173319e513d861700e9bb946fa62db9ea2`. Qwen3.5 Persian inference/tool calls, Piper/Whisper round trip, Security Audit and frontend formatter passed. MySQL 8.4 full suite was still running at the last poll; exact-head CI must be rerun after these test-only corrections.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — align three frontend contracts with current accessible markup — 2026-12-25
+
+- Active branch: `development`. Base HEAD: `6108c9d884f083c838dd4375527a4b37169c1673`.
+- Exact-head Tests run `51783262998`: SQLite PHPUnit, purchase-receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality, OpenAPI lint, Qwen3.5 Persian, Piper/Whisper and Assistant 4 browser/API/action/form E2E passed. Frontend contracts failed in three source assertions; build was skipped because of that gate.
+- Updated the dashboard history contract to verify the complete `Control+Shift+Z / Meta+Shift+Z / Control+Y` accessibility shortcut string; the account guide contract now checks the actual `currentPath` route discriminator; and Tenant member feedback contract accepts Oxfmt's whitespace around the dynamic `aria-live` expression.
+- MySQL 8.4 migrations succeeded; the full database suite was still running when this test-only correction was prepared. New exact-head CI must confirm frontend contracts/build and full MySQL.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.

@@ -38,9 +38,9 @@ void test('Tenant member quick actions preserve server authority and provide acc
         source,
         /role=\{feedback\.type === 'alert' \? 'alert' : 'status'\}/,
     );
-    assert.match(
+        assert.match(
         source,
-        /aria-live=\{feedback\.type === 'alert' \? 'assertive' : 'polite'\}/,
+        /aria-live=\{\s*feedback\.type === 'alert'\s*\?\s*'assertive'\s*:\s*'polite'\s*\}/,
     );
     assert.match(source, /tenant\.members\.updating/);
 

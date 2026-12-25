@@ -349,8 +349,8 @@ void test('every contextual tour step resolves to a real page element', () => {
 
 void test('account guides resolve profile, security and privacy pages to real spotlight targets', () => {
     assert.ok(guide.includes("return 'account'"));
-    assert.ok(guide.includes("path.startsWith('/settings/security')"));
-    assert.ok(guide.includes("path.startsWith('/settings/privacy')"));
+    assert.ok(guide.includes("currentPath.startsWith('/settings/security')"));
+    assert.ok(guide.includes("currentPath.startsWith('/settings/privacy')"));
     assert.ok(guide.includes('const accountSpotlightTargets'));
     assert.ok(guide.includes("guideId === 'account'"));
 

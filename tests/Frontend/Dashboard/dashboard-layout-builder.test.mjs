@@ -40,9 +40,10 @@ void test('drag feedback remains paired with a live keyboard-accessible status',
 
 void test('layout changes expose undo and redo controls and shortcuts', () => {
     assert.match(builder, /aria-keyshortcuts="Control\+Z Meta\+Z"/);
-    assert.match(
-        builder,
-        /aria-keyshortcuts="Control\+Shift\+Z Meta\+Shift\+Z"/,
+    assert.ok(
+        builder.includes(
+            'aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"',
+        ),
     );
     assert.match(builder, /event\.shiftKey/);
     assert.match(builder, /key === 'y'/);
