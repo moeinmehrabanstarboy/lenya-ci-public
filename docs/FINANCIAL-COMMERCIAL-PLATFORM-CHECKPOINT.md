@@ -3421,3 +3421,10 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 3. Continue provider work only against official API contracts and verified sandbox evidence.
 4. Close legal/product retention, production-like encrypted restore, approved RPO/RTO and support/SLA ownership gates.
 5. Keep the branch separate until its substantial divergence is reconciled under an explicitly approved plan; do not merge or rewrite history.
+
+
+### Follow-up regression — supplier payment replay safety
+- Latest code commit: `a62fb8d7d5325877bc304268031be517e8c475f4`.
+- Extended the supplier-payable/cash-shift scenario to replay the same payment request with the same idempotency key.
+- The test now asserts the retry returns the original payment ID and persists exactly one payment row; the subsequent cash-shift close still expects the original 8.5000 balance.
+- Exact-HEAD validation is pending for this follow-up commit; no test result is claimed.
