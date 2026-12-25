@@ -3663,3 +3663,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The previous multi-currency receipt changes are retained: foreign-currency receipt cost snapshots remain in order currency while stock movement is valued in the Workspace base currency at the approved effective-dated rate.
 - Next: inspect exact-HEAD CI; then continue remaining supplier/customer refund settlement and channel/branch reconciliation cases. Live Provider delivery, retention policy, restore RPO/RTO and support/SLA remain evidence/owner-gated.
 - No changes to `development` or `main`; no history integration.
+
+
+
+## Continuation — supplier purchase refund and cash-shift reconciliation — 2026-12-25
+
+- Added `test_supplier_purchase_cash_refund_reconciles_to_open_cash_shift_and_retries_once`.
+- Scenario: receive and post a USD 4.00 purchase; open a cash shift at USD 5.00; pay the supplier payable in full for USD 4.00; return one inventory unit and receive the exact USD 2.00 supplier cash refund; replay the same return request; and close the shift at USD 3.00.
+- Assertions cover the original payable remaining paid, refund and return journal linkage, exact cash-account debit/credit lines, one immutable refund row, one return stock movement in addition to the purchase receipt, one refund Audit event, and rejection of changed refund payload under the same idempotency key.
+- Test commits: `c538645ed5960e827ad167a2891981e46f5aed7d`, `de0dd0c603ee9a438438ef2e97fa18495104fd38`.
+- Exact code/test HEAD `de0dd0c603ee9a438438ef2e97fa18495104fd38`: Tests `51867470076`, MySQL 8.4 `51867470056`, Security Audit `51867470081` are pending at the latest check. No validation pass is claimed.
+- Next: collect exact-head tests and MySQL evidence, then continue remaining refund/bank/branch reconciliation cases. Live provider delivery, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain owner-gated.
+- No changes to `main` or `development`; no history integration.
