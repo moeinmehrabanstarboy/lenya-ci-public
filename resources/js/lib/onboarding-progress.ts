@@ -1,3 +1,5 @@
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
+
 export type OnboardingStep =
     | 'profile'
     | 'appearance'
@@ -50,6 +52,10 @@ export async function markOnboardingStepCompleted(
         if (!response.ok) return false;
 
         completedStepsThisSession.add(step);
+        recordPlatformFeatureUse(
+            'experience',
+            'experience.onboarding.step.complete',
+        );
 
         if (typeof window !== 'undefined') {
             window.dispatchEvent(
