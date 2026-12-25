@@ -104,7 +104,7 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'financial-reports-and-data',
     },
     {
-        pattern: /^\/branches\/[^/]+\/members$/,
+        pattern: /^\/branches\/[^/]+\/members(?:\/[^/]+)?$/,
         slug: 'members-and-access',
     },
     {
