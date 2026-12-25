@@ -261,7 +261,6 @@ void test('store purchase payment confirmation and feedback use all supported lo
     }
 });
 
-
 void test('payable and receivable payment reversal forms are accessible, idempotent and cheque-aware', () => {
     const payables = read(
         'resources/js/pages/workspaces/financial-payables/index.tsx',
@@ -287,7 +286,10 @@ void test('payable and receivable payment reversal forms are accessible, idempot
         assert.match(source, /financialPayment\.field\.reversalReason/);
         assert.match(source, /financialPayment\.action\.reversePayment/);
         assert.match(source, /financialPayment\.action\.reversingPayment/);
-        assert.match(source, /aria-invalid=\{Boolean\(reversalErrors\[payment\.id\]\)\}/);
+        assert.match(
+            source,
+            /aria-invalid=\{Boolean\(reversalErrors\[payment\.id\]\)\}/,
+        );
         assert.match(source, /maxLength=\{500\}/);
         assert.match(source, /minLength=\{5\}/);
         assert.match(source, new RegExp('financial-reversal-'));
@@ -297,8 +299,14 @@ void test('payable and receivable payment reversal forms are accessible, idempot
     assert.match(receivables, /\/financial-receivables\/['\s\S]*?\/reverse/);
     assert.match(service, /public function reversePayablePayment\(/);
     assert.match(service, /public function reverseReceivablePayment\(/);
-    assert.match(routes, /financial-payables\/\{payable\}\/payments\/\{payment\}\/reverse/);
-    assert.match(routes, /financial-receivables\/\{receivable\}\/payments\/\{payment\}\/reverse/);
+    assert.match(
+        routes,
+        /financial-payables\/\{payable\}\/payments\/\{payment\}\/reverse/,
+    );
+    assert.match(
+        routes,
+        /financial-receivables\/\{receivable\}\/payments\/\{payment\}\/reverse/,
+    );
 
     const keys = [
         'financialPayment.field.reversalReason',

@@ -1116,11 +1116,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.action.reversePayment': 'برگشت پرداخت',
         'financialPayment.action.reversingPayment': 'در حال ثبت برگشت…',
         'financialPayment.payment.reversalReason': 'دلیل برگشت',
-        'financialPayment.payment.chequeLinked': 'این پرداخت به چک مرتبط است؛ برگشت را از گردش چک انجام دهید.',
-        'financialPayment.payment.reversedSuccess': 'برگشت پرداخت در دفترکل ثبت شد.',
-        'financialPayment.payment.reverseFailed': 'برگشت پرداخت ثبت نشد؛ وضعیت و مجوزها را بررسی کنید.',
-        'financialPayment.validation.reversalReason': 'دلیل برگشت باید بین ۵ تا ۵۰۰ نویسه باشد.',
-        'financialPayment.confirm.reversePayment': 'برگشت پرداخت شماره {paymentId} به مبلغ {amount} ثبت شود؟',
+        'financialPayment.payment.chequeLinked':
+            'این پرداخت به چک مرتبط است؛ برگشت را از گردش چک انجام دهید.',
+        'financialPayment.payment.reversedSuccess':
+            'برگشت پرداخت در دفترکل ثبت شد.',
+        'financialPayment.payment.reverseFailed':
+            'برگشت پرداخت ثبت نشد؛ وضعیت و مجوزها را بررسی کنید.',
+        'financialPayment.validation.reversalReason':
+            'دلیل برگشت باید بین ۵ تا ۵۰۰ نویسه باشد.',
+        'financialPayment.confirm.reversePayment':
+            'برگشت پرداخت شماره {paymentId} به مبلغ {amount} ثبت شود؟',
         'financialPayment.action.receive': 'ثبت دریافت',
         'financialPayment.action.receiving': 'در حال ثبت…',
         'financialPayment.action.postDocument': 'ثبت سند بدهی',
@@ -4878,11 +4883,16 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.action.reversePayment': 'Reverse payment',
         'financialPayment.action.reversingPayment': 'Recording reversal…',
         'financialPayment.payment.reversalReason': 'Reversal reason',
-        'financialPayment.payment.chequeLinked': 'This payment is linked to a cheque. Reverse it through the cheque workflow.',
-        'financialPayment.payment.reversedSuccess': 'The payment reversal was recorded in the ledger.',
-        'financialPayment.payment.reverseFailed': 'The reversal was not recorded. Check the payment status and permissions.',
-        'financialPayment.validation.reversalReason': 'The reason must be between 5 and 500 characters.',
-        'financialPayment.confirm.reversePayment': 'Reverse payment #{paymentId} for {amount}?',
+        'financialPayment.payment.chequeLinked':
+            'This payment is linked to a cheque. Reverse it through the cheque workflow.',
+        'financialPayment.payment.reversedSuccess':
+            'The payment reversal was recorded in the ledger.',
+        'financialPayment.payment.reverseFailed':
+            'The reversal was not recorded. Check the payment status and permissions.',
+        'financialPayment.validation.reversalReason':
+            'The reason must be between 5 and 500 characters.',
+        'financialPayment.confirm.reversePayment':
+            'Reverse payment #{paymentId} for {amount}?',
         'financialPayment.action.receive': 'Record receipt',
         'financialPayment.action.receiving': 'Recording…',
         'financialPayment.action.postDocument': 'Post payable',
@@ -8681,11 +8691,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.action.reversePayment': '冲销付款',
         'financialPayment.action.reversingPayment': '正在记录冲销…',
         'financialPayment.payment.reversalReason': '冲销原因',
-        'financialPayment.payment.chequeLinked': '此付款与支票关联。请通过支票流程进行冲销。',
+        'financialPayment.payment.chequeLinked':
+            '此付款与支票关联。请通过支票流程进行冲销。',
         'financialPayment.payment.reversedSuccess': '付款冲销已记入总账。',
-        'financialPayment.payment.reverseFailed': '未能记录冲销。请检查付款状态和权限。',
-        'financialPayment.validation.reversalReason': '原因长度必须为 5 到 500 个字符。',
-        'financialPayment.confirm.reversePayment': '确认冲销金额为 {amount} 的付款 #{paymentId} 吗？',
+        'financialPayment.payment.reverseFailed':
+            '未能记录冲销。请检查付款状态和权限。',
+        'financialPayment.validation.reversalReason':
+            '原因长度必须为 5 到 500 个字符。',
+        'financialPayment.confirm.reversePayment':
+            '确认冲销金额为 {amount} 的付款 #{paymentId} 吗？',
         'financialPayment.action.receive': '记录收款',
         'financialPayment.action.receiving': '正在记录…',
         'financialPayment.action.postDocument': '登记应付单据',
@@ -12283,13 +12297,19 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.paymentStatus.reversed': 'Paiement extourné',
         'financialPayment.field.reversalReason': 'Motif de contrepassation',
         'financialPayment.action.reversePayment': 'Contrepasser le paiement',
-        'financialPayment.action.reversingPayment': 'Enregistrement de la contrepassation…',
+        'financialPayment.action.reversingPayment':
+            'Enregistrement de la contrepassation…',
         'financialPayment.payment.reversalReason': 'Motif de contrepassation',
-        'financialPayment.payment.chequeLinked': 'Ce paiement est lié à un chèque. Utilisez le processus du chèque pour le contrepasser.',
-        'financialPayment.payment.reversedSuccess': 'La contrepassation du paiement a été inscrite au grand livre.',
-        'financialPayment.payment.reverseFailed': 'La contrepassation n’a pas été enregistrée. Vérifiez le statut et les autorisations.',
-        'financialPayment.validation.reversalReason': 'Le motif doit contenir entre 5 et 500 caractères.',
-        'financialPayment.confirm.reversePayment': 'Contrepasser le paiement n° {paymentId} de {amount} ?',
+        'financialPayment.payment.chequeLinked':
+            'Ce paiement est lié à un chèque. Utilisez le processus du chèque pour le contrepasser.',
+        'financialPayment.payment.reversedSuccess':
+            'La contrepassation du paiement a été inscrite au grand livre.',
+        'financialPayment.payment.reverseFailed':
+            'La contrepassation n’a pas été enregistrée. Vérifiez le statut et les autorisations.',
+        'financialPayment.validation.reversalReason':
+            'Le motif doit contenir entre 5 et 500 caractères.',
+        'financialPayment.confirm.reversePayment':
+            'Contrepasser le paiement n° {paymentId} de {amount} ?',
         'financialPayment.action.receive': 'Enregistrer l’encaissement',
         'financialPayment.action.receiving': 'Enregistrement…',
         'financialPayment.action.postDocument': 'Enregistrer la dette',
@@ -16334,15 +16354,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Не удалось зарегистрировать платёж. Проверьте остаток, валюту счёта и курс.',
         'financialPayment.paymentStatus.recorded': 'Платёж зарегистрирован',
         'financialPayment.paymentStatus.reversed': 'Платёж сторнирован',
-        'financialPayment.field.reversalReason': 'Причина сторнирования платежа',
+        'financialPayment.field.reversalReason':
+            'Причина сторнирования платежа',
         'financialPayment.action.reversePayment': 'Сторнировать платёж',
         'financialPayment.action.reversingPayment': 'Регистрация сторно…',
         'financialPayment.payment.reversalReason': 'Причина сторнирования',
-        'financialPayment.payment.chequeLinked': 'Этот платёж связан с чеком. Выполните сторнирование через процесс работы с чеками.',
-        'financialPayment.payment.reversedSuccess': 'Сторно платежа записано в главную книгу.',
-        'financialPayment.payment.reverseFailed': 'Не удалось записать сторно. Проверьте статус платежа и права.',
-        'financialPayment.validation.reversalReason': 'Причина должна содержать от 5 до 500 символов.',
-        'financialPayment.confirm.reversePayment': 'Сторнировать платёж № {paymentId} на сумму {amount}?',
+        'financialPayment.payment.chequeLinked':
+            'Этот платёж связан с чеком. Выполните сторнирование через процесс работы с чеками.',
+        'financialPayment.payment.reversedSuccess':
+            'Сторно платежа записано в главную книгу.',
+        'financialPayment.payment.reverseFailed':
+            'Не удалось записать сторно. Проверьте статус платежа и права.',
+        'financialPayment.validation.reversalReason':
+            'Причина должна содержать от 5 до 500 символов.',
+        'financialPayment.confirm.reversePayment':
+            'Сторнировать платёж № {paymentId} на сумму {amount}?',
         'financialPayment.action.receive': 'Зарегистрировать поступление',
         'financialPayment.action.receiving': 'Регистрация…',
         'financialPayment.action.postDocument':
