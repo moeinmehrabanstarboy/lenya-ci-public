@@ -449,10 +449,7 @@ void test('growth plan status labels use the semantic success token', () => {
 });
 
 void test('shared Button variants preserve 44px mobile targets', () => {
-    assert.match(
-        buttonPrimitive,
-        /min-h-11\s+sm:min-h-0/,
-    );
+    assert.match(buttonPrimitive, /min-h-11\s+sm:min-h-0/);
     assert.match(
         buttonPrimitive,
         /icon:\s*"size-11 min-w-11 sm:size-9 sm:min-w-0 sm:min-h-0"/,
