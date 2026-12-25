@@ -54,11 +54,11 @@ function resolveGuide(url: string): GuideId {
         return 'appearance';
     }
 
-    if (/^\\/settings\\/notifications(?:\\/|$)/.test(path)) {
+    if (/^\/settings\/notifications(?:\/|$)/.test(path)) {
         return 'notifications';
     }
 
-    if (/^\\/announcements(?:\\/|$)/.test(path)) {
+    if (/^\/announcements(?:\/|$)/.test(path)) {
         return 'announcements';
     }
 
