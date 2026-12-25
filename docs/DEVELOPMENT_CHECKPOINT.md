@@ -9027,3 +9027,15 @@ Six tests were added for:
 - Validation: Node/PHP/build/browser tests have not run in this repository-only environment. Exact-head CI is required; no passing result is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: complete plan-aware treatment for other onboarding steps where entitlements materially change available actions, then run end-to-end funnel/browser and accessibility acceptance.
+
+
+## Assistant 2 UX — Feature Discovery touch targets and async accessibility — 2026-12-25
+
+- Active branch: `development`; page implementation commit: `e1822390c3ccd37a54552d5e5db97d3ae7ed743f`; test contract commit: `4513522f33ae1e8cb0dfc6b9e4afe2e305e9472a`.
+- Updated `resources/js/pages/features/index.tsx`: shortcut links have a 44px minimum height; copy and pin icon controls are 44×44; group filter buttons have a 44px minimum height. The existing focus-visible ring remains.
+- Added `aria-busy` to copy and pin controls so their asynchronous states are exposed; existing pressed states and polite result-count announcement remain intact.
+- Extended `tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs` to assert touch-target sizing, focus-visible affordance, pressed states and async busy states.
+- Validation: source inspection confirms the three control classes and the test source asserts both filter targets; test execution and page-reader/browser acceptance have not occurred in this environment.
+- Changed files: `resources/js/pages/features/index.tsx`, `tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs`, roadmap and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: extend WCAG page audits beyond Feature Discovery and Onboarding, then complete keyboard/screen-reader/zoom/mobile browser acceptance.
