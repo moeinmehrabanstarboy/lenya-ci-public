@@ -224,6 +224,23 @@ void test('assistant workspace preserves the shared shell and its home navigatio
     assert.match(aiExperience, /<Link\s+href="\/ai"/);
 });
 
+void test('Command Center exposes global search loading state on the result region', () => {
+    assert.ok(
+        appTopNavigation.includes(
+            "aria-busy={globalSearchStatus === 'loading'}",
+        ),
+    );
+    assert.ok(
+        appTopNavigation.includes('aria-live="polite"'),
+    );
+    assert.ok(
+        appTopNavigation.includes("onOpenChange={(open) => {"),
+    );
+    assert.ok(
+        appTopNavigation.includes('autoFocus'),
+    );
+});
+
 void test('current and parent URL matching respects route segment boundaries', () => {
     assert.ok(
         currentUrlHook.includes(
