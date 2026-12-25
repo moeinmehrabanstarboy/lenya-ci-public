@@ -9124,3 +9124,20 @@ Six tests were added for:
 - Changed files in this increment: `resources/js/components/app-top-navigation.tsx`, `tests/Frontend/SPA/navigation-contract.test.mjs`, and this roadmap/checkpoint.
 - Next: obtain full CI for latest development head without overlapping pushes, then browser-check Command Center focus/keyboard, search announcements, and nested route highlighting on desktop and mobile.
 - No PR or merge was created; `main` was not changed.
+
+
+
+## Assistant 2 UX — Shared Dialog and Sheet close-control accessibility — 2026-12-25
+
+- Active branch: `development`; base HEAD before this increment: `db3b2e080e9ef1c62dde2ac91cfa8a7baa68b80b`.
+- Updated the shared Dialog and Sheet close controls to 44×44px, with visible keyboard focus and logical `end-4` placement so the close affordance remains at the inline end in both RTL and LTR.
+- Replaced the Dialog's English-only and Sheet's Persian-only screen-reader labels with the shared `common.close` translation for fa/en/zh/fr/ru. Decorative close icons are hidden from assistive technology.
+- Added five-language translations in `resources/js/lib/locale.ts`.
+- Extended the design-system contract to verify both primitives' target size, logical positioning, focus style, icon semantics and all five locale strings.
+- Implementation commits: locale `351f300f75ae7d8734f4c3275adabf1ef778bbf2`; Dialog `1730f7772d2c5aeca81529063f07b5fed5d1233d`; Sheet `a6242ded907e40a4ddf5db4c4f4102ea7db86e1f`; tests `fdc0e26df9f31b6f37f50021c8ff61e0760d3fea`.
+- Source checks after commit confirmed both close controls use `size-11` and `end-4`, the five locale keys exist, and the previous 36px Dialog / Persian-only Sheet close labels are gone.
+- GitHub Actions for exact code/test HEAD `fdc0e26df9f31b6f37f50021c8ff61e0760d3fea`: frontend format run 825 (`51847625501`) pending; test run 13218 (`51847625473`) pending; security audit run 12609 (`51847625460`) queued; operations/MySQL run 11126 (`51847625452`) queued; additional frontend formatter run 451 (`51847625541`) queued. No passing CI result is claimed.
+- Local Node, TypeScript, Oxfmt, build, browser, screen-reader, touch-device, and RTL/LTR manual runs were not available in this GitHub-only environment.
+- Changed files: `resources/js/components/ui/dialog.tsx`, `resources/js/components/ui/sheet.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`, and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: poll the exact-head CI workflows, repair any evidence-backed formatting/test failures, then verify dialog/sheet touch target, keyboard focus, locale announcements and RTL/LTR close placement in desktop and mobile browsers.
