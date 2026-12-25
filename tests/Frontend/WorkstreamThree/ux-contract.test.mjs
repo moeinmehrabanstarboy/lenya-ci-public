@@ -160,8 +160,9 @@ void test('personal finance monthly chart includes year and accessible bar label
         'Accessible chart labels must include the month.',
     );
     assert.ok(
-        source.includes('درآمد ') && source.includes('هزینه '),
-        'Both series need distinct accessible labels.',
+        source.includes("'chart.incomeAria'") &&
+            source.includes("'chart.expenseAria'"),
+        'Income and expense bars need distinct translated accessible labels.',
     );
 });
 

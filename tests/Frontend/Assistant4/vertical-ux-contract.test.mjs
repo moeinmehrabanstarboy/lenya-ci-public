@@ -810,7 +810,7 @@ void test('Shared operations omit inventory valuation and order prices without f
     );
     assert.match(
         service,
-        /\.\.\.\(\$canViewFinancials\s*\?\s*\[\s*'operations_sales_orders\.total_amount',?\s*\]\s*:\s*\[\s*\]\)/,
+        /\.\.\.\(\$canViewFinancials\s*\?\s*\[[\s\S]{0,320}'operations_sales_orders\.total_amount'[\s\S]{0,320}\]\s*:\s*\[\s*\]\)/,
     );
     assert.match(
         service,
