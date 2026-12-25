@@ -444,7 +444,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                         Boolean(preview?.actionPreview) ||
                                         field.readOnly
                                     }
-                                    className="min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm"
+                                    className="min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-sm"
                                 >
                                     <option value="">
                                         {translate(locale, 'ai.selectOption')}
@@ -459,7 +459,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                     ))}
                                 </select>
                             ) : field.type === 'checkbox' ? (
-                                <label className="flex min-h-10 items-center gap-2 rounded-lg border px-3">
+                                <label className="flex min-h-11 items-center gap-2 rounded-lg border px-3">
                                     <input
                                         id={fieldId}
                                         aria-invalid={Boolean(fieldError)}
@@ -510,7 +510,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                         field.readOnly
                                     }
                                     placeholder={field.placeholder}
-                                    className="min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm"
+                                    className="min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-sm"
                                 />
                             )}
 
@@ -579,7 +579,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     type="button"
                     onClick={() => void saveDraft(false)}
                     disabled={Boolean(busy) || Boolean(preview?.actionPreview)}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50"
                 >
                     {busy === 'save' ? (
                         <LoaderCircle className="size-4 animate-spin" />
@@ -597,7 +597,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                         (busy !== null && busy !== 'autosave') ||
                         Boolean(preview?.actionPreview)
                     }
-                    className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                     {busy === 'preview' ? (
                         <LoaderCircle className="size-4 animate-spin" />
