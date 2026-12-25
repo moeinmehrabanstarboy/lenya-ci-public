@@ -26,6 +26,7 @@ final class UserPreferenceService
         'dashboard',
         'appearance',
         'assistant',
+        'account',
         'finance',
         'workspace',
         'admin',

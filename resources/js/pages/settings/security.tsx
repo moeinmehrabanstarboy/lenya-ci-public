@@ -248,6 +248,7 @@ export default function Security(props: Props) {
 
                     <form
                         id="security-password-form"
+                        data-lenya-tour-target="account-security-password"
                         noValidate
                         onSubmit={updatePassword}
                         className="space-y-6"
@@ -468,7 +469,10 @@ export default function Security(props: Props) {
                     </form>
                 </div>
 
-                <section className="space-y-4">
+                <section
+                    className="space-y-4"
+                    data-lenya-tour-target="account-security-sessions"
+                >
                     <Heading
                         variant="small"
                         title={translate(locale, 'security.sessions.title')}
@@ -609,8 +613,12 @@ export default function Security(props: Props) {
                     )}
                 </section>
 
-                {/* @chisel-2fa */}
-                <ManageTwoFactor
+                <section
+                    className="space-y-4"
+                    data-lenya-tour-target="account-security-methods"
+                >
+                    {/* @chisel-2fa */}
+                    <ManageTwoFactor
                     canManageTwoFactor={props.canManageTwoFactor}
                     requiresConfirmation={props.requiresConfirmation}
                     twoFactorEnabled={props.twoFactorEnabled}
@@ -622,7 +630,8 @@ export default function Security(props: Props) {
                     canManagePasskeys={props.canManagePasskeys}
                     passkeys={props.passkeys}
                 />
-                {/* @end-chisel-passkeys */}
+                    {/* @end-chisel-passkeys */}
+                </section>
             </div>
         </>
     );

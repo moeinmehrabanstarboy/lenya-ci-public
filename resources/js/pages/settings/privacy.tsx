@@ -87,7 +87,10 @@ export default function PrivacySettings({
                     )}
                 />
 
-                <section className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6">
+                <section
+                    className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6"
+                    data-lenya-tour-target="account-privacy-consent"
+                >
                     <div className="flex items-start gap-3">
                         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted">
                             <ShieldCheck
@@ -247,7 +250,10 @@ export default function PrivacySettings({
                     </ul>
                 </section>
 
-                <section className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6">
+                <section
+                    className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6"
+                    data-lenya-tour-target="account-privacy-export"
+                >
                     <div className="flex items-start gap-3">
                         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted">
                             <Download className="size-5" aria-hidden="true" />
@@ -306,7 +312,10 @@ export default function PrivacySettings({
                     </p>
                 </section>
 
-                <section className="grid gap-4 lg:grid-cols-2">
+                <section
+                    className="grid gap-4 lg:grid-cols-2"
+                    data-lenya-tour-target="account-privacy-account-links"
+                >
                     <article className="space-y-3 rounded-2xl border bg-card p-5 sm:p-6">
                         <div className="flex items-start gap-3">
                             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted">

@@ -24,6 +24,7 @@ type GuideId =
     | 'dashboard'
     | 'appearance'
     | 'assistant'
+    | 'account'
     | 'finance'
     | 'workspace'
     | 'admin'
@@ -45,6 +46,14 @@ function resolveGuide(url: string): GuideId {
 
     if (path.startsWith('/settings/appearance')) {
         return 'appearance';
+    }
+
+    if (
+        /^\/settings\/(?:profile|avatar|privacy|security|password|sessions)(?:\/|$)/.test(path) ||
+        path === '/personal-account' ||
+        path.startsWith('/personal-account/')
+    ) {
+        return 'account';
     }
 
     if (path.startsWith('/ai') || path.startsWith('/assistant')) {
@@ -88,6 +97,11 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
         'appearance-language',
     ],
     assistant: ['assistant-chat', 'assistant-composer', 'assistant-context'],
+    account: [
+        'account-profile-form',
+        'account-profile-fields',
+        'account-profile-save',
+    ],
     finance: ['finance-overview', 'finance-transactions', 'finance-reports'],
     workspace: [
         'workspace-overview',
@@ -234,6 +248,27 @@ export default function ContextualHelp() {
         .map((tip) => tip.trim())
         .filter(Boolean);
     const currentPath = url.split(/[?#]/, 1)[0];
+    const accountSpotlightTargets = currentPath.startsWith('/settings/security')
+        ? [
+              'account-security-password',
+              'account-security-sessions',
+              'account-security-methods',
+          ]
+        : currentPath.startsWith('/settings/privacy')
+          ? [
+                'account-privacy-consent',
+                'account-privacy-export',
+                'account-privacy-account-links',
+            ]
+          : [
+                'account-profile-form',
+                'account-profile-fields',
+                'account-profile-save',
+            ];
+    const spotlightTargets =
+        guideId === 'account'
+            ? accountSpotlightTargets
+            : GUIDE_SPOTLIGHT_TARGETS[guideId];
     const isTenantMembersPage = /^\/tenant\/members(?:\/|$)/.test(currentPath);
     const stepNumbers = isTenantMembersPage ? [1, 2, 3, 4] : [1, 2, 3];
     const steps = stepNumbers.map((step) => ({
@@ -297,7 +332,7 @@ export default function ContextualHelp() {
     }, []);
 
     const spotlightCurrentStep = (): void => {
-        const targetName = GUIDE_SPOTLIGHT_TARGETS[guideId]?.[step];
+        const targetName = spotlightTargets[step];
         const guidedTarget = targetName
             ? document.querySelector<HTMLElement>(
                   '[data-lenya-tour-target="' + targetName + '"]',

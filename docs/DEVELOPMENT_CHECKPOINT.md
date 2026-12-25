@@ -8800,3 +8800,13 @@ Six tests were added for:
 - Added frontend contract assertions for the new route mappings and keyboard behavior. All changes remain on `development`.
 - Predecessor `a77556a`: frontend formatter and Security Audit passed; full Tests/SQLite and MySQL 8.4 were still in progress at last poll. No test/build pass is claimed for this new commit until exact-head CI completes.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — Account, security and privacy contextual guide — 2026-12-25
+
+- Active branch: `development`. Base HEAD: `a0c1fe529ef2e785bb43d8ce324d0e5c3e7a80d5`.
+- Added an account-specific contextual guide for profile, personal-account entry, security and privacy pages. The guide has fa/en/zh/fr/ru copy and its dismissal uses the existing per-user preference endpoint and allow-list.
+- Added route-aware spotlight targets for profile editing/saving, security password/sessions/2FA-passkeys, and privacy consent/export/account links. Targets are attached to real page elements; permission and backend operation behavior is unchanged.
+- Extended frontend translation/target contracts and the feature test to verify account-guide dismissal persistence.
+- Predecessor `a0c1fe5`: formatter and Security Audit succeeded; full Tests/SQLite and Operations/MySQL 8.4 suites were still in progress at the last poll. Exact-head CI is required; no local Node, PHP, TypeScript, build or browser pass is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.

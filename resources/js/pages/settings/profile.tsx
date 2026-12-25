@@ -200,11 +200,15 @@ export default function Profile() {
 
                 <form
                     id="profile-update-form"
+                    data-lenya-tour-target="account-profile-form"
                     noValidate
                     onSubmit={updateProfile}
                     className="space-y-6"
                 >
-                    <div className="grid gap-2">
+                    <div
+                        className="grid gap-2"
+                        data-lenya-tour-target="account-profile-fields"
+                    >
                         <Label htmlFor="name">
                             {translate(locale, 'profile.field.name')}
                         </Label>
@@ -371,7 +375,10 @@ export default function Profile() {
                         </p>
                     )}
 
-                    <div className="flex items-center gap-4">
+                    <div
+                        className="flex items-center gap-4"
+                        data-lenya-tour-target="account-profile-save"
+                    >
                         <Button
                             type="submit"
                             disabled={profileForm.processing}

@@ -92,6 +92,18 @@ const tenantMembersPage = readFileSync(
     fromRoot('../../../resources/js/pages/tenancy/members/index.tsx'),
     'utf8',
 );
+const accountProfilePage = readFileSync(
+    fromRoot('../../../resources/js/pages/settings/profile.tsx'),
+    'utf8',
+);
+const accountSecurityPage = readFileSync(
+    fromRoot('../../../resources/js/pages/settings/security.tsx'),
+    'utf8',
+);
+const accountPrivacyPage = readFileSync(
+    fromRoot('../../../resources/js/pages/settings/privacy.tsx'),
+    'utf8',
+);
 const branchIndexPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/branches/index.tsx'),
     'utf8',
@@ -128,6 +140,7 @@ const guideIds = [
     'dashboard',
     'appearance',
     'assistant',
+    'account',
     'finance',
     'workspace',
     'admin',
@@ -332,6 +345,33 @@ void test('every contextual tour step resolves to a real page element', () => {
     }
 
     assert.equal(targets.length, 22);
+});
+
+void test('account guides resolve profile, security and privacy pages to real spotlight targets', () => {
+    assert.ok(guide.includes("return 'account'"));
+    assert.ok(guide.includes("path.startsWith('/settings/security')"));
+    assert.ok(guide.includes("path.startsWith('/settings/privacy')"));
+    assert.ok(guide.includes('const accountSpotlightTargets'));
+    assert.ok(guide.includes("guideId === 'account'"));
+
+    const targets = [
+        ['account-profile-form', accountProfilePage],
+        ['account-profile-fields', accountProfilePage],
+        ['account-profile-save', accountProfilePage],
+        ['account-security-password', accountSecurityPage],
+        ['account-security-sessions', accountSecurityPage],
+        ['account-security-methods', accountSecurityPage],
+        ['account-privacy-consent', accountPrivacyPage],
+        ['account-privacy-export', accountPrivacyPage],
+        ['account-privacy-account-links', accountPrivacyPage],
+    ];
+
+    for (const [target, source] of targets) {
+        assert.ok(
+            source.includes('data-lenya-tour-target="' + target + '"'),
+            'Missing real account spotlight target: ' + target,
+        );
+    }
 });
 
 void test('guided steps provide a keyboard-safe spotlight with reduced-motion behavior', () => {

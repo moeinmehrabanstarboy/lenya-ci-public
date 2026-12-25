@@ -16,15 +16,15 @@ class ContextualHelpPreferenceTest extends TestCase
 
         $this->actingAs($user)
             ->patchJson(route('settings.preferences.contextual-help.update'), [
-                'guide' => 'dashboard',
+                'guide' => 'account',
                 'dismissed' => true,
             ])
             ->assertOk()
-            ->assertJsonPath('preferences.contextualHelpDismissed.0', 'dashboard');
+            ->assertJsonPath('preferences.contextualHelpDismissed.0', 'account');
 
         $this->actingAs($user)
             ->patchJson(route('settings.preferences.contextual-help.update'), [
-                'guide' => 'dashboard',
+                'guide' => 'account',
                 'dismissed' => false,
             ])
             ->assertOk()
