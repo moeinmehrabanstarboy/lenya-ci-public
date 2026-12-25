@@ -10,6 +10,10 @@ import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
+import {
+    clearFinancialPaymentReversalAttempt,
+    getFinancialPaymentReversalAttempt,
+} from '@/lib/financial-payment-reversal-attempt';
 
 type Account = {
     id: number;
@@ -65,9 +69,6 @@ type Props = {
 const key = () =>
     globalThis.crypto?.randomUUID?.() ??
     'receive-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-const reverseRequestKey = () =>
-    globalThis.crypto?.randomUUID?.() ??
-    'financial-reversal-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 export default function FinancialReceivablesPage() {
     const props = usePage().props as unknown as Props;
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
@@ -85,6 +86,7 @@ export default function FinancialReceivablesPage() {
     const [reversalErrors, setReversalErrors] = useState<Record<number, string>>({});
     const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null);
     const reversalAttempts = useRef<Record<number, { reason: string; key: string }>>({});
+    const reversalSubmissionLock = useRef(false);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const validationValues = useMemo(() => {
         const values: Record<string, unknown> = {};
@@ -371,7 +373,18 @@ export default function FinancialReceivablesPage() {
     }
 
 
-    function reversePayment(item: Receivable, payment: Payment): void {
+    async function reversePayment(item: Receivable, payment: Payment): Promise<void> {
+        if (
+            !props.canManage ||
+            payment.reversedAt ||
+            payment.chequeLinked ||
+            busy !== null ||
+            reversingPaymentId !== null ||
+            reversalSubmissionLock.current
+        ) {
+            return;
+        }
+
         const reason = (reversalReasons[payment.id] ?? '').trim();
         if (reason.length < 5 || reason.length > 500) {
             setReversalErrors((current) => ({
@@ -381,15 +394,7 @@ export default function FinancialReceivablesPage() {
             document.getElementById('receivable-' + payment.id + '-reverse-reason')?.focus();
             return;
         }
-        if (
-            !props.canManage ||
-            payment.reversedAt ||
-            payment.chequeLinked ||
-            busy !== null ||
-            reversingPaymentId !== null
-        ) {
-            return;
-        }
+
         if (
             !window.confirm(
                 translate(locale, 'financialPayment.confirm.reversePayment', {
@@ -401,14 +406,43 @@ export default function FinancialReceivablesPage() {
             return;
         }
 
-        const previousAttempt = reversalAttempts.current[payment.id];
-        const idempotencyKey =
-            previousAttempt?.reason === reason
-                ? previousAttempt.key
-                : reverseRequestKey();
-        reversalAttempts.current[payment.id] = { reason, key: idempotencyKey };
-
+        reversalSubmissionLock.current = true;
         setReversingPaymentId(payment.id);
+
+        const storageKey =
+            'lenya:financial-receivable-reversal:' +
+            props.workspace.id +
+            ':' +
+            payment.id;
+        const previousAttempt = reversalAttempts.current[payment.id];
+        let idempotencyKey =
+            previousAttempt?.reason === reason ? previousAttempt.key : '';
+
+        if (!idempotencyKey) {
+            try {
+                idempotencyKey = await getFinancialPaymentReversalAttempt(
+                    storageKey,
+                    reason,
+                );
+            } catch {
+                reversalSubmissionLock.current = false;
+                setReversingPaymentId(null);
+                setReversalErrors((current) => ({
+                    ...current,
+                    [payment.id]: translate(
+                        locale,
+                        'financialPayment.payment.reverseFailed',
+                    ),
+                }));
+                return;
+            }
+        }
+
+        reversalAttempts.current[payment.id] = {
+            reason,
+            key: idempotencyKey,
+        };
+
         router.post(
             '/workspaces/' +
                 props.workspace.id +
@@ -421,6 +455,7 @@ export default function FinancialReceivablesPage() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    clearFinancialPaymentReversalAttempt(storageKey);
                     delete reversalAttempts.current[payment.id];
                     setReversalReasons((current) => ({
                         ...current,
@@ -444,7 +479,10 @@ export default function FinancialReceivablesPage() {
                             translate(locale, 'financialPayment.payment.reverseFailed'),
                     }));
                 },
-                onFinish: () => setReversingPaymentId(null),
+                onFinish: () => {
+                    reversalSubmissionLock.current = false;
+                    setReversingPaymentId(null);
+                },
             },
         );
     }

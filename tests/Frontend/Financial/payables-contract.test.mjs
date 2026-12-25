@@ -342,3 +342,42 @@ void test('payable and receivable payment reversal forms are accessible, idempot
         }
     }
 });
+
+
+void test('payment reversal retries keep an idempotency key across reloads without storing the reason', () => {
+    const payables = read(
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+    );
+    const receivables = read(
+        'resources/js/pages/workspaces/financial-receivables/index.tsx',
+    );
+    const helper = read('resources/js/lib/financial-payment-reversal-attempt.ts');
+
+    for (const [source, kind] of [
+        [payables, 'payable'],
+        [receivables, 'receivable'],
+    ]) {
+        assert.match(
+            source,
+            /getFinancialPaymentReversalAttempt\(/,
+        );
+        assert.match(
+            source,
+            new RegExp('lenya:financial-' + kind + '-reversal:'),
+        );
+        assert.match(source, /clearFinancialPaymentReversalAttempt\(/);
+        assert.match(source, /reversalSubmissionLock\.current/);
+    }
+
+    assert.match(helper, /crypto\?\.subtle/);
+    assert.match(helper, /subtle\.digest\(/);
+    assert.match(helper, /'SHA-256'/);
+    assert.match(helper, /sessionStorage\.getItem\(storageKey\)/);
+    assert.match(helper, /sessionStorage\.setItem\(/);
+    assert.match(helper, /storedAttempt\?\.signatureHash === signatureHash/);
+    assert.match(helper, /sessionStorage\.removeItem\(storageKey\)/);
+    assert.doesNotMatch(
+        helper,
+        /JSON\.stringify\(\{[^}]*reason\s*:/s,
+    );
+});

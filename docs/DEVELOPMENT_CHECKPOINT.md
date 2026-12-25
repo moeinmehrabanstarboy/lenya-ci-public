@@ -9273,3 +9273,16 @@ Six tests were added for:
 - Changed files: database/migrations/2026_12_25_130000_add_financial_document_payment_reversal_audit.php, app/Services/Financial/FinancialDocumentService.php, app/Http/Controllers/Workspaces/AdvancedFinancialController.php, routes/advanced-finance.php, tests/Feature/Operations/SharedOperationsServiceTest.php, docs/DEVELOPMENT_CHECKPOINT.md.
 - Tests: pending on the new exact HEAD. Prior exact HEAD 7a7526b0: Security Audit success; MySQL 8.4 suite success; Tests failed before frontend contracts/build due two Oxfmt-only files in the budget Undo/Redo parallel increment. The frontend formatter is expected to normalize the new TypeScript/PHP-adjacent test changes where applicable; no new CI result is claimed here.
 - Next: add visible, accessible reversal forms to payable/receivable payment histories; run the isolated reversal tests, full SQLite and MySQL 8.4 suites, frontend contracts/build and Security Audit; repair only reproduced failures.
+
+
+## Assistant 4 — persistent payment-reversal retries — 2026-12-25
+
+- Base HEAD: `54aba881d0a222c6e46f736a64d41331e290d2c7` on `development`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Hardened supplier payable and customer receivable reversal UI idempotency: the same retry key now survives a page reload in the current browser session.
+- Added shared `resources/js/lib/financial-payment-reversal-attempt.ts`. Browser storage keeps only a SHA-256 fingerprint of the reversal reason and the idempotency key; the raw reason is never persisted. Storage failures degrade to an in-memory attempt without blocking the operation.
+- Added a synchronous submission lock to prevent duplicate form submits during the asynchronous fingerprint calculation. The stored retry record is cleared only after the server confirms success.
+- Extended the finance frontend contract for both payable and receivable flows, storage fingerprinting, cleanup and duplicate-submit protection.
+- Changed files: both financial payment pages, the shared retry helper, `tests/Frontend/Financial/payables-contract.test.mjs`, and this checkpoint.
+- Validation: source-level changes committed; exact-HEAD frontend contract, TypeScript, formatter, production build, SQLite and MySQL CI results are to be recorded after the new GitHub run completes. No local browser/WAMP or database tests were run through the GitHub connector.
+- No branch merge, PR creation, rebase or force-push. `main` unchanged.
+- Next: inspect exact-HEAD CI, fix only reproducible failures, then continue remaining financial reconciliation and cheque/multi-currency gaps.
