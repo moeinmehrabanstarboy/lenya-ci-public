@@ -8847,3 +8847,13 @@ Six tests were added for:
 - Added fa/en/zh/fr/ru copy and a privacy notice explaining the tab-session-only behavior. No free text, contact details, payment data, or extra fields are stored or submitted.
 - Added the new draft UX to the already-registered Settings frontend contract. Exact-head frontend contracts, typecheck/build, formatter and CI remain pending; no local test result is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+
+
+## Assistant 2 UX — final frontend contract correction and exact CI handoff — 2026-12-25
+
+- Active branch: `development`. Base branch HEAD: `39d13a6982c66fe30fb32b1459ca7b3bb4f26583`.
+- Tests run `51784216415` on `39d13a6`: 707/708 frontend contracts passed. The sole failure was a redundant second Undo/Redo aria-shortcuts assertion whose regex expected literal backslashes; the preceding `builder.includes(...)` assertion already verifies the real `Control+Shift+Z Meta+Shift+Z Control+Y` value. Removed only the invalid duplicate assertion.
+- On `39d13a6`, full SQLite PHPUnit, purchase-receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality, OpenAPI lint all passed. MySQL 8.4 full Laravel suite and rollback/reapply both passed. Security Audit and formatter passed. Build was skipped due to the single frontend contract failure.
+- Included reusable Product Feedback session-draft recovery in this push: user-scoped sessionStorage, versioned schema and 12-hour TTL, allow-listed four-field payload, restore/discard prompt, debounced save and clear-on-success, five-locale copy and frontend contract coverage. Backend submission payload remains unchanged.
+- Exact-head push CI must now verify the complete combined change, including frontend contracts, build, browser/Axe and MySQL. No local execution is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
