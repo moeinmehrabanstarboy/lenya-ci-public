@@ -138,6 +138,10 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'business-operations',
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/(?:financial-accounts|ledger|budgets)(?:\/|$)/,
+        slug: 'advanced-finance',
+    },
+        {
         pattern: /^\/workspaces\/[^/]+\/branch-reports(?:\/|$)/,
         slug: 'financial-reports-and-data',
     },
