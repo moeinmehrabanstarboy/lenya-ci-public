@@ -3648,3 +3648,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Corrected the contract to assert that `unit_price` remains inside the complete `$canViewFinancials` conditional projection regardless of the internal grouping: `39395f09d1c6230056b0478ff39785882f6fb3ba`.
 - On exact code HEAD `c50ec15d1f89e7131df6c2051dd185fd6c7381e0`, Security Audit succeeded; SQLite PHPUnit was still running. The MySQL run was cancelled during its migration step by the later test-contract update; no full MySQL suite pass is claimed.
 - New exact-HEAD validation for `39395f0`: Tests run `51845902797` pending, MySQL run `51845902823` pending, Security Audit run `51845902863` in progress at last poll.
+
+
+
+## Continuation — idempotent bank reconciliation evidence — 2026-12-25
+
+- Added exact retry handling for direct bank-to-ledger matching and multi-document bank allocations.
+- Direct match retries succeed only for the already-linked ledger entry; changed journal references remain rejected.
+- Multi-document retries compare the complete immutable set by ledger-entry ID and decimal amount, ignoring only submitted row order. Changed amounts or entry IDs are rejected, even if the altered amounts still sum to the bank transaction total.
+- Regressions verify one Audit event per successful direct or allocated match, exact retry without duplicate rows, changed-payload rejection, and reordered multi-document replay.
+- Implementation: `401f72eb5106b0c0c661a6bb255a07c4e2fbd26d`, `1fede78e11d8671e81b14d4b74d8dfb98d193952`. Test additions: `a61eb3b7dce8c38fe898565b0d45aa6aa5cbc21d` and the checkpoint-following regression refinement.
+- Validation for the FX-fix candidate `dfd26763`: Security Audit succeeded; SQLite Tests were still in progress and the MySQL 8.4 full suite was cancelled after migrations succeeded and suite execution started. The bank-reconciliation change has fresh exact-HEAD CI; no pass is claimed until it finishes.
+- The previous multi-currency receipt changes are retained: foreign-currency receipt cost snapshots remain in order currency while stock movement is valued in the Workspace base currency at the approved effective-dated rate.
+- Next: inspect exact-HEAD CI; then continue remaining supplier/customer refund settlement and channel/branch reconciliation cases. Live Provider delivery, retention policy, restore RPO/RTO and support/SLA remain evidence/owner-gated.
+- No changes to `development` or `main`; no history integration.
