@@ -8769,3 +8769,14 @@ Six tests were added for:
 - Added four route-contract cases and verified each path is represented in both the contextual mapping and the regression test file.
 - Exact-head push workflows: `operations-mysql` pending, `security-audit` queued, `tests` pending and `development-frontend-format` pending at poll time. These are not passing results; no test/build pass is claimed.
 - Next: inspect and expand any remaining contextual route coverage, then use the exact-head CI results to fix evidenced failures. Browser, keyboard, screen-reader and mobile acceptance remain outstanding; mission remains partial.
+
+
+## Assistant 2 UX — Account, notification and discovery contextual guides — 2026-12-25
+
+- Active branch: `development`. Contextual-help implementation commit: `7c20193836e8f9716b8f63a374021425c089ff52`; route-contract commit: `ca2fb0395f0514482a03f46ca2f0e8169e70dd0c`.
+- Added contextual articles for account profile/avatar, privacy/export, security/password/sessions, notification settings, product feedback, unified search, pricing and the docs learning center. Existing published articles are reused: `account-profile`, `notifications-and-activity`, `troubleshooting`, `dashboard-and-workspaces`, `plans-and-subscriptions` and `getting-started`.
+- Added route-contract cases for each page family, including query-string normalization and nested docs/export paths. Existing permission checks and backend routes are unchanged.
+- Validation at implementation time: source/route/catalog inspection only. No local Node, TypeScript, build or browser execution is available here.
+- CI for predecessor `340adcc`: Security Audit passed; live Piper/Whisper and Qwen Persian jobs passed; full Tests and MySQL suites were still running. Frontend formatter ran Oxfmt successfully but its bot push was rejected as non-fast-forward; treat that as a workflow race, not a formatting pass for the new commit. Re-run exact-head CI after this change.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR or main modification.
+- Next: poll exact-head CI; continue remaining contextual route and real browser/accessibility verification. Mission remains partial.
