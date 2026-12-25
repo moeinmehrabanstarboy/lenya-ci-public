@@ -409,7 +409,10 @@ void test('contextual help resolves Workspace vertical routes to published guide
             'hospitality-operations',
         ],
         ['/workspaces/12/gaming', 'gaming-center-operations'],
-        ['/workspaces/12/branches/3/gaming/sessions', 'gaming-center-operations'],
+        [
+            '/workspaces/12/branches/3/gaming/sessions',
+            'gaming-center-operations',
+        ],
         ['/workspaces/12/loyalty', 'loyalty-and-growth'],
         ['/workspaces/12/loyalty/rewards/4', 'loyalty-and-growth'],
         ['/workspaces/12/manufacturing/orders', 'manufacturing-and-production'],
@@ -518,8 +521,14 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'workspaces-and-branches',
         'vertical routes must respect path-segment boundaries',
     );
-    assert.ok(contextualArticleRoutes.includes('pattern: /^\\/club\\/flame(?:\\/|$)/'));
-    assert.ok(contextualArticleRoutes.includes('pattern: /^\\/rewards(?:\\/|$)/'));
+    assert.ok(
+        contextualArticleRoutes.includes(
+            'pattern: /^\\/club\\/flame(?:\\/|$)/',
+        ),
+    );
+    assert.ok(
+        contextualArticleRoutes.includes('pattern: /^\\/rewards(?:\\/|$)/'),
+    );
     assert.match(guide, /isTenantMembersPage \? \[1, 2, 3, 4\] : \[1, 2, 3\]/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);
     assert.match(

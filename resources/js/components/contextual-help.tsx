@@ -116,7 +116,6 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
     general: ['general-overview', 'general-search', 'general-guides'],
 };
 
-
 export default function ContextualHelp() {
     const { url, props } = usePage<ContextualHelpPageProps>();
     const locale = normalizeLocale(props.locale);

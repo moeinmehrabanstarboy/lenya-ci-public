@@ -260,7 +260,7 @@ void test('session form drafts enforce account scope, expiry, validation and saf
             module: 'dashboard',
             feature_key: '',
         };
-        
+
         assert.equal(
             drafts.writeSessionFormDraft(namespace, null, values),
             false,

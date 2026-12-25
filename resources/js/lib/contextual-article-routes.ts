@@ -40,8 +40,7 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'hospitality-operations',
     },
     {
-        pattern:
-            /^\/workspaces\/[^/]+(?:\/branches\/[^/]+)?\/gaming(?:\/|$)/,
+        pattern: /^\/workspaces\/[^/]+(?:\/branches\/[^/]+)?\/gaming(?:\/|$)/,
         slug: 'gaming-center-operations',
     },
     {
