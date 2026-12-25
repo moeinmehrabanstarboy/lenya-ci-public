@@ -306,7 +306,7 @@ export default function ContextualHelp() {
         } catch {
             setOpen(true);
         }
-    }, [guideId, dismissed]);
+    }, [guideId, dismissed, currentPath]);
 
     useEffect(() => {
         if (open) {
