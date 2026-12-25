@@ -5954,7 +5954,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.feature.label': 'Related feature (optional)',
         'feedback.none': 'None selected',
         'feedback.privacyNotice':
-            'This form collects only a rating and structured categories. It does not collect free text, phone numbers, or payment information. Submitting feedback does not depend on behavioral analytics consent. An unsubmitted draft stays temporarily in this tab's session and is not sent to the server until you submit.',
+            'This form collects only a rating and structured categories. It does not collect free text, phone numbers, or payment information. Submitting feedback does not depend on behavioral analytics consent. An unsubmitted draft stays temporarily in this tab session and is not sent to the server until you submit.',
         'feedback.draft.available': 'An unsubmitted draft from this tab is available. Would you like to restore it?',
         'feedback.draft.restore': 'Restore draft',
         'feedback.draft.discard': 'Discard draft',

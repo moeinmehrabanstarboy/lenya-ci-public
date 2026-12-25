@@ -39,7 +39,7 @@ function isFeedbackFormDraft(
 
     return (
         Object.keys(draft).length === allowedKeys.length &&
-        allowedKeys.every((key) => Object.hasOwn(draft, key)) &&
+        allowedKeys.every((key) => Object.prototype.hasOwnProperty.call(draft, key)) &&
         typeof draft.rating === 'number' &&
         Number.isInteger(draft.rating) &&
         draft.rating >= 0 &&
@@ -318,12 +318,12 @@ export default function ProductFeedback({
                         role="region"
                         aria-labelledby="feedback-draft-title"
                     >
-                        <p
+                        <h2
                             id="feedback-draft-title"
-                            className="text-sm leading-6"
+                            className="text-sm font-semibold leading-6"
                         >
                             {translate(locale, 'feedback.draft.available')}
-                        </p>
+                        </h2>
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 type="button"
