@@ -194,22 +194,21 @@ void test('Smart Form field changes revalidate only their cross-field dependants
         description: { type: 'string', maxLength: 120 },
     };
 
-    assert.deepEqual(
-        getSmartFormFieldsAffectedByChange(schema, 'startDate'),
-        ['startDate', 'endDate'],
-    );
-    assert.deepEqual(
-        getSmartFormFieldsAffectedByChange(schema, 'password'),
-        ['password', 'passwordConfirmation'],
-    );
-    assert.deepEqual(
-        getSmartFormFieldsAffectedByChange(schema, 'email'),
-        ['email', 'recoveryEmail'],
-    );
-    assert.deepEqual(
-        getSmartFormFieldsAffectedByChange(schema, 'endDate'),
-        ['endDate'],
-    );
+    assert.deepEqual(getSmartFormFieldsAffectedByChange(schema, 'startDate'), [
+        'startDate',
+        'endDate',
+    ]);
+    assert.deepEqual(getSmartFormFieldsAffectedByChange(schema, 'password'), [
+        'password',
+        'passwordConfirmation',
+    ]);
+    assert.deepEqual(getSmartFormFieldsAffectedByChange(schema, 'email'), [
+        'email',
+        'recoveryEmail',
+    ]);
+    assert.deepEqual(getSmartFormFieldsAffectedByChange(schema, 'endDate'), [
+        'endDate',
+    ]);
     assert.deepEqual(
         getSmartFormFieldsAffectedByChange(schema, 'description'),
         ['description'],
@@ -229,7 +228,10 @@ void test('AI form edits dismiss initial server errors and preview requests lock
         4,
         'textarea, select, checkbox and input must lock while a preview is generated',
     );
-    assert.match(form, /validationErrors\[field\.key\] \?\? initialServerError/);
+    assert.match(
+        form,
+        /validationErrors\[field\.key\] \?\? initialServerError/,
+    );
 });
 
 void test('generic workspace form setters preserve key/value types with functional updates', () => {
