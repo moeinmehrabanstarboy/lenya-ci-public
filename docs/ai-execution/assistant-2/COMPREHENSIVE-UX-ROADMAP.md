@@ -17,7 +17,7 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر و dismissal حساب‌محور؛ مسیرهای مالی، اعضا/دسترسی، تنظیمات Workspace، اعلان‌ها، حساب/امنیت/حریم خصوصی، Club و Admin پوشش دارند؛ URL ورودی Workspace/Branch برای رستوران، اقامتگاه، گیمینگ و وفاداری مقاله تخصصی می‌گیرد؛ صفحات حساب‌های مالی، گزارش مالی و حقوق‌ودستمزد اکنون هدف‌های Spotlight عملیاتی و قابل مشاهده دارند و تست قرارداد resolver با DOM هماهنگ شده است؛ فهرست شعب، اعضای شعبه، انتقال‌ها و گزارش شعبه نیز به هدف‌های واقعی Spotlight متصل شده‌اند و تست مسیر/مرز URL افزوده شده است؛ صفحه مدیریت اعضای Workspace نیز تور دو‌مرحله‌ای متصل به عنوان صفحه و فهرست واقعی اعضا دارد و تغییر مسیر، مرحله تور را بازنشانی می‌کند | توسعه targetهای عملیاتی به سایر صفحات، راهنمای درون فرم‌ها/اقدام‌ها و پذیرش مرورگر/صفحه‌خوان |
+| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر و dismissal حساب‌محور؛ مسیرهای مالی، اعضا/دسترسی، تنظیمات Workspace، اعلان‌ها، حساب/امنیت/حریم خصوصی، Club و Admin پوشش دارند؛ URL ورودی Workspace/Branch برای رستوران، اقامتگاه، گیمینگ و وفاداری مقاله تخصصی می‌گیرد؛ صفحات حساب‌های مالی، گزارش مالی و حقوق‌ودستمزد اکنون هدف‌های Spotlight عملیاتی و قابل مشاهده دارند و تست قرارداد resolver با DOM هماهنگ شده است؛ فهرست شعب، اعضای شعبه، انتقال‌ها و گزارش شعبه نیز به هدف‌های واقعی Spotlight متصل شده‌اند و تست مسیر/مرز URL افزوده شده است؛ صفحه مدیریت اعضای Workspace نیز تور دو‌مرحله‌ای متصل به عنوان صفحه و فهرست واقعی اعضا دارد و تغییر مسیر، مرحله تور را بازنشانی می‌کند؛ جزئیات پروژه نیز سه هدف واقعی برای نمای کلی، WBS و گزارش پیشرفت دارد | توسعه targetهای عملیاتی به سایر صفحات، راهنمای درون فرم‌ها/اقدام‌ها و پذیرش مرورگر/صفحه‌خوان |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, five-locale checklist copy/RTL-LTR behavior and localized business-workspace setup stepper are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ polling اعلان‌ها با visibility و single-flight کنترل می‌شود؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
@@ -566,3 +566,15 @@ This section records work performed after the original isolated-branch implement
 - Validation: no local project test/build or browser session was available in this repository-only environment. Exact-head CI is required; no passing result is claimed for this increment. Keyboard/screen-reader/mobile acceptance remains open.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: collect exact-head checks and continue operation-specific help for the remaining high-use workspace flows, then perform page-level browser and WCAG acceptance.
+
+
+## Assistant 2 UX — Project detail contextual Spotlight — 2026-12-25
+
+- Active branch: `development`. Route resolver commit: `496a10ae3c53c8ccb95490893673212cf0ea923a`; live page target commit: `190ab7cd2748654d12e82bed7fa8893961b5ce34`; route-contract commit: `f0bfa733f7d143a4b5366aeb4cfc5828c59f3ad1`.
+- Added a route-specific three-step guide for `/workspaces/{workspace}/projects/{project}`: project overview, WBS and periodic progress report.
+- Attached the Spotlight markers to the real project header and the actual WBS/progress CardHeaders; the guide remains available even when form controls are hidden by role permissions.
+- Added an executable resolver test with query-string handling and checks for all three real DOM targets. Added negative cases proving the project-list route and similarly named project archive paths do not inherit detail-page Spotlights.
+- Existing project data, business actions, endpoint behavior and authorization were not changed.
+- Validation: the current frontend contract, formatter, build, PHP/DB and browser checks have not run in this repository-only environment. Exact-head CI is required; no passing result is claimed. Visual/mobile/keyboard/screen-reader review remains outstanding.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: expand operation guidance to the project index and continue page-level browser/WCAG acceptance after exact-head CI.
