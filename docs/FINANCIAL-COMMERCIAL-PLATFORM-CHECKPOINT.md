@@ -3496,3 +3496,31 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 2. Continue remaining payment reversal/refund and commercial settlement cross-module coverage.
 3. Continue provider integrations only against official API contracts and sandbox verification.
 4. Keep retention, production restore/RPO/RTO and support/SLA decisions as explicit owner gates.
+
+
+---
+
+## Continuation — idempotent and exclusive commerce payout linking — 2026-12-25
+
+### Git state
+- Implementation commits:
+  - `ee3f05319a44ff4aa2ae56ad1ff1e797e14c1847` — `fix(finance): make settlement bank payout linking idempotent`.
+  - `a8668c98547435fc63b6378dd5503b635fa0746d` — `test(finance): cover idempotent and exclusive bank payout links`.
+- Active branch remains `feature/lenya-financial-commercial-platform`; no merge or history rewrite.
+
+### Delivered
+- `linkBankPayout` now returns the existing immutable match ID when the same settlement batch and same bank transaction are replayed with matching account, currency and amount.
+- A batch already linked to another payout is rejected with a domain validation error.
+- A bank transaction already assigned to another settlement batch is rejected with a domain validation error before the database unique constraint can surface as an unhandled exception.
+- Added regression coverage for exact replay and attempted reuse of one bank transaction by a second settlement batch.
+- The feature remains evidence-only: matching the payout does not post an extra ledger journal or rewrite the imported bank transaction.
+
+### Validation
+- New exact-HEAD CI was triggered by the implementation/test commits; final workflow results must be checked before claiming a pass.
+- Existing unique database constraints remain the final concurrency guard for one payout per batch and one batch per bank transaction.
+- No live provider credentials, external payout or production financial side effect was used.
+
+### Next
+1. Inspect exact-HEAD CI after the bank payout idempotency change.
+2. Continue cross-module settlement and branch-control cases.
+3. Keep provider connectivity and platform governance gates explicit and evidence-based.
