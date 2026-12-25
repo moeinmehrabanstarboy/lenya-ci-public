@@ -133,6 +133,10 @@ const accountSecurityPage = readFileSync(
     fromRoot('../../../resources/js/pages/settings/security.tsx'),
     'utf8',
 );
+const announcementInboxPage = readFileSync(
+    fromRoot('../../../resources/js/pages/announcements/index.tsx'),
+    'utf8',
+);
 const notificationSettingsPage = readFileSync(
     fromRoot('../../../resources/js/pages/settings/notifications.tsx'),
     'utf8',
@@ -183,6 +187,7 @@ const guideIds = [
     'admin',
     'general',
     'notifications',
+    'announcements',
 ];
 
 void test('contextual guides cover the main Lenya workspace contexts', () => {
@@ -198,6 +203,7 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
         guide,
         /path\.startsWith\('\/settings\/notifications'\)/,
     );
+    assert.match(guide, /path\.startsWith\('\/announcements'\)/);
 });
 
 void test('every contextual guide and control is translated in all supported locales', () => {
@@ -387,6 +393,21 @@ void test('every contextual tour step resolves to a real page element', () => {
     }
 
     assert.equal(targets.length, 22);
+});
+
+void test('announcements inbox exposes dedicated contextual guide targets', () => {
+    assert.match(
+        announcementInboxPage,
+        /data-lenya-tour-target="announcements-overview"/,
+    );
+    assert.match(
+        announcementInboxPage,
+        /data-lenya-tour-target="announcements-inbox"/,
+    );
+    assert.equal(
+        (localeMessages.match(/'contextualHelp\.announcements\.title':/g) ?? []).length,
+        supportedLocales.length,
+    );
 });
 
 void test('notification preferences expose dedicated contextual guide targets', () => {
@@ -651,6 +672,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
                 'notification-settings-options',
             ],
             notificationSettingsPage,
+        ],
+        [
+            '/announcements?view=unread',
+            ['announcements-overview', 'announcements-inbox'],
+            announcementInboxPage,
         ],
     ];
 
