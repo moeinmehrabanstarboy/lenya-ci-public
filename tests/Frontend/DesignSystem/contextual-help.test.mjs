@@ -179,10 +179,7 @@ const featureDiscovery = readFileSync(
     fromRoot('../../../resources/js/pages/features/index.tsx'),
     'utf8',
 );
-const webRoutes = readFileSync(
-    fromRoot('../../../routes/web.php'),
-    'utf8',
-);
+const webRoutes = readFileSync(fromRoot('../../../routes/web.php'), 'utf8');
 const payrollRoutes = readFileSync(
     fromRoot('../../../routes/payroll.php'),
     'utf8',
@@ -191,7 +188,6 @@ const projectRoutes = readFileSync(
     fromRoot('../../../routes/projects.php'),
     'utf8',
 );
-
 
 const supportedLocales = ['fa', 'en', 'zh', 'fr', 'ru'];
 const guideIds = [
@@ -219,17 +215,26 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
         "Route::get('/workspaces/{workspace}/financial-reports'",
         "Route::get('/announcements'",
     ]) {
-        assert.ok(webRoutes.includes(route), 'Missing Laravel GET route: ' + route);
+        assert.ok(
+            webRoutes.includes(route),
+            'Missing Laravel GET route: ' + route,
+        );
     }
 
     assert.ok(
         payrollRoutes.includes("->prefix('/workspaces/{workspace}/payroll')") &&
-            payrollRoutes.includes("Route::get('/', [WorkspacePayrollController::class, 'index'])"),
+            payrollRoutes.includes(
+                "Route::get('/', [WorkspacePayrollController::class, 'index'])",
+            ),
         'Payroll Spotlight must map to the actual index GET route',
     );
     assert.ok(
-        projectRoutes.includes("Route::get('/', [ProjectAccountingController::class, 'index'])") &&
-            projectRoutes.includes("Route::get('/{project}', [ProjectAccountingController::class, 'dashboard'])") &&
+        projectRoutes.includes(
+            "Route::get('/', [ProjectAccountingController::class, 'index'])",
+        ) &&
+            projectRoutes.includes(
+                "Route::get('/{project}', [ProjectAccountingController::class, 'dashboard'])",
+            ) &&
             projectRoutes.includes("->whereNumber('project')"),
         'Project directory/detail Spotlight must follow the numeric Laravel route binding',
     );
@@ -327,7 +332,9 @@ void test('contextual-help guides match complete route segments and isolate acco
         ],
     );
     assert.deepEqual(
-        resolveContextualHelpAccountSpotlightTargets('/settings/privacy/exports'),
+        resolveContextualHelpAccountSpotlightTargets(
+            '/settings/privacy/exports',
+        ),
         [
             'account-privacy-consent',
             'account-privacy-export',
@@ -906,17 +913,23 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'Project detail spotlights must respect route segment boundaries',
     );
     assert.equal(
-        resolveContextualSpotlightTargets('/workspaces/12/projects/not-a-number'),
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/projects/not-a-number',
+        ),
         null,
         'Project detail spotlights must respect numeric route binding',
     );
     assert.equal(
-        resolveContextualSpotlightTargets('/workspaces/12/financial-reports/export'),
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/financial-reports/export',
+        ),
         null,
         'Report downloads must not inherit the financial report page tour',
     );
     assert.equal(
-        resolveContextualSpotlightTargets('/workspaces/12/financial-accounts/5'),
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/financial-accounts/5',
+        ),
         null,
         'Account mutation paths must not inherit the account directory tour',
     );
@@ -926,7 +939,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'Payroll report pages must not inherit the payroll directory tour',
     );
     assert.equal(
-        resolveContextualSpotlightTargets('/workspaces/12/branch-reports/export'),
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branch-reports/export',
+        ),
         null,
         'Nested branch report actions must not inherit the branch report page tour',
     );
