@@ -133,6 +133,10 @@ const accountSecurityPage = readFileSync(
     fromRoot('../../../resources/js/pages/settings/security.tsx'),
     'utf8',
 );
+const notificationSettingsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/settings/notifications.tsx'),
+    'utf8',
+);
 const accountPrivacyPage = readFileSync(
     fromRoot('../../../resources/js/pages/settings/privacy.tsx'),
     'utf8',
@@ -178,6 +182,7 @@ const guideIds = [
     'workspace',
     'admin',
     'general',
+    'notifications',
 ];
 
 void test('contextual guides cover the main Lenya workspace contexts', () => {
@@ -189,6 +194,10 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /function resolveGuide\(url: string\)/);
     assert.match(guide, /path\.startsWith\('\/personal-finance'\)/);
     assert.match(guide, /path\.startsWith\('\/tenant'\)/);
+    assert.match(
+        guide,
+        /path\.startsWith\('\/settings\/notifications'\)/,
+    );
 });
 
 void test('every contextual guide and control is translated in all supported locales', () => {
@@ -378,6 +387,21 @@ void test('every contextual tour step resolves to a real page element', () => {
     }
 
     assert.equal(targets.length, 22);
+});
+
+void test('notification preferences expose dedicated contextual guide targets', () => {
+    assert.match(
+        notificationSettingsPage,
+        /data-lenya-tour-target="notification-settings-overview"/,
+    );
+    assert.match(
+        notificationSettingsPage,
+        /data-lenya-tour-target="notification-settings-options"/,
+    );
+    assert.equal(
+        (localeMessages.match(/'contextualHelp\.notifications\.title':/g) ?? []).length,
+        supportedLocales.length,
+    );
 });
 
 void test('account guides resolve profile, security and privacy pages to real spotlight targets', () => {
@@ -620,6 +644,14 @@ void test('contextual help resolves Workspace vertical routes to published guide
             ['project-overview', 'project-wbs', 'project-progress'],
             projectDetailsPage,
         ],
+        [
+            '/settings/notifications?tab=workspace',
+            [
+                'notification-settings-overview',
+                'notification-settings-options',
+            ],
+            notificationSettingsPage,
+        ],
     ];
 
     for (const [path, targets, pageSource] of spotlightCases) {
@@ -657,6 +689,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
         resolveContextualSpotlightTargets('/workspaces/12/other'),
         null,
         'Unmapped routes must retain the default workspace guide',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/settings/notification-preferences'),
+        null,
+        'Notification guide must not match unrelated settings routes',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/workspaces/12'),
