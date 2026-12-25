@@ -148,7 +148,7 @@ function LegacyFxEntryCard({
                             {form.processing ? 'در حال ثبت…' : 'ثبت Snapshot ارزی'}
                         </Button>
                     </div>
-                    <InputError message={form.errors.entry} />
+                    <InputError message={(form.errors as unknown as Record<string, string | undefined>).entry} />
                     <InputError message={form.errors.idempotency_key} />
                 </form>
             ) : (

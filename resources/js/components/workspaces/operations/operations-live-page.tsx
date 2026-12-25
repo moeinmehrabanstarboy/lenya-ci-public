@@ -4459,7 +4459,7 @@ export default function OperationsLivePage({
                                               {
                                                   key: 'margin_snapshot',
                                                   label: 'بهای تمام‌شده / حاشیه سود',
-                                                  render: (row) => (
+                                                  render: (row: Row) => (
                                                       <div className="min-w-[13rem] space-y-2 text-xs">
                                                           {orderLines(
                                                               row.id,

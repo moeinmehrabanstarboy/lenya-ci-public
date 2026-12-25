@@ -166,7 +166,7 @@ export default function WorkspaceFinancialAccounts({
         field: K,
         value: AccountForm[K],
     ) {
-        form.setData(field, value);
+        form.setData((current) => ({ ...current, [field]: value }));
         form.clearErrors(field);
         accountValidation.clearFieldError(field);
 

@@ -277,8 +277,8 @@ function UnknownOutcomeResolutionForm({
                 {form.errors.resolution ? (
                     <p className="text-xs text-destructive">{form.errors.resolution}</p>
                 ) : null}
-                {form.errors.message ? (
-                    <p className="text-xs text-destructive">{form.errors.message}</p>
+                {(form.errors as unknown as Record<string, string | undefined>).message ? (
+                    <p className="text-xs text-destructive">{(form.errors as unknown as Record<string, string | undefined>).message}</p>
                 ) : null}
             </div>
             <Button type="submit" size="sm" disabled={form.processing}>

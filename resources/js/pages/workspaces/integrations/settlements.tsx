@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import WorkspaceIntegrationHealthController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationHealthController';
 import type { ReactNode } from 'react';
 import { ArrowLeft, Banknote, CalendarDays, CheckCircle2, Clock3, FileText, Link2, ReceiptText } from 'lucide-react';
 
@@ -72,7 +73,7 @@ export default function CommerceSettlements({ workspace, summary, batches }: Pro
                         </div>
                     </div>
                     <Link
-                        href={route('workspaces.integrations.health', { workspace: workspace.id })}
+                        href={WorkspaceIntegrationHealthController.index.url({ workspace: workspace.id })}
                         className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
                     >
                         <ArrowLeft className="size-4" />

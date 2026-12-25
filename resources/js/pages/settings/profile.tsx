@@ -104,11 +104,9 @@ export default function Profile() {
 
                 <Form
                     {...ProfileController.update.form()}
-                    options={{
-                        preserveScroll: true,
-                        onSuccess: () => {
-                            void markOnboardingStepCompleted('profile');
-                        },
+                    options={{ preserveScroll: true }}
+                    onSuccess={() => {
+                        void markOnboardingStepCompleted('profile');
                     }}
                     className="space-y-6"
                 >

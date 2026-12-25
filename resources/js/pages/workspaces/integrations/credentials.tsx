@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import WorkspaceIntegrationCredentialsController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationCredentialsController';
+import WorkspaceIntegrationHealthController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationHealthController';
 import type { FormEvent } from 'react';
 import { ArrowLeft, KeyRound, LockKeyhole, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 
@@ -26,7 +28,7 @@ export default function IntegrationCredentials({ workspace, canManage, credentia
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        form.post(route('workspaces.integrations.credentials.store', { workspace: workspace.id }), {
+        form.post(WorkspaceIntegrationCredentialsController.store.url({ workspace: workspace.id }), {
             preserveScroll: true,
             onFinish: () => form.reset('password'),
         });
@@ -37,7 +39,7 @@ export default function IntegrationCredentials({ workspace, canManage, credentia
             return;
         }
 
-        router.delete(route('workspaces.integrations.credentials.revoke', {
+        router.delete(WorkspaceIntegrationCredentialsController.revoke.url({
             workspace: workspace.id,
             credential: credentialId,
         }), { preserveScroll: true });
@@ -58,7 +60,7 @@ export default function IntegrationCredentials({ workspace, canManage, credentia
                         </div>
                     </div>
                     <Link
-                        href={route('workspaces.integrations.health', { workspace: workspace.id })}
+                        href={WorkspaceIntegrationHealthController.index.url({ workspace: workspace.id })}
                         className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
                     >
                         <ArrowLeft className="size-4" />

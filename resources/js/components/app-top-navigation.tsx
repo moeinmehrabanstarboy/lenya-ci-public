@@ -1633,7 +1633,6 @@ export function AppTopNavigation({
         );
         router.reload({
             only: ['uxPreferences'],
-            preserveScroll: true,
             preserveState: true,
         });
     }

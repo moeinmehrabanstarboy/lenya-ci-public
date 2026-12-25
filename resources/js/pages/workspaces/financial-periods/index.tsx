@@ -133,7 +133,7 @@ export default function WorkspaceFinancialPeriods({
                                 </Button>
                             </div>
                             <InputError message={form.errors.idempotency_key} />
-                            <InputError message={form.errors.workspace} />
+                            <InputError message={(form.errors as unknown as Record<string, string | undefined>).workspace} />
                         </form>
                     ) : (
                         <p className="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">

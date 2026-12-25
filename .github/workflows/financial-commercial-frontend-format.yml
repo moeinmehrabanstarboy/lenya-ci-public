@@ -10,6 +10,17 @@ on:
       - 'resources/js/pages/admin/dashboard.tsx'
       - 'resources/js/pages/verticals/personal-finance/calendar/index.tsx'
       - 'resources/js/pages/workspaces/members/index.tsx'
+      - 'resources/js/components/app-top-navigation.tsx'
+      - 'resources/js/components/app-workspace-navigation.tsx'
+      - 'resources/js/pages/settings/profile.tsx'
+      - 'resources/js/pages/workspaces/budgets/index.tsx'
+      - 'resources/js/pages/workspaces/financial-accounts/index.tsx'
+      - 'resources/js/pages/workspaces/financial-legacy-fx/index.tsx'
+      - 'resources/js/pages/workspaces/financial-periods/index.tsx'
+      - 'resources/js/pages/workspaces/integrations/credentials.tsx'
+      - 'resources/js/pages/workspaces/integrations/settlements.tsx'
+      - 'resources/js/pages/workspaces/projects/index.tsx'
+      - 'resources/js/pages/workspaces/sms/index.tsx'
 
 permissions:
   contents: write
@@ -48,6 +59,17 @@ jobs:
             resources/js/pages/admin/dashboard.tsx
             resources/js/pages/verticals/personal-finance/calendar/index.tsx
             resources/js/pages/workspaces/members/index.tsx
+            resources/js/components/app-top-navigation.tsx
+            resources/js/components/app-workspace-navigation.tsx
+            resources/js/pages/settings/profile.tsx
+            resources/js/pages/workspaces/budgets/index.tsx
+            resources/js/pages/workspaces/financial-accounts/index.tsx
+            resources/js/pages/workspaces/financial-legacy-fx/index.tsx
+            resources/js/pages/workspaces/financial-periods/index.tsx
+            resources/js/pages/workspaces/integrations/credentials.tsx
+            resources/js/pages/workspaces/integrations/settlements.tsx
+            resources/js/pages/workspaces/projects/index.tsx
+            resources/js/pages/workspaces/sms/index.tsx
           )
           ./node_modules/.bin/vp fmt "${files[@]}"
           ./node_modules/.bin/vp fmt --check "${files[@]}"
@@ -71,6 +93,17 @@ jobs:
             resources/js/pages/admin/dashboard.tsx
             resources/js/pages/verticals/personal-finance/calendar/index.tsx
             resources/js/pages/workspaces/members/index.tsx
+            resources/js/components/app-top-navigation.tsx
+            resources/js/components/app-workspace-navigation.tsx
+            resources/js/pages/settings/profile.tsx
+            resources/js/pages/workspaces/budgets/index.tsx
+            resources/js/pages/workspaces/financial-accounts/index.tsx
+            resources/js/pages/workspaces/financial-legacy-fx/index.tsx
+            resources/js/pages/workspaces/financial-periods/index.tsx
+            resources/js/pages/workspaces/integrations/credentials.tsx
+            resources/js/pages/workspaces/integrations/settlements.tsx
+            resources/js/pages/workspaces/projects/index.tsx
+            resources/js/pages/workspaces/sms/index.tsx
           )
 
           if ! git diff --quiet -- "${files[@]}"; then
