@@ -3524,3 +3524,34 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 1. Inspect exact-HEAD CI after the bank payout idempotency change.
 2. Continue cross-module settlement and branch-control cases.
 3. Keep provider connectivity and platform governance gates explicit and evidence-based.
+
+
+---
+
+## Continuation — idempotent commerce line matches and refund-record correction — 2026-12-25
+
+### Git state
+- Implementation commits:
+  - `fc76c38d931179d556f0cc8bd20fd53a907b40db` — `fix(finance): make commerce settlement line matching idempotent`.
+  - `dc113cfad97781bb1c884e2d6f6c44df40964a05` — `test(finance): verify idempotent commerce refund matching`.
+- Active branch remains `feature/lenya-financial-commercial-platform`.
+- No merge, rebase, cherry-pick or PR action.
+
+### Delivered
+- Exact retry of a sale settlement-line match now returns the existing immutable match ID.
+- Exact retry of a direct credit-note refund match returns the existing immutable match ID.
+- Exact retry of a separately recorded cash-refund match returns the existing immutable match ID.
+- A retry that changes batch, source type, linked sale/credit-note/refund, source reference or matched amount is rejected with a domain validation error.
+- Removed the generic early rejection from the locked-line resolver; each matching path now performs an exact-source idempotency check before applying the separate cross-line uniqueness rules.
+- Fixed the refund-record join projection to select `refunds.credit_note_id`, which is required by the existing safeguard preventing one credit note from being matched both directly and through a separate refund record.
+- Extended sale and credit-note regression tests for exact retry and added a full refund-record settlement regression covering source-order reference, immutable refund record linkage and exact replay.
+- Settlement evidence remains append-only and evidence-only; matching does not post duplicate accounting journals or mutate the source bank transaction.
+
+### Validation
+- New exact-HEAD CI was triggered by `dc113cfad97781bb1c884e2d6f6c44df40964a05`; inspect SQLite, MySQL 8.4 and Security Audit before claiming results.
+- Previous exact-head audit for `a8668c98547435fc63b6378dd5503b635fa0746d` succeeded. SQLite full PHPUnit and MySQL full Laravel suite were still in progress at the last poll and were superseded by this matching change. No full pass is claimed.
+
+### Next
+1. Inspect exact-HEAD CI for all settlement-line retry cases and branch-scoped supplier-payment tests.
+2. Continue cross-module FX, partial supplier payment, refund and branch-level settlement cases.
+3. Keep production-provider onboarding, legal retention, production restore/RPO/RTO and support/SLA decisions owner-gated.
