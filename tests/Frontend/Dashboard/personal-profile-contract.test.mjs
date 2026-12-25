@@ -33,6 +33,43 @@ void test('personal dashboard combines the authenticated profile with the origin
     assert.match(calendar, /dashboard\/activity\/day/);
 });
 
+void test('profile card and UAC card share dashboard ordering and visibility lifecycle', () => {
+    assert.match(
+        dashboard,
+        /className="dashboard-profile-card"[\s\S]*?data-dashboard-reveal/,
+    );
+    assert.match(
+        calendar,
+        /className="uac-card"[\s\S]*?data-dashboard-reveal/,
+    );
+    assert.match(
+        dashboard,
+        /id: 'profile-card'[\s\S]*?<PersonalProfileCard/,
+    );
+    assert.match(
+        dashboard,
+        /id: 'activity-calendar'[\s\S]*?<UserActivityCalendar/,
+    );
+    assert.match(
+        dashboardLayoutBuilderSource,
+        /data-dashboard-layout-widget=\{item\.id\}/,
+    );
+    assert.match(dashboardLayoutBuilderSource, /draggable=\{!saving\}/);
+    assert.match(dashboardLayoutBuilderSource, /const moveBy =/);
+    assert.match(
+        dashboard,
+        /root\.querySelectorAll<HTMLElement>\([\s\S]*?\[data-dashboard-reveal\]:not\(\.is-dashboard-visible\)/,
+    );
+    assert.match(
+        dashboard,
+        /new MutationObserver\(scheduleObserveNewItems\)/,
+    );
+    assert.match(
+        dashboard,
+        /element\.classList\.add\('is-dashboard-visible'\)/,
+    );
+});
+
 void test('dashboard insights, completed mission achievements and active workspaces use data props', () => {
     assert.match(dashboard, /mostActiveWorkspaces/);
     assert.match(dashboard, /dashboardInsights/);
