@@ -9087,3 +9087,15 @@ Six tests were added for:
 - Test execution and browser/device verification remain pending exact-head CI/manual acceptance.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: broaden accessible touch-target and async error-focus review to remaining high-traffic forms; run exact-head contract/build and browser accessibility suites.
+
+
+## Assistant 2 UX — Accessible workspace switching state — 2026-12-25
+
+- Active branch: `development`; implementation commit: `0c71d0bab1155d8733891b41a4c1492df339d9b5`; navigation contract commit: `f8b55204a3582146cb3666ab6ec477217bf744aa`.
+- The workspace switch button now sets `aria-busy={switching}` while the guarded Inertia transition is in progress. Existing disabled state, spinner, current-workspace semantics and single-switch guard remain unchanged.
+- Extended `tests/Frontend/SPA/navigation-contract.test.mjs` to assert the busy-state announcement.
+- Source inspection confirms the component and test contract contain the attribute. The Node contract and browser/screen-reader behavior have not been executed here.
+- Files changed: `resources/js/components/app-workspace-navigation.tsx`, `tests/Frontend/SPA/navigation-contract.test.mjs`, this roadmap and this checkpoint.
+- Exact-head CI is still required; no passing result is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: verify current/nested route highlighting and keyboard/screen-reader navigation in desktop and mobile layouts, then continue remaining Smart Navigation work.
