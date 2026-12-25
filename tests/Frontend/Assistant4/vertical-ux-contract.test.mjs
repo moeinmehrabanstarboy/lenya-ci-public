@@ -2353,10 +2353,10 @@ void test('Form fields lock after the server binds an action snapshot', () => {
     const form = read('resources/js/components/ai/form-draft-card.tsx');
     const lockedFields =
         form.match(
-            /disabled=\{\s*Boolean\(preview\?\.actionPreview\)\s*\|\|\s*field\.readOnly\s*\}/g,
+            /disabled=\{\s*(?:busy === 'preview'\s*\|\|\s*)?Boolean\(preview\?\.actionPreview\)\s*\|\|\s*field\.readOnly\s*\}/g,
         ) ?? [];
 
-    assert.ok(lockedFields.length >= 4);
+    assert.equal(lockedFields.length, 4);
     assert.ok(form.includes('Boolean(preview?.actionPreview)'));
 });
 
