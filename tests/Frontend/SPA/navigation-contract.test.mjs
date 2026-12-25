@@ -254,7 +254,7 @@ void test('current and parent URL matching respects route segment boundaries', (
         currentUrlHook.includes('return pathToCompare === urlToCompare;'),
     );
     assert.ok(currentUrlHook.includes("pathToCompare === '/'"));
-});;
+});
 
 void test('workspace navigation is a contextual, keyboard-accessible information architecture', () => {
     assert.match(workspaceNavigation, /buildShortcutGroups/);
