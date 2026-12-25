@@ -220,8 +220,12 @@ void test('AI form edits dismiss initial server errors and preview requests lock
     assert.match(form, /dismissedServerFieldErrors\.has\(field\.key\)/);
     assert.match(form, /setDismissedServerFieldErrors\(\(current\) =>/);
     assert.match(form, /setDismissedServerFieldErrors\(new Set\(\)\)/);
+    const previewLockedFields =
+        form.match(
+            /disabled=\{\s*busy === 'preview'\s*\|\|\s*Boolean\(preview\?\.actionPreview\)\s*\|\|\s*field\.readOnly\s*\}/g,
+        ) ?? [];
     assert.equal(
-        (form.match(/busy === 'preview'/g) ?? []).length,
+        previewLockedFields.length,
         4,
         'textarea, select, checkbox and input must lock while a preview is generated',
     );
