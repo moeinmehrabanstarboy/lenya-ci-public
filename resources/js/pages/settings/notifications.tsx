@@ -64,7 +64,7 @@ export default function NotificationSettings({
             <Head
                 title={translate(locale, 'notificationsSettings.page.title')}
             />
-            <div className="space-y-7" dir={direction}>
+            <div data-lenya-tour-target="notification-settings-overview" className="space-y-7" dir={direction}>
                 <Heading
                     title={translate(
                         locale,
@@ -78,6 +78,7 @@ export default function NotificationSettings({
 
                 <form onSubmit={submit} className="space-y-4">
                     <section
+                        data-lenya-tour-target="notification-settings-options"
                         className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6"
                         aria-labelledby="notification-preferences-heading"
                     >
