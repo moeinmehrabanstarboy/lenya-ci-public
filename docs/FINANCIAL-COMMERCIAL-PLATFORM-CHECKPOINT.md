@@ -3225,3 +3225,50 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - `development` remains `94830299b5b83d7e808fe5e03030c2fee2742903`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to either branch.
 - Next implementation focus remains the safe handoff of `orders.pull` to `SalesOrderDraftImportAdapter` as unposted, idempotent drafts; this is intentionally not claimed complete until the adapter row/group contract is verified and covered.
 - Progress estimates unchanged: Financial **97%**, Commercial **63%**, Integrations **89%**, Platform **38%**, Overall **72%**. These are implementation estimates, not test or production-readiness claims.
+
+
+## Verification and implementation refresh — 2026-12-25 (commerce order pull)
+
+### Git state
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Latest code commit: `57edb5b3fbcadf20998d370bea8fe401207f4efe` — `feat(integrations): import pulled commerce orders as scoped drafts`.
+- Latest observed `development`: `38c6802798c868963ffd865c2261e17d53714f07`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Comparison against current `development`: ahead **1402** / behind **1146**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, branch retarget, or PR creation/merge was performed. No changes were made to `development` or `main`. The branch is not merge-ready while its history is this far diverged.
+
+### Implementation in this commit
+- Added `salesOrderDraftRows` as a memory-only normalized result payload on `CommerceChannelOperationResult`.
+- Connected successful `orders.pull` results to `CommerceOrderDraftImportService`, reusing the existing grouped `SalesOrderDraftImportAdapter` contract.
+- Provider rows are bounded to 1000 per page, strictly whitelisted to adapter fields, and monetary/quantity data must be strings or integers (no binary floating-point conversion).
+- Rows are validated before persistence, grouped by source reference, limited by the existing 100-line order bound, and imported in one database transaction.
+- Each order's active warehouse must belong to the exact operation branch; Tenant, Workspace and active-organization scope are rechecked.
+- Duplicate source orders are skipped; operation/group idempotency keys protect safe replay. A successful pull produces local unposted sales Drafts only; this handoff does not post a sale, reserve inventory, create a receivable or write a journal entry.
+- Audit metadata records the count of newly imported Draft orders without storing provider rows or credentials.
+- Added a feature regression covering multi-line grouping, branch scope, Draft state, absence of ledger posting and repeated processing.
+- Corrected earlier SQLite regressions: USD fixture precision is explicitly 2; the refund test records a real receivable payment before requesting a cash refund; registry health tests use real Workspace-scoped encrypted credentials; decimal amount assertions compare exact numeric values without assuming SQLite returns a padded string.
+- Changed files:
+  - `app/Data/Integrations/CommerceChannelOperationResult.php`
+  - `app/Services/Integrations/CommerceChannelOperationService.php`
+  - `app/Services/Integrations/CommerceOrderDraftImportService.php` (new)
+  - `tests/Feature/Financial/CommerceSettlementReconciliationTest.php`
+  - `tests/Feature/Integrations/CommerceChannelOperationServiceTest.php`
+  - `tests/Feature/Integrations/CommerceChannelRegistryTest.php`
+- No migration or database schema change was required.
+
+### Exact-HEAD validation
+- Current Commit `57edb5b3fbcadf20998d370bea8fe401207f4efe`:
+  - SQLite/quality tests: run `51779851904`, currently `in_progress`.
+  - MySQL 8.4: run `51779851855`, currently `queued`.
+  - Security Audit: run `51779851858`, currently `in_progress`.
+  - No exact-HEAD final pass is claimed yet.
+- Previous exact-HEAD SQLite run on `a4893fe2347d3b1cf15bbd36fba3c8422a1f6d93`: `2109 tests, 25281 assertions, 2 errors, 2 failures, 22 skipped`. The four failure causes are addressed by the corrections listed above; they still require confirmation on the new exact HEAD.
+- The MySQL run on `a4893fe` completed its migration step successfully but was automatically cancelled when the next branch commit triggered a replacement workflow. Its migration rollback/reapply step did not complete; no full MySQL result is claimed for `a4893fe`.
+- Security Audit on `a4893fe`: success. Current-HEAD audit remains in progress.
+
+### Remaining work and next action
+- Finish and inspect every exact-HEAD CI job; fix any newly reported failure and rerun the affected full suite.
+- Continue the broader commercial reconciliation matrix: POS/cash-shift to sales/receivable/COGS, purchase receipt to payable, supplier refunds and branch cash-count evidence.
+- Finish integrations only against published Provider contracts and real sandbox evidence. No marketplace, hotel OTA or other external Provider is currently represented as live-connected.
+- Platform gates remain: legal/product-approved retention policy for core business records, production-like encrypted backup/restore evidence with approved RPO/RTO, and support/SLA ownership.
+- Implementation estimates after the scoped `orders.pull` handoff: Financial **97%**, Commercial **66%**, Integrations **92%**, Platform **38%**, overall **73%**. These are implementation estimates, not test coverage, production readiness or merge approval.
