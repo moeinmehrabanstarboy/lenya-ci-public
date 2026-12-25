@@ -1424,7 +1424,65 @@ export default function BranchTransfersPage({
                                         </time>
                                     </div>
 
-                                    <div className="overflow-x-auto rounded-lg border">
+                                    <div className="space-y-2 lg:hidden">
+                                        {transfer.items.map((item, index) => (
+                                            <dl
+                                                key={transfer.id + '-mobile-' + index}
+                                                className="grid gap-3 rounded-lg border p-3 text-sm"
+                                            >
+                                                <div className="grid gap-1">
+                                                    <dt className="text-xs font-medium text-muted-foreground">
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableProduct',
+                                                        )}
+                                                    </dt>
+                                                    <dd className="break-words font-medium">
+                                                        {item.product_name}{' '}
+                                                        <span className="text-xs text-muted-foreground">
+                                                            ({item.sku})
+                                                        </span>
+                                                    </dd>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-3">
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs font-medium text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.tableSource',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 break-words">
+                                                            {item.source_warehouse_name}
+                                                        </dd>
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs font-medium text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.tableDestination',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 break-words">
+                                                            {item.destination_warehouse_name}
+                                                        </dd>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center justify-between gap-3 border-t pt-2">
+                                                    <dt className="text-xs font-medium text-muted-foreground">
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableQuantity',
+                                                        )}
+                                                    </dt>
+                                                    <dd className="text-end font-semibold tabular-nums">
+                                                        {item.quantity}
+                                                    </dd>
+                                                </div>
+                                            </dl>
+                                        ))}
+                                    </div>
+                                    <div className="hidden overflow-x-auto rounded-lg border lg:block">
                                         <table className="w-full min-w-[36rem] text-start text-sm">
                                             <thead className="bg-muted/50">
                                                 <tr>

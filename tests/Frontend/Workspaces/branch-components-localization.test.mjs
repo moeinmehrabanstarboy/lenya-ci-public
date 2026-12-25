@@ -725,3 +725,22 @@ void test('branch member email and transfer tables honor locale-aware text direc
     assert.doesNotMatch(branchMembers, /text-right/);
     assert.doesNotMatch(branchTransfers, /min-w-\[36rem\] text-right/);
 });
+
+void test('branch transfer item details use mobile cards and a desktop table', () => {
+    assert.match(
+        branchTransfers,
+        /className="space-y-2 lg:hidden"[\s\S]*<dl[\s\S]*'branchTransferPage\.tableProduct'/,
+    );
+    assert.match(
+        branchTransfers,
+        /'branchTransferPage\.tableSource'[\s\S]*'branchTransferPage\.tableDestination'/,
+    );
+    assert.match(
+        branchTransfers,
+        /'branchTransferPage\.tableQuantity'[\s\S]*className="text-end font-semibold tabular-nums"/,
+    );
+    assert.match(
+        branchTransfers,
+        /className="hidden overflow-x-auto rounded-lg border lg:block"[\s\S]*<table/,
+    );
+});
