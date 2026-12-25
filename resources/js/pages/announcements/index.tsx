@@ -382,7 +382,7 @@ export default function AnnouncementsIndex({
                 dir={direction}
                 lang={locale}
             >
-                <section className="relative overflow-hidden rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
+                <section data-lenya-tour-target="announcements-overview" className="relative overflow-hidden rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
                     <div className="absolute -top-16 -left-12 size-48 rounded-full bg-primary/10 blur-3xl" />
                     <div className="relative flex flex-wrap items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
@@ -487,8 +487,9 @@ export default function AnnouncementsIndex({
                     </div>
                 </section>
 
-                {!setupRequired && (
-                    <section className="rounded-2xl border bg-card p-4 shadow-sm">
+                <div data-lenya-tour-target="announcements-inbox" className="space-y-6">
+                    {!setupRequired && (
+                        <section className="rounded-2xl border bg-card p-4 shadow-sm">
                         <form
                             role="search"
                             aria-label={translate(
@@ -1074,6 +1075,7 @@ export default function AnnouncementsIndex({
                             })}
                     </nav>
                 )}
+                </div>
             </main>
 
             {!setupRequired ? (
