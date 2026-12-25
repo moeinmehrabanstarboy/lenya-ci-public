@@ -8900,3 +8900,17 @@ Six tests were added for:
 - Validation: the updated Node contract has not yet been executed locally. CI for exact head `af3a55f3e805b1ba7492847d3371dbe3fef2e9b2` must confirm frontend contracts, formatter, build, database and security checks. Browser/keyboard/screen-reader review remains outstanding.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: collect exact-head CI and continue operation-specific guide coverage for remaining high-use workspace flows, then perform browser and accessibility acceptance.
+
+
+## Assistant 2 UX — Workspace Members route-aware Spotlight — 2026-12-25
+
+- Active branch: `development`. Latest application/test implementation HEAD before documentation commits: `03d60312c6367652f7bf7984aa8b4fba690c9db3`.
+- Implementation commits: `c431aa5e92d2e3b3b8fc450c10435be3cc1f72a6` (route resolver), `ae8d9bde8a6a8bf4a4bf5c43cd0058a1de8eb8c2` (live page targets), `07348baab876f0673d3398cce3e2c4483a69f04b` and `36e613ea6b93f255cf77722894042b411d7cc43d` (tour behavior); contract commits: `cfe1c855b25470f203cd9afe637dccb6b46682e5` and `03d60312c6367652f7bf7984aa8b4fba690c9db3`.
+- Added a route-specific two-step tour for `/workspaces/{workspace}/members`: Workspace heading and actual member roster. Added the matching DOM markers to the existing page.
+- The tour derives displayed step count from route-resolved targets (preserving the dedicated four-step Tenant Members tour). Route changes within the same guide reset the step index, preventing stale indexes and repeated fallback highlights.
+- Extended the registered contextual-help contract with query-string matching, actual DOM target checks, URL segment boundary rejection and route-reset/step-count assertions.
+- No role, permission, invitation, membership, persistence or backend operation behavior changed.
+- Changed files in this increment: `resources/js/lib/contextual-article-routes.ts`, `resources/js/pages/workspaces/members/index.tsx`, `resources/js/components/contextual-help.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, this mission roadmap and this checkpoint.
+- Validation: no local project test/build or browser session was available in this repository-only environment. Exact-head CI is required; no passing result is claimed. Keyboard/screen-reader/mobile acceptance remains outstanding.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: collect exact-head checks and continue operation-specific help for remaining high-use Workspace flows, then complete page-level browser and WCAG acceptance.
