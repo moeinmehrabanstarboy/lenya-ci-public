@@ -1492,6 +1492,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.notifications.step.3.title': 'نتیجه را بررسی کن',
         'contextualHelp.notifications.step.3.description':
             'پیام ذخیره یا خطا را بخوان و در صورت نیاز دوباره تلاش کن.',
+        'contextualHelp.announcements.title': 'مرکز اعلان‌ها',
+        'contextualHelp.announcements.description':
+            'پیام‌های تازه، خوانده‌شده و بایگانی‌شده را مرور و مدیریت کن.',
+        'contextualHelp.announcements.tips':
+            'برای پیدا کردن پیام از جست‌وجو و فیلتر دسته‌بندی استفاده کن.\nاعلان‌های امنیتی قابل بایگانی یا انتخاب گروهی نیستند.\nپس از تغییر وضعیت، پیام بازخورد را برای تأیید نتیجه بررسی کن.',
+        'contextualHelp.announcements.step.1.title': 'نما و فیلترها را انتخاب کن',
+        'contextualHelp.announcements.step.1.description':
+            'میان همه، خوانده‌نشده و بایگانی‌شده جابه‌جا شو و دسته‌بندی را محدود کن.',
+        'contextualHelp.announcements.step.2.title': 'پیام‌ها را مرور کن',
+        'contextualHelp.announcements.step.2.description':
+            'متن اعلان و وضعیت خواندن یا بایگانی هر پیام را ببین.',
+        'contextualHelp.announcements.step.3.title': 'تغییر را تأیید کن',
+        'contextualHelp.announcements.step.3.description':
+            'پیام موفقیت یا خطا را بررسی کن؛ اعلان‌های امنیتی قابل بایگانی نیستند.',
         'ownership.title': 'درخواست‌های انتقال مالکیت',
         'ownership.description':
             'مالکیت هیچ فضای کاری بدون تأیید شما و ورود دوباره رمز عبور تغییر نمی‌کند. درخواست‌ها پس از ۷۲ ساعت منقضی می‌شوند.',
@@ -5227,6 +5241,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.notifications.step.3.title': 'Check the result',
         'contextualHelp.notifications.step.3.description':
             'Read the save or error message and retry if needed.',
+        'contextualHelp.announcements.title': 'Notifications inbox',
+        'contextualHelp.announcements.description':
+            'Review and manage new, read and archived announcements.',
+        'contextualHelp.announcements.tips':
+            'Use search and category filters to find a message.\nSecurity announcements cannot be archived or bulk-selected.\nAfter changing a message, check the feedback to confirm the result.',
+        'contextualHelp.announcements.step.1.title': 'Choose a view and filters',
+        'contextualHelp.announcements.step.1.description':
+            'Switch between all, unread and archived messages, then narrow the category.',
+        'contextualHelp.announcements.step.2.title': 'Review your messages',
+        'contextualHelp.announcements.step.2.description':
+            'Check each announcement and whether it is read or archived.',
+        'contextualHelp.announcements.step.3.title': 'Confirm the result',
+        'contextualHelp.announcements.step.3.description':
+            'Read the success or error feedback; security announcements cannot be archived.',
         'ownership.title': 'Ownership transfer requests',
         'ownership.description':
             'Workspace ownership changes only after your confirmation and password re-entry. Requests expire after 72 hours.',
@@ -8974,6 +9002,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.notifications.step.3.title': '检查结果',
         'contextualHelp.notifications.step.3.description':
             '阅读保存成功或错误消息，并在需要时重试。',
+        'contextualHelp.announcements.title': '通知收件箱',
+        'contextualHelp.announcements.description':
+            '查看和管理最新、已读及已归档的通知。',
+        'contextualHelp.announcements.tips':
+            '使用搜索和类别筛选查找通知。\n安全通知不能归档，也不能批量选择。\n更改通知后，请查看反馈消息以确认结果。',
+        'contextualHelp.announcements.step.1.title': '选择视图和筛选条件',
+        'contextualHelp.announcements.step.1.description':
+            '在全部、未读和已归档通知之间切换，并筛选类别。',
+        'contextualHelp.announcements.step.2.title': '查看通知',
+        'contextualHelp.announcements.step.2.description':
+            '查看通知内容以及每条消息的已读或归档状态。',
+        'contextualHelp.announcements.step.3.title': '确认操作结果',
+        'contextualHelp.announcements.step.3.description':
+            '阅读成功或错误反馈；安全通知不能归档。',
         'ownership.title': '所有权转移请求',
         'ownership.description':
             '只有在您确认并重新输入密码后，工作区所有权才会变更。请求将在 72 小时后过期。',
@@ -12590,6 +12632,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.notifications.step.3.title': 'Vérifier le résultat',
         'contextualHelp.notifications.step.3.description':
             'Lisez le message de réussite ou d’erreur et réessayez si nécessaire.',
+        'contextualHelp.announcements.title': 'Boîte de réception des notifications',
+        'contextualHelp.announcements.description':
+            'Consultez et gérez les annonces nouvelles, lues et archivées.',
+        'contextualHelp.announcements.tips':
+            'Utilisez la recherche et les filtres par catégorie pour trouver un message.\nLes annonces de sécurité ne peuvent être ni archivées ni sélectionnées en masse.\nAprès une modification, vérifiez le message de retour.',
+        'contextualHelp.announcements.step.1.title': 'Choisir une vue et des filtres',
+        'contextualHelp.announcements.step.1.description':
+            'Passez des annonces toutes aux non lues ou archivées, puis filtrez par catégorie.',
+        'contextualHelp.announcements.step.2.title': 'Consulter les messages',
+        'contextualHelp.announcements.step.2.description':
+            'Vérifiez le contenu et l’état lu ou archivé de chaque annonce.',
+        'contextualHelp.announcements.step.3.title': 'Confirmer le résultat',
+        'contextualHelp.announcements.step.3.description':
+            'Lisez le message de réussite ou d’erreur ; les annonces de sécurité ne peuvent pas être archivées.',
         'ownership.title': 'Demandes de transfert de propriété',
         'ownership.description':
             'La propriété d’un espace ne change qu’après votre confirmation et une nouvelle saisie du mot de passe. Les demandes expirent après 72 heures.',
@@ -16600,6 +16656,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.notifications.step.3.title': 'Проверьте результат',
         'contextualHelp.notifications.step.3.description':
             'Прочитайте сообщение об успехе или ошибке и при необходимости повторите попытку.',
+        'contextualHelp.announcements.title': 'Центр уведомлений',
+        'contextualHelp.announcements.description':
+            'Просматривайте и управляйте новыми, прочитанными и архивными уведомлениями.',
+        'contextualHelp.announcements.tips':
+            'Используйте поиск и фильтры категорий, чтобы найти сообщение.\nУведомления безопасности нельзя архивировать или выбирать массово.\nПосле изменения проверьте сообщение с результатом операции.',
+        'contextualHelp.announcements.step.1.title': 'Выберите представление и фильтры',
+        'contextualHelp.announcements.step.1.description':
+            'Переключайтесь между всеми, непрочитанными и архивными сообщениями, затем выберите категорию.',
+        'contextualHelp.announcements.step.2.title': 'Просмотрите сообщения',
+        'contextualHelp.announcements.step.2.description':
+            'Проверьте текст уведомления и его статус прочтения или архивации.',
+        'contextualHelp.announcements.step.3.title': 'Проверьте результат',
+        'contextualHelp.announcements.step.3.description':
+            'Прочитайте сообщение об успехе или ошибке; уведомления безопасности нельзя архивировать.',
         'ownership.title': 'Запросы на передачу владения',
         'ownership.description':
             'Владелец рабочего пространства меняется только после вашего подтверждения и повторного ввода пароля. Срок действия запроса — 72 часа.',
