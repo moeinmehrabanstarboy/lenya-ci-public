@@ -64,7 +64,7 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
         slug: 'store-purchasing-and-sales',
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/payroll$/,
+        pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/,
         slug: 'payroll-and-workforce',
     },
     {
@@ -176,7 +176,7 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/payroll$/,
+        pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/,
         targets: ['payroll-overview', 'payroll-people', 'payroll-periods'],
     },
     {
