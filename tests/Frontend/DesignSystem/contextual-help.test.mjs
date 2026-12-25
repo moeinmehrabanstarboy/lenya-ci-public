@@ -242,15 +242,15 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
 
 void test('contextual guides cover the main Lenya workspace contexts', () => {
     for (const id of guideIds) {
-        assert.ok(guide.includes("return '" + id + "'"));
+        assert.ok(contextualHelpRoutes.includes("return '" + id + "'"));
         assert.ok(preferenceService.includes("'" + id + "'"));
     }
 
     assert.match(guide, /resolveContextualHelpGuide/);
     assert.match(guide, /normalizeContextualHelpPath/);
     assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
-    assert.ok(guide.includes('/^\\/settings\\/notifications(?:\\/|$)/'));
-    assert.ok(guide.includes('/^\\/announcements(?:\\/|$)/'));
+    assert.ok(contextualHelpRoutes.includes('/^\\/settings\\/notifications(?:\\/|$)/'));
+    assert.ok(contextualHelpRoutes.includes('/^\\/announcements(?:\\/|$)/'));
 });
 
 void test('contextual-help guides match complete route segments and isolate account Spotlights', async () => {
@@ -574,9 +574,9 @@ void test('notification preferences expose dedicated contextual guide targets', 
 });
 
 void test('account guides resolve profile, security and privacy pages to real spotlight targets', () => {
-    assert.ok(guide.includes("return 'account'"));
-    assert.ok(guide.includes("currentPath.startsWith('/settings/security')"));
-    assert.ok(guide.includes("currentPath.startsWith('/settings/privacy')"));
+    assert.ok(contextualHelpRoutes.includes("return 'account'"));
+    assert.ok(contextualHelpRoutes.includes("isPathWithin(path, '/settings/security')"));
+    assert.ok(contextualHelpRoutes.includes("isPathWithin(path, '/settings/privacy')"));
     assert.ok(guide.includes('const accountSpotlightTargets'));
     assert.ok(guide.includes("guideId === 'account'"));
 
