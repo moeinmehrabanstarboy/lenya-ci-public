@@ -105,6 +105,12 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
 }[] = [
     { pattern: /^\/features(?:\/|$)/, slug: 'start-with-lenya' },
     { pattern: /^\/personal-account(?:\/|$)/, slug: 'account-profile' },
+    { pattern: /^\/settings\/(?:profile|avatar|privacy|security|password|sessions)(?:\/|$)/, slug: 'account-profile' },
+    { pattern: /^\/settings\/notifications(?:\/|$)/, slug: 'notifications-and-activity' },
+    { pattern: /^\/settings\/feedback(?:\/|$)/, slug: 'troubleshooting' },
+    { pattern: /^\/search(?:\/|$)/, slug: 'dashboard-and-workspaces' },
+    { pattern: /^\/(?:pricing)(?:\/|$)/, slug: 'plans-and-subscriptions' },
+    { pattern: /^\/docs(?:\/|$)/, slug: 'getting-started' },
     { pattern: /^\/(?:plans|subscription)(?:\/|$)/, slug: 'plans-and-subscriptions' },
     { pattern: /^\/missions(?:\/|$)/, slug: 'missions-and-rewards' },
     { pattern: /^\/club\/games(?:\/|$)/, slug: 'missions-and-rewards' },
