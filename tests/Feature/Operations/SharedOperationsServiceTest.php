@@ -7599,4 +7599,154 @@ class SharedOperationsServiceTest extends TestCase
     }
 
 
+
+    public function test_supplier_payable_partial_payment_preserves_document_fx_and_uses_payment_fx(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق نرخ تاریخی سند خرید و نرخ پرداخت تأمین‌کننده');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'timezone' => 'UTC',
+            ]);
+
+        $rates = app(ManageWorkspaceExchangeRates::class);
+        $rates->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.1000',
+            'effective_on' => '2026-01-01',
+            'source' => 'manual',
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-FX-SNAPSHOT-PRODUCT');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-FX-SNAPSHOT-WAREHOUSE');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده خرید ارزی',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'EUR',
+            'idempotency_key' => 'supplier-fx-snapshot-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '5.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'supplier-fx-snapshot-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->firstOrFail();
+        $documents = app(FinancialDocumentService::class);
+        $documents->postPayable($workspace->getKey(), (int) $payable->id, $owner, []);
+
+        $postedPayable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payable->id)
+            ->firstOrFail();
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $postedPayable->exchange_rate));
+        $this->assertSame('11.0000', Decimal::add('0.0000', (string) $postedPayable->base_total));
+
+        // A later rate revision must not rewrite the posted supplier document.
+        $rates->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.2000',
+            'effective_on' => '2026-01-01',
+            'source' => 'manual',
+        ]);
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'بانک پرداخت ارزی تأمین‌کننده',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+
+        $paymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
+            'amount' => '4.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'supplier-fx-payment-0001',
+        ]);
+        $replayedPaymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
+            'amount' => '4.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'supplier-fx-payment-0001',
+        ]);
+        $this->assertSame($paymentId, $replayedPaymentId);
+
+        $payment = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $payment->amount));
+        $this->assertSame('4.8000', Decimal::add('0.0000', (string) $payment->base_amount));
+        $this->assertSame('1.2000', Decimal::add('0.0000', (string) $payment->exchange_rate));
+        $this->assertSame('EUR', strtoupper((string) $payment->currency));
+        $this->assertSame('USD', strtoupper((string) $payment->account_currency));
+
+        $updatedPayable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payable->id)
+            ->firstOrFail();
+        $this->assertSame('partially_paid', $updatedPayable->status);
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $updatedPayable->paid_amount));
+        $this->assertSame('1.1000', Decimal::add('0.0000', (string) $updatedPayable->exchange_rate));
+        $this->assertSame('11.0000', Decimal::add('0.0000', (string) $updatedPayable->base_total));
+
+        $cashChartId = app(ChartOfAccounts::class)->idForFinancialAccount(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $cashAccount->getKey(),
+        );
+        $accounts = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('code', ['2000', '7100'])
+            ->pluck('id', 'code');
+        $paymentLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $payment->journal_entry_id)
+            ->get()
+            ->keyBy('chart_account_id');
+
+        $payableLine = $paymentLines->get((int) $accounts['2000']);
+        $fxLossLine = $paymentLines->get((int) $accounts['7100']);
+        $cashLine = $paymentLines->get($cashChartId);
+        $this->assertSame('debit', $payableLine->side);
+        $this->assertSame('4.4000', Decimal::add('0.0000', (string) $payableLine->amount));
+        $this->assertSame('debit', $fxLossLine->side);
+        $this->assertSame('0.4000', Decimal::add('0.0000', (string) $fxLossLine->amount));
+        $this->assertSame('credit', $cashLine->side);
+        $this->assertSame('4.8000', Decimal::add('0.0000', (string) $cashLine->amount));
+
+        $this->assertSame(1, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'supplier-fx-payment-0001')
+            ->count());
+    }
+
+
 }
