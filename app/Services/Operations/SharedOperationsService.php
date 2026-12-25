@@ -6573,8 +6573,7 @@ class SharedOperationsService
 
         if ($hasRefundAmount !== $hasRefundAccount) {
             throw ValidationException::withMessages([
-                ($hasRefundAmount ? 'financial_account_id' : 'refund_amount')
-                    => 'مبلغ و حساب بازپرداخت نقدی باید با هم ارائه شوند.',
+                ($hasRefundAmount ? 'financial_account_id' : 'refund_amount') => 'مبلغ و حساب بازپرداخت نقدی باید با هم ارائه شوند.',
             ]);
         }
 
@@ -6671,7 +6670,7 @@ class SharedOperationsService
                     (string) $data['refund_amount'],
                     $actor,
                 );
-            } else if (isset($data['supplier_credit_note_payable_id'])) {
+            } elseif (isset($data['supplier_credit_note_payable_id'])) {
                 $returnLedgerEntryId = $this->financialDocuments->postPurchaseReturnSupplierCreditNote(
                     (int) $workspace->getKey(),
                     $orderId,

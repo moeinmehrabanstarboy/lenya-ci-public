@@ -11,8 +11,9 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
-use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Financial\PostFinancialJournalEntry;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Operations\MeasurementUnitConversionService;
 use App\Services\Operations\SharedOperationsService;
@@ -29,8 +30,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -651,7 +652,7 @@ class SharedOperationsServiceTest extends TestCase
             app(SharedOperationsService::class)->postSale($workspace->getKey(), $saleId, $manager, [
                 'payment_amount' => '12.0000',
                 'financial_account_id' => $account->getKey(),
-                    'exchange_rate' => '1.0000',
+                'exchange_rate' => '1.0000',
             ]);
 
             $this->fail('A branch manager without finance.manage must not post a financial payment.');
@@ -1903,12 +1904,6 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame($saleCostLink->cost_chart_account_id, $returnCostLink->cost_chart_account_id);
     }
 
-
-
-
-
-
-
     public function test_customer_credit_can_be_paid_out_once_and_only_remaining_value_can_be_applied(): void
     {
         [$owner, $tenant, $workspace] = $this->business('بازپرداخت و تهاتر مانده اعتبار مشتری');
@@ -1921,7 +1916,7 @@ class SharedOperationsServiceTest extends TestCase
                 'timezone' => 'UTC',
             ]);
 
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'EUR',
             'rate' => '1.1000',
             'effective_on' => '2026-01-01',
@@ -2002,7 +1997,7 @@ class SharedOperationsServiceTest extends TestCase
 
         // The source sale and credit note keep their original 1.1000 rate;
         // later settlement uses a new dated revision at 1.2000.
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'EUR',
             'rate' => '1.2000',
             'effective_on' => '2026-01-01',
@@ -2489,8 +2484,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
-
-
     public function test_receivable_payment_reversal_preserves_status_from_customer_credit_notes(): void
     {
         [$owner, $tenant, $workspace] = $this->business('برگشت دریافت با حفظ اعتبار مشتری');
@@ -2784,7 +2777,7 @@ class SharedOperationsServiceTest extends TestCase
                 'timezone' => 'UTC',
             ]);
 
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'EUR',
             'rate' => '1.1000',
             'effective_on' => now('UTC')->subDay()->toDateString(),
@@ -3889,7 +3882,7 @@ class SharedOperationsServiceTest extends TestCase
             'reason' => 'اصلاح بازپرداخت نقدی ثبت‌شده',
             'idempotency_key' => 'purchase-refund-reversal-0001',
         ];
-        $documents = app(\App\Services\Financial\FinancialDocumentService::class);
+        $documents = app(FinancialDocumentService::class);
         $reversalId = $documents->reversePurchaseReturnCashRefund(
             (int) $workspace->getKey(),
             $purchaseId,
@@ -3958,7 +3951,7 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $reversalEvidence->id)
                 ->update(['reason' => 'tampered']);
             $this->fail('Purchase-return refund reversal evidence must be immutable.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             // Immutable evidence is enforced by the database, not only the service.
         }
 
@@ -6054,7 +6047,7 @@ class SharedOperationsServiceTest extends TestCase
         DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'EUR',
             'rate' => '1.1000',
             'effective_on' => now('UTC')->toDateString(),
@@ -6094,7 +6087,7 @@ class SharedOperationsServiceTest extends TestCase
                 'exchange_rate' => '1.1200',
             ]);
             $this->fail('A caller must not override the Workspace effective-dated FX rate.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('exchange_rate', $exception->errors());
         }
 
@@ -6149,7 +6142,7 @@ class SharedOperationsServiceTest extends TestCase
         DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'EUR',
             'rate' => '1.1000',
             'effective_on' => now((string) DB::table('organizations')->where('workspace_id', $workspace->id)->value('timezone'))->toDateString(),
@@ -6641,7 +6634,6 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
-
     public function test_purchase_return_hides_supplier_credit_note_selection_for_multi_receipt_orders(): void
     {
         [$owner, $tenant, $workspace] = $this->business('مرجوعی با چند رسید خرید');
@@ -6714,7 +6706,6 @@ class SharedOperationsServiceTest extends TestCase
 
         $this->assertCount(0, $eligiblePayables);
     }
-
 
     public function test_purchase_return_credit_note_rejects_a_payable_from_another_supplier(): void
     {
@@ -6807,7 +6798,6 @@ class SharedOperationsServiceTest extends TestCase
             'quantity' => '1.0000',
         ]);
     }
-
 
     public function test_supplier_credit_note_reconciles_against_remaining_payable_after_partial_settlement(): void
     {
@@ -7235,6 +7225,5 @@ class SharedOperationsServiceTest extends TestCase
             'type' => 'reversal',
         ]);
     }
-
 
 }
