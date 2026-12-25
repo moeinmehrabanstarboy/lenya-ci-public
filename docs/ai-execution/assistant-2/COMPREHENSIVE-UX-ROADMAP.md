@@ -17,7 +17,7 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر و dismissal حساب‌محور؛ مسیرهای مالی، اعضا/دسترسی، تنظیمات Workspace، اعلان‌ها، حساب/امنیت/حریم خصوصی، Club و Admin پوشش دارند؛ URL ورودی Workspace/Branch برای رستوران، اقامتگاه، گیمینگ و وفاداری مقاله تخصصی می‌گیرد؛ صفحات حساب‌های مالی، گزارش مالی و حقوق‌ودستمزد اکنون هدف‌های Spotlight عملیاتی و قابل مشاهده دارند و تست قرارداد resolver با DOM هماهنگ شده است؛ فهرست شعب، اعضای شعبه، انتقال‌ها و گزارش شعبه نیز به هدف‌های واقعی Spotlight متصل شده‌اند و تست مسیر/مرز URL افزوده شده است | توسعه targetهای عملیاتی به سایر صفحات، راهنمای درون فرم‌ها/اقدام‌ها و پذیرش مرورگر/صفحه‌خوان |
+| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر و dismissal حساب‌محور؛ مسیرهای مالی، اعضا/دسترسی، تنظیمات Workspace، اعلان‌ها، حساب/امنیت/حریم خصوصی، Club و Admin پوشش دارند؛ URL ورودی Workspace/Branch برای رستوران، اقامتگاه، گیمینگ و وفاداری مقاله تخصصی می‌گیرد؛ صفحات حساب‌های مالی، گزارش مالی و حقوق‌ودستمزد اکنون هدف‌های Spotlight عملیاتی و قابل مشاهده دارند و تست قرارداد resolver با DOM هماهنگ شده است؛ فهرست شعب، اعضای شعبه، انتقال‌ها و گزارش شعبه نیز به هدف‌های واقعی Spotlight متصل شده‌اند و تست مسیر/مرز URL افزوده شده است؛ صفحه مدیریت اعضای Workspace نیز تور دو‌مرحله‌ای متصل به عنوان صفحه و فهرست واقعی اعضا دارد و تغییر مسیر، مرحله تور را بازنشانی می‌کند | توسعه targetهای عملیاتی به سایر صفحات، راهنمای درون فرم‌ها/اقدام‌ها و پذیرش مرورگر/صفحه‌خوان |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, five-locale checklist copy/RTL-LTR behavior and localized business-workspace setup stepper are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ polling اعلان‌ها با visibility و single-flight کنترل می‌شود؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
@@ -554,3 +554,15 @@ This section records work performed after the original isolated-branch implement
 - Validation: the updated Node contract has not yet been executed locally. CI for exact head `af3a55f3e805b1ba7492847d3371dbe3fef2e9b2` must confirm frontend contracts, formatter, build, database and security checks. Browser/keyboard/screen-reader review remains outstanding.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: collect exact-head CI and continue operation-specific guide coverage for remaining high-use workspace flows, then perform browser and accessibility acceptance.
+
+
+## Assistant 2 UX — Workspace Members route-aware Spotlight — 2026-12-25
+
+- Active branch: `development`. Implementation commits: `c431aa5e92d2e3b3b8fc450c10435be3cc1f72a6`, `ae8d9bde8a6a8bf4a4bf5c43cd0058a1de8eb8c2`, `07348baab876f0673d3398cce3e2c4483a69f04b`, `36e613ea6b93f255cf77722894042b411d7cc43d`; test commits: `cfe1c855b25470f203cd9afe637dccb6b46682e5`, `03d60312c6367652f7bf7984aa8b4fba690c9db3`.
+- Added a route-specific two-step tour for `/workspaces/{workspace}/members`: Workspace heading and actual member roster. Added the matching DOM markers to the existing page.
+- The tour now derives the displayed step count from the resolved route targets (while preserving the dedicated four-step Tenant Members tour). Route changes within the same Workspace guide reset the current step, preventing stale indexes and repeated fallback highlights.
+- Extended the registered contextual-help contract with route/query matching, actual page target checks, non-matching segment boundaries and the route-reset/step-count behavior.
+- No role, permission, invitation, membership, persistence or backend operation behavior changed.
+- Validation: no local project test/build or browser session was available in this repository-only environment. Exact-head CI is required; no passing result is claimed for this increment. Keyboard/screen-reader/mobile acceptance remains open.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: collect exact-head checks and continue operation-specific help for the remaining high-use workspace flows, then perform page-level browser and WCAG acceptance.
