@@ -236,6 +236,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
         $csv = implode("\n", [
             'date,amount,currency,description,reference',
             $date.',8.9900,USD,مبلغ واریز اشتباه,PAYOUT-WRONG-0002',
+            $date.',9.0000,USD,واریز بدون مرجع Provider,',
             $date.',9.0000,USD,واریز خالص کانال فروش,PAYOUT-SETTLEMENT-0002',
         ]);
         $import = app(FinancialDocumentService::class)->importBankCsv(
@@ -259,6 +260,22 @@ final class CommerceSettlementReconciliationTest extends TestCase
                 $owner,
             );
             $this->fail('A payout with a different amount must not be linked to the settlement.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('bank_transaction_id', $exception->errors());
+        }
+
+        $missingReferenceRow = $bankRows->firstWhere('description', 'واریز بدون مرجع Provider');
+        $this->assertNotNull($missingReferenceRow);
+        $this->assertNull($missingReferenceRow->external_reference);
+
+        try {
+            $service->linkBankPayout(
+                (int) $workspace->getKey(),
+                $batch['id'],
+                (int) $missingReferenceRow->id,
+                $owner,
+            );
+            $this->fail('A payout with a missing Provider reference must not be linked when the batch supplies one.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('bank_transaction_id', $exception->errors());
         }
