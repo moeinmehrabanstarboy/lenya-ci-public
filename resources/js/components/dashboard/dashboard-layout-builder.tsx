@@ -480,6 +480,13 @@ export default function DashboardLayoutBuilder({
         targetId: DashboardWidgetId,
     ) => {
         event.preventDefault();
+
+        if (!editing || saving) {
+            setDraggingId(null);
+            setDropTargetId(null);
+            return;
+        }
+
         const sourceId =
             (event.dataTransfer.getData('text/plain') as DashboardWidgetId) ||
             draggingId;
