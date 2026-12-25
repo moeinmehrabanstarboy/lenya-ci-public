@@ -581,6 +581,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
             workspacePage,
         ],
         [
+            '/workspaces/12/invitations?status=pending',
+            ['workspace-overview', 'workspace-invitations'],
+            workspaceMembersPage,
+        ],
+        [
             '/workspaces/12/members?filter=active',
             ['workspace-overview', 'workspace-members'],
             workspaceMembersPage,
