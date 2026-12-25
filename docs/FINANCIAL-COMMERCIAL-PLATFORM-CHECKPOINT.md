@@ -3388,3 +3388,36 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 ### Merge readiness
 - The feature branch remains **not merge-ready** until exact-HEAD TypeScript/static quality and final frontend build pass, MySQL suite and rollback/reapply finish successfully, and the large branch divergence is reconciled with owner approval.
 - Implementation estimate remains Financial **97%**, Commercial **66%**, Integrations **92%**, Platform **38%**, overall **73%**. These are implementation estimates, not test coverage or production-readiness claims.
+
+
+---
+
+## Continuation — supplier partial-payment / cash-shift reconciliation — 2026-12-25
+
+### Git state
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Latest implementation commit: `138a9917fed5cd067a76e3a113a9f8061d913a41` — `test(operations): reconcile supplier partial payment with cash shift`.
+- Latest observed `development`: `dd11e70fbf8bd303b3291dee2407b883ae937f29`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Current comparison: `diverged`, ahead **1423**, behind **1232**; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or history rewrite was performed. No changes were made to `development` or `main`.
+
+### Delivered
+- Added `test_supplier_payable_partial_cash_payment_reconciles_to_open_cash_shift` to `tests/Feature/Operations/SharedOperationsServiceTest.php`.
+- The scenario creates a supplier purchase and receipt, posts its payable, opens a cash shift with 10.0000 USD, records a partial supplier payment of 1.5000 USD from the same cash account, and closes the shift at 8.5000 USD.
+- Assertions verify the payable remains partially paid, the payment journal credits the selected cash account exactly once, and the cash-shift expected/actual closing balances reconcile with zero difference.
+- This adds a cross-module regression for the supplier-payable-to-cash-shift leg; it does not claim the broader supplier settlement matrix is complete.
+
+### Exact-HEAD validation
+- Security Audit run `51843403768`: in progress at last poll.
+- Tests run `51843403807`: pending at last poll.
+- MySQL 8.4 run `51843403845`: pending at last poll.
+- Earlier exact-HEAD run `e7b388a22a35e2e36a56329d943271ef758428f5` had Security Audit success; SQLite and MySQL jobs were still running when the next implementation commit superseded it.
+- No pass is claimed for the new exact HEAD. CI must validate the new regression and full suites.
+
+### Next
+1. Inspect exact-HEAD CI; fix only evidence-backed failures and rerun affected workflows.
+2. Continue supplier settlement edge cases (partial payment replay, refunds/credit notes and branch restrictions) and the remaining POS/channel settlement matrix.
+3. Continue provider work only against official API contracts and verified sandbox evidence.
+4. Close legal/product retention, production-like encrypted restore, approved RPO/RTO and support/SLA ownership gates.
+5. Keep the branch separate until its substantial divergence is reconciled under an explicitly approved plan; do not merge or rewrite history.
