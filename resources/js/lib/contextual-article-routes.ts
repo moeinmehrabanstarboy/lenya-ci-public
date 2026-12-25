@@ -148,6 +148,23 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/,
         targets: ['payroll-overview', 'payroll-people', 'payroll-periods'],
     },
+
+    {
+        pattern: /^\\/workspaces\\/[^/]+\\/branches$/,
+        targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
+    },
+    {
+        pattern: /^\\/branches\\/[^/]+\\/members(?:\\/|$)/,
+        targets: ['workspace-overview', 'workspace-actions', 'workspace-members'],
+    },
+    {
+        pattern: /^\\/branches\\/[^/]+\\/transfers(?:\\/|$)/,
+        targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
+    },
+    {
+        pattern: /^\\/workspaces\\/[^/]+\\/branch-reports(?:\\/|$)/,
+        targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
+    }
 ];
 
 export function resolveContextualSpotlightTargets(
