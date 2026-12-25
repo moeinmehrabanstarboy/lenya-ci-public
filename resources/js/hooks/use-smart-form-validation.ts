@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 
+import { getSmartFormFieldsAffectedByChange } from '@/lib/smart-form-dependencies';
+
 import {
     validateSmartForm,
     type SmartFormErrors,
@@ -31,17 +33,32 @@ export function useSmartFormValidation<T extends Record<string, unknown>>(
         (field: string): boolean => {
             if (!isKnownField(field)) return false;
 
-            const nextErrors = validateSmartForm(values, schema, locale, field);
-            const message = nextErrors[field];
+            const affectedFields = getSmartFormFieldsAffectedByChange(
+                schema,
+                field,
+            );
+            const affectedErrors: SmartFormErrors<T> = {};
+
+            for (const affectedField of affectedFields) {
+                Object.assign(
+                    affectedErrors,
+                    validateSmartForm(values, schema, locale, affectedField),
+                );
+            }
 
             setErrors((current) => {
                 const next = { ...current };
-                if (message) next[field] = message;
-                else delete next[field];
+
+                for (const affectedField of affectedFields) {
+                    const message = affectedErrors[affectedField];
+                    if (message) next[affectedField] = message;
+                    else delete next[affectedField];
+                }
+
                 return next;
             });
 
-            return !message;
+            return !affectedErrors[field];
         },
         [isKnownField, locale, schema, values],
     );
