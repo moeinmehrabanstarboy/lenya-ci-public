@@ -32,7 +32,8 @@ type GuideId =
     | 'finance'
     | 'workspace'
     | 'admin'
-    | 'general';
+    | 'general'
+    | 'notifications';
 
 type ContextualHelpPageProps = {
     locale?: string;
@@ -50,6 +51,10 @@ function resolveGuide(url: string): GuideId {
 
     if (path.startsWith('/settings/appearance')) {
         return 'appearance';
+    }
+
+    if (path.startsWith('/settings/notifications')) {
+        return 'notifications';
     }
 
     if (
@@ -117,6 +122,10 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
     ],
     admin: ['admin-overview', 'admin-users', 'admin-shortcuts'],
     general: ['general-overview', 'general-search', 'general-guides'],
+    notifications: [
+        'notification-settings-overview',
+        'notification-settings-options',
+    ],
 };
 
 export default function ContextualHelp() {
