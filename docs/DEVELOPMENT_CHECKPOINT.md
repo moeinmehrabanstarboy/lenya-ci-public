@@ -9065,3 +9065,12 @@ Six tests were added for:
 - Changed files: `resources/js/components/app-mobile-navigation.tsx`, `tests/Frontend/SPA/navigation-contract.test.mjs`, roadmap and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: verify current/active/pinned priority and nested route highlighting in desktop/mobile browser; inspect legacy sidebar/header mount points before deciding whether alignment is still needed.
+
+
+## Assistant 2 UX — Navigation surface audit — 2026-12-25
+
+- Active branch: `development`; current mobile navigation commit: `8ba50b97090b7873b91f8342109876b95e5bc725`; navigation contract commit: `83db3f9fe9be3c5d3a7c20d879fb67ef73986339`.
+- Verified that `AppLayout` selects `AppSidebarLayout`, whose mounted navigation uses `AppWorkspaceNavigation`, `AppTopNavigation` and `AppMobileNavigation`. The current app bootstrap does not select `AppHeaderLayout`; the legacy `AppSidebar`/standalone `AppHeader` components are not imported by the active layout. They were not deleted or modified because removal is unnecessary for the current UX fix and could affect future consumers.
+- Mobile dock now reads the same account-scoped navigation preferences as desktop and resolves pinned/recent hrefs only against the currently available shortcut catalogue. Active branch permissions and branch setup gates remain authoritative.
+- Validation performed: inspected the app bootstrap/layout imports and navigation preference consumer paths. No code test or browser run occurred.
+- Next: verify current route highlighting across nested paths and browser/mobile keyboard navigation; decide on a separate deprecation cleanup only after confirming all actual consumers.
