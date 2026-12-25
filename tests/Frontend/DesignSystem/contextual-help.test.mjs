@@ -657,7 +657,10 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ['/workspaces/12/store/sales', 'store-purchasing-and-sales'],
         ['/workspaces/12/payroll?tab=people', 'payroll-and-workforce'],
         ['/workspaces/12/payroll/reports', 'payroll-and-workforce'],
-        ['/workspaces/12/payroll/reports/2026?period=annual', 'payroll-and-workforce'],
+        [
+            '/workspaces/12/payroll/reports/2026?period=annual',
+            'payroll-and-workforce',
+        ],
         ['/workspaces/12/operations/inventory', 'business-operations'],
         ['/features', 'start-with-lenya'],
         ['/personal-account/open/profile', 'account-profile'],
