@@ -91,6 +91,9 @@ const [
         '../../../resources/js/pages/workspaces/payroll/reports/index.tsx',
     ),
 ]);
+const currentUrlHook = await readSource(
+    '../../../resources/js/hooks/use-current-url.ts',
+);
 
 void test('primary authenticated navigation uses Inertia links for internal pages', () => {
     assert.match(
@@ -219,6 +222,15 @@ void test('assistant workspace preserves the shared shell and its home navigatio
         /body:has\(\.lenya-ai-experience\)/,
     );
     assert.match(aiExperience, /<Link\s+href="\/ai"/);
+});
+
+void test('current and parent URL matching respects route segment boundaries', () => {
+    assert.ok(currentUrlHook.includes('const normalizePath = (path: string): string =>'));
+    assert.ok(currentUrlHook.includes("const currentUrlPath = normalizePath(page.url);"));
+    assert.ok(currentUrlHook.includes("const pathToCompare = normalizePath(toUrl(urlToCheck));"));
+    assert.ok(currentUrlHook.includes("path === '/'"));
+    assert.ok(currentUrlHook.includes("urlToCompare === path || urlToCompare.startsWith(path + '/')"));
+    assert.ok(currentUrlHook.includes("return path === urlToCompare;"));
 });
 
 void test('workspace navigation is a contextual, keyboard-accessible information architecture', () => {
