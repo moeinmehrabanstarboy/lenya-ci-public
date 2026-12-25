@@ -5,8 +5,8 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `e24e20f46b342ccee12e1c599ae8fd0adee71c38` (`test(integrations): verify idempotent order-pull lease recovery`).
-- Latest branch HEAD before this checkpoint update: `e24e20f46b342ccee12e1c599ae8fd0adee71c38` (Pint fix plus order-pull stale-worker lease replay coverage).
+- Latest implementation commit before this checkpoint update: `f2fabb416938ef5319c780659ef4d329f908eac8` (`fix(frontend): clear static quality warnings in existing pages`).
+- Latest branch HEAD before this checkpoint update: `f2fabb416938ef5319c780659ef4d329f908eac8` (four frontend static-quality fixes; prior code commit adds stale-worker replay coverage).
 - Current observed `development` HEAD: `6446cc173319e513d861700e9bb946fa62db9ea2`.
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
 - Git comparison against current `development` (before this checkpoint commit): ahead 1407 / behind 1153; status `diverged`; 285 changed files; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
@@ -3340,3 +3340,29 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Platform gates remain: legal/product-approved retention policy for core records, production-like encrypted backup/restore evidence with approved RPO/RTO, and support/SLA ownership.
 - Estimates remain Financial **97%**, Commercial **66%**, Integrations **92%**, Platform **38%**, overall **73%**. These are implementation estimates only.
 - Merge-readiness is blocked by severe branch divergence (1407 ahead / 1153 behind and 285 changed files). Do not merge or rewrite history without explicit owner approval.
+
+
+## Verification refresh — 2026-12-25 (exact frontend HEAD f2fabb4)
+
+### Latest implementation commit
+- Commit: `f2fabb416938ef5319c780659ef4d329f908eac8` — `fix(frontend): clear static quality warnings in existing pages`.
+- Removed two genuinely unused React/Persian-calendar imports.
+- Narrowed `workspace_capacity.basis` to the only value currently emitted by the platform metrics service (`base_plan_entitlement`).
+- Replaced direct `String(approval.reason)` on an unknown API value with the existing safe formatter `display(approval.reason)`.
+- Changed files:
+  - `resources/js/pages/workspaces/members/index.tsx`
+  - `resources/js/pages/verticals/personal-finance/calendar/index.tsx`
+  - `resources/js/pages/admin/dashboard.tsx`
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+
+### Exact-HEAD CI
+- Security Audit `51782644215`: **success**.
+- Tests `51782644224`: **in progress**; environment, Composer install, route inventory export/upload and AI load-test-tooling validation succeeded. The complete SQLite PHPUnit suite is running; Pint/TypeScript static quality and frontend build have not yet completed.
+- MySQL 8.4 run `51781513142` is still running against the preceding backend code commit `e24e20f`; migrations succeeded and the full Laravel suite is running. No MySQL full-suite or rollback/reapply result yet.
+- The backend change set is unchanged between `e24e20f` and `f2fabb4`; `f2fabb4` contains frontend-only static-quality fixes.
+
+### Current branch comparison
+- Latest observed `development`: `6446cc173319e513d861700e9bb946fa62db9ea2`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs `development`: `diverged`; ahead **1409**, behind **1153**, **287 changed files**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No PR, merge, rebase or history rewrite performed.
+- Current implementation estimates remain Financial **97%**, Commercial **66%**, Integrations **92%**, Platform **38%**, overall **73%**. The branch is not merge-ready until exact-head CI is complete and the significant divergence is safely resolved.
