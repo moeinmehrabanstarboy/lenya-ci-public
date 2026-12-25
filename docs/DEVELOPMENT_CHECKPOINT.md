@@ -9039,3 +9039,16 @@ Six tests were added for:
 - Changed files: `resources/js/pages/features/index.tsx`, `tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs`, roadmap and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: extend WCAG page audits beyond Feature Discovery and Onboarding, then complete keyboard/screen-reader/zoom/mobile browser acceptance.
+
+
+## Assistant 2 UX — Shared Profile and User Activity Calendar reordering — 2026-12-25
+
+- Active branch: `development`; implementation commit: `0f8360ce9ca1c8f4fcb0a5c386f278e7056f7cc5`; dashboard layout contract commit: `5908f0e1c0ae7bb3657664c57687135860544f25`; shared profile/UAC visibility contract commit: `5e746fd282b8290a5e22cf0eec753bd5c382a9bd`.
+- Confirmed the repository's `UserActivityCalendar` uses the real `.uac-card` root class (there is no standalone file named `uac-card`). The Profile card and UAC card are both registered as `profile-card` and `activity-calendar` items in the same `DashboardLayoutBuilder`, so they share the same drag handle, drop targets, per-profile half/full-width controls, persisted ordering, and accessible up/down controls.
+- Both real card roots expose `data-dashboard-reveal`; the dashboard's single IntersectionObserver adds `is-dashboard-visible`, and its MutationObserver observes newly inserted/reordered content.
+- Hardened `handleDrop`: a drop is ignored and transient drag state is cleared whenever editing is inactive or a save is in progress. This prevents a stale/external drop from mutating a non-editing layout.
+- Extended `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs` to cover the editing/saving guard and `tests/Frontend/Dashboard/personal-profile-contract.test.mjs` to verify both cards use the shared layout/reveal lifecycle.
+- Validation: source inspection confirms the actual card classes, shared builder registration, drag/keyboard/touch control paths, reveal markers, observer lifecycle and guard. Node test execution, browser drag/touch behavior and persistence acceptance have not run here; no pass is claimed.
+- Changed files: `resources/js/components/dashboard/dashboard-layout-builder.tsx`, `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs`, `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`, roadmap and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: execute exact-head Dashboard tests, then browser-check mouse/touch/keyboard reordering and animation visibility when a runner is available.
