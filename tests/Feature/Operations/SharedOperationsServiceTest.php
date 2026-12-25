@@ -7652,6 +7652,32 @@ class SharedOperationsServiceTest extends TestCase
             ]],
         ]);
 
+        $this->assertDatabaseHas('operations_purchase_receipt_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'purchase_order_item_id' => $orderItemId,
+            'unit_cost_snapshot' => '5.0000',
+            'currency' => 'EUR',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+            'average_unit_cost' => '5.5000',
+            'valuation_currency' => 'USD',
+        ]);
+        $inventoryMovement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('type', 'purchase_receipt')
+            ->firstOrFail();
+        $this->assertSame('5.5000', Decimal::add('0.0000', (string) $inventoryMovement->unit_cost));
+        $this->assertSame('11.0000', Decimal::add('0.0000', (string) $inventoryMovement->total_cost));
+        $this->assertSame('USD', $inventoryMovement->valuation_currency);
+
         $payable = DB::table('financial_payables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
