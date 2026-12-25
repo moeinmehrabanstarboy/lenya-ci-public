@@ -2353,7 +2353,7 @@ export function AppTopNavigation({
                                 </p>
                                 <Button
                                     variant="outline"
-                                    className="mt-4"
+                                    className="mt-4 min-h-11"
                                     onClick={() => setSearch('')}
                                 >
                                     {translate(

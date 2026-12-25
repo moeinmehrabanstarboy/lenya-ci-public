@@ -195,7 +195,7 @@ export function NotificationCenter() {
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 gap-1.5 px-2 text-xs"
+                                className="min-h-11 gap-1.5 px-2 text-xs"
                                 disabled={markingAllRead}
                                 aria-busy={markingAllRead}
                                 onClick={markAllRead}

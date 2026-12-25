@@ -91,3 +91,13 @@ void test('notification center copy exists in every supported locale', () => {
         }
     }
 });
+
+void test('notification read-all action meets the 44px touch target', () => {
+    const actionIndex = component.indexOf('onClick={markAllRead}');
+    const buttonStart = component.lastIndexOf('<Button', actionIndex);
+    const button = component.slice(buttonStart, actionIndex + 40);
+
+    assert.ok(buttonStart >= 0 && actionIndex > buttonStart);
+    assert.match(button, /size="sm"/);
+    assert.match(button, /className="min-h-11 gap-1\.5 px-2 text-xs"/);
+});

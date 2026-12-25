@@ -493,3 +493,13 @@ void test('workspace sidebar navigation controls meet minimum touch target sizin
         )?.[1] ?? '';
     assert.match(accessItem, /min-height:\s*3\.2rem/);
 });
+
+void test('command center clear-search action meets the 44px touch target', () => {
+    const actionIndex = topNav.indexOf("onClick={() => setSearch('')}");
+    const buttonStart = topNav.lastIndexOf('<Button', actionIndex);
+    const buttonEnd = topNav.indexOf('</Button>', actionIndex);
+    const button = topNav.slice(buttonStart, buttonEnd);
+
+    assert.ok(buttonStart >= 0 && buttonEnd > actionIndex);
+    assert.match(button, /className="mt-4 min-h-11"/);
+});

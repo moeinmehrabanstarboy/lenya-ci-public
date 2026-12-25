@@ -450,3 +450,19 @@ void test('branch pages expose targets for contextual workspace spotlights', () 
         /<section[^>]*data-lenya-tour-target="workspace-list"/,
     );
 });
+
+void test('contextual guide controls meet 44px touch targets', () => {
+    const smallButtons = [...guide.matchAll(/size="sm"/g)];
+    assert.equal(smallButtons.length, 4);
+
+    for (const match of smallButtons) {
+        const nextButton = guide.indexOf('<Button', (match.index ?? 0) + 1);
+        const classStart = guide.indexOf('className="', match.index ?? 0);
+        assert.ok(classStart >= 0 && (nextButton < 0 || classStart < nextButton));
+        const valueStart = classStart + 'className="'.length;
+        const valueEnd = guide.indexOf('"', valueStart);
+        assert.ok(guide.slice(valueStart, valueEnd).split(/\s+/).includes('min-h-11'));
+    }
+
+    assert.match(guide, /className="min-h-11 w-full justify-start"/);
+});

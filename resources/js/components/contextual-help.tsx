@@ -502,6 +502,7 @@ export default function ContextualHelp() {
                                 <Button
                                     type="button"
                                     size="sm"
+                                    className="min-h-11"
                                     variant="outline"
                                     onClick={spotlightCurrentStep}
                                 >
@@ -517,6 +518,7 @@ export default function ContextualHelp() {
                                     type="button"
                                     variant="outline"
                                     size="sm"
+                                    className="min-h-11"
                                     disabled={step === 0}
                                     onClick={() =>
                                         setStep((current) =>
@@ -531,6 +533,7 @@ export default function ContextualHelp() {
                                     <Button
                                         type="button"
                                         size="sm"
+                                    className="min-h-11"
                                         onClick={() =>
                                             setStep((current) =>
                                                 Math.min(
@@ -547,6 +550,7 @@ export default function ContextualHelp() {
                                     <Button
                                         type="button"
                                         size="sm"
+                                    className="min-h-11"
                                         disabled={syncStatus === 'saving'}
                                         onClick={() => void saveDismissal()}
                                     >
@@ -565,7 +569,7 @@ export default function ContextualHelp() {
                                 type="button"
                                 variant="ghost"
                                 disabled={syncStatus === 'saving'}
-                                className="w-full justify-start"
+                                className="min-h-11 w-full justify-start"
                                 onClick={() => void saveDismissal()}
                             >
                                 {commonText('dismissAuto')}
