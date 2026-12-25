@@ -5468,3 +5468,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Financial checkpoint commit: `15bcdf6f95f426c7a8743e03f18bd550d4046334`.
 - Exact-HEAD Tests `51845359704` pending, MySQL `51845359881` pending and Security Audit `51845359712` queued at last poll; no pass claimed.
 - Latest observed development: `db2c64a336b1eb624729fb997a62b218f977c076`; main remains `0339f608ea3055254128e7008210a1311838a14d`. Branch remains separate and diverged; no integration.
+
+
+### Assistant 4 — FX-stable idempotent customer/supplier payment retries
+- Latest implementation/test commits: `c1199d60c7a4f950ed4bccb2eb6c1ca97d327694`, `06e74131e3f937149c730756a6d3babc0efa4d1e`, and `c50ec15d1f89e7131df6c2051dd185fd6c7381e0`.
+- Both receivable collection and payable payment now reuse the original persisted exchange rate when an identical idempotency key is replayed without an explicit exchange-rate override. Explicit caller-supplied rate changes still produce an idempotency mismatch.
+- Added regressions for supplier and customer partial payments: after a later FX revision to 1.3000, the original 1.2000 payment rate and base amount remain, the original payment ID is returned, and no duplicate payment row is written.
+- Financial checkpoint commit: `04c4cb0bf3496c4caedbe8b360d523579b1b85ae`.
+- Exact-HEAD Tests `51845693692` and MySQL `51845693691` were pending; Security Audit `51845693687` was queued at last poll. No pass claimed.
+- Latest observed development: `6b11f11771cfd9f2f64179ab2c8b0c9df190244c`; main remains `0339f608ea3055254128e7008210a1311838a14d`. No integration or history rewrite.
