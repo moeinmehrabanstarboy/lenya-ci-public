@@ -109,6 +109,10 @@ const workspacePage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/index.tsx'),
     'utf8',
 );
+const workspaceMembersPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/members/index.tsx'),
+    'utf8',
+);
 const tenantMembersPage = readFileSync(
     fromRoot('../../../resources/js/pages/tenancy/members/index.tsx'),
     'utf8',
@@ -564,6 +568,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
             payrollPage,
         ],
         [
+            '/workspaces/12/members?filter=active',
+            ['workspace-overview', 'workspace-members'],
+            workspaceMembersPage,
+        ],
+        [
             '/workspaces/12/branches',
             ['workspace-overview', 'workspace-actions', 'workspace-list'],
             branchIndexPage,
@@ -626,6 +635,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
         null,
         'Branch index spotlights must not leak into unrelated nested branch routes',
     );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/memberships'),
+        null,
+        'Member page spotlights must respect route segment boundaries',
+    );
 
     const isolatedTargets = resolveContextualSpotlightTargets(
         '/workspaces/12/payroll',
@@ -645,7 +659,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
     assert.ok(
         contextualArticleRoutes.includes('pattern: /^\\/rewards(?:\\/|$)/'),
     );
-    assert.match(guide, /isTenantMembersPage \? \[1, 2, 3, 4\] : \[1, 2, 3\]/);
+    assert.match(guide, /isTenantMembersPage \? \[1, 2, 3, 4\] : \[1, 2, 3\]\.slice\(0, spotlightTargets\.length\)/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);
     assert.match(
         tenantMembersPage,
