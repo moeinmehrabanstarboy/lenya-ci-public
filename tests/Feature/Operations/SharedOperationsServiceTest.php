@@ -7438,7 +7438,164 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
+    public function test_supplier_purchase_cash_refund_reconciles_to_open_cash_shift_and_retries_once(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بازپرداخت نقدی مرجوعی خرید در شیفت صندوق');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
 
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-CASH-REFUND-SHIFT-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CASH-REFUND-SHIFT-WH');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده بازپرداخت صندوق',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'supplier-cash-refund-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $purchaseOrderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'supplier-cash-refund-receipt-0001',
+            'items' => [[
+                'order_item_id' => $purchaseOrderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->firstOrFail();
+        $documents = app(FinancialDocumentService::class);
+        $documents->postPayable($workspace->getKey(), (int) $payable->id, $owner, []);
+
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق بازپرداخت خرید',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $cashAccount->getKey(),
+            'opening_amount' => '5.0000',
+        ]);
+
+        $paymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
+            'amount' => '4.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'supplier-cash-refund-payment-0001',
+        ]);
+        $payment = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+
+        $returnPayload = [
+            'idempotency_key' => 'supplier-cash-refund-return-0001',
+            'reason' => 'مرجوعی یک قلم از سفارش پرداخت‌شده',
+            'refund_amount' => '2.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'items' => [[
+                'order_item_id' => $purchaseOrderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ];
+        $operations->returnPurchase($workspace->getKey(), $purchaseOrderId, $owner, $returnPayload);
+        $operations->returnPurchase($workspace->getKey(), $purchaseOrderId, $owner, $returnPayload);
+
+        $purchaseReturn = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->where('idempotency_key', $returnPayload['idempotency_key'])
+            ->firstOrFail();
+        $refund = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $purchaseReturn->id)
+            ->firstOrFail();
+
+        $this->assertSame((int) $purchaseReturn->ledger_entry_id, (int) $refund->journal_entry_id);
+        $this->assertSame((int) $payment->journal_entry_id > 0, true);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $refund->amount));
+        $this->assertSame('USD', strtoupper((string) $refund->currency));
+        $this->assertSame(1, DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $purchaseReturn->id)
+            ->count());
+        $this->assertSame(2, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->count());
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'status' => 'paid',
+            'paid_amount' => '4.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $payment->journal_entry_id,
+            'financial_account_id' => $cashAccount->getKey(),
+            'side' => 'credit',
+            'amount' => '4.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $refund->journal_entry_id,
+            'financial_account_id' => $cashAccount->getKey(),
+            'side' => 'debit',
+            'amount' => '2.0000',
+        ]);
+
+        try {
+            $operations->returnPurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+                ...$returnPayload,
+                'refund_amount' => '2.1000',
+            ]);
+            $this->fail('A purchase return retry must reject changed financial payload under the same idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+            'closing_amount' => '3.0000',
+        ]);
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'status' => 'closed',
+            'opening_amount' => '5.0000',
+            'expected_closing_amount' => '3.0000',
+            'closing_amount' => '3.0000',
+            'closing_difference_amount' => '0.0000',
+        ]);
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.purchase_return.cash_refunded')
+            ->where('subject_id', $purchaseReturn->id)
+            ->count());
+    }
 
     public function test_branch_finance_manager_cannot_pay_supplier_payables_or_accounts_outside_assigned_branch(): void
     {
