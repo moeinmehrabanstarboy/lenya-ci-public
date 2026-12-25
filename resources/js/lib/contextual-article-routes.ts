@@ -133,7 +133,6 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         targets: ['workspace-overview', 'workspace-members'],
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/projects\/[^/]+$/,
         pattern: /^\/workspaces\/[^/]+\/projects$/,
         targets: ['project-directory-overview', 'project-directory-list'],
     },
@@ -161,23 +160,22 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         pattern: /^\/workspaces\/[^/]+\/payroll(?:\/|$)/,
         targets: ['payroll-overview', 'payroll-people', 'payroll-periods'],
     },
-
     {
-        pattern: /^\\/workspaces\\/[^/]+\\/branches$/,
+        pattern: /^\/workspaces\/[^/]+\/branches$/,
         targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
     },
     {
-        pattern: /^\\/branches\\/[^/]+\\/members(?:\\/|$)/,
+        pattern: /^\/branches\/[^/]+\/members(?:\/|$)/,
         targets: ['workspace-overview', 'workspace-actions', 'workspace-members'],
     },
     {
-        pattern: /^\\/branches\\/[^/]+\\/transfers(?:\\/|$)/,
+        pattern: /^\/branches\/[^/]+\/transfers(?:\/|$)/,
         targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
     },
     {
-        pattern: /^\\/workspaces\\/[^/]+\\/branch-reports(?:\\/|$)/,
+        pattern: /^\/workspaces\/[^/]+\/branch-reports(?:\/|$)/,
         targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
-    }
+    },
 ];
 
 export function resolveContextualSpotlightTargets(
