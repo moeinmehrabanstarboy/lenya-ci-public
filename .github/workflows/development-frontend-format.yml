@@ -89,7 +89,27 @@ jobs:
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                   git add -- "${changed_files[@]}"
                   git commit -m "style(frontend): apply repository Oxfmt"
-                  git push origin HEAD:refs/heads/development
+
+                  # Other assistants and checkpoint updates may advance development
+                  # while this formatter is running. Rebase the local formatting
+                  # commit onto the current tip before every push attempt; never force-push.
+                  for attempt in 1 2 3; do
+                      git fetch origin development
+                      if ! git rebase FETCH_HEAD; then
+                          git rebase --abort || true
+                          echo "Could not safely rebase formatter changes onto development." >&2
+                          exit 1
+                      fi
+
+                      if git push origin HEAD:refs/heads/development; then
+                          break
+                      fi
+
+                      if [[ "$attempt" -eq 3 ]]; then
+                          echo "Development kept advancing; formatter push was not forced." >&2
+                          exit 1
+                      fi
+                  done
 
                   gh workflow run tests.yml --repo "$GITHUB_REPOSITORY" --ref development
                   gh workflow run operations-mysql.yml --repo "$GITHUB_REPOSITORY" --ref development
