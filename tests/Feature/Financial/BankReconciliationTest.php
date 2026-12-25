@@ -888,6 +888,15 @@ class BankReconciliationTest extends TestCase
         );
         $this->assertSame(2, $retryCount);
         $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
+        $this->assertSame(
+            1,
+            DB::table('audit_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('event_key', 'financial.bank.transaction_allocated')
+                ->where('subject_id', $matchingBankTransactionId)
+                ->count(),
+        );
 
         try {
             $documents->allocateBankTransaction(
