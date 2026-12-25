@@ -71,6 +71,10 @@ const checkboxPrimitive = readFileSync(
     fromRoot('../../../resources/js/components/ui/checkbox.tsx'),
     'utf8',
 );
+const buttonPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/button.tsx'),
+    'utf8',
+);
 
 void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
     assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
@@ -442,4 +446,15 @@ void test('dashboard profile, activity and workspace sections use live account d
 
 void test('growth plan status labels use the semantic success token', () => {
     assert.ok(growthPlans.includes('text-[var(--lenya-color-success)]'));
+});
+
+void test('shared Button variants preserve 44px mobile targets', () => {
+    assert.match(
+        buttonPrimitive,
+        /min-h-11\s+sm:min-h-0/,
+    );
+    assert.match(
+        buttonPrimitive,
+        /icon:\s*"size-11 min-w-11 sm:size-9 sm:min-w-0 sm:min-h-0"/,
+    );
 });
