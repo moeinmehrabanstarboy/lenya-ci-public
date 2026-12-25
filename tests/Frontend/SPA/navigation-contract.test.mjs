@@ -230,15 +230,9 @@ void test('Command Center exposes global search loading state on the result regi
             "aria-busy={globalSearchStatus === 'loading'}",
         ),
     );
-    assert.ok(
-        appTopNavigation.includes('aria-live="polite"'),
-    );
-    assert.ok(
-        appTopNavigation.includes("onOpenChange={(open) => {"),
-    );
-    assert.ok(
-        appTopNavigation.includes('autoFocus'),
-    );
+    assert.ok(appTopNavigation.includes('aria-live="polite"'));
+    assert.ok(appTopNavigation.includes('onOpenChange={(open) => {'));
+    assert.ok(appTopNavigation.includes('autoFocus'));
 });
 
 void test('current and parent URL matching respects route segment boundaries', () => {
@@ -263,9 +257,7 @@ void test('current and parent URL matching respects route segment boundaries', (
         ),
     );
     assert.ok(
-        currentUrlHook.includes(
-            "urlToCompare.startsWith(pathToCompare + '/')",
-        ),
+        currentUrlHook.includes("urlToCompare.startsWith(pathToCompare + '/')"),
     );
     assert.ok(
         currentUrlHook.includes('return pathToCompare === urlToCompare;'),
