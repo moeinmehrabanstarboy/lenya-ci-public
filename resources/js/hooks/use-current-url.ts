@@ -28,17 +28,26 @@ export type UseCurrentUrlReturn = {
 
 export function useCurrentUrl(): UseCurrentUrlReturn {
     const page = usePage();
-    const normalizePath = (path: string): string => {
-        const pathname = new URL(
-            path,
-            typeof window !== 'undefined'
-                ? window.location.origin
-                : 'http://localhost',
-        ).pathname;
+    const normalizePath = (path: string): string | null => {
+        try {
+            const pathname = new URL(
+                path,
+                typeof window !== 'undefined'
+                    ? window.location.origin
+                    : 'http://localhost',
+            ).pathname;
+            let normalized = pathname;
 
-        return pathname.length > 1 ? pathname.replace(/\\/+$/, '') : pathname;
+            while (normalized.length > 1 && normalized.endsWith('/')) {
+                normalized = normalized.slice(0, -1);
+            }
+
+            return normalized;
+        } catch {
+            return null;
+        }
     };
-    const currentUrlPath = normalizePath(page.url);
+    const currentUrlPath = normalizePath(page.url) ?? '/';
 
     const isCurrentUrl: IsCurrentUrlFn = (
         urlToCheck: NonNullable<InertiaLinkProps['href']>,
@@ -48,27 +57,18 @@ export function useCurrentUrl(): UseCurrentUrlReturn {
         const urlToCompare = normalizePath(currentUrl ?? currentUrlPath);
         const pathToCompare = normalizePath(toUrl(urlToCheck));
 
-        const comparePath = (path: string): boolean => {
-            if (!startsWith) {
-                return path === urlToCompare;
-            }
-
-            return path === '/'
-                ? urlToCompare.startsWith('/')
-                : urlToCompare === path || urlToCompare.startsWith(path + '/');
-        };
-
-        if (!urlString.startsWith('http')) {
-            return comparePath(urlString);
-        }
-
-        try {
-            const absoluteUrl = new URL(urlString);
-
-            return comparePath(absoluteUrl.pathname);
-        } catch {
+        if (urlToCompare === null || pathToCompare === null) {
             return false;
         }
+
+        if (!startsWith) {
+            return pathToCompare === urlToCompare;
+        }
+
+        return pathToCompare === '/'
+            ? urlToCompare.startsWith('/')
+            : urlToCompare === pathToCompare ||
+                  urlToCompare.startsWith(pathToCompare + '/');
     };
 
     const isCurrentOrParentUrl: IsCurrentOrParentUrlFn = (
