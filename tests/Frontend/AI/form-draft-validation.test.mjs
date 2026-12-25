@@ -343,6 +343,27 @@ void test('AI form changes are debounced and autosaved to the server without bro
     }
 });
 
+void test('AI form drafts support bounded undo and redo with safe keyboard shortcuts', () => {
+    assert.ok(form.includes("import { useUndoRedo } from '@/hooks/use-undo-redo'"));
+    assert.ok(form.includes('useUndoRedo(values, applyHistoryValues, cloneFormValues, 20)'));
+    assert.ok(form.includes('undoRedo.reset()'));
+    assert.ok(form.includes('undoRedo.commit({ ...values, [key]: value })'));
+    assert.ok(form.includes("editor.addEventListener('keydown', handleHistoryShortcut)"));
+    assert.ok(form.includes('event.isComposing'));
+    assert.ok(form.includes('event.repeat'));
+    assert.ok(form.includes("target.closest(\n                        'input, textarea, select, [contenteditable=\\\"true\\\"]'"));
+    assert.ok(form.includes('aria-keyshortcuts="Control+Z Meta+Z"'));
+    assert.ok(
+        form.includes(
+            'aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"',
+        ),
+    );
+    assert.ok(form.includes("translate(locale, 'dashboard.layout.undo')"));
+    assert.ok(form.includes("translate(locale, 'dashboard.layout.redo')"));
+    assert.ok(form.includes('!undoRedo.canUndo'));
+    assert.ok(form.includes('!undoRedo.canRedo'));
+});
+
 void test('a preview requested during autosave is queued and replayed after persistence settles', () => {
     assert.match(form, /const pendingPreview = useRef\(false\)/);
     assert.match(
