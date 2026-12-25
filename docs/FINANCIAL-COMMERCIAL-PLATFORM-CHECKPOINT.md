@@ -1,15 +1,15 @@
 # Financial, Commercial, Integrations and Platform — Development Checkpoint
 
-- Updated: 2026-12-24
+- Updated: 2026-12-25
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `e089dffdc8b41fdac99d2838c8205fc18d3f24c7` (`fix(finance): enforce unique settlement refund and payout evidence`).
-- Latest branch HEAD before this checkpoint update: `e089dffdc8b41fdac99d2838c8205fc18d3f24c7`.
-- Current observed `development` HEAD: `94830299b5b83d7e808fe5e03030c2fee2742903`.
+- Latest implementation commit before this checkpoint update: `57edb5b3fbcadf20998d370bea8fe401207f4efe` (`feat(integrations): import pulled commerce orders as scoped drafts`).
+- Latest branch HEAD before this checkpoint update: `74143080c89b8f3986dded157faacaaa34f2ad42` (implementation plus checkpoint refresh).
+- Current observed `development` HEAD: `38c6802798c868963ffd865c2261e17d53714f07`.
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
-- Git comparison against current `development` (before this checkpoint commit): ahead 1399 / behind 1122; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (before this checkpoint commit): ahead 1403 / behind 1146; status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
