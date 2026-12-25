@@ -7322,6 +7322,17 @@ class SharedOperationsServiceTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(0, Decimal::compare((string) $payment->amount, '1.5000'));
+        $retryPaymentId = $documents->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
+            'amount' => '1.5000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'cash-shift-supplier-payment-0001',
+        ]);
+        $this->assertSame($paymentId, $retryPaymentId);
+        $this->assertSame(1, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'cash-shift-supplier-payment-0001')
+            ->count());
         $this->assertDatabaseHas('ledger_lines', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
