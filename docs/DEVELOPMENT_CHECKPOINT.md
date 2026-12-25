@@ -8963,3 +8963,16 @@ Six tests were added for:
 - Validation performed: source inspection counted all nine notification-guide translation keys exactly five times and confirmed both DOM targets, guide identity, resolver path and server allow-list. This is not a test execution. Frontend contract, formatter, build, PHP/DB and browser/keyboard/screen-reader checks remain pending exact-head CI/manual acceptance.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: exact-head validation, then continue route-aware guidance and accessibility acceptance across remaining page families.
+
+
+## Assistant 2 UX — Announcements inbox guide — 2026-12-25
+
+- Active branch at implementation: `development`; pre-documentation HEAD: `fbc35cbc4745e7be939fad4bf7d5aadef208f649`.
+- Commits: five-language copy `48bd6976db06e18679fd748b0f1f82909e88a7f8`, guide identity/resolver/targets `7b240f5eeff24b8ec2f1542252809b23290e413c`, server dismissal allow-list `9100b533f2865475e65427545c4db74384514bfb`, live page markers/content wrapper `7450bf26d763a59a408448b780a7d233dde88aae`, route mapping `727b18c4db69bd3fbfeb60524f96b1ca5dd0f34e`, frontend contract `fbc35cbc4745e7be939fad4bf7d5aadef208f649`.
+- Added a dedicated `announcements` guide identity, three-step copy across fa/en/zh/fr/ru, and server-side dismissal persistence support.
+- Marked the actual announcements overview and the content region containing filters, bulk actions, inbox/empty state and setup notice; the second target exists for empty and setup-required states.
+- Added route, page-target and locale assertions. The guide preserves the existing restriction that security announcements cannot be archived or bulk-selected.
+- No delivery, read/archive, filtering, bulk-operation or persistence behavior changed.
+- Validation performed: source inspection confirms both live targets, guide ID, server allow-list and all nine translation keys exactly five times. This is not test execution. Frontend contract, formatter, build, PHP/DB and browser/accessibility checks remain unverified pending exact-head CI.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- Next: obtain exact-head CI and continue the remaining mission domains and WCAG acceptance.
