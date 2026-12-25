@@ -2833,17 +2833,28 @@ class FinancialDocumentService
                 (string) $organization->timezone,
                 'paid_at',
             );
-            $rate = $this->fxRate(
-                $organization,
-                $currency,
-                $data['exchange_rate'] ?? null,
-                $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
-            );
-
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
                 throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای پرداخت معتبر نیست.']);
             }
+            $existingPayment = DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            // Reuse the original persisted rate on exact retries. A newly
+            // recorded FX revision must not turn a replay into a new payment.
+            $exchangeRateOverride = $data['exchange_rate'] ?? null;
+            $rate = $existingPayment !== null && $exchangeRateOverride === null
+                ? (string) $existingPayment->exchange_rate
+                : $this->fxRate(
+                    $organization,
+                    $currency,
+                    $exchangeRateOverride,
+                    $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
+                );
+
             $legacyPayloadHash = hash('sha256', json_encode([
                 'payable_id' => $payableId,
                 'amount' => $amount,
@@ -2859,11 +2870,6 @@ class FinancialDocumentService
                 'paid_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-            $existingPayment = DB::table('financial_payable_payments')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
             if ($existingPayment) {
                 $legacyReplay = ! $paymentOccurredAt['provided']
                     && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
@@ -5593,17 +5599,29 @@ class FinancialDocumentService
                 (string) $organization->timezone,
                 'received_at',
             );
-            $rate = $this->fxRate(
-                $organization,
-                $currency,
-                $data['exchange_rate'] ?? null,
-                $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
-            );
-
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
                 throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای دریافت معتبر نیست.']);
             }
+            $existingPayment = DB::table('financial_receivable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            // A rate resolved from the current revision is not new caller input.
+            // Replaying the same request must keep the original immutable payment
+            // rate even if a later FX revision is recorded for the same date.
+            $exchangeRateOverride = $data['exchange_rate'] ?? null;
+            $rate = $existingPayment !== null && $exchangeRateOverride === null
+                ? (string) $existingPayment->exchange_rate
+                : $this->fxRate(
+                    $organization,
+                    $currency,
+                    $exchangeRateOverride,
+                    $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
+                );
+
             $legacyPayloadHash = hash('sha256', json_encode([
                 'receivable_id' => $receivableId,
                 'amount' => $amount,
@@ -5619,11 +5637,6 @@ class FinancialDocumentService
                 'received_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-            $existingPayment = DB::table('financial_receivable_payments')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
             if ($existingPayment) {
                 $legacyReplay = ! $paymentOccurredAt['provided']
                     && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
