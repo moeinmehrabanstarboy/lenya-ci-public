@@ -674,7 +674,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'Member page spotlights must respect route segment boundaries',
     );
     assert.deepEqual(
-        resolveContextualSpotlightTargets('/workspaces/12/projects?status=active'),
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/projects?status=active',
+        ),
         ['project-directory-overview', 'project-directory-list'],
         'Project index must resolve only its own directory spotlights',
     );
@@ -707,7 +709,10 @@ void test('contextual help resolves Workspace vertical routes to published guide
     assert.ok(
         contextualArticleRoutes.includes('pattern: /^\\/rewards(?:\\/|$)/'),
     );
-    assert.match(guide, /isTenantMembersPage \? \[1, 2, 3, 4\] : \[1, 2, 3\]\.slice\(0, spotlightTargets\.length\)/);
+    assert.match(
+        guide,
+        /isTenantMembersPage \? \[1, 2, 3, 4\] : \[1, 2, 3\]\.slice\(0, spotlightTargets\.length\)/,
+    );
     assert.match(guide, /\}, \[guideId, dismissed, currentPath\]\);/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);
     assert.match(
