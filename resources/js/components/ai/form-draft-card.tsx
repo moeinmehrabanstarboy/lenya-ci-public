@@ -1,8 +1,10 @@
 import { usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, LoaderCircle, Save } from 'lucide-react';
+import { Eye, LoaderCircle, Redo2, Save, Undo2 } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { AiApiError, aiClient } from '@/lib/ai/client';
+import { useUndoRedo } from '@/hooks/use-undo-redo';
 import ActionPreviewCard from '@/components/ai/action-preview-card';
 import type {
     AiActionImpact,
@@ -14,6 +16,12 @@ import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type FormValue = string | number | boolean;
 type UnknownRecord = Record<string, unknown>;
+
+function cloneFormValues(
+    values: Record<string, FormValue>,
+): Record<string, FormValue> {
+    return { ...values };
+}
 
 function isRecord(value: unknown): value is UnknownRecord {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -120,6 +128,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         null,
     );
     const pendingPreview = useRef(false);
+    const editorRef = useRef<HTMLElement | null>(null);
     const [autoSaveBlockedSignature, setAutoSaveBlockedSignature] = useState<
         string | null
     >(null);
@@ -132,6 +141,46 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         useState<Set<string>>(() => new Set());
     const [preview, setPreview] = useState<AiFormPreviewResult | null>(null);
 
+    const applyHistoryValues = useCallback(
+        (nextValues: Record<string, FormValue>) => {
+            const changedKeys = Object.keys({
+                ...values,
+                ...nextValues,
+            }).filter((key) => values[key] !== nextValues[key]);
+
+            setValues(nextValues);
+            setAutoSaveBlockedSignature(null);
+            setValidationErrors((current) => {
+                if (changedKeys.every((key) => !(key in current))) {
+                    return current;
+                }
+
+                const next = { ...current };
+                for (const key of changedKeys) delete next[key];
+                return next;
+            });
+            setDismissedServerFieldErrors((current) => {
+                if (changedKeys.every((key) => current.has(key))) {
+                    return current;
+                }
+
+                const next = new Set(current);
+                for (const key of changedKeys) next.add(key);
+                return next;
+            });
+            setError(null);
+            setPreview(null);
+            setNotice(null);
+        },
+        [values],
+    );
+    const undoRedo = useUndoRedo(
+        values,
+        applyHistoryValues,
+        cloneFormValues,
+        20,
+    );
+
     useEffect(() => {
         pendingPreview.current = false;
         setValues(initialValues);
@@ -142,7 +191,69 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         setAutoSaveBlockedSignature(null);
         setNotice(null);
         setError(null);
-    }, [initialValues]);
+        undoRedo.reset();
+    }, [initialValues, undoRedo.reset]);
+
+    useEffect(() => {
+        const editor = editorRef.current;
+        if (!editor) return;
+
+        const handleHistoryShortcut = (event: KeyboardEvent) => {
+            const key = event.key.toLowerCase();
+            const hasHistoryModifier =
+                (event.ctrlKey || event.metaKey) && !event.altKey;
+            const isUndoShortcut =
+                hasHistoryModifier && key === 'z' && !event.shiftKey;
+            const isRedoShortcut =
+                hasHistoryModifier &&
+                ((key === 'z' && event.shiftKey) ||
+                    (event.ctrlKey && key === 'y' && !event.shiftKey));
+
+            if (
+                (!isUndoShortcut && !isRedoShortcut) ||
+                busy !== null ||
+                Boolean(preview?.actionPreview) ||
+                event.defaultPrevented ||
+                event.repeat ||
+                event.isComposing
+            ) {
+                return;
+            }
+
+            const target = event.target;
+            if (
+                target instanceof HTMLElement &&
+                (target.isContentEditable ||
+                    target.closest(
+                        'input, textarea, select, [contenteditable="true"]',
+                    ))
+            ) {
+                return;
+            }
+
+            if (isRedoShortcut) {
+                if (!undoRedo.canRedo) return;
+                event.preventDefault();
+                undoRedo.redo();
+                return;
+            }
+
+            if (!undoRedo.canUndo) return;
+            event.preventDefault();
+            undoRedo.undo();
+        };
+
+        editor.addEventListener('keydown', handleHistoryShortcut);
+        return () =>
+            editor.removeEventListener('keydown', handleHistoryShortcut);
+    }, [
+        busy,
+        preview?.actionPreview,
+        undoRedo.canRedo,
+        undoRedo.canUndo,
+        undoRedo.redo,
+        undoRedo.undo,
+    ]);
 
     const valuesSignature = useMemo(() => JSON.stringify(values), [values]);
     const persistedValuesSignature = useMemo(
@@ -354,35 +465,12 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     ]);
 
     function updateValue(key: string, value: FormValue) {
-        setValues((current) => ({ ...current, [key]: value }));
-        setAutoSaveBlockedSignature(null);
-        setValidationErrors((current) => {
-            if (!(key in current)) {
-                return current;
-            }
-
-            const next = { ...current };
-            delete next[key];
-
-            return next;
-        });
-        setDismissedServerFieldErrors((current) => {
-            if (current.has(key)) {
-                return current;
-            }
-
-            const next = new Set(current);
-            next.add(key);
-
-            return next;
-        });
-        setError(null);
-        setPreview(null);
-        setNotice(null);
+        undoRedo.commit({ ...values, [key]: value });
     }
 
     return (
         <section
+            ref={editorRef}
             className="mt-4 rounded-xl border bg-card p-4"
             dir={direction}
             aria-label={translate(locale, 'ai.formInteractive')}
@@ -595,6 +683,38 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             ) : null}
 
             <div className="mt-4 flex flex-wrap gap-2">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11"
+                    disabled={
+                        !undoRedo.canUndo ||
+                        busy !== null ||
+                        Boolean(preview?.actionPreview)
+                    }
+                    onClick={undoRedo.undo}
+                    aria-keyshortcuts="Control+Z Meta+Z"
+                >
+                    <Undo2 aria-hidden="true" className="size-4" />
+                    {translate(locale, 'dashboard.layout.undo')}
+                </Button>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11"
+                    disabled={
+                        !undoRedo.canRedo ||
+                        busy !== null ||
+                        Boolean(preview?.actionPreview)
+                    }
+                    onClick={undoRedo.redo}
+                    aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+                >
+                    <Redo2 aria-hidden="true" className="size-4" />
+                    {translate(locale, 'dashboard.layout.redo')}
+                </Button>
                 <button
                     type="button"
                     onClick={() => void saveDraft(false)}
