@@ -98,6 +98,7 @@ class FinancialReportTest extends TestCase
             'جمع دقیق اعشار',
         );
 
+        $categoryId = (int) $category->getKey();
         $record = app(RecordFinancialTransaction::class);
         foreach (['0.1000', '0.2000'] as $index => $amount) {
             $record->execute(
@@ -123,9 +124,9 @@ class FinancialReportTest extends TestCase
         $this->assertSame('0.0000', $summary['expenseTotal']);
         $this->assertSame('0.3000', $summary['netTotal']);
 
-        $category = collect($report['categories'])->firstWhere('id', $category->getKey());
-        $this->assertNotNull($category);
-        $this->assertSame('0.3000', $category['total']);
+        $categoryReport = collect($report['categories'])->firstWhere('id', $categoryId);
+        $this->assertNotNull($categoryReport);
+        $this->assertSame('0.3000', $categoryReport['total']);
 
         $baseSummary = collect($report['baseSummaries'])->firstWhere('baseCurrency', 'USD');
         $this->assertNotNull($baseSummary);
@@ -141,7 +142,7 @@ class FinancialReportTest extends TestCase
         $incomeChart = DB::table('financial_chart_accounts')
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->getKey())
-            ->where('financial_category_id', $category->getKey())
+            ->where('financial_category_id', $categoryId)
             ->firstOrFail();
 
         $journal = app(PostFinancialJournalEntry::class);
@@ -165,7 +166,7 @@ class FinancialReportTest extends TestCase
         );
         $combinedSummary = collect($combinedReport['summary'])->firstWhere('currency', 'USD');
         $combinedBaseSummary = collect($combinedReport['baseSummaries'])->firstWhere('baseCurrency', 'USD');
-        $combinedCategory = collect($combinedReport['categories'])->firstWhere('id', $category->getKey());
+        $combinedCategory = collect($combinedReport['categories'])->firstWhere('id', $categoryId);
         $incomeChartTotal = collect($combinedReport['chartAccounts'])->firstWhere('id', $incomeChart->id);
 
         $this->assertSame('0.6000', $combinedSummary['incomeTotal']);
