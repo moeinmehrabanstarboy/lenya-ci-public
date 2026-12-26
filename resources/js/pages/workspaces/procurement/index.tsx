@@ -1822,7 +1822,10 @@ export default function WorkspaceProcurement({
                 dir="rtl"
                 className="workspace-command-page mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950" data-lenya-tour-target="procurement-overview">
+                <header
+                    className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950"
+                    data-lenya-tour-target="procurement-overview"
+                >
                     <div className="absolute -top-16 -left-12 size-56 rounded-full bg-primary/5 blur-3xl" />
                     <div className="relative flex flex-wrap items-start justify-between gap-5">
                         <div className="max-w-3xl">
@@ -1876,7 +1879,10 @@ export default function WorkspaceProcurement({
                             </div>
                         </div>
                     </div>
-                    <div className="relative mt-5 flex flex-wrap items-center gap-2" data-lenya-tour-target="procurement-actions">
+                    <div
+                        className="relative mt-5 flex flex-wrap items-center gap-2"
+                        data-lenya-tour-target="procurement-actions"
+                    >
                         {permissions.canRequest && (
                             <Button
                                 data-lenya-tour-target="procurement-create"
@@ -2088,385 +2094,420 @@ export default function WorkspaceProcurement({
                         description="درخواست ابتدا به‌صورت پیش‌نویس ثبت می‌شود. با ارسال آن، نسخهٔ فعلی زنجیرهٔ تأیید و در صورت انتخاب بودجه، تعهد مالی ثبت خواهد شد."
                     >
                         <div data-lenya-tour-target="procurement-request-form">
-                        {warehouses.length === 0 || products.length === 0 ? (
-                            <div className="rounded-xl border border-dashed p-6 text-center">
-                                <Package className="mx-auto mb-2 size-7 text-muted-foreground" />
-                                <p className="font-semibold">
-                                    اطلاعات پایهٔ خرید کامل نیست.
-                                </p>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    برای درخواست خرید باید دست‌کم یک انبار فعال و
-                                    یک کالای موجودی‌پذیر داشته باشید.
-                                </p>
-                            </div>
-                        ) : (
-                            <form
-                                onSubmit={submitRequest}
-                                className="space-y-4"
-                            >
-                                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            {warehouses.length === 0 ||
+                            products.length === 0 ? (
+                                <div className="rounded-xl border border-dashed p-6 text-center">
+                                    <Package className="mx-auto mb-2 size-7 text-muted-foreground" />
+                                    <p className="font-semibold">
+                                        اطلاعات پایهٔ خرید کامل نیست.
+                                    </p>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        برای درخواست خرید باید دست‌کم یک انبار
+                                        فعال و یک کالای موجودی‌پذیر داشته باشید.
+                                    </p>
+                                </div>
+                            ) : (
+                                <form
+                                    onSubmit={submitRequest}
+                                    className="space-y-4"
+                                >
+                                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                                        <div className="space-y-1.5">
+                                            <Label>انبار دریافت</Label>
+                                            <select
+                                                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={
+                                                    requestForm.data
+                                                        .warehouse_id
+                                                }
+                                                onChange={(event) =>
+                                                    requestForm.setData(
+                                                        'warehouse_id',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                required
+                                            >
+                                                <option value="">
+                                                    انتخاب انبار
+                                                </option>
+                                                {warehouses.map((warehouse) => (
+                                                    <option
+                                                        key={warehouse.id}
+                                                        value={warehouse.id}
+                                                    >
+                                                        {warehouse.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <FieldError
+                                                message={
+                                                    requestForm.errors
+                                                        .warehouse_id
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Label>بودجه مرتبط</Label>
+                                            <select
+                                                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={
+                                                    requestForm.data.budget_id
+                                                }
+                                                onChange={(event) =>
+                                                    requestForm.setData(
+                                                        'budget_id',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="">
+                                                    بدون بودجه
+                                                </option>
+                                                {budgets.map((budget) => (
+                                                    <option
+                                                        key={budget.id}
+                                                        value={budget.id}
+                                                    >
+                                                        {budget.name} ·{' '}
+                                                        {budget.currency}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <FieldError
+                                                message={
+                                                    requestForm.errors.budget_id
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Label>تاریخ موردنیاز</Label>
+                                            <Input
+                                                type="date"
+                                                value={
+                                                    requestForm.data.required_by
+                                                }
+                                                onChange={(event) =>
+                                                    requestForm.setData(
+                                                        'required_by',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                required
+                                            />
+                                            <FieldError
+                                                message={
+                                                    requestForm.errors
+                                                        .required_by
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Label>
+                                                واحد سازمانی / دپارتمان
+                                            </Label>
+                                            <Input
+                                                value={
+                                                    requestForm.data.department
+                                                }
+                                                onChange={(event) =>
+                                                    requestForm.setData(
+                                                        'department',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                maxLength={120}
+                                                placeholder="مثلاً فناوری اطلاعات"
+                                            />
+                                            <FieldError
+                                                message={
+                                                    requestForm.errors
+                                                        .department
+                                                }
+                                            />
+                                        </div>
+                                    </div>
                                     <div className="space-y-1.5">
-                                        <Label>انبار دریافت</Label>
-                                        <select
-                                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                                        <Label>هدف خرید</Label>
+                                        <Input
+                                            value={requestForm.data.purpose}
+                                            onChange={(event) =>
+                                                requestForm.setData(
+                                                    'purpose',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            maxLength={180}
+                                            required
+                                            placeholder="عنوان کوتاه درخواست"
+                                        />
+                                        <FieldError
+                                            message={requestForm.errors.purpose}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label>توجیه و ضرورت</Label>
+                                        <textarea
+                                            className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             value={
-                                                requestForm.data.warehouse_id
+                                                requestForm.data.justification
                                             }
                                             onChange={(event) =>
                                                 requestForm.setData(
-                                                    'warehouse_id',
+                                                    'justification',
                                                     event.target.value,
                                                 )
                                             }
+                                            maxLength={5000}
                                             required
-                                        >
-                                            <option value="">
-                                                انتخاب انبار
-                                            </option>
-                                            {warehouses.map((warehouse) => (
-                                                <option
-                                                    key={warehouse.id}
-                                                    value={warehouse.id}
-                                                >
-                                                    {warehouse.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <FieldError
-                                            message={
-                                                requestForm.errors.warehouse_id
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label>بودجه مرتبط</Label>
-                                        <select
-                                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={requestForm.data.budget_id}
-                                            onChange={(event) =>
-                                                requestForm.setData(
-                                                    'budget_id',
-                                                    event.target.value,
-                                                )
-                                            }
-                                        >
-                                            <option value="">بدون بودجه</option>
-                                            {budgets.map((budget) => (
-                                                <option
-                                                    key={budget.id}
-                                                    value={budget.id}
-                                                >
-                                                    {budget.name} ·{' '}
-                                                    {budget.currency}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <FieldError
-                                            message={
-                                                requestForm.errors.budget_id
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label>تاریخ موردنیاز</Label>
-                                        <Input
-                                            type="date"
-                                            value={requestForm.data.required_by}
-                                            onChange={(event) =>
-                                                requestForm.setData(
-                                                    'required_by',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            required
+                                            placeholder="نیاز عملیاتی، دلیل خرید و توضیحات..."
                                         />
                                         <FieldError
                                             message={
-                                                requestForm.errors.required_by
+                                                requestForm.errors.justification
                                             }
                                         />
                                     </div>
-                                    <div className="space-y-1.5">
-                                        <Label>واحد سازمانی / دپارتمان</Label>
-                                        <Input
-                                            value={requestForm.data.department}
-                                            onChange={(event) =>
-                                                requestForm.setData(
-                                                    'department',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            maxLength={120}
-                                            placeholder="مثلاً فناوری اطلاعات"
-                                        />
+                                    <div className="space-y-3">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <h3 className="font-semibold">
+                                                اقلام موردنیاز
+                                            </h3>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() =>
+                                                    requestForm.setData(
+                                                        'items',
+                                                        [
+                                                            ...requestForm.data
+                                                                .items,
+                                                            {
+                                                                product_id: '',
+                                                                unit_id: '',
+                                                                quantity: '1',
+                                                                estimated_unit_price:
+                                                                    '0',
+                                                                notes: '',
+                                                            },
+                                                        ],
+                                                    )
+                                                }
+                                            >
+                                                <Plus className="size-4" />{' '}
+                                                افزودن قلم
+                                            </Button>
+                                        </div>
+                                        {requestForm.data.items.map(
+                                            (item, index) => {
+                                                const product = products.find(
+                                                    (candidate) =>
+                                                        String(candidate.id) ===
+                                                        item.product_id,
+                                                );
+                                                return (
+                                                    <div
+                                                        key={
+                                                            'new-item-' + index
+                                                        }
+                                                        className="grid gap-2 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_auto]"
+                                                    >
+                                                        <div className="space-y-1">
+                                                            <Label>کالا</Label>
+                                                            <select
+                                                                className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                                                value={
+                                                                    item.product_id
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) => {
+                                                                    const selected =
+                                                                        products.find(
+                                                                            (
+                                                                                candidate,
+                                                                            ) =>
+                                                                                String(
+                                                                                    candidate.id,
+                                                                                ) ===
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        );
+                                                                    setRequestLine(
+                                                                        index,
+                                                                        {
+                                                                            product_id:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            unit_id:
+                                                                                selected
+                                                                                    ? String(
+                                                                                          selected.unit_id,
+                                                                                      )
+                                                                                    : '',
+                                                                        },
+                                                                    );
+                                                                }}
+                                                            >
+                                                                <option value="">
+                                                                    انتخاب کالا
+                                                                </option>
+                                                                {products.map(
+                                                                    (
+                                                                        candidate,
+                                                                    ) => (
+                                                                        <option
+                                                                            key={
+                                                                                candidate.id
+                                                                            }
+                                                                            value={
+                                                                                candidate.id
+                                                                            }
+                                                                        >
+                                                                            {
+                                                                                candidate.name
+                                                                            }{' '}
+                                                                            {candidate.sku
+                                                                                ? '(' +
+                                                                                  candidate.sku +
+                                                                                  ')'
+                                                                                : ''}
+                                                                        </option>
+                                                                    ),
+                                                                )}
+                                                            </select>
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <Label>تعداد</Label>
+                                                            <Input
+                                                                type="number"
+                                                                min="0.0001"
+                                                                step="0.0001"
+                                                                value={
+                                                                    item.quantity
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setRequestLine(
+                                                                        index,
+                                                                        {
+                                                                            quantity:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            />
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <Label>
+                                                                قیمت تخمینی واحد
+                                                                (
+                                                                {
+                                                                    workspace.currency
+                                                                }
+                                                                )
+                                                            </Label>
+                                                            <Input
+                                                                type="number"
+                                                                min="0"
+                                                                step="0.0001"
+                                                                value={
+                                                                    item.estimated_unit_price
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setRequestLine(
+                                                                        index,
+                                                                        {
+                                                                            estimated_unit_price:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            />
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <Label>واحد</Label>
+                                                            <Input
+                                                                value={
+                                                                    product?.unit_name ??
+                                                                    'واحد پیش‌فرض کالا'
+                                                                }
+                                                                disabled
+                                                            />
+                                                        </div>
+                                                        <div className="flex items-end">
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                aria-label="حذف قلم"
+                                                                disabled={
+                                                                    requestForm
+                                                                        .data
+                                                                        .items
+                                                                        .length <=
+                                                                    1
+                                                                }
+                                                                onClick={() =>
+                                                                    requestForm.setData(
+                                                                        'items',
+                                                                        requestForm.data.items.filter(
+                                                                            (
+                                                                                _,
+                                                                                lineIndex,
+                                                                            ) =>
+                                                                                lineIndex !==
+                                                                                index,
+                                                                        ),
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Trash2 className="size-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            },
+                                        )}
                                         <FieldError
-                                            message={
-                                                requestForm.errors.department
-                                            }
+                                            message={requestForm.errors.items}
                                         />
                                     </div>
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>هدف خرید</Label>
-                                    <Input
-                                        value={requestForm.data.purpose}
-                                        onChange={(event) =>
-                                            requestForm.setData(
-                                                'purpose',
-                                                event.target.value,
-                                            )
-                                        }
-                                        maxLength={180}
-                                        required
-                                        placeholder="عنوان کوتاه درخواست"
-                                    />
-                                    <FieldError
-                                        message={requestForm.errors.purpose}
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>توجیه و ضرورت</Label>
-                                    <textarea
-                                        className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                        value={requestForm.data.justification}
-                                        onChange={(event) =>
-                                            requestForm.setData(
-                                                'justification',
-                                                event.target.value,
-                                            )
-                                        }
-                                        maxLength={5000}
-                                        required
-                                        placeholder="نیاز عملیاتی، دلیل خرید و توضیحات..."
-                                    />
-                                    <FieldError
-                                        message={
-                                            requestForm.errors.justification
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-3">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <h3 className="font-semibold">
-                                            اقلام موردنیاز
-                                        </h3>
+                                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                                        <SectionHint>
+                                            قیمت واردشده فقط برآورد اولیه است؛
+                                            مبلغ قطعی پس از دریافت پیشنهاد
+                                            تأمین‌کننده مشخص می‌شود.
+                                        </SectionHint>
                                         <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() =>
-                                                requestForm.setData('items', [
-                                                    ...requestForm.data.items,
-                                                    {
-                                                        product_id: '',
-                                                        unit_id: '',
-                                                        quantity: '1',
-                                                        estimated_unit_price:
-                                                            '0',
-                                                        notes: '',
-                                                    },
-                                                ])
+                                            type="submit"
+                                            disabled={
+                                                requestForm.processing ||
+                                                !requestForm.data
+                                                    .warehouse_id ||
+                                                requestForm.data.items.some(
+                                                    (item) =>
+                                                        !item.product_id ||
+                                                        !item.unit_id,
+                                                )
                                             }
                                         >
-                                            <Plus className="size-4" /> افزودن
-                                            قلم
+                                            <FilePlus2 className="size-4" />
+                                            ثبت پیش‌نویس
                                         </Button>
                                     </div>
-                                    {requestForm.data.items.map(
-                                        (item, index) => {
-                                            const product = products.find(
-                                                (candidate) =>
-                                                    String(candidate.id) ===
-                                                    item.product_id,
-                                            );
-                                            return (
-                                                <div
-                                                    key={'new-item-' + index}
-                                                    className="grid gap-2 rounded-xl border p-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_auto]"
-                                                >
-                                                    <div className="space-y-1">
-                                                        <Label>کالا</Label>
-                                                        <select
-                                                            className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-                                                            value={
-                                                                item.product_id
-                                                            }
-                                                            onChange={(
-                                                                event,
-                                                            ) => {
-                                                                const selected =
-                                                                    products.find(
-                                                                        (
-                                                                            candidate,
-                                                                        ) =>
-                                                                            String(
-                                                                                candidate.id,
-                                                                            ) ===
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    );
-                                                                setRequestLine(
-                                                                    index,
-                                                                    {
-                                                                        product_id:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                        unit_id:
-                                                                            selected
-                                                                                ? String(
-                                                                                      selected.unit_id,
-                                                                                  )
-                                                                                : '',
-                                                                    },
-                                                                );
-                                                            }}
-                                                        >
-                                                            <option value="">
-                                                                انتخاب کالا
-                                                            </option>
-                                                            {products.map(
-                                                                (candidate) => (
-                                                                    <option
-                                                                        key={
-                                                                            candidate.id
-                                                                        }
-                                                                        value={
-                                                                            candidate.id
-                                                                        }
-                                                                    >
-                                                                        {
-                                                                            candidate.name
-                                                                        }{' '}
-                                                                        {candidate.sku
-                                                                            ? '(' +
-                                                                              candidate.sku +
-                                                                              ')'
-                                                                            : ''}
-                                                                    </option>
-                                                                ),
-                                                            )}
-                                                        </select>
-                                                    </div>
-                                                    <div className="space-y-1">
-                                                        <Label>تعداد</Label>
-                                                        <Input
-                                                            type="number"
-                                                            min="0.0001"
-                                                            step="0.0001"
-                                                            value={
-                                                                item.quantity
-                                                            }
-                                                            onChange={(event) =>
-                                                                setRequestLine(
-                                                                    index,
-                                                                    {
-                                                                        quantity:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    },
-                                                                )
-                                                            }
-                                                        />
-                                                    </div>
-                                                    <div className="space-y-1">
-                                                        <Label>
-                                                            قیمت تخمینی واحد (
-                                                            {workspace.currency}
-                                                            )
-                                                        </Label>
-                                                        <Input
-                                                            type="number"
-                                                            min="0"
-                                                            step="0.0001"
-                                                            value={
-                                                                item.estimated_unit_price
-                                                            }
-                                                            onChange={(event) =>
-                                                                setRequestLine(
-                                                                    index,
-                                                                    {
-                                                                        estimated_unit_price:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    },
-                                                                )
-                                                            }
-                                                        />
-                                                    </div>
-                                                    <div className="space-y-1">
-                                                        <Label>واحد</Label>
-                                                        <Input
-                                                            value={
-                                                                product?.unit_name ??
-                                                                'واحد پیش‌فرض کالا'
-                                                            }
-                                                            disabled
-                                                        />
-                                                    </div>
-                                                    <div className="flex items-end">
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            aria-label="حذف قلم"
-                                                            disabled={
-                                                                requestForm.data
-                                                                    .items
-                                                                    .length <= 1
-                                                            }
-                                                            onClick={() =>
-                                                                requestForm.setData(
-                                                                    'items',
-                                                                    requestForm.data.items.filter(
-                                                                        (
-                                                                            _,
-                                                                            lineIndex,
-                                                                        ) =>
-                                                                            lineIndex !==
-                                                                            index,
-                                                                    ),
-                                                                )
-                                                            }
-                                                        >
-                                                            <Trash2 className="size-4" />
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            );
-                                        },
-                                    )}
-                                    <FieldError
-                                        message={requestForm.errors.items}
-                                    />
-                                </div>
-                                <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                                    <SectionHint>
-                                        قیمت واردشده فقط برآورد اولیه است؛ مبلغ
-                                        قطعی پس از دریافت پیشنهاد تأمین‌کننده
-                                        مشخص می‌شود.
-                                    </SectionHint>
-                                    <Button
-                                        type="submit"
-                                        disabled={
-                                            requestForm.processing ||
-                                            !requestForm.data.warehouse_id ||
-                                            requestForm.data.items.some(
-                                                (item) =>
-                                                    !item.product_id ||
-                                                    !item.unit_id,
-                                            )
-                                        }
-                                    >
-                                        <FilePlus2 className="size-4" />
-                                        ثبت پیش‌نویس
-                                    </Button>
-                                </div>
-                            </form>
-                        )}
+                                </form>
+                            )}
                         </div>
                     </BusinessTaskSection>
                 )}
@@ -2476,70 +2517,70 @@ export default function WorkspaceProcurement({
                     description="درخواست‌های محدودهٔ دسترسی شما به همراه تأییدها، پیشنهادها و تاریخچه نمایش داده می‌شود."
                 >
                     <div data-lenya-tour-target="procurement-requests">
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap gap-2">
-                            {[
-                                ['all', 'همه'],
-                                ['draft', 'پیش‌نویس'],
-                                ['awaiting_approval', 'در انتظار تأیید'],
-                                ['approved', 'تأییدشده'],
-                                ['sourcing', 'دریافت پیشنهاد'],
-                                ['awarded', 'منتخب'],
-                                ['converted', 'تبدیل‌شده'],
-                            ].map(([value, label]) => (
-                                <Button
-                                    key={value}
-                                    type="button"
-                                    size="sm"
-                                    variant={
-                                        statusFilter === value
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                    onClick={() => setStatusFilter(value)}
-                                >
-                                    {label}
-                                    {value === 'all'
-                                        ? ' (' + requests.length + ')'
-                                        : ' (' +
-                                          (statusCounts[value] ?? 0) +
-                                          ')'}
-                                </Button>
-                            ))}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                            ۱۰۰ درخواست اخیر در این فهرست بارگذاری می‌شود.
-                        </p>
-                    </div>
-                    {visibleRequests.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed p-8 text-center">
-                            <ClipboardCheck className="mx-auto mb-3 size-8 text-muted-foreground" />
-                            <p className="font-semibold">
-                                درخواستی برای نمایش وجود ندارد.
-                            </p>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                با ثبت درخواست جدید، گردش تدارکات از همین‌جا آغاز
-                                می‌شود.
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap gap-2">
+                                {[
+                                    ['all', 'همه'],
+                                    ['draft', 'پیش‌نویس'],
+                                    ['awaiting_approval', 'در انتظار تأیید'],
+                                    ['approved', 'تأییدشده'],
+                                    ['sourcing', 'دریافت پیشنهاد'],
+                                    ['awarded', 'منتخب'],
+                                    ['converted', 'تبدیل‌شده'],
+                                ].map(([value, label]) => (
+                                    <Button
+                                        key={value}
+                                        type="button"
+                                        size="sm"
+                                        variant={
+                                            statusFilter === value
+                                                ? 'default'
+                                                : 'outline'
+                                        }
+                                        onClick={() => setStatusFilter(value)}
+                                    >
+                                        {label}
+                                        {value === 'all'
+                                            ? ' (' + requests.length + ')'
+                                            : ' (' +
+                                              (statusCounts[value] ?? 0) +
+                                              ')'}
+                                    </Button>
+                                ))}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                ۱۰۰ درخواست اخیر در این فهرست بارگذاری می‌شود.
                             </p>
                         </div>
-                    ) : (
-                        <div className="space-y-4">
-                            {visibleRequests.map((request) => (
-                                <RequestCard
-                                    key={request.id}
-                                    request={request}
-                                    workspaceId={workspace.id}
-                                    warehouses={warehouses}
-                                    products={products}
-                                    suppliers={suppliers}
-                                    budgets={budgets}
-                                    permissions={permissions}
-                                    currentRole={currentRole}
-                                    currentUserId={currentUserId}
-                                />
-                            ))}
-                        </div>
-                    )}
+                        {visibleRequests.length === 0 ? (
+                            <div className="rounded-2xl border border-dashed p-8 text-center">
+                                <ClipboardCheck className="mx-auto mb-3 size-8 text-muted-foreground" />
+                                <p className="font-semibold">
+                                    درخواستی برای نمایش وجود ندارد.
+                                </p>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    با ثبت درخواست جدید، گردش تدارکات از همین‌جا
+                                    آغاز می‌شود.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {visibleRequests.map((request) => (
+                                    <RequestCard
+                                        key={request.id}
+                                        request={request}
+                                        workspaceId={workspace.id}
+                                        warehouses={warehouses}
+                                        products={products}
+                                        suppliers={suppliers}
+                                        budgets={budgets}
+                                        permissions={permissions}
+                                        currentRole={currentRole}
+                                        currentUserId={currentUserId}
+                                    />
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </BusinessTaskSection>
 
