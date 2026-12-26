@@ -45,6 +45,19 @@ class PlatformAdminSetupCommandTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_setup_command_refuses_to_run_outside_local_and_testing_environments(): void
+    {
+        $environmentFile = $this->app->environmentFilePath();
+        $originalContents = file_get_contents($environmentFile);
+        $this->app->detectEnvironment(static fn (): string => 'production');
+
+        $this->artisan('lenya:setup-platform-admin')
+            ->assertExitCode(1);
+
+        $this->assertDatabaseMissing('users', ['email' => 'admin@lenya.test']);
+        $this->assertSame($originalContents, file_get_contents($environmentFile));
+    }
+
     public function test_it_creates_the_primary_local_admin_and_preserves_existing_allowlist_ids(): void
     {
         $password = bin2hex(random_bytes(24));
