@@ -9912,3 +9912,13 @@ Six tests were added for:
 - No SQLite/frontend or MySQL pass claimed. Combined status has no rows; use the workflow run states above.
 - The scanner-only Checkpoint records the implementation, resolver behavior, regressions, branch divergence and next actions. No application changes in this CI refresh.
 - Continue only on `feature/lenya-universal-scanner`; `main` unchanged; no merge/rebase/cherry-pick/PR merge/force-push.
+
+## Assistant Matin — Universal Scanner exact decimal draft quantity handling — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; implementation commit `34418b1c0f4f950715f35d96a6d9c5dbecd53711`; regression-test commit `0cceed98cbab2f6eece13b93a0c60e350bef3e2e`; assistant checkpoint sync `efb3b5932289c4f790673a4374478d263e579152`.
+- Scanner-driven receipt, order and stocktake draft quantity accumulation now uses the existing BigInt-backed exact decimal finance helpers instead of JS floating point. Receipt capping uses exact decimal comparisons and preserves the existing manual confirmation step.
+- Frontend integration contract updated to require exact decimal arithmetic and prevent Number-based quantity summation.
+- Exact-head Actions on test SHA `0cceed98cbab2f6eece13b93a0c60e350bef3e2e`: Tests `52028211721` pending; Operations MySQL `52028211757` pending; Security Audit `52028211751` in progress. No suite pass claimed; no local execution claimed.
+- Branch remains diverged from current `development` (84 ahead / 26 behind, common base `750458485f80ac9a5798574208905e6bccbc0843`). Continue only with self-contained scanner work; no merge/rebase/cherry-pick without explicit authorization. Protected `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission estimate approximately 76%; structured stock lot/serial/expiry allocation persistence, physical device, WAMP/browser/mobile and accessibility acceptance remain outstanding.
+- Next: check exact-head CI, fix actual failures, continue isolated scanner accessibility and lifecycle hardening. Defer deep lot-ledger schema integration until branch divergence is reconciled with explicit owner authorization.
