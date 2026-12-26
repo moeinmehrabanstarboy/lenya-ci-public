@@ -67,6 +67,25 @@ class ContextualHelpPreferenceTest extends TestCase
         ]);
     }
 
+    public function test_business_vertical_guides_can_be_dismissed_for_the_current_account(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (['store', 'restaurant', 'hospitality', 'gaming'] as $guide) {
+            $this->actingAs($user)
+                ->patchJson(route('settings.preferences.contextual-help.update'), [
+                    'guide' => $guide,
+                    'dismissed' => true,
+                ])
+                ->assertOk();
+
+            $this->assertDatabaseHas('user_preferences', [
+                'user_id' => $user->getKey(),
+                'preference_key' => 'contextual_help_dismissed.'.$guide,
+            ]);
+        }
+    }
+
     public function test_unknown_contextual_guides_are_rejected(): void
     {
         $user = User::factory()->create();

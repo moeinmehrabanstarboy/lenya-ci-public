@@ -9534,3 +9534,24 @@ Six tests were added for:
 - Validation pending on the resulting exact commit: Composer install/audit, SQLite full suite, MySQL 8.4 full suite and migration rollback/reapply. No local Composer execution was possible in the current container, so a Composer-generated lock refresh is not claimed; exact source and constraints were checked against Packagist metadata.
 - No source code or unrelated UX files changed in this security increment. No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
 - Next: verify Composer install and audit against the exact lock, collect full SQLite/MySQL and frontend CI, and update this checkpoint with outcomes.
+
+
+## Assistant 2 UX — Dedicated business-vertical guides — 2026-12-26
+
+- Base HEAD: `1c6ee0f5bc3d89f084ce46e673993952be2800be`; active branch: `development`.
+- Added dedicated Contextual Help route identities for the workspace Store dashboard and branch-scoped Restaurant, Hospitality and Gaming dashboards. Store's guide applies to its nested live pages because those routes already have operation-specific Spotlight targets.
+- Added fully localized three-step guide copy for fa/en/zh/fr/ru, practical workflow tips and exact route boundaries. Restaurant, Hospitality and Gaming guide IDs are reserved for exact overview paths until subpage targets exist.
+- Added account-scoped server dismissal allow-list entries and one backend regression covering all four guide IDs.
+- Added frontend route-boundary, Laravel GET route definition and shared five-locale guide-key contracts.
+- Changed files:
+  - `resources/js/lib/contextual-help-routes.ts`
+  - `resources/js/components/contextual-help.tsx`
+  - `resources/js/lib/locale.ts`
+  - `app/Services/UserPreferences/UserPreferenceService.php`
+  - `tests/Feature/Settings/ContextualHelpPreferenceTest.php`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`
+  - This checkpoint.
+- No changes to vertical business operations, payments, reservations, inventory, DB schema or authorization. No AI/Flame changes.
+- Validation pending exact-HEAD frontend contract/build, SQLite/MySQL and Security Audit. Real WAMP/browser, responsive, keyboard and screen-reader acceptance have not been performed.
+- Protected `main` remains unchanged; no PR, merge, rebase or force-push.

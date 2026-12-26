@@ -366,8 +366,12 @@ const guideIds = [
     'assistant',
     'account',
     'finance',
+    'gaming',
+    'hospitality',
     'manufacturing',
     'operations',
+    'restaurant',
+    'store',
     'workspace',
     'admin',
     'general',
@@ -422,6 +426,38 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
             ) &&
             manufacturingRoutes.includes("->whereNumber('order')"),
         'Manufacturing index and order Spotlights must match real tenant-scoped GET routes',
+    );
+
+    assert.ok(
+        operationsRoutes.includes("->prefix('/workspaces/{workspace}/store')") &&
+            operationsRoutes.includes(
+                "Route::get('/{page?}', [SharedOperationsController::class, 'storePage'])",
+            ),
+        'Store guide must map to the real workspace store GET route',
+    );
+    assert.ok(
+        restaurantRoutes.includes(
+            "->prefix('/workspaces/{workspace}/branches/{branch}/restaurant')",
+        ) && restaurantRoutes.includes(
+            "Route::get('/', [RestaurantController::class, 'show'])",
+        ),
+        'Restaurant guide must map to the branch-scoped GET dashboard',
+    );
+    assert.ok(
+        hospitalityRoutes.includes(
+            "->prefix('/workspaces/{workspace}/branches/{branch}/hospitality')",
+        ) && hospitalityRoutes.includes(
+            "Route::get('/', [HospitalityController::class, 'show'])",
+        ),
+        'Hospitality guide must map to the branch-scoped GET dashboard',
+    );
+    assert.ok(
+        gamingRoutes.includes(
+            "->prefix('/workspaces/{workspace}/branches/{branch}/gaming')",
+        ) && gamingRoutes.includes(
+            "Route::get('/', [GamingCenterController::class, 'show'])",
+        ),
+        'Gaming guide must map to the branch-scoped GET dashboard',
     );
     assert.ok(
         operationsRoutes.includes(
@@ -570,6 +606,18 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspace/ownership', 'workspace'],
         ['/workspace-ownership-transfers/7', 'workspace'],
         ['/workspaces/12/projects', 'workspace'],
+        ['/workspaces/12/store', 'store'],
+        ['/workspaces/12/store/products', 'store'],
+        ['/workspaces/12/store/inventory', 'store'],
+        ['/workspaces/12/storefront', 'workspace'],
+        ['/workspaces/12/branches/3/restaurant', 'restaurant'],
+        ['/workspaces/12/branches/3/restaurant?tab=floor', 'restaurant'],
+        ['/workspaces/12/branches/3/restaurant/menu', 'workspace'],
+        ['/workspaces/12/branches/3/restaurant-extra', 'workspace'],
+        ['/workspaces/12/branches/3/hospitality', 'hospitality'],
+        ['/workspaces/12/branches/3/hospitality/folio', 'workspace'],
+        ['/workspaces/12/branches/3/gaming', 'gaming'],
+        ['/workspaces/12/branches/3/gaming/sessions', 'workspace'],
         ['/workspaces/12/manufacturing', 'manufacturing'],
         ['/workspaces/12/manufacturing/orders/42', 'manufacturing'],
         ['/workspaces/12/manufacturing-archive', 'workspace'],

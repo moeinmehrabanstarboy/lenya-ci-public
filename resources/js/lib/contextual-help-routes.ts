@@ -4,8 +4,12 @@ export type GuideId =
     | 'assistant'
     | 'account'
     | 'finance'
+    | 'gaming'
+    | 'hospitality'
     | 'manufacturing'
     | 'operations'
+    | 'restaurant'
+    | 'store'
     | 'workspace'
     | 'admin'
     | 'general'
@@ -66,6 +70,22 @@ export function resolveContextualHelpGuide(url: string): GuideId {
 
     if (/^\/workspaces\/[^/]+\/operations(?:\/|$)/.test(path)) {
         return 'operations';
+    }
+
+    if (/^\/workspaces\/[^/]+\/store(?:\/|$)/.test(path)) {
+        return 'store';
+    }
+
+    if (/^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant$/.test(path)) {
+        return 'restaurant';
+    }
+
+    if (/^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality$/.test(path)) {
+        return 'hospitality';
+    }
+
+    if (/^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming$/.test(path)) {
+        return 'gaming';
     }
 
     const workspacePrefixes = [

@@ -55,6 +55,10 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
         'account-profile-save',
     ],
     finance: ['finance-overview', 'finance-transactions', 'finance-reports'],
+    store: ['store-overview', 'store-metrics', 'store-sections'],
+    restaurant: ['restaurant-overview', 'restaurant-metrics', 'restaurant-workflows'],
+    hospitality: ['hospitality-overview', 'hospitality-metrics', 'hospitality-navigation'],
+    gaming: ['gaming-overview', 'gaming-metrics', 'gaming-primary-workspace'],
     manufacturing: [
         'manufacturing-overview',
         'manufacturing-schedule',
