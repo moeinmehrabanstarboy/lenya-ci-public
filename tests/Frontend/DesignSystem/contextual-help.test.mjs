@@ -106,6 +106,18 @@ const storeReportsPage = readFileSync(
     fromRoot('../../../resources/js/pages/verticals/store/reports/index.tsx'),
     'utf8',
 );
+const restaurantReportsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/restaurant/reports/index.tsx'),
+    'utf8',
+);
+const gamingReportsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/gaming/reports/index.tsx'),
+    'utf8',
+);
+const hospitalityReportsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/hospitality/reports/index.tsx'),
+    'utf8',
+);
 const operationalReportsComponent = readFileSync(
     fromRoot(
         '../../../resources/js/components/verticals/reports/operational-reports-page.tsx',
@@ -762,22 +774,28 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/store/purchase-payments', 'store'],
         ['/workspaces/12/storefront', 'workspace'],
         ['/workspaces/12/branches/3/restaurant', 'restaurant'],
+        ['/workspaces/12/branches/3/restaurant/reports', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant?tab=floor', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant/menu', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant/floor', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant/billing', 'restaurant'],
+        ['/workspaces/12/branches/3/restaurant/reports', 'restaurant'],
         [
             '/workspaces/12/branches/3/restaurant/menu/items/42/recipe/preview',
             'workspace',
         ],
         ['/workspaces/12/branches/3/restaurant-extra', 'workspace'],
         ['/workspaces/12/branches/3/hospitality', 'hospitality'],
+        ['/workspaces/12/branches/3/hospitality/reports', 'hospitality'],
         ['/workspaces/12/branches/3/hospitality/folio', 'hospitality'],
         ['/workspaces/12/branches/3/hospitality/reservations', 'hospitality'],
         ['/workspaces/12/branches/3/hospitality/housekeeping', 'hospitality'],
+        ['/workspaces/12/branches/3/hospitality/reports', 'hospitality'],
         ['/workspaces/12/branches/3/hospitality/reservations/new', 'workspace'],
         ['/workspaces/12/branches/3/gaming', 'gaming'],
+        ['/workspaces/12/branches/3/gaming/reports', 'gaming'],
         ['/workspaces/12/branches/3/gaming/sessions', 'gaming'],
+        ['/workspaces/12/branches/3/gaming/reports', 'gaming'],
         ['/workspaces/12/branches/3/restaurant/orders', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant/reservations', 'restaurant'],
         [
@@ -1134,17 +1152,20 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ['/workspaces/12/restaurant', 'restaurant-operations'],
         ['/workspaces/12/restaurant/', 'restaurant-operations'],
         ['/workspaces/12/branches/3/restaurant', 'restaurant-operations'],
+        ['/workspaces/12/branches/3/restaurant/reports', 'restaurant-operations'],
         [
             '/workspaces/12/branches/3/restaurant/orders?status=open',
             'restaurant-operations',
         ],
         ['/workspaces/12/hospitality', 'hospitality-operations'],
         ['/workspaces/12/branches/3/hospitality', 'hospitality-operations'],
+        ['/workspaces/12/branches/3/hospitality/reports', 'hospitality-operations'],
         [
             '/workspaces/12/branches/3/hospitality/reservations',
             'hospitality-operations',
         ],
         ['/workspaces/12/gaming', 'gaming-center-operations'],
+        ['/workspaces/12/branches/3/gaming/reports', 'gaming-center-operations'],
         [
             '/workspaces/12/branches/3/gaming/sessions',
             'gaming-center-operations',
@@ -1555,6 +1576,41 @@ void test('contextual help resolves Workspace vertical routes to published guide
                 'store-reports-results',
             ],
             operationalReportsComponent,
+            undefined,
+            storeReportsPage,
+        ],
+        [
+            '/workspaces/12/branches/4/restaurant/reports',
+            [
+                'restaurant-reports-overview',
+                'restaurant-reports-filters',
+                'restaurant-reports-results',
+            ],
+            operationalReportsComponent,
+            undefined,
+            restaurantReportsPage,
+        ],
+        [
+            '/workspaces/12/branches/4/hospitality/reports',
+            [
+                'hospitality-reports-overview',
+                'hospitality-reports-filters',
+                'hospitality-reports-results',
+            ],
+            operationalReportsComponent,
+            undefined,
+            hospitalityReportsPage,
+        ],
+        [
+            '/workspaces/12/branches/4/gaming/reports',
+            [
+                'gaming-reports-overview',
+                'gaming-reports-filters',
+                'gaming-reports-results',
+            ],
+            operationalReportsComponent,
+            undefined,
+            gamingReportsPage,
         ],
         [
             '/workspaces/12/store/purchase-payments',
@@ -1902,6 +1958,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
         targets,
         pageSource,
         mappedOperationsSection,
+        reportWrapperSource,
     ] of spotlightCases) {
         assert.deepEqual(
             resolveContextualSpotlightTargets(path),
@@ -1957,12 +2014,20 @@ void test('contextual help resolves Workspace vertical routes to published guide
                     pageSource.includes(
                         "section === '" + operationsSection + "'",
                     );
-            } else if (target.startsWith('store-reports-')) {
+            } else if (target.includes('-reports-')) {
+                const reportVertical = target.slice(
+                    0,
+                    target.indexOf('-reports-'),
+                );
                 hasRenderedTarget =
                     pageSource.includes(
-                        "isStoreReportGuide ? '" + target + "' : undefined",
+                        "props.contextualTour + '-reports-' + step",
                     ) &&
-                    storeReportsPage.includes('contextualTour="store-reports"');
+                    Boolean(
+                        reportWrapperSource?.includes(
+                            'contextualTour="' + reportVertical + '"',
+                        ),
+                    );
             } else {
                 hasRenderedTarget = pageSource.includes(
                     'data-lenya-tour-target="' + target + '"',
@@ -2213,6 +2278,27 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Store report export actions must not inherit the report index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/restaurant/reports/export',
+        ),
+        null,
+        'Restaurant report export actions must not inherit the report index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/hospitality/reports/export',
+        ),
+        null,
+        'Hospitality report export actions must not inherit the report index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/gaming/reports/export',
+        ),
+        null,
+        'Gaming report export actions must not inherit the report index Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/workspaces/12/store/products/42'),
