@@ -4184,3 +4184,10 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Fresh exact-head workflow runs for `58f6ccdf` were not yet visible at inspection time. Recheck them; neither correction is marked validated until CI completes. Previous Security Audit `51981978858` succeeded, but its head predates these fixes.
 - Current compare against live `development`: `1607` ahead / `1476` behind, status `diverged`, 300 changed files. No synchronization was attempted. Main and development remain untouched.
 - Next: verify fresh CI; if migration rollback/reapply still fails, inspect the new logs and correct the exact failure. Then continue the remaining commercial reconciliation coverage. No merge, rebase, cherry-pick or PR without explicit approval.
+
+## Latest branch and CI poll — 2026-12-26
+
+- Latest implementation commit under validation: `58f6ccdfea8bf401ad017de6d665175c2d6f7831`; latest checkpoint/code-branch tip before this note: `6f8e831c6ecc1a3cb3027bb647eac01549db3a38`.
+- Fresh exact-implementation-head workflows: Security Audit `51982934958` **success**; Tests `51982935254` **pending / runner not yet assigned**; MySQL 8.4 `51982934964` **in progress but runner had not yet begun migration setup** at latest poll. No suite or migration rollback pass is claimed.
+- Live `development` advanced to `7d01396d1d35f17e5bd5dbb640165c14df31f57e`. Current compare: feature `1608` ahead / `1476` behind, `diverged`, 300 changed files. No synchronization or merge performed.
+- Continue waiting for the fresh exact-head checks and inspect their logs. The earlier SQLite fixture error and MySQL rollback index defect are corrected in the branch but not yet CI-verified.
