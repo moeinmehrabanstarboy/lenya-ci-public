@@ -3829,3 +3829,20 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Previous candidate `97b66bc1`: Security Audit succeeded; Tests and MySQL remained in progress at last poll.
 - Next: collect exact-head tests/MySQL/security, then audit remaining platform life-cycle and operational-readiness evidence without running destructive cleanup or production restore operations.
 - No changes to `main` or `development`; no history integration.
+
+
+
+## Continuation — concurrent Provider settlement import conflict recovery — 2026-12-26
+
+- Added safe recovery for concurrent settlement imports racing on Workspace-scoped unique idempotency keys or Provider settlement references when requests lock different bank-account rows.
+- Captures the normalized payload hash before insert; after a recognized unique-index violation, resolves the committed row in the same Tenant/Workspace:
+  - Exact committed idempotency hash: returns the existing batch with `replayed=true`.
+  - Same idempotency key with changed account/branch/payload: rejects with `idempotency_key`.
+  - Same Provider and settlement reference under another key: rejects with `settlement_reference`.
+  - Unrelated FK, connection, timeout or other SQL errors remain unmodified and are rethrown.
+- Recognition is limited to MySQL duplicate-entry code, SQLite UNIQUE-constraint code/message, and PostgreSQL unique-violation code; generic integrity/foreign-key violations are not reclassified.
+- Existing feature tests verify sequential exact replay, changed account/branch under one key and duplicate Provider reference under a new key. The race fallback itself has not yet been reproduced with a real concurrent two-connection feature test; it remains a CI/code-review item.
+- Implementation commits: `634b9759a220f41ce2cd1e595095003b45b41886`, `36f7e3b51b6c9868801e11e71a6d65da15fc704c`, `78706941b267a3b4d4600b062626e0835bd2ee00`.
+- Exact-head CI: Tests `51871935563` running full SQLite PHPUnit; MySQL 8.4 `51871935546` at dependency setup completed, migrations pending; Security Audit `51871935579` success. No complete suite pass claimed.
+- Next: collect the exact-head full SQLite and MySQL/rollback results; then continue refund-to-provider settlement concurrency and platform operational-readiness evidence.
+- No changes to `main` or `development`; no history integration.
