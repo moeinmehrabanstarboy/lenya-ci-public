@@ -707,7 +707,10 @@ class ProcurementPolicyTest extends TestCase
             ]));
 
         $csvResponse->assertOk();
-        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
+        $this->assertEqualsCanonicalizing(
+            ['private', 'no-store'],
+            array_map('trim', explode(',', (string) $csvResponse->headers->get('Cache-Control'))),
+        );
         $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
         $csv = $csvResponse->streamedContent();
         $allowedRequestNumber = (string) DB::table('procurement_requests')->where('id', $requestId)->value('request_number');
@@ -1419,7 +1422,10 @@ class ProcurementPolicyTest extends TestCase
                 'workspace' => $workspace->getKey(),
             ]));
         $inspectionCsvResponse->assertOk();
-        $this->assertSame('private, no-store', $inspectionCsvResponse->headers->get('Cache-Control'));
+        $this->assertEqualsCanonicalizing(
+            ['private', 'no-store'],
+            array_map('trim', explode(',', (string) $inspectionCsvResponse->headers->get('Cache-Control'))),
+        );
         $this->assertSame('nosniff', $inspectionCsvResponse->headers->get('X-Content-Type-Options'));
         $inspectionCsv = $inspectionCsvResponse->streamedContent();
         $this->assertStringContainsString($request->request_number, $inspectionCsv);
