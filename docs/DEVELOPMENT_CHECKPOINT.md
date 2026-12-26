@@ -5575,3 +5575,17 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Implementation commit: 863e39a7b41e9cd9ac19095abec5bea330c56bc3; test commit: af69bad0ca7a51f547d1efc84d788c751c99c2ad.
 - Exact-head CI for af69bad0: Security Audit 51870004854 SUCCESS; Tests 51870004951 pending (no job exposed yet); MySQL 8.4 51870005008 in progress (migrations running at latest poll; suite and rollback/reapply pending). No full test or MySQL pass is claimed yet.
 - main unchanged. development has advanced separately during parallel work; this mission has not edited or merged it. No PR, merge, rebase or cherry-pick.
+
+
+### Assistant 4 — prevent duplicate customer-refund settlement matches — 2026-12-26
+
+- Feature branch code/service HEAD remains `863e39a7b41e9cd9ac19095abec5bea330c56bc3`; latest feature HEAD after test-only commit: `f6a831dbeb3516615732e4dc9cd08e460a0ad96c`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added negative-path assertions to `CommerceSettlementReconciliationTest`:
+  - A single immutable customer credit note cannot be matched to a second Provider settlement line in another batch.
+  - A refund recorded as an individual immutable refund record cannot also be matched through its parent credit note.
+  - The same refund record cannot be attached to a second Provider settlement line in another batch.
+  - The tests verify one settlement match row remains for the source evidence.
+- Test commit: `f6a831dbeb3516615732e4dc9cd08e460a0ad96c`; test file content SHA: `c3facbac3d9551fefb85370e83e1636085ff23fb`.
+- Exact-head CI for `f6a831db`: Tests `51870359980` pending; MySQL 8.4 `51870359982` queued; Security Audit `51870360024` queued at last poll.
+- Prior exact candidate `af69bad0`: Security Audit succeeded; SQLite and MySQL suites were still in progress when the new test-only commit superseded them. No full-suite or MySQL pass is claimed.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
