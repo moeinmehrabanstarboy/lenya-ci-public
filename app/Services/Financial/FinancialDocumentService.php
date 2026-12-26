@@ -8685,7 +8685,6 @@ class FinancialDocumentService
                     ]);
                 }
 
-                $allocationMap = $allocations->keyBy('id');
                 $reconciliationItemMap = $reconciliationItems->keyBy('allocation_id');
                 $reconciledBankTotal = '0.0000';
                 $allocationTotal = '0.0000';
@@ -8768,15 +8767,17 @@ class FinancialDocumentService
                     ]);
                 }
 
-                $settlementEventExists = DB::table('financial_cheque_events')
+                $settlementEvent = DB::table('financial_cheque_events')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('cheque_id', $cheque->id)
                     ->where('event_key', 'settled')
-                    ->where('note', 'allocation_count:'.(int) $reconciliation->allocation_count)
-                    ->exists();
+                    ->orderBy('id')
+                    ->offset((int) $reconciliation->settlement_sequence - 1)
+                    ->first(['note']);
 
-                if (! $settlementEventExists) {
+                if (! $settlementEvent
+                    || (string) $settlementEvent->note !== 'allocation_count:'.(int) $reconciliation->allocation_count) {
                     throw ValidationException::withMessages([
                         'transaction' => 'رویداد تسویه متناظر با شواهد تخصیص چک پیدا نشد.',
                     ]);
