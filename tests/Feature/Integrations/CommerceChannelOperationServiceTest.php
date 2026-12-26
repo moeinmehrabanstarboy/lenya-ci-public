@@ -408,6 +408,91 @@ final class CommerceChannelOperationServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('source_reference', 'EXT-ORDER-PULL-0001')
             ->count());
+
+        // A later cursor page may repeat the external id. Reordering the same
+        // line set is still an exact replay and must not create another Draft.
+        $reorderedRows = array_reverse($rows);
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            externalReference: 'provider-order-page-reordered-001',
+            nextCursor: 'provider-order-cursor-002',
+            salesOrderDraftRows: $reorderedRows,
+        );
+        $reorderedOperationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'commerce-order-pull-worker-0002',
+            ['page_size' => 100, 'cursor' => 'provider-order-cursor-001'],
+        );
+        app(CommerceChannelOperationService::class)->process($reorderedOperationId);
+
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reorderedOperationId,
+            'operation_type' => CommerceChannelOperation::PULL_ORDERS,
+            'status' => 'succeeded',
+        ]);
+        $this->assertSame(1, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_reference', 'EXT-ORDER-PULL-0001')
+            ->count());
+
+        // Changed content under the same external id must fail closed instead
+        // of silently disappearing under duplicate=skip or overwriting a Draft.
+        $changedRows = $rows;
+        $changedRows[0]['unit_price'] = '9.5000';
+        $adapter->nextResult = new CommerceChannelOperationResult(
+            CommerceChannelOperationResult::SUCCEEDED,
+            externalReference: 'provider-order-page-changed-001',
+            nextCursor: 'provider-order-cursor-003',
+            salesOrderDraftRows: $changedRows,
+        );
+        $changedOperationId = app(CommerceChannelOperationService::class)->submit(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'test_marketplace',
+            CommerceChannelOperation::PULL_ORDERS,
+            'commerce-order-pull-worker-0003',
+            ['page_size' => 100, 'cursor' => 'provider-order-cursor-002'],
+        );
+        app(CommerceChannelOperationService::class)->process($changedOperationId);
+
+        $this->assertDatabaseHas('commerce_channel_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $changedOperationId,
+            'operation_type' => CommerceChannelOperation::PULL_ORDERS,
+            'status' => 'failed',
+            'error_code' => 'order_draft_payload_invalid',
+        ]);
+        $this->assertSame('30.0000', (string) DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_reference', 'EXT-ORDER-PULL-0001')
+            ->value('total_amount'));
+        $this->assertDatabaseHas('operations_sales_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_order_id' => $order->id,
+            'product_id' => $firstProductId,
+            'quantity' => '2.0000',
+            'unit_price' => '9.0000',
+        ]);
+        $this->assertSame(1, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_reference', 'EXT-ORDER-PULL-0001')
+            ->count());
+        $this->assertSame(
+            $ledgerCountBefore,
+            DB::table('ledger_entries')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+        );
     }
 
     public function test_pull_orders_worker_rejects_a_warehouse_from_another_branch_without_creating_a_draft(): void

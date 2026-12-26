@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\DataExchange\SalesOrderDraftImportAdapter;
 use App\Services\Operations\SharedOperationsService;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -150,6 +151,15 @@ final class CommerceOrderDraftImportService
                 }
 
                 $duplicate = $this->salesOrders->findDuplicate($tenantId, $workspaceId, $groupRows[0]);
+                if ($duplicate !== null) {
+                    $this->assertDuplicateOrderMatchesProviderRows(
+                        $tenantId,
+                        $workspaceId,
+                        (int) $duplicate->id,
+                        (int) $warehouse->id,
+                        $groupRows,
+                    );
+                }
                 $groupIdempotencyKey = hash(
                     'sha256',
                     'commerce-channel:'.$operationIdempotencyKey.':sales-order:'.$groupKey,
@@ -179,5 +189,110 @@ final class CommerceOrderDraftImportService
 
             return $imported;
         }, 3);
+    }
+
+    /**
+     * A repeated provider order is a no-op only when its imported business
+     * fields still match the local order. Changed remote content must be
+     * surfaced for review, never silently skipped or used to overwrite a Draft.
+     *
+     * @param  list<array<string, string>>  $rows
+     */
+    private function assertDuplicateOrderMatchesProviderRows(
+        int $tenantId,
+        int $workspaceId,
+        int $saleOrderId,
+        int $warehouseId,
+        array $rows,
+    ): void {
+        $order = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $saleOrderId)
+            ->lockForUpdate()
+            ->first(['party_id', 'warehouse_id', 'currency', 'total_amount']);
+
+        if (! $order) {
+            throw ValidationException::withMessages([
+                'source_reference' => ['سفارش مبدأ موجود در زمان تطبیق پیدا نشد؛ دریافت را دوباره بررسی کنید.'],
+            ]);
+        }
+
+        $first = $rows[0];
+        $partyCode = trim((string) ($first['party_code'] ?? ''));
+        $partyId = $partyCode === ''
+            ? null
+            : DB::table('operations_parties')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('code', $partyCode)
+                ->lockForUpdate()
+                ->value('id');
+        $existingPartyId = $order->party_id === null ? null : (int) $order->party_id;
+
+        if ($existingPartyId !== ($partyId === null ? null : (int) $partyId)
+            || (int) $order->warehouse_id !== $warehouseId
+            || strtoupper((string) $order->currency) !== strtoupper((string) $first['currency'])) {
+            throw ValidationException::withMessages([
+                'source_reference' => ['محتوای سفارش مبدأ با پیش‌نویس محلی متفاوت است؛ سفارش موجود را بازبینی کنید.'],
+            ]);
+        }
+
+        $expectedItems = array_map(
+            static fn (array $row): array => [
+                'sku' => trim((string) $row['product_sku']),
+                'quantity' => Decimal::add('0.0000', (string) $row['quantity']),
+                'unit_price' => Decimal::add('0.0000', (string) $row['unit_price']),
+            ],
+            $rows,
+        );
+
+        $existingItems = DB::table('operations_sales_order_items as items')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'items.product_id')
+                    ->on('products.tenant_id', '=', 'items.tenant_id')
+                    ->on('products.workspace_id', '=', 'items.workspace_id');
+            })
+            ->where('items.tenant_id', $tenantId)
+            ->where('items.workspace_id', $workspaceId)
+            ->where('items.sale_order_id', $saleOrderId)
+            ->lockForUpdate()
+            ->get(['products.sku', 'items.quantity', 'items.unit_price'])
+            ->map(static fn (object $item): array => [
+                'sku' => trim((string) $item->sku),
+                'quantity' => Decimal::add('0.0000', (string) $item->quantity),
+                'unit_price' => Decimal::add('0.0000', (string) $item->unit_price),
+            ])
+            ->all();
+
+        $sortItems = static function (array &$items): void {
+            usort($items, static function (array $left, array $right): int {
+                return [$left['sku'], $left['quantity'], $left['unit_price']]
+                    <=> [$right['sku'], $right['quantity'], $right['unit_price']];
+            });
+        };
+        $sortItems($expectedItems);
+        $sortItems($existingItems);
+
+        $expectedTotal = '0.0000';
+        try {
+            foreach ($rows as $row) {
+                $expectedTotal = Decimal::add(
+                    $expectedTotal,
+                    Decimal::multiply((string) $row['quantity'], (string) $row['unit_price']),
+                );
+            }
+        } catch (\InvalidArgumentException) {
+            throw ValidationException::withMessages([
+                'source_reference' => ['مبلغ سفارش مبدأ خارج از محدوده دقت مالی است و قابل تطبیق نیست.'],
+            ]);
+        }
+
+        if ($expectedItems !== $existingItems
+            || Decimal::compare((string) $order->total_amount, $expectedTotal) !== 0) {
+            throw ValidationException::withMessages([
+                'source_reference' => ['محتوای سفارش مبدأ با سفارش محلی تغییر کرده است؛ پیش‌نویس موجود را بازبینی کنید.'],
+            ]);
+        }
     }
 }

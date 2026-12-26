@@ -2399,6 +2399,117 @@ class OperationsConcurrencyTest extends TestCase
             ->count());
     }
 
+    public function test_concurrent_distinct_settlement_payloads_cannot_reuse_one_idempotency_key_across_accounts(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , , , $currency] = $this->createScenario();
+        $accountA = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'Concurrent idempotency bank account A',
+            'type' => 'bank',
+            'currency' => $currency,
+            'branch_id' => $branch->getKey(),
+        ]);
+        $accountB = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'Concurrent idempotency bank account B',
+            'type' => 'bank',
+            'currency' => $currency,
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $date = now('UTC')->toDateString();
+        $idempotencyKey = 'concurrent-settlement-idem-conflict-0001';
+        $buildPayload = static fn (int $accountId, string $reference, string $lineReference): array => [
+            'provider' => 'test_marketplace',
+            'provider_account_reference' => 'TEST-ACCOUNT-CONCURRENT-IDEM-CONFLICT',
+            'settlement_reference' => $reference,
+            'payout_reference' => null,
+            'financial_account_id' => $accountId,
+            'period_start' => $date,
+            'period_end' => $date,
+            'currency' => $currency,
+            'gross_total' => '10.0000',
+            'discount_total' => '0.0000',
+            'fee_total' => '0.0000',
+            'refund_total' => '0.0000',
+            'adjustment_total' => '0.0000',
+            'net_payout' => '10.0000',
+            'idempotency_key' => $idempotencyKey,
+            'lines' => [[
+                'line_type' => 'sale',
+                'line_reference' => $lineReference,
+                'external_order_reference' => 'EXT-CONCURRENT-IDEM-CONFLICT-0001',
+                'gross_amount' => '10.0000',
+                'discount_amount' => '0.0000',
+            ]],
+        ];
+
+        $payloadA = $buildPayload(
+            (int) $accountA->getKey(),
+            'CONCURRENT-IDEM-CONFLICT-BATCH-A-0001',
+            'CONCURRENT-IDEM-CONFLICT-LINE-A-0001',
+        );
+        $payloadB = $buildPayload(
+            (int) $accountB->getKey(),
+            'CONCURRENT-IDEM-CONFLICT-BATCH-B-0001',
+            'CONCURRENT-IDEM-CONFLICT-LINE-B-0001',
+        );
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $logs = $this->runWorkers(
+            'settlement-ingest',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [$payloadA, $payloadB],
+        );
+
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'SUCCESS'),
+            'Only one distinct provider payload may win a workspace-scoped idempotency key: '.implode(' | ', $logs),
+        );
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'EXPECTED_CONFLICT: idempotency_key'),
+            'The competing account/payload must receive the precise idempotency conflict: '.implode(' | ', $logs),
+        );
+
+        $batches = DB::table('financial_commerce_settlement_batches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', $idempotencyKey)
+            ->get(['id', 'financial_account_id', 'settlement_reference', 'line_count', 'net_payout']);
+
+        $this->assertCount(1, $batches);
+        $batch = $batches->first();
+        $this->assertContains((int) $batch->financial_account_id, [
+            (int) $accountA->getKey(),
+            (int) $accountB->getKey(),
+        ]);
+        $this->assertContains((string) $batch->settlement_reference, [
+            'CONCURRENT-IDEM-CONFLICT-BATCH-A-0001',
+            'CONCURRENT-IDEM-CONFLICT-BATCH-B-0001',
+        ]);
+        $this->assertSame(1, (int) $batch->line_count);
+        $this->assertSame('10.0000', (string) $batch->net_payout);
+        $this->assertSame(1, DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch->id)
+            ->count());
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.commerce.settlement.imported')
+            ->count());
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
     /**
      * Build two independent Provider batches that both target the same immutable
      * customer refund evidence. The race itself is executed by separate workers.

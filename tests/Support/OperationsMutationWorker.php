@@ -215,6 +215,7 @@ try {
     }
 
     $expectedSettlementConflictField = match ($scenario) {
+        'settlement-ingest' => 'idempotency_key',
         'settlement-sale-match' => 'line',
         'settlement-credit-note-match' => 'credit_note_id',
         'settlement-refund-record-match' => 'refund_record_id',
