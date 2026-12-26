@@ -394,6 +394,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             'last_run_status' => 'running',
         ]);
     }
+
     public function test_platform_capacity_reports_database_queue_and_failed_jobs_as_safe_aggregates(): void
     {
         config([
