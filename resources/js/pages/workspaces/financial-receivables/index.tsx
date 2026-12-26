@@ -126,10 +126,12 @@ export default function FinancialReceivablesPage() {
         if (!currency) return 4;
 
         try {
-            return new Intl.NumberFormat('en-US', {
-                style: 'currency',
-                currency,
-            }).resolvedOptions().maximumFractionDigits ?? 4;
+            return (
+                new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency,
+                }).resolvedOptions().maximumFractionDigits ?? 4
+            );
         } catch {
             return 4;
         }
