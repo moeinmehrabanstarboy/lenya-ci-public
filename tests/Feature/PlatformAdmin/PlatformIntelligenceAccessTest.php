@@ -59,6 +59,14 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->get('/admin/intelligence/'.$section)
                 ->assertForbidden();
         }
+
+        $this->actingAs($user)
+            ->get('/admin/intelligence/customers/999999')
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->get('/admin/intelligence/overview/export')
+            ->assertForbidden();
     }
 
     public function test_authenticated_users_can_submit_minimal_module_view_events(): void
