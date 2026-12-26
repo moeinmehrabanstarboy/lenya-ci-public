@@ -442,6 +442,7 @@ const guideIds = [
     'hospitality',
     'manufacturing',
     'operations',
+    'procurement',
     'restaurant',
     'store',
     'workspace',
@@ -833,7 +834,7 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/manufacturing-archive', 'workspace'],
         ['/workspaces/12/operations', 'operations'],
         ['/workspaces/12/operations/purchasing', 'operations'],
-        ['/workspaces/12/operations/procurement', 'operations'],
+        ['/workspaces/12/operations/procurement', 'procurement'],
         ['/workspaces/12/operations-archive', 'workspace'],
         ['/workspaces-archive', 'general'],
         ['/branches/3', 'workspace'],
@@ -948,6 +949,16 @@ void test('every contextual guide and control is translated in all supported loc
 
     for (const suffix of ['title', 'description']) {
         const key = 'contextualHelp.workspace.step.4.' + suffix;
+        const occurrences = localeMessages.split("'" + key + "':").length - 1;
+        assert.equal(
+            occurrences,
+            supportedLocales.length,
+            'Expected ' + key + ' in every supported locale',
+        );
+    }
+
+    for (const suffix of ['title', 'description']) {
+        const key = 'contextualHelp.procurement.step.4.' + suffix;
         const occurrences = localeMessages.split("'" + key + "':").length - 1;
         assert.equal(
             occurrences,
@@ -1479,7 +1490,8 @@ void test('contextual help resolves Workspace vertical routes to published guide
             '/workspaces/12/operations/procurement',
             [
                 'procurement-overview',
-                'procurement-actions',
+                'procurement-create',
+                'procurement-request-form',
                 'procurement-requests',
             ],
             procurementPage,
@@ -2393,7 +2405,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
     );
     assert.match(
         guide,
-        /const stepNumbers = isTenantMembersPage\s*\?\s*\[\s*1,\s*2,\s*3,\s*4\s*\]\s*:\s*\[\s*1,\s*2,\s*3\s*\]\.slice\(\s*0,\s*spotlightTargets\.length\s*\);/,
+        /const stepNumbers = isTenantMembersPage \|\| isProcurementPage\s*\?\s*\[\s*1,\s*2,\s*3,\s*4\s*\]\s*:\s*\[\s*1,\s*2,\s*3\s*\]\.slice\(\s*0,\s*spotlightTargets\.length\s*\);/,
     );
     assert.match(guide, /\}, \[guideId, dismissed, currentPath\]\);/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);
