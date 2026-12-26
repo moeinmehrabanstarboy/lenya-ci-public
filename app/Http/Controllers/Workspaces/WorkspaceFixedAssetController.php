@@ -285,8 +285,7 @@ final class WorkspaceFixedAssetController extends Controller
         }
 
         $gs1 = [];
-        $isGs1 = str_starts_with($value, ']C1')
-            || preg_match('/^\(\d{2,4}\)/', $value) === 1;
+        $isGs1 = BarcodeValue::looksLikeGs1($value);
         if ($isGs1) {
             try {
                 $gs1 = BarcodeValue::parseGs1($value);

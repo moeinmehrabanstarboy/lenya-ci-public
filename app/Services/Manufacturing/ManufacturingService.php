@@ -3966,12 +3966,7 @@ final class ManufacturingService
         }
 
         $gs1 = [];
-        if (
-            $canonicalFormat === 'GS1-128'
-            || str_starts_with((string) $canonicalFormat, 'GS1 DataBar')
-            || str_starts_with($value, ']C1')
-            || preg_match('/^\\(\\d{2,4}\\)/', $value) === 1
-        ) {
+        if (BarcodeValue::looksLikeGs1($value, $format)) {
             try {
                 $gs1 = BarcodeValue::parseGs1($value);
             } catch (ValidationException) {

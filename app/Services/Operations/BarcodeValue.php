@@ -121,11 +121,35 @@ final class BarcodeValue
             'ITF' => 'ITF',
             'ITF14' => 'ITF-14',
             'GS1128' => 'GS1-128',
+            'GS1' => 'GS1',
+            'GS1DATAMATRIX' => 'GS1 DataMatrix',
+            'GS1QRCODE' => 'GS1 QR Code',
             'QRCODE' => 'QR Code',
             'DATAMATRIX' => 'Data Matrix',
         ];
 
         return $canonical[$key] ?? null;
+    }
+
+    public static function looksLikeGs1(string $value, ?string $format = null): bool
+    {
+        $canonical = self::canonicalFormat($format);
+
+        return in_array($canonical, [
+            'GS1',
+            'GS1-128',
+            'GS1 DataMatrix',
+            'GS1 QR Code',
+            'GS1 DataBar',
+            'GS1 DataBar Expanded',
+            'GS1 DataBar Limited',
+        ], true)
+            || str_starts_with($value, ']C1')
+            || str_starts_with($value, ']d2')
+            || str_starts_with($value, ']Q3')
+            || str_starts_with($value, ']e0')
+            || preg_match('/^\\(\\d{2,4}\\)/', $value) === 1
+            || str_contains($value, "\x1D");
     }
 
     public static function assertValid(string $value, ?string $format = null): string
@@ -157,7 +181,7 @@ final class BarcodeValue
             'Code 93' => preg_match('/^[\x20-\x7E]{1,128}$/', $value) === 1,
             'ITF' => preg_match('/^\d{2,80}$/', $value) === 1 && strlen($value) % 2 === 0,
             'ITF-14' => preg_match('/^\d{14}$/', $value) === 1 && self::hasValidMod10CheckDigit($value),
-            'GS1-128' => self::validGs1($value),
+            'GS1', 'GS1-128', 'GS1 DataMatrix', 'GS1 QR Code' => self::validGs1($value),
             'QR Code', 'Micro QR Code', 'Data Matrix', 'PDF417', 'Aztec',
             'GS1 DataBar', 'GS1 DataBar Expanded', 'GS1 DataBar Limited', null => true,
             default => false,
@@ -243,8 +267,11 @@ final class BarcodeValue
     public static function parseGs1(string $value): array
     {
         $value = self::normalize($value);
-        if (str_starts_with($value, ']C1')) {
-            $value = substr($value, 3);
+        foreach ([']C1', ']d2', ']Q3', ']e0'] as $symbologyIdentifier) {
+            if (str_starts_with($value, $symbologyIdentifier)) {
+                $value = substr($value, 3);
+                break;
+            }
         }
         if ($value === '') {
             throw ValidationException::withMessages(['value' => 'داده GS1 خالی است.']);
