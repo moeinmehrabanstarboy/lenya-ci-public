@@ -6084,6 +6084,20 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
+        $supplierId = (int) DB::table('operations_parties')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'FOOD-SUPPLIER-001',
+            'name' => 'تأمین‌کننده محصولات تازه',
+            'type' => 'supplier',
+            'phone' => null,
+            'email' => null,
+            'status' => 'active',
+            'revision' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $service = app(WorkspaceIndustryWorkflowService::class);
         $lot = $service->create($workspace, $branch, $owner, [
             'record_type' => 'food_lot',
@@ -8659,7 +8673,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'idempotency_key' => 'industry-workflow.after-sales.store-link.case.0001',
             'details' => [
                 'product_name' => 'ترازوی دیجیتال نمونه',
-                'serial_number' => 'AS-SERIAL-001',
+                'serial_number' => 'as-serial-001',
                 'issue_summary' => 'درخواست بررسی خطای نمایشگر',
                 'store_sku' => 'after-sales-store-product-001',
                 'rma_reference' => 'RMA-EXT-2026-001',
@@ -8677,7 +8691,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'idempotency_key' => 'industry-workflow.after-sales.store-link.case.0002',
             'details' => [
                 'product_name' => 'ترازوی دیجیتال نمونه',
-                'serial_number' => 'AS-SERIAL-002',
+                'serial_number' => 'as-serial-002',
                 'issue_summary' => 'درخواست بررسی شماره سریال',
                 'store_sku' => 'after-sales-store-product-001',
             ],
@@ -9925,14 +9939,30 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $workspace, $branch, $withDocuments, $owner, 'submitted_to_insurer', 3,
             'industry-workflow.insurance-settings.submitted.0001',
         );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $submitted, $owner, 'under_review', 4,
+                'industry-workflow.insurance-settings.missing-insurer-case.0001',
+            );
+            $this->fail('An insurer case reference must be recorded before review.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.insurer_case_reference', $exception->errors());
+        }
+
+        $withInsurerCase = $service->updateDetails(
+            $workspace, $branch, $submitted, $owner,
+            ['insurer_case_reference' => 'INSURER-CASE-001'],
+            4, 'industry-workflow.insurance-settings.insurer-case.0001',
+        );
         $underReview = $service->transition(
-            $workspace, $branch, $submitted, $owner, 'under_review', 4,
+            $workspace, $branch, $withInsurerCase, $owner, 'under_review', 5,
             'industry-workflow.insurance-settings.under-review.0001',
         );
 
         try {
             $service->transition(
-                $workspace, $branch, $underReview, $owner, 'decision_recorded', 5,
+                $workspace, $branch, $underReview, $owner, 'decision_recorded', 6,
                 'industry-workflow.insurance-settings.missing-insurer-decision.0001',
             );
             $this->fail('A claim decision cannot be recorded without the insurer decision reference.');
@@ -9943,10 +9973,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $withDecision = $service->updateDetails(
             $workspace, $branch, $underReview, $owner,
             ['insurer_decision_reference' => 'INSURER-DECISION-001'],
-            5, 'industry-workflow.insurance-settings.insurer-decision.0001',
+            6, 'industry-workflow.insurance-settings.insurer-decision.0001',
         );
         $decisionRecorded = $service->transition(
-            $workspace, $branch, $withDecision, $owner, 'decision_recorded', 6,
+            $workspace, $branch, $withDecision, $owner, 'decision_recorded', 7,
             'industry-workflow.insurance-settings.decision-recorded.0001',
         );
 
