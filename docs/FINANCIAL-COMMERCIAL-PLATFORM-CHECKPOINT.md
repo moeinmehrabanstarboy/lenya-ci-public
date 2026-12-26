@@ -3758,3 +3758,19 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Next: inspect the exact-head suite for precision, formatting, migration or provider regressions; then continue remaining sales-return COGS, purchase supplier credit/refund and cross-branch settlement edge cases.
 - External provider connectivity, legal retention choices, production backup restore RPO/RTO and support/SLA remain owner/evidence-gated.
 - No changes to `main` or `development`; no history integration.
+
+
+
+## Continuation — partial purchase receipt and return quantity reconciliation — 2026-12-26
+
+- Extended `test_partial_purchase_receipt_caps_use_exact_decimal_accumulation` to cover the return side as well as receiving:
+  - Received the order in immutable rows `0.1000 + 0.2000 + 0.0001 = 0.3001`.
+  - Returned the same source item in three separate operations `0.1000 + 0.2000 + 0.0001`.
+  - Asserted cumulative returned quantity `0.3001`, exactly three return-item rows and zero remaining stock.
+  - A fourth `0.0001` return is rejected with a quantity validation error.
+- This exercises the exact aggregation of received receipt quantities while validating the cumulative purchase-return cap; no snapshot or receipt history is mutated.
+- Test commit: `d3b67cd580b9623f7d4ccd6ad5df485577e10d96`.
+- Exact-head CI: Tests `51870924233` pending; MySQL 8.4 `51870924213` pending; Security Audit `51870924209` in progress (Node setup at last poll). No result claimed yet.
+- Previous exact code/test candidate `33ec4cbb`: Security Audit passed; Tests and MySQL suites were still in progress when superseded by this regression extension.
+- Next: collect exact-head full SQLite and MySQL runs; repair only reproduced failures, then continue sales-return COGS and branch/channel settlement edge coverage.
+- No changes to `main` or `development`; no history integration.
