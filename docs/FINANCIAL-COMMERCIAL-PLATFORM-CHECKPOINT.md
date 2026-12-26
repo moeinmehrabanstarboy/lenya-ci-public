@@ -4435,3 +4435,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current Git refs: feature `8d99f6b2f616f518cd610408bb96e2e5fa05b078`; development `5f5f452eb25434d29f4f2005b3646638491d910a`; main `0339f608ea3055254128e7008210a1311838a14d`. Feature vs development remains `diverged`, 1,706 ahead / 1,505 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - PR #180 remains open and unmerged, head matches the feature branch, base remains `main`. No PR target, merge, rebase, cherry-pick, force-push or protected-branch change was made. `main` and `development` remain untouched.
 - Next: poll all exact-head workflows, resolve any reproducible failures, continue Platform Admin/financial integration audit and update this checkpoint. Do not mark the branch merge-ready while CI, severe history divergence, wrong PR base and owner-gated real-provider/tax/KMS/backup/SLA requirements remain unresolved.
+
+
+### Financial close multi-currency regression coverage — 2026-12-26
+
+- Added `test_period_snapshot_keeps_currency_totals_separate_instead_of_combining_them` to `tests/Feature/Financial/FinancialAccountingPeriodCloseTest.php`. It closes a Workspace period containing independent USD and EUR ledger entries, then asserts two sorted currency snapshots, each with matching exact debit/credit totals, and verifies the aggregate entry/line counts. This protects the rule that balances and reports must never net unlike currencies together.
+- Commit: `8bba171ce78217568b65d39cf68d848ea0e23c17`.
+- No local PHP/Composer/PHPUnit runtime is available; no local test result is claimed. Exact-head workflows for this commit: Security Audit `52026741095` queued, Tests `52026741074` pending, MySQL 8.4 `52026741055` pending.
+- Previous exact-code validation for `8d99f6b2f616f518cd610408bb96e2e5fa05b078` was still running when last inspected: MySQL migrations passed and the complete Laravel suite was in progress; SQLite full PHPUnit suite was in progress. Do not treat either as completed.
+- Current branch HEAD: `8bba171ce78217568b65d39cf68d848ea0e23c17`. development remains `5f5f452eb25434d29f4f2005b3646638491d910a`; main remains `0339f608ea3055254128e7008210a1311838a14d`. Compare to development: `diverged`, 1,709 ahead / 1,505 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 remains open, unmerged, and still targets `main`; no PR retarget, rebase, merge, cherry-pick, force-push or protected-branch change was made.
+- Next: collect exact-head tests, MySQL and Security Audit results, fix only reproducible regressions, and continue the financial/commercial integration matrix. External provider selection, authoritative tax rules, KMS/HSM custody, real restore/RPO/RTO and SLA remain owner-gated.
