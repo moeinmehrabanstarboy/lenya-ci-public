@@ -9474,3 +9474,28 @@ Six tests were added for:
 - No manufacturing BOM, schedule, inventory, costing, order-state, financial or authorization behavior changed. No AI/Flame changes. No PR, merge, rebase or force-push.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
 - Next: collect exact-source SQLite/frontend/build, MySQL and security outcomes; repair only reproduced failures, then continue remaining UX page families and complete real-browser/WCAG acceptance.
+
+## Assistant 2 UX — Frontend contract repair and validation follow-up — 2026-12-26
+
+- Starting checkpoint: `7e4b72dd090801d8df2e88c49d9ba313e9206112`. Active branch remains `development`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Frontend contract run `51872780875` on `a0a1cb4d` completed with 730/734 frontend contract tests passing. The four failures were:
+  1. Payables disclosure-card contract expected the exact old `<Card key={item.id}>` opening tag, while the actual live page adds `data-lenya-tour-target`.
+  2. Operations primary-task contract failed to recognize the existing guarded dynamic `spotlightTarget` on the first shared panel.
+  3. Payment reversal contract required a single-line `aria-invalid` expression although the accessible expression is multiline in JSX.
+  4. Personal Finance calendar contract required `normalizeLocale(usePage` with no line break although the implementation calls the typed `usePage` through a multiline expression.
+- Fixed only the brittle source contracts; no financial/payment/calendar behavior was changed:
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+  - `tests/Frontend/Financial/payables-contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/localization-contract.test.mjs`
+- The first repair commit `f041df962c942ac3079782d4581c8113aece57b4` exposed a malformed nested ternary in the Operations test assertion; it was simplified to explicit branches in `5e95187ac1a7e0258d95367fdc9689569b8aaa16`.
+- Oxfmt run `51942580255` succeeded and created formatter-only commit `cc7f6446429004091557bcb7267c5d32147efe4e` (only `tests/Frontend/DesignSystem/contextual-help.test.mjs` changed).
+- Dependency Security Audit run `51942654570` on `cc7f6446`: **success**.
+- Previous exact run `51872780875` on `a0a1cb4d`: full SQLite PHPUnit, SQLite purchase receipt integrity, SQLite workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint all **success**; frontend contracts failed only as summarized above; frontend build was skipped because the contract step failed.
+- MySQL 8.4 run `51872780834` on `a0a1cb4d`: migrations, complete Laravel suite and migration rollback/reapply all **success**.
+- New exact-source MySQL run `51942652485` on `cc7f6446`: MySQL migrations succeeded; the complete Laravel suite was still in progress at checkpoint time.
+- New exact-source Tests run `51942650327` on `cc7f6446`: pending because an older Tests run on `f041df96` still held the quality/SQLite job. No pass claim is made for the repaired frontend contracts or final build until the new exact-source run completes.
+- Formatter run `51942468625` failed at the malformed ternary and was superseded by `5e95187a` / `cc7f6446`; it is not a production application failure.
+- Latest implementation and formatter HEAD before this checkpoint update: `cc7f6446429004091557bcb7267c5d32147efe4e`.
+- No PR, merge, rebase or force-push. No changes to `main`.
+- Next: let the stale SQLite job clear and collect the exact-source frontend contracts/build and MySQL results; fix only any reproduced remaining failure. Continue route-aware contextual targets for Store, Restaurant, Hospitality and Gaming overview pages, then complete keyboard/mobile/screen-reader/WCAG acceptance.
