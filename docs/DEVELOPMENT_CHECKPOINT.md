@@ -5573,5 +5573,5 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated the exact replay guard to accept a complete reconciliation containing one or more allocations (it still verifies every allocation/payment/journal/FX/date/branch value, and fails closed on empty or incomplete evidence).
 - Updated the standalone single-cheque test to assert the immutable reconciliation header and the one cheque-reconciled Audit event. The independent cheque reversal test remains separate, preserving the general matched-ledger reversal guard.
 - Implementation commit: 863e39a7b41e9cd9ac19095abec5bea330c56bc3; test commit: af69bad0ca7a51f547d1efc84d788c751c99c2ad.
-- Exact-head CI for af69bad0: Tests 51870004951 pending; MySQL 8.4 51870005008 pending; Security Audit 51870004854 pending at latest poll. No pass is claimed yet.
+- Exact-head CI for af69bad0: Security Audit 51870004854 SUCCESS; Tests 51870004951 pending (no job exposed yet); MySQL 8.4 51870005008 in progress (migrations running at latest poll; suite and rollback/reapply pending). No full test or MySQL pass is claimed yet.
 - main unchanged. development has advanced separately during parallel work; this mission has not edited or merged it. No PR, merge, rebase or cherry-pick.
