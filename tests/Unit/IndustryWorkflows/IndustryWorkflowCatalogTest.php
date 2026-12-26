@@ -3,6 +3,7 @@
 namespace Tests\Unit\IndustryWorkflows;
 
 use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
+use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
@@ -629,7 +630,7 @@ final class IndustryWorkflowCatalogTest extends TestCase
             $this->assertArrayHasKey(
                 $businessType,
                 WorkspaceProfileCatalog::find($profileId) !== null
-                    ? \App\Support\Workspaces\OrganizationBusinessType::options()
+                    ? OrganizationBusinessType::options()
                     : [],
             );
         }
@@ -661,6 +662,7 @@ final class IndustryWorkflowCatalogTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         IndustryWorkflowCatalog::forRecordType('sports_facility', 'betting_market');
     }
+
     #[Test]
     public function every_registered_record_type_has_a_safe_operational_report_allowlist(): void
     {
