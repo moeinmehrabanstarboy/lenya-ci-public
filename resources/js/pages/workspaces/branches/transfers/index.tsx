@@ -9,6 +9,7 @@ import {
     ClipboardList,
     Package,
     Plus,
+    ScanLine,
     Send,
     X,
 } from 'lucide-react';
@@ -21,6 +22,9 @@ import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import UniversalScannerDialog, {
+    type ScanQueueItem,
+} from '@/components/workspaces/operations/universal-scanner-dialog';
 
 type Status =
     | 'draft'
@@ -119,6 +123,7 @@ export default function BranchTransfersPage({
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState<Status | 'all'>(filters.status);
     const [notice, setNotice] = useState('');
+    const [scannerOpen, setScannerOpen] = useState(false);
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     const numberLocale = locale === 'fa' ? 'fa-IR' : locale;
@@ -240,6 +245,115 @@ export default function BranchTransfersPage({
         string,
         string | undefined
     >;
+
+    const quantityUnits = (value: string): number => {
+        const normalized = value.trim();
+        if (!/^\d+(?:\.\d{1,4})?$/u.test(normalized)) return 0;
+        const [whole, fraction = ''] = normalized.split('.');
+        return Number(whole) * 10000 + Number((fraction + '0000').slice(0, 4));
+    };
+
+    const formatQuantityUnits = (value: number): string => {
+        const safe = Math.max(0, Math.floor(value));
+        return Math.floor(safe / 10000) + '.' + String(safe % 10000).padStart(4, '0');
+    };
+
+    function applyScannedTransferItems(scanned: ScanQueueItem[]): void {
+        const grouped = new Map<number, number>();
+        let skipped = 0;
+
+        for (const item of scanned) {
+            if (item.status !== 'matched' || !item.productId) {
+                skipped += 1;
+                continue;
+            }
+
+            const productId = Number(item.productId);
+            if (
+                !Number.isSafeInteger(productId) ||
+                productId < 1 ||
+                !products.some((product) => product.id === productId)
+            ) {
+                skipped += 1;
+                continue;
+            }
+
+            const scannedUnits = quantityUnits(item.quantity);
+            if (scannedUnits < 1) {
+                skipped += 1;
+                continue;
+            }
+
+            grouped.set(productId, (grouped.get(productId) ?? 0) + scannedUnits);
+        }
+
+        if (grouped.size === 0) {
+            setNotice('هیچ کالای قابل انتقالی در فضای کاری شناسایی نشد.');
+            setScannerOpen(false);
+            return;
+        }
+
+        const next = form.data.items.map((item) => ({ ...item }));
+        let added = 0;
+        let merged = 0;
+        let capacitySkipped = 0;
+
+        for (const [productId, scannedUnits] of grouped) {
+            const unassignedIndex = next.findIndex(
+                (item) =>
+                    item.product_id === productId &&
+                    item.source_warehouse_id === '' &&
+                    item.destination_warehouse_id === '',
+            );
+
+            if (unassignedIndex >= 0) {
+                const existingUnits = quantityUnits(next[unassignedIndex].quantity);
+                next[unassignedIndex] = {
+                    ...next[unassignedIndex],
+                    quantity: formatQuantityUnits(existingUnits + scannedUnits),
+                };
+                merged += 1;
+                continue;
+            }
+
+            const emptyIndex = next.findIndex(
+                (item) =>
+                    item.product_id === '' &&
+                    item.source_warehouse_id === '' &&
+                    item.destination_warehouse_id === '',
+            );
+            const newItem: DraftItem = {
+                ...emptyItem(),
+                product_id: productId,
+                quantity: formatQuantityUnits(scannedUnits),
+            };
+
+            if (emptyIndex >= 0) {
+                next[emptyIndex] = newItem;
+                added += 1;
+            } else if (next.length < 100) {
+                next.push(newItem);
+                added += 1;
+            } else {
+                capacitySkipped += 1;
+            }
+        }
+
+        form.setData('items', next);
+        form.clearErrors('items');
+        validation.clearErrors();
+
+        setNotice(
+            added.toLocaleString(numberLocale) + ' قلم به پیش‌نویس انتقال افزوده شد.' +
+                (merged ? ' تعداد ' + merged.toLocaleString(numberLocale) + ' ردیف تجمیع شد.' : '') +
+                (skipped + capacitySkipped
+                    ? ' ' + (skipped + capacitySkipped).toLocaleString(numberLocale) + ' مورد منتقل نشد.'
+                    : '') +
+                ' انبار مبدأ و مقصد را برای هر ردیف انتخاب و درخواست را جداگانه ثبت کنید.',
+        );
+        setScannerOpen(false);
+    }
+
 
     function itemFieldError(
         index: number,
@@ -809,6 +923,17 @@ export default function BranchTransfersPage({
                                             'branchTransfers.field.items',
                                         )}
                                     </h3>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        className="min-h-11"
+                                        variant="outline"
+                                        disabled={form.processing || form.data.items.length >= 100}
+                                        onClick={() => setScannerOpen(true)}
+                                    >
+                                        <ScanLine aria-hidden="true" className="me-1 size-4" />
+                                        افزودن اقلام با اسکن
+                                    </Button>
                                     <Button
                                         type="button"
                                         size="sm"
@@ -1609,6 +1734,16 @@ export default function BranchTransfersPage({
                     )}
                 </section>
             </div>
+            <UniversalScannerDialog
+                open={scannerOpen}
+                onOpenChange={setScannerOpen}
+                workspaceId={branch.workspace_id}
+                title="افزودن اقلام به انتقال بین شعبه‌ای"
+                entityLabel="کالا"
+                duplicatePolicy="increment"
+                quantityEnabled
+                onApply={applyScannedTransferItems}
+            />
         </>
     );
 }

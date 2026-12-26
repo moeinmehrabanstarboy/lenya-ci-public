@@ -181,3 +181,30 @@ test('manufacturing scan queue refreshes the latest server-side material allowan
     assert.match(scannerCore, /existing\.remainingQuantity = matchedProduct\.remaining_quantity/);
     assert.match(manufacturingPage, /scanned\.remainingQuantity/);
 });
+
+
+const branchTransferPage = readFileSync(
+    new URL(
+        '../../../resources/js/pages/workspaces/branches/transfers/index.tsx',
+        import.meta.url,
+    ),
+    'utf8',
+);
+
+test('branch transfer scans populate only product and quantity draft fields', () => {
+    const start = branchTransferPage.indexOf('function applyScannedTransferItems');
+    const end = branchTransferPage.indexOf('function performAction', start);
+    const applyBody = branchTransferPage.slice(start, end);
+
+    assert.ok(start >= 0 && end > start);
+    assert.match(branchTransferPage, /setScannerOpen\(true\)/);
+    assert.match(branchTransferPage, /UniversalScannerDialog/);
+    assert.match(branchTransferPage, /workspaceId=\{branch\.workspace_id\}/);
+    assert.match(branchTransferPage, /onApply=\{applyScannedTransferItems\}/);
+    assert.match(applyBody, /products\.some\(\(product\) => product\.id === productId\)/);
+    assert.match(applyBody, /product_id: productId/);
+    assert.match(applyBody, /quantity: formatQuantityUnits\(scannedUnits\)/);
+    assert.match(applyBody, /source_warehouse_id: ''/);
+    assert.match(applyBody, /destination_warehouse_id: ''/);
+    assert.doesNotMatch(applyBody, /form\.post\(|router\.post\(/);
+});
