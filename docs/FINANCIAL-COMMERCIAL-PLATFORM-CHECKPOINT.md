@@ -4115,3 +4115,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - No CI runs were returned for the preceding checkpoint-only commit; exact-head CI results are not yet available for these code changes. No local PHP runtime is available here, so no local test pass is claimed.
 - Current comparison against development: `1589` ahead / `1463` behind, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Current observed development HEAD: `44f4e5497835ca1988d66edef4dbea1db6753432`. Main remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: migrate base-currency and journal-account report folds away from SQL aggregates, then personal monthly and period-close snapshots; run exact-head CI and full integration checks before any merge-readiness decision.
+
+## Continuation — exact Decimal aggregation for journal and base-currency reports — 2026-12-26
+
+- Re-verified the live feature branch before editing. The branch had continued moving independently since the previous checkpoint; the report service and period-close services were read from the current branch tip, not assumed from the earlier local checkpoint.
+- Reworked journal-account report aggregation to fetch individual ledger-line DECIMAL strings and fold them with the shared Decimal helper according to each account's normal side. Reversal journal lines retain their naturally reversed debit/credit side semantics.
+- Reworked base-currency report aggregation to fold immutable transaction/FX snapshot values in PHP. Missing-conversion and assumed-base-currency counters are preserved; legacy foreign-currency entries without a historical snapshot remain excluded from converted totals. Journal account balances are added to the base-currency totals.
+- Extended the fractional regression to verify exact `0.1000 + 0.2000 = 0.3000` for legacy summary, category, base-currency summary and journal-account totals, and the combined legacy+journal total.
+- Commits in this continuation: `02e2f70c582baccb2fd820fafc3ae2e25cf370f9`, `098d611784d115211cf622050fc84f6e8a356cc6`, `559d22db7c727d2f669582fda58b355d4ce8f5f4`, `34501e5914a4d2b875e8d07e39d6fde127fbd78b`, `89dfaf20670acb649cfc2c6dd43676592ccd48f2`.
+- Tests have been added/extended but not executed locally in this GitHub-only environment. Exact-head CI is required; no test pass is claimed yet.
+- Current compare against development: `1595` ahead / `1475` behind, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Observed development HEAD: `5fcdf5beea64800ebc333c1337f0152ed5d8afce`. Main remains untouched.
+- Next: inspect and strengthen period-close snapshot integrity/coverage, run exact-head SQLite/MySQL/security CI, and continue remaining financial/commercial integration gaps. No merge, rebase, cherry-pick or PR without explicit authorization.
