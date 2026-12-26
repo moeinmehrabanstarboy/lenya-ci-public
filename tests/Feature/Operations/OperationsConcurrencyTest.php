@@ -12,6 +12,7 @@ use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\WorkspaceCommerceSettlementService;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Procurement\WorkspaceProcurementService;
@@ -662,6 +663,145 @@ class OperationsConcurrencyTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'operations.purchase.returned')
+            ->count());
+    }
+
+    public function test_concurrent_partial_settlements_across_batches_cannot_exceed_a_posted_sale(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, , , $currency] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '2.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'cross-batch-settlement-opening-stock-0001',
+        ]);
+
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent settlement customer',
+            'type' => 'customer',
+        ]);
+        $sourceReference = 'EXT-CROSS-BATCH-SETTLEMENT-0001';
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'source_reference' => $sourceReference,
+            'idempotency_key' => 'cross-batch-settlement-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $bankAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'Concurrent channel settlement bank',
+            'type' => 'bank',
+            'currency' => $currency,
+            'branch_id' => $branch->getKey(),
+        ]);
+        $settlements = app(WorkspaceCommerceSettlementService::class);
+        $date = now('UTC')->toDateString();
+        $batchIds = [];
+        $lineIds = [];
+
+        foreach ([1, 2] as $index) {
+            $amount = '6.0000';
+            $batch = $settlements->ingest((int) $workspace->getKey(), $owner, [
+                'provider' => 'test_marketplace',
+                'provider_account_reference' => 'TEST-ACCOUNT-CROSS-BATCH',
+                'settlement_reference' => sprintf('CROSS-BATCH-SETTLEMENT-%04d', $index),
+                'financial_account_id' => (int) $bankAccount->getKey(),
+                'period_start' => $date,
+                'period_end' => $date,
+                'currency' => $currency,
+                'gross_total' => $amount,
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => $amount,
+                'idempotency_key' => sprintf('cross-batch-settlement-idem-%04d', $index),
+                'lines' => [[
+                    'line_type' => 'sale',
+                    'line_reference' => sprintf('CROSS-BATCH-SALE-LINE-%04d', $index),
+                    'external_order_reference' => $sourceReference,
+                    'gross_amount' => $amount,
+                    'discount_amount' => '0.0000',
+                ]],
+            ]);
+
+            $batchIds[] = (int) $batch['id'];
+            $lineIds[] = (int) DB::table('financial_commerce_settlement_lines')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('batch_id', $batch['id'])
+                ->value('id');
+        }
+
+        $ledgerEntryCountBeforeMatches = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $logs = $this->runWorkers(
+            'commerce-settlement-match',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                [
+                    'batch_id' => $batchIds[0],
+                    'line_id' => $lineIds[0],
+                    'sale_order_id' => $saleId,
+                ],
+                [
+                    'batch_id' => $batchIds[1],
+                    'line_id' => $lineIds[1],
+                    'sale_order_id' => $saleId,
+                ],
+            ],
+        );
+
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Only one cross-batch partial settlement can consume the remaining sale value:'.implode('---', $logs),
+        );
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT')),
+            'The second settlement batch must observe the first committed match and reject the over-allocation:'.implode('---', $logs),
+        );
+
+        $matches = DB::table('financial_commerce_settlement_line_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'sale')
+            ->where('sale_order_id', $saleId)
+            ->orderBy('id')
+            ->get(['matched_amount', 'batch_id']);
+
+        $this->assertCount(1, $matches);
+        $this->assertSame('6.0000', (string) $matches->first()->matched_amount);
+        $this->assertContains((int) $matches->first()->batch_id, $batchIds);
+        $this->assertSame(
+            $ledgerEntryCountBeforeMatches,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'Settlement evidence matching must not create another financial ledger entry.',
+        );
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.commerce.settlement.sale_line_matched')
             ->count());
     }
 
