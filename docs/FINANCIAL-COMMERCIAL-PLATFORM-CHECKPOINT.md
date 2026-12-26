@@ -4145,3 +4145,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Local PHP/PHPUnit/MySQL execution is unavailable in this GitHub-only environment.
 - Current comparison against development: `1600` ahead / `1475` behind, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Observed development HEAD: `5fcdf5beea64800ebc333c1337f0152ed5d8afce`.
 - Next: wait for exact-HEAD CI and continue remaining provider/platform tasks only where they can be completed without external credentials or owner/legal policy decisions. Do not merge/rebase/cherry-pick/create PR without explicit approval.
+
+## Continuation — streaming ledger rows during period close — 2026-12-26
+
+- Period-close validation/snapshot folding now streams ordered raw ledger rows with the query cursor rather than materializing every line in memory. Per-entry exact balance checks and per-currency totals remain unchanged, reducing peak memory use for large accounting periods.
+- Commit: `7bb30c85808ba1d1ee03ac86f0e804c70a9a7af2`.
+- Exact-HEAD CI: tests `51981843308` pending; MySQL `51981843303` still initializing containers at last inspection; Security Audit `51981843298` passed. Those runs predate this streaming commit and do not validate it. Fresh CI is required.
+- Local PHP/PHPUnit/MySQL is unavailable in this GitHub-only environment.
+- Current comparison: `1602` ahead / `1475` behind `diverged`; observed development HEAD `5fcdf5beea64800ebc333c1337f0152ed5d8afce`. Main remains untouched.
+- Remaining owner-gated items: approved statutory/accounting policies, genuine provider sandbox credentials and production restore/RPO/RTO plus legal retention/support decisions. Do not mark the mission fully complete until implementation and verifiable validation are complete; no merge/rebase/cherry-pick/PR without explicit approval.
