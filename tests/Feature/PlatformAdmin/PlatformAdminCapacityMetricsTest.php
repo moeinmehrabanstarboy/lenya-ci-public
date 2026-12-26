@@ -634,7 +634,9 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
         $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
 
-        $this->assertSame(1, $metrics['subscriptions']['active']);
+        // The subscription metric counts active subscription records, while
+        // tenant storage and quota metrics must remain one row per tenant.
+        $this->assertSame(2, $metrics['subscriptions']['active']);
         $this->assertSame(1, $metrics['workspace_memberships']);
         $this->assertSame(600000000, $metrics['storage']['total_used_bytes']);
         $this->assertSame(600000000, $metrics['storage']['metered_used_bytes']);
