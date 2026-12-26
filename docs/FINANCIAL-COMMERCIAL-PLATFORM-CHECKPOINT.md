@@ -4106,3 +4106,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The preceding exact-HEAD Security Audit passed, but SQLite and MySQL jobs were cancelled; MySQL initial migrations passed and rollback/reapply step failed after cancellation. Re-run all checks on the latest HEAD.
 - Branch remains heavily diverged from development; do not merge/rebase/cherry-pick or create a PR without explicit approval. `main` and `development` remain untouched.
 - Next: extend raw-row Decimal folding to base-currency summary and category/journal account reports, add fractional regression coverage, then proceed to personal monthly and period-close snapshots. After implementation, run full cross-engine tests and review divergence.
+
+## Continuation — category report exact Decimal folding — 2026-12-26
+
+- Extended `BuildFinancialReport` category aggregation to fetch raw ledger-line amounts and fold them with `Decimal::add` / `Decimal::subtractSigned` in PHP. Existing category type, journal/reversal side rules, currency grouping, branch/date filters and tenant/workspace constraints are preserved.
+- Extended the fractional regression to assert both summary and category totals are exactly `0.3000` for `0.1000 + 0.2000`.
+- Additional commits: `d946a0566182497919e5d0edc3ffa6a53866a7f7` (category folding), `0eeb6834d1cdb632e44a2967ed7b1be1dc77cb4e` (category assertion).
+- No CI runs were returned for the preceding checkpoint-only commit; exact-head CI results are not yet available for these code changes. No local PHP runtime is available here, so no local test pass is claimed.
+- Current comparison against development: `1589` ahead / `1463` behind, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Current observed development HEAD: `44f4e5497835ca1988d66edef4dbea1db6753432`. Main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: migrate base-currency and journal-account report folds away from SQL aggregates, then personal monthly and period-close snapshots; run exact-head CI and full integration checks before any merge-readiness decision.
