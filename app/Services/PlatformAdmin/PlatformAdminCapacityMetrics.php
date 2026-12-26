@@ -397,6 +397,7 @@ final class PlatformAdminCapacityMetrics
             })
             ->select([
                 'active_subscriptions.plan_code',
+                'active_subscriptions.active_subscription_count',
                 'workspace_entitlements.value as entitlement_value',
                 'workspace_usage.workspace_count',
             ])
