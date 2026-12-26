@@ -9,6 +9,7 @@ use App\Models\IndustryWorkflowItem;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Operations\SharedOperationsService;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
@@ -165,8 +166,33 @@ final class WorkspaceIndustryWorkflowService
                 $definition['record_types']['support_case']['fields']['rma_supplier_code'],
             );
         }
-        if ($definition['key'] === 'auto_service' && ! $canViewOperations) {
-            unset($definition['record_types']['part_request']['fields']['store_sku']);
+        $storeWarehouseOptionLabels = [];
+        if ($definition['key'] === 'auto_service') {
+            if ($canViewOperations) {
+                $storeWarehouses = DB::table('operations_warehouses')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('status', 'active')
+                    ->orderBy('name')
+                    ->get(['id', 'name']);
+                $storeWarehouseOptionLabels = $storeWarehouses
+                    ->mapWithKeys(static fn ($warehouse): array => [
+                        (string) $warehouse->id => (string) $warehouse->name,
+                    ])
+                    ->all();
+                $definition['record_types']['part_request']['fields']['store_warehouse_id']['options'] = $storeWarehouses
+                    ->map(static fn ($warehouse): string => (string) $warehouse->id)
+                    ->all();
+                $definition['record_types']['part_request']['fields']['store_warehouse_id']['option_labels'] = $storeWarehouseOptionLabels;
+            } else {
+                unset(
+                    $definition['record_types']['part_request']['fields']['store_sku'],
+                    $definition['record_types']['part_request']['fields']['store_warehouse_id'],
+                    $definition['record_types']['part_request']['fields']['store_lot_number'],
+                    $definition['record_types']['part_request']['fields']['store_serial_numbers'],
+                );
+            }
         }
         $baseQuery = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
@@ -268,6 +294,61 @@ final class WorkspaceIndustryWorkflowService
                         (string) $stockRow->quantity,
                     );
                 }
+            }
+        }
+
+        $linkedStockReservationsById = [];
+        if ($definition['key'] === 'auto_service' && $canViewOperations) {
+            $reservationIds = $items
+                ->pluck('linked_stock_reservation_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($reservationIds !== []) {
+                $linkedStockReservationsById = DB::table('operations_stock_reservations as reservations')
+                    ->leftJoin('operations_warehouses as warehouses', function ($join): void {
+                        $join->on('warehouses.id', '=', 'reservations.warehouse_id')
+                            ->on('warehouses.tenant_id', '=', 'reservations.tenant_id')
+                            ->on('warehouses.workspace_id', '=', 'reservations.workspace_id');
+                    })
+                    ->where('reservations.tenant_id', $tenant->getKey())
+                    ->where('reservations.workspace_id', $lockedWorkspace->getKey())
+                    ->where('warehouses.branch_id', $lockedBranch->getKey())
+                    ->whereNull('reservations.sale_order_id')
+                    ->whereIn('reservations.id', $reservationIds)
+                    ->get([
+                        'reservations.id',
+                        'reservations.reference',
+                        'reservations.status',
+                        'reservations.quantity',
+                        'reservations.warehouse_id',
+                        'warehouses.name as warehouse_name',
+                    ])
+                    ->keyBy('id')
+                    ->map(static function ($reservation): array {
+                        $status = (string) $reservation->status;
+
+                        return [
+                            'id' => (int) $reservation->id,
+                            'reference' => (string) ($reservation->reference ?? ''),
+                            'status' => $status,
+                            'statusLabel' => match ($status) {
+                                'reserved' => 'رزرو شده',
+                                'consumed' => 'مصرف شده',
+                                'released' => 'آزاد شده',
+                                default => $status,
+                            },
+                            'quantity' => (string) $reservation->quantity,
+                            'warehouseId' => (int) $reservation->warehouse_id,
+                            'warehouseName' => $reservation->warehouse_name === null
+                                ? null
+                                : (string) $reservation->warehouse_name,
+                        ];
+                    })
+                    ->all();
             }
         }
 
@@ -835,8 +916,17 @@ final class WorkspaceIndustryWorkflowService
             $linkedProductsById,
             $linkedSuppliersById,
             $linkedInventoryLotsByItemId,
+            $linkedStockReservationsById,
+            $storeWarehouseOptionLabels,
         ): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
+            if (
+                $definition['key'] === 'auto_service'
+                && $item->record_type === 'part_request'
+                && $canViewOperations
+            ) {
+                $record['fields']['store_warehouse_id']['option_labels'] = $storeWarehouseOptionLabels;
+            }
             $statusLabels = $record['statuses'];
             $details = $item->details ?? [];
             $restrictedOrderFields = $item->record_type === 'delivery_stop'
@@ -847,7 +937,8 @@ final class WorkspaceIndustryWorkflowService
                 if (
                     (! $canViewStoreOrders && in_array($key, $restrictedOrderFields, true))
                     || (! $canViewOperations && in_array($key, [
-                        'store_sku', 'store_lot_number', 'supplier_code', 'rma_reference', 'rma_supplier_code',
+                        'store_sku', 'store_warehouse_id', 'store_lot_number', 'store_serial_numbers',
+                        'supplier_code', 'rma_reference', 'rma_supplier_code',
                     ], true))
                 ) {
                     continue;
@@ -875,7 +966,9 @@ final class WorkspaceIndustryWorkflowService
             if (! $canViewOperations) {
                 unset(
                     $editableDetails['store_sku'],
+                    $editableDetails['store_warehouse_id'],
                     $editableDetails['store_lot_number'],
+                    $editableDetails['store_serial_numbers'],
                     $editableDetails['supplier_code'],
                     $editableDetails['rma_reference'],
                     $editableDetails['rma_supplier_code'],
@@ -902,6 +995,12 @@ final class WorkspaceIndustryWorkflowService
                 'editableDetails' => $editableDetails,
                 'linkedProduct' => $canViewOperations && $item->linked_product_id !== null
                     ? ($linkedProductsById[(int) $item->linked_product_id] ?? null)
+                    : null,
+                'linkedStockReservation' => $canViewOperations
+                    && $definition['key'] === 'auto_service'
+                    && $item->record_type === 'part_request'
+                    && $item->linked_stock_reservation_id !== null
+                    ? ($linkedStockReservationsById[(int) $item->linked_stock_reservation_id] ?? null)
                     : null,
                 'linkedSupplier' => $canViewOperations && $item->linked_supplier_party_id !== null
                     ? ($linkedSuppliersById[(int) $item->linked_supplier_party_id] ?? null)
@@ -1019,7 +1118,8 @@ final class WorkspaceIndustryWorkflowService
                                     return null;
                                 }
                                 if (! $canViewOperations && in_array($fieldKey, [
-                                    'store_sku', 'store_lot_number', 'supplier_code', 'rma_reference', 'rma_supplier_code',
+                                    'store_sku', 'store_warehouse_id', 'store_lot_number', 'store_serial_numbers',
+                        'supplier_code', 'rma_reference', 'rma_supplier_code',
                                 ], true)) {
                                     return null;
                                 }
@@ -3460,6 +3560,14 @@ final class WorkspaceIndustryWorkflowService
             $data = ['record_type' => $recordType, ...$validated];
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], (string) $data['record_type']);
             $details = $this->normalizeDetails($definition['key'], (string) $data['record_type'], $data['details'] ?? []);
+            $this->assertAutoServicePartRequestStoreFieldsAccess(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                $definition['key'],
+                (string) $data['record_type'],
+                is_array($rawDetails) ? $rawDetails : [],
+            );
             $this->assertDistributionStopQuantities(
                 $definition['key'],
                 (string) $data['record_type'],
@@ -3668,6 +3776,14 @@ final class WorkspaceIndustryWorkflowService
                 $definition['key'],
                 $lockedItem->record_type,
                 $validated['details'] ?? [],
+            );
+            $this->assertAutoServicePartRequestStoreFieldsAccess(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                $definition['key'],
+                $lockedItem->record_type,
+                $details,
             );
             if ($definition['key'] === 'distribution' && $lockedItem->record_type === 'delivery_stop') {
                 $savedDeliveryLines = DB::table('industry_delivery_stop_lines')
@@ -3984,8 +4100,24 @@ final class WorkspaceIndustryWorkflowService
             );
 
             $fromStatus = $lockedItem->status;
+            $linkedStockReservationId = $lockedItem->linked_stock_reservation_id === null
+                ? null
+                : (int) $lockedItem->linked_stock_reservation_id;
+            if ($definition['key'] === 'auto_service' && $lockedItem->record_type === 'part_request') {
+                $linkedStockReservationId = $this->syncAutoServicePartRequestReservation(
+                    $tenant,
+                    $lockedWorkspace,
+                    $lockedBranch,
+                    $lockedItem,
+                    $actor,
+                    $fromStatus,
+                    $toStatus,
+                    $idempotencyKey,
+                );
+            }
             $lockedItem->forceFill([
                 'linked_sales_order_id' => $resolvedSalesOrderId ?? $lockedItem->linked_sales_order_id,
+                'linked_stock_reservation_id' => $linkedStockReservationId,
                 'status' => $toStatus,
                 'revision' => $expectedRevision + 1,
                 'updated_by' => $actor->getKey(),
@@ -4817,6 +4949,177 @@ final class WorkspaceIndustryWorkflowService
      *
      * @param  array<string, mixed>  $details
      */
+    private function assertAutoServicePartRequestStoreFieldsAccess(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        string $domain,
+        string $recordType,
+        array $submittedDetails,
+    ): void {
+        if ($domain !== 'auto_service' || $recordType !== 'part_request') {
+            return;
+        }
+
+        $storeFields = ['store_sku', 'store_warehouse_id', 'store_lot_number', 'store_serial_numbers'];
+        if (array_intersect($storeFields, array_keys($submittedDetails)) !== []) {
+            $this->assertOperationsReadPermission($tenant, $workspace, $actor);
+        }
+    }
+
+    /**
+     * Reserve, consume or release canonical Operations inventory for an
+     * Auto Service part request. All actions run inside the parent workflow
+     * transaction and use their own idempotency keys.
+     */
+    private function syncAutoServicePartRequestReservation(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        User $actor,
+        string $fromStatus,
+        string $toStatus,
+        string $idempotencyKey,
+    ): ?int {
+        $reservationId = $item->linked_stock_reservation_id === null
+            ? null
+            : (int) $item->linked_stock_reservation_id;
+
+        if ($toStatus === 'reserved') {
+            if ($reservationId !== null) {
+                throw ValidationException::withMessages([
+                    'status' => 'برای این درخواست قطعه قبلاً رزرو موجودی ثبت شده است.',
+                ]);
+            }
+
+            $details = is_array($item->details) ? $item->details : [];
+            $productId = $item->linked_product_id === null ? 0 : (int) $item->linked_product_id;
+            if ($productId < 1) {
+                throw ValidationException::withMessages([
+                    'details.store_sku' => 'برای رزرو قطعه ابتدا SKU معتبر کالا را از Store انتخاب کنید.',
+                ]);
+            }
+
+            $warehouseId = (int) ($details['store_warehouse_id'] ?? 0);
+            if ($warehouseId < 1) {
+                throw ValidationException::withMessages([
+                    'details.store_warehouse_id' => 'برای رزرو قطعه، انبار فعال همین شعبه را انتخاب کنید.',
+                ]);
+            }
+
+            $warehouseExists = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('id', $warehouseId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->exists();
+
+            if (! $warehouseExists) {
+                throw ValidationException::withMessages([
+                    'details.store_warehouse_id' => 'انبار انتخاب‌شده فعال نیست یا به همین شعبه تعلق ندارد.',
+                ]);
+            }
+
+            $rawSerialNumbers = $details['store_serial_numbers'] ?? '';
+            if (is_array($rawSerialNumbers)) {
+                $serialNumbers = array_values(array_filter(array_map(
+                    static fn ($serial): string => is_scalar($serial) ? trim((string) $serial) : '',
+                    $rawSerialNumbers,
+                )));
+            } else {
+                $serialNumbers = preg_split('/[\r\n,;]+/', (string) $rawSerialNumbers, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $serialNumbers = array_values(array_filter(array_map('trim', $serialNumbers)));
+            }
+
+            $lotNumber = trim((string) ($details['store_lot_number'] ?? ''));
+
+            try {
+                $reservations = app(SharedOperationsService::class)->reserveManualInventory(
+                    (int) $workspace->getKey(),
+                    $actor,
+                    [
+                        'idempotency_key' => hash(
+                            'sha256',
+                            'industry-workflow.auto-service.part-request.reserve:'.$idempotencyKey,
+                        ),
+                        'warehouse_id' => $warehouseId,
+                        'reference' => (string) $item->reference,
+                        'reason' => 'رزرو قطعات برای درخواست '.$item->reference,
+                        'items' => [[
+                            'product_id' => $productId,
+                            'quantity' => (string) ($details['requested_quantity'] ?? '0'),
+                            'lot_number' => $lotNumber !== '' ? $lotNumber : null,
+                            'serial_numbers' => $serialNumbers,
+                        ]],
+                    ],
+                );
+            } catch (ValidationException $exception) {
+                $mappedErrors = [];
+                foreach ($exception->errors() as $key => $messages) {
+                    $target = match (true) {
+                        str_contains($key, 'warehouse') => 'details.store_warehouse_id',
+                        str_contains($key, 'serial') => 'details.store_serial_numbers',
+                        str_contains($key, 'lot') => 'details.store_lot_number',
+                        str_contains($key, 'product') => 'details.store_sku',
+                        str_contains($key, 'quantity'), str_contains($key, 'stock'), str_contains($key, 'items') => 'details.requested_quantity',
+                        default => $key,
+                    };
+                    $mappedErrors[$target] = array_merge($mappedErrors[$target] ?? [], $messages);
+                }
+
+                throw ValidationException::withMessages($mappedErrors !== [] ? $mappedErrors : $exception->errors());
+            }
+
+            $createdReservationId = isset($reservations[0]['id']) ? (int) $reservations[0]['id'] : 0;
+            if ($createdReservationId < 1) {
+                throw ValidationException::withMessages([
+                    'details.store_sku' => 'رزرو موجودی برای قطعه ایجاد نشد؛ دوباره وضعیت درخواست را بررسی کنید.',
+                ]);
+            }
+
+            return $createdReservationId;
+        }
+
+        if ($toStatus === 'consumed' && $fromStatus === 'reserved') {
+            if ($reservationId === null) {
+                throw ValidationException::withMessages([
+                    'status' => 'رزرو موجودی این درخواست قطعه پیدا نشد.',
+                ]);
+            }
+
+            app(SharedOperationsService::class)->consumeManualInventoryReservation(
+                (int) $workspace->getKey(),
+                $reservationId,
+                $actor,
+                hash('sha256', 'industry-workflow.auto-service.part-request.consume:'.$idempotencyKey),
+            );
+
+            return $reservationId;
+        }
+
+        if ($toStatus === 'cancelled' && $fromStatus === 'reserved') {
+            if ($reservationId === null) {
+                throw ValidationException::withMessages([
+                    'status' => 'رزرو موجودی این درخواست قطعه پیدا نشد.',
+                ]);
+            }
+
+            app(SharedOperationsService::class)->releaseManualInventoryReservation(
+                (int) $workspace->getKey(),
+                $reservationId,
+                $actor,
+                hash('sha256', 'industry-workflow.auto-service.part-request.release:'.$idempotencyKey),
+            );
+
+            return $reservationId;
+        }
+
+        return $reservationId;
+    }
+
     private function resolveLinkedStoreProductId(
         Tenant $tenant,
         Workspace $workspace,
@@ -4844,7 +5147,10 @@ final class WorkspaceIndustryWorkflowService
 
         $skuWasSubmitted = array_key_exists($skuField, $submittedDetails ?? $details);
         $sku = trim((string) ($details[$skuField] ?? ''));
-        $storeLotNumber = $domain === 'recycling' && $recordType === 'material_lot'
+        $storeLotNumber = (
+            ($domain === 'recycling' && $recordType === 'material_lot')
+            || ($domain === 'auto_service' && $recordType === 'part_request')
+        )
             ? trim((string) ($details['store_lot_number'] ?? ''))
             : '';
         $previousStoreLotNumber = trim((string) ($existingDetails['store_lot_number'] ?? ''));
@@ -5252,13 +5558,40 @@ final class WorkspaceIndustryWorkflowService
         }
 
         if ($item->domain_key === 'auto_service' && $item->record_type === 'part_request') {
-            $currentOrderReference = Str::upper(trim((string) (($item->details ?? [])['service_order_reference'] ?? '')));
+            $currentDetails = is_array($item->details) ? $item->details : [];
+            $currentOrderReference = Str::upper(trim((string) ($currentDetails['service_order_reference'] ?? '')));
             $nextOrderReference = Str::upper(trim((string) ($details['service_order_reference'] ?? '')));
 
             if ($currentOrderReference !== $nextOrderReference) {
                 throw ValidationException::withMessages([
                     'details.service_order_reference' => 'درخواست قطعه پس از ثبت به سفارش سرویس دیگری منتقل نمی‌شود.',
                 ]);
+            }
+
+            if ($item->status === 'reserved') {
+                $reservationFields = [
+                    'store_sku',
+                    'store_warehouse_id',
+                    'store_lot_number',
+                    'store_serial_numbers',
+                    'requested_quantity',
+                    'unit',
+                    'part_reference',
+                ];
+                foreach ($reservationFields as $field) {
+                    $currentValue = is_scalar($currentDetails[$field] ?? null)
+                        ? trim((string) $currentDetails[$field])
+                        : '';
+                    $nextValue = is_scalar($details[$field] ?? null)
+                        ? trim((string) $details[$field])
+                        : '';
+
+                    if ($currentValue !== $nextValue) {
+                        throw ValidationException::withMessages([
+                            'details.'.$field => 'پس از رزرو موجودی، مشخصات قطعه و انبار قابل تغییر نیست؛ ابتدا رزرو را آزاد کنید.',
+                        ]);
+                    }
+                }
             }
         }
 
