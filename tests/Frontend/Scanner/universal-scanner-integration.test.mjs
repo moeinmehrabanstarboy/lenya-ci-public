@@ -85,7 +85,7 @@ const fixedAssetController = readFileSync(
 );
 
 test('fixed-asset QR scans resolve within workspace and branch visibility', () => {
-    assert.match(fixedAssetController, /fixed_assets/);
+    assert.match(fixedAssetController, /FixedAsset::query\(\)/);
     assert.match(fixedAssetController, /branchScope/);
     assert.match(fixedAssetController, /LENYA-ASSET:/);
     assert.match(fixedAssetController, /'status' => 'ambiguous'/);
