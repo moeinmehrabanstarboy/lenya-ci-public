@@ -255,6 +255,19 @@ test('keyboard wedge adapter resets human-paced or modifier key sequences', () =
     assert.equal(adapter.push('Tab', 300).scan, null);
 });
 
+test('keyboard wedge adapter clamps oversized minimum and maximum payload lengths', () => {
+    const adapter = new KeyboardWedgeAdapter({ minLength: 600, maxLength: 700 });
+
+    assert.equal(adapter.minLength, 512);
+    assert.equal(adapter.maxLength, 512);
+
+    for (let index = 0; index < 512; index += 1) {
+        assert.equal(adapter.push('A', 100 + index).overflow, undefined);
+    }
+
+    assert.equal(adapter.push('B', 612).overflow, true);
+});
+
 test('keyboard wedge adapter caps payload length and supports suffix terminators', () => {
     const adapter = new KeyboardWedgeAdapter({ minLength: 3, maxLength: 4, terminators: ['Enter', 'Tab'] });
     for (let index = 0; index < 4; index += 1) adapter.push(String(index), 100 + index * 10);
