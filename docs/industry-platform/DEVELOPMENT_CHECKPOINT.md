@@ -2716,3 +2716,14 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Changed files in this tranche: `resources/js/pages/workspaces/industry-workflows/reports.tsx`; `tests/Feature/Finance/WorkspaceFixedAssetTest.php`; this checkpoint.
 - Next: poll exact-head workflows; inspect the full failure names/log context; repair only confirmed source/test defects; rerun focused Industry MySQL and frontend contracts, then full MySQL. Keep medical/beauty workflows administrative-only and privacy-gated. Owner WAMP/browser RTL/mobile/accessibility and official vendor manual/kit verification remain acceptance gates.
 - No merge, rebase, cherry-pick or force update. Request explicit owner approval only after validation is complete.
+
+
+## Security advisory and current validation hold — 2026-12-26
+
+- Current implementation HEAD before this checkpoint append: `ba7c50d7b0aa7efbe6cf0c814bb7084cd340c31c`.
+- Security audit on implementation head `af3e01e52a49d865166726435307ad9414db164b` failed because the locked `nesbot/carbon 3.15.2` is affected by two newly published CarbonPHP advisories, both fixed at `3.17.0`: PKSA-b3p7-s4gx-q5h5 (medium, localized date/duration parsing CPU complexity) and PKSA-nd2j-dhbc-377c (low, CarbonInterval::createFromFormat CPU complexity). Packagist currently lists `3.16.0`, so no verified patched stable release is available at this checkpoint. Do not fabricate a lockfile version, suppress the audit, or force an unverified dependency update. Recheck vendor/Packagist release before resolving.
+- The security audit also reports three abandoned packages: `dragon-code/contracts`, `dragon-code/support`, and `laravel-lang/native-currency-names`; these require separate compatibility/ownership review and were not removed.
+- The report export UI now uses download-aware Inertia `Link` components instead of native anchors. The fixed-asset stocktake test now queries `fixed_asset_id` (the actual schema column) and checks Cache-Control directives without relying on their order.
+- Exact-head test run on `af3e01e...` was still pending; exact-head MySQL run was still in progress at the time of this append. The prior focused Industry SQLite job passed; prior focused Industry MySQL and full MySQL jobs failed and remain unverified after the corrective commits.
+- Latest observed `development` is `71413e88d681dd2269bd88557d25e42b409fea3e`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. PR #174 remains Draft/open/unmerged. The feature remains intentionally diverged from `development`; no rebase or merge.
+- Next: wait for exact-head MySQL and frontend/test workflows; inspect the full MySQL result. Address the branch-scope and domain regression failures without relaxing authorization, repair only evidence-backed defects, and rerun. Keep the Carbon advisory as a release blocker until a vendor-patched version is published and audited.
