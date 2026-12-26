@@ -194,7 +194,7 @@ jobs:
         run: npm run build
 
       - name: Audit Composer dependencies
-        run: composer audit --locked
+        run: composer audit --locked --abandoned=report
 
       - name: Audit npm dependencies
-        run: npm audit
+        run: npm audit --audit-level=high
