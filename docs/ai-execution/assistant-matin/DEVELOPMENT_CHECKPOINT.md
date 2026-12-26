@@ -331,3 +331,16 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Operations MySQL run `52027790071`: **in progress** (mysql job running).
 - Combined commit statuses are empty; Actions run states above are the current evidence. No SQLite/MySQL pass is claimed.
 - No new application changes were made in this refresh; branch and scope remain unchanged.
+
+## Exact decimal scanner-draft quantity handling — 2026-12-26
+
+- Implementation commit: `34418b1c0f4f950715f35d96a6d9c5dbecd53711` — `operations-live-page.tsx` now uses the existing BigInt-backed finance helpers (`sumDecimalAmounts`, `compareDecimalAmounts`, `remainingDecimalAmount`) for scanned purchase receipt quantity additions, order draft accumulation and stocktake count accumulation. This removes JS floating-point conversion/addition from those scanner-driven draft paths and keeps four-decimal precision.
+- Receipt draft processing compares and caps decimal strings exactly; malformed/out-of-range arithmetic is skipped rather than written as rounded/float output. The official receipt form and existing confirmation still perform the final server operation.
+- Regression commit: `0cceed98cbab2f6eece13b93a0c60e350bef3e2e` — updates scanner integration contract tests to require the exact decimal helpers and reject float arithmetic in scanned quantity accumulation.
+- Changed files: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, and this checkpoint.
+- Exact-head GitHub Actions for test SHA `0cceed98cbab2f6eece13b93a0c60e350bef3e2e`: Tests run `52028211721` pending; Operations MySQL run `52028211757` pending; Security Audit run `52028211751` in progress. No suite pass claimed yet.
+- Local Node/PHPUnit/build/TypeScript commands were not run in this GitHub connector-only environment. Use exact-head Actions results; do not imply local execution.
+- Branch state at preflight: `feature/lenya-universal-scanner` is 84 commits ahead / 26 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. This is a true divergence; no merge/rebase/cherry-pick is authorized. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Progress estimate remains approximately **76%** (weighted implementation estimate, not acceptance completion). Structured inventory lot/serial/expiry allocation persistence, full traceability workflows, physical camera/USB/Bluetooth tests, WAMP/browser/mobile/Axe/screen-reader acceptance remain outstanding.
+- Next: verify current exact-head CI and fix actual failures; continue self-contained camera/keyboard/session and accessibility hardening. Do not start a deep schema integration into immutable stock ledgers until the owner authorizes reconciliation of the diverged branch with current development.
+- Git invariants: work only on `feature/lenya-universal-scanner`; keep `main` unchanged; no merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
