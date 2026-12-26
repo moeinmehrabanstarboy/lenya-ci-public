@@ -5875,3 +5875,19 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - PR `#180` remains open against `main` with 1,129 changed files; it was not retargeted or merged. No rebase, merge, cherry-pick or force-push was performed. Protected branches are untouched.
 - The branch remains **not merge-ready** until exact-head SQLite/MySQL/static/frontend/migration checks finish, the branch divergence is reconciled through an owner-approved plan, and PR `#180` is confirmed to target the intended integration branch.
 - Next: inspect the two active full suites, fix only reproduced failures, collect MySQL rollback/reapply and remaining frontend/static results, and keep owner/legal/provider gates explicit. Do not edit or merge `main` or `development`.
+
+### Commercial return concurrency follow-up — 2026-12-26
+
+- Implementation HEAD under new exact validation: `b465e2a15936a8f89b5c4a667cd38fdf307d1609`.
+- Added two MySQL-only independent-worker regressions in `tests/Feature/Operations/OperationsConcurrencyTest.php`:
+  - `test_concurrent_distinct_sale_returns_cannot_exceed_sold_quantity`: two concurrent, different idempotency keys attempt to return the only sold unit; exactly one must succeed, one must receive a validation conflict, and only one return/item/stock movement/audit event may persist.
+  - `test_concurrent_distinct_purchase_returns_cannot_exceed_received_quantity`: applies the same invariant to the only received purchase unit; only one return and stock decrement may persist.
+- Existing same-key sale/purchase return replay tests remain unchanged. The production service already locks the order before checking cumulative returned quantities; these additions verify the distinct-key race using independent application processes.
+- Prior implementation commit `20dda4e894f6f7d8880e279c7c7b432790d4b887` also added mixed settlement line arithmetic coverage for sale, refund, chargeback, fee, signed adjustments and the no-duplicate-ledger boundary.
+- Exact-head CI for `b465e2a`: Tests run `52012411341` pending/no runner assigned at latest poll; MySQL 8.4 run `52012411370` is initializing the disposable service container; Security Audit runs `52012411332` and `52012418665` in progress. No new test pass is claimed yet.
+- Latest exact MySQL success remains the earlier `ad8eb19` run (2,130 passed, 3 skipped, 24,958 assertions, concurrency and migration rollback/reapply passed); it does not validate these latest additions.
+- Files changed in the latest implementation slice: `tests/Feature/Financial/CommerceSettlementReconciliationTest.php` and `tests/Feature/Operations/OperationsConcurrencyTest.php`. No production source behavior was changed in these two test commits.
+- Current refs: `development` `9ecb3524429eb27f8c1d07bc9c8f6eaaef0c6921`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Feature branch comparison: **1,621 ahead / 1,480 behind**, `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; 300 changed files.
+- PR `#180` remains open against `main` (wrong target for the intended development integration), not merged or retargeted. No rebase/merge/cherry-pick/force-push; protected branches remain untouched.
+- Progress estimate remains Financial **97%**, Commercial **68%**, Integrations **92%**, Platform **42%**, Overall **75%**. The estimates are implementation approximations, not test coverage or merge readiness.
+- Next: collect exact-head MySQL and SQLite/quality results, including the two new MySQL concurrency regressions and migration rollback/reapply; fix only reproducible failures. Branch divergence, PR target and owner-gated provider/legal/production recovery decisions remain blockers. Keep `main` and `development` untouched.
