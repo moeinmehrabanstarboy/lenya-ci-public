@@ -4097,6 +4097,8 @@ function ChequeSettlementAllocationForm({
     chequeAmount,
     currency,
     currencyPrecision,
+    accountCurrency,
+    baseCurrency,
     locale,
     initialDocumentId,
     documents,
@@ -4108,20 +4110,33 @@ function ChequeSettlementAllocationForm({
     chequeAmount: string;
     currency: string;
     currencyPrecision: number;
+    accountCurrency: string;
+    baseCurrency: string;
     locale: string;
     initialDocumentId: number | null;
     documents: AllocationDocument[];
 }) {
     const form = useForm({
         allocations: [
-            { document_id: initialDocumentId?.toString() ?? '', amount: '' },
+            {
+                document_id: initialDocumentId?.toString() ?? '',
+                amount: '',
+                account_amount: '',
+                account_exchange_rate: '',
+            },
         ],
     });
+    const requiresAccountConversion =
+        accountCurrency.toUpperCase() !== currency.toUpperCase() &&
+        accountCurrency.toUpperCase() !== baseCurrency.toUpperCase();
+    const accountPrecision = currencyFractionDigits(accountCurrency);
     const allocationValues = useMemo(() => {
         const values: Record<string, string> = {};
         form.data.allocations.forEach((allocation, index) => {
             values[`allocations.${index}.document_id`] = allocation.document_id;
             values[`allocations.${index}.amount`] = allocation.amount;
+            values[`allocations.${index}.account_amount`] = allocation.account_amount;
+            values[`allocations.${index}.account_exchange_rate`] = allocation.account_exchange_rate;
         });
         return values;
     }, [form.data.allocations]);
@@ -4148,9 +4163,32 @@ function ChequeSettlementAllocationForm({
                 maxIntegerDigits: 16,
                 decimalPlaces: currencyPrecision,
             };
+            schema[`allocations.${index}.account_amount`] = {
+                label: translate(locale, 'financialPayment.field.accountAmount'),
+                type: 'number',
+                required: requiresAccountConversion,
+                min: accountPrecision === 0 ? 1 : 0.0001,
+                maxIntegerDigits: 16,
+                decimalPlaces: accountPrecision,
+            };
+            schema[`allocations.${index}.account_exchange_rate`] = {
+                label: translate(locale, 'financialPayment.field.accountExchangeRate'),
+                type: 'number',
+                required: requiresAccountConversion,
+                min: 0.0001,
+                maxIntegerDigits: 16,
+                decimalPlaces: 4,
+            };
         });
         return schema;
-    }, [currencyPrecision, direction, form.data.allocations.length, locale]);
+    }, [
+        accountPrecision,
+        currencyPrecision,
+        direction,
+        form.data.allocations.length,
+        locale,
+        requiresAccountConversion,
+    ]);
     const validation = useSmartFormValidation(
         allocationValues,
         allocationSchema,
@@ -4249,7 +4287,7 @@ function ChequeSettlementAllocationForm({
 
     function updateAllocation(
         index: number,
-        field: 'document_id' | 'amount',
+        field: 'document_id' | 'amount' | 'account_amount' | 'account_exchange_rate',
         value: string,
     ) {
         form.setData(
@@ -4414,7 +4452,7 @@ function ChequeSettlementAllocationForm({
                         return (
                             <div
                                 key={index}
-                                className="grid gap-2 rounded-lg bg-muted/30 p-2 md:grid-cols-[minmax(12rem,1fr)_10rem_auto]"
+                                className="grid gap-2 rounded-lg bg-muted/30 p-2 md:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_10rem_10rem_10rem_auto]"
                             >
                                 <label className="space-y-1">
                                     <span className="block text-xs text-muted-foreground">
@@ -4513,6 +4551,64 @@ function ChequeSettlementAllocationForm({
                                         message={amountError}
                                     />
                                 </label>
+                                {requiresAccountConversion ? (
+                                    <>
+                                        <label className="space-y-1">
+                                            <span className="block text-xs text-muted-foreground">
+                                                {translate(locale, 'financialPayment.field.accountAmount')} · {accountCurrency}
+                                            </span>
+                                            <MoneyInput
+                                                id={'cheque-allocation-account-amount-' + chequeId + '-' + index}
+                                                value={allocation.account_amount}
+                                                onValueChange={(value) => updateAllocation(index, 'account_amount', value)}
+                                                currency={accountCurrency}
+                                                maximumFractionDigits={accountPrecision}
+                                                showTomanEquivalent={false}
+                                                required
+                                                min={accountPrecision === 0 ? '1' : '0.0001'}
+                                                density="compact"
+                                                aria-invalid={Boolean(
+                                                    allocationServerErrors['allocations.' + index + '.account_amount'] ??
+                                                    validation.errors['allocations.' + index + '.account_amount'],
+                                                )}
+                                            />
+                                            <InputError
+                                                id={'cheque-allocation-account-amount-error-' + chequeId + '-' + index}
+                                                role="alert"
+                                                message={
+                                                    allocationServerErrors['allocations.' + index + '.account_amount'] ??
+                                                    validation.errors['allocations.' + index + '.account_amount']
+                                                }
+                                            />
+                                        </label>
+                                        <label className="space-y-1">
+                                            <span className="block text-xs text-muted-foreground">
+                                                {translate(locale, 'financialPayment.field.accountExchangeRate')} · {baseCurrency}
+                                            </span>
+                                            <input
+                                                id={'cheque-allocation-account-rate-' + chequeId + '-' + index}
+                                                required
+                                                inputMode="decimal"
+                                                value={allocation.account_exchange_rate}
+                                                onChange={(event) => updateAllocation(index, 'account_exchange_rate', event.target.value)}
+                                                onBlur={() => validation.validateField(('allocations.' + index + '.account_exchange_rate') as keyof typeof allocationValues)}
+                                                aria-invalid={Boolean(
+                                                    allocationServerErrors['allocations.' + index + '.account_exchange_rate'] ??
+                                                    validation.errors['allocations.' + index + '.account_exchange_rate'],
+                                                )}
+                                                className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                            />
+                                            <InputError
+                                                id={'cheque-allocation-account-rate-error-' + chequeId + '-' + index}
+                                                role="alert"
+                                                message={
+                                                    allocationServerErrors['allocations.' + index + '.account_exchange_rate'] ??
+                                                    validation.errors['allocations.' + index + '.account_exchange_rate']
+                                                }
+                                            />
+                                        </label>
+                                    </>
+                                ) : null}
                                 {form.data.allocations.length > 1 ? (
                                     <button
                                         type="button"
@@ -4575,7 +4671,12 @@ function ChequeSettlementAllocationForm({
                         onClick={() => {
                             form.setData('allocations', [
                                 ...form.data.allocations,
-                                { document_id: '', amount: '' },
+                                {
+                                    document_id: '',
+                                    amount: '',
+                                    account_amount: '',
+                                    account_exchange_rate: '',
+                                },
                             ]);
                             form.clearErrors();
                             validation.clearErrors();
