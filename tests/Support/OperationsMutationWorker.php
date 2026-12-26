@@ -134,6 +134,11 @@ try {
             $actor,
             $payload,
         ),
+        'settlement-ingest-reference' => app(WorkspaceCommerceSettlementService::class)->ingest(
+            (int) $workspaceId,
+            $actor,
+            $payload,
+        ),
         'settlement-sale-match' => app(WorkspaceCommerceSettlementService::class)->matchSaleLine(
             (int) $workspaceId,
             (int) $payload['batch_id'],
@@ -216,6 +221,7 @@ try {
 
     $expectedSettlementConflictField = match ($scenario) {
         'settlement-ingest' => 'idempotency_key',
+        'settlement-ingest-reference' => 'settlement_reference',
         'settlement-sale-match' => 'line',
         'settlement-credit-note-match' => 'credit_note_id',
         'settlement-refund-record-match' => 'refund_record_id',
