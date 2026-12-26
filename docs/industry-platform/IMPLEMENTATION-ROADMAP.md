@@ -693,3 +693,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Closed a report privacy gap where individual titles/raw references could still appear in the generic overdue/upcoming lists beside aggregate specialist analytics. The service now skips those queries and returns empty lists for 13 aggregate-only profiles; the page hides the detail-list section for the same allowlist.
 - Added Feature and frontend contract assertions. Exact-head tests/static/build remain pending; do not promote the branch until they finish and owner-side browser/RTL/accessibility review is complete.
 - Current test source counts: Registry Unit 44, Workflow Catalog Unit 19, Industry Workflow Feature 84, frontend report contracts 6.
+
+## Auto Service — canonical Store inventory reservation lifecycle — 2026-12-26
+
+- Structured part requests are linked to an approved same-branch service order and canonical active Store products/warehouses.
+- The service workflow reserves canonical Inventory stock on `requested → reserved`, consumes the reservation and posts the standard stock movement on `reserved → consumed`, and releases it on `reserved → cancelled`. Idempotency and branch/permission checks are enforced at the service boundary; the linked reservation appears in the read model.
+- Store/Operations metadata remains hidden from workflow-only roles. The integration does not create an invoice, Payroll calculation, WIP/labor cost or Finance journal.
+- Regression coverage covers reservation creation, consumption, release, idempotent replay, branch isolation and restricted-role privacy. Latest branch CI is being rerun after fixture/revision fixes; no green exact-head MySQL claim is made here.
+- Remaining work: technician-time capture and manager approval, policy-backed labor costing/invoice handoff, capacity planning, repair history and official product edition/kit verification.
