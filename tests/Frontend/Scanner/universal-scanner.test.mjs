@@ -99,6 +99,9 @@ test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed ele
     assert.throws(() => parseGs1ElementString('\x1d' + raw));
     assert.throws(() => parseGs1ElementString('(17)251332'));
     assert.throws(() => parseGs1ElementString('(17)251231(17)260101'));
+    assert.throws(() => parseGs1ElementString('(3931)840ABC'));
+    assert.throws(() => parseGs1ElementString('(3912)84012A'));
+
 });
 
 

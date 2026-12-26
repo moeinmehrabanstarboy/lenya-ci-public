@@ -114,6 +114,8 @@ class BarcodeValueTest extends TestCase
             "\x1D" . $raw,
             '(17)251332',
             '(17)251231(17)260101',
+            '(3931)840ABC',
+            '(3912)84012A',
         ] as $invalid) {
             try {
                 BarcodeValue::parseGs1($invalid);
