@@ -344,3 +344,28 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Progress estimate remains approximately **76%** (weighted implementation estimate, not acceptance completion). Structured inventory lot/serial/expiry allocation persistence, full traceability workflows, physical camera/USB/Bluetooth tests, WAMP/browser/mobile/Axe/screen-reader acceptance remain outstanding.
 - Next: verify current exact-head CI and fix actual failures; continue self-contained camera/keyboard/session and accessibility hardening. Do not start a deep schema integration into immutable stock ledgers until the owner authorizes reconciliation of the diverged branch with current development.
 - Git invariants: work only on `feature/lenya-universal-scanner`; keep `main` unchanged; no merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+## Exact decimal arithmetic and camera decode cadence — 2026-12-26
+
+### Exact decimal draft quantities
+- Implementation commit: `34418b1c0f4f950715f35d96a6d9c5dbecd53711`.
+- Scanner-driven purchase receipt draft increments, sales/POS order draft accumulation and stocktake count accumulation now use the existing BigInt-backed finance helpers: `sumDecimalAmounts`, `compareDecimalAmounts`, and `remainingDecimalAmount`.
+- Receipt scan increments are compared/capped against the remaining quantity without JS floating-point conversion. Invalid decimal arithmetic is skipped instead of being rounded into the draft. The official form and backend operation confirmation remain unchanged.
+- Regression contract commit: `0cceed98cbab2f6eece13b93a0c60e350bef3e2e` checks exact decimal arithmetic and rejects float-based accumulation in scanner apply paths.
+
+### Bounded camera decoding
+- Implementation commit: `51586d53d8ed5d26ba633c1da8807a94b84d6320` adds `CAMERA_DECODE_INTERVAL_MS = 120` and uses the requestAnimationFrame timestamp to invoke WASM decoding at most once per 120ms, instead of invoking it on every display refresh.
+- Regression contract commit: `176f25cab663608158ea537af0499e9607bce628` asserts that the decode loop is explicitly throttled and remains scheduled while camera is active.
+- Rationale: maintain a smooth preview while limiting decoder work to about 8.3 checks/second, reducing unnecessary CPU/battery use on mobile/low-power devices.
+
+### Validation and branch
+- Exact test SHA: `176f25cab663608158ea537af0499e9607bce628`.
+- Tests run `52028316161`: pending; no quality/frontend result surfaced yet.
+- Security Audit `52028316215`: queued.
+- Operations MySQL `52028316204`: queued.
+- Earlier exact test SHA `0cceed98cbab2f6eece13b93a0c60e350bef3e2e`: Tests `52028211721` pending/no job rows; MySQL `52028211757` pending at install step; Security Audit `52028211751` succeeded. These earlier results do not replace exact latest run.
+- Local Node/PHPUnit/TypeScript/build/browser tests were not run in this GitHub connector-only environment. No suite pass claimed.
+- Current compare: feature branch is 90 commits ahead / 26 behind current `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`; branch remains diverged. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no writes to it.
+- Weighted progress estimate: approximately **77%**. Remaining: structured lot/serial/expiry stock allocation domain and end-to-end genealogy; expanded GS1 fixtures/application identifiers; exact-head CI completion; physical camera/HID device and WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: collect current exact-head CI, fix actual failures; continue camera source lifecycle, keyboard input reliability, scan queue safety and accessibility. Do not merge/rebase/cherry-pick while the branch is diverged without explicit owner approval.
+- Git invariants: only `feature/lenya-universal-scanner`; no `main` changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
