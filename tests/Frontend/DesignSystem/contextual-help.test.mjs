@@ -812,17 +812,29 @@ void test('contextual help resolves Workspace vertical routes to published guide
     const spotlightCases = [
         [
             '/admin/growth',
-            ['admin-growth-overview', 'admin-growth-kpis', 'admin-growth-trends'],
+            [
+                'admin-growth-overview',
+                'admin-growth-kpis',
+                'admin-growth-trends',
+            ],
             growthDashboardPage,
         ],
         [
             '/admin/growth/leads',
-            ['admin-leads-overview', 'admin-leads-filters', 'admin-leads-results'],
+            [
+                'admin-leads-overview',
+                'admin-leads-filters',
+                'admin-leads-results',
+            ],
             growthLeadsPage,
         ],
         [
             '/admin/growth/plans',
-            ['admin-growth-plans-overview', 'admin-growth-plans-list', 'admin-growth-plans-storage'],
+            [
+                'admin-growth-plans-overview',
+                'admin-growth-plans-list',
+                'admin-growth-plans-storage',
+            ],
             growthPlansPage,
         ],
         ['/personal-finance', ['finance-overview'], financeOverview],
