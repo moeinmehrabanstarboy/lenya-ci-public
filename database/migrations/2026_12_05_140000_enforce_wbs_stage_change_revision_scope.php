@@ -8,11 +8,24 @@ return new class extends Migration
 {
     public function up(): void
     {
+        $stageChangeIndex = DB::selectOne(
+            'SELECT 1 FROM information_schema.STATISTICS '
+            .'WHERE TABLE_SCHEMA = DATABASE() '
+            .'AND TABLE_NAME = ? '
+            .'AND INDEX_NAME = ? LIMIT 1',
+            ['project_accounting_wbs_stage_changes', 'proj_wbs_changes_stage_revision_index'],
+        );
+
+        if ($stageChangeIndex === null) {
+            Schema::table('project_accounting_wbs_stage_changes', function (Blueprint $table): void {
+                $table->index(
+                    ['tenant_id', 'workspace_id', 'project_id', 'wbs_revision_id', 'stage_id'],
+                    'proj_wbs_changes_stage_revision_index',
+                );
+            });
+        }
+
         Schema::table('project_accounting_wbs_stage_changes', function (Blueprint $table): void {
-            $table->index(
-                ['tenant_id', 'workspace_id', 'project_id', 'wbs_revision_id', 'stage_id'],
-                'proj_wbs_changes_stage_revision_index',
-            );
             $table->foreign(
                 ['tenant_id', 'workspace_id', 'project_id', 'wbs_revision_id', 'stage_id'],
                 'proj_wbs_changes_stage_revision_fk',
@@ -40,7 +53,30 @@ return new class extends Migration
                 $table->dropForeign('proj_wbs_changes_stage_revision_fk');
             }
 
-            $table->dropIndex('proj_wbs_changes_stage_revision_index');
         });
+
+        if (! $sqlite) {
+            $indexForeignKeys = DB::select(
+                'SELECT TABLE_NAME AS table_name, CONSTRAINT_NAME AS constraint_name '
+                .'FROM information_schema.REFERENTIAL_CONSTRAINTS '
+                .'WHERE CONSTRAINT_SCHEMA = DATABASE() '
+                .'AND REFERENCED_TABLE_NAME = ? '
+                .'AND UNIQUE_CONSTRAINT_NAME = ?',
+                ['project_accounting_wbs_stage_changes', 'proj_wbs_changes_stage_revision_index'],
+            );
+
+            // Keep a parent index while a later migration still references it.
+            // Its owning table migration runs later in reverse order and removes
+            // the index with the table; up() safely reuses it on a partial reapply.
+            if ($indexForeignKeys === []) {
+                Schema::table('project_accounting_wbs_stage_changes', function (Blueprint $table): void {
+                    $table->dropIndex('proj_wbs_changes_stage_revision_index');
+                });
+            }
+        } else {
+            Schema::table('project_accounting_wbs_stage_changes', function (Blueprint $table): void {
+                $table->dropIndex('proj_wbs_changes_stage_revision_index');
+            });
+        }
     }
 };
