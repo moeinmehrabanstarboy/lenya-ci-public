@@ -460,13 +460,24 @@ export default function PlatformAdminDashboard({
                             </>
                         )}
                         {!overview.queue.database_queue_available && (
-                            <article className="admin-console-metric admin-console-metric--slate" data-dashboard-reveal>
-                                <div className="admin-console-metric-icon"><Activity aria-hidden="true" /></div>
+                            <article
+                                className="admin-console-metric admin-console-metric--slate"
+                                data-dashboard-reveal
+                            >
+                                <div className="admin-console-metric-icon">
+                                    <Activity aria-hidden="true" />
+                                </div>
                                 <div className="min-w-0">
-                                    <p className="admin-console-muted">وضعیت صف اجرا</p>
-                                    <p className="admin-console-metric-value">—</p>
+                                    <p className="admin-console-muted">
+                                        وضعیت صف اجرا
+                                    </p>
+                                    <p className="admin-console-metric-value">
+                                        —
+                                    </p>
                                     <p className="admin-console-metric-detail">
-                                        درایور {overview.queue.driver} است؛ شمارش صف پایگاه‌داده برای این درایور قابل ارائه نیست.
+                                        درایور {overview.queue.driver} است؛
+                                        شمارش صف پایگاه‌داده برای این درایور قابل
+                                        ارائه نیست.
                                     </p>
                                 </div>
                             </article>
@@ -491,12 +502,24 @@ export default function PlatformAdminDashboard({
                                 tone="violet"
                             />
                         ) : (
-                            <article className="admin-console-metric admin-console-metric--slate" data-dashboard-reveal>
-                                <div className="admin-console-metric-icon"><Activity aria-hidden="true" /></div>
+                            <article
+                                className="admin-console-metric admin-console-metric--slate"
+                                data-dashboard-reveal
+                            >
+                                <div className="admin-console-metric-icon">
+                                    <Activity aria-hidden="true" />
+                                </div>
                                 <div className="min-w-0">
-                                    <p className="admin-console-muted">کارهای پس‌زمینه ناموفق</p>
-                                    <p className="admin-console-metric-value">—</p>
-                                    <p className="admin-console-metric-detail">منبع شمارش کارهای ناموفق در دسترس نیست؛ مقدار صفر فرض نشده است.</p>
+                                    <p className="admin-console-muted">
+                                        کارهای پس‌زمینه ناموفق
+                                    </p>
+                                    <p className="admin-console-metric-value">
+                                        —
+                                    </p>
+                                    <p className="admin-console-metric-detail">
+                                        منبع شمارش کارهای ناموفق در دسترس نیست؛
+                                        مقدار صفر فرض نشده است.
+                                    </p>
                                 </div>
                             </article>
                         )}
@@ -706,12 +729,15 @@ export default function PlatformAdminDashboard({
                     </div>
                     {!overview.queue.database_queue_available && (
                         <p className="admin-console-muted" role="status">
-                            پایش صف در دسترس نیست؛ درایور فعلی «{overview.queue.driver}» است یا اتصال/جدول صف قابل خواندن نیست. مقدار صفر به‌عنوان سلامت صف تفسیر نشود.
+                            پایش صف در دسترس نیست؛ درایور فعلی «
+                            {overview.queue.driver}» است یا اتصال/جدول صف قابل
+                            خواندن نیست. مقدار صفر به‌عنوان سلامت صف تفسیر نشود.
                         </p>
                     )}
                     {!overview.queue.failed_jobs_available && (
                         <p className="admin-console-muted" role="status">
-                            شمارنده کارهای ناموفق صف در دسترس نیست؛ جدول یا درایور ثبت شکست‌ها قابل خواندن نیست.
+                            شمارنده کارهای ناموفق صف در دسترس نیست؛ جدول یا
+                            درایور ثبت شکست‌ها قابل خواندن نیست.
                         </p>
                     )}
                 </section>
