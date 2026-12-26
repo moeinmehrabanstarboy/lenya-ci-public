@@ -437,6 +437,136 @@ final class CommerceSettlementReconciliationTest extends TestCase
         );
     }
 
+    public function test_settlement_line_and_bank_payout_cannot_cross_account_branches(): void
+    {
+        [$owner, $tenant, $workspace, $batchBranch, $batchAccount, $warehouse, $productId, $customerId] = $this->createWorkspace();
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مبدأ مستقل تسویه',
+            'code' => 'SETTLEMENT-OTHER-BRANCH',
+            'is_main' => false,
+        ]);
+        $otherAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی شعبه مستقل',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+        $otherWarehouseId = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'SETTLEMENT-OTHER-WH',
+            'name' => 'انبار شعبه مستقل',
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+        $otherSaleId = $this->createPostedSale(
+            $owner,
+            $workspace,
+            (object) ['id' => $otherWarehouseId],
+            $productId,
+            $customerId,
+            'EXT-ORDER-OTHER-BRANCH-001',
+            'commerce-other-branch-sale-0001',
+        );
+
+        $date = now('UTC')->toDateString();
+        $payoutReference = 'PAYOUT-OTHER-BRANCH-001';
+        $payload = $this->batchPayload(
+            (int) $batchAccount->id,
+            $date,
+            [[
+                'line_type' => 'sale',
+                'line_reference' => 'OTHER-BRANCH-SALE-LINE-001',
+                'external_order_reference' => 'EXT-ORDER-OTHER-BRANCH-001',
+                'gross_amount' => '10.0000',
+                'discount_amount' => '0.0000',
+            ]],
+            [
+                'gross_total' => '10.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '10.0000',
+            ],
+            'settlement-branch-mismatch-idem-0001',
+            $payoutReference,
+        );
+        $payload['settlement_reference'] = 'SETTLEMENT-OTHER-BRANCH-001';
+
+        $service = app(WorkspaceCommerceSettlementService::class);
+        $batch = $service->ingest((int) $workspace->getKey(), $owner, $payload);
+        $lineId = (int) DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch['id'])
+            ->value('id');
+
+        $bankCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',10.0000,USD,واریز شعبه دیگر,'.$payoutReference,
+        ]);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('other-branch-payout.csv', $bankCsv),
+            (int) $otherAccount->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        $ledgerEntryCountBeforeMatches = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        try {
+            $service->matchSaleLine(
+                (int) $workspace->getKey(),
+                (int) $batch['id'],
+                $lineId,
+                $otherSaleId,
+                $owner,
+            );
+            $this->fail('A sale from another branch must not reconcile to this branch settlement line.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('sale_order_id', $exception->errors());
+        }
+
+        try {
+            $service->linkBankPayout(
+                (int) $workspace->getKey(),
+                (int) $batch['id'],
+                $bankTransactionId,
+                $owner,
+            );
+            $this->fail('A payout from another branch bank account must not link to this settlement.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('bank_transaction_id', $exception->errors());
+        }
+
+        $this->assertSame(0, DB::table('financial_commerce_settlement_line_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch['id'])
+            ->count());
+        $this->assertDatabaseMissing('financial_commerce_settlement_bank_matches', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'batch_id' => $batch['id'],
+        ]);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'financial_account_id' => $otherAccount->getKey(),
+            'status' => 'unmatched',
+            'matched_ledger_entry_id' => null,
+        ]);
+        $this->assertSame($ledgerEntryCountBeforeMatches, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
     public function test_partial_sale_settlement_matches_accumulate_exactly_across_batches(): void
     {
         [$owner, $tenant, $workspace, $branch, $account, $warehouse, $product, $customer] = $this->createWorkspace();
