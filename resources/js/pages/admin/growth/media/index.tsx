@@ -103,7 +103,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--media space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
+                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4" data-lenya-tour-target="admin-growth-media-overview">
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / MEDIA
@@ -174,6 +174,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
 
                 <form
                     onSubmit={submit}
+                    data-lenya-tour-target="admin-growth-media-upload"
                     className="grid gap-4 rounded-2xl border bg-card p-5 md:grid-cols-2"
                 >
                     <div className="md:col-span-2">
@@ -253,7 +254,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                     </div>
                 </form>
 
-                <section className="space-y-4">
+                <section className="space-y-4" data-lenya-tour-target="admin-growth-media-library">
                     <div className="flex items-center justify-between">
                         <h2 className="font-black">رسانه‌های ثبت‌شده</h2>
                         <span className="text-sm text-muted-foreground">

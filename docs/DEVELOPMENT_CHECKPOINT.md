@@ -9346,3 +9346,13 @@ Six tests were added for:
 - No payment, accounting, API, authorization, idempotency, or persisted-data behavior was changed. These isolated fixes unblock the subsequent frontend contract and build steps for exact-head verification.
 - Changed files: `tests/Frontend/Financial/payables-contract.test.mjs`, `resources/js/pages/workspaces/financial-receivables/index.tsx`, `resources/js/pages/workspaces/financial-payables/index.tsx`, and this checkpoint.
 - Next: require Oxfmt, static quality, frontend contracts, frontend build, SQLite/MySQL and dependency audit to complete on the resulting exact HEAD; do not claim readiness until all required checks are green.
+
+
+## Assistant 2 UX — Growth operations contextual tours — 2026-12-26
+
+- Extended exact route-aware Contextual Help and Spotlight targets to all remaining primary Growth administration pages: campaigns, content studio, industries, A/B experiments, synthetic-data demos, aggregated-data marketing Agent, and private media library.
+- Each route now exposes an overview anchor and two task-specific destinations on visible page elements: create/list for campaigns, pages/edit for content, industry list/edit, experiment create/list, sandbox scenarios/history, allowed-data/prompt for Agent, and upload/library for media.
+- Added matching executable source contracts that resolve each exact route and verify all target IDs against the actual page source. Added negative route-boundary tests so nested campaign actions, content previews, industry edits, experiment reports, and private media downloads do not reuse index-page tours.
+- No Growth business logic, publication, billing, campaign spend, media privacy, AI invocation, APIs or permission behavior was changed.
+- Exact-head formatting/static quality/frontend contracts/build, SQLite/MySQL, security and browser acceptance remain required before test handoff.
+

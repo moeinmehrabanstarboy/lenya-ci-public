@@ -38,7 +38,7 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--demos space-y-7 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
+                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4" data-lenya-tour-target="admin-growth-demos-overview">
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / SANDBOX
@@ -63,7 +63,7 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                     تولید می‌شوند. هیچ خرید، سفارش، رزرو، تراکنش یا تغییر واقعی
                     اجرا نمی‌شود.
                 </div>
-                <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-lenya-tour-target="admin-growth-demos-scenarios">
                     {Object.entries(scenarios).map(([key, scenario]) => (
                         <article
                             key={key}
@@ -159,7 +159,7 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                         </div>
                     </section>
                 )}
-                <section className="rounded-2xl border bg-card p-5">
+                <section className="rounded-2xl border bg-card p-5" data-lenya-tour-target="admin-growth-demos-history">
                     <h2 className="font-black">تاریخچه اجراهای Sandbox</h2>
                     <div className="mt-4 divide-y">
                         {sessions.map((session) => (

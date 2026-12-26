@@ -27,7 +27,7 @@ export default function GrowthAgent({
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--agent mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
+                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4" data-lenya-tour-target="admin-growth-agent-overview">
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / AI STUDIO
@@ -47,7 +47,7 @@ export default function GrowthAgent({
                         بازگشت به داشبورد
                     </Link>
                 </header>
-                <section className="rounded-2xl border bg-card p-5 sm:p-7">
+                <section className="rounded-2xl border bg-card p-5 sm:p-7" data-lenya-tour-target="admin-growth-agent-data">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-black">
@@ -78,7 +78,7 @@ export default function GrowthAgent({
                             بازه داده: {data_window.from} تا {data_window.to}
                         </p>
                     )}
-                    <form onSubmit={submit} className="mt-6 space-y-3">
+                    <form onSubmit={submit} data-lenya-tour-target="admin-growth-agent-prompt" className="mt-6 space-y-3">
                         <label
                             htmlFor="growth-agent-prompt"
                             className="text-sm font-bold"

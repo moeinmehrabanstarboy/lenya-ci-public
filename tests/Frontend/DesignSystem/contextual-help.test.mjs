@@ -165,6 +165,34 @@ const growthPlansPage = readFileSync(
     fromRoot('../../../resources/js/pages/admin/growth/plans/index.tsx'),
     'utf8',
 );
+const growthCampaignsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/campaigns/index.tsx'),
+    'utf8',
+);
+const growthContentPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/content/index.tsx'),
+    'utf8',
+);
+const growthIndustriesPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/industries/index.tsx'),
+    'utf8',
+);
+const growthExperimentsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/experiments/index.tsx'),
+    'utf8',
+);
+const growthDemosPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/demos/index.tsx'),
+    'utf8',
+);
+const growthAgentPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/agent/index.tsx'),
+    'utf8',
+);
+const growthMediaPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/media/index.tsx'),
+    'utf8',
+);
 const workspacePage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/index.tsx'),
     'utf8',
@@ -837,6 +865,69 @@ void test('contextual help resolves Workspace vertical routes to published guide
             ],
             growthPlansPage,
         ],
+        [
+            '/admin/growth/campaigns',
+            [
+                'admin-growth-campaigns-overview',
+                'admin-growth-campaigns-create',
+                'admin-growth-campaigns-list',
+            ],
+            growthCampaignsPage,
+        ],
+        [
+            '/admin/growth/content',
+            [
+                'admin-growth-content-overview',
+                'admin-growth-content-pages',
+                'admin-growth-content-edit',
+            ],
+            growthContentPage,
+        ],
+        [
+            '/admin/growth/industries',
+            [
+                'admin-growth-industries-overview',
+                'admin-growth-industries-list',
+                'admin-growth-industries-edit',
+            ],
+            growthIndustriesPage,
+        ],
+        [
+            '/admin/growth/experiments',
+            [
+                'admin-growth-experiments-overview',
+                'admin-growth-experiments-create',
+                'admin-growth-experiments-list',
+            ],
+            growthExperimentsPage,
+        ],
+        [
+            '/admin/growth/demos',
+            [
+                'admin-growth-demos-overview',
+                'admin-growth-demos-scenarios',
+                'admin-growth-demos-history',
+            ],
+            growthDemosPage,
+        ],
+        [
+            '/admin/growth/agent',
+            [
+                'admin-growth-agent-overview',
+                'admin-growth-agent-data',
+                'admin-growth-agent-prompt',
+            ],
+            growthAgentPage,
+        ],
+        [
+            '/admin/growth/media',
+            [
+                'admin-growth-media-overview',
+                'admin-growth-media-upload',
+                'admin-growth-media-library',
+            ],
+            growthMediaPage,
+        ],
         ['/personal-finance', ['finance-overview'], financeOverview],
         [
             '/personal-finance/accounts',
@@ -1031,6 +1122,31 @@ void test('contextual help resolves Workspace vertical routes to published guide
         resolveContextualSpotlightTargets('/personal-finance/accounts-archive'),
         null,
         'Personal Finance Spotlight routes must respect full path segments',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/admin/growth/campaigns/12/spends'),
+        null,
+        'Campaign action routes must not inherit the campaigns index tour',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/admin/growth/content/home/preview'),
+        null,
+        'Content preview routes must not inherit the content index tour',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/admin/growth/industries/12'),
+        null,
+        'Industry action routes must not inherit the industry directory tour',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/admin/growth/experiments/12/report'),
+        null,
+        'Experiment report routes must not inherit the experiments index tour',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/admin/growth/media/12/download'),
+        null,
+        'Private media routes must not inherit the media library tour',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/workspaces/12/financial-reporting'),

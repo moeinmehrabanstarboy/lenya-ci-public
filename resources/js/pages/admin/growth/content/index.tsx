@@ -486,7 +486,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--content space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
+                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4" data-lenya-tour-target="admin-growth-content-overview">
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / CONTENT STUDIO
@@ -515,7 +515,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                     </div>
                 </header>
 
-                <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-lenya-tour-target="admin-growth-content-pages">
                     {pages.data.map((page) => (
                         <article
                             key={page.id}
@@ -572,6 +572,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                             <div className="mt-5 flex flex-wrap gap-2">
                                 <button
                                     type="button"
+                                    data-lenya-tour-target="admin-growth-content-edit"
                                     onClick={() => edit(page)}
                                     className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
                                 >

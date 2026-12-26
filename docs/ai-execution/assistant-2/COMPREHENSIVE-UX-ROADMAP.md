@@ -643,3 +643,12 @@ This section records work performed after the original isolated-branch implement
 - Added executable contracts covering all target elements and preventing similar nested action routes from inheriting the parent page tour.
 - No Growth business rule or persistence behavior changed. Exact-head tests and real-browser accessibility/responsive acceptance remain open.
 
+
+
+## Assistant 2 UX — Growth admin route coverage — 2026-12-26
+
+- Contextual Spotlight now covers all primary Growth admin pages: dashboard, leads, plans, campaigns, content studio, industries, experiments, synthetic-data demos, marketing Agent and private media.
+- Each page has precise, operation-aware DOM targets attached to the existing overview, create/list, search, data-scope, sandbox-history or upload/library elements.
+- The seven additional route families are exact-match only. Their nested spend/report/preview/edit/download pages do not inherit an index tour.
+- Resolver and live-page source assertions were added. Browser-visible target verification, responsive behavior, accessibility and final five-locale acceptance remain open.
+
