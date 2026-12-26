@@ -5837,3 +5837,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - A preceding MySQL run was cancelled while the first migration batch was still running; the rollback/reapply attempt collided with a partially created `platform_missions` table. It is not treated as an authoritative clean-run failure/pass. The new exact-HEAD run completed initial MySQL migrations successfully.
 - Queue telemetry now honors configured queue/failure storage connections and table names and fails closed on unknown/unavailable connections; aggregate-only output remains privacy-safe. Added tests for custom tables and invalid connection names.
 - Remaining tasks: collect exact-head SQLite/MySQL suite and migration rollback/reapply, confirm MySQL concurrency test, finish remaining POS/cash/supplier/channel reconciliation and owner-gated provider/retention/production recovery/SLA decisions. No merge-readiness claim.
+
+
+### Assistant 4 — non-negative physical cash shift balances — 2026-12-26
+
+- Added domain validation preventing negative opening float and negative physical closing counts. Zero remains valid. Validation happens before inserting/updating the cash shift and leaves the shift unchanged when rejected.
+- Added a feature regression covering negative opening rejection/no row creation, negative closing rejection/shift remains open, and successful zero-balance close.
+- The preceding exact-code CI for `ad2ee2e4` was still running when this fix was prepared: Security Audit succeeded; SQLite full PHPUnit and MySQL 8.4 full suite were active; MySQL initial migrations had succeeded. New full CI is triggered by this commit; no predecessor test pass is assumed.
+- No merge/rebase/cherry-pick/PR; protected branches untouched.

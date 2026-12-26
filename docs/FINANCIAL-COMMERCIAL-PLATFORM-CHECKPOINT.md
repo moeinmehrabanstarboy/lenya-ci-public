@@ -4086,3 +4086,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Custom connection/table support and identifier validation remain in place. Added a test for unavailable queue and failed-job connections.
 - Exact-head CI is pending for this commit. No production queue messages were read beyond aggregate count queries; no dispatch/retry/delete action occurred.
 - No changes to main/development; no merge/rebase/cherry-pick/PR.
+
+
+## Continuation — non-negative physical cash shift balances — 2026-12-26
+
+- `openShift` now rejects negative opening float amounts; `closeShift` rejects negative physical closing counts. Zero remains valid. No rounding behavior was changed, and rejected operations leave the shift state unchanged.
+- Added feature coverage for negative opening/no row creation, negative closing/shift remains open, and zero-balance close success.
+- Prior exact-code HEAD `ad2ee2e4`: Security Audit successful; SQLite PHPUnit was running; MySQL 8.4 initial migrations succeeded and its full Laravel suite was running. Those in-flight runs are superseded by this code commit; fresh CI on this exact HEAD is required.
+- No changes to `main` or `development`; no merge/rebase/cherry-pick/PR.

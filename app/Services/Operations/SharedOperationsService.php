@@ -7201,6 +7201,12 @@ class SharedOperationsService
                 (string) $organization->rounding_mode,
             );
 
+            if (Decimal::compare($openingAmount, '0.0000') < 0) {
+                throw ValidationException::withMessages([
+                    'opening_amount' => 'موجودی آغازین شیفت صندوق نمی‌تواند منفی باشد.',
+                ]);
+            }
+
             if (Decimal::compare((string) $openingInput, $openingAmount) !== 0) {
                 throw ValidationException::withMessages([
                     'opening_amount' => 'موجودی آغازین با دقت مجاز ارز مبنا وارد شود؛ سیستم مبلغ را خودکار گرد نمی‌کند.',
@@ -7505,6 +7511,12 @@ class SharedOperationsService
                 (int) $organization->currency_precision,
                 (string) $organization->rounding_mode,
             );
+
+            if (Decimal::compare($closingAmount, '0.0000') < 0) {
+                throw ValidationException::withMessages([
+                    'closing_amount' => 'موجودی شمارش‌شده پایان شیفت نمی‌تواند منفی باشد.',
+                ]);
+            }
 
             if (Decimal::compare((string) $closingInput, $closingAmount) !== 0) {
                 throw ValidationException::withMessages([

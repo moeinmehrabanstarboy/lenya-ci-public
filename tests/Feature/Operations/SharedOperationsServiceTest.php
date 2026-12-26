@@ -4241,6 +4241,73 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_cash_shift_rejects_negative_opening_and_closing_balances(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی موجودی صندوق');
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق موجودی غیرمنفی',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $operations = app(SharedOperationsService::class);
+
+        try {
+            $operations->openShift($workspace->getKey(), $owner, [
+                'financial_account_id' => $account->getKey(),
+                'opening_amount' => '-1.0000',
+            ]);
+            $this->fail('A cash shift cannot start with a negative physical opening balance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('opening_amount', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_cash_shifts', 0);
+
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '0.0000',
+        ]);
+
+        try {
+            $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+                'closing_amount' => '-0.0100',
+            ]);
+            $this->fail('A physical cash count cannot be negative.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('closing_amount', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'status' => 'open',
+            'closing_amount' => null,
+        ]);
+
+        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+            'closing_amount' => '0.0000',
+        ]);
+
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'status' => 'closed',
+            'opening_amount' => '0.0000',
+            'expected_closing_amount' => '0.0000',
+            'closing_amount' => '0.0000',
+            'closing_difference_amount' => '0.0000',
+            'closing_currency' => 'USD',
+        ]);
+    }
+
     public function test_cash_shift_close_reconciles_direct_movements_and_advanced_journals(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تطبیق کامل شیفت صندوق');
