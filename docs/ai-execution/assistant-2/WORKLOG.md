@@ -184,3 +184,16 @@
 - Local WAMP and browser/mobile/keyboard/screen-reader/Axe acceptance remain outstanding.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force-push.
 - NEXT_ACTION: check exact SHA test/MySQL outcomes and continue the remaining operational subpages plus in-form contextual assistance.
+
+
+## Assistant 2 UX — Store catalog Spotlight regression correction — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `9ecb3524429eb27f8c1d07bc9c8f6eaaef0c6921`; the protected `main` branch was not inspected or modified during this slice.
+- Exact-head CI run `51983927616` completed backend/quality work but failed one frontend contract: 735/736 passed. The failure was a contradictory test assertion at `contextual-help.test.mjs:2235`.
+- The same contract already listed `/workspaces/{workspace}/store/products` as a positive Spotlight case, and the live page alias resolves to `OperationsLivePage section="catalog"`; its three expected `operations-catalog-*` targets are registered and rendered. A later negative assertion incorrectly expected `null`.
+- Corrected the contract to assert the separate Store landing targets, the exact catalog targets for the product directory, and no inherited catalog Spotlight on a nested product route. No production UI or business behavior changed.
+- Files changed: `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Before this correction, exact-head Security Audit `51983932512` passed and MySQL 8.4 `51983930001` passed. The frontend contract job in Tests run `51983927616` failed only on the stale Spotlight expectation; browser/voice stages were skipped after the quality failure. The corrected HEAD must rerun the complete workflow; no pass is claimed yet.
+- No changes to financial logic, AI/Flame, database schema, dependencies, `main`, Industry Pack branch or PR state. No merge, rebase or force-push.
+- NEXT_ACTION: verify exact corrected HEAD CI and then continue remaining non-duplicative operational subpage and permission-aware in-form contextual assistance coverage; complete keyboard, screen-reader, mobile and browser acceptance.
+

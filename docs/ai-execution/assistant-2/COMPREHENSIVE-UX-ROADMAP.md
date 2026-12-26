@@ -736,3 +736,12 @@ This section records work performed after the original isolated-branch implement
 - Browser, mobile, keyboard, screen-reader, Axe and local WAMP acceptance remain outstanding.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR, merge, rebase or force-push was performed.
 - Next: verify current tests and MySQL result, resolve any reproducible issue, then continue remaining operational subpages and in-form guidance.
+
+
+## Store catalog Spotlight — route-specific regression guard (2026-12-26)
+
+- The Store landing route keeps only `store-overview`, `store-metrics` and `store-sections`.
+- The Store product directory resolves to the three live catalog targets from `OperationsLivePage section="catalog"`; it must not be mistaken for the Store landing page.
+- The frontend contract now checks both exact target sets and asserts that nested product routes do not inherit the directory tour. This fixes a contradictory test expectation only; no runtime behavior was changed.
+- Exact corrected-HEAD CI is pending; do not mark the broader contextual-assistance workstream complete from this contract alone.
+

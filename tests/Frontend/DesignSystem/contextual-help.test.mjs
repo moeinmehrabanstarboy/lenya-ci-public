@@ -2232,10 +2232,35 @@ void test('contextual help resolves Workspace vertical routes to published guide
         null,
         'Manufacturing action routes must not inherit the order-detail Spotlight',
     );
-    assert.equal(
+    const storeOverviewTargets = [
+        'store-overview',
+        'store-metrics',
+        'store-sections',
+    ];
+    const storeCatalogTargets = [
+        'operations-catalog-overview',
+        'operations-catalog-navigation',
+        'operations-catalog-primary-task',
+    ];
+    assert.deepEqual(
+        resolveContextualSpotlightTargets('/workspaces/12/store'),
+        storeOverviewTargets,
+        'The Store landing page must retain its own overview Spotlight',
+    );
+    assert.deepEqual(
         resolveContextualSpotlightTargets('/workspaces/12/store/products'),
+        storeCatalogTargets,
+        'The Store product directory must use the live catalog Spotlight',
+    );
+    assert.notDeepEqual(
+        storeCatalogTargets,
+        storeOverviewTargets,
+        'The catalog guide must remain distinct from the Store landing guide',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/store/products/42'),
         null,
-        'Store detail routes must not inherit the store overview Spotlight',
+        'A nested product route must not inherit the catalog index Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets(
