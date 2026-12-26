@@ -7305,6 +7305,14 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
 
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.1000',
+            'effective_on' => now('UTC')->subDay()->toDateString(),
+            'source' => 'manual',
+            'source_reference' => '',
+        ]);
+
         $operations = app(SharedOperationsService::class);
         $productId = $this->product($owner, $workspace, 'CUSTOMER-CREDIT-NOTE-REVERSAL-01');
         $warehouseId = $this->warehouse($owner, $workspace, 'CUSTOMER-CREDIT-NOTE-REVERSAL-WH');
@@ -7312,12 +7320,23 @@ class SharedOperationsServiceTest extends TestCase
             'name' => 'مشتری آزمون برگشت اعتبار',
             'type' => 'customer',
         ]);
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب ارزی برگشت اعتبار مشتری',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ]);
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت فروش ارزی برگشت اعتبار',
+        );
 
         $operations->adjustInventory($workspace->getKey(), $owner, [
             'product_id' => $productId,
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
-            'quantity' => '1.0000',
+            'quantity' => '2.0000',
             'unit_cost' => '1.0000',
             'currency' => 'USD',
             'idempotency_key' => 'customer-credit-note-reversal-stock-01',
@@ -7326,15 +7345,20 @@ class SharedOperationsServiceTest extends TestCase
         $saleId = $operations->createSale($workspace->getKey(), $owner, [
             'party_id' => $customerId,
             'warehouse_id' => $warehouseId,
-            'currency' => 'USD',
+            'currency' => 'EUR',
             'idempotency_key' => 'customer-credit-note-reversal-sale-01',
             'items' => [[
                 'product_id' => $productId,
-                'quantity' => '1.0000',
+                'quantity' => '2.0000',
                 'unit_price' => '4.0000',
             ]],
         ]);
-        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, [
+            'payment_amount' => '7.0000',
+            'financial_account_id' => $cashAccount->id,
+            'category_id' => $incomeCategory->id,
+            'exchange_rate' => '1.1000',
+        ]);
 
         $receivable = DB::table('financial_receivables')
             ->where('tenant_id', $tenant->getKey())
@@ -7350,6 +7374,8 @@ class SharedOperationsServiceTest extends TestCase
         $operations->returnSale($workspace->getKey(), $saleId, $owner, [
             'idempotency_key' => 'customer-credit-note-reversal-return-01',
             'reason' => 'آزمون برگشت سند بستانکاری مشتری',
+            'refund_amount' => '0.5000',
+            'financial_account_id' => $cashAccount->id,
             'items' => [['order_item_id' => $itemId, 'quantity' => '0.5000']],
         ]);
         $saleReturnId = (int) DB::table('operations_sales_returns')
@@ -7370,8 +7396,21 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $receivable->id)
             ->firstOrFail();
-        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $before->credited_amount));
-        $this->assertSame('partially_paid', $before->status);
+        $this->assertSame('7.0000', Decimal::add('0.0000', (string) $before->received_amount));
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $before->credited_amount));
+        $this->assertSame('paid', $before->status);
+        $this->assertSame('0.5000', Decimal::add('0.0000', (string) $creditNote->refund_amount));
+        $this->assertSame('0.5500', Decimal::add('0.0000', (string) $creditNote->refund_base_amount));
+        $this->assertSame('EUR', strtoupper((string) $creditNote->refund_account_currency));
+
+        $bankAnalyticsBeforeReversal = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $bankAccountBeforeReversal = collect($bankAnalyticsBeforeReversal['bankBalances'])
+            ->firstWhere('accountId', (int) $cashAccount->id);
+        $this->assertNotNull($bankAccountBeforeReversal);
+        $this->assertSame('6.5000', Decimal::add('0.0000', (string) $bankAccountBeforeReversal['balance']));
 
         $data = [
             'reason' => 'اصلاح سند بستانکاری اشتباه',
@@ -7401,8 +7440,17 @@ class SharedOperationsServiceTest extends TestCase
 
         $this->assertSame($reversalId, $retryReversalId);
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $after->credited_amount));
-        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $after->received_amount));
-        $this->assertSame('open', $after->status);
+        $this->assertSame('7.0000', Decimal::add('0.0000', (string) $after->received_amount));
+        $this->assertSame('partially_paid', $after->status);
+
+        $bankAnalyticsAfterReversal = $documents->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $bankAccountAfterReversal = collect($bankAnalyticsAfterReversal['bankBalances'])
+            ->firstWhere('accountId', (int) $cashAccount->id);
+        $this->assertNotNull($bankAccountAfterReversal);
+        $this->assertSame('7.0000', Decimal::add('0.0000', (string) $bankAccountAfterReversal['balance']));
 
         $reversedPage = $documents->receivablePageData((int) $workspace->getKey(), $owner);
         $reversedCard = collect($reversedPage['receivables'])->firstWhere('id', (int) $receivable->id);
