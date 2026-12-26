@@ -477,8 +477,8 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
     public function test_platform_capacity_uses_configured_database_queue_and_failed_job_tables(): void
     {
-        config(['database.connections.sqlite.database' => ':memory:']);
-        DB::purge('sqlite');
+        // Keep the RefreshDatabase-managed in-memory connection intact.
+        // Purging it mid-test leaves its transaction open and breaks later test setup.
 
         Schema::connection('sqlite')->create('queue_metrics_jobs', function ($table): void {
             $table->id();
