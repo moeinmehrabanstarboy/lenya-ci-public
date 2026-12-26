@@ -116,6 +116,36 @@ final class CommerceSettlementReconciliationTest extends TestCase
             $this->assertArrayHasKey('net_payout', $exception->errors());
         }
 
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم برای دامنه کلید تسویه',
+            'code' => 'SETTLEMENT-IDEM-SECOND',
+            'is_main' => false,
+        ]);
+        $secondAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب دوم برای دامنه کلید تسویه',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $secondBranch->getKey(),
+        ]);
+        $sameKeyOtherAccount = $payload;
+        $sameKeyOtherAccount['financial_account_id'] = (int) $secondAccount->getKey();
+
+        try {
+            $service->ingest((int) $workspace->getKey(), $owner, $sameKeyOtherAccount);
+            $this->fail('A settlement idempotency key must be bound to the original bank account and branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $duplicateReference = $payload;
+        $duplicateReference['idempotency_key'] = 'settlement-different-key-same-ref';
+        try {
+            $service->ingest((int) $workspace->getKey(), $owner, $duplicateReference);
+            $this->fail('A Provider settlement reference must not be imported again with a different idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('settlement_reference', $exception->errors());
+        }
+
         $this->assertDatabaseHas('financial_commerce_settlement_batches', [
             'id' => $first['id'],
             'tenant_id' => $tenant->getKey(),
@@ -124,6 +154,10 @@ final class CommerceSettlementReconciliationTest extends TestCase
             'settlement_reference' => 'SETTLEMENT-TEST-0001',
             'net_payout' => '-1.0000',
         ]);
+        $this->assertSame(1, DB::table('financial_commerce_settlement_batches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
     }
 
     public function test_settlement_overview_requires_finance_view_for_active_workspace_members(): void
