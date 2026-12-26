@@ -5732,7 +5732,14 @@ class SharedOperationsService
                 if (! $stockUnit) {
                     throw ValidationException::withMessages(['unit_id' => 'واحد پایه کالا برای دریافت پیدا نشد.']);
                 }
-                $already = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
+                $already = $this->sumDecimalValues(
+                    DB::table('operations_purchase_receipt_items')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)
+                        ->where('purchase_order_item_id', $item->id)
+                        ->orderBy('id')
+                        ->pluck('quantity'),
+                );
                 if (Decimal::compare(Decimal::add((string) $already, $quantity), (string) $item->quantity) > 0) {
                     throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
                 }
@@ -5799,7 +5806,14 @@ class SharedOperationsService
             $allItems = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->get();
             $complete = true;
             foreach ($allItems as $orderedItem) {
-                $receivedQty = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $orderedItem->id)->sum('quantity');
+                $receivedQty = $this->sumDecimalValues(
+                    DB::table('operations_purchase_receipt_items')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)
+                        ->where('purchase_order_item_id', $orderedItem->id)
+                        ->orderBy('id')
+                        ->pluck('quantity'),
+                );
                 if (Decimal::compare((string) $receivedQty, (string) $orderedItem->quantity) < 0) {
                     $complete = false;
                 }
@@ -6666,7 +6680,14 @@ class SharedOperationsService
                 if (! $item) {
                     throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
                 }
-                $received = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
+                $received = $this->sumDecimalValues(
+                    DB::table('operations_purchase_receipt_items')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)
+                        ->where('purchase_order_item_id', $item->id)
+                        ->orderBy('id')
+                        ->pluck('quantity'),
+                );
                 $available = Decimal::subtract((string) $received, (string) $item->returned_quantity);
                 if (Decimal::compare((string) $line['quantity'], $available) > 0) {
                     throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار دریافت‌شده باقی‌مانده بیشتر است.']);
@@ -6793,13 +6814,13 @@ class SharedOperationsService
                 '0.0000',
                 (string) ($order->loyalty_discount_amount ?? '0.0000'),
             );
-            $previousOrderDiscountAllocation = Decimal::add(
-                '0.0000',
-                (string) DB::table('operations_sales_returns')
+            $previousOrderDiscountAllocation = $this->sumDecimalValues(
+                DB::table('operations_sales_returns')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('sale_order_id', $orderId)
-                    ->sum('order_discount_amount'),
+                    ->orderBy('id')
+                    ->pluck('order_discount_amount'),
             );
 
             if (Decimal::compare($previousOrderDiscountAllocation, $orderLevelDiscount) > 0) {
@@ -6854,17 +6875,20 @@ class SharedOperationsService
                     (string) $item->unit_price,
                 );
                 $originalDiscountAmount = (string) ($item->discount_amount ?? '0.0000');
-                $alreadyReturnedDiscount = (string) DB::table('operations_sales_return_items as return_items')
-                    ->join('operations_sales_returns as returns', function ($join): void {
-                        $join->on('returns.id', '=', 'return_items.sale_return_id')
-                            ->on('returns.tenant_id', '=', 'return_items.tenant_id')
-                            ->on('returns.workspace_id', '=', 'return_items.workspace_id');
-                    })
-                    ->where('return_items.tenant_id', $tenant->getKey())
-                    ->where('return_items.workspace_id', $workspace->getKey())
-                    ->where('return_items.sale_order_item_id', $item->id)
-                    ->where('returns.sale_order_id', $orderId)
-                    ->sum('return_items.discount_amount');
+                $alreadyReturnedDiscount = $this->sumDecimalValues(
+                    DB::table('operations_sales_return_items as return_items')
+                        ->join('operations_sales_returns as returns', function ($join): void {
+                            $join->on('returns.id', '=', 'return_items.sale_return_id')
+                                ->on('returns.tenant_id', '=', 'return_items.tenant_id')
+                                ->on('returns.workspace_id', '=', 'return_items.workspace_id');
+                        })
+                        ->where('return_items.tenant_id', $tenant->getKey())
+                        ->where('return_items.workspace_id', $workspace->getKey())
+                        ->where('return_items.sale_order_item_id', $item->id)
+                        ->where('returns.sale_order_id', $orderId)
+                        ->orderBy('return_items.id')
+                        ->pluck('return_items.discount_amount'),
+                );
                 $remainingDiscountAmount = Decimal::subtract(
                     $originalDiscountAmount,
                     $alreadyReturnedDiscount,
@@ -7392,6 +7416,23 @@ class SharedOperationsService
         });
     }
 
+    /**
+     * Sum persisted decimal strings through Decimal rather than a database
+     * DECIMAL SUM that SQLite may coerce to binary floating point.
+     *
+     * @param iterable<mixed> $values
+     */
+    private function sumDecimalValues(iterable $values): string
+    {
+        $total = '0.0000';
+
+        foreach ($values as $value) {
+            $total = Decimal::add($total, (string) $value);
+        }
+
+        return $total;
+    }
+
     public function closeShift(int $workspaceId, int $shiftId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $shiftId, $actor, $data) {
@@ -7515,7 +7556,7 @@ class SharedOperationsService
             // advanced journals) do not write operations_cash_movements. Keep
             // their account-ledger legs in the time-bounded snapshot, while
             // excluding direct shift-movement journals to avoid double counting.
-            $ledgerMovementTotal = DB::table('ledger_lines as lines')
+            $ledgerMovements = DB::table('ledger_lines as lines')
                 ->join('ledger_entries as entries', function ($join): void {
                     $join->on('entries.id', '=', 'lines.ledger_entry_id')
                         ->on('entries.tenant_id', '=', 'lines.tenant_id')
@@ -7536,8 +7577,15 @@ class SharedOperationsService
                         ->where('shift_movements.shift_id', $shiftId)
                         ->whereColumn('shift_movements.ledger_entry_id', 'entries.id');
                 })
-                ->selectRaw("COALESCE(SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE -lines.amount END), 0) AS movement_total")
-                ->value('movement_total');
+                ->orderBy('lines.id')
+                ->get(['lines.side', 'lines.amount']);
+
+            $ledgerMovementTotal = '0.0000';
+            foreach ($ledgerMovements as $movement) {
+                $ledgerMovementTotal = $movement->side === 'debit'
+                    ? Decimal::add($ledgerMovementTotal, (string) $movement->amount)
+                    : Decimal::subtract($ledgerMovementTotal, (string) $movement->amount);
+            }
 
             $expectedAmount = Decimal::add(
                 (string) $shift->opening_amount,
