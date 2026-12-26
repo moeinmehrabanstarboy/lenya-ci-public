@@ -1089,7 +1089,8 @@ void test('Catalog product form provides localized type, unit, tracking and pric
         'catalog-product-track-inventory',
     ];
     assert.equal(
-        operationsLivePage.split('describedBy="catalog-product-guidance"').length - 1,
+        operationsLivePage.split('describedBy="catalog-product-guidance"')
+            .length - 1,
         describedFields.length,
         'All six reusable product fields must announce the shared note',
     );
