@@ -180,7 +180,7 @@ class BarcodeValueTest extends TestCase
     public function test_unknown_gs1_application_identifier_is_not_silently_accepted(): void
     {
         $this->expectException(ValidationException::class);
-        BarcodeValue::assertValid(']C199123456789012345678', 'GS1-128');
+        BarcodeValue::assertValid(']C188123456789012345678', 'GS1-128');
     }
 
     public function test_additional_zxing_reader_formats_are_accepted_by_the_shared_validator(): void

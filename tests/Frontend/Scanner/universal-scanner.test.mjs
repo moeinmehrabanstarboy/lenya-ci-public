@@ -54,7 +54,7 @@ test('GS1 element strings preserve the raw value and parse supported AIs', () =>
         '01': '09506000134352',
         '10': 'LOT-42',
     });
-    assert.throws(() => validateScanValue(']C199123456789012345678', 'GS1-128'));
+    assert.throws(() => validateScanValue(']C188123456789012345678', 'GS1-128'));
 });
 
 test('GS1 parser supports traceability, manufacturing and logistics AI families', () => {

@@ -258,7 +258,7 @@ class FixedAssetRegisterTest extends TestCase
         $graiAsset = $service->create($workspace, $owner, [
             ...$this->assetData($branch),
             'asset_code' => 'GRAI-CONFLICT-001',
-            'serial_number' => '00036000291452ASSET-CONFLICT-01',
+            'serial_number' => '00036000291452ASSET-01',
         ]);
 
         self::assertNotSame($giaiAsset->getKey(), $graiAsset->getKey());
@@ -266,7 +266,7 @@ class FixedAssetRegisterTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
-                'value' => '(8004)GIAI-CONFLICT-001(8003)00036000291452ASSET-CONFLICT-01',
+                'value' => '(8004)GIAI-CONFLICT-001(8003)00036000291452ASSET-01',
             ])
             ->assertOk()
             ->assertJsonPath('status', 'ambiguous');
