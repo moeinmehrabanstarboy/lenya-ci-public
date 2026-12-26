@@ -313,8 +313,13 @@ class FinancialDocumentService
         );
     }
 
-    private function fxRate(object $organization, string $currency, mixed $rate): string
-    {
+    private function fxRate(
+        object $organization,
+        string $currency,
+        mixed $rate,
+        string $field = 'exchange_rate',
+    ): string {
+        $currency = strtoupper($currency);
         $baseCurrency = strtoupper((string) $organization->currency);
 
         if ($currency === $baseCurrency) {
@@ -323,14 +328,14 @@ class FinancialDocumentService
 
         if (! is_string($rate) && ! is_int($rate)) {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'برای ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل الزامی است.',
+                $field => 'برای ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل الزامی است.',
             ]);
         }
 
         $normalized = $this->currencyPolicy->normalize((string) $rate, 4);
         if (Decimal::compare($normalized, '0') <= 0) {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'نرخ تبدیل باید بزرگ‌تر از صفر باشد.',
+                $field => 'نرخ تبدیل باید بزرگ‌تر از صفر باشد.',
             ]);
         }
 
@@ -345,6 +350,60 @@ class FinancialDocumentService
             (int) $organization->currency_precision,
             (string) $organization->rounding_mode,
         );
+    }
+
+    /**
+     * Resolve the actual bank/cash amount independently from the document amount.
+     *
+     * @return array{currency:string, amount:string, exchange_rate:string, base_amount:string}
+     */
+    private function resolvePaymentAccountAmounts(
+        object $account,
+        object $organization,
+        string $documentCurrency,
+        string $documentAmount,
+        string $documentRate,
+        array $data,
+    ): array {
+        $documentCurrency = $this->currencyPolicy->assertCurrency($documentCurrency);
+        $accountCurrency = $this->currencyPolicy->assertCurrency((string) $account->currency);
+        $baseCurrency = $this->currencyPolicy->assertCurrency((string) $organization->currency);
+
+        if ($accountCurrency === $documentCurrency) {
+            $accountAmount = $documentAmount;
+            $accountRate = $documentRate;
+        } elseif ($accountCurrency === $baseCurrency) {
+            $accountAmount = $this->baseAmount($documentAmount, $documentRate, $organization);
+            $accountRate = '1.0000';
+        } else {
+            $rawAccountAmount = $data['account_amount'] ?? null;
+            if (! is_string($rawAccountAmount) && ! is_int($rawAccountAmount)) {
+                throw ValidationException::withMessages([
+                    'account_amount' => 'مبلغ واقعی تراکنش به ارز حساب الزامی است.',
+                ]);
+            }
+
+            $accountAmount = $this->normalizeAmount((string) $rawAccountAmount, $accountCurrency, $organization);
+            if (Decimal::compare($accountAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'account_amount' => 'مبلغ تراکنش به ارز حساب باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $accountRate = $this->fxRate(
+                $organization,
+                $accountCurrency,
+                $data['account_exchange_rate'] ?? null,
+                'account_exchange_rate',
+            );
+        }
+
+        return [
+            'currency' => $accountCurrency,
+            'amount' => $accountAmount,
+            'exchange_rate' => $accountRate,
+            'base_amount' => $this->baseAmount($accountAmount, $accountRate, $organization),
+        ];
     }
 
     private function accountId(int $tenantId, int $workspaceId, string $code): int
@@ -998,6 +1057,9 @@ class FinancialDocumentService
                     'id' => (int) $payment->id,
                     'amount' => (string) $payment->amount,
                     'currency' => $payment->currency,
+                    'accountAmount' => $payment->account_amount === null ? null : (string) $payment->account_amount,
+                    'accountCurrency' => $payment->account_currency === null ? null : (string) $payment->account_currency,
+                    'accountExchangeRate' => $payment->account_exchange_rate === null ? null : (string) $payment->account_exchange_rate,
                     'paidAt' => CarbonImmutable::parse($payment->paid_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
                     'note' => $payment->note,
                     'journalEntryId' => (int) $payment->journal_entry_id,
@@ -1241,12 +1303,15 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب انتخاب‌شده به شعبه دیگری تعلق دارد.']);
             }
 
-            $baseCurrency = strtoupper((string) $organization->currency);
-            if (strtoupper((string) $account->currency) !== $currency && strtoupper((string) $account->currency) !== $baseCurrency) {
-                throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب پرداخت باید با ارز سند یا ارز مبنای سازمان یکسان باشد.']);
-            }
-
             $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+            $accountAmounts = $this->resolvePaymentAccountAmounts(
+                $account,
+                $organization,
+                $currency,
+                $amount,
+                $rate,
+                $data,
+            );
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
@@ -1257,6 +1322,9 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'financial_account_id' => (int) $account->id,
                 'rate' => $rate,
+                'account_currency' => $accountAmounts['currency'],
+                'account_amount' => $accountAmounts['amount'],
+                'account_exchange_rate' => $accountAmounts['exchange_rate'],
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existingPayment = DB::table('financial_payable_payments')
@@ -1281,7 +1349,7 @@ class FinancialDocumentService
             }
 
             $documentBaseAmount = $this->baseAmount($amount, (string) $payable->exchange_rate, $organization);
-            $cashBaseAmount = $this->baseAmount($amount, $rate, $organization);
+            $cashBaseAmount = $accountAmounts['base_amount'];
             $difference = Decimal::compare($cashBaseAmount, $documentBaseAmount);
             $this->chart->ensure($workspace, $actor);
             $cashChartId = $this->chart->idForFinancialAccount((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $account->id);
@@ -1324,7 +1392,9 @@ class FinancialDocumentService
                 'base_amount' => $cashBaseAmount,
                 'currency' => $currency,
                 'exchange_rate' => $rate,
-                'account_currency' => $account->currency,
+                'account_currency' => $accountAmounts['currency'],
+                'account_amount' => $accountAmounts['amount'],
+                'account_exchange_rate' => $accountAmounts['exchange_rate'],
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
                 'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
@@ -1348,6 +1418,8 @@ class FinancialDocumentService
                 'journal_entry_id' => $entryId,
                 'amount' => $amount,
                 'currency' => $currency,
+                'account_amount' => $accountAmounts['amount'],
+                'account_currency' => $accountAmounts['currency'],
             ]);
 
             if ($payable->supplier_party_id !== null) {
@@ -1965,6 +2037,9 @@ class FinancialDocumentService
                     'id' => (int) $payment->id,
                     'amount' => (string) $payment->amount,
                     'currency' => $payment->currency,
+                    'accountAmount' => $payment->account_amount === null ? null : (string) $payment->account_amount,
+                    'accountCurrency' => $payment->account_currency === null ? null : (string) $payment->account_currency,
+                    'accountExchangeRate' => $payment->account_exchange_rate === null ? null : (string) $payment->account_exchange_rate,
                     'receivedAt' => CarbonImmutable::parse($payment->received_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
                     'note' => $payment->note,
                     'journalEntryId' => (int) $payment->journal_entry_id,
@@ -2039,12 +2114,15 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب انتخاب‌شده به شعبه دیگری تعلق دارد.']);
             }
 
-            $baseCurrency = strtoupper((string) $organization->currency);
-            if (strtoupper((string) $account->currency) !== $currency && strtoupper((string) $account->currency) !== $baseCurrency) {
-                throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب باید با ارز فاکتور یا ارز مبنای سازمان یکسان باشد.']);
-            }
-
             $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+            $accountAmounts = $this->resolvePaymentAccountAmounts(
+                $account,
+                $organization,
+                $currency,
+                $amount,
+                $rate,
+                $data,
+            );
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
@@ -2055,6 +2133,9 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'financial_account_id' => (int) $account->id,
                 'rate' => $rate,
+                'account_currency' => $accountAmounts['currency'],
+                'account_amount' => $accountAmounts['amount'],
+                'account_exchange_rate' => $accountAmounts['exchange_rate'],
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existingPayment = DB::table('financial_receivable_payments')
@@ -2079,7 +2160,7 @@ class FinancialDocumentService
             }
 
             $documentBaseAmount = $this->baseAmount($amount, (string) $invoice->exchange_rate, $organization);
-            $cashBaseAmount = $this->baseAmount($amount, $rate, $organization);
+            $cashBaseAmount = $accountAmounts['base_amount'];
             $difference = Decimal::compare($cashBaseAmount, $documentBaseAmount);
 
             $this->chart->ensure($workspace, $actor);
@@ -2121,7 +2202,9 @@ class FinancialDocumentService
                 'base_amount' => $cashBaseAmount,
                 'currency' => $currency,
                 'exchange_rate' => $rate,
-                'account_currency' => $account->currency,
+                'account_currency' => $accountAmounts['currency'],
+                'account_amount' => $accountAmounts['amount'],
+                'account_exchange_rate' => $accountAmounts['exchange_rate'],
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
                 'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
@@ -2145,6 +2228,8 @@ class FinancialDocumentService
                 'journal_entry_id' => $entryId,
                 'amount' => $amount,
                 'currency' => $currency,
+                'account_amount' => $accountAmounts['amount'],
+                'account_currency' => $accountAmounts['currency'],
             ]);
 
             if ($invoice->customer_party_id !== null) {
@@ -3499,7 +3584,7 @@ class FinancialDocumentService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
-                    ->first(['currency', 'account_currency', 'amount', 'base_amount', 'paid_at'])
+                    ->first(['currency', 'account_currency', 'account_amount', 'amount', 'base_amount', 'paid_at'])
                 : null;
             $receivablePayment = Decimal::compare((string) $bank->amount, '0') > 0
                 ? DB::table('financial_receivable_payments')
@@ -3507,7 +3592,7 @@ class FinancialDocumentService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
-                    ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
+                    ->first(['currency', 'account_currency', 'account_amount', 'amount', 'base_amount', 'received_at'])
                 : null;
 
             // Compare exact decimal strings in PHP. SQL CASE expressions can lose
@@ -3526,9 +3611,11 @@ class FinancialDocumentService
                     continue;
                 }
 
-                $accountAmount = $paymentCurrency === $accountCurrency
-                    ? (string) $payment->amount
-                    : (string) $payment->base_amount;
+                $accountAmount = $payment->account_amount !== null
+                    ? (string) $payment->account_amount
+                    : ($paymentCurrency === $accountCurrency
+                        ? (string) $payment->amount
+                        : (string) $payment->base_amount);
                 $paymentTimestamp = $payment->paid_at ?? $payment->received_at;
 
                 if (Decimal::compare($accountAmount, $absoluteAmount) === 0

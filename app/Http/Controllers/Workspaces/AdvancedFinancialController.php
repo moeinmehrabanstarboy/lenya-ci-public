@@ -57,6 +57,8 @@ class AdvancedFinancialController extends Controller
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['required', 'integer', 'min:1'],
             'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'account_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'account_exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'note' => ['nullable', 'string', 'max:255'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
@@ -95,6 +97,8 @@ class AdvancedFinancialController extends Controller
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['required', 'integer', 'min:1'],
             'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'account_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'account_exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'note' => ['nullable', 'string', 'max:255'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);

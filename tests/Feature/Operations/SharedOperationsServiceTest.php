@@ -3664,6 +3664,132 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_receivable_payment_supports_a_third_account_currency_and_bank_reconciliation(): void
+    {
+        config(['app.timezone' => 'UTC']);
+        [$owner, $tenant, $workspace] = $this->business('تسویه با ارز سوم');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
+
+        $product = $this->product($owner, $workspace, 'THIRD-CURRENCY-SKU');
+        $warehouse = $this->warehouse($owner, $workspace, 'THIRD-CURRENCY-WH');
+        $party = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری چندارزی',
+            'type' => 'customer',
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب ین',
+            'type' => 'bank',
+            'currency' => 'JPY',
+        ]);
+
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '1.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'third-currency-stock-0001',
+        ]);
+        $saleId = app(SharedOperationsService::class)->createSale($workspace->getKey(), $owner, [
+            'party_id' => $party,
+            'warehouse_id' => $warehouse,
+            'currency' => 'EUR',
+            'idempotency_key' => 'third-currency-sale-0001',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        app(SharedOperationsService::class)->postSale($workspace->getKey(), $saleId, $owner, [
+            'exchange_rate' => '1.1000',
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+
+        try {
+            app(FinancialDocumentService::class)->receiveReceivable($workspace->getKey(), (int) $receivable->id, $owner, [
+                'amount' => '4.0000',
+                'financial_account_id' => $account->getKey(),
+                'exchange_rate' => '1.1000',
+                'idempotency_key' => 'third-currency-missing-fx-0001',
+            ]);
+            $this->fail('A third-currency account requires an explicit account amount and account-to-base rate.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('account_amount', $exception->errors());
+        }
+
+        $paymentId = app(FinancialDocumentService::class)->receiveReceivable($workspace->getKey(), (int) $receivable->id, $owner, [
+            'amount' => '4.0000',
+            'financial_account_id' => $account->getKey(),
+            'exchange_rate' => '1.1000',
+            'account_amount' => '440',
+            'account_exchange_rate' => '0.0100',
+            'idempotency_key' => 'third-currency-receive-0001',
+        ]);
+
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+
+        $this->assertSame('EUR', $payment->currency);
+        $this->assertSame('JPY', $payment->account_currency);
+        $this->assertSame('440.0000', Decimal::add('0', (string) $payment->account_amount));
+        $this->assertSame('0.0100', (string) $payment->account_exchange_rate);
+        $this->assertSame('4.4000', Decimal::add('0', (string) $payment->base_amount));
+        $this->assertDatabaseHas('financial_receivables', [
+            'id' => $receivable->id,
+            'received_amount' => '4.0000',
+            'status' => 'paid',
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $payment->journal_entry_id,
+            'currency' => 'USD',
+            'amount' => '4.4000',
+        ]);
+
+        $date = now('UTC')->toDateString();
+        $file = UploadedFile::fake()->createWithContent(
+            'third-currency-bank.csv',
+            "date,amount,currency\\n".$date.",440,JPY\\n",
+        );
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            $workspace->getKey(),
+            $owner,
+            $file,
+            $account->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->value('id');
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            $workspace->getKey(),
+            $bankTransactionId,
+            (int) $payment->journal_entry_id,
+            $owner,
+        );
+
+        $this->assertSame(1, $import['imported']);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $payment->journal_entry_id,
+        ]);
+    }
+
     public function test_operations_dashboard_prerequisite_counts_use_active_workspace_records(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شمارش پیش‌نیازهای داشبورد');

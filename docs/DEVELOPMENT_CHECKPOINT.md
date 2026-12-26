@@ -9499,3 +9499,17 @@ Six tests were added for:
 - Latest implementation and formatter HEAD before this checkpoint update: `cc7f6446429004091557bcb7267c5d32147efe4e`.
 - No PR, merge, rebase or force-push. No changes to `main`.
 - Next: let the stale SQLite job clear and collect the exact-source frontend contracts/build and MySQL results; fix only any reproduced remaining failure. Continue route-aware contextual targets for Store, Restaurant, Hospitality and Gaming overview pages, then complete keyboard/mobile/screen-reader/WCAG acceptance.
+
+
+## Assistant 4 — third-currency payable/receivable settlement — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `c29100334150ee80cb38acfbf435b7750b58215a`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added account-currency settlement snapshots for payable and receivable payments: actual account amount and account-currency-to-base rate are stored separately from invoice amount and invoice-to-base rate. Same-currency and base-currency accounts retain their existing derived behavior; a third currency requires both explicit account amount and FX rate.
+- Ledger cash-side values now derive from the actual bank/cash-account amount and account FX rate; document balances continue to move by invoice-currency amount. FX gain/loss still balances against the document's booked base value.
+- Bank reconciliation now compares imported statement rows against the recorded account-currency amount, with a legacy fallback for historical rows that predate the new columns.
+- Added a nullable migration so existing payment history remains readable without rewriting legacy records. Controller validation and the shared financial service enforce positive account amounts and rates.
+- Added a focused feature regression for EUR receivable / USD base / JPY bank settlement, missing-FX rejection, balanced USD ledger amount and JPY bank-statement reconciliation.
+- Changed files: `app/Services/Financial/FinancialDocumentService.php`, `app/Http/Controllers/Workspaces/AdvancedFinancialController.php`, `database/migrations/2026_12_26_130000_add_account_currency_amounts_to_financial_document_payments.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`, and this checkpoint.
+- Validation: pending exact-HEAD SQLite and MySQL 8.4 CI, migration rollback/reapply, frontend contracts/build and Security Audit. No local WAMP/browser tests were run through the GitHub connector.
+- No changes to `main`, no feature-branch update, no PR, merge, rebase or force-push.
+- Next: complete the account-currency inputs and localized payment-history display in both payable/receivable pages, then verify exact-HEAD CI and update this checkpoint with results.
