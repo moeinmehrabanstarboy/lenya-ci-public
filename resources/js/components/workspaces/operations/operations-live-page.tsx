@@ -766,7 +766,9 @@ function Lines({
                                 options={options}
                                 required
                                 onEmptyClick={onProductMissing}
-                                describedBy={'order-' + index + '-line-guidance'}
+                                describedBy={
+                                    'order-' + index + '-line-guidance'
+                                }
                             />
                             {!line.weight_method ? (
                                 <SelectField
@@ -791,7 +793,9 @@ function Lines({
                                     )}
                                     options={unitOptions}
                                     required
-                                    describedBy={'order-' + index + '-line-guidance'}
+                                    describedBy={
+                                        'order-' + index + '-line-guidance'
+                                    }
                                 />
                             ) : null}
                             <Field
@@ -828,7 +832,9 @@ function Lines({
                                         ? 'پس از ثبت وزن محاسبه می‌شود'
                                         : undefined
                                 }
-                                describedBy={'order-' + index + '-line-guidance'}
+                                describedBy={
+                                    'order-' + index + '-line-guidance'
+                                }
                             />
                             <Field
                                 id={'order-' + index + '-unit-price'}
@@ -860,7 +866,9 @@ function Lines({
                                 )}
                                 required
                                 readOnly={usesPriceList}
-                                describedBy={'order-' + index + '-line-guidance'}
+                                describedBy={
+                                    'order-' + index + '-line-guidance'
+                                }
                             />
                             <Button
                                 type="button"
@@ -961,7 +969,9 @@ function Lines({
                                             label: 'ورود مستقیم خالص',
                                         },
                                     ]}
-                                    describedBy={'order-' + index + '-line-guidance'}
+                                    describedBy={
+                                        'order-' + index + '-line-guidance'
+                                    }
                                 />
                                 {line.weight_method ? (
                                     <SelectField
@@ -996,7 +1006,9 @@ function Lines({
                                         )}
                                         options={weightUnitOptions}
                                         required
-                                        describedBy={'order-' + index + '-line-guidance'}
+                                        describedBy={
+                                            'order-' + index + '-line-guidance'
+                                        }
                                     />
                                 ) : null}
                                 {line.weight_method === 'gross_tare' ? (
@@ -1041,7 +1053,11 @@ function Lines({
                                                     '.gross_weight',
                                             )}
                                             required
-                                            describedBy={'order-' + index + '-line-guidance'}
+                                            describedBy={
+                                                'order-' +
+                                                index +
+                                                '-line-guidance'
+                                            }
                                         />
                                         <Field
                                             id={
@@ -1083,7 +1099,11 @@ function Lines({
                                                     '.tare_weight',
                                             )}
                                             required
-                                            describedBy={'order-' + index + '-line-guidance'}
+                                            describedBy={
+                                                'order-' +
+                                                index +
+                                                '-line-guidance'
+                                            }
                                         />
                                     </>
                                 ) : null}
@@ -1122,7 +1142,9 @@ function Lines({
                                             'items.' + index + '.net_weight',
                                         )}
                                         required
-                                        describedBy={'order-' + index + '-line-guidance'}
+                                        describedBy={
+                                            'order-' + index + '-line-guidance'
+                                        }
                                     />
                                 ) : null}
                                 <p className="text-xs text-muted-foreground sm:col-span-4">
