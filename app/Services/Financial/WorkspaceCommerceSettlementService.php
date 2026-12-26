@@ -224,6 +224,478 @@ final class WorkspaceCommerceSettlementService
     }
 
     /**
+     * Read one settlement batch with exact source candidates for manual matching.
+     *
+     * @return array<string,mixed>
+     */
+    public function details(int $workspaceId, int $batchId, User $actor): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        if (! $workspace->isBusiness()) {
+            throw new AuthorizationException('Commerce settlement history is available only in business Workspaces.');
+        }
+
+        $this->authorization->assertCanView($workspace, $tenant, $actor);
+        $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
+
+        $batch = DB::table('financial_commerce_settlement_batches as batches')
+            ->join('financial_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'batches.financial_account_id')
+                    ->on('accounts.tenant_id', '=', 'batches.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'batches.workspace_id');
+            })
+            ->where('batches.tenant_id', $tenant->getKey())
+            ->where('batches.workspace_id', $workspace->getKey())
+            ->where('batches.id', $batchId)
+            ->first([
+                'batches.id',
+                'batches.provider',
+                'batches.provider_account_reference',
+                'batches.settlement_reference',
+                'batches.payout_reference',
+                'batches.branch_id',
+                'batches.financial_account_id',
+                'accounts.name as financial_account_name',
+                'batches.period_start',
+                'batches.period_end',
+                'batches.currency',
+                'batches.gross_total',
+                'batches.discount_total',
+                'batches.fee_total',
+                'batches.refund_total',
+                'batches.adjustment_total',
+                'batches.net_payout',
+                'batches.line_count',
+                'batches.imported_at',
+            ]);
+
+        abort_unless($batch, 404);
+
+        if ($branchScope !== null
+            && ($batch->branch_id === null || ! in_array((int) $batch->branch_id, $branchScope, true))) {
+            abort(404);
+        }
+
+        $this->authorization->assertCanAccessBranch(
+            $workspace,
+            $tenant,
+            $actor,
+            $batch->branch_id === null ? null : (int) $batch->branch_id,
+        );
+
+        $canManage = true;
+        try {
+            $this->authorization->assertCanManage($workspace, $tenant, $actor, true);
+        } catch (AuthorizationException) {
+            $canManage = false;
+        }
+
+        $lineRows = DB::table('financial_commerce_settlement_lines as lines')
+            ->leftJoin('financial_commerce_settlement_line_matches as matches', function ($join): void {
+                $join->on('matches.tenant_id', '=', 'lines.tenant_id')
+                    ->on('matches.workspace_id', '=', 'lines.workspace_id')
+                    ->on('matches.settlement_line_id', '=', 'lines.id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->where('lines.batch_id', $batchId)
+            ->orderBy('lines.line_number')
+            ->get([
+                'lines.id',
+                'lines.line_number',
+                'lines.line_type',
+                'lines.line_reference',
+                'lines.external_order_reference',
+                'lines.gross_amount',
+                'lines.discount_amount',
+                'lines.fee_amount',
+                'lines.refund_amount',
+                'lines.adjustment_amount',
+                'lines.net_amount',
+                'matches.id as match_id',
+                'matches.source_type as match_source_type',
+                'matches.source_reference as match_source_reference',
+                'matches.matched_amount',
+                'matches.sale_order_id',
+                'matches.credit_note_id',
+                'matches.credit_note_refund_id',
+                'matches.matched_at',
+            ]);
+
+        $sourceReferences = $lineRows
+            ->pluck('external_order_reference')
+            ->filter(static fn ($reference): bool => is_string($reference) && $reference !== '')
+            ->unique()
+            ->values()
+            ->all();
+
+        $saleRows = [];
+        $saleMatchedAmounts = [];
+
+        if ($sourceReferences !== []) {
+            $saleRows = DB::table('operations_sales_orders as sales')
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.id', '=', 'sales.warehouse_id')
+                        ->on('warehouses.tenant_id', '=', 'sales.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'sales.workspace_id');
+                })
+                ->where('sales.tenant_id', $tenant->getKey())
+                ->where('sales.workspace_id', $workspace->getKey())
+                ->where('sales.status', 'posted')
+                ->where('sales.currency', $batch->currency)
+                ->whereIn('sales.source_reference', $sourceReferences)
+                ->when(
+                    $batch->branch_id !== null,
+                    fn ($query) => $query->where('warehouses.branch_id', $batch->branch_id),
+                )
+                ->select('sales.id', 'sales.source_reference', 'sales.total_amount', 'sales.currency', 'warehouses.branch_id')
+                ->orderBy('sales.id')
+                ->get();
+
+            $saleIds = $saleRows->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+            if ($saleIds !== []) {
+                $previousMatches = DB::table('financial_commerce_settlement_line_matches')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('source_type', 'sale')
+                    ->whereIn('sale_order_id', $saleIds)
+                    ->orderBy('id')
+                    ->get(['sale_order_id', 'matched_amount']);
+
+                foreach ($previousMatches as $previousMatch) {
+                    $saleId = (int) $previousMatch->sale_order_id;
+                    $saleMatchedAmounts[$saleId] = Decimal::add(
+                        $saleMatchedAmounts[$saleId] ?? '0.0000',
+                        (string) $previousMatch->matched_amount,
+                    );
+                }
+            }
+        }
+
+        $creditNoteRows = collect();
+        $refundRecordRows = collect();
+        if ($sourceReferences !== []) {
+            $creditNoteRows = DB::table('financial_receivable_credit_notes as notes')
+                ->join('operations_sales_returns as returns', function ($join): void {
+                    $join->on('returns.id', '=', 'notes.sale_return_id')
+                        ->on('returns.tenant_id', '=', 'notes.tenant_id')
+                        ->on('returns.workspace_id', '=', 'notes.workspace_id');
+                })
+                ->join('operations_sales_orders as sales', function ($join): void {
+                    $join->on('sales.id', '=', 'returns.sale_order_id')
+                        ->on('sales.tenant_id', '=', 'returns.tenant_id')
+                        ->on('sales.workspace_id', '=', 'returns.workspace_id');
+                })
+                ->where('notes.tenant_id', $tenant->getKey())
+                ->where('notes.workspace_id', $workspace->getKey())
+                ->where('notes.refund_amount', '>', '0')
+                ->whereIn('sales.source_reference', $sourceReferences)
+                ->when(
+                    $batch->branch_id !== null,
+                    fn ($query) => $query->where('notes.branch_id', $batch->branch_id),
+                )
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_receivable_credit_note_refunds as refunds')
+                        ->whereColumn('refunds.tenant_id', 'notes.tenant_id')
+                        ->whereColumn('refunds.workspace_id', 'notes.workspace_id')
+                        ->whereColumn('refunds.credit_note_id', 'notes.id');
+                })
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_commerce_settlement_line_matches as matches')
+                        ->whereColumn('matches.tenant_id', 'notes.tenant_id')
+                        ->whereColumn('matches.workspace_id', 'notes.workspace_id')
+                        ->whereColumn('matches.credit_note_id', 'notes.id');
+                })
+                ->get([
+                    'notes.id',
+                    'notes.refund_amount',
+                    'notes.refund_base_amount',
+                    'notes.currency',
+                    'notes.refund_account_currency',
+                    'notes.branch_id',
+                    'sales.source_reference',
+                ]);
+
+            $refundRecordRows = DB::table('financial_receivable_credit_note_refunds as refunds')
+                ->join('financial_receivable_credit_notes as notes', function ($join): void {
+                    $join->on('notes.id', '=', 'refunds.credit_note_id')
+                        ->on('notes.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('notes.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->join('operations_sales_returns as returns', function ($join): void {
+                    $join->on('returns.id', '=', 'notes.sale_return_id')
+                        ->on('returns.tenant_id', '=', 'notes.tenant_id')
+                        ->on('returns.workspace_id', '=', 'notes.workspace_id');
+                })
+                ->join('operations_sales_orders as sales', function ($join): void {
+                    $join->on('sales.id', '=', 'returns.sale_order_id')
+                        ->on('sales.tenant_id', '=', 'returns.tenant_id')
+                        ->on('sales.workspace_id', '=', 'returns.workspace_id');
+                })
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $workspace->getKey())
+                ->whereIn('sales.source_reference', $sourceReferences)
+                ->when(
+                    $batch->branch_id !== null,
+                    fn ($query) => $query->where('refunds.branch_id', $batch->branch_id),
+                )
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_commerce_settlement_line_matches as matches')
+                        ->whereColumn('matches.tenant_id', 'refunds.tenant_id')
+                        ->whereColumn('matches.workspace_id', 'refunds.workspace_id')
+                        ->whereColumn('matches.credit_note_refund_id', 'refunds.id');
+                })
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_commerce_settlement_line_matches as matches')
+                        ->whereColumn('matches.tenant_id', 'refunds.tenant_id')
+                        ->whereColumn('matches.workspace_id', 'refunds.workspace_id')
+                        ->whereColumn('matches.credit_note_id', 'refunds.credit_note_id');
+                })
+                ->get([
+                    'refunds.id',
+                    'refunds.credit_note_id',
+                    'refunds.currency',
+                    'refunds.account_currency',
+                    'refunds.amount',
+                    'refunds.refund_base_amount',
+                    'refunds.branch_id',
+                    'sales.source_reference',
+                ]);
+        }
+
+        $bankMatch = DB::table('financial_commerce_settlement_bank_matches as matches')
+            ->join('financial_bank_transactions as transactions', function ($join): void {
+                $join->on('transactions.id', '=', 'matches.bank_transaction_id')
+                    ->on('transactions.tenant_id', '=', 'matches.tenant_id')
+                    ->on('transactions.workspace_id', '=', 'matches.workspace_id');
+            })
+            ->where('matches.tenant_id', $tenant->getKey())
+            ->where('matches.workspace_id', $workspace->getKey())
+            ->where('matches.batch_id', $batchId)
+            ->first([
+                'matches.id as match_id',
+                'transactions.id as bank_transaction_id',
+                'transactions.transaction_date',
+                'transactions.amount',
+                'transactions.currency',
+                'transactions.external_reference',
+            ]);
+
+        $bankCandidates = collect();
+        if ($bankMatch === null) {
+            $bankCandidates = DB::table('financial_bank_transactions as transactions')
+                ->where('transactions.tenant_id', $tenant->getKey())
+                ->where('transactions.workspace_id', $workspace->getKey())
+                ->where('transactions.financial_account_id', $batch->financial_account_id)
+                ->where('transactions.currency', $batch->currency)
+                ->whereBetween('transactions.transaction_date', [$batch->period_start, $batch->period_end])
+                ->where('transactions.amount', $batch->net_payout)
+                ->where('transactions.status', '!=', 'ignored')
+                ->when(
+                    $batch->payout_reference !== null,
+                    fn ($query) => $query->where('transactions.external_reference', $batch->payout_reference),
+                )
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_commerce_settlement_bank_matches as matches')
+                        ->whereColumn('matches.tenant_id', 'transactions.tenant_id')
+                        ->whereColumn('matches.workspace_id', 'transactions.workspace_id')
+                        ->whereColumn('matches.bank_transaction_id', 'transactions.id');
+                })
+                ->orderBy('transactions.transaction_date')
+                ->orderBy('transactions.id')
+                ->limit(50)
+                ->get([
+                    'transactions.id',
+                    'transactions.transaction_date',
+                    'transactions.amount',
+                    'transactions.currency',
+                    'transactions.external_reference',
+                    'transactions.description',
+                ]);
+        }
+
+        $lines = $lineRows->map(function (object $line) use (
+            $batch,
+            $saleRows,
+            $saleMatchedAmounts,
+            $creditNoteRows,
+            $refundRecordRows,
+        ): array {
+            $saleTarget = Decimal::subtract((string) $line->gross_amount, (string) $line->discount_amount);
+            $saleCandidates = collect();
+            $creditNoteCandidates = collect();
+            $refundRecordCandidates = collect();
+
+            if ($line->line_type === 'sale' && $line->external_order_reference !== null) {
+                $saleCandidates = $saleRows
+                    ->filter(function (object $sale) use ($line, $saleTarget, $saleMatchedAmounts): bool {
+                        if (! hash_equals((string) $line->external_order_reference, (string) $sale->source_reference)) {
+                            return false;
+                        }
+
+                        $matched = $saleMatchedAmounts[(int) $sale->id] ?? '0.0000';
+                        $remaining = Decimal::subtract((string) $sale->total_amount, $matched);
+
+                        return Decimal::compare($remaining, $saleTarget) >= 0;
+                    })
+                    ->map(function (object $sale) use ($saleMatchedAmounts): array {
+                        $matched = $saleMatchedAmounts[(int) $sale->id] ?? '0.0000';
+
+                        return [
+                            'id' => (int) $sale->id,
+                            'source_reference' => (string) $sale->source_reference,
+                            'total_amount' => Decimal::add('0.0000', (string) $sale->total_amount),
+                            'matched_amount' => $matched,
+                            'remaining_amount' => Decimal::subtract((string) $sale->total_amount, $matched),
+                            'branch_id' => $sale->branch_id === null ? null : (int) $sale->branch_id,
+                        ];
+                    })
+                    ->values();
+            }
+
+            if (in_array($line->line_type, ['refund', 'chargeback'], true) && $line->external_order_reference !== null) {
+                $creditNoteCandidates = $creditNoteRows
+                    ->filter(function (object $note) use ($line, $batch): bool {
+                        if (! hash_equals((string) $line->external_order_reference, (string) $note->source_reference)) {
+                            return false;
+                        }
+
+                        $accountCurrency = strtoupper((string) ($note->refund_account_currency ?? $note->currency));
+                        if ($accountCurrency !== strtoupper((string) $batch->currency)) {
+                            return false;
+                        }
+
+                        $accountAmount = strtoupper((string) $note->currency) === $accountCurrency
+                            ? (string) $note->refund_amount
+                            : (string) $note->refund_base_amount;
+
+                        return $accountAmount !== ''
+                            && Decimal::compare($accountAmount, (string) $line->refund_amount) === 0;
+                    })
+                    ->map(fn (object $note): array => [
+                        'id' => (int) $note->id,
+                        'source_reference' => (string) $note->source_reference,
+                        'amount' => strtoupper((string) $note->currency) === strtoupper((string) ($note->refund_account_currency ?? $note->currency))
+                            ? Decimal::add('0.0000', (string) $note->refund_amount)
+                            : Decimal::add('0.0000', (string) $note->refund_base_amount),
+                        'currency' => strtoupper((string) ($note->refund_account_currency ?? $note->currency)),
+                    ])
+                    ->values();
+
+                $refundRecordCandidates = $refundRecordRows
+                    ->filter(function (object $refund) use ($line, $batch): bool {
+                        if (! hash_equals((string) $line->external_order_reference, (string) $refund->source_reference)
+                            || strtoupper((string) $refund->account_currency) !== strtoupper((string) $batch->currency)) {
+                            return false;
+                        }
+
+                        $accountAmount = strtoupper((string) $refund->currency) === strtoupper((string) $refund->account_currency)
+                            ? (string) $refund->amount
+                            : (string) $refund->refund_base_amount;
+
+                        return $accountAmount !== ''
+                            && Decimal::compare($accountAmount, (string) $line->refund_amount) === 0;
+                    })
+                    ->map(fn (object $refund): array => [
+                        'id' => (int) $refund->id,
+                        'source_reference' => (string) $refund->source_reference,
+                        'credit_note_id' => (int) $refund->credit_note_id,
+                        'amount' => strtoupper((string) $refund->currency) === strtoupper((string) $refund->account_currency)
+                            ? Decimal::add('0.0000', (string) $refund->amount)
+                            : Decimal::add('0.0000', (string) $refund->refund_base_amount),
+                        'currency' => strtoupper((string) $refund->account_currency),
+                    ])
+                    ->values();
+            }
+
+            $matched = $line->match_id === null ? null : [
+                'id' => (int) $line->match_id,
+                'source_type' => (string) $line->match_source_type,
+                'source_reference' => (string) $line->match_source_reference,
+                'amount' => Decimal::add('0.0000', (string) $line->matched_amount),
+                'sale_order_id' => $line->sale_order_id === null ? null : (int) $line->sale_order_id,
+                'credit_note_id' => $line->credit_note_id === null ? null : (int) $line->credit_note_id,
+                'credit_note_refund_id' => $line->credit_note_refund_id === null ? null : (int) $line->credit_note_refund_id,
+                'matched_at' => $line->matched_at,
+            ];
+
+            return [
+                'id' => (int) $line->id,
+                'line_number' => (int) $line->line_number,
+                'line_type' => (string) $line->line_type,
+                'line_reference' => $line->line_reference,
+                'external_order_reference' => $line->external_order_reference,
+                'gross_amount' => Decimal::add('0.0000', (string) $line->gross_amount),
+                'discount_amount' => Decimal::add('0.0000', (string) $line->discount_amount),
+                'fee_amount' => Decimal::add('0.0000', (string) $line->fee_amount),
+                'refund_amount' => Decimal::add('0.0000', (string) $line->refund_amount),
+                'adjustment_amount' => Decimal::add('0.0000', (string) $line->adjustment_amount),
+                'net_amount' => Decimal::add('0.0000', (string) $line->net_amount),
+                'matched' => $matched !== null,
+                'match' => $matched,
+                'sale_candidates' => $saleCandidates->all(),
+                'credit_note_candidates' => $creditNoteCandidates->all(),
+                'refund_record_candidates' => $refundRecordCandidates->all(),
+            ];
+        })->all();
+
+        return [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+            ],
+            'batch' => [
+                'id' => (int) $batch->id,
+                'provider' => (string) $batch->provider,
+                'settlement_reference' => (string) $batch->settlement_reference,
+                'payout_reference' => $batch->payout_reference,
+                'branch_id' => $batch->branch_id === null ? null : (int) $batch->branch_id,
+                'financial_account_id' => (int) $batch->financial_account_id,
+                'financial_account_name' => (string) $batch->financial_account_name,
+                'period_start' => (string) $batch->period_start,
+                'period_end' => (string) $batch->period_end,
+                'currency' => (string) $batch->currency,
+                'gross_total' => Decimal::add('0.0000', (string) $batch->gross_total),
+                'discount_total' => Decimal::add('0.0000', (string) $batch->discount_total),
+                'fee_total' => Decimal::add('0.0000', (string) $batch->fee_total),
+                'refund_total' => Decimal::add('0.0000', (string) $batch->refund_total),
+                'adjustment_total' => Decimal::add('0.0000', (string) $batch->adjustment_total),
+                'net_payout' => Decimal::add('0.0000', (string) $batch->net_payout),
+                'line_count' => (int) $batch->line_count,
+                'imported_at' => (string) $batch->imported_at,
+            ],
+            'lines' => $lines,
+            'bank_match' => $bankMatch === null ? null : [
+                'match_id' => (int) $bankMatch->match_id,
+                'bank_transaction_id' => (int) $bankMatch->bank_transaction_id,
+                'transaction_date' => (string) $bankMatch->transaction_date,
+                'amount' => Decimal::add('0.0000', (string) $bankMatch->amount),
+                'currency' => (string) $bankMatch->currency,
+                'external_reference' => $bankMatch->external_reference,
+            ],
+            'bank_candidates' => $bankCandidates->map(static fn (object $candidate): array => [
+                'id' => (int) $candidate->id,
+                'transaction_date' => (string) $candidate->transaction_date,
+                'amount' => Decimal::add('0.0000', (string) $candidate->amount),
+                'currency' => (string) $candidate->currency,
+                'external_reference' => $candidate->external_reference,
+                'description' => $candidate->description,
+            ])->all(),
+            'can_manage' => $canManage,
+        ];
+    }
+
+    /**
      * Import a normalized provider batch as immutable financial evidence.
      * This method intentionally creates no income, expense, refund or journal.
      *
