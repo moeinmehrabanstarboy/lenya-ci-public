@@ -1,6 +1,6 @@
 # Financial, Commercial, Integrations and Platform — Development Checkpoint
 
-- Updated: 2026-12-25
+- Updated: 2026-12-26
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
@@ -13,6 +13,19 @@
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
+
+## Latest verified status — 2026-12-26
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`; active branch: `feature/lenya-financial-commercial-platform`; latest implementation HEAD: `ad2ee2e4e94b43c26bf18d3f285815ca79dd3461`.
+- Current `development` HEAD at verification: `7afbe548b7a334da3656e74c33e969d4cf385331`; current `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison against current `development`: **1,582 commits ahead / 1,454 behind**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub comparison reports 300 changed files. No merge/rebase/cherry-pick/PR has been performed; neither protected branch was changed.
+- Latest exact-HEAD CI for `ad2ee2e4`: Security Audit **success** (run `51959869015`); SQLite Tests workflow `51959868994` is queued/in progress at PHP setup (no test result available yet); MySQL 8.4 workflow `51959869027` has completed dependency installation and migrations successfully and is running the full Laravel suite. No current-HEAD PHPUnit/MySQL pass is claimed yet.
+- A previous MySQL run was cancelled during the initial full migration. Its rollback/reapply then encountered the partially created `platform_missions` table. This is treated as an interrupted-run artefact, not as a valid clean migration pass or a confirmed fresh-install defect; the current exact-HEAD MySQL run completed the initial migrations and is now in PHPUnit.
+- Latest implementation addition: platform-admin queue telemetry now follows configured database queue/failed-job connections and table names, validates table identifiers, checks configured connection names before opening them, and fails closed to unavailable/null metrics on schema/query errors. It exposes counts and timestamps only; job payloads, exception bodies, UUIDs, IDs and tenant metadata are not returned. Tests cover custom tables and unavailable connection names.
+- Conservative implementation estimates: Financial **97%**, Commercial **68%**, Integrations **92%**, Platform **42%**, Overall **75%**. These are engineering estimates, not test coverage or production/merge readiness.
+- Remaining: obtain full exact-HEAD SQLite and MySQL results including migration rollback/reapply; confirm the MySQL-only procurement budget concurrency regression; finish remaining cash/POS/supplier/channel settlement cases; validate external Providers only with official API/Sandbox credentials; owner/legal retention, production restore/RPO/RTO and support/SLA decisions remain owner-gated.
+- Next action: fix only reproduced exact-HEAD failures, complete cross-engine and frontend/API/build validation, then re-check branch divergence. Keep `main` and `development` untouched and do not merge without explicit permission.
+
 ## Mission progress
 
 Progress percentages are conservative implementation estimates, not test coverage or a claim of production readiness.
@@ -20,10 +33,10 @@ Progress percentages are conservative implementation estimates, not test coverag
 | Domain | Progress | Current state |
 |---|---:|---|
 | Financial platform | 97% | Bank reconciliation now covers direct, multi-document, customer/supplier refund and reversal flows; FX account-balance snapshots are reversal-aware. Commerce settlement evidence imports, exact decimal checks, order/credit-note/refund/bank links and read-only reports now tie provider payouts to the bank without duplicate ledger posting. Remaining: local/statutory accounting policy and legacy FX reporting edge cases |
-| Commercial operations | 66% | Sales, purchase, returns, WAC and source-reference flows are implemented; immutable commerce settlement batches now reconcile source-order sales/refunds and exact net payouts against bank rows, with idempotent imports and branch restrictions. Remaining: broader cash/POS/supplier/channel settlement matrix and final concurrency suite |
+| Commercial operations | 68% | Sales, purchase, returns, WAC and source-reference flows are implemented; immutable commerce settlement batches now reconcile source-order sales/refunds and exact net payouts against bank rows, with idempotent imports and branch restrictions. Remaining: broader cash/POS/supplier/channel settlement matrix and final concurrency suite |
 | External integrations | 92% | Commerce and reservation workers use tenant-scoped encrypted credentials; health probes fail closed without credentials; reservation payload integrity is verified; `settlements.pull` hands normalized batches to the financial evidence service. Remaining: concrete Provider adapters, verified Sandbox/live delivery and alerting |
-| Platform management | 38% | Subscription/Workspace quotas, archive lifecycle, privacy-safe capacity/retention telemetry, recovery controls and synthetic MySQL backup rehearsal are implemented. Remaining: owner/legal retention decisions, production restore/RPO/RTO evidence and support/SLA policy |
-| **Overall** | **73%** | Weighted implementation estimate across the four mission areas; not a test pass, production-readiness claim or merge approval |
+| Platform management | 42% | Subscription/Workspace quotas, archive lifecycle, privacy-safe capacity/retention telemetry, recovery controls and synthetic MySQL backup rehearsal are implemented. Remaining: owner/legal retention decisions, production restore/RPO/RTO evidence and support/SLA policy |
+| **Overall** | **75%** | Weighted implementation estimate across the four mission areas; not a test pass, production-readiness claim or merge approval |
 
 ## Implemented
 

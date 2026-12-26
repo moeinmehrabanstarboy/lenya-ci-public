@@ -5826,3 +5826,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Applied the same fail-closed behavior independently to the failed-job store, while retaining custom connection/table support and safe identifier validation.
 - Added a regression proving that unknown queue and failed-job connection names yield null/unavailable metrics without attempting to expose job data.
 - The exact-head CI for the prior commit is still being collected; latest SQLite tests, frontend format and Security Audit will be checked against this exact commit after the push.
+
+
+### Assistant 4 — exact-head checkpoint and CI state — 2026-12-26
+
+- Starting and verified implementation HEAD: `ad2ee2e4e94b43c26bf18d3f285815ca79dd3461`; this checkpoint update is docs-only.
+- Exact-head Security Audit `51959869015`: **success**. Exact-head tests workflow `51959868994`: pending/setup; no PHPUnit result yet. Exact-head MySQL workflow `51959869027`: initial migrations succeeded; full Laravel suite is running; no MySQL pass yet.
+- Current comparison: feature branch ahead 1,582 / behind 1,454 from development, 300 files in compare, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; status diverged. No merge/rebase/cherry-pick/PR.
+- Current `development` HEAD `7afbe548b7a334da3656e74c33e969d4cf385331`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`. Protected branches untouched.
+- A preceding MySQL run was cancelled while the first migration batch was still running; the rollback/reapply attempt collided with a partially created `platform_missions` table. It is not treated as an authoritative clean-run failure/pass. The new exact-HEAD run completed initial MySQL migrations successfully.
+- Queue telemetry now honors configured queue/failure storage connections and table names and fails closed on unknown/unavailable connections; aggregate-only output remains privacy-safe. Added tests for custom tables and invalid connection names.
+- Remaining tasks: collect exact-head SQLite/MySQL suite and migration rollback/reapply, confirm MySQL concurrency test, finish remaining POS/cash/supplier/channel reconciliation and owner-gated provider/retention/production recovery/SLA decisions. No merge-readiness claim.
