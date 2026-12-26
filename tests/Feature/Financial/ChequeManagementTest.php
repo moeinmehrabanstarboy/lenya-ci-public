@@ -1065,6 +1065,190 @@ class ChequeManagementTest extends TestCase
         ]);
     }
 
+    public function test_outgoing_cheque_supports_a_third_bank_currency_and_reconciliation(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('چک پرداختی چندارزی');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $bankAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پرداخت ین',
+            'type' => 'bank',
+            'currency' => 'JPY',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $cheques = app(ChequeManagementService::class);
+        $bookId = $cheques->createBook($workspace->getKey(), $owner, [
+            'financial_account_id' => $bankAccount->getKey(),
+            'branch_id' => $branch->getKey(),
+            'bank_name' => 'بانک ین',
+            'account_reference' => 'JPY-0042',
+            'series' => 'FX',
+            'first_number' => 700,
+            'last_number' => 709,
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده چک چندارزی',
+            'type' => 'supplier',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'outgoing-third-cheque-product-0001',
+            'sku' => 'OUT-THIRD-CHQ-001',
+            'name' => 'خدمت خریداری‌شده',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'OUT-THIRD-CHQ-WH',
+            'name' => 'انبار خرید چک',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'EUR',
+            'idempotency_key' => 'outgoing-third-cheque-purchase-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $purchaseItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'outgoing-third-cheque-receipt-0001',
+            'items' => [[
+                'order_item_id' => $purchaseItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $this->assertGreaterThan(0, $payableId);
+
+        $documents = app(FinancialDocumentService::class);
+        $documents->postPayable($workspace->getKey(), $payableId, $owner, [
+            'exchange_rate' => '1.1000',
+        ]);
+
+        $chequeId = $cheques->register($workspace->getKey(), $owner, [
+            'direction' => 'outgoing',
+            'cheque_book_id' => $bookId,
+            'financial_account_id' => $bankAccount->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_number' => '700',
+            'bank_name' => 'بانک ین',
+            'party_name' => 'تأمین‌کننده چک چندارزی',
+            'amount' => '4.0000',
+            'currency' => 'EUR',
+            'exchange_rate' => '1.1000',
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(3)->toDateString(),
+            'payable_id' => $payableId,
+            'idempotency_key' => 'outgoing-third-cheque-register-0001',
+        ]);
+        $cheques->transition($workspace->getKey(), $chequeId, $owner, 'issued');
+
+        try {
+            $cheques->settle(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                $documents,
+            );
+            $this->fail('A third-currency outgoing cheque must require its account-side amount and exchange rate.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('account_amount', $exception->errors());
+        }
+
+        $paymentId = $cheques->settle(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            $documents,
+            [
+                'account_amount' => '550',
+                'account_exchange_rate' => '0.0080',
+            ],
+        );
+        $payment = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+
+        $this->assertSame('EUR', $payment->currency);
+        $this->assertSame('JPY', $payment->account_currency);
+        $this->assertSame('550.0000', Decimal::add('0', (string) $payment->account_amount));
+        $this->assertSame('4.4000', Decimal::add('0', (string) $payment->base_amount));
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'direction' => 'outgoing',
+            'status' => 'cleared',
+            'currency' => 'EUR',
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $payment->journal_entry_id,
+            'currency' => 'USD',
+            'amount' => '4.4000',
+        ]);
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $bankDate = now($timezone)->toDateString();
+        $bankCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',-550,JPY,پرداخت چک,700',
+        ]);
+        $bankImport = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('third-currency-outgoing-cheque.csv', $bankCsv),
+            (int) $bankAccount->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $bankImport['importId'])
+            ->value('id');
+
+        $bankPage = $documents->bankPageData((int) $workspace->getKey(), $owner);
+        $bankRow = collect($bankPage['transactions']->items())->firstWhere('id', $bankTransactionId);
+        $this->assertNotNull($bankRow);
+        $this->assertTrue($bankRow['chequeMatchable']);
+
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $payment->journal_entry_id,
+        ]);
+    }
+
     public function test_multi_document_cheque_settlement_reverses_each_allocation_atomically(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('تسویه چندسندی چک');

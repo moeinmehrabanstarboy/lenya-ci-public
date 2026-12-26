@@ -9596,3 +9596,14 @@ Six tests were added for:
 - Validation pending for this exact commit: SQLite full PHPUnit, MySQL 8.4 full suite and rollback/reapply, frontend type/build and Security Audit. Prior latest exact-head Security Audit on `1056f5e4` succeeded; full MySQL and SQLite were still running/pending at that checkpoint. No local WAMP/browser acceptance has been performed.
 - No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
 - Next: collect exact-head tests and MySQL results; fix only reproducible failures, then update checkpoint with final results.
+
+
+## Assistant 4 — outgoing third-currency cheque regression — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `000d8682d24b14e6d74cb648ea16789bbb156ddb`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added the missing supplier-payment direction regression: an EUR payable and outgoing EUR 4.00 cheque, USD organization base, JPY bank account, JPY 550 account-side settlement at USD 0.0080, USD 4.40 ledger posting, negative JPY bank statement, bank-page matchability and final ledger reconciliation.
+- The regression also verifies that settlement without account-side amount/rate is rejected before recording a payment.
+- Changed files in this increment: `tests/Feature/Financial/ChequeManagementTest.php` and this checkpoint.
+- Validation pending on this exact commit: SQLite full suite, MySQL 8.4 full suite/migration lifecycle, frontend contracts/build and Security Audit. Prior latest run on `000d8682` had Security Audit passed; MySQL migrations were still running and full tests were pending. No local WAMP/browser acceptance has been performed.
+- No changes to `main`, Industry Pack branch or PR state; no merge, rebase or force-push.
+- Next: collect exact-head tests, correct any reproducible failures, and continue the financial reconciliation edge-case suite.
