@@ -1881,11 +1881,10 @@ export default function WorkspaceProcurement({
                     </div>
                     <div
                         className="relative mt-5 flex flex-wrap items-center gap-2"
-                        data-lenya-tour-target="procurement-actions"
+                        data-lenya-tour-target="procurement-create"
                     >
                         {permissions.canRequest && (
                             <Button
-                                data-lenya-tour-target="procurement-create"
                                 onClick={() =>
                                     setShowNewRequest((visible) => !visible)
                                 }
