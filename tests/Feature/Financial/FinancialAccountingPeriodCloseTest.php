@@ -54,7 +54,7 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             $workspace,
             $owner,
             [
-                ...$this->transactionData('income', $account, $incomeCategory, $branch, '100.0000'),
+                ...$this->transactionData('income', $account, $incomeCategory, $branch, '0.1000'),
                 'occurred_at' => $period['occurred_at'],
             ],
         );
@@ -62,7 +62,16 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             $workspace,
             $owner,
             [
-                ...$this->transactionData('expense', $account, $expenseCategory, $branch, '40.0000'),
+                ...$this->transactionData('expense', $account, $expenseCategory, $branch, '0.3000'),
+                'occurred_at' => $period['occurred_at'],
+            ],
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $incomeCategory, $branch, '0.2000'),
                 'occurred_at' => $period['occurred_at'],
             ],
         );
@@ -89,15 +98,15 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         $this->assertNotNull($closure);
         $this->assertSame($periodStart, $closure->period_start);
         $this->assertSame($periodEnd, $closure->period_end);
-        $this->assertSame(2, (int) $closure->entry_count);
-        $this->assertSame(4, (int) $closure->line_count);
+        $this->assertSame(3, (int) $closure->entry_count);
+        $this->assertSame(6, (int) $closure->line_count);
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $closure->snapshot_hash);
 
         $currencyTotals = json_decode((string) $closure->currency_totals, true, 512, JSON_THROW_ON_ERROR);
         $this->assertCount(1, $currencyTotals);
         $this->assertSame('USD', $currencyTotals[0]['currency']);
-        $this->assertSame('140.0000', $currencyTotals[0]['debit_total']);
-        $this->assertSame('140.0000', $currencyTotals[0]['credit_total']);
+        $this->assertSame('0.6000', $currencyTotals[0]['debit_total']);
+        $this->assertSame('0.6000', $currencyTotals[0]['credit_total']);
 
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
