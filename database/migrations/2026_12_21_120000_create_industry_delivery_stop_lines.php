@@ -116,23 +116,11 @@ return new class extends Migration
             $table->dropUnique('industry_workflow_items_branch_scope_id_uq');
         });
 
-        $indexForeignKeys = DB::select(
-            'SELECT TABLE_NAME AS table_name, CONSTRAINT_NAME AS constraint_name '
-            .'FROM information_schema.REFERENTIAL_CONSTRAINTS '
-            .'WHERE CONSTRAINT_SCHEMA = DATABASE() '
-            .'AND REFERENCED_TABLE_NAME = ? '
-            .'AND UNIQUE_CONSTRAINT_NAME = ?',
-            ['operations_sales_order_items', 'ops_soi_order_scope_id_uq'],
-        );
-
-        // Some MySQL versions can reuse this index for an older foreign key.
-        // Never break that relationship just to make rollback remove an index:
-        // retain it temporarily and let the parent table's owning migration
-        // remove it later. The up() guard above makes a subsequent reapply safe.
-        if ($indexForeignKeys === []) {
-            Schema::table('operations_sales_order_items', function (Blueprint $table): void {
-                $table->dropUnique('ops_soi_order_scope_id_uq');
-            });
-        }
+        // Preserve the scoped order-item unique index during rollback. InnoDB
+        // may adopt it as the backing key for an older returns foreign key and
+        // reject dropping it, even after the delivery-line FK is removed. This
+        // index is safe to retain: up() reuses it on reapply, and the original
+        // Operations migration drops the parent table (and this index) on a
+        // full reset. Never delete or weaken the existing returns relationship.
     }
 };
