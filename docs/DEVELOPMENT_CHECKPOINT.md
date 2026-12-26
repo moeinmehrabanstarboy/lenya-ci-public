@@ -9580,3 +9580,19 @@ Six tests were added for:
 - No business behavior, reservation/payment/ledger, database schema, API, authorization or AI/Flame source was changed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
 - Next: collect exact-head SQLite/frontend contracts/TypeScript/build and MySQL 8.4 results; fix only reproduced failures, then continue remaining contextual form help, keyboard/mobile acceptance and the wider WCAG audit.
+
+
+## Assistant 4 — cheque settlement in third-party bank currencies — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `d322c95e57b2fc1be564ff63391252d16f85a3e5`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Single and multi-document cheque settlement now pass the actual bank-side amount and account-to-base FX rate into the common financial payment service. Cheque face currency, cheque-to-base FX, each document amount and account-currency amounts remain distinct.
+- Cheque registration and settlement no longer require bank account currency to equal cheque or organization base currency; account currency remains ISO-validated and account/branch authorization checks remain enforced.
+- Bank statement reconciliation compares cheque allocation totals using persisted `account_amount` snapshots; the bank page preview calculates third-currency matchability from the latest single-payment or current allocation settlement snapshots. Legacy payment rows retain fallback behavior.
+- Single settlement and multi-allocation forms collect the bank-currency amount and account-to-base exchange rate only when the bank account currency differs from both cheque/document currency and organization base. Multi-allocation rows carry independent account-side amounts/rates.
+- Added a single incoming cheque regression: EUR 4.00 cheque, USD base, JPY 440 bank amount at 0.0100, USD 4.40 ledger entry, required-field rejection, matchable bank preview and statement reconciliation.
+- Updated multi-document cheque regression to settle USD 5.00 + USD 3.00 using JPY 500 + JPY 300, and assert allocation-level bank reconciliation snapshots and matchability.
+- TypeScript precision helpers for payable/receivable use an explicit `?? 4` fallback; the prior exact-head CI had reported these as the only two TS type errors.
+- Changed files in this increment: `tests/Feature/Financial/ChequeManagementTest.php` and this checkpoint. The UI/backend implementation is already committed in earlier development commits.
+- Validation pending for this exact commit: SQLite full PHPUnit, MySQL 8.4 full suite and rollback/reapply, frontend type/build and Security Audit. Prior latest exact-head Security Audit on `1056f5e4` succeeded; full MySQL and SQLite were still running/pending at that checkpoint. No local WAMP/browser acceptance has been performed.
+- No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
+- Next: collect exact-head tests and MySQL results; fix only reproducible failures, then update checkpoint with final results.

@@ -903,6 +903,168 @@ class ChequeManagementTest extends TestCase
         ]);
     }
 
+    public function test_single_incoming_cheque_supports_a_third_bank_currency_and_reconciliation(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('چک تک‌سندی چندارزی');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $bankAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب دریافت ین',
+            'type' => 'bank',
+            'currency' => 'JPY',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری چک یورویی',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'third-cheque-product-0001',
+            'sku' => 'THIRD-CHQ-001',
+            'name' => 'خدمت یورویی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'THIRD-CHQ-WH',
+            'name' => 'انبار چک یورویی',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'EUR',
+            'idempotency_key' => 'third-cheque-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, [
+            'exchange_rate' => '1.1000',
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+
+        $chequeId = app(ChequeManagementService::class)->register(
+            $workspace->getKey(),
+            $owner,
+            [
+                'direction' => 'incoming',
+                'financial_account_id' => $bankAccount->getKey(),
+                'branch_id' => $branch->getKey(),
+                'cheque_number' => 'IN-THIRD-CURRENCY-0001',
+                'bank_name' => 'بانک ین',
+                'party_name' => 'مشتری چک یورویی',
+                'amount' => '4.0000',
+                'currency' => 'EUR',
+                'exchange_rate' => '1.1000',
+                'due_date' => now()->addDays(3)->toDateString(),
+                'receivable_id' => $receivable->getKey(),
+                'idempotency_key' => 'third-cheque-register-0001',
+            ],
+        );
+
+        app(ChequeManagementService::class)->transition(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'deposited',
+        );
+
+        try {
+            app(ChequeManagementService::class)->settle(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                app(FinancialDocumentService::class),
+            );
+            $this->fail('A third-currency cheque settlement must require its account-side amount and exchange rate.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('account_amount', $exception->errors());
+        }
+
+        $paymentId = app(ChequeManagementService::class)->settle(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            app(FinancialDocumentService::class),
+            [
+                'account_amount' => '440',
+                'account_exchange_rate' => '0.0100',
+            ],
+        );
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+
+        $this->assertSame('EUR', $payment->currency);
+        $this->assertSame('JPY', $payment->account_currency);
+        $this->assertSame('440.0000', Decimal::add('0', (string) $payment->account_amount));
+        $this->assertSame('4.4000', Decimal::add('0', (string) $payment->base_amount));
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $payment->journal_entry_id,
+            'currency' => 'USD',
+            'amount' => '4.4000',
+        ]);
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $bankDate = now($timezone)->toDateString();
+        $bankCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',440,JPY,دریافت چک,IN-THIRD-CURRENCY-0001',
+        ]);
+        $bankImport = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('third-currency-cheque-bank.csv', $bankCsv),
+            (int) $bankAccount->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $bankImport['importId'])
+            ->value('id');
+
+        $bankPage = app(FinancialDocumentService::class)->bankPageData(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $bankRow = collect($bankPage['transactions']->items())->firstWhere('id', $bankTransactionId);
+        $this->assertNotNull($bankRow);
+        $this->assertTrue($bankRow['chequeMatchable']);
+
+        app(FinancialDocumentService::class)->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $payment->journal_entry_id,
+        ]);
+    }
+
     public function test_multi_document_cheque_settlement_reverses_each_allocation_atomically(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('تسویه چندسندی چک');
@@ -910,6 +1072,13 @@ class ChequeManagementTest extends TestCase
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2, 'rounding_mode' => 'half_up']);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب چندسندی ین',
+            'type' => 'bank',
+            'currency' => 'JPY',
+            'branch_id' => $branch->id,
+        ]);
 
         $operations = app(SharedOperationsService::class);
         $partyId = $operations->storeParty($workspace->getKey(), $owner, [
@@ -985,8 +1154,18 @@ class ChequeManagementTest extends TestCase
             $chequeId,
             $owner,
             [
-                ['document_id' => $receivableIds[0], 'amount' => '5.0000'],
-                ['document_id' => $receivableIds[1], 'amount' => '3.0000'],
+                [
+                    'document_id' => $receivableIds[0],
+                    'amount' => '5.0000',
+                    'account_amount' => '500',
+                    'account_exchange_rate' => '0.0100',
+                ],
+                [
+                    'document_id' => $receivableIds[1],
+                    'amount' => '3.0000',
+                    'account_amount' => '300',
+                    'account_exchange_rate' => '0.0100',
+                ],
             ],
             app(FinancialDocumentService::class),
         );
@@ -1008,7 +1187,7 @@ class ChequeManagementTest extends TestCase
         $bankDate = now($timezone)->toDateString();
         $bankCsv = implode("\n", [
             'date,amount,currency,description,reference',
-            $bankDate.',8.0000,USD,دریافت چک چندسندی,IN-MULTI-CHQ-0001',
+            $bankDate.',800.0000,JPY,دریافت چک چندسندی,IN-MULTI-CHQ-0001',
         ]);
         $bankImport = app(FinancialDocumentService::class)->importBankCsv(
             (int) $workspace->getKey(),
@@ -1040,10 +1219,32 @@ class ChequeManagementTest extends TestCase
             'cheque_id' => $chequeId,
             'settlement_sequence' => 1,
             'allocation_count' => 2,
-            'amount' => '8.0000',
-            'currency' => 'USD',
+            'amount' => '800.0000',
+            'currency' => 'JPY',
         ]);
         $this->assertDatabaseCount('financial_bank_cheque_reconciliation_items', 2);
+        $reconciliationId = (int) DB::table('financial_bank_cheque_reconciliations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('bank_transaction_id', $bankTransactionId)
+            ->value('id');
+        $bankAllocationAmounts = DB::table('financial_bank_cheque_reconciliation_items')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('reconciliation_id', $reconciliationId)
+            ->orderBy('id')
+            ->pluck('amount')
+            ->map(static fn ($amount): string => Decimal::add('0', (string) $amount))
+            ->all();
+        $this->assertSame(['500.0000', '300.0000'], $bankAllocationAmounts);
+
+        $bankPage = app(FinancialDocumentService::class)->bankPageData(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $bankRow = collect($bankPage['transactions']->items())->firstWhere('id', $bankTransactionId);
+        $this->assertNotNull($bankRow);
+        $this->assertTrue($bankRow['chequeMatchable']);
 
         $firstAllocation = DB::table('financial_cheque_settlement_allocations')
             ->where('tenant_id', $tenant->id)
