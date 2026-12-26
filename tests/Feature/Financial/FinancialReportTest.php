@@ -131,6 +131,47 @@ class FinancialReportTest extends TestCase
         $this->assertNotNull($baseSummary);
         $this->assertSame('0.3000', $baseSummary['incomeTotal']);
         $this->assertSame('0.3000', $baseSummary['netTotal']);
+
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->firstOrFail();
+        $incomeChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $category->getKey())
+            ->firstOrFail();
+
+        $journal = app(PostFinancialJournalEntry::class);
+        foreach (['0.1000', '0.2000'] as $index => $amount) {
+            $journal->execute($workspace, $owner, [
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+                'description' => 'ثبت اعشاری گزارش',
+                'idempotency_key' => 'financial-report-journal-decimal-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'lines' => [
+                    ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => $amount],
+                    ['chart_account_id' => $incomeChart->id, 'side' => 'credit', 'amount' => $amount],
+                ],
+            ]);
+        }
+
+        $combinedReport = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            ['branch_id' => $branch->getKey()],
+        );
+        $combinedSummary = collect($combinedReport['summary'])->firstWhere('currency', 'USD');
+        $combinedBaseSummary = collect($combinedReport['baseSummaries'])->firstWhere('baseCurrency', 'USD');
+        $combinedCategory = collect($combinedReport['categories'])->firstWhere('id', $category->getKey());
+        $incomeChartTotal = collect($combinedReport['chartAccounts'])->firstWhere('id', $incomeChart->id);
+
+        $this->assertSame('0.6000', $combinedSummary['incomeTotal']);
+        $this->assertSame('0.6000', $combinedBaseSummary['incomeTotal']);
+        $this->assertSame('0.6000', $combinedCategory['total']);
+        $this->assertSame('0.3000', $incomeChartTotal['total']);
     }
 
     public function test_base_report_distinguishes_legacy_base_entries_from_unconvertible_foreign_entries(): void
