@@ -6786,7 +6786,7 @@ class FinancialDocumentService
 
         $payableAccountMovements = $this->bankAccountMovementMap(
             DB::query()
-                ->fromSub($payable_movement_rows, 'payable_movement_rows')
+                ->fromSub($payableMovementRows, 'payable_movement_rows')
                 ->where('financial_account_id', $accountId)
                 ->orderBy('journal_entry_id')
                 ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
@@ -6795,10 +6795,7 @@ class FinancialDocumentService
         $receivableMovementRows = DB::table('financial_receivable_payments')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw(
-                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-            )
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
             ->unionAll(
                 DB::table('financial_receivable_payments')
                     ->where('tenant_id', $tenantId)
@@ -6806,15 +6803,12 @@ class FinancialDocumentService
                     ->whereNotNull('reversal_journal_entry_id')
                     ->select('tenant_id', 'workspace_id')
                     ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
-                    ->addSelect('financial_account_id')
-                    ->selectRaw(
-                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-                    ),
+                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount'),
             );
 
         $receivableAccountMovements = $this->bankAccountMovementMap(
             DB::query()
-                ->fromSub($receivable_movement_rows, 'receivable_movement_rows')
+                ->fromSub($receivableMovementRows, 'receivable_movement_rows')
                 ->where('financial_account_id', $accountId)
                 ->orderBy('journal_entry_id')
                 ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
@@ -6842,7 +6836,7 @@ class FinancialDocumentService
 
         $creditRefundAccountMovements = $this->bankAccountMovementMap(
             DB::query()
-                ->fromSub($credit_refund_movement_rows, 'credit_refund_movement_rows')
+                ->fromSub($creditRefundMovementRows, 'credit_refund_movement_rows')
                 ->where('financial_account_id', $accountId)
                 ->orderBy('journal_entry_id')
                 ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
@@ -6878,7 +6872,7 @@ class FinancialDocumentService
 
         $immediateCreditNoteRefundAccountMovements = $this->bankAccountMovementMap(
             DB::query()
-                ->fromSub($immediate_credit_note_refund_rows, 'immediate_credit_note_refund_rows')
+                ->fromSub($immediateCreditNoteRefundRows, 'immediate_credit_note_refund_rows')
                 ->where('financial_account_id', $accountId)
                 ->orderBy('journal_entry_id')
                 ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
@@ -6904,7 +6898,7 @@ class FinancialDocumentService
 
         $purchaseReturnRefundAccountMovements = $this->bankAccountMovementMap(
             DB::query()
-                ->fromSub($purchase_return_refund_rows, 'purchase_return_refund_rows')
+                ->fromSub($purchaseReturnRefundRows, 'purchase_return_refund_rows')
                 ->where('financial_account_id', $accountId)
                 ->orderBy('journal_entry_id')
                 ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
