@@ -1879,6 +1879,7 @@ export default function WorkspaceProcurement({
                     <div className="relative mt-5 flex flex-wrap items-center gap-2" data-lenya-tour-target="procurement-actions">
                         {permissions.canRequest && (
                             <Button
+                                data-lenya-tour-target="procurement-create"
                                 onClick={() =>
                                     setShowNewRequest((visible) => !visible)
                                 }
@@ -2086,6 +2087,7 @@ export default function WorkspaceProcurement({
                         title="درخواست خرید جدید"
                         description="درخواست ابتدا به‌صورت پیش‌نویس ثبت می‌شود. با ارسال آن، نسخهٔ فعلی زنجیرهٔ تأیید و در صورت انتخاب بودجه، تعهد مالی ثبت خواهد شد."
                     >
+                        <div data-lenya-tour-target="procurement-request-form">
                         {warehouses.length === 0 || products.length === 0 ? (
                             <div className="rounded-xl border border-dashed p-6 text-center">
                                 <Package className="mx-auto mb-2 size-7 text-muted-foreground" />
@@ -2465,6 +2467,7 @@ export default function WorkspaceProcurement({
                                 </div>
                             </form>
                         )}
+                        </div>
                     </BusinessTaskSection>
                 )}
 
