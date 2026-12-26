@@ -283,7 +283,7 @@ final class BankReconciliationPeriodCloseTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'import_id' => $import['importId'],
             'financial_account_id' => $account->getKey(),
-            'amount' => '-0.3000',
+            'amount' => '0.3000',
             'status' => 'unmatched',
         ]);
 

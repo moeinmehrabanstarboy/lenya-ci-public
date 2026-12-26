@@ -3958,3 +3958,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Feature-vs-development comparison is diverged: feature 1,567 commits ahead and 1,385 behind, merge base abdd55484c8502d63508554e6a93f324cce50d04, API compare reports 300 changed files. No rebase, merge, cherry-pick or PR was performed. No promotion was attempted.
 - Mission progress estimate is approximately 78%, up from the previous documented 73%; this is a scope estimate, not a test pass rate or merge-readiness claim.
 - Next: collect the exact final SQLite/MySQL/rollback results for the latest checkpoint HEAD; fix only reproducible failures. Continue remaining supplier/customer settlement edge cases and platform operational-readiness evidence. External provider connectivity requires real credentials; legal retention decisions, production restore RPO/RTO and support/SLA remain owner/evidence-gated.
+
+
+## Continuation — CI regression triage and expense recognition — 2026-12-26
+
+- Starting checkpoint HEAD: `8169cab22ead2d89e23403dfdd409a7d63d09d6b`; starting code/test tree: `6c128888292eb96a0d73a7df9ba0ec7b68acfe2a`.
+- Exact-head CI reviewed: SQLite failed with 8 failures (2,126 tests, 25,377 assertions); MySQL 8.4 failed with 6 failures (2,117 passed, 3 skipped); Security Audit passed. MySQL schema migrations and migration rollback/reapply succeeded.
+- Fixed the procurement actual-expense query to include ordinary generic journal entries when their ledger line is tagged with an expense category. Valid reversal credits reduce the accumulated actual by exact signed Decimal arithmetic. Removed the incorrect reliance on the journal entry's generic type being `expense`.
+- Corrected tests: imported positive deposit CSV amount is asserted as positive; single cheque-bank match is asserted through the immutable reconciliation header and item/allocation evidence (bank row has no direct matched-ledger pointer for this allocation-backed path).
+- Remaining analytics failures are explicitly open: FX bank balance 5.4000/6.0000; customer-credit refund balance 4.4000/2.2000; initial sale-return refund balance 0.0000/1.0000; supplier purchase-return refund balance 3.0000/2.0000; customer credit-note reversal balance 6.6000/6.5000. Do not mark the branch integration-ready until these are traced and cross-engine tests pass.
+- Current branch head before commit: `8169cab22ead2d89e23403dfdd409a7d63d09d6b`. `main` and `development` remain untouched; no merge/rebase/cherry-pick/PR.
+- Next: obtain exact-head CI for this patch, then correct the remaining account-currency movement evidence and re-run complete SQLite/MySQL suites, migration rollback/reapply, frontend build/contracts, and security audit.

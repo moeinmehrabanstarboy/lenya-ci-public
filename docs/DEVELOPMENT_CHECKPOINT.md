@@ -5708,3 +5708,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Changed files: `app/Services/Financial/FinancialDocumentService.php` and `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`, plus checkpoints. No migration or ledger-posting behavior was changed.
 - Exact-head CI for `38ecd4e`: Tests `51873787342` **in progress** (PHP dependencies installing at latest poll); MySQL 8.4 `51873787365` **in progress** (migrations running); Security Audit `51873787312` **success**. No full SQLite or MySQL suite pass is claimed yet.
 - Previous source-only/format candidates were superseded by the test commit. `main` and `development` were not changed; no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — cross-engine regression triage — 2026-12-26
+
+- Starting feature HEAD: `8169cab22ead2d89e23403dfdd409a7d63d09d6b`; branch remains `feature/lenya-financial-commercial-platform`.
+- Reviewed exact-head CI for code tree `6c128888292eb96a0d73a7df9ba0ec7b68acfe2a`: SQLite suite failed (8 failures, 2,126 tests / 25,377 assertions); MySQL 8.4 suite failed (6 failures, 2,117 passed / 3 skipped); security audit passed. Both database migrations and MySQL rollback/reapply completed successfully.
+- Corrected two regression expectations to match persisted contracts: positive CSV deposits remain positive; one-allocation cheque reconciliation records the immutable allocation item and intentionally leaves `matched_ledger_entry_id` null.
+- Fixed procurement actual-expense recognition: financial expenses are stored in generic journal entries, so the category-tagged debit line is now counted; category-tagged reversal credits reduce the exact signed total. The prior restrictive `entries.type IN ('expense','reversal')` filter omitted ordinary expense journals.
+- Changed files in this tranche: `app/Services/Procurement/WorkspaceProcurementService.php`, `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`, `tests/Feature/Financial/ChequeManagementTest.php`, and both checkpoints.
+- Remaining exact-head failures to triage after this push: foreign-currency bank analytics (`5.4000` vs expected `6.0000`), customer credit refund analytics (`4.4000` vs `2.2000`), immediate sale-return refund analytics (`0.0000` vs `1.0000`), purchase-return cash analytics (`3.0000` vs `2.0000`), and credit-note reversal analytics (`6.6000` vs `6.5000`). These are not marked fixed.
+- No production credentials, live provider calls, destructive database operations, or financial-record rewrites were performed. `main` and `development` were not changed; no merge, rebase, cherry-pick or PR action.
+- Next: run fresh SQLite/MySQL/security CI for the new code/test HEAD, then trace each remaining bank-account movement against its immutable payment/refund row and journal leg. Operational readiness still needs evidence for backup restore RPO/RTO, legal retention policy, and support/SLA; these are not inferred complete.

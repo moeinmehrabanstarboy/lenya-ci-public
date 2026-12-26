@@ -1786,11 +1786,6 @@ final class WorkspaceProcurementService
                     ->on('categories.workspace_id', '=', 'lines.workspace_id')
                     ->on('categories.id', '=', 'lines.category_id');
             })
-            ->leftJoin('ledger_entries as original', function ($join): void {
-                $join->on('original.tenant_id', '=', 'entries.tenant_id')
-                    ->on('original.workspace_id', '=', 'entries.workspace_id')
-                    ->on('original.id', '=', 'entries.reversal_of_id');
-            })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
             ->where('lines.category_id', $budget->category_id)
@@ -1798,12 +1793,10 @@ final class WorkspaceProcurementService
             ->where('entries.occurred_at', '>=', $startsAtUtc)
             ->where('entries.occurred_at', '<', $endsAtUtc)
             ->where('categories.type', 'expense')
-            ->whereIn('entries.type', ['expense', 'reversal'])
             ->when($budget->branch_id !== null, fn ($query) => $query->where('entries.branch_id', $budget->branch_id))
             ->select([
                 'lines.id as line_id',
                 'entries.type as entry_type',
-                'original.type as original_type',
                 'lines.side',
                 'lines.amount',
             ])
@@ -1811,12 +1804,14 @@ final class WorkspaceProcurementService
 
         $actual = '0.0000';
         foreach ($actualRows->cursor() as $actualRow) {
-            if ($actualRow->entry_type === 'expense' && $actualRow->side === 'debit') {
-                $actual = Decimal::add($actual, (string) $actualRow->amount);
-            } elseif ($actualRow->entry_type === 'reversal'
-                && $actualRow->original_type === 'expense'
-                && $actualRow->side === 'credit') {
+            // Financial transactions are posted as balanced journal entries;
+            // the expense category on the line is the reliable classifier.
+            // Reversal journals retain that category and reverse the debit as
+            // a credit, regardless of the original journal's generic type.
+            if ($actualRow->entry_type === 'reversal' && $actualRow->side === 'credit') {
                 $actual = Decimal::subtractSigned($actual, (string) $actualRow->amount);
+            } elseif ($actualRow->entry_type !== 'reversal' && $actualRow->side === 'debit') {
+                $actual = Decimal::add($actual, (string) $actualRow->amount);
             }
         }
 

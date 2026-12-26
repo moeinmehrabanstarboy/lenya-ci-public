@@ -1559,18 +1559,32 @@ class ChequeManagementTest extends TestCase
         $this->assertDatabaseHas('financial_bank_transactions', [
             'id' => $bankTransactionId,
             'status' => 'matched',
-            'matched_ledger_entry_id' => $payment->journal_entry_id,
+            'matched_ledger_entry_id' => null,
         ]);
         $this->assertDatabaseHas('financial_cheques', [
             'id' => $chequeId,
             'status' => 'cleared',
         ]);
-        $this->assertSame(1, DB::table('financial_bank_cheque_reconciliations')
+        $reconciliation = DB::table('financial_bank_cheque_reconciliations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('bank_transaction_id', $bankTransactionId)
             ->where('allocation_count', 1)
-            ->count());
+            ->firstOrFail();
+        $allocation = DB::table('financial_cheque_settlement_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('cheque_id', $chequeId)
+            ->where('payment_id', $paymentId)
+            ->firstOrFail();
+        $this->assertDatabaseHas('financial_bank_cheque_reconciliation_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reconciliation_id' => $reconciliation->id,
+            'allocation_id' => $allocation->id,
+            'journal_entry_id' => $payment->journal_entry_id,
+            'amount' => '3.0000',
+        ]);
         $this->assertSame(1, DB::table('audit_events')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
