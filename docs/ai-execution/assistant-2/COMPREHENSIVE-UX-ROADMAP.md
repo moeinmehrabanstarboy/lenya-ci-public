@@ -17,7 +17,7 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 Route-aware contextual Sheet with account-scoped dismissal; live targets cover finance, payroll, workspace/branch/project, operations/manufacturing, Procurement (overview/actions/request list), Store, Restaurant, Hospitality, Gaming and Loyalty; dedicated five-language guides with server-side dismissal are connected to the active routes. | Continue remaining operational subpages and in-form help; complete exact-head CI/build and real browser, mobile, keyboard, screen-reader and WCAG acceptance. |
+| 3 | Contextual Assistance | 🟡 Route-aware contextual Sheet with account-scoped dismissal; live targets now cover finance, payroll, workspace/branch/project, operations/manufacturing, Procurement (overview/actions/requests), Store (catalog/purchases/payment/operational reports), and operational reports for Restaurant, Hospitality and Gaming; dedicated five-language guides remain server-persisted. | Continue remaining non-report operational subpages and in-form help; complete exact-head CI/build and real browser, mobile, keyboard, screen-reader and WCAG acceptance. |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, RTL/LTR five-locale copy and event-driven completion after real product actions; automatic and manual completion now use the same consent-aware feature event; Workspace guidance adapts to subscription mode (personal-only, create-allowed, quota-full) with five localized descriptions. | Complete plan-aware step behavior for remaining onboarding contexts, run exact-head funnel/frontend tests, and finish browser/mobile/keyboard/screen-reader acceptance. |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ polling اعلان‌ها با visibility و single-flight کنترل می‌شود؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
@@ -687,3 +687,26 @@ This section records work performed after the original isolated-branch implement
 - Automated CI was triggered for the feature/test SHA. Do not mark the change accepted until formatter, frontend contracts/build, SQLite, MySQL 8.4 and Security Audit are checked against the final documentation-synced HEAD. Local WAMP/browser, responsive and screen-reader acceptance have not been performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push was performed.
 - Next: collect final exact-head CI results, resolve any reproducible failure, then continue remaining operational subpages and cross-module form guidance.
+
+
+## Assistant 2 UX — Store payment and operational report guidance — 2026-12-26
+
+- Active branch: `development`. Feature/test head before documentation synchronization: `a4f5f5606c93c4de485569af64d9908b5b9112a5`.
+- Store purchase payments: added route-specific Spotlights for the existing `/workspaces/{workspace}/store/purchase-payments` page (overview, eligible order list, payment form). The payment form target is only present when an eligible payment form is rendered; the guide can report it unavailable when no order is payable. No payment, accounting, validation or authorization behavior changed.
+- Operational reports: generalized the shared report page with an optional vertical-specific guide context. The store, restaurant, gaming and hospitality report wrappers now opt in separately; non-report pages using the same component remain unchanged. Each report route exposes overview, date filters and report results targets.
+- Updated contextual guide resolution so branch-scoped Restaurant/Gaming/Hospitality report routes use the correct vertical guide. Added exact-route Spotlight mappings and route-boundary exclusions.
+- Expanded frontend contracts to cover the existing Laravel GET/POST payment endpoints, all four real operational report GET routes, guide/article resolution, live target wiring and nested export/payment URL isolation.
+- Changed implementation/test files:
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/lib/contextual-help-routes.ts`
+  - `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+  - `resources/js/components/verticals/reports/operational-reports-page.tsx`
+  - `resources/js/pages/verticals/store/reports/index.tsx`
+  - `resources/js/pages/verticals/restaurant/reports/index.tsx`
+  - `resources/js/pages/verticals/gaming/reports/index.tsx`
+  - `resources/js/pages/verticals/hospitality/reports/index.tsx`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+- Exact-head CI is pending for the code/test head. Formatter, frontend contracts/build, SQLite, MySQL 8.4 full suite and rollback/reapply, Security Audit and browser/Axe acceptance must be confirmed before claiming final acceptance.
+- Browser/device/screen-reader acceptance and local WAMP validation have not been performed. No local deployment is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push was performed.
+- Next: collect the exact-head CI result, correct any reproducible failure, then continue remaining operational subpages and in-form contextual help.
