@@ -294,3 +294,31 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Mission estimate remains approximately **75%**. Main remaining engineering gap: persisted lot/serial/expiry movements linked to official stock movements, with no change to valuation or posting controls. Physical device and owner WAMP/browser/Axe acceptance also remain.
 - Next: verify CI as available; audit stock movement callers and design/implement the additive lot-traceability ledger with idempotent per-movement allocations and branch/workspace scope.
 - Git invariants: work only on `feature/lenya-universal-scanner`; `main` unchanged; no merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+## GS1 GTIN cross-alias ambiguity and inactive-direct fallback — 2026-12-26
+
+- Exact implementation/test HEAD before checkpoint sync: `3d71f4be98b0eb59d47fb81baa8d9a4e63cea112`.
+- Root cause: GS1 resolution previously queried the exact barcode first and only searched equivalent GTIN-13/UPC representations when no exact row existed. This could (a) return an inactive exact record despite an active equivalent alias for the same product, or (b) silently select the exact record even when an equivalent representation belonged to another product.
+- Fix in `app/Services/Operations/SharedOperationsService.php` (`bad4181676fa270ba4533349678e3b32c8f2042b`): query all exact/equivalent registry identifiers together; compare the union of registry and legacy-primary product IDs; return `ambiguous` when more than one product owns a representation; prefer an active exact/alias row; when registry history is inactive, allow an active same-product legacy primary; preserve `inactive` when no active equivalent exists.
+- Regression tests in `tests/Feature/Operations/UniversalScannerServiceTest.php` (`3d71f4be98b0eb59d47fb81baa8d9a4e63cea112`): an inactive exact GTIN row resolves through the same product's active legacy UPC; direct GTIN and normalized UPC owned by different products are rejected as ambiguous.
+- Related prior fixes remain: HID hard limit clamps both min/max to 512 characters; active normalized GS1 alias is selected deterministically.
+
+### Exact-head CI
+- Tests run `52027790088`: pending; no test result claimed yet.
+- Security Audit `52027790127`: in progress.
+- Operations MySQL `52027790071`: in progress.
+- No local PHP/Node test run is claimed; current environment has no repository working copy. Wait for exact-head Actions results before asserting pass/fail.
+
+### Branch coordination
+- Active branch remains `feature/lenya-universal-scanner`.
+- Live compare: branch is **80 commits ahead / 26 commits behind** current `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. It is diverged; do not rebase, merge or cherry-pick without explicit authorization. Continue only with self-contained scanner fixes until the owner decides how to reconcile the branch.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no write to `main` was made.
+- Read-only review of newer development history found stock movement and stocktake documents now receive DB-level immutability protections. Any future lot/serial traceability design must append immutable allocation records linked to official movement IDs, never mutate historical stock ledger rows or bypass the official stock/valuation transaction.
+
+### Next actions
+1. Collect exact-head SQLite/frontend, MySQL and security workflow outcomes; repair only reproduced failures and rerun the latest exact SHA.
+2. Continue self-contained scanner correctness and accessibility work while the feature branch remains diverged.
+3. Before implementing lot/serial balance persistence, reconcile with the newer immutable stock movement/stocktake contracts after explicit owner-approved branch integration strategy; retain the current no-merge/no-rebase rule.
+4. Physical camera/HID, WAMP/browser/mobile/Axe/screen-reader acceptance remains outstanding.
+
+- Git invariants: work only on `feature/lenya-universal-scanner`; keep `main` unchanged; no merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
