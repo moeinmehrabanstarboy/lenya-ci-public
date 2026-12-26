@@ -577,6 +577,7 @@ final class PlatformAdminCapacityMetrics
                     'last_run_eligible_count',
                     'last_run_affected_count',
                     'last_run_failure_type',
+                    'updated_at',
                     'last_success_at',
                     'last_success_affected_count',
                     'last_failure_at',
@@ -596,9 +597,11 @@ final class PlatformAdminCapacityMetrics
                 'last_run_eligible_count' => (int) $row->last_run_eligible_count,
                 'last_run_affected_count' => (int) $row->last_run_affected_count,
                 'last_run_failure_type' => $row->last_run_failure_type,
+                // `updated_at` is refreshed by the worker heartbeat; using the
+                // original start time would falsely flag every long-running job.
                 'is_stale' => $row->last_run_status === 'running'
-                    && $row->last_run_started_at !== null
-                    && strtotime((string) $row->last_run_started_at) <= now()->subMinutes(30)->timestamp,
+                    && $row->updated_at !== null
+                    && strtotime((string) $row->updated_at) <= now()->subMinutes(30)->timestamp,
                 'last_success_at' => $row->last_success_at,
                 'last_success_affected_count' => $row->last_success_affected_count === null
                     ? null
