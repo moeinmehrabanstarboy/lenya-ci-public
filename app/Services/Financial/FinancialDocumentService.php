@@ -8495,9 +8495,14 @@ class FinancialDocumentService
                     ->where('id', $bank->financial_account_id)
                     ->where('type', 'bank')
                     ->where('is_active', true)
-                    ->first(['branch_id']);
+                    ->first(['branch_id', 'currency']);
 
                 abort_unless($bankAccount, 404);
+                if (strtoupper((string) $bankAccount->currency) !== strtoupper((string) $bank->currency)) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'ارز تراکنش با ارز حساب بانکی فعال یکسان نیست.',
+                    ]);
+                }
 
                 $branchScope = $this->financialBranchScope(
                     (int) $tenant->getKey(),
@@ -8517,12 +8522,21 @@ class FinancialDocumentService
                     $paymentTable = $expectedDirection === 'outgoing'
                         ? 'financial_payable_payments'
                         : 'financial_receivable_payments';
+                    $paymentTimestampColumn = $expectedDirection === 'outgoing' ? 'paid_at' : 'received_at';
                     $payment = DB::table($paymentTable)
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
                         ->where('financial_account_id', $bank->financial_account_id)
                         ->where('journal_entry_id', $bank->matched_ledger_entry_id)
-                        ->first(['id', 'journal_entry_id']);
+                        ->first([
+                            'id',
+                            'journal_entry_id',
+                            'amount',
+                            'currency',
+                            'base_amount',
+                            'account_currency',
+                            $paymentTimestampColumn,
+                        ]);
 
                     if ($payment) {
                         $settledCheques = DB::table('financial_cheque_events as events')
@@ -8542,13 +8556,51 @@ class FinancialDocumentService
                             ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
                             ->orderBy('cheques.id')
                             ->limit(2)
-                            ->get(['cheques.id', 'cheques.branch_id']);
+                            ->get([
+                                'cheques.id',
+                                'cheques.branch_id',
+                                'cheques.amount',
+                                'cheques.currency',
+                            ]);
 
                         if ($settledCheques->count() === 1) {
+                            $cheque = $settledCheques->first();
+                            $organization = $this->organization(
+                                (int) $tenant->getKey(),
+                                (int) $workspace->getKey(),
+                            );
+                            $paymentCurrency = strtoupper((string) $payment->currency);
+                            $paymentAccountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                            $paymentBankAmount = $paymentCurrency === $paymentAccountCurrency
+                                ? (string) $payment->amount
+                                : (string) $payment->base_amount;
+                            $paymentTimestamp = $payment->{$paymentTimestampColumn};
+                            $entryBranchId = DB::table('ledger_entries')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $bank->matched_ledger_entry_id)
+                                ->value('branch_id');
+
+                            $singleMatchEvidenceIsConsistent = $paymentAccountCurrency === strtoupper((string) $bank->currency)
+                                && $paymentCurrency === strtoupper((string) $cheque->currency)
+                                && Decimal::compare((string) $payment->amount, (string) $cheque->amount) === 0
+                                && Decimal::compare($paymentBankAmount, ltrim((string) $bank->amount, '-')) === 0
+                                && CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                                    ->setTimezone((string) $organization->timezone)
+                                    ->toDateString() === (string) $bank->transaction_date
+                                && (int) ($entryBranchId ?? 0) === (int) ($cheque->branch_id ?? 0)
+                                && (int) ($bankAccount->branch_id ?? 0) === (int) ($cheque->branch_id ?? 0);
+
+                            if (! $singleMatchEvidenceIsConsistent) {
+                                throw ValidationException::withMessages([
+                                    'transaction' => 'شواهد پرداخت، ارز، مبلغ، تاریخ یا شعبه با تطبیق قبلی چک یکسان نیست.',
+                                ]);
+                            }
+
                             $this->assertFinancialBranchAccess(
-                                $settledCheques->first()->branch_id === null
+                                $cheque->branch_id === null
                                     ? null
-                                    : (int) $settledCheques->first()->branch_id,
+                                    : (int) $cheque->branch_id,
                                 $branchScope,
                             );
 
@@ -8587,7 +8639,7 @@ class FinancialDocumentService
                     ->where('cheque_number', trim((string) $bank->external_reference))
                     ->where('direction', $expectedDirection)
                     ->where('financial_account_id', $bank->financial_account_id)
-                    ->first(['id', 'branch_id']);
+                    ->first(['id', 'branch_id', 'amount', 'currency']);
 
                 if (! $cheque
                     || (int) $reconciliation->cheque_id !== (int) $cheque->id
@@ -8617,7 +8669,7 @@ class FinancialDocumentService
                     ->where('cheque_id', $cheque->id)
                     ->where('settlement_sequence', (int) $reconciliation->settlement_sequence)
                     ->orderBy('id')
-                    ->get(['id', 'journal_entry_id']);
+                    ->get(['id', 'journal_entry_id', 'payment_id', 'amount', 'currency', 'direction']);
                 $reconciliationItems = DB::table('financial_bank_cheque_reconciliation_items')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -8633,18 +8685,80 @@ class FinancialDocumentService
                 }
 
                 $allocationMap = $allocations->keyBy('id');
+                $reconciliationItemMap = $reconciliationItems->keyBy('allocation_id');
                 $reconciledBankTotal = '0.0000';
-                foreach ($reconciliationItems as $item) {
-                    $allocation = $allocationMap->get((int) $item->allocation_id);
-                    if (! $allocation
+                $allocationTotal = '0.0000';
+                $organization = $this->organization(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                );
+                $paymentTable = $expectedDirection === 'outgoing'
+                    ? 'financial_payable_payments'
+                    : 'financial_receivable_payments';
+                $paymentTimestampColumn = $expectedDirection === 'outgoing' ? 'paid_at' : 'received_at';
+
+                foreach ($allocations as $allocation) {
+                    $item = $reconciliationItemMap->get((int) $allocation->id);
+                    $payment = DB::table($paymentTable)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $allocation->payment_id)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'journal_entry_id',
+                            'amount',
+                            'currency',
+                            'base_amount',
+                            'account_currency',
+                            $paymentTimestampColumn,
+                        ]);
+
+                    if (! $item
                         || (int) $allocation->journal_entry_id !== (int) $item->journal_entry_id
+                        || ! $payment
+                        || (int) $payment->journal_entry_id !== (int) $allocation->journal_entry_id
+                        || strtoupper((string) $allocation->direction) !== $expectedDirection
+                        || strtoupper((string) $allocation->currency) !== strtoupper((string) $cheque->currency)
+                        || Decimal::compare((string) $allocation->amount, '0') <= 0
+                        || strtoupper((string) $payment->currency) !== strtoupper((string) $allocation->currency)
+                        || Decimal::compare((string) $payment->amount, (string) $allocation->amount) !== 0
+                        || strtoupper((string) ($payment->account_currency ?? $payment->currency)) !== strtoupper((string) $bank->currency)
                         || Decimal::compare((string) $item->amount, '0') <= 0) {
                         throw ValidationException::withMessages([
-                            'transaction' => 'یکی از اقلام تطبیق چک به تخصیص تغییرناپذیر متناظر متصل نیست.',
+                            'transaction' => 'یکی از اقلام تطبیق چک به پرداخت یا تخصیص تغییرناپذیر متناظر متصل نیست.',
                         ]);
                     }
 
+                    $paymentCurrency = strtoupper((string) $payment->currency);
+                    $paymentAccountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                    $paymentBankAmount = $paymentCurrency === $paymentAccountCurrency
+                        ? (string) $payment->amount
+                        : (string) $payment->base_amount;
+                    $paymentTimestamp = $payment->{$paymentTimestampColumn};
+                    $entryBranchId = DB::table('ledger_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $allocation->journal_entry_id)
+                        ->value('branch_id');
+
+                    if (Decimal::compare($paymentBankAmount, (string) $item->amount) !== 0
+                        || CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                            ->setTimezone((string) $organization->timezone)
+                            ->toDateString() !== (string) $bank->transaction_date
+                        || (int) ($entryBranchId ?? 0) !== (int) ($cheque->branch_id ?? 0)) {
+                        throw ValidationException::withMessages([
+                            'transaction' => 'مبلغ معادل، تاریخ یا شعبه یکی از پرداخت‌های تخصیص‌یافته با تطبیق قبلی چک سازگار نیست.',
+                        ]);
+                    }
+
+                    $allocationTotal = Decimal::add($allocationTotal, (string) $allocation->amount);
                     $reconciledBankTotal = Decimal::add($reconciledBankTotal, (string) $item->amount);
+                }
+
+                if (Decimal::compare($allocationTotal, (string) $cheque->amount) !== 0) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'جمع تخصیص‌های تاریخی با مبلغ چک برابر نیست.',
+                    ]);
                 }
 
                 if (Decimal::compare($reconciledBankTotal, ltrim((string) $bank->amount, '-')) !== 0) {
