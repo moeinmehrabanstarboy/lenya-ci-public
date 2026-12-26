@@ -365,8 +365,9 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         pattern: /^\/workspaces\/[^/]+\/operations\/pos$/,
         targets: [
             'operations-pos-overview',
-            'operations-pos-navigation',
-            'operations-pos-primary-task',
+            'pos-sale-draft',
+            'pos-finalization-account',
+            'pos-finalization',
         ],
     },
     {

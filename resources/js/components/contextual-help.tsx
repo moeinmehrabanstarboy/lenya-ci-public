@@ -37,6 +37,7 @@ type ContextualHelpPageProps = {
     };
     canViewFinancials?: boolean;
     canManageFinancials?: boolean;
+    canManage?: boolean;
     uxPreferences?: {
         contextualHelpDismissed?: string[];
     };
@@ -94,6 +95,12 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
         'cash-register-movement',
         'cash-register-shifts',
     ],
+    pos: [
+        'operations-pos-overview',
+        'pos-sale-draft',
+        'pos-finalization-account',
+        'pos-finalization',
+    ],
     workspace: [
         'workspace-overview',
         'workspace-list',
@@ -137,6 +144,9 @@ export default function ContextualHelp() {
     const isCashRegisterPage = guideId === 'cash-register';
     const canViewCashRegister = props.canViewFinancials === true;
     const canManageCashRegister = props.canManageFinancials === true;
+    const isPosPage = guideId === 'pos';
+    const canManagePosOperations = props.canManage === true;
+    const canManagePosFinancials = props.canManageFinancials === true;
     const permissionScopedTargets =
         isProcurementPage && !canCreateProcurementRequest
             ? ['procurement-overview', 'procurement-requests']
@@ -154,7 +164,21 @@ export default function ContextualHelp() {
                           'operations-cash-register-overview',
                           'cash-register-shifts',
                       ]
-              : null;
+              : isPosPage
+                ? !canManagePosOperations
+                    ? ['operations-pos-overview']
+                    : canManagePosFinancials
+                      ? [
+                            'operations-pos-overview',
+                            'pos-sale-draft',
+                            'pos-finalization-account',
+                            'pos-finalization',
+                        ]
+                      : [
+                            'operations-pos-overview',
+                            'pos-sale-draft',
+                        ]
+                : null;
     const spotlightTargets =
         guideId === 'account'
             ? accountSpotlightTargets
@@ -174,7 +198,13 @@ export default function ContextualHelp() {
                 : canManageCashRegister
                   ? [1, 2, 3, 4]
                   : [1, 4]
-            : [1, 2, 3].slice(0, spotlightTargets.length);
+            : isPosPage
+                ? !canManagePosOperations
+                    ? [1]
+                    : canManagePosFinancials
+                      ? [1, 2, 3, 4]
+                      : [1, 2]
+                : [1, 2, 3].slice(0, spotlightTargets.length);
     const steps = stepNumbers.map((step) => ({
         title: guideText('step.' + step + '.title'),
         description: guideText('step.' + step + '.description'),

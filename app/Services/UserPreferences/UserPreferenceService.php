@@ -33,6 +33,7 @@ final class UserPreferenceService
         'manufacturing',
         'operations',
         'cash-register',
+        'pos',
         'procurement',
         'restaurant',
         'store',

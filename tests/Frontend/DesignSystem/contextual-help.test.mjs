@@ -439,6 +439,7 @@ const guideIds = [
     'account',
     'finance',
     'cash-register',
+    'pos',
     'gaming',
     'hospitality',
     'manufacturing',
@@ -502,6 +503,12 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
         'Manufacturing index and order Spotlights must match real tenant-scoped GET routes',
     );
 
+    assert.ok(
+        operationsRoutes.includes(
+            "Route::post('/pos/sales/{order}/post', [SharedOperationsController::class, 'postPosSale'])",
+        ),
+        'POS finalization Spotlight must match the existing financial posting endpoint',
+    );
     assert.ok(
         operationsRoutes.includes(
             "->prefix('/workspaces/{workspace}/operations')",
@@ -739,6 +746,7 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /props\.permissions\?\.canRequest/);
     assert.match(guide, /canViewFinancials\?: boolean/);
     assert.match(guide, /canManageFinancials\?: boolean/);
+    assert.match(guide, /canManage\?: boolean/);
     assert.match(guide, /props\.canViewFinancials === true/);
     assert.match(guide, /props\.canManageFinancials === true/);
     assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
@@ -849,6 +857,8 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/operations/purchasing', 'operations'],
         ['/workspaces/12/operations/procurement', 'procurement'],
         ['/workspaces/12/operations/cash-register', 'cash-register'],
+        ['/workspaces/12/operations/pos', 'pos'],
+        ['/workspaces/12/operations/pos/sales/42', 'operations'],
         ['/workspaces/12/operations/cash-register/shifts/42', 'operations'],
         ['/workspaces/12/operations-archive', 'workspace'],
         ['/workspaces-archive', 'general'],
@@ -972,14 +982,16 @@ void test('every contextual guide and control is translated in all supported loc
         );
     }
 
-    for (const suffix of ['title', 'description']) {
-        const key = 'contextualHelp.procurement.step.4.' + suffix;
-        const occurrences = localeMessages.split("'" + key + "':").length - 1;
-        assert.equal(
-            occurrences,
-            supportedLocales.length,
-            'Expected ' + key + ' in every supported locale',
-        );
+    for (const id of ['procurement', 'cash-register', 'pos']) {
+        for (const suffix of ['title', 'description']) {
+            const key = 'contextualHelp.' + id + '.step.4.' + suffix;
+            const occurrences = localeMessages.split("'" + key + "':").length - 1;
+            assert.equal(
+                occurrences,
+                supportedLocales.length,
+                'Expected ' + key + ' in every supported locale',
+            );
+        }
     }
 
     assert.match(guide, /normalizeLocale\(props\.locale\)/);
@@ -1570,8 +1582,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
             '/workspaces/12/operations/pos',
             [
                 'operations-pos-overview',
-                'operations-pos-navigation',
-                'operations-pos-primary-task',
+                'pos-sale-draft',
+                'pos-finalization-account',
+                'pos-finalization',
             ],
             operationsLivePage,
         ],
@@ -2064,6 +2077,17 @@ void test('contextual help resolves Workspace vertical routes to published guide
                     pageSource.includes(
                         "section === '" + operationsSection + "'",
                     );
+            } else if (target.startsWith('pos-')) {
+                hasRenderedTarget =
+                    target === 'pos-sale-draft'
+                        ? pageSource.includes("section === 'pos' ? 'pos-sale-draft'")
+                        : target === 'pos-finalization-account'
+                          ? pageSource.includes(
+                                'data-lenya-tour-target="pos-finalization-account"',
+                            )
+                          : pageSource.includes(
+                                "section === 'pos' && canManageFinancials",
+                            ) && pageSource.includes("'pos-finalization'");
             } else if (target.includes('-reports-') && reportWrapperSource) {
                 const reportVertical = target.slice(
                     0,
@@ -2331,6 +2355,13 @@ void test('contextual help resolves Workspace vertical routes to published guide
     );
     assert.equal(
         resolveContextualSpotlightTargets(
+            '/workspaces/12/operations/pos/sales/42',
+        ),
+        null,
+        'POS order details must not inherit the POS index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
             '/workspaces/12/store/reports/export',
         ),
         null,
@@ -2426,9 +2457,15 @@ void test('contextual help resolves Workspace vertical routes to published guide
     assert.ok(
         contextualArticleRoutes.includes('pattern: /^\\/rewards(?:\\/|$)/'),
     );
+    assert.ok(
+        guide.includes("const isPosPage = guideId === 'pos';") &&
+            guide.includes("const canManagePosOperations = props.canManage === true;") &&
+            guide.includes("const canManagePosFinancials = props.canManageFinancials === true;"),
+        'POS guide must read the live operations and financial permissions',
+    );
     assert.match(
         guide,
-        /const stepNumbers = isTenantMembersPage\s*\?\s*\[\s*1,\s*2,\s*3,\s*4\s*\]\s*:\s*isProcurementPage\s*\?\s*canCreateProcurementRequest\s*\?\s*\[\s*1,\s*2,\s*3,\s*4\s*\]\s*:\s*\[\s*1,\s*4\s*\]\s*:\s*\[\s*1,\s*2,\s*3\s*\]\.slice\(\s*0,\s*spotlightTargets\.length\s*\);/,
+        /isPosPage\s*\?\s*!canManagePosOperations\s*\?\s*\[\s*1\s*\]\s*:\s*canManagePosFinancials\s*\?\s*\[\s*1,\s*2,\s*3,\s*4\s*\]\s*:\s*\[\s*1,\s*2\s*\]/,
     );
     assert.match(guide, /\}, \[guideId, dismissed, currentPath\]\);/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);

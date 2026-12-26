@@ -1475,6 +1475,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': 'ثبت یا پیگیری را انجام بده',
         'contextualHelp.operations.step.3.description':
             'فرم اصلی همان بخش را تکمیل کن و پیش از ثبت، جزئیات و مجوزها را دوباره بررسی کن.',
+        'contextualHelp.pos.title': 'راهنمای فروش سریع (POS)',
+        'contextualHelp.pos.description':
+            'پیش‌نویس فروش را با مشتری، انبار، ارز و قیمت‌نامه مناسب بساز و در صورت داشتن مجوز مالی، فروش و دریافت را نهایی کن.',
+        'contextualHelp.pos.tips':
+            'پیش از شروع، مشتری فعال، انبار مجاز و قیمت‌نامه منطبق با انبار و ارز را بررسی کن.\nقیمت هر قلم و جمع سند را پیش از ذخیره پیش‌نویس بازبینی کن.\nنهایی‌سازی POS دریافت وجه و اثر مالی در دفترکل دارد و فقط با حساب مالی مجاز انجام می‌شود.',
+        'contextualHelp.pos.step.1.title': 'پیش‌نیازهای فروش سریع را بررسی کن',
+        'contextualHelp.pos.step.1.description':
+            'فضای کاری، مشتری، انبار فعال، ارز توافق‌شده و سطح دسترسی عملیاتی را بررسی کن.',
+        'contextualHelp.pos.step.2.title': 'پیش‌نویس فروش و اقلام را ثبت کن',
+        'contextualHelp.pos.step.2.description':
+            'مشتری، انبار و ارز را انتخاب کن؛ در صورت وجود قیمت‌نامه فعال و منطبق، آن را اعمال و کالاها و مقدارها را بازبینی کن. این مرحله فقط پیش‌نویس می‌سازد.',
+        'contextualHelp.pos.step.3.title': 'حساب دریافت را انتخاب کن',
+        'contextualHelp.pos.step.3.description':
+            'حساب مالی فعال و مجاز برای دریافت POS را انتخاب کن. اگر حسابی نمایش داده نمی‌شود، مدیر مالی باید حساب شعبه را آماده کند.',
+        'contextualHelp.pos.step.4.title': 'فروش و دریافت را نهایی کن',
+        'contextualHelp.pos.step.4.description':
+            'جمع نهایی و در صورت نیاز نرخ تبدیل را بررسی کن؛ سپس فروش و دریافت را تأیید کن. سند نهایی از مسیر برگشت اصلاح می‌شود.',
         'contextualHelp.cash-register.title': 'راهنمای صندوق و شیفت',
         'contextualHelp.cash-register.description':
             'شیفت صندوق را باز کن، دریافت و پرداخت را ثبت کن و مانده پایان را پیش از بستن کنترل کن.',
@@ -5384,6 +5401,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': 'Complete or track a task',
         'contextualHelp.operations.step.3.description':
             'Use the main form in that section and review the details and permissions before submitting.',
+        'contextualHelp.pos.title': 'Point of sale (POS) guide',
+        'contextualHelp.pos.description':
+            'Create a sales draft with the correct customer, warehouse, currency and price list; finalize the sale and payment only when financially authorized.',
+        'contextualHelp.pos.tips':
+            'Before starting, check the active customer, permitted warehouse and a price list matching the warehouse and currency.\nReview every item price and the document total before saving the draft.\nPOS finalization records a receipt and a financial ledger effect, and requires an authorized financial account.',
+        'contextualHelp.pos.step.1.title': 'Check POS prerequisites',
+        'contextualHelp.pos.step.1.description':
+            'Verify the workspace, active customer, warehouse, agreed currency and your operations access.',
+        'contextualHelp.pos.step.2.title': 'Create the sales draft and add items',
+        'contextualHelp.pos.step.2.description':
+            'Choose the customer, warehouse and currency; apply an active matching price list when available, then review products and quantities. This step creates a draft only.',
+        'contextualHelp.pos.step.3.title': 'Choose the receiving account',
+        'contextualHelp.pos.step.3.description':
+            'Select an active financial account authorized for POS receipts. When none is listed, a finance manager must configure an account for the branch.',
+        'contextualHelp.pos.step.4.title': 'Finalize the sale and receipt',
+        'contextualHelp.pos.step.4.description':
+            'Review the final total and any required exchange rate, then confirm the sale and receipt. Corrections to a posted document use the return workflow.',
         'contextualHelp.cash-register.title': 'Cash register and shifts guide',
         'contextualHelp.cash-register.description':
             'Open a shift, record receipts and payments, then reconcile the ending balance before closing.',
@@ -9306,6 +9340,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': '完成或跟进任务',
         'contextualHelp.operations.step.3.description':
             '填写对应模块的主要表单，并在提交前检查信息和权限。',
+        'contextualHelp.pos.title': '收银销售（POS）指南',
+        'contextualHelp.pos.description':
+            '选择正确的客户、仓库、币种和价格表创建销售草稿；只有具备财务权限时才能完成销售和收款。',
+        'contextualHelp.pos.tips':
+            '开始前确认客户有效、仓库可用，并选择与仓库和币种匹配的价格表。\n保存草稿前检查每件商品的价格和单据总额。\nPOS 完成操作会记录收款和财务账簿影响，因此必须使用获授权的财务账户。',
+        'contextualHelp.pos.step.1.title': '检查 POS 前置条件',
+        'contextualHelp.pos.step.1.description':
+            '确认工作空间、有效客户、可用仓库、约定币种和运营权限。',
+        'contextualHelp.pos.step.2.title': '创建销售草稿并添加商品',
+        'contextualHelp.pos.step.2.description':
+            '选择客户、仓库和币种；如有匹配的有效价格表则应用，然后核对商品和数量。此步骤只创建草稿。',
+        'contextualHelp.pos.step.3.title': '选择收款账户',
+        'contextualHelp.pos.step.3.description':
+            '选择获准用于 POS 收款的有效财务账户。如果列表为空，请由财务管理员为该分支配置账户。',
+        'contextualHelp.pos.step.4.title': '完成销售并确认收款',
+        'contextualHelp.pos.step.4.description':
+            '检查最终金额以及必要的汇率，然后确认销售和收款。已入账单据应通过退货流程更正。',
         'contextualHelp.cash-register.title': '收银与班次指南',
         'contextualHelp.cash-register.description':
             '开启班次、记录收款和付款，并在关闭班次前核对期末余额。',
@@ -13079,6 +13130,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Effectuer ou suivre une tâche',
         'contextualHelp.operations.step.3.description':
             'Remplissez le formulaire principal de la section et vérifiez les données et autorisations avant l’envoi.',
+        'contextualHelp.pos.title': 'Guide du point de vente (POS)',
+        'contextualHelp.pos.description':
+            'Créez un brouillon avec le bon client, entrepôt, devise et tarif ; finalisez la vente et l’encaissement uniquement avec les droits financiers requis.',
+        'contextualHelp.pos.tips':
+            'Avant de commencer, vérifiez le client actif, l’entrepôt autorisé et un tarif compatible avec l’entrepôt et la devise.\nVérifiez le prix de chaque article et le total avant d’enregistrer le brouillon.\nLa finalisation POS enregistre un encaissement et un effet dans le grand livre ; elle exige un compte financier autorisé.',
+        'contextualHelp.pos.step.1.title': 'Vérifier les prérequis du POS',
+        'contextualHelp.pos.step.1.description':
+            'Vérifiez l’espace de travail, le client actif, l’entrepôt, la devise convenue et vos droits opérationnels.',
+        'contextualHelp.pos.step.2.title': 'Créer le brouillon et ajouter les articles',
+        'contextualHelp.pos.step.2.description':
+            'Choisissez le client, l’entrepôt et la devise ; appliquez un tarif actif compatible s’il existe, puis vérifiez les articles et quantités. Cette étape crée uniquement un brouillon.',
+        'contextualHelp.pos.step.3.title': 'Choisir le compte d’encaissement',
+        'contextualHelp.pos.step.3.description':
+            'Sélectionnez un compte financier actif autorisé pour les encaissements POS. Si aucun compte n’apparaît, un responsable financier doit en configurer un pour la succursale.',
+        'contextualHelp.pos.step.4.title': 'Finaliser la vente et l’encaissement',
+        'contextualHelp.pos.step.4.description':
+            'Vérifiez le total final et le taux de change requis, puis confirmez la vente et l’encaissement. Une pièce validée se corrige via le processus de retour.',
         'contextualHelp.cash-register.title':
             'Guide de la caisse et des équipes',
         'contextualHelp.cash-register.description':
@@ -17279,6 +17347,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Выполните задачу или проверьте статус',
         'contextualHelp.operations.step.3.description':
             'Заполните основную форму раздела и проверьте данные и разрешения перед отправкой.',
+        'contextualHelp.pos.title': 'Руководство по кассе продаж (POS)',
+        'contextualHelp.pos.description':
+            'Создайте черновик с правильными клиентом, складом, валютой и прайс-листом; завершайте продажу и оплату только при наличии финансовых прав.',
+        'contextualHelp.pos.tips':
+            'Перед началом проверьте активного клиента, доступный склад и прайс-лист, соответствующий складу и валюте.\nПеред сохранением черновика проверьте цены всех позиций и итог документа.\nЗавершение POS фиксирует поступление и проводку в финансовом журнале, поэтому требуется разрешённый финансовый счёт.',
+        'contextualHelp.pos.step.1.title': 'Проверьте условия для POS',
+        'contextualHelp.pos.step.1.description':
+            'Проверьте рабочее пространство, активного клиента, склад, согласованную валюту и права на операции.',
+        'contextualHelp.pos.step.2.title': 'Создайте черновик и добавьте товары',
+        'contextualHelp.pos.step.2.description':
+            'Выберите клиента, склад и валюту; при наличии примените активный подходящий прайс-лист, затем проверьте товары и количество. На этом шаге создаётся только черновик.',
+        'contextualHelp.pos.step.3.title': 'Выберите счёт для поступления',
+        'contextualHelp.pos.step.3.description':
+            'Выберите активный финансовый счёт, разрешённый для POS-поступлений. Если список пуст, финансовый администратор должен настроить счёт для филиала.',
+        'contextualHelp.pos.step.4.title': 'Завершите продажу и приём оплаты',
+        'contextualHelp.pos.step.4.description':
+            'Проверьте итоговую сумму и необходимый курс обмена, затем подтвердите продажу и поступление. Проведённый документ исправляется через возврат.',
         'contextualHelp.cash-register.title': 'Руководство по кассе и сменам',
         'contextualHelp.cash-register.description':
             'Откройте смену, записывайте поступления и выплаты, затем сверьте конечный остаток перед закрытием.',

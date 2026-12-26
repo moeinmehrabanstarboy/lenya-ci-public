@@ -6405,6 +6405,7 @@ export default function OperationsLivePage({
                                 <div
                                     id="pos-finalization-settings"
                                     className="grid gap-3"
+                                    data-lenya-tour-target="pos-finalization-account"
                                 >
                                     <SelectField
                                         id="pos-finalization-account"
@@ -6435,6 +6436,7 @@ export default function OperationsLivePage({
                             <p
                                 role="status"
                                 className="rounded-lg border bg-muted/40 p-3 text-sm"
+                                data-lenya-tour-target="pos-finalization-account"
                             >
                                 حساب مالی فعال و مجاز برای دریافت POS در این
                                 شعبه موجود نیست. پیش از نهایی‌سازی، یک حساب مالی
@@ -6456,6 +6458,9 @@ export default function OperationsLivePage({
                         'چند قلم در یک سند؛ مبالغ و واحد پول فقط با ورودی صریح کاربر ثبت می‌شوند.',
                         <form
                             id="operations-order-draft-form"
+                            data-lenya-tour-target={
+                                section === 'pos' ? 'pos-sale-draft' : undefined
+                            }
                             noValidate
                             onSubmit={submitOperationsValidated(
                                 'operations-order-draft-form',
@@ -6748,7 +6753,13 @@ export default function OperationsLivePage({
                     {panel(
                         'اسناد',
                         'اسناد ثبت‌شده حذف یا بازنویسی نمی‌شوند؛ اصلاح از مسیر برگشت انجام می‌شود.',
-                        <>
+                        <div
+                            data-lenya-tour-target={
+                                section === 'pos' && canManageFinancials
+                                    ? 'pos-finalization'
+                                    : undefined
+                            }
+                        >
                             <DataTable
                                 data={orders}
                                 empty="سفارشی وجود ندارد."
@@ -9185,7 +9196,7 @@ export default function OperationsLivePage({
                                 ]}
                             />
                             <Pager value={records.orders} />
-                        </>,
+                        </div>,
                     )}
                 </>
             );
@@ -9567,7 +9578,6 @@ export default function OperationsLivePage({
                                                 )}
                                                 running={row.status === 'open'}
                                             />
-                        </div>
                                     ),
                                 },
                                 {
@@ -9663,7 +9673,8 @@ export default function OperationsLivePage({
                                         ),
                                 },
                             ]}
-                        />,
+                        />
+                        </div>,
                     )}
             </>
         );
