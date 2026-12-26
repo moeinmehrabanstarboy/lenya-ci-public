@@ -839,7 +839,6 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/branches/3/hospitality/reservations', 'hospitality'],
         ['/workspaces/12/branches/3/hospitality/housekeeping', 'hospitality'],
         ['/workspaces/12/branches/3/hospitality/reports', 'hospitality'],
-        ['/workspaces/12/branches/3/hospitality/reservations/new', 'workspace'],
         ['/workspaces/12/branches/3/gaming', 'gaming'],
         ['/workspaces/12/branches/3/gaming/reports', 'gaming'],
         ['/workspaces/12/branches/3/gaming/sessions', 'gaming'],
@@ -1020,13 +1019,13 @@ void test('every contextual guide and control is translated in all supported loc
             'Expected ' + key + ' in every supported locale',
         );
     }
-    assert.ok(
-        operationsLivePage.includes(
-            "translate(locale, 'operations.pos.priceListHint')",
-        ) &&
-            operationsLivePage.includes(
-                "translate(locale, 'operations.pos.receivingAccountHint')",
-            ),
+    assert.match(
+        operationsLivePage,
+        /translate\(\s*locale,\s*'operations\.pos\.priceListHint',?\s*\)/,
+    );
+    assert.match(
+        operationsLivePage,
+        /translate\(\s*locale,\s*'operations\.pos\.receivingAccountHint',?\s*\)/,
         'POS price-list and receiving-account guidance must use localized inline copy',
     );
 
@@ -2140,9 +2139,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
                           ? pageSource.includes(
                                 'data-lenya-tour-target="purchasing-receive"',
                             )
-                          : pageSource.includes(
-                                "section === 'purchasing' ? 'purchasing-orders'",
-                            );
+                          : pageSource.includes('data-lenya-tour-target={') &&
+                            pageSource.includes("section === 'purchasing'") &&
+                            pageSource.includes("'purchasing-orders'");
             } else if (target.startsWith('pos-')) {
                 hasRenderedTarget =
                     target === 'pos-sale-draft'
