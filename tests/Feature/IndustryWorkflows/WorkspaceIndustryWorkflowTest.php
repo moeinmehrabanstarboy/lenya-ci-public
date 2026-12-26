@@ -9420,7 +9420,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $operations = app(SharedOperationsService::class);
         $productId = $operations->storeProduct($workspace->getKey(), $owner, [
             'idempotency_key' => 'industry-mfg-bridge-product-0001',
-            'sku' => $manufacturingProductSku,
             'name' => 'محصول مرجع کارگاه',
             'type' => 'product',
             'unit' => 'عدد',
@@ -9924,28 +9923,27 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $workspace, $branch, $quoted, $owner, 'awaiting_documents', 2,
             'industry-workflow.insurance-settings.awaiting-documents.0001',
         );
-        $issued = $service->transition(
-            $workspace, $branch, $awaitingDocuments, $owner, 'issued', 3,
-            'industry-workflow.insurance-settings.issued.0001',
-        );
-
         try {
             $service->transition(
-                $workspace, $branch, $issued, $owner, 'active', 4,
+                $workspace, $branch, $awaitingDocuments, $owner, 'issued', 3,
                 'industry-workflow.insurance-settings.missing-policy-reference.0001',
             );
-            $this->fail('The configured external policy reference must block activation.');
+            $this->fail('The external policy reference must block issuance.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details.policy_reference', $exception->errors());
         }
 
         $withPolicyReference = $service->updateDetails(
-            $workspace, $branch, $issued, $owner,
+            $workspace, $branch, $awaitingDocuments, $owner,
             ['policy_reference' => 'INSURER-POLICY-001'],
-            4, 'industry-workflow.insurance-settings.policy-reference.0001',
+            3, 'industry-workflow.insurance-settings.policy-reference.0001',
+        );
+        $issued = $service->transition(
+            $workspace, $branch, $withPolicyReference, $owner, 'issued', 4,
+            'industry-workflow.insurance-settings.issued.0001',
         );
         $activePolicy = $service->transition(
-            $workspace, $branch, $withPolicyReference, $owner, 'active', 5,
+            $workspace, $branch, $issued, $owner, 'active', 5,
             'industry-workflow.insurance-settings.active.0001',
         );
 
