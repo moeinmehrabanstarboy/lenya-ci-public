@@ -6109,6 +6109,7 @@ class SharedOperationsService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->whereIn('value_hash', $candidateHashes)
+                ->orderBy('id')
                 ->get(['id', 'product_id', 'value', 'value_hash', 'format', 'status']);
 
             $candidateProductIds = $candidateBarcodes->pluck('product_id')->unique();
