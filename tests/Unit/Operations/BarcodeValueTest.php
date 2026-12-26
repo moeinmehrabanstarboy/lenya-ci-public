@@ -69,7 +69,7 @@ class BarcodeValueTest extends TestCase
 
     public function test_gs1_parser_matches_numeric_application_identifiers_as_strings(): void
     {
-        $raw = ']C1010950600013435210LOT-42'."\\x1D".'17251231'."\\x1D".'400PO-2026-001';
+        $raw = ']C1010950600013435210LOT-42'."\x1D".'17251231'."\x1D".'400PO-2026-001';
 
         self::assertSame($raw, BarcodeValue::assertValid($raw, 'GS1-128'));
         self::assertSame([
