@@ -3858,3 +3858,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact final code/test SHA `ff901624` has no completed exact-head CI: its first test/MySQL/security workflows were cancelled by the subsequent push. Preceding SHA `9a37c2c`: Tests `51872474404` pending, MySQL `51872474417` running full Laravel suite, Security Audit `51872474352` passed. A fresh exact-HEAD full test/MySQL/security run is required; no pass is inferred from the preceding SHA.
 - Next: verify CI for `ff901624`, fix only reproduced failures, then resume bank-account ledger-movement aggregation and platform readiness gaps. Backup/restore RPO/RTO, legal retention decisions and support/SLA remain evidence/owner-gated.
 - No changes to `main` or `development`; no history integration.
+
+
+## Continuation — exact bank account balance from payment/refund source rows — 2026-12-26
+
+- Removed SQL `SUM(account_amount)` from the bank-ledger balance decision path. The five movement source classes are now projected as raw `amount`, `base_amount`, document `currency` and `account_currency`, scoped to the exact Tenant/Workspace/account/date/branch, then folded per journal/account key with Decimal.
+- Sources include AP payments and reversals, AR payments and reversals, separately recorded customer credit-note refunds and reversals, immediate credit-note refunds and reversals, and supplier purchase-return refunds and reversals.
+- Existing source precedence is preserved where a journal/account has multiple possible movement sources. Currency selection remains: use original amount when document currency equals account currency; otherwise use the stored base/account-currency amount.
+- Added regression `test_bank_ledger_balance_sums_multiple_payment_rows_for_one_journal_with_exact_decimals`: two USD receivable payment source rows (`0.1000` and `0.2000`) tied to the same journal/account are accumulated as exactly USD `0.3000`. Against a USD `100.0000` opening balance the run records USD `99.7000` ledger balance and zero ledger difference for the statement's USD `-0.3000` movement.
+- Implementation: `ae0d38ebae8cfe9d76ee810e664186b5d882aec4`, `cb0a1d76d41b41f16f0187393f61e7fbd2b5d652`, `70f916ed47727ceae79476488882d7b57c445781`; test: `38ecd4e7be4a16541e14155a9b46232813f07a66`.
+- Exact-head CI: Tests `51873787342` in progress (dependency setup); MySQL 8.4 `51873787365` in progress (migrations); Security Audit `51873787312` passed. No full test-suite pass is claimed.
+- Next: inspect the full SQLite and MySQL results, fix only reproduced failures, then resume the remaining customer/supplier settlement and platform operational-readiness evidence.
+- Backup/restore RPO/RTO, legal retention choices and support/SLA remain owner/evidence-gated. No production restore or destructive cleanup was run.
+- No changes to `main` or `development`; no history integration.
