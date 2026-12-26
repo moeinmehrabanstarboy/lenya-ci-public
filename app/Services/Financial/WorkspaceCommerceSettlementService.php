@@ -1175,12 +1175,16 @@ final class WorkspaceCommerceSettlementService
             // Fold persisted decimal strings through Decimal so partial
             // settlements stay exact on every supported database engine.
             $previous = '0.0000';
+            // Authorization reads above can establish a REPEATABLE READ snapshot
+            // before this transaction waits for the sale row lock. Read matches
+            // with a current locking read so earlier committed batches are visible.
             $previousMatches = DB::table('financial_commerce_settlement_line_matches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('source_type', 'sale')
                 ->where('sale_order_id', $saleOrderId)
                 ->orderBy('id')
+                ->lockForUpdate()
                 ->pluck('matched_amount');
 
             foreach ($previousMatches as $previousMatchAmount) {
