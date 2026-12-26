@@ -322,3 +322,12 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 4. Physical camera/HID, WAMP/browser/mobile/Axe/screen-reader acceptance remains outstanding.
 
 - Git invariants: work only on `feature/lenya-universal-scanner`; keep `main` unchanged; no merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+## CI status refresh — 2026-12-26
+
+- Code/test SHA under validation: `3d71f4be98b0eb59d47fb81baa8d9a4e63cea112`.
+- Security Audit run `52027790127`: **success**.
+- Tests run `52027790088`: still **pending**; the workflow returned no job rows yet, so no SQLite/frontend quality result is available.
+- Operations MySQL run `52027790071`: **in progress** (mysql job running).
+- Combined commit statuses are empty; Actions run states above are the current evidence. No SQLite/MySQL pass is claimed.
+- No new application changes were made in this refresh; branch and scope remain unchanged.
