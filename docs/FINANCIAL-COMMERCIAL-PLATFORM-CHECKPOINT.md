@@ -3788,3 +3788,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Next: collect full exact-head SQLite/MySQL/security results, then continue remaining refund / payout / bank reconciliation and cross-branch settlement cases.
 - Live Provider connectivity, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain owner/evidence-gated.
 - No changes to `main` or `development`; no history integration.
+
+
+
+## Continuation — branch-scoped commerce settlement import protection — 2026-12-26
+
+- Added `test_branch_finance_manager_cannot_ingest_settlement_for_an_unassigned_bank_account`.
+- Test fixture creates a branch-finance manager with `finance.manage` in the Workspace but an active branch membership only in branch A. The manager attempts to import a valid, balanced Provider settlement batch into a bank account belonging to branch B.
+- Expected result is `AuthorizationException`; the test verifies the active branch membership remains correctly scoped and that no settlement batch, settlement line or `financial.commerce.settlement.imported` Audit event is written.
+- This explicitly covers the account-branch check during evidence ingestion, not merely the overview read-permission gate.
+- Test commit: `8e422a961eaf30f9f8748e7dcd521444bd276872`.
+- Exact-head CI: Tests `51871290246` pending; MySQL 8.4 `51871290289` pending; Security Audit `51871290260` queued at latest inspection. No result claimed.
+- Previous candidate `15df2bf`: Security Audit passed; Tests were cancelled by the follow-up commit; MySQL remained in progress, therefore no full-suite/MySQL pass is claimed.
+- Next: collect exact-head tests/MySQL/security, then continue bank payout cross-account/reuse and settlement-line cross-branch negative coverage.
+- No changes to `main` or `development`; no history integration.
