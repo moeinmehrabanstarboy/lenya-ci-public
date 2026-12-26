@@ -4308,6 +4308,37 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_open_cash_shift_prevents_rollback_of_history_guards(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('حفظ شیفت باز هنگام rollback');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق شیفت باز',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $shiftId = app(SharedOperationsService::class)->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '0.0000',
+        ]);
+
+        try {
+            (require database_path('migrations/2026_12_26_000200_enforce_cash_shift_immutable_evidence.php'))->down();
+            $this->fail('An open cash shift must retain the cash-shift history guard.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('retained operational history', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'status' => 'open',
+        ]);
+    }
+
     public function test_cash_movements_and_closed_shift_snapshots_are_immutable_evidence(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شواهد تغییرناپذیر شیفت صندوق');
