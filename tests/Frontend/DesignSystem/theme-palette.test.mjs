@@ -244,18 +244,9 @@ function oklchToLinearSrgb([lightness, chroma, hue]) {
     const a = chroma * Math.cos(angle);
     const b = chroma * Math.sin(angle);
 
-    const l = Math.pow(
-        lightness + 0.3963377774 * a + 0.2158037573 * b,
-        3,
-    );
-    const m = Math.pow(
-        lightness - 0.1055613458 * a - 0.0638541728 * b,
-        3,
-    );
-    const s = Math.pow(
-        lightness - 0.0894841775 * a - 1.291485548 * b,
-        3,
-    );
+    const l = Math.pow(lightness + 0.3963377774 * a + 0.2158037573 * b, 3);
+    const m = Math.pow(lightness - 0.1055613458 * a - 0.0638541728 * b, 3);
+    const s = Math.pow(lightness - 0.0894841775 * a - 1.291485548 * b, 3);
 
     const linear = [
         4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
@@ -268,11 +259,7 @@ function oklchToLinearSrgb([lightness, chroma, hue]) {
 }
 
 function relativeLuminance(rgb) {
-    return (
-        0.2126 * rgb[0] +
-        0.7152 * rgb[1] +
-        0.0722 * rgb[2]
-    );
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
 }
 
 function contrastRatio(first, second) {
