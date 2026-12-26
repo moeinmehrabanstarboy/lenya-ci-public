@@ -11,6 +11,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -259,18 +260,26 @@ final class WorkspaceCommerceSettlementService
             ]);
         }
 
-        return DB::transaction(function () use (
-            $tenant,
-            $workspace,
-            $actor,
-            $provider,
-            $reference,
-            $idempotencyKey,
-            $periodStart,
-            $periodEnd,
-            $linesInput,
-            $data,
-        ): array {
+        // Distinct bank-account row locks do not serialize imports that
+        // race on the same Workspace idempotency key or Provider reference.
+        // Capture the canonical identity so a unique-index loser can resolve
+        // the committed winner after its transaction has rolled back.
+        $attemptedPayloadHash = null;
+
+        try {
+            return DB::transaction(function () use (
+                $tenant,
+                $workspace,
+                $actor,
+                $provider,
+                $reference,
+                $idempotencyKey,
+                $periodStart,
+                $periodEnd,
+                $linesInput,
+                $data,
+                &$attemptedPayloadHash,
+            ): array {
             $accountId = (int) ($data['financial_account_id'] ?? 0);
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
@@ -457,6 +466,7 @@ final class WorkspaceCommerceSettlementService
                 $payload,
                 JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
             ));
+            $attemptedPayloadHash = $payloadHash;
 
             $existing = DB::table('financial_commerce_settlement_batches')
                 ->where('tenant_id', $tenant->getKey())
@@ -550,7 +560,51 @@ final class WorkspaceCommerceSettlementService
                 'payload_hash' => $payloadHash,
                 'replayed' => false,
             ];
-        }, 3);
+            }, 3);
+        } catch (QueryException $exception) {
+            if ($attemptedPayloadHash === null) {
+                throw $exception;
+            }
+
+            // Recover only known uniqueness races. All other database errors
+            // remain visible to the caller and must not be disguised.
+            $committedWinner = DB::table('financial_commerce_settlement_batches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first(['id', 'payload_hash', 'line_count', 'net_payout']);
+
+            if ($committedWinner) {
+                if (! hash_equals((string) $committedWinner->payload_hash, $attemptedPayloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'کلید تکراری تسویه با اطلاعات متفاوت استفاده شده است.',
+                    ]);
+                }
+
+                return [
+                    'id' => (int) $committedWinner->id,
+                    'line_count' => (int) $committedWinner->line_count,
+                    'net_payout' => Decimal::add('0.0000', (string) $committedWinner->net_payout),
+                    'payload_hash' => (string) $committedWinner->payload_hash,
+                    'replayed' => true,
+                ];
+            }
+
+            $duplicateReference = DB::table('financial_commerce_settlement_batches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('provider', $provider)
+                ->where('settlement_reference', $reference)
+                ->exists();
+
+            if ($duplicateReference) {
+                throw ValidationException::withMessages([
+                    'settlement_reference' => 'این مرجع تسویه قبلاً برای همین Provider در Workspace ثبت شده است.',
+                ]);
+            }
+
+            throw $exception;
+        }
     }
 
     /**
