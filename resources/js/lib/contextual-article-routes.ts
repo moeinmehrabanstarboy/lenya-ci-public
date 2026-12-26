@@ -356,8 +356,9 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         pattern: /^\/workspaces\/[^/]+\/operations\/cash-register$/,
         targets: [
             'operations-cash-register-overview',
-            'operations-cash-register-navigation',
-            'operations-cash-register-primary-task',
+            'cash-register-open-shift',
+            'cash-register-movement',
+            'cash-register-shifts',
         ],
     },
     {
