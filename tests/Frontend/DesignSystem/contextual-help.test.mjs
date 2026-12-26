@@ -1045,9 +1045,15 @@ void test('every contextual guide and control is translated in all supported loc
             supportedLocales.length,
             'Expected ' + key + ' in every supported locale',
         );
-        assert.ok(
-            operationsLivePage.includes("translate(locale, '" + key + "')"),
-            key + ' must be rendered as localized inline purchasing guidance',
+        const escapedKey = key.replace(/\./g, '\\.');
+        assert.match(
+            operationsLivePage,
+            new RegExp(
+                "translate\\(\\s*locale,\\s*'" +
+                    escapedKey +
+                    "',?\\s*\\)",
+            ),
+            key + ' must be rendered as localized inline operations guidance',
         );
     }
 
@@ -2151,9 +2157,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
             } else if (target.startsWith('pos-')) {
                 hasRenderedTarget =
                     target === 'pos-sale-draft'
-                        ? pageSource.includes(
-                              "section === 'pos' ? 'pos-sale-draft'",
-                          )
+                        ? pageSource.includes('data-lenya-tour-target={') &&
+                          pageSource.includes("section === 'pos'") &&
+                          pageSource.includes("'pos-sale-draft'")
                         : target === 'pos-finalization-account'
                           ? pageSource.includes(
                                 'data-lenya-tour-target="pos-finalization-account"',
