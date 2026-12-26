@@ -1790,6 +1790,7 @@ export default function WorkspaceChequesPage() {
                 ) : null}
                 <form
                     id="cheque-filter-form"
+                    data-lenya-tour-target="financial-cheques-filters"
                     noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
@@ -3207,7 +3208,7 @@ export default function WorkspaceChequesPage() {
                         </form>
                     </BusinessTaskSection>
                 )}
-                <section className="space-y-3">
+                <section className="space-y-3" data-lenya-tour-target="financial-cheques-register">
                     <h2 className="text-lg font-semibold">دفتر چک‌ها</h2>
                     {props.cheques.length === 0 && (
                         <div className="rounded-xl border p-8 text-center text-muted-foreground">
