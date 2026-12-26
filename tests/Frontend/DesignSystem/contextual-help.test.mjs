@@ -1041,9 +1041,7 @@ void test('every contextual guide and control is translated in all supported loc
             'Expected ' + key + ' in every supported locale',
         );
         assert.ok(
-            operationsLivePage.includes(
-                "translate(locale, '" + key + "')",
-            ),
+            operationsLivePage.includes("translate(locale, '" + key + "')"),
             key + ' must be rendered as localized inline purchasing guidance',
         );
     }
