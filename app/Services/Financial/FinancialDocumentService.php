@@ -6352,20 +6352,35 @@ class FinancialDocumentService
             ])
             ->all();
 
-        $byCurrency = (clone $query)
-            ->select('transactions.currency')
-            ->selectRaw('COUNT(*) AS transaction_count')
-            ->selectRaw('SUM(ABS(transactions.amount)) AS absolute_amount')
-            ->groupBy('transactions.currency')
+        $currencyRows = (clone $query)
+            ->select(['transactions.currency', 'transactions.amount'])
             ->orderBy('transactions.currency')
-            ->get()
-            ->map(static fn (object $row): array => [
-                'currency' => strtoupper((string) $row->currency),
-                'count' => (int) $row->transaction_count,
-                'absolute_amount' => Decimal::add('0.0000', (string) ($row->absolute_amount ?? '0')),
-            ])
-            ->values()
-            ->all();
+            ->orderBy('transactions.id')
+            ->get();
+
+        $currencyTotals = [];
+        foreach ($currencyRows as $row) {
+            $currency = strtoupper((string) $row->currency);
+            $currencyTotals[$currency] ??= [
+                'currency' => $currency,
+                'count' => 0,
+                'absolute_amount' => '0.0000',
+            ];
+
+            $amount = (string) $row->amount;
+            $absoluteAmount = Decimal::compare($amount, '0.0000') < 0
+                ? Decimal::subtractSigned('0.0000', $amount)
+                : Decimal::add('0.0000', $amount);
+
+            $currencyTotals[$currency]['count']++;
+            $currencyTotals[$currency]['absolute_amount'] = Decimal::add(
+                $currencyTotals[$currency]['absolute_amount'],
+                $absoluteAmount,
+            );
+        }
+
+        ksort($currencyTotals);
+        $byCurrency = array_values($currencyTotals);
 
         $total = array_sum(array_column($byStatus, 'count'));
 
