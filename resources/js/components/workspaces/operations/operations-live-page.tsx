@@ -4759,7 +4759,9 @@ export default function OperationsLivePage({
                                         )
                                             ? 'catalog-product-description-error'
                                             : undefined,
-                                    ].filter(Boolean).join(' ')}
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' ')}
                                     rows={2}
                                     maxLength={5000}
                                     className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
@@ -4807,7 +4809,9 @@ export default function OperationsLivePage({
                                         )
                                             ? 'catalog-product-attributes-error'
                                             : undefined,
-                                    ].filter(Boolean).join(' ')}
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' ')}
                                     rows={3}
                                     placeholder={'رنگ=مشکی\nاندازه=متوسط'}
                                     className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
