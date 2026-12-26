@@ -150,6 +150,45 @@ class UniversalScannerServiceTest extends TestCase
         self::assertSame('00036000291452', $result['product']['gs1']['01']);
     }
 
+    public function test_gs1_gtin_prefers_an_active_alias_over_an_inactive_historical_alias(): void
+    {
+        [$owner, , $workspace] = $this->business('اولویت بارکد فعال GS1');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-GS1-ACTIVE-001', '0036000291452');
+
+        $activeAliasId = $service->addProductBarcode($workspace->getKey(), $productId, $owner, [
+            'value' => '036000291452',
+            'format' => 'UPC-A',
+            'idempotency_key' => 'scanner-gs1-active-alias-001',
+        ]);
+        $primary = collect($service->productBarcodes($workspace->getKey(), $productId, $owner))
+            ->firstWhere('value', '0036000291452');
+
+        self::assertNotNull($primary);
+        self::assertNotNull($primary['id']);
+
+        $service->removeProductBarcode(
+            $workspace->getKey(),
+            $productId,
+            (int) $primary['id'],
+            $owner,
+            'scanner-gs1-inactive-primary-001',
+        );
+
+        $result = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            '00036000291452',
+            'GS1 DataBar',
+        );
+
+        self::assertSame('matched', $result['status']);
+        self::assertSame($productId, $result['product']['id']);
+        self::assertSame('036000291452', $result['product']['barcode']);
+        self::assertSame($activeAliasId, collect($service->productBarcodes($workspace->getKey(), $productId, $owner))
+            ->firstWhere('value', '036000291452')['id']);
+    }
+
     public function test_a_workspace_barcode_cannot_be_assigned_to_a_second_product(): void
     {
         [$owner, , $workspace] = $this->business('یکتایی بارکد');
