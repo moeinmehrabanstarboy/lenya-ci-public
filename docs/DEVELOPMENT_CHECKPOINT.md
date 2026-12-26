@@ -9524,3 +9524,13 @@ Six tests were added for:
 - Added symmetric third-currency payable settlement and negative bank-statement reconciliation coverage, alongside the existing receivable/positive-statement scenario.
 - Next: run exact-head SQLite/MySQL suites, migration rollback/reapply, frontend contracts/build and Security Audit; update the checkpoint with the final results. No local WAMP/browser acceptance has been performed.
 - No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
+
+
+## Assistant 4 — Carbon security advisory remediation — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `aca8d4fd747254aec4c3be0e743e2958db087b67`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Updated the locked `nesbot/carbon` package from `3.15.2` to `3.17.0`, using the Packagist-published source reference `05dde16e4a413e72ac500454b4890fb5e4c27057`. The runtime and development dependency constraints in the published 3.17.0 metadata match the existing lock entry, so the lock-only update does not alter the dependency graph or `composer.json`.
+- The update addresses the two newly reported advisories affecting versions below 3.17.0: `GHSA-5cvh-686p-h46c` and `GHSA-3hfg-7jjg-93f8`. Packagist published 3.17.0 on 2026-12-26; its metadata lists 3.17.0 as the patched version.
+- Validation pending on the resulting exact commit: Composer install/audit, SQLite full suite, MySQL 8.4 full suite and migration rollback/reapply. No local Composer execution was possible in the current container, so a Composer-generated lock refresh is not claimed; exact source and constraints were checked against Packagist metadata.
+- No source code or unrelated UX files changed in this security increment. No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
+- Next: verify Composer install and audit against the exact lock, collect full SQLite/MySQL and frontend CI, and update this checkpoint with outcomes.
