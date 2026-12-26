@@ -4136,3 +4136,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Local PHPUnit is unavailable in this GitHub-only runtime. CI from prior exact HEAD `89dfaf20670acb649cfc2c6dd43676592ccd48f2` had tests pending, MySQL initializing containers, and Security Audit in progress; these runs do not validate the later period-close changes. Fresh exact-HEAD CI is required.
 - Current compare against development: `1598` ahead / `1475` behind, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Observed development HEAD: `5fcdf5beea64800ebc333c1337f0152ed5d8afce`.
 - Next: verify current workflow results and close any remaining financial/commercial integration gaps. Do not merge/rebase/cherry-pick or create a PR without explicit authorization; keep main/development untouched.
+
+## Continuation — exact bank reconciliation assistant summary — 2026-12-26
+
+- Replaced the remaining `SUM(ABS(amount))` in the privacy-preserving assistant bank-reconciliation overview with raw amount retrieval and exact Decimal absolute-value folding per currency. The aggregate response shape and privacy boundary are unchanged; no transaction descriptions, IDs or references are exposed.
+- Commit: `5b63a60681a1e4681e50d25935872ef7e66b1614`.
+- Exact-HEAD CI runs for this commit: Tests `51981843308` pending; MySQL `51981843303` queued; Security Audit `51981843298` in progress. No pass is claimed.
+- Local PHP/PHPUnit/MySQL execution is unavailable in this GitHub-only environment.
+- Current comparison against development: `1600` ahead / `1475` behind, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Observed development HEAD: `5fcdf5beea64800ebc333c1337f0152ed5d8afce`.
+- Next: wait for exact-HEAD CI and continue remaining provider/platform tasks only where they can be completed without external credentials or owner/legal policy decisions. Do not merge/rebase/cherry-pick/create PR without explicit approval.
