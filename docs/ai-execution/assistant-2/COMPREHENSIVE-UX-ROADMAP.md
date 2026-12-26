@@ -634,3 +634,12 @@ This section records work performed after the original isolated-branch implement
 - Updated the budget-history test to reflect the existing typed snapshot undo/redo implementation; updated the Tenant Members step-count assertion to be formatting tolerant without weakening route-specific step semantics.
 - Application behavior and API contracts remain unchanged. Exact-head test/build/browser acceptance is still required; this is a completed implementation slice, not final UX mission acceptance.
 
+
+
+## Assistant 2 UX — Growth contextual tour coverage — 2026-12-25
+
+- The Growth dashboard, CRM lead-management and plan-management routes now each resolve to three route-specific contextual Spotlight targets.
+- Targets are attached to visible page overview, KPI/trend, search/filter, list/kanban and storage-capacity content; CRM's list and Kanban alternatives share the same semantic target so the tour works in either view.
+- Added executable contracts covering all target elements and preventing similar nested action routes from inheriting the parent page tour.
+- No Growth business rule or persistence behavior changed. Exact-head tests and real-browser accessibility/responsive acceptance remain open.
+

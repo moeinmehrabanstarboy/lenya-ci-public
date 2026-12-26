@@ -117,7 +117,7 @@ export default function GrowthDashboard({
                 dir="rtl"
                 className="admin-growth-page space-y-8 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-header relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
+                <header className="admin-growth-header relative overflow-hidden rounded-[2rem] p-7 sm:p-10" data-lenya-tour-target="admin-growth-overview">
                     <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
                         <div>
                             <p className="admin-growth-kicker text-sm font-bold tracking-widest">
@@ -207,7 +207,7 @@ export default function GrowthDashboard({
                     </button>
                 </section>
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-lenya-tour-target="admin-growth-kpis">
                     {cards.map(([label, key]) => (
                         <article
                             key={key}
@@ -348,7 +348,7 @@ export default function GrowthDashboard({
                     </article>
                 </section>
 
-                <section className="rounded-2xl border bg-card p-5 sm:p-7">
+                <section className="rounded-2xl border bg-card p-5 sm:p-7" data-lenya-tour-target="admin-growth-trends">
                     <div className="flex flex-wrap items-end justify-between gap-3">
                         <div>
                             <h2 className="text-xl font-black">روند روزانه</h2>

@@ -439,7 +439,7 @@ export default function GrowthLeads({
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--leads space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
+                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4" data-lenya-tour-target="admin-leads-overview">
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / CRM
@@ -541,7 +541,7 @@ export default function GrowthLeads({
                         </div>
                     </section>
                 )}
-                <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row">
+                <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row" data-lenya-tour-target="admin-leads-filters">
                     <input
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
@@ -600,7 +600,7 @@ export default function GrowthLeads({
                     </div>
                 </div>
                 {view === 'board' && (
-                    <section className="overflow-x-auto pb-3">
+                    <section className="overflow-x-auto pb-3" data-lenya-tour-target="admin-leads-results">
                         <div className="grid min-w-[1100px] grid-cols-4 gap-3 xl:grid-cols-8">
                             {stages.map((value) => (
                                 <div
@@ -863,7 +863,7 @@ export default function GrowthLeads({
                     </section>
                 )}
                 {view === 'list' && (
-                    <section className="overflow-hidden rounded-2xl border bg-card">
+                    <section className="overflow-hidden rounded-2xl border bg-card" data-lenya-tour-target="admin-leads-results">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
                             <div>
                                 <h2 className="font-bold">فهرست سرنخ‌ها</h2>

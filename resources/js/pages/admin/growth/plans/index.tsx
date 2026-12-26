@@ -772,7 +772,7 @@ export default function GrowthPlans({
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--plans space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="flex flex-wrap items-end justify-between gap-4">
+                <header className="flex flex-wrap items-end justify-between gap-4" data-lenya-tour-target="admin-growth-plans-overview">
                     <div>
                         <p className="text-sm font-bold tracking-widest text-[var(--lenya-color-success)]">
                             LENYA BILLING / PLAN CONTROL
@@ -803,7 +803,7 @@ export default function GrowthPlans({
                     به‌تنهایی پرداخت زنده را فعال نمی‌کند.
                 </section>
 
-                <section className="grid gap-5 xl:grid-cols-2">
+                <section className="grid gap-5 xl:grid-cols-2" data-lenya-tour-target="admin-growth-plans-list">
                     {plans.map((plan) => (
                         <PlanQuotaCard
                             key={plan.id}
@@ -815,6 +815,7 @@ export default function GrowthPlans({
 
                 <section
                     className="space-y-4"
+                    data-lenya-tour-target="admin-growth-plans-storage"
                     aria-label="سهمیه ذخیره‌سازی قراردادهای سازمانی"
                 >
                     <div>

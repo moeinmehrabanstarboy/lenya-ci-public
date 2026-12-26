@@ -129,6 +129,18 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     targets: readonly string[];
 }[] = [
     {
+        pattern: /^\/admin\/growth$/,
+        targets: ['admin-growth-overview', 'admin-growth-kpis', 'admin-growth-trends'],
+    },
+    {
+        pattern: /^\/admin\/growth\/leads$/,
+        targets: ['admin-leads-overview', 'admin-leads-filters', 'admin-leads-results'],
+    },
+    {
+        pattern: /^\/admin\/growth\/plans$/,
+        targets: ['admin-growth-plans-overview', 'admin-growth-plans-list', 'admin-growth-plans-storage'],
+    },
+    {
         pattern: /^\/personal-finance$/,
         targets: ['finance-overview'],
     },

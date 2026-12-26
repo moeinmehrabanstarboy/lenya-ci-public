@@ -9328,3 +9328,12 @@ Six tests were added for:
 - The failure was isolated to the newly-added payment-reversal audit migration; production MySQL already supports and retains the `reversed_by -> users.id` foreign key.
 - Adjusted the migration so the named FK is created/dropped on MySQL, while SQLite still exercises the added audit columns, unique constraint, index, rollback and reapply. This avoids changing the audit model or production database guarantees; SQLite remains a test-only schema approximation for this one FK.
 - Exact-head tests and MySQL verification are required after this correction. The change is isolated to the migration's driver-specific DDL; no payment rows or audit data are modified.
+
+
+## Assistant 2 UX — Growth administration contextual coverage — 2026-12-25
+
+- Extended contextual Spotlight routes for the real Growth dashboard (`/admin/growth`), lead CRM (`/admin/growth/leads`) and plan-management page (`/admin/growth/plans`).
+- Attached targets to the dashboard's page header, KPI section and daily trend; lead page header, search/filter form and both alternate result views (Kanban/list); plan page header, plan catalog and enterprise storage-capacity section.
+- The two alternative CRM result targets share the same target ID; only one is rendered at a time according to the existing view state.
+- Added exact route resolver and live-target contracts plus negative nested-route cases. No lead, campaign, subscription, plan, billing or authorization behavior changed.
+- Exact-head formatting, frontend contracts, PHP/SQLite/MySQL, browser and security validation remain required. This is a focused contextual-help slice, not final UX mission acceptance.

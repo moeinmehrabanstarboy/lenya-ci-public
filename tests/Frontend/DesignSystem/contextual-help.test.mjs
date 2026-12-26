@@ -153,6 +153,18 @@ const financeCalendar = readFileSync(
     ),
     'utf8',
 );
+const growthDashboardPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/dashboard.tsx'),
+    'utf8',
+);
+const growthLeadsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/leads/index.tsx'),
+    'utf8',
+);
+const growthPlansPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/plans/index.tsx'),
+    'utf8',
+);
 const workspacePage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/index.tsx'),
     'utf8',
@@ -798,6 +810,21 @@ void test('contextual help resolves Workspace vertical routes to published guide
     );
 
     const spotlightCases = [
+        [
+            '/admin/growth',
+            ['admin-growth-overview', 'admin-growth-kpis', 'admin-growth-trends'],
+            growthDashboardPage,
+        ],
+        [
+            '/admin/growth/leads',
+            ['admin-leads-overview', 'admin-leads-filters', 'admin-leads-results'],
+            growthLeadsPage,
+        ],
+        [
+            '/admin/growth/plans',
+            ['admin-growth-plans-overview', 'admin-growth-plans-list', 'admin-growth-plans-storage'],
+            growthPlansPage,
+        ],
         ['/personal-finance', ['finance-overview'], financeOverview],
         [
             '/personal-finance/accounts',
@@ -973,6 +1000,16 @@ void test('contextual help resolves Workspace vertical routes to published guide
         }
     }
 
+    assert.equal(
+        resolveContextualSpotlightTargets('/admin/growth/leads/42'),
+        null,
+        'Growth CRM tours must not leak into unrelated nested action routes',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/admin/growth/plans/archive'),
+        null,
+        'Growth plan tours must match the exact management page only',
+    );
     assert.equal(
         resolveContextualSpotlightTargets('/personal-finance/reports/export'),
         null,
