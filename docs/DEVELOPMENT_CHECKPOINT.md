@@ -9845,3 +9845,14 @@ Six tests were added for:
 - Security Audit `52017527369` succeeded on ancestor SHA `cb35e6e1c61ef14c8c69687396de6e4fa8645836`.
 - Remaining: receive/purchase, adjustment/transfer, manufacturing and fixed asset integrations; camera source selector/torch; complete symbology/GS1 coverage and device/browser/Axe acceptance.
 - Continue only on `feature/lenya-universal-scanner`. `main` unchanged; no merge/rebase/cherry-pick.
+
+## Assistant Matin — Universal Scanner progress update — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`, exact HEAD `2402526b355ce5e76619d2a69767a3a797c05543`.
+- `development` observed `cce9f4b93e9af0a17f1b2e90f9764d961b5295e9`; protected `main` observed `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Weighted implementation progress approximately **70%**; not merge-ready.
+- Delivered: multi-barcode registry/history and safe workspace resolver; validator + scan session; local ZXing WASM camera with device selection and capability-gated torch; dedicated USB/Bluetooth HID input; catalog/POS/purchasing/receipt/inventory/stocktake/branch-transfer integrations; fixed-asset QR lookup; production reserved-material issue scan. All paths populate drafts; scanning alone does not post money, inventory, receipts, production issues or transfers.
+- Tests were added for validator, registry/security boundaries, legacy barcode reconciliation, queue, production order material scope and cap, fixed asset branch scope, transfer and draft confirmation.
+- Exact HEAD Security Audit `52020643123` passed. Tests run `52020643151` remains in progress on the full SQLite PHPUnit suite. Operations MySQL `52020643178` is pending. No SQLite/MySQL overall pass is claimed yet.
+- Remaining: broaden GS1/serial/lot genealogy; run exact-head CI to completion; fix any failures; physical camera/scanner, WAMP, mobile, accessibility/Axe and screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; `main` unchanged; no merge/rebase/cherry-pick.

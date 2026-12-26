@@ -12,7 +12,7 @@
 
 Deliver Lenya Universal Scanner: reusable camera, USB HID and Bluetooth HID input, barcode/QR decoding, workspace-safe barcode resolution, continuous multi-scan sessions and real integrations with operational modules. Scanning only identifies products or populates drafts; it does not bypass official sales, purchasing, inventory or financial confirmation workflows.
 
-## Requirements status
+## Requirements status (historical initial state; superseded by the current status below)
 
 | Area | Status |
 |---|---|
@@ -143,3 +143,83 @@ No application source, dependency or migration has been changed yet.
 - Remaining implementation: camera device selector and torch (where hardware supports them), reliable manual/browser acceptance; scan integration into purchase receiving, inventory adjustment and warehouse transfer, manufacturing/serial/batch and fixed-asset QR workflows; fuller GS1 application-identifier coverage; additional scanner/browser/security/regression tests.
 - Next: verify current exact-head tests, MySQL and security; fix any failures; then extend the reusable scanner to purchase receiving and the remaining inventory documents. Update this checkpoint at each substantive milestone.
 - Git invariants continue: work only on `feature/lenya-universal-scanner`; keep `main` unchanged; no merge, rebase, cherry-pick or PR merge; no force-push.
+
+## Current implementation state — 2026-12-26 (verified against live branch)
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `feature/lenya-universal-scanner`.
+- Exact HEAD: `2402526b355ce5e76619d2a69767a3a797c05543` — `test(scanner): isolate branch transfer scan draft contract`.
+- `development` observed: `cce9f4b93e9af0a17f1b2e90f9764d961b5295e9` (`style(frontend): apply repository Oxfmt`).
+- Protected `main` observed: `0339f608ea3055254128e7008210a1311838a14d` (`Merge development checkpoint update into main
+
+Record the completed development promotion in the durable checkpoint.`); no commit or file write was made to `main`.
+- Weighted progress estimate: **approximately 70%**. This is implementation coverage, not final test acceptance or merge readiness.
+
+### Implemented areas
+
+- Repository preflight, architecture and durable mission checkpoints.
+- Additive multi-barcode registry and immutable event history; legacy primary barcode/SKU compatibility; SHA-256 workspace uniqueness and safe legacy backfill.
+- Workspace-safe resolver, differentiated unknown/inactive/ambiguous results, and product alias management UI.
+- Shared scanner core with continuous session, queue, quantity, camera-frame dedupe, undo/remove/cancel/apply, and source metadata.
+- USB/Bluetooth HID keyboard-wedge adapter that captures only inside the dedicated scanner input.
+- Camera decoder: lazy reader-only `zxing-wasm@3.1.9`, local Vite-served WASM asset, device enumeration/selection, rear camera preference, capability-gated torch and track cleanup.
+- Format normalization/validation including EAN/UPC, ITF/ITF-14, Code 128/39/93, GS1-128/DataBar families, QR/Micro QR, Data Matrix, PDF417 and Aztec; GS1 parsing remains a bounded supported-AI subset.
+- Catalog primary barcode and multi-alias workflows; POS/sales/purchase order draft lines; purchase receipt lines capped at remaining amount; inventory adjustment/transfer and stocktake draft paths.
+- Fixed asset QR/asset-code and serial resolver scoped by tenant/workspace/branch; UI lookup and scan-to-fill registration. Lookup is read-only.
+- Manufacturing order material resolver scoped to the exact in-progress order, stock-supplied reserved material, tenant/workspace and branch; UI fills the existing consumption form only. Latest server allowance is carried through the scan session and applied as a cap.
+- Branch transfer UI scans and groups products/quantities into the transfer draft only; warehouses remain explicitly selected and createDraft revalidates workspace, both branches and warehouses.
+- Frontend scanner integration tests cover inventory, purchase receipt, operation confirmation, camera capabilities, quantity precision, fixed assets, production and branch transfers.
+
+### Recent implementation commits
+
+- `c5b8f9a0db8b965d1c471e69bd46ad56e0379ebc` — populate branch transfer drafts from barcode scans.
+- `ed7283da8b3bca62b4a3f9488b953cd9dfc4da47` — accept canonical GS1 DataBar format names.
+- `2402526b355ce5e76619d2a69767a3a797c05543` — isolate branch transfer scan draft contract.
+
+### Key files
+
+- `app/Services/Operations/BarcodeValue.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- `app/Http/Controllers/Workspaces/Operations/UniversalScannerController.php`
+- `database/migrations/2026_12_26_141500_create_operations_product_barcodes.php`
+- `routes/operations.php`
+- `resources/js/lib/universal-scanner-core.mjs`, `universal-scanner-core.d.mts`, `universal-scanner-camera.ts`
+- `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx`, `product-barcode-manager.tsx`
+- `resources/js/components/workspaces/operations/operations-live-page.tsx`
+- `resources/js/pages/workspaces/fixed-assets/index.tsx`
+- `app/Http/Controllers/Workspaces/WorkspaceFixedAssetController.php`, `routes/advanced-finance.php`
+- `app/Services/Manufacturing/ManufacturingService.php`, `app/Http/Controllers/Manufacturing/ManufacturingController.php`, `routes/manufacturing.php`, `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `resources/js/pages/workspaces/branches/transfers/index.tsx`
+- `tests/Unit/Operations/BarcodeValueTest.php`, `tests/Feature/Operations/UniversalScannerServiceTest.php`, `tests/Feature/Financial/FixedAssetRegisterTest.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`
+- `tests/Frontend/Scanner/universal-scanner.test.mjs`, `universal-scanner-integration.test.mjs`
+
+### Exact-head CI and test status
+
+- Security Audit on exact HEAD `2402526b355ce5e76619d2a69767a3a797c05543`: run `52020643123`, **success**.
+- Tests on exact HEAD: run `52020643151`, **in progress**; quality job is currently running the complete SQLite PHPUnit suite. No test pass is claimed until the workflow completes.
+- Operations MySQL on exact HEAD: run `52020643178`, **pending**; no MySQL pass is claimed.
+- Earlier ancestor runs were cancelled when the branch advanced; they are not counted as passes. Security passes on ancestors are not substituted for the exact-head result.
+- Local PHPUnit/npm build/TypeScript commands have not been run in this environment because the local repository clone could not be reached (GitHub DNS failure).
+- Physical scanners/camera, WAMP browser, device selection, torch, browser matrix, screen reader and Axe/manual accessibility acceptance have not been performed.
+
+### Remaining work
+
+- Broaden GS1 application-identifier parsing beyond the current bounded subset and validate symbology constraints against representative fixtures.
+- Evaluate serial/lot/expiry and manufacturing finished-output scans; current manufacturing integration covers reserved stock material issue, not full batch/serial genealogy.
+- Complete exact-head SQLite/MySQL/security/format/type/build suites; diagnose any failures rather than accepting cancelled workflows.
+- Complete camera/USB/Bluetooth physical-device, local WAMP, mobile, screen-reader and Axe acceptance.
+- Review all resolver and mutation routes for permission/branch scoping, output minimization, throttling and audit/idempotency.
+- Reconcile both checkpoints again after each substantive commit.
+
+### Next action
+
+1. Allow exact-head SQLite quality run `52020643151` and MySQL run `52020643178` to report actual results.
+2. Fix failures and rerun complete CI on the latest exact HEAD.
+3. Expand serial/lot/output scanning only after verifying the existing manufacturing contracts and tests.
+4. Request explicit merge permission only after implementation and acceptance gates are complete.
+
+### Git invariants
+
+- Work only on `feature/lenya-universal-scanner`.
+- Keep `main` unchanged.
+- No merge, rebase, cherry-pick or PR merge; no force-push.
