@@ -9642,3 +9642,13 @@ Six tests were added for:
 - Current fix changes: `app/Services/Financial/ChequeManagementService.php`, `app/Services/Financial/FinancialDocumentService.php`, and this checkpoint.
 - Exact-head retest pending: SQLite full suite, MySQL 8.4 full suite and migration lifecycle, Pint/static/frontend, Security Audit.
 - No changes to `main`, Industry Pack branch or PR state; no merge, rebase or force-push.
+
+
+## Assistant 4 — allow verified single-cheque bank history during dedicated reversal — 2026-12-26
+
+- Exact SQLite CI for `31c55ff8` ran 2,003 tests / 24,319 assertions / 13 skipped, with one remaining error in the outgoing third-currency cheque regression.
+- Cause: single-cheque bank reconciliation stores the matched payable/receivable journal pointer on `financial_bank_transactions`; unlike multi-allocation matching, it does not create `financial_bank_cheque_reconciliation_items`. The dedicated cheque reversal correctly enabled payment evidence but the generic reversal guard still treated that bank pointer as an unrelated immutable match.
+- Added a narrow exception only when the exact matched bank row agrees with an unreversed payable/receivable payment by journal ID, account, account currency, signed account amount, cheque reference, cheque direction, linked document and immutable `payment_id` settlement event. Ordinary bank matches still fail the general reversal guard; no bank row or reconciliation history is modified.
+- Changed files: `app/Services/Financial/ReverseFinancialTransaction.php` and this checkpoint.
+- Exact-head retest pending: SQLite full suite, MySQL 8.4 full suite and migration lifecycle, browser/axe validation, live speech round-trip, security audit. Security Audit on `31c55ff8` passed; browser/axe passed; live Qwen tool-call suite passed.
+- No changes to `main`, Industry Pack branch or PR state; no merge, rebase or force-push.

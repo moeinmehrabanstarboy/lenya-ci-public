@@ -123,6 +123,21 @@ class ReverseFinancialTransaction
                     })
                     ->exists();
 
+                if ($hasEvidence
+                    && $allowFinancialDocumentPayment
+                    && $table === 'financial_bank_transactions'
+                    && $this->isChequeSettlementBankMatch(
+                        (int) $tenant->getKey(),
+                        (int) $lockedWorkspace->getKey(),
+                        $original,
+                    )) {
+                    // A single-cheque reconciliation uses the historic bank
+                    // transaction's matched ledger pointer instead of allocation
+                    // rows. The dedicated cheque reversal keeps that bank match
+                    // immutable while reversing the underlying payment.
+                    continue;
+                }
+
                 if ($hasEvidence) {
                     throw ValidationException::withMessages([
                         'entry' => 'این ثبت به سابقه تغییرناپذیر یک زیرسیستم مالی، حقوق‌ودستمزد، تولید، انبار یا تطبیق بانکی متصل است؛ برگشت عمومی آن مجاز نیست.',
@@ -242,4 +257,121 @@ class ReverseFinancialTransaction
             ]);
         });
     }
+
+    /**
+     * A single-cheque bank match points directly at its payable/receivable
+     * payment journal entry. Only treat that matched bank row as historical
+     * cheque evidence when the exact payment, cheque event, account, reference,
+     * currency, amount and direction all agree. Ordinary bank matches remain
+     * protected from journal-only reversal.
+     */
+    private function isChequeSettlementBankMatch(
+        int $tenantId,
+        int $workspaceId,
+        LedgerEntry $original,
+    ): bool {
+        $bankTransactions = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('matched_ledger_entry_id', $original->getKey())
+            ->where('status', 'matched')
+            ->get([
+                'financial_account_id',
+                'amount',
+                'currency',
+                'external_reference',
+            ]);
+
+        if ($bankTransactions->isEmpty()) {
+            return false;
+        }
+
+        $paymentSources = [
+            [
+                'table' => 'financial_payable_payments',
+                'direction' => 'outgoing',
+                'document_column' => 'payable_id',
+            ],
+            [
+                'table' => 'financial_receivable_payments',
+                'direction' => 'incoming',
+                'document_column' => 'receivable_id',
+            ],
+        ];
+
+        foreach ($paymentSources as $source) {
+            $payments = DB::table($source['table'])
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('journal_entry_id', $original->getKey())
+                ->whereNull('reversed_at')
+                ->get([
+                    'id',
+                    $source['document_column'],
+                    'financial_account_id',
+                    'amount',
+                    'base_amount',
+                    'currency',
+                    'account_currency',
+                    'account_amount',
+                ]);
+
+            foreach ($payments as $payment) {
+                $documentId = (int) ($payment->{$source['document_column']} ?? 0);
+                if ($documentId < 1) {
+                    continue;
+                }
+
+                $paymentCurrency = strtoupper((string) $payment->currency);
+                $accountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                $accountAmount = $payment->account_amount !== null
+                    ? (string) $payment->account_amount
+                    : ($paymentCurrency === $accountCurrency
+                        ? (string) $payment->amount
+                        : (string) $payment->base_amount);
+
+                if (Decimal::compare($accountAmount, '0') <= 0) {
+                    continue;
+                }
+
+                $expectedBankAmount = $source['direction'] === 'outgoing'
+                    ? Decimal::subtract('0.0000', $accountAmount)
+                    : $accountAmount;
+
+                foreach ($bankTransactions as $bankTransaction) {
+                    if ((int) $bankTransaction->financial_account_id !== (int) $payment->financial_account_id
+                        || strtoupper((string) $bankTransaction->currency) !== $accountCurrency
+                        || ! is_string($bankTransaction->external_reference)
+                        || trim($bankTransaction->external_reference) === ''
+                        || Decimal::compare((string) $bankTransaction->amount, $expectedBankAmount) !== 0) {
+                        continue;
+                    }
+
+                    $hasMatchingChequeEvent = DB::table('financial_cheques as cheques')
+                        ->join('financial_cheque_events as events', function ($join): void {
+                            $join->on('events.cheque_id', '=', 'cheques.id')
+                                ->on('events.tenant_id', '=', 'cheques.tenant_id')
+                                ->on('events.workspace_id', '=', 'cheques.workspace_id');
+                        })
+                        ->where('cheques.tenant_id', $tenantId)
+                        ->where('cheques.workspace_id', $workspaceId)
+                        ->where('cheques.direction', $source['direction'])
+                        ->where('cheques.status', 'cleared')
+                        ->where('cheques.financial_account_id', $payment->financial_account_id)
+                        ->where('cheques.cheque_number', trim($bankTransaction->external_reference))
+                        ->where('cheques.' . $source['document_column'], $documentId)
+                        ->where('events.event_key', 'settled')
+                        ->where('events.note', 'payment_id:' . (int) $payment->id)
+                        ->exists();
+
+                    if ($hasMatchingChequeEvent) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
 }
