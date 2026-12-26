@@ -5731,3 +5731,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Remaining SQLite failures include bank analytics, foreign-currency bank analytics, customer-credit refund analytics, sale-return analytics, supplier purchase-return analytics, credit-note reversal analytics, and procurement budget expense recognition.
 - Next: use the CI diagnostic rows to correct the source mapping/date/category logic, remove all temporary output, rerun SQLite and MySQL and update both checkpoints.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR.
+
+
+### Assistant 4 — decimal bank trace and budget fixture correction — 2026-12-26
+
+- Starting HEAD: `2bfe5c758048a6a8801ad246a8fcd7b73337fc63`.
+- Latest SQLite suite on that HEAD: 2,126 tests, 25,383 assertions, 7 failures, 22 skipped. Exact diagnostics showed the budget fixture uses IRR precision 0 while asserting 4-decimal fractional expenses; it was changed to USD precision 2 so the test actually exercises the intended Decimal arithmetic.
+- Added a test-gated trace in bank analytics, enabled only around the affected PHPUnit analytics calls. It reports per-test source maps and journal/account fold inputs to identify the unresolved account balance mismatches. It is not enabled for application runtime or production logs and must be removed after diagnosis.
+- Security Audit on the diagnostic HEAD passed. MySQL 8.4 suite is still running; result not yet known.
+- Open analytics failures before this trace: multi-row payment analytics 100.3000/102.0000; foreign-currency bank 6.0000/5.4000; customer-credit refund 2.2000/4.4000; sale-return refund 1.0000/0.0000; purchase-return refund 2.0000/3.0000; customer-credit-note reversal 6.5000/6.6000.
+- Next: use the per-journal map trace to fix the balance fold; remove debug instrumentation and rerun full SQLite/MySQL suites, migration rollback/reapply, frontend contracts/build and security audit.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR.

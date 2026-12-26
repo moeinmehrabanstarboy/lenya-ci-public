@@ -1251,10 +1251,12 @@ class FinancialAccountTest extends TestCase
             'idempotency_key' => 'fx-bank-balance-payment-0001',
         ]);
 
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $report = $documents->analytics(
             $workspace->getKey(),
             $owner,
         );
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $balance = collect($report['bankBalances'])->firstWhere('accountId', $cashAccount->getKey());
 
         $this->assertNotNull($balance);

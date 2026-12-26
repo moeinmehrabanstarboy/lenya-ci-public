@@ -287,10 +287,12 @@ final class BankReconciliationPeriodCloseTest extends TestCase
             'status' => 'unmatched',
         ]);
 
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $analytics = app(FinancialDocumentService::class)->analytics(
             (int) $workspace->getKey(),
             $owner,
         );
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $analyticsBalance = collect($analytics['bankBalances'])
             ->firstWhere('accountId', (int) $account->getKey());
 

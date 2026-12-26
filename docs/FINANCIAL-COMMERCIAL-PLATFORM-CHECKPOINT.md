@@ -3979,3 +3979,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Added temporary test-only stderr diagnostics for bank analytics source rows, foreign-currency payment mappings, customer credit refunds/reversals and procurement expense lines. These are fixture-only and will be removed after root-cause analysis; they are not production logging.
 - Do not interpret the branch as merge-ready. Five analytics mismatches and budget recognition still need exact source-row diagnosis and complete cross-engine verification.
 - `main` and `development` remain untouched; no merge/rebase/cherry-pick/PR.
+
+
+## Continuation — decimal analytics tracing and test precision — 2026-12-26
+
+- Starting HEAD: `2bfe5c758048a6a8801ad246a8fcd7b73337fc63`.
+- SQLite suite: 2,126 tests / 25,383 assertions / 7 failures / 22 skipped. Exact budget diagnostics showed the fixture used IRR with precision 0 while expecting fractional four-decimal costs. The fixture now switches to USD precision 2 so it exercises the intended budget boundary.
+- Added test-gated analytics trace output for the six remaining balance regressions, capturing exact source maps and per-journal/account fold values. The trace is inactive unless the affected tests explicitly set the environment flag and will be removed after diagnosis.
+- Security audit passed; MySQL 8.4 full suite is still in progress.
+- Outstanding balance mismatches at prior HEAD: 100.3000/102.0000, 6.0000/5.4000, 2.2000/4.4000, 1.0000/0.0000, 2.0000/3.0000, and 6.5000/6.6000.
+- No integration readiness claim. `main` and `development` untouched; no merge/rebase/cherry-pick/PR.

@@ -2524,7 +2524,9 @@ class SharedOperationsServiceTest extends TestCase
             'matched_ledger_entry_id' => $refundReversalJournalId,
         ]);
 
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $analytics = $documents->analytics((int) $workspace->getKey(), $owner);
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($bankBalance);
         $diagnosticLedgerLines = DB::table('ledger_lines as lines')
@@ -3246,10 +3248,12 @@ class SharedOperationsServiceTest extends TestCase
             'matched_ledger_entry_id' => $creditNote->journal_entry_id,
         ]);
 
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $bankAnalytics = app(FinancialDocumentService::class)->analytics(
             (int) $workspace->getKey(),
             $owner,
         );
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $accountBalance = collect($bankAnalytics['bankBalances'])
             ->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($accountBalance);
@@ -4049,10 +4053,12 @@ class SharedOperationsServiceTest extends TestCase
             'matched_ledger_entry_id' => $refundEvidence->journal_entry_id,
         ]);
 
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $analytics = app(FinancialDocumentService::class)->analytics(
             (int) $workspace->getKey(),
             $owner,
         );
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $bankBalance = collect($analytics['bankBalances'])
             ->firstWhere('accountId', (int) $account->getKey());
         $this->assertNotNull($bankBalance);
@@ -7433,10 +7439,12 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('0.5500', Decimal::add('0.0000', (string) $creditNote->refund_base_amount));
         $this->assertSame('EUR', strtoupper((string) $creditNote->refund_account_currency));
 
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $bankAnalyticsBeforeReversal = app(FinancialDocumentService::class)->analytics(
             (int) $workspace->getKey(),
             $owner,
         );
+        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $bankAccountBeforeReversal = collect($bankAnalyticsBeforeReversal['bankBalances'])
             ->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($bankAccountBeforeReversal);

@@ -394,6 +394,10 @@ class ProcurementPolicyTest extends TestCase
     public function test_budget_commitment_uses_net_ledger_expenses_after_reversals(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
         $currency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -484,28 +488,6 @@ class ProcurementPolicyTest extends TestCase
                 'estimated_unit_price' => '0.3001',
             ]],
         ]);
-
-        $diagnosticExpenseRows = DB::table('ledger_lines as lines')
-            ->join('ledger_entries as entries', function ($join): void {
-                $join->on('entries.tenant_id', '=', 'lines.tenant_id')
-                    ->on('entries.workspace_id', '=', 'lines.workspace_id')
-                    ->on('entries.id', '=', 'lines.ledger_entry_id');
-            })
-            ->leftJoin('financial_categories as categories', function ($join): void {
-                $join->on('categories.tenant_id', '=', 'lines.tenant_id')
-                    ->on('categories.workspace_id', '=', 'lines.workspace_id')
-                    ->on('categories.id', '=', 'lines.category_id');
-            })
-            ->where('lines.tenant_id', $tenant->getKey())
-            ->where('lines.workspace_id', $workspace->getKey())
-            ->whereIn('entries.id', [$expense->getKey(), $secondExpense->getKey()])
-            ->orderBy('lines.id')
-            ->get(['lines.id', 'lines.ledger_entry_id', 'lines.category_id', 'categories.type as category_type', 'lines.side', 'lines.amount', 'entries.type as entry_type', 'entries.currency', 'entries.branch_id', 'entries.occurred_at']);
-        fwrite(STDERR, "\\nPROCUREMENT-BUDGET-DIAG ".json_encode([
-            'budget' => ['id' => $budget->getKey(), 'amount' => $budget->target_amount, 'currency' => $budget->currency, 'branch_id' => $budget->branch_id, 'starts_on' => $budget->starts_on, 'ends_on' => $budget->ends_on],
-            'expected_expense_entry_ids' => [$expense->getKey(), $secondExpense->getKey()],
-            'ledger_lines' => $diagnosticExpenseRows,
-        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\\n");
 
         try {
             $procurement->submit($workspace, $requestId, $owner);
