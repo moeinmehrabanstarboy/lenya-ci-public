@@ -35,28 +35,35 @@ type Props = {
     onApply: (items: ScanQueueItem[]) => void;
 };
 
-type DetectedBarcode = { rawValue: string; format: string };
-type BrowserBarcodeDetector = {
-    detect: (source: HTMLVideoElement) => Promise<DetectedBarcode[]>;
-};
-type BrowserBarcodeDetectorConstructor = {
-    new (options?: { formats?: string[] }): BrowserBarcodeDetector;
-    getSupportedFormats?: () => Promise<string[]>;
+type CameraBarcodeDecoder = {
+    detect: (source: HTMLVideoElement) => Promise<{ rawValue: string; format: string }[]>;
+    dispose?: () => void;
 };
 
 const detectorFormat = (format: string, value: string): string | null => {
     if (value.startsWith(']C1') || value.includes('\x1d')) return 'GS1-128';
     const formats: Record<string, string> = {
         ean_13: 'EAN-13',
+        ean13: 'EAN-13',
         ean_8: 'EAN-8',
+        ean8: 'EAN-8',
         upc_a: 'UPC-A',
+        upca: 'UPC-A',
         upc_e: 'UPC-E',
+        upce: 'UPC-E',
         code_128: 'Code 128',
+        code128: 'Code 128',
         code_39: 'Code 39',
+        code39: 'Code 39',
         itf: 'ITF',
+        itf14: 'ITF-14',
         itf_14: 'ITF-14',
         qr_code: 'QR Code',
+        qrcode: 'QR Code',
         data_matrix: 'Data Matrix',
+        datamatrix: 'Data Matrix',
+        pdf417: 'PDF417',
+        aztec: 'Aztec',
     };
     return formats[format.toLowerCase()] ?? null;
 };
@@ -94,7 +101,7 @@ export default function UniversalScannerDialog({
     const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({});
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
-    const detectorRef = useRef<BrowserBarcodeDetector | null>(null);
+    const decoderRef = useRef<CameraBarcodeDecoder | null>(null);
     const frameRef = useRef<number | null>(null);
     const sessionRef = useRef<MultiScanSession | null>(null);
     const adapterRef = useRef(new KeyboardWedgeAdapter({
@@ -122,7 +129,8 @@ export default function UniversalScannerDialog({
         }
         streamRef.current?.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
-        detectorRef.current = null;
+        decoderRef.current?.dispose?.();
+        decoderRef.current = null;
         if (videoRef.current) videoRef.current.srcObject = null;
         setCameraRunning(false);
     };
@@ -211,25 +219,16 @@ export default function UniversalScannerDialog({
     const startCamera = async () => {
         stopCamera();
         setMessage('');
-        const Detector = (window as unknown as {
-            BarcodeDetector?: BrowserBarcodeDetectorConstructor;
-        }).BarcodeDetector;
-        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !Detector) {
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
             setCameraSupported(false);
-            setMessage('اسکن دوربین در این مرورگر یا اتصال امن پشتیبانی نمی‌شود. از اسکنر USB یا Bluetooth در حالت صفحه‌کلید استفاده کنید.');
+            setMessage('برای اسکن دوربین به اتصال امن (HTTPS یا localhost) و دسترسی رسانه نیاز است. از اسکنر USB یا Bluetooth نیز می‌توانید استفاده کنید.');
             return;
         }
 
         const generation = cameraGenerationRef.current;
         try {
-            const supportedFormats = await Detector.getSupportedFormats?.();
-            const formats = supportedFormats?.filter((item) =>
-                [
-                    'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128',
-                    'code_39', 'itf', 'itf_14', 'qr_code', 'data_matrix',
-                ].includes(item),
-            );
-            const detector = new Detector(formats?.length ? { formats } : undefined);
+            const { createCameraBarcodeDecoder } = await import('@/lib/universal-scanner-camera');
+            const decoder = await createCameraBarcodeDecoder();
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: false,
                 video: {
@@ -243,7 +242,7 @@ export default function UniversalScannerDialog({
                 return;
             }
             streamRef.current = stream;
-            detectorRef.current = detector;
+            decoderRef.current = decoder;
             setCameraSupported(true);
             setCameraRunning(true);
             if (videoRef.current) {
@@ -254,9 +253,9 @@ export default function UniversalScannerDialog({
             const scanFrame = async () => {
                 if (generation !== cameraGenerationRef.current) return;
                 const video = videoRef.current;
-                if (video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && detectorRef.current) {
+                if (video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && decoderRef.current) {
                     try {
-                        const detections = await detectorRef.current.detect(video);
+                        const detections = await decoderRef.current.detect(video);
                         for (const detection of detections) {
                             const detectedFormat = detectorFormat(detection.format, detection.rawValue);
                             await handleValue(detection.rawValue, detectedFormat, 'camera');
