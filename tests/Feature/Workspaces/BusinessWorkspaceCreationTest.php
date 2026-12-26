@@ -397,7 +397,7 @@ class BusinessWorkspaceCreationTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/create')
                 ->where('tenancy.subscription.plan.name', 'پلن بدون فضای کسب‌وکار')
-                ->where('tenancy.subscription.businessWorkspace.mode', 'limited')
+                ->where('tenancy.subscription.businessWorkspace.mode', 'none')
                 ->where('tenancy.subscription.businessWorkspace.limit', 0)
                 ->where('tenancy.subscription.businessWorkspace.used', 0)
                 ->where('tenancy.subscription.businessWorkspace.canCreate', false)
