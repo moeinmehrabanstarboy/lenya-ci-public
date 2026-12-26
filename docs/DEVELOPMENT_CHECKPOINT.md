@@ -5801,3 +5801,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Reviewed the newly added concurrent budget test and corrected its local draft-builder arrow from `static fn` to a capturing arrow so it can access the fixture's Workspace, owner, budget and item IDs. Worker scenario and rejection classification are unchanged.
 - Fresh exact-head SQLite/MySQL/static/frontend/security CI is still required; no test pass is claimed for this new concurrency test yet.
 - No changes to protected branches; no merge/rebase/cherry-pick/PR.
+
+
+### Assistant 4 — static quality cleanup — 2026-12-26
+
+- Exact-head CI for `b029ab4579651f38d66dc96a5b24bb10c690f343`: full SQLite PHPUnit passed **2,129 tests / 25,511 assertions / 23 skipped**; SQLite purchase-receipt integrity passed; SQLite workflow regression passed; SQLite migrations rolled back and reapplied successfully; Security Audit passed.
+- Static quality failed only on one unused import, `CloseFinancialAccountingPeriod`, in `tests/Feature/Operations/OperationsConcurrencyTest.php`. Removed that unused import; the new procurement budget concurrency test remains unchanged.
+- MySQL 8.4 migration succeeded and the full Laravel suite was still running at the last poll. The new concurrency test itself is MySQL-only; its result is not yet known.
+- Next: exact-head CI after this cleanup; inspect the MySQL concurrency result and complete MySQL migration rollback/reapply; then finish OpenAPI/frontend contracts/build and final branch comparison. Protected branches remain unchanged; no merge/rebase/cherry-pick/PR.

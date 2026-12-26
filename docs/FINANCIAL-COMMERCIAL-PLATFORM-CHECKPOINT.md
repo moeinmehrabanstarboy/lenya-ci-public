@@ -4047,3 +4047,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Corrected the new concurrency test's local draft-builder from a static arrow to a capturing arrow; it needs the test fixture's Workspace, actor, budget and product identifiers. This is a test-only fix, with no production behavior change.
 - The new concurrency test and worker scenario still require exact-head MySQL validation. No test result is claimed for this test until CI completes.
 - Not integration-ready. Protected branches untouched; no merge/rebase/cherry-pick/PR.
+
+
+## Continuation — static quality cleanup — 2026-12-26
+
+- Exact-head CI for `b029ab4579651f38d66dc96a5b24bb10c690f343`: full SQLite PHPUnit passed **2,129 tests / 25,511 assertions / 23 skipped**; purchase-receipt integrity passed; workflow regression passed; SQLite migration rollback/reapply passed; Security Audit passed.
+- Static quality failed only because `CloseFinancialAccountingPeriod` was imported but unused in `tests/Feature/Operations/OperationsConcurrencyTest.php`. Removed that single unused import; concurrency assertions and production source are unchanged.
+- MySQL 8.4 migrations passed; the complete MySQL Laravel suite was still active and no final MySQL result is claimed. The procurement concurrency test is part of that MySQL-only suite.
+- Next: exact-head SQLite/MySQL/security after format cleanup, inspect the new concurrency regression, verify MySQL rollback/reapply and frontend contracts/build. Not merge-ready until all checks pass and divergence is reviewed.
+- Protected branches untouched; no merge/rebase/cherry-pick/PR.
