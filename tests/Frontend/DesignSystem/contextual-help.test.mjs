@@ -80,6 +80,14 @@ const operationsDashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/operations/index.tsx'),
     'utf8',
 );
+const manufacturingPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/manufacturing/index.tsx'),
+    'utf8',
+);
+const manufacturingOrderPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/manufacturing/order.tsx'),
+    'utf8',
+);
 const projectIndexPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/projects/index.tsx'),
     'utf8',
