@@ -5,6 +5,7 @@ import {
     KeyboardWedgeAdapter,
     MultiScanSession,
     hasValidMod10CheckDigit,
+    looksLikeGs1,
     normalizeScanValue,
     parseGs1ElementString,
     validateScanValue,
@@ -41,6 +42,23 @@ test('Code 39 and Code 128 formats are checked without numeric coercion', () => 
     assert.equal(validateScanValue('A-123/45', 'Code 39').value, 'A-123/45');
     assert.equal(validateScanValue('000042', 'Code 128').value, '000042');
     assert.throws(() => validateScanValue('LOWERCASE', 'Code 39'));
+});
+
+test('GS1 element strings recognize carrier identifiers without guessing their symbology', () => {
+    const element = '010950600013435210LOT-42\x1d17251231';
+    const expected = {
+        '01': '09506000134352',
+        '10': 'LOT-42',
+        '17': '251231',
+    };
+
+    for (const prefix of [']C1', ']d2', ']Q3', ']e0']) {
+        assert.deepEqual(parseGs1ElementString(prefix + element), expected);
+    }
+    assert.equal(validateScanValue(']d2' + element, 'GS1 DataMatrix').format, 'GS1 DataMatrix');
+    assert.equal(validateScanValue(']Q3' + element, 'GS1 QR Code').format, 'GS1 QR Code');
+    assert.equal(validateScanValue(element + '\x1d21SERIAL-01', 'GS1').format, 'GS1');
+    assert.equal(looksLikeGs1('payload\x1dmore', 'Code 128'), true);
 });
 
 test('GS1 element strings preserve the raw value and parse supported AIs', () => {

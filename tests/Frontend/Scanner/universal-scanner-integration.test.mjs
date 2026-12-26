@@ -211,6 +211,15 @@ test('branch transfer scans populate only product and quantity draft fields', ()
 });
 
 
+test('GS1 carrier prefixes map to the correct symbology and FNC1 remains generic', () => {
+    assert.match(scannerDialog, /value\.startsWith\('\]C1'\).*return 'GS1-128'/);
+    assert.match(scannerDialog, /value\.startsWith\('\]d2'\).*return 'GS1 DataMatrix'/);
+    assert.match(scannerDialog, /value\.startsWith\('\]Q3'\).*return 'GS1 QR Code'/);
+    assert.match(scannerDialog, /value\.startsWith\('\]e0'\).*return 'GS1 DataBar'/);
+    assert.match(scannerDialog, /value\.includes\('\\\\x1d'\).*return 'GS1'/);
+    assert.doesNotMatch(scannerDialog, /value\.includes\('\\\\x1d'\).*return 'GS1-128'/);
+});
+
 test('GS1 traceability fields are displayed and serial line quantity remains fixed', () => {
     const scannerCore = readFileSync(
         new URL('../../../resources/js/lib/universal-scanner-core.mjs', import.meta.url),

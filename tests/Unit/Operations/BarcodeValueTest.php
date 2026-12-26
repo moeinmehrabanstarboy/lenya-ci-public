@@ -55,6 +55,25 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_parser_supports_all_element_string_carrier_prefixes(): void
+    {
+        $element = '010950600013435210LOT-42'."\x1D".'17251231';
+        $expected = [
+            '01' => '09506000134352',
+            '10' => 'LOT-42',
+            '17' => '251231',
+        ];
+
+        foreach ([']C1', ']d2', ']Q3', ']e0'] as $prefix) {
+            self::assertSame($expected, BarcodeValue::parseGs1($prefix.$element));
+        }
+
+        self::assertSame('GS1 DataMatrix', BarcodeValue::canonicalFormat('GS1 DataMatrix'));
+        self::assertSame('GS1 QR Code', BarcodeValue::canonicalFormat('GS1 QR Code'));
+        self::assertSame('GS1', BarcodeValue::canonicalFormat('GS1'));
+        self::assertTrue(BarcodeValue::looksLikeGs1($element."\x1D".'21SERIAL-01'));
+    }
+
     public function test_gs1_parser_keeps_raw_value_and_extracts_supported_application_identifiers(): void
     {
         $raw = ']C1010950600013435210LOT-42'."\x1D".'17251231';
