@@ -3231,6 +3231,16 @@ export default function OperationsLivePage({
                             )}
                             className="grid gap-3 md:grid-cols-3"
                         >
+                            <p
+                                id="operations-party-create-guidance"
+                                role="note"
+                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
+                            >
+                                {translate(
+                                    locale,
+                                    'operations.parties.formHint',
+                                )}
+                            </p>
                             <Field
                                 id="party-create-name"
                                 label="نام"
@@ -3252,6 +3262,7 @@ export default function OperationsLivePage({
                                     'name',
                                 )}
                                 required
+                                describedBy="operations-party-create-guidance"
                             />
                             <SelectField
                                 id="party-create-type"
@@ -3278,6 +3289,7 @@ export default function OperationsLivePage({
                                     { value: 'supplier', label: 'تأمین‌کننده' },
                                     { value: 'both', label: 'هر دو' },
                                 ]}
+                                describedBy="operations-party-create-guidance"
                             />
                             <Field
                                 id="party-create-phone"
@@ -3299,6 +3311,7 @@ export default function OperationsLivePage({
                                     'party.create.phone',
                                     'phone',
                                 )}
+                                describedBy="operations-party-create-guidance"
                             />
                             <Field
                                 id="party-create-email"
@@ -3321,6 +3334,7 @@ export default function OperationsLivePage({
                                     'party.create.email',
                                     'email',
                                 )}
+                                describedBy="operations-party-create-guidance"
                             />
                             <Button
                                 type="submit"
@@ -3499,6 +3513,16 @@ export default function OperationsLivePage({
                                           )}
                                           className="grid gap-3 md:grid-cols-3"
                                       >
+                                          <p
+                                              id="operations-party-edit-guidance"
+                                              role="note"
+                                              className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
+                                          >
+                                              {translate(
+                                                  locale,
+                                                  'operations.parties.formHint',
+                                              )}
+                                          </p>
                                           <Field
                                               id="party-edit-name"
                                               label="نام"
@@ -3520,6 +3544,7 @@ export default function OperationsLivePage({
                                                   'name',
                                               )}
                                               required
+                                              describedBy="operations-party-edit-guidance"
                                           />
                                           <SelectField
                                               id="party-edit-type"
@@ -3558,6 +3583,7 @@ export default function OperationsLivePage({
                                                       label: 'هر دو',
                                                   },
                                               ]}
+                                              describedBy="operations-party-edit-guidance"
                                           />
                                           <Field
                                               id="party-edit-phone"
@@ -3582,6 +3608,7 @@ export default function OperationsLivePage({
                                                   'party.edit.phone',
                                                   'phone',
                                               )}
+                                              describedBy="operations-party-edit-guidance"
                                           />
                                           <Field
                                               id="party-edit-email"
@@ -3607,6 +3634,7 @@ export default function OperationsLivePage({
                                                   'party.edit.email',
                                                   'email',
                                               )}
+                                              describedBy="operations-party-edit-guidance"
                                           />
                                           <div className="flex flex-wrap items-end gap-2">
                                               <Button

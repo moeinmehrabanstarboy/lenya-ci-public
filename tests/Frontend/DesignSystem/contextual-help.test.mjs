@@ -1062,6 +1062,58 @@ void test('every contextual guide and control is translated in all supported loc
     assert.doesNotMatch(guide, /[\u0600-\u06FF]/);
 });
 
+void test('Party create and edit forms expose localized accessible role guidance', () => {
+    const key = 'operations.parties.formHint';
+
+    assert.equal(
+        localeMessages.split("'" + key + "':").length - 1,
+        supportedLocales.length,
+        'Party guidance must exist in every supported locale',
+    );
+    assert.equal(
+        operationsLivePage.split("'" + key + "'").length - 1,
+        2,
+        'Create and edit forms must both render the localized guidance',
+    );
+
+    for (const [form, fields] of [
+        [
+            'operations-party-create-guidance',
+            [
+                'party-create-name',
+                'party-create-type',
+                'party-create-phone',
+                'party-create-email',
+            ],
+        ],
+        [
+            'operations-party-edit-guidance',
+            [
+                'party-edit-name',
+                'party-edit-type',
+                'party-edit-phone',
+                'party-edit-email',
+            ],
+        ],
+    ]) {
+        assert.ok(
+            operationsLivePage.includes('id="' + form + '"'),
+            'Expected the ' + form + ' note to be rendered',
+        );
+        assert.equal(
+            operationsLivePage.split('describedBy="' + form + '"').length - 1,
+            fields.length,
+            'Every create/edit party field must announce its form guidance',
+        );
+        for (const field of fields) {
+            assert.ok(
+                operationsLivePage.includes('id="' + field + '"'),
+                'Expected field ' + field,
+            );
+        }
+    }
+});
+
 void test('Cash register guidance is localized and bound to its operational controls', () => {
     const hintKeys = [
         'operations.cash.openShiftHint',

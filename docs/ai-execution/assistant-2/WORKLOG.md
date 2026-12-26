@@ -263,3 +263,17 @@
 - No application files or test logic changed. The workflow path is not a trigger path for the full product test workflow; exact-head test/MySQL runs on code SHA `8cc1be7` remain undisturbed.
 - No force-push, rebase, merge or PR was performed. No main modifications.
 - NEXT_ACTION: verify this workflow change's formatter run succeeds/no-ops with shared concurrency; verify the active exact-head SQLite/Frontend and MySQL jobs; continue UX implementation only after the current test snapshot reaches a result.
+
+
+
+## Assistant 2 UX — Party create/edit form guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `720391b4873674789ba722854b0f79c908aeb915`.
+- Added one shared five-locale guidance message for Party creation and editing. It explains customer/supplier/both classification, that Both appears in both lists, and that phone/email are optional but should contain verified contact details.
+- Added separate create/edit note IDs to avoid duplicate IDs when the create panel and edit panel are both present. Linked all 4 fields in each form (name, type, phone, email) through the shared `describedBy` property; validation errors continue to be combined by the reusable Field/SelectField components.
+- Added frontend contract coverage for five-locale completeness, rendering in both forms, and all 8 field-to-note relationships.
+- No party API, permission, deduplication, optimistic concurrency, idempotency, persistence or server-validation behavior changed.
+- Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Previous exact code/test SHA `8cc1be7` passed MySQL 8.4 migrations, full Laravel suite and migration rollback/reapply; SQLite PHPUnit, receipt integrity, workflow regression, SQLite rollback/reapply, static quality, OpenAPI, frontend contracts, frontend build and loyalty regression; Security Audit also passed. Browser/Axe was skipped because that run was workflow_dispatch, not a development push.
+- Formatter concurrency fix is commit `720391b`; serialized AI-context formatter run `52016483861` passed and did not add a competing formatting commit.
+- NEXT_ACTION: verify Oxfmt and push-triggered CI on this Party slice; specifically confirm Assistant 4 Browser/Axe runs on development and complete local WAMP/mobile/keyboard/screen-reader acceptance.

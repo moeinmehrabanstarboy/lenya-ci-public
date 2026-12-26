@@ -9892,3 +9892,17 @@ Six tests were added for:
 - Security Audit on `8cc1be7` passed; its MySQL migrations passed and full Laravel suite remained active. SQLite PHPUnit on `8cc1be7` remained active; subsequent frontend/build checks were pending.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge/rebase/force-push.
 - NEXT_ACTION: verify the serialized AI formatter run and exact code SHA 8cc1be7 CI; then continue remaining contextual form coverage and final browser/accessibility acceptance.
+
+
+
+## Assistant 2 UX — Party create/edit form guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `720391b4873674789ba722854b0f79c908aeb915`.
+- Added five-locale guidance for Party create/edit explaining customer/supplier/both classification, cross-list visibility for Both, and optional verified phone/email details.
+- Create and edit forms have separate note IDs to avoid duplicate DOM IDs. All 4 fields in each form (name, role, phone, email) reference the matching note via `describedBy`. Existing validation-error IDs remain included by the shared Field/SelectField helper.
+- Added a frontend contract for each locale, both rendered forms, all 8 field relationships, and the distinct note IDs.
+- No backend routes, financial workflows, party permissions, duplicate guards, concurrency or persistence behavior changed.
+- Files changed in this slice: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and this checkpoint.
+- Exact code/test SHA `8cc1be7` passed full SQLite and MySQL 8.4 suites, integrity/workflow/migration tests, static checks, OpenAPI, frontend contracts, production build, loyalty regression, and Security Audit. Browser/Axe was skipped due to workflow_dispatch. The serialized formatter correction is commit `720391b`; its AI formatter validation run `52016483861` succeeded without extra format commit.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
+- NEXT_ACTION: inspect formatter outputs and the new development-push CI including Browser/Axe; only call the branch release-ready after CI plus real owner WAMP/accessibility review.
