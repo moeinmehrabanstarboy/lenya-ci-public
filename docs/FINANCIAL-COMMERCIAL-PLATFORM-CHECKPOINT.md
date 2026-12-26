@@ -3774,3 +3774,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Previous exact code/test candidate `33ec4cbb`: Security Audit passed; Tests and MySQL suites were still in progress when superseded by this regression extension.
 - Next: collect exact-head full SQLite and MySQL runs; repair only reproduced failures, then continue sales-return COGS and branch/channel settlement edge coverage.
 - No changes to `main` or `development`; no history integration.
+
+
+
+## Continuation — multiple partial sales returns and exact COGS cap — 2026-12-26
+
+- Added `test_partial_sale_return_cogs_accumulates_exact_decimal_cost_across_returns`.
+- Scenario: post a four-unit sale with immutable COGS `0.4000`; return one, then two, then one units across three separate return records.
+- Asserts the three immutable `sale_return_cogs` links are exactly `0.1000`, `0.2000`, `0.1000`; their Decimal-folded total exactly equals the original `0.4000` COGS, returned quantity is `4.0000`, and stock returns to `4.0000`.
+- This exercises the cumulative prior-return COGS calculation that now uses ordered Decimal accumulation rather than SQL `SUM()`.
+- Test commit: `15df2bf413b3d91d43aa6eeba9690f23b8638435`.
+- Exact-head CI: Tests `51871038439` pending; MySQL 8.4 `51871038359` in progress; Security Audit `51871038374` in progress at latest poll. No pass claimed.
+- Next: collect full exact-head SQLite/MySQL/security results, then continue remaining refund / payout / bank reconciliation and cross-branch settlement cases.
+- Live Provider connectivity, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain owner/evidence-gated.
+- No changes to `main` or `development`; no history integration.
