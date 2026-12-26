@@ -1264,6 +1264,87 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
+    public function test_partial_purchase_receipt_caps_use_exact_decimal_accumulation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جمع دقیق رسیدهای جزئی خرید');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'PARTIAL-RECEIPT-DECIMAL-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'PARTIAL-RECEIPT-DECIMAL-WH');
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده جمع اعشاری رسید',
+            'type' => 'supplier',
+        ]);
+        $orderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'partial-receipt-decimal-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '0.3001',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        foreach ([
+            ['key' => 'partial-receipt-decimal-first-0001', 'quantity' => '0.1000'],
+            ['key' => 'partial-receipt-decimal-second-001', 'quantity' => '0.2000'],
+        ] as $receipt) {
+            $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => $receipt['key'],
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => $receipt['quantity'],
+                ]],
+            ]);
+        }
+
+        // 0.1000 + 0.2000 must remain exactly 0.3000, leaving room
+        // for the final 0.0001 ordered unit on both SQLite and MySQL.
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'partial-receipt-decimal-final-0001',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '0.0001',
+            ]],
+        ]);
+
+        $receiptQuantities = DB::table('operations_purchase_receipt_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_item_id', $itemId)
+            ->orderBy('id')
+            ->pluck('quantity');
+        $receivedTotal = '0.0000';
+        foreach ($receiptQuantities as $quantity) {
+            $receivedTotal = Decimal::add($receivedTotal, (string) $quantity);
+        }
+
+        $this->assertSame('0.3001', $receivedTotal);
+        $this->assertSame(3, $receiptQuantities->count());
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'id' => $orderId,
+            'status' => 'received',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '0.3001',
+        ]);
+    }
+
     public function test_purchase_receipt_item_must_belong_to_its_receipt_purchase_order(): void
     {
         [$owner, $tenant, $workspace] = $this->business('صحت ارتباط رسید خرید');
@@ -4124,8 +4205,26 @@ class SharedOperationsServiceTest extends TestCase
                 ['chart_account_id' => $cashChart->id, 'side' => 'credit', 'amount' => '2.0000'],
             ],
         ]);
+        $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'description' => 'افزایش اعشاری اول',
+            'idempotency_key' => 'cash-shift-journal-fractional-in-0001',
+            'lines' => [
+                ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => '0.1000'],
+                ['chart_account_id' => $incomeChart->id, 'side' => 'credit', 'amount' => '0.1000'],
+            ],
+        ]);
+        $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'description' => 'افزایش اعشاری دوم',
+            'idempotency_key' => 'cash-shift-journal-fractional-in-0002',
+            'lines' => [
+                ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => '0.2000'],
+                ['chart_account_id' => $incomeChart->id, 'side' => 'credit', 'amount' => '0.2000'],
+            ],
+        ]);
 
-        // Expected ledger cash balance is 10 - 3 + 8 - 2 = 13.
+        // Expected ledger cash balance is 10 - 3 + 8 - 2 + 0.1 + 0.2 = 13.3.
         try {
             $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
                 'closing_amount' => '12.0000',
@@ -4150,9 +4249,9 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $shiftId,
             'status' => 'closed',
             'opening_amount' => '0.0000',
-            'expected_closing_amount' => '13.0000',
+            'expected_closing_amount' => '13.3000',
             'closing_amount' => '12.0000',
-            'closing_difference_amount' => '-1.0000',
+            'closing_difference_amount' => '-1.3000',
             'closing_currency' => 'USD',
             'discrepancy_reason' => 'مغایرت در شمارش صندوق',
         ]);
