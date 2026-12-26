@@ -3926,7 +3926,8 @@ function ChequeSingleSettlementForm({
             account_exchange_rate: requiresAccountConversion
                 ? data.account_exchange_rate
                 : null,
-        })).post(
+        }));
+        form.post(
             '/workspaces/' + workspaceId + '/cheques/' + chequeId + '/settle',
             {
                 preserveScroll: true,

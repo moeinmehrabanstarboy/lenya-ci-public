@@ -9687,7 +9687,7 @@ Six tests were added for:
 - Root cause: the dedicated cheque-reversal evidence matcher derived a negative outgoing bank amount through `Decimal::subtract('0.0000', $accountAmount)`. That helper intentionally rejects negative results. The prepared fix uses signed addition (`Decimal::add('0.0000', '-'.$accountAmount)`); signed addition already has unit-test coverage.
 - MySQL 8.4 migrations passed on `fe5e8f0c`; the full Laravel suite was still running when the UX test commit superseded that head, so no full-suite pass is claimed.
 - Updated `docs/architecture/financial-ledger-contract.md` to describe implemented document/account currency snapshots, third-currency payment requirements, bank reconciliation and cheque reversal evidence. Direct live-bank connections, government tax dispatch, unverified legal rules and live FX provider rates remain gated.
-- Prepared files: `app/Services/Financial/ReverseFinancialTransaction.php`, `docs/architecture/financial-ledger-contract.md`, and this checkpoint. The code/document commit is prepared against `1403520ddecaf95ccfb4b0b1df207e2b9b739d8b` but is not yet attached to the branch while current exact-head CI is running.
+- Committed as `d85a0c61bfec6a04df9e84e1070a9058c068445f` on `development` and included in current HEAD; the outgoing bank amount now uses signed decimal addition. The finance contract and checkpoint update are attached to the branch.
 - Next: after the current UX CI run concludes, attach this commit only if `development` still has the same parent; otherwise reapply the exact three-file patch to the newer HEAD. Then run full SQLite/MySQL suites, migration rollback/reapply, formatter/static/frontend contracts/build and Security Audit.
 - No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
 
@@ -9734,3 +9734,14 @@ Six tests were added for:
 - Local WAMP, real browser/mobile/keyboard/screen-reader acceptance is still outstanding. No local deployment is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase, force-push or branch deletion.
 - Next: verify current code/test SHA CI, fix only reproduced failures, then continue remaining operational subpages and contextual guidance inside forms.
+
+
+## Assistant 4 — Inertia cheque settlement TypeScript fix — 2026-12-26
+
+- Active branch: `development`; base HEAD: `75124b8b7fdf9fc75bcb24f1ae3cc84691754ce6`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Static quality on code-equivalent HEAD `77e53ea6` passed PHP analysis/lint (408 files) and frontend formatting, then failed TypeScript at `resources/js/pages/workspaces/cheques/index.tsx:3929`: `useForm().transform()` returns `void`, so chaining `.post()` was invalid.
+- Fix: call `form.transform(...)` first, then call `form.post(...)` on the form instance. This preserves the transformed account-currency payload and existing success/error handlers.
+- On `77e53ea6`, full SQLite PHPUnit, purchase receipt-integrity tests and workflow regression tests passed; the Static Quality job stopped at TypeScript before OpenAPI, frontend contracts and build. MySQL 8.4 was canceled before a full-suite result when subsequent UX commits arrived.
+- Changed files in this slice: `resources/js/pages/workspaces/cheques/index.tsx` and this checkpoint. No local WAMP/browser/device acceptance is claimed.
+- Next: verify current formatter/security/test/MySQL result, then rerun typecheck, OpenAPI lint, frontend contracts/build, SQLite/MySQL full suites and migration rollback/reapply.
+- No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
