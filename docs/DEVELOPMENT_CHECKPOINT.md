@@ -9690,3 +9690,21 @@ Six tests were added for:
 - Prepared files: `app/Services/Financial/ReverseFinancialTransaction.php`, `docs/architecture/financial-ledger-contract.md`, and this checkpoint. The code/document commit is prepared against `1403520ddecaf95ccfb4b0b1df207e2b9b739d8b` but is not yet attached to the branch while current exact-head CI is running.
 - Next: after the current UX CI run concludes, attach this commit only if `development` still has the same parent; otherwise reapply the exact three-file patch to the newer HEAD. Then run full SQLite/MySQL suites, migration rollback/reapply, formatter/static/frontend contracts/build and Security Audit.
 - No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
+
+
+## Assistant 2 UX — Procurement contextual Spotlights — 2026-12-26
+
+- Active branch: `development`; implementation and test SHA before documentation sync: `77e53ea6a3839b9ddf68b37e2c983da51337b8df`.
+- Added a route-aware contextual tour to the existing `/workspaces/{workspace}/operations/procurement` GET page. Three live targets identify the page overview, permission-aware action area and request list.
+- Updated the exact Spotlight registry; targets are attached to real page elements or a layout-neutral wrapper. No procurement workflow, approval, financial, inventory, route, authorization or persistence behavior was changed.
+- Extended `tests/Frontend/DesignSystem/contextual-help.test.mjs` to validate the existing nested Laravel GET route, guide resolution, the three live DOM targets and the negative boundary for nested request actions.
+- Changed files:
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/pages/workspaces/procurement/index.tsx`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`
+  - This checkpoint.
+- CI for the feature/test SHA was triggered; final acceptance is pending exact documentation-synced HEAD: formatter, frontend contracts/build, SQLite full suite, MySQL 8.4 full suite and rollback/reapply, Security Audit.
+- No local WAMP/browser, device, keyboard-only or screen-reader acceptance has been performed. No user-system deployment is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase, force-push or branch deletion.
+- Next: collect exact-head CI, fix only reproduced failures, then continue operational subpage and in-form contextual coverage.
