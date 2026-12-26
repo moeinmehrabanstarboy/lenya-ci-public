@@ -273,10 +273,12 @@ export default function CommerceSettlements({
                                     </div>
                                     <div className="flex flex-wrap items-center gap-3">
                                         <Link
-                                            href={WorkspaceCommerceSettlementController.show.url({
-                                                workspace: workspace.id,
-                                                batch: batch.id,
-                                            })}
+                                            href={WorkspaceCommerceSettlementController.show.url(
+                                                {
+                                                    workspace: workspace.id,
+                                                    batch: batch.id,
+                                                },
+                                            )}
                                             className="inline-flex h-9 items-center rounded-xl border px-3 text-xs font-medium transition hover:bg-muted"
                                         >
                                             جزئیات و تطبیق

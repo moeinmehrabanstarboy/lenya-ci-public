@@ -145,24 +145,31 @@ export default function SettlementDetail({
                             <h1 className="mt-1 text-xl font-semibold">
                                 جزئیات و تطبیق تسویه
                             </h1>
-                            <p className="mt-2 text-sm text-muted-foreground" dir="ltr">
+                            <p
+                                className="mt-2 text-sm text-muted-foreground"
+                                dir="ltr"
+                            >
                                 {batch.settlement_reference}
                             </p>
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Link
-                            href={WorkspaceIntegrationHealthController.index.url({
-                                workspace: workspace.id,
-                            })}
+                            href={WorkspaceIntegrationHealthController.index.url(
+                                {
+                                    workspace: workspace.id,
+                                },
+                            )}
                             className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
                         >
                             سلامت اتصال‌ها
                         </Link>
                         <Link
-                            href={WorkspaceCommerceSettlementController.index.url({
-                                workspace: workspace.id,
-                            })}
+                            href={WorkspaceCommerceSettlementController.index.url(
+                                {
+                                    workspace: workspace.id,
+                                },
+                            )}
                             className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
                         >
                             <ArrowLeft className="size-4" />
@@ -173,25 +180,41 @@ export default function SettlementDetail({
 
                 <section className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
-                        <p className="text-xs text-muted-foreground">حساب بانکی</p>
-                        <p className="mt-1 font-medium">{batch.financial_account_name}</p>
+                        <p className="text-xs text-muted-foreground">
+                            حساب بانکی
+                        </p>
+                        <p className="mt-1 font-medium">
+                            {batch.financial_account_name}
+                        </p>
                     </div>
                     <div>
-                        <p className="text-xs text-muted-foreground">دوره تسویه</p>
+                        <p className="text-xs text-muted-foreground">
+                            دوره تسویه
+                        </p>
                         <p className="mt-1 text-sm tabular-nums" dir="ltr">
                             {batch.period_start} — {batch.period_end}
                         </p>
                     </div>
                     <div>
-                        <p className="text-xs text-muted-foreground">فروش ناخالص</p>
+                        <p className="text-xs text-muted-foreground">
+                            فروش ناخالص
+                        </p>
                         <p className="mt-1">
-                            <Amount value={batch.gross_total} currency={batch.currency} />
+                            <Amount
+                                value={batch.gross_total}
+                                currency={batch.currency}
+                            />
                         </p>
                     </div>
                     <div>
-                        <p className="text-xs text-muted-foreground">خالص واریز</p>
+                        <p className="text-xs text-muted-foreground">
+                            خالص واریز
+                        </p>
                         <p className="mt-1 text-lg">
-                            <Amount value={batch.net_payout} currency={batch.currency} />
+                            <Amount
+                                value={batch.net_payout}
+                                currency={batch.currency}
+                            />
                         </p>
                     </div>
                 </section>
@@ -222,39 +245,70 @@ export default function SettlementDetail({
                                             {lineTypeLabel(line.line_type)}
                                         </h3>
                                         {line.line_reference ? (
-                                            <span className="text-xs text-muted-foreground" dir="ltr">
+                                            <span
+                                                className="text-xs text-muted-foreground"
+                                                dir="ltr"
+                                            >
                                                 {line.line_reference}
                                             </span>
                                         ) : null}
                                     </div>
                                     {line.external_order_reference ? (
-                                        <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
+                                        <p
+                                            className="mt-2 text-xs text-muted-foreground"
+                                            dir="ltr"
+                                        >
                                             {line.external_order_reference}
                                         </p>
                                     ) : null}
                                 </div>
                                 <div className="text-left">
-                                    <p className="text-xs text-muted-foreground">مبلغ خالص ریزخط</p>
-                                    <Amount value={line.net_amount} currency={batch.currency} />
+                                    <p className="text-xs text-muted-foreground">
+                                        مبلغ خالص ریزخط
+                                    </p>
+                                    <Amount
+                                        value={line.net_amount}
+                                        currency={batch.currency}
+                                    />
                                 </div>
                             </div>
 
                             <div className="grid gap-2 text-sm sm:grid-cols-4">
                                 <div className="rounded-xl bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">ناخالص</p>
-                                    <Amount value={line.gross_amount} currency={batch.currency} />
+                                    <p className="text-xs text-muted-foreground">
+                                        ناخالص
+                                    </p>
+                                    <Amount
+                                        value={line.gross_amount}
+                                        currency={batch.currency}
+                                    />
                                 </div>
                                 <div className="rounded-xl bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">تخفیف</p>
-                                    <Amount value={line.discount_amount} currency={batch.currency} />
+                                    <p className="text-xs text-muted-foreground">
+                                        تخفیف
+                                    </p>
+                                    <Amount
+                                        value={line.discount_amount}
+                                        currency={batch.currency}
+                                    />
                                 </div>
                                 <div className="rounded-xl bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">کارمزد</p>
-                                    <Amount value={line.fee_amount} currency={batch.currency} />
+                                    <p className="text-xs text-muted-foreground">
+                                        کارمزد
+                                    </p>
+                                    <Amount
+                                        value={line.fee_amount}
+                                        currency={batch.currency}
+                                    />
                                 </div>
                                 <div className="rounded-xl bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">بازپرداخت</p>
-                                    <Amount value={line.refund_amount} currency={batch.currency} />
+                                    <p className="text-xs text-muted-foreground">
+                                        بازپرداخت
+                                    </p>
+                                    <Amount
+                                        value={line.refund_amount}
+                                        currency={batch.currency}
+                                    />
                                 </div>
                             </div>
 
@@ -265,136 +319,218 @@ export default function SettlementDetail({
                                         تطبیق ثبت‌شده · {line.match.source_type}
                                     </div>
                                     <div className="text-sm" dir="ltr">
-                                        {line.match.source_reference} · {line.match.amount} {batch.currency}
+                                        {line.match.source_reference} ·{' '}
+                                        {line.match.amount} {batch.currency}
                                     </div>
                                 </div>
-                            ) : line.line_type === 'sale' || line.line_type === 'refund' || line.line_type === 'chargeback' ? (
+                            ) : line.line_type === 'sale' ||
+                              line.line_type === 'refund' ||
+                              line.line_type === 'chargeback' ? (
                                 <div className="space-y-3 border-t pt-3">
                                     <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300">
                                         <CircleAlert className="size-4" />
-                                        این ریزخط هنوز به سند محلی متصل نشده است.
+                                        این ریزخط هنوز به سند محلی متصل نشده
+                                        است.
                                     </div>
 
                                     {line.line_type === 'sale' ? (
                                         <div className="space-y-2">
                                             {line.sale_candidates.length ? (
-                                                line.sale_candidates.map((candidate) => (
-                                                    <div
-                                                        key={candidate.id}
-                                                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
-                                                    >
-                                                        <div className="text-sm">
-                                                            <p className="font-medium">
-                                                                سفارش فروش #{candidate.id}
-                                                            </p>
-                                                            <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
-                                                                {candidate.source_reference}
-                                                            </p>
-                                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                                مانده قابل تطبیق:{' '}
-                                                                <Amount value={candidate.remaining_amount ?? '0.0000'} currency={batch.currency} />
-                                                            </p>
+                                                line.sale_candidates.map(
+                                                    (candidate) => (
+                                                        <div
+                                                            key={candidate.id}
+                                                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
+                                                        >
+                                                            <div className="text-sm">
+                                                                <p className="font-medium">
+                                                                    سفارش فروش #
+                                                                    {
+                                                                        candidate.id
+                                                                    }
+                                                                </p>
+                                                                <p
+                                                                    className="mt-1 text-xs text-muted-foreground"
+                                                                    dir="ltr"
+                                                                >
+                                                                    {
+                                                                        candidate.source_reference
+                                                                    }
+                                                                </p>
+                                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                                    مانده قابل
+                                                                    تطبیق:{' '}
+                                                                    <Amount
+                                                                        value={
+                                                                            candidate.remaining_amount ??
+                                                                            '0.0000'
+                                                                        }
+                                                                        currency={
+                                                                            batch.currency
+                                                                        }
+                                                                    />
+                                                                </p>
+                                                            </div>
+                                                            {can_manage ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        postMatch(
+                                                                            WorkspaceCommerceSettlementController.matchSaleLine.url(
+                                                                                {
+                                                                                    workspace:
+                                                                                        workspace.id,
+                                                                                    batch: batch.id,
+                                                                                    line: line.id,
+                                                                                },
+                                                                            ),
+                                                                            {
+                                                                                sale_order_id:
+                                                                                    candidate.id,
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                    className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:opacity-90"
+                                                                >
+                                                                    تطبیق سفارش
+                                                                </button>
+                                                            ) : null}
                                                         </div>
-                                                        {can_manage ? (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    postMatch(
-                                                                        WorkspaceCommerceSettlementController.matchSaleLine.url({
-                                                                            workspace: workspace.id,
-                                                                            batch: batch.id,
-                                                                            line: line.id,
-                                                                        }),
-                                                                        { sale_order_id: candidate.id },
-                                                                    )
-                                                                }
-                                                                className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:opacity-90"
-                                                            >
-                                                                تطبیق سفارش
-                                                            </button>
-                                                        ) : null}
-                                                    </div>
-                                                ))
+                                                    ),
+                                                )
                                             ) : (
                                                 <p className="text-xs text-muted-foreground">
-                                                    سفارش نهایی‌شده‌ای با شناسه مبدأ، ارز و مانده سازگار پیدا نشد.
+                                                    سفارش نهایی‌شده‌ای با شناسه
+                                                    مبدأ، ارز و مانده سازگار
+                                                    پیدا نشد.
                                                 </p>
                                             )}
                                         </div>
                                     ) : (
                                         <div className="grid gap-3 lg:grid-cols-2">
                                             <div className="space-y-2">
-                                                <p className="text-sm font-medium">اعتبارنامه با بازپرداخت فوری</p>
-                                                {line.credit_note_candidates.length ? (
-                                                    line.credit_note_candidates.map((candidate) => (
-                                                        <div key={candidate.id} className="flex items-center justify-between gap-2 rounded-xl border p-3">
-                                                            <div className="text-sm">
-                                                                اعتبارنامه #{candidate.id}
-                                                                <p className="text-xs text-muted-foreground" dir="ltr">
-                                                                    {candidate.source_reference}
-                                                                </p>
-                                                            </div>
-                                                            {can_manage ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        postMatch(
-                                                                            WorkspaceCommerceSettlementController.matchCreditNoteRefundLine.url({
-                                                                                workspace: workspace.id,
-                                                                                batch: batch.id,
-                                                                                line: line.id,
-                                                                            }),
-                                                                            { credit_note_id: candidate.id },
-                                                                        )
+                                                <p className="text-sm font-medium">
+                                                    اعتبارنامه با بازپرداخت فوری
+                                                </p>
+                                                {line.credit_note_candidates
+                                                    .length ? (
+                                                    line.credit_note_candidates.map(
+                                                        (candidate) => (
+                                                            <div
+                                                                key={
+                                                                    candidate.id
+                                                                }
+                                                                className="flex items-center justify-between gap-2 rounded-xl border p-3"
+                                                            >
+                                                                <div className="text-sm">
+                                                                    اعتبارنامه #
+                                                                    {
+                                                                        candidate.id
                                                                     }
-                                                                    className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground"
-                                                                >
-                                                                    تطبیق
-                                                                </button>
-                                                            ) : null}
-                                                        </div>
-                                                    ))
+                                                                    <p
+                                                                        className="text-xs text-muted-foreground"
+                                                                        dir="ltr"
+                                                                    >
+                                                                        {
+                                                                            candidate.source_reference
+                                                                        }
+                                                                    </p>
+                                                                </div>
+                                                                {can_manage ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            postMatch(
+                                                                                WorkspaceCommerceSettlementController.matchCreditNoteRefundLine.url(
+                                                                                    {
+                                                                                        workspace:
+                                                                                            workspace.id,
+                                                                                        batch: batch.id,
+                                                                                        line: line.id,
+                                                                                    },
+                                                                                ),
+                                                                                {
+                                                                                    credit_note_id:
+                                                                                        candidate.id,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                        className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground"
+                                                                    >
+                                                                        تطبیق
+                                                                    </button>
+                                                                ) : null}
+                                                            </div>
+                                                        ),
+                                                    )
                                                 ) : (
                                                     <p className="text-xs text-muted-foreground">
-                                                        اعتبارنامه نقدی با مبلغ و ارز دقیق پیدا نشد.
+                                                        اعتبارنامه نقدی با مبلغ
+                                                        و ارز دقیق پیدا نشد.
                                                     </p>
                                                 )}
                                             </div>
 
                                             <div className="space-y-2">
-                                                <p className="text-sm font-medium">سند بازپرداخت مستقل</p>
-                                                {line.refund_record_candidates.length ? (
-                                                    line.refund_record_candidates.map((candidate) => (
-                                                        <div key={candidate.id} className="flex items-center justify-between gap-2 rounded-xl border p-3">
-                                                            <div className="text-sm">
-                                                                بازپرداخت #{candidate.id}
-                                                                <p className="text-xs text-muted-foreground" dir="ltr">
-                                                                    {candidate.source_reference}
-                                                                </p>
-                                                            </div>
-                                                            {can_manage ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        postMatch(
-                                                                            WorkspaceCommerceSettlementController.matchRefundRecordLine.url({
-                                                                                workspace: workspace.id,
-                                                                                batch: batch.id,
-                                                                                line: line.id,
-                                                                            }),
-                                                                            { refund_record_id: candidate.id },
-                                                                        )
+                                                <p className="text-sm font-medium">
+                                                    سند بازپرداخت مستقل
+                                                </p>
+                                                {line.refund_record_candidates
+                                                    .length ? (
+                                                    line.refund_record_candidates.map(
+                                                        (candidate) => (
+                                                            <div
+                                                                key={
+                                                                    candidate.id
+                                                                }
+                                                                className="flex items-center justify-between gap-2 rounded-xl border p-3"
+                                                            >
+                                                                <div className="text-sm">
+                                                                    بازپرداخت #
+                                                                    {
+                                                                        candidate.id
                                                                     }
-                                                                    className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground"
-                                                                >
-                                                                    تطبیق
-                                                                </button>
-                                                            ) : null}
-                                                        </div>
-                                                    ))
+                                                                    <p
+                                                                        className="text-xs text-muted-foreground"
+                                                                        dir="ltr"
+                                                                    >
+                                                                        {
+                                                                            candidate.source_reference
+                                                                        }
+                                                                    </p>
+                                                                </div>
+                                                                {can_manage ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            postMatch(
+                                                                                WorkspaceCommerceSettlementController.matchRefundRecordLine.url(
+                                                                                    {
+                                                                                        workspace:
+                                                                                            workspace.id,
+                                                                                        batch: batch.id,
+                                                                                        line: line.id,
+                                                                                    },
+                                                                                ),
+                                                                                {
+                                                                                    refund_record_id:
+                                                                                        candidate.id,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                        className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground"
+                                                                    >
+                                                                        تطبیق
+                                                                    </button>
+                                                                ) : null}
+                                                            </div>
+                                                        ),
+                                                    )
                                                 ) : (
                                                     <p className="text-xs text-muted-foreground">
-                                                        سند بازپرداخت مستقل با مبلغ و ارز دقیق پیدا نشد.
+                                                        سند بازپرداخت مستقل با
+                                                        مبلغ و ارز دقیق پیدا
+                                                        نشد.
                                                     </p>
                                                 )}
                                             </div>
@@ -418,7 +554,9 @@ export default function SettlementDetail({
                                 لینک شده
                             </span>
                         ) : (
-                            <span className="text-xs text-muted-foreground">در انتظار تطبیق</span>
+                            <span className="text-xs text-muted-foreground">
+                                در انتظار تطبیق
+                            </span>
                         )}
                     </div>
 
@@ -428,10 +566,14 @@ export default function SettlementDetail({
                                 تراکنش بانکی #{bank_match.bank_transaction_id}
                             </p>
                             <p className="mt-1 text-muted-foreground" dir="ltr">
-                                {bank_match.transaction_date} · {bank_match.external_reference ?? 'بدون مرجع'}
+                                {bank_match.transaction_date} ·{' '}
+                                {bank_match.external_reference ?? 'بدون مرجع'}
                             </p>
                             <p className="mt-2">
-                                <Amount value={bank_match.amount} currency={bank_match.currency} />
+                                <Amount
+                                    value={bank_match.amount}
+                                    currency={bank_match.currency}
+                                />
                             </p>
                         </div>
                     ) : bank_candidates.length ? (
@@ -442,28 +584,44 @@ export default function SettlementDetail({
                                     className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
                                 >
                                     <div className="text-sm">
-                                        <p className="font-medium">تراکنش بانکی #{candidate.id}</p>
+                                        <p className="font-medium">
+                                            تراکنش بانکی #{candidate.id}
+                                        </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {candidate.transaction_date} · {candidate.description ?? 'بدون توضیح'}
+                                            {candidate.transaction_date} ·{' '}
+                                            {candidate.description ??
+                                                'بدون توضیح'}
                                         </p>
                                         {candidate.external_reference ? (
-                                            <p className="text-xs text-muted-foreground" dir="ltr">
+                                            <p
+                                                className="text-xs text-muted-foreground"
+                                                dir="ltr"
+                                            >
                                                 {candidate.external_reference}
                                             </p>
                                         ) : null}
                                     </div>
                                     <div className="flex items-center gap-3">
-                                        <Amount value={candidate.amount} currency={candidate.currency} />
+                                        <Amount
+                                            value={candidate.amount}
+                                            currency={candidate.currency}
+                                        />
                                         {can_manage ? (
                                             <button
                                                 type="button"
                                                 onClick={() =>
                                                     postMatch(
-                                                        WorkspaceCommerceSettlementController.linkBankPayout.url({
-                                                            workspace: workspace.id,
-                                                            batch: batch.id,
-                                                        }),
-                                                        { bank_transaction_id: candidate.id },
+                                                        WorkspaceCommerceSettlementController.linkBankPayout.url(
+                                                            {
+                                                                workspace:
+                                                                    workspace.id,
+                                                                batch: batch.id,
+                                                            },
+                                                        ),
+                                                        {
+                                                            bank_transaction_id:
+                                                                candidate.id,
+                                                        },
                                                     )
                                                 }
                                                 className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:opacity-90"
@@ -478,7 +636,8 @@ export default function SettlementDetail({
                         </div>
                     ) : (
                         <p className="text-sm text-muted-foreground">
-                            تراکنش بانکی با حساب، ارز، دوره، مبلغ و مرجع دقیق این بسته پیدا نشد.
+                            تراکنش بانکی با حساب، ارز، دوره، مبلغ و مرجع دقیق
+                            این بسته پیدا نشد.
                         </p>
                     )}
                 </section>
