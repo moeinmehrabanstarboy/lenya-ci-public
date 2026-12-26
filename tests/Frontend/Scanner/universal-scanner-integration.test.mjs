@@ -153,3 +153,14 @@ test('manufacturing scan queues carry the live reserved material limit into the 
     assert.match(manufacturingPage, /scanned\.remainingQuantity/);
     assert.match(manufacturingPage, /Math\.min\(remainingAllowance, remainingReserved, latestRemaining\)/);
 });
+
+
+test('manufacturing scan queue refreshes the latest server-side material allowance', () => {
+    const scannerCore = readFileSync(
+        new URL('../../../resources/js/lib/universal-scanner-core.mjs', import.meta.url),
+        'utf8',
+    );
+    assert.match(scannerCore, /matchedProduct\?\.remaining_quantity !== undefined/);
+    assert.match(scannerCore, /existing\.remainingQuantity = matchedProduct\.remaining_quantity/);
+    assert.match(manufacturingPage, /scanned\.remainingQuantity/);
+});

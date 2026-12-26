@@ -176,3 +176,22 @@ test('continuous scans preserve the detected format for each barcode on one prod
         { value: '036000291452', format: 'UPC-A' },
     ]);
 });
+
+
+test('incrementing a production material scan refreshes the latest server allowance', () => {
+    const session = new MultiScanSession();
+    const first = session.add(
+        { value: '036000291452', format: 'UPC-A', source: 'usb' },
+        { status: 'matched', product: { id: 700, name: 'Raw material', remaining_quantity: '10.0000' } },
+        100,
+    );
+    const second = session.add(
+        { value: '036000291452', format: 'UPC-A', source: 'usb' },
+        { status: 'matched', product: { id: 700, name: 'Raw material', remaining_quantity: '7.0000' } },
+        200,
+    );
+
+    assert.equal(first.line.remainingQuantity, '10.0000');
+    assert.equal(second.line.quantity, '2');
+    assert.equal(second.line.remainingQuantity, '7.0000');
+});

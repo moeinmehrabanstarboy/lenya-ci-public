@@ -292,6 +292,9 @@ export class MultiScanSession {
             existing.quantity = String(Number(existing.quantity) + 1);
             existing.lastScannedAt = now;
             existing.lastBarcode = normalized.value;
+            if (matchedProduct?.remaining_quantity !== undefined) {
+                existing.remainingQuantity = matchedProduct.remaining_quantity;
+            }
             existing.scannedValues ??= [existing.barcode];
             if (!existing.scannedValues.includes(normalized.value)) {
                 existing.scannedValues.push(normalized.value);
