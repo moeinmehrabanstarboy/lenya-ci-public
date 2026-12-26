@@ -337,7 +337,9 @@ const operationsRoutes = readFileSync(
     'utf8',
 );
 const sharedOperationsController = readFileSync(
-    fromRoot('../../../app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php'),
+    fromRoot(
+        '../../../app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    ),
     'utf8',
 );
 const restaurantRoutes = readFileSync(
@@ -454,13 +456,17 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
     ]) {
         assert.ok(
             sharedOperationsController.includes(
-                "'" + page + "' => ['component' => '" +
+                "'" +
+                    page +
+                    "' => ['component' => '" +
                     component +
                     "', 'section' => '" +
                     section +
                     "']",
             ),
-            'Store page ' + page + ' must resolve to its intended Operations section',
+            'Store page ' +
+                page +
+                ' must resolve to its intended Operations section',
         );
     }
 
@@ -1515,7 +1521,12 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
     ];
 
-    for (const [path, targets, pageSource, mappedOperationsSection] of spotlightCases) {
+    for (const [
+        path,
+        targets,
+        pageSource,
+        mappedOperationsSection,
+    ] of spotlightCases) {
         assert.deepEqual(
             resolveContextualSpotlightTargets(path),
             targets,
@@ -1527,7 +1538,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
             const isOperationsDashboard = path.endsWith('/operations');
             const operationsSection = isOperationsDashboard
                 ? 'overview'
-                : (mappedOperationsSection ?? (path.split('/').at(-1) ?? ''));
+                : (mappedOperationsSection ?? path.split('/').at(-1) ?? '');
             const isOperationsTarget = target.startsWith(
                 'operations-' + operationsSection + '-',
             );
