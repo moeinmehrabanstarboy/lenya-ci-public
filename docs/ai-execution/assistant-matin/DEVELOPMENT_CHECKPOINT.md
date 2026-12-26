@@ -268,3 +268,16 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Continue only on `feature/lenya-universal-scanner`.
 - Keep `main` unchanged.
 - No merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+## Defensive HID payload bound — 2026-12-26
+
+- Current branch: `feature/lenya-universal-scanner`.
+- Latest code/test HEAD: `e3c4f5ca461200defc6881139c36fd74cd95c31c`.
+- Implementation commit: `e9b7088deea3cb97cbb17a7823a5c81e526248d3` — `KeyboardWedgeAdapter` now clamps both configured minimum and maximum lengths to the hard 512-character scan limit. Previously an oversized `minLength` could raise the effective `maxLength` above the global limit.
+- Regression commit: `e3c4f5ca461200defc6881139c36fd74cd95c31c` — verifies oversized bounds are clamped and the 513th character is rejected/reset.
+- Changed files: `resources/js/lib/universal-scanner-core.mjs`, `tests/Frontend/Scanner/universal-scanner.test.mjs`, and this checkpoint.
+- Automated validation: no workflow run or combined status was returned yet for exact HEAD `e3c4f5ca461200defc6881139c36fd74cd95c31c`; therefore this change is not yet CI-verified. Local Node execution is unavailable in this GitHub-only environment.
+- Existing scanner state carried forward: GS1 integer-key parser correction, cross-runtime GS1 handling, USB/Bluetooth HID support, ZXing Code 93/Micro QR/PDF417/Aztec normalization, fixed-asset QR lookup and reserved production-material scan are implemented; all scan integrations remain draft/confirmation controlled.
+- Weighted mission estimate remains approximately **75%**; not merge-ready. Structured lot/serial/expiry genealogy persistence and physical device/WAMP/browser/Axe/screen-reader acceptance remain outstanding.
+- Next: verify CI for this exact HEAD; fix only reproduced failures; then design the additive traceability ledger against the actual inventory posting contracts before claiming end-to-end genealogy.
+- Git invariants: continue only on `feature/lenya-universal-scanner`; keep `main` unchanged; no merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
