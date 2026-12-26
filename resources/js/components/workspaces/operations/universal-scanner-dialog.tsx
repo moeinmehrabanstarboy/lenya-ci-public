@@ -685,7 +685,7 @@ export default function UniversalScannerDialog({
                             <Input
                                 aria-label={'تعداد ' + (item.name ?? item.barcode)}
                                 type="number"
-                                min="0.000001"
+                                min="0.0001"
                                 step="0.0001"
                                 value={quantityDrafts[item.id] ?? item.quantity}
                                 onChange={(event) => updateQuantityDraft(item, event.target.value)}
