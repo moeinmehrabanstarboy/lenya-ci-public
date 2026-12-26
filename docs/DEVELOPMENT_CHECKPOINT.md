@@ -6158,3 +6158,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Follow-up commit: `a7b6001c1f10d78b12be8fb5001a927003d7576e` (test-only correction to `8bba171ce78217568b65d39cf68d848ea0e23c17`).
 - The prior Security Audit on `8bba171...` succeeded (`52026741095`), but Tests (`52026741074`) remained pending and MySQL (`52026741055`) in progress at last poll; neither is an exact validation of this follow-up fixture correction. Current-head CI must be observed before claiming test success.
 - No local PHP/Composer/PHPUnit runtime is available. `main` and `development` remain untouched; PR #180 remains open against `main` and unmerged. Continue validation on the feature branch only.
+
+
+### Cash-shift evidence immutability hardening — 2026-12-26
+
+- Added migration `2026_12_26_000200_enforce_cash_shift_immutable_evidence.php`: SQLite/MySQL triggers reject updates/deletes of cash movement evidence, reject all cash-shift deletions, and prevent any update to a shift once it is closed. The supported open→closed transition remains permitted. Rollback refuses to remove the guards while cash movements or closed-shift evidence exists.
+- Added `test_cash_movements_and_closed_shift_snapshots_are_immutable_evidence` covering a valid cash shift close and all four prohibited mutation paths (cash movement update/delete; closed shift update/delete).
+- Commits: `f1fef2f898ea1c4c935abeeeabed6179a4020ebe` (migration); `c5e6ab8deaeceebadcff070bcaefac8e8a3edb7c` (regression test).
+- No local PHP/Composer/PHPUnit/MySQL runtime is available. The next exact-head Tests and MySQL workflows must validate trigger DDL on SQLite/MySQL 8.4 and verify that cash-shift closure continues to work before the change is considered verified.
+- Continue on this feature branch only. `main` and `development` remain untouched; PR #180 remains open against `main` and unmerged. No rebase, retarget, cherry-pick or merge was performed.
