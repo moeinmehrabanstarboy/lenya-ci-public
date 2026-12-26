@@ -6738,9 +6738,9 @@ class SharedOperationsService
             if ($serialNumbers !== []) {
                 throw ValidationException::withMessages(['serial_numbers' => 'این کالا با شماره بچ رهگیری می‌شود.']);
             }
-            if ($direction > 0 && ($lotNumber === null || $lotNumber === '' || mb_strlen($lotNumber) > 100)) {
+            if ($lotNumber === null || $lotNumber === '' || mb_strlen($lotNumber) > 100) {
                 throw ValidationException::withMessages([
-                    'lot_number' => 'برای افزایش موجودی کالای بچ‌محور، شماره بچ الزامی است.',
+                    'lot_number' => 'برای تعدیل موجودی کالای بچ‌محور، شماره بچ الزامی است.',
                 ]);
             }
         } else {
