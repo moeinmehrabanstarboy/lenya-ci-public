@@ -482,12 +482,13 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
                                         فایل باید تمام اقلام باقی‌مانده همان دور را با product_id، round_number و counted_quantity پوشش دهد. مقدار شمارش را در واحد پایه درج کنید؛ مانده سیستم و دورهای قبلی در قالب وجود ندارند.
                                     </p>
                                 </div>
-                                <a
+                                <Link
                                     href={'/workspaces/' + workspace.id + '/operations/inventory/stocktakes/staged/' + session.id + '/template.csv'}
+                                    download
                                     className="inline-flex h-9 items-center rounded-md border bg-background px-3 text-sm font-medium hover:bg-muted"
                                 >
                                     دریافت قالب دور {session.activeRound}
-                                </a>
+                                </Link>
                             </div>
                             <form onSubmit={previewCounts} className="flex flex-col gap-3 sm:flex-row sm:items-end">
                                 <div className="min-w-0 flex-1 space-y-1.5">
