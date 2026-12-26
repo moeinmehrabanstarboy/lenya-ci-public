@@ -1080,6 +1080,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'قیمت‌نامه فقط وقتی قابل انتخاب است که فعال و با انبار، شعبه و ارز جاری منطبق باشد. با تغییر انبار یا ارز، انتخاب قیمت‌نامه و قیمت‌های وابسته پاک می‌شوند.',
         'operations.pos.receivingAccountHint':
             'حساب باید فعال و مجاز برای دریافت POS باشد؛ مبلغ ثبت‌شده برابر جمع نهایی سند خواهد بود.',
+        'operations.purchasing.draftHint':
+            'پیش‌نویس به‌تنهایی موجودی انبار را تغییر نمی‌دهد. پیش از ثبت، تأمین‌کننده، انبار مقصد، ارز و مقدار و قیمت هر قلم را بررسی کن.',
+        'operations.purchasing.receiptHint':
+            'فقط مقدار یا وزن واقعاً دریافت‌شده و باقی‌مانده را ثبت کن. دریافت جزئی، مقدار باقی‌مانده سفارش را برای مرحله بعد حفظ می‌کند.',
+        'operations.purchasing.returnHint':
+            'مرجوعی را فقط از مقدار قبلاً دریافت‌شده ثبت کن. دلیل و مقدار هر قلم را مشخص کن؛ بازپرداخت مالی نیازمند حساب و مجوز مجاز است.',
         'operations.result.processing': 'در حال ثبت عملیات...',
         'operations.result.saved': 'عملیات با موفقیت ثبت شد.',
         'operations.result.validationFailed': 'اعتبارسنجی انجام نشد.',
@@ -5022,6 +5028,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'A price list is selectable only when active and compatible with the current warehouse, branch and currency. Changing the warehouse or currency clears the selected list and its item prices.',
         'operations.pos.receivingAccountHint':
             'The account must be active and authorized for POS receipts. The recorded receipt amount follows the final document total.',
+        'operations.purchasing.draftHint':
+            'A draft alone does not change warehouse stock. Before saving, review the supplier, receiving warehouse, currency, and each item quantity and price.',
+        'operations.purchasing.receiptHint':
+            'Record only the quantity or weight actually received and still outstanding. A partial receipt keeps the remaining order quantity available for the next receipt.',
+        'operations.purchasing.returnHint':
+            'Return only goods that have already been received. Enter a reason and quantity for each item; a financial refund requires an authorized account and permission.',
         'operations.result.processing': 'Saving operation…',
         'operations.result.saved': 'Operation completed successfully.',
         'operations.result.validationFailed': 'Validation failed.',
@@ -9014,6 +9026,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '只有处于启用状态且与当前仓库、分支和币种匹配的价格表才可选择。更改仓库或币种后，所选价格表及其商品价格会被清除。',
         'operations.pos.receivingAccountHint':
             '账户必须处于启用状态并获准用于 POS 收款；记录的收款金额与单据最终总额一致。',
+        'operations.purchasing.draftHint':
+            '草稿本身不会改变仓库库存。保存前请检查供应商、收货仓库、币种以及每项商品的数量和价格。',
+        'operations.purchasing.receiptHint':
+            '只登记实际收到且尚未登记的数量或重量。部分收货会保留订单剩余数量，供后续收货使用。',
+        'operations.purchasing.returnHint':
+            '退货数量不得超过已收货数量。请填写原因和每项商品的退货数量；财务退款需要获授权的账户和权限。',
         'operations.result.processing': '正在提交操作…',
         'operations.result.saved': '操作已成功完成。',
         'operations.result.validationFailed': '验证失败。',
@@ -12778,6 +12796,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Un tarif n’est sélectionnable que s’il est actif et compatible avec l’entrepôt, la succursale et la devise actuels. Tout changement d’entrepôt ou de devise efface le tarif sélectionné et ses prix.',
         'operations.pos.receivingAccountHint':
             'Le compte doit être actif et autorisé pour les encaissements POS. Le montant encaissé correspond au total final du document.',
+        'operations.purchasing.draftHint':
+            'Un brouillon ne modifie pas à lui seul le stock. Avant l’enregistrement, vérifiez le fournisseur, l’entrepôt de réception, la devise et la quantité ainsi que le prix de chaque article.',
+        'operations.purchasing.receiptHint':
+            'Enregistrez uniquement la quantité ou le poids réellement reçu et restant à réceptionner. Une réception partielle conserve le reliquat de la commande pour la prochaine réception.',
+        'operations.purchasing.returnHint':
+            'Retournez uniquement les articles déjà réceptionnés. Indiquez un motif et une quantité pour chaque article ; un remboursement financier nécessite un compte et une autorisation valides.',
         'operations.result.processing': 'Enregistrement de l’opération…',
         'operations.result.saved': 'L’opération a été effectuée avec succès.',
         'operations.result.validationFailed': 'La validation a échoué.',
@@ -17028,6 +17052,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Прайс-лист можно выбрать, только если он активен и соответствует текущим складу, филиалу и валюте. При изменении склада или валюты выбранный прайс-лист и его цены очищаются.',
         'operations.pos.receivingAccountHint':
             'Счёт должен быть активным и разрешённым для POS-поступлений. Сумма поступления соответствует итоговой сумме документа.',
+        'operations.purchasing.draftHint':
+            'Черновик сам по себе не изменяет складские остатки. Перед сохранением проверьте поставщика, склад приёмки, валюту, количество и цену каждой позиции.',
+        'operations.purchasing.receiptHint':
+            'Указывайте только фактически полученное и ещё не принятое количество или вес. Частичная приёмка сохраняет остаток заказа для следующего этапа.',
+        'operations.purchasing.returnHint':
+            'Возвращайте только уже принятый товар. Укажите причину и количество по каждой позиции; финансовый возврат требует разрешённого счёта и соответствующего права.',
         'operations.result.processing': 'Операция выполняется…',
         'operations.result.saved': 'Операция успешно завершена.',
         'operations.result.validationFailed': 'Проверка данных не пройдена.',

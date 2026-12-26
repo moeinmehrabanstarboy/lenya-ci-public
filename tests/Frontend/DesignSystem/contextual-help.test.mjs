@@ -1030,6 +1030,24 @@ void test('every contextual guide and control is translated in all supported loc
         'POS price-list and receiving-account guidance must use localized inline copy',
     );
 
+    for (const key of [
+        'operations.purchasing.draftHint',
+        'operations.purchasing.receiptHint',
+        'operations.purchasing.returnHint',
+    ]) {
+        assert.equal(
+            localeMessages.split("'" + key + "':").length - 1,
+            supportedLocales.length,
+            'Expected ' + key + ' in every supported locale',
+        );
+        assert.ok(
+            operationsLivePage.includes(
+                "translate(locale, '" + key + "')",
+            ),
+            key + ' must be rendered as localized inline purchasing guidance',
+        );
+    }
+
     assert.match(guide, /normalizeLocale\(props\.locale\)/);
     assert.match(guide, /localeDirection\(locale\)/);
     assert.match(guide, /translate\(locale, guideKey/);

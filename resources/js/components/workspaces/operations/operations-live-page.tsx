@@ -6554,6 +6554,17 @@ export default function OperationsLivePage({
                             )}
                             className="space-y-4"
                         >
+                            {purchase ? (
+                                <p
+                                    role="note"
+                                    className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                                >
+                                    {translate(
+                                        locale,
+                                        'operations.purchasing.draftHint',
+                                    )}
+                                </p>
+                            ) : null}
                             <div className="grid gap-3 md:grid-cols-3">
                                 <SelectField
                                     id="operations-order-party"
@@ -6886,6 +6897,15 @@ export default function OperationsLivePage({
                                                             id={`purchase-receipt-${row.id}`}
                                                             className="mt-3 space-y-3"
                                                         >
+                                                            <p
+                                                                role="note"
+                                                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                                                            >
+                                                                {translate(
+                                                                    locale,
+                                                                    'operations.purchasing.receiptHint',
+                                                                )}
+                                                            </p>
                                                             {orderLines(
                                                                 row.id,
                                                             ).map((line) => {
@@ -8125,6 +8145,15 @@ export default function OperationsLivePage({
                                                                 </label>
                                                             </div>
                                                         ) : null}
+                                                        <p
+                                                            role="note"
+                                                            className="mb-2 rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                                                        >
+                                                            {translate(
+                                                                locale,
+                                                                'operations.purchasing.returnHint',
+                                                            )}
+                                                        </p>
                                                         <Input
                                                             id={`purchase-return-${row.id}-reason`}
                                                             aria-label={`دلیل مرجوعی خرید ${display(row.number)}`}
