@@ -92,9 +92,10 @@ return new class extends Migration
             );
         }
 
-        // MySQL requires every child FK to be released before its referenced
-        // parent index can be dropped. Explicitly remove this composite FK first,
-        // rather than relying on DROP TABLE side effects to release the index.
+        // Release all child FKs before removing the delivery-line table and its
+        // parent indexes. InnoDB can retain the returns FK on this composite
+        // index after the delivery FK is removed, so rebind it to the original
+        // scope/id unique key owned by the earlier Operations returns migration.
         Schema::table('industry_delivery_stop_lines', function (Blueprint $table): void {
             $table->dropForeign('industry_delivery_lines_order_item_fk');
         });
@@ -105,24 +106,39 @@ return new class extends Migration
             $table->dropUnique('industry_workflow_items_branch_scope_id_uq');
         });
 
-        $remainingOrderItemForeignKeys = DB::select(
-            'SELECT TABLE_NAME AS table_name, CONSTRAINT_NAME AS constraint_name, '
-            ."GROUP_CONCAT(REFERENCED_COLUMN_NAME ORDER BY ORDINAL_POSITION SEPARATOR ',') AS referenced_columns "
-            .'FROM information_schema.KEY_COLUMN_USAGE '
+        $returnsScopeIndex = DB::selectOne(
+            'SELECT 1 FROM information_schema.STATISTICS '
             .'WHERE TABLE_SCHEMA = DATABASE() '
-            ."AND REFERENCED_TABLE_NAME = 'operations_sales_order_items' "
-            .'GROUP BY TABLE_NAME, CONSTRAINT_NAME',
+            .'AND TABLE_NAME = ? '
+            .'AND INDEX_NAME = ? LIMIT 1',
+            ['operations_sales_order_items', 'operations_sales_order_items_scope_id_unique'],
         );
 
-        if ($remainingOrderItemForeignKeys !== []) {
+        if ($returnsScopeIndex === null) {
             throw new RuntimeException(
-                'Unexpected foreign keys still reference operations_sales_order_items after delivery line rollback: '
-                .json_encode($remainingOrderItemForeignKeys, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+                'The original Operations Sales Order Item scope/id unique index is required to safely rebind the returns FK.',
             );
+        }
+
+        if (Schema::hasTable('operations_sales_return_items')) {
+            Schema::table('operations_sales_return_items', function (Blueprint $table): void {
+                $table->dropForeign('operations_sales_return_items_order_item_fk');
+            });
         }
 
         Schema::table('operations_sales_order_items', function (Blueprint $table): void {
             $table->dropUnique('ops_soi_order_scope_id_uq');
         });
+
+        if (Schema::hasTable('operations_sales_return_items')) {
+            Schema::table('operations_sales_return_items', function (Blueprint $table): void {
+                $table->foreign(
+                    ['tenant_id', 'workspace_id', 'sale_order_item_id'],
+                    'operations_sales_return_items_order_item_fk',
+                )
+                    ->references(['tenant_id', 'workspace_id', 'id'])
+                    ->on('operations_sales_order_items')
+                    ->restrictOnDelete();
+            });
+        }
     }
-};
