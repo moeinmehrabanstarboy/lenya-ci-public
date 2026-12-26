@@ -3846,3 +3846,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI: Tests `51871935563` running full SQLite PHPUnit; MySQL 8.4 `51871935546` at dependency setup completed, migrations pending; Security Audit `51871935579` success. No complete suite pass claimed.
 - Next: collect the exact-head full SQLite and MySQL/rollback results; then continue refund-to-provider settlement concurrency and platform operational-readiness evidence.
 - No changes to `main` or `development`; no history integration.
+
+## Continuation — exact procurement budget expense and commitment arithmetic — 2026-12-26
+
+- Replaced the two SQL `SUM()` decision paths in `WorkspaceProcurementService::holdBudgetCommitment()` with exact Decimal accumulation.
+- Actual expense uses ordered/chunked ledger lines: expense debits increase net actual; credit lines of reversals whose original entry is an expense reduce it.
+- Commitments use ordered immutable rows; reconciled amount is selected only for reconciled rows with a reconciliation timestamp, while held/ordered rows use their current amount.
+- Signed available balance is computed by `Decimal::subtractSigned`, retaining a negative remainder and correctly rejecting positive commitments when budget is already overrun.
+- Extended `test_budget_commitment_uses_net_ledger_expenses_after_reversals`: separate expenses `0.1000` and `0.2000`; a `0.3001` commitment rejected against budget `0.6000`; reverse `0.1000`; accept `0.3001` and `0.0999` commitments exactly; reject an additional `0.0001`. The over-budget request stays Draft and receives no commitment row.
+- Implementation: `bf287c57c75a4ba10c1cf6b481d43290daf41b20`, `9a37c2ca3fa377ed121af6e620420ce345908431`. Test refinements: `c369e779abe498c2bc5dd04f3c05ba2e87a25c0f`, `ff901624c99b45c47634144e11b9063c4000d332`.
+- Exact final code/test SHA `ff901624` has no completed exact-head CI: its first test/MySQL/security workflows were cancelled by the subsequent push. Preceding SHA `9a37c2c`: Tests `51872474404` pending, MySQL `51872474417` running full Laravel suite, Security Audit `51872474352` passed. A fresh exact-HEAD full test/MySQL/security run is required; no pass is inferred from the preceding SHA.
+- Next: verify CI for `ff901624`, fix only reproduced failures, then resume bank-account ledger-movement aggregation and platform readiness gaps. Backup/restore RPO/RTO, legal retention decisions and support/SLA remain evidence/owner-gated.
+- No changes to `main` or `development`; no history integration.
