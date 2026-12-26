@@ -454,9 +454,7 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
         'Gaming overview Spotlight must match the branch entry GET route',
     );
     assert.ok(
-        loyaltyRoutes.includes(
-            "->prefix('/workspaces/{workspace}/loyalty')",
-        ) &&
+        loyaltyRoutes.includes("->prefix('/workspaces/{workspace}/loyalty')") &&
             loyaltyRoutes.includes(
                 "Route::get('/', [LoyaltyController::class, 'index'])",
             ) &&

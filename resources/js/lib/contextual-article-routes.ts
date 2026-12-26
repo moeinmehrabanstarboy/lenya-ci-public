@@ -405,11 +405,7 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     },
     {
         pattern: /^\/workspaces\/[^/]+\/loyalty$/,
-        targets: [
-            'loyalty-overview',
-            'loyalty-metrics',
-            'loyalty-members',
-        ],
+        targets: ['loyalty-overview', 'loyalty-metrics', 'loyalty-members'],
     },
     {
         pattern: /^\/workspaces\/[^/]+\/loyalty\/members\/\d+$/,
