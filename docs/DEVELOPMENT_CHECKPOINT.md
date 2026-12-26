@@ -9678,3 +9678,15 @@ Six tests were added for:
 - The new palette contrast test has not yet been executed by CI. Formatter, frontend contracts, build, and the next exact-head PHP/MySQL checks remain pending.
 - No changes to `main`, financial services, dependencies, data schema, AI services or application business behavior. No PR, merge, rebase or force-push.
 - Next: collect the exact-head formatter/contract/build results for this test; repair only reproducible UX-owned failures, then continue remaining WCAG zoom/reflow, keyboard and screen-reader acceptance.
+
+
+## Assistant 4 — signed outgoing cheque reversal correction — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `1403520ddecaf95ccfb4b0b1df207e2b9b739d8b`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head SQLite CI for `fe5e8f0c`: 2,003 tests, 24,319 assertions, 13 skipped, one error. Only failure: `ChequeManagementTest::test_outgoing_cheque_supports_a_third_bank_currency_and_reconciliation`.
+- Root cause: the dedicated cheque-reversal evidence matcher derived a negative outgoing bank amount through `Decimal::subtract('0.0000', $accountAmount)`. That helper intentionally rejects negative results. The prepared fix uses signed addition (`Decimal::add('0.0000', '-'.$accountAmount)`); signed addition already has unit-test coverage.
+- MySQL 8.4 migrations passed on `fe5e8f0c`; the full Laravel suite was still running when the UX test commit superseded that head, so no full-suite pass is claimed.
+- Updated `docs/architecture/financial-ledger-contract.md` to describe implemented document/account currency snapshots, third-currency payment requirements, bank reconciliation and cheque reversal evidence. Direct live-bank connections, government tax dispatch, unverified legal rules and live FX provider rates remain gated.
+- Prepared files: `app/Services/Financial/ReverseFinancialTransaction.php`, `docs/architecture/financial-ledger-contract.md`, and this checkpoint. The code/document commit is prepared against `1403520ddecaf95ccfb4b0b1df207e2b9b739d8b` but is not yet attached to the branch while current exact-head CI is running.
+- Next: after the current UX CI run concludes, attach this commit only if `development` still has the same parent; otherwise reapply the exact three-file patch to the newer HEAD. Then run full SQLite/MySQL suites, migration rollback/reapply, formatter/static/frontend contracts/build and Security Audit.
+- No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.

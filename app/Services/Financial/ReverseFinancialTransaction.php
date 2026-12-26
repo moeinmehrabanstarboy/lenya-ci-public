@@ -334,8 +334,9 @@ class ReverseFinancialTransaction
                     continue;
                 }
 
+                // Bank outflows are signed negatives; Decimal::subtract rejects negative results.
                 $expectedBankAmount = $source['direction'] === 'outgoing'
-                    ? Decimal::subtract('0.0000', $accountAmount)
+                    ? Decimal::add('0.0000', '-'.$accountAmount)
                     : $accountAmount;
 
                 foreach ($bankTransactions as $bankTransaction) {
