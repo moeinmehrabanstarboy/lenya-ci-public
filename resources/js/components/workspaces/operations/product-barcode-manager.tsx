@@ -92,14 +92,16 @@ export default function ProductBarcodeManager({
 
     const endpoint = '/workspaces/' + workspaceId + '/operations/catalog/products/' + productId + '/barcodes';
 
-    const refresh = async () => {
+    const refresh = async (): Promise<boolean> => {
         setLoading(true);
         setError('');
         try {
             const payload = await request(endpoint, 'GET');
             setBarcodes(Array.isArray(payload.barcodes) ? payload.barcodes as BarcodeRow[] : []);
+            return true;
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : 'خواندن بارکدها ناموفق بود.');
+            return false;
         } finally {
             setLoading(false);
         }
@@ -145,11 +147,15 @@ export default function ProductBarcodeManager({
                 is_primary: primary,
                 idempotency_key: idempotencyKey(),
             });
-            await refresh();
+            const refreshed = await refresh();
             setValue('');
             setFormat('');
             setMakePrimary(false);
-            setNotice(primary ? 'بارکد اصلی تغییر کرد.' : 'شناسه به کاتالوگ کالا افزوده شد.');
+            if (refreshed) {
+                setNotice(primary ? 'بارکد اصلی تغییر کرد.' : 'شناسه به کاتالوگ کالا افزوده شد.');
+            } else {
+                setNotice('ثبت در سرور انجام شد، اما دریافت دوباره فهرست شناسه‌ها ناموفق بود.');
+            }
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : 'ثبت بارکد ناموفق بود.');
         } finally {
@@ -166,8 +172,12 @@ export default function ProductBarcodeManager({
             await request(endpoint + '/' + barcodeId, 'DELETE', {
                 idempotency_key: idempotencyKey(),
             });
-            await refresh();
-            setNotice('شناسه غیرفعال شد و تاریخچه آن حفظ شد.');
+            const refreshed = await refresh();
+            setNotice(
+                refreshed
+                    ? 'شناسه غیرفعال شد و تاریخچه آن حفظ شد.'
+                    : 'غیرفعال‌سازی در سرور انجام شد، اما دریافت دوباره فهرست ناموفق بود.',
+            );
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : 'غیرفعال‌سازی بارکد ناموفق بود.');
         } finally {
@@ -180,12 +190,16 @@ export default function ProductBarcodeManager({
         for (const item of items) {
             if (item.status === 'matched' && item.productId !== String(productId)) continue;
             if (item.status === 'error') continue;
-            const values = item.scannedValues?.length
-                ? item.scannedValues
-                : [item.lastBarcode || item.barcode];
-            for (const scannedValue of values) {
-                if (!unique.has(scannedValue)) {
-                    unique.set(scannedValue, { value: scannedValue, format: item.format });
+            const codes = item.scannedCodes?.length
+                ? item.scannedCodes
+                : (item.scannedValues?.length ? item.scannedValues : [item.lastBarcode || item.barcode])
+                      .map((scannedValue) => ({ value: scannedValue, format: item.format }));
+            for (const scannedCode of codes) {
+                if (!unique.has(scannedCode.value)) {
+                    unique.set(scannedCode.value, {
+                        value: scannedCode.value,
+                        format: scannedCode.format,
+                    });
                 }
             }
         }
