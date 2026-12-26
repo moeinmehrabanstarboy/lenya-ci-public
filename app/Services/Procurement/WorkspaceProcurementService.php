@@ -1810,17 +1810,15 @@ final class WorkspaceProcurementService
             ->orderBy('lines.id');
 
         $actual = '0.0000';
-        $actualRows->chunkById(500, function ($rows) use (&$actual): void {
-            foreach ($rows as $actualRow) {
-                if ($actualRow->entry_type === 'expense' && $actualRow->side === 'debit') {
-                    $actual = Decimal::add($actual, (string) $actualRow->amount);
-                } elseif ($actualRow->entry_type === 'reversal'
-                    && $actualRow->original_type === 'expense'
-                    && $actualRow->side === 'credit') {
-                    $actual = Decimal::subtractSigned($actual, (string) $actualRow->amount);
-                }
+        foreach ($actualRows->cursor() as $actualRow) {
+            if ($actualRow->entry_type === 'expense' && $actualRow->side === 'debit') {
+                $actual = Decimal::add($actual, (string) $actualRow->amount);
+            } elseif ($actualRow->entry_type === 'reversal'
+                && $actualRow->original_type === 'expense'
+                && $actualRow->side === 'credit') {
+                $actual = Decimal::subtractSigned($actual, (string) $actualRow->amount);
             }
-        }, 'lines.id', 'line_id');
+        }
 
         $commitmentRows = DB::table('procurement_budget_commitments')
             ->where('tenant_id', $tenant->getKey())
