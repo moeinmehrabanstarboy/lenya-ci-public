@@ -2,6 +2,6 @@ import { OperationalReportsPage, type OperationalReportProps } from '@/component
 
 export default function StoreReports(props: OperationalReportProps) {
     return (
-        <OperationalReportsPage {...props} contextualTour="store-reports" />
+        <OperationalReportsPage {...props} contextualTour="store" />
     );
 }
