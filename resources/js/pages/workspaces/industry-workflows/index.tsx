@@ -76,6 +76,15 @@ type WorkflowItem = {
         trackingMode: string;
         branchOnHand: string;
     } | null;
+    linkedStockReservation: {
+        id: number;
+        reference: string;
+        status: string;
+        statusLabel: string;
+        quantity: string;
+        warehouseId: number;
+        warehouseName: string | null;
+    } | null;
     linkedInventoryLot: {
         matched: boolean;
         lotNumber: string;
@@ -416,7 +425,9 @@ function ItemCard({
                         </p>
                         {item.recordType === 'part_request' && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                                این فقط موجودی دفتری است؛ درخواست قطعه هیچ رزرو یا مصرفی در Store ثبت نکرده است.
+                                {item.linkedStockReservation
+                                    ? `رزرو موجودی ${item.linkedStockReservation.statusLabel} است؛ ${item.linkedStockReservation.quantity} ${item.linkedProduct.unit} در انبار ${item.linkedStockReservation.warehouseName ?? 'انتخاب‌شده'} ثبت شده است.`
+                                    : 'ثبت درخواست به‌تنهایی موجودی را رزرو نمی‌کند؛ با انتقال به وضعیت رزرو، موجودی همین شعبه در Operations رزرو می‌شود.'}
                             </p>
                         )}
                         {item.recordType === 'material_lot' && (
