@@ -383,6 +383,25 @@ test('GS1 serial numbers stay as individual units and repeated serial scans neve
     assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
 });
 
+test('GRAI returnable assets are serialized units in the scan queue', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 503, sku: 'RETURNABLE-503', name: 'Returnable asset' },
+    };
+    const grai = '(8003)00036000291452ASSET-RETURN-01';
+
+    const first = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 100);
+    const repeated = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 200);
+
+    assert.equal(first.status, 'added');
+    assert.equal(first.line.serialized, true);
+    assert.equal(repeated.status, 'duplicate-ignored');
+    assert.equal(session.uniqueCount, 1);
+    assert.equal(session.queue[0].quantity, '1');
+    assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
+});
+
 test('unknown GS1 scans retain their parsed traceability attributes for review', () => {
     const session = new MultiScanSession();
     const raw = '(01)09506000134352(10)UNMATCHED-LOT(17)260301';

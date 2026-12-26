@@ -212,6 +212,10 @@ test('branch transfer scans populate only product and quantity draft fields', ()
 
 
 test('GS1 traceability fields are displayed and serial line quantity remains fixed', () => {
+    const scannerCore = readFileSync(
+        new URL('../../../resources/js/lib/universal-scanner-core.mjs', import.meta.url),
+        'utf8',
+    );
     assert.match(scannerDialog, /item\.gs1\['10'\]/);
     assert.match(scannerDialog, /item\.gs1\['17'\]/);
     assert.match(scannerDialog, /item\.gs1\['21'\]/);
@@ -227,4 +231,6 @@ test('GS1 traceability fields are displayed and serial line quantity remains fix
     assert.match(scannerDialog, /item\.gs1\['8008'\]/);
     assert.match(scannerDialog, /item\.serialized/);
     assert.match(scannerDialog, /item\.status !== 'matched' \|\| item\.serialized/);
+    assert.match(scannerCore, /'8003'/);
+    assert.match(scannerCore, /GS1_SERIAL_AIS = new Set/);
 });
