@@ -4126,3 +4126,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Tests have been added/extended but not executed locally in this GitHub-only environment. Exact-head CI is required; no test pass is claimed yet.
 - Current compare against development: `1595` ahead / `1475` behind, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Observed development HEAD: `5fcdf5beea64800ebc333c1337f0152ed5d8afce`. Main remains untouched.
 - Next: inspect and strengthen period-close snapshot integrity/coverage, run exact-head SQLite/MySQL/security CI, and continue remaining financial/commercial integration gaps. No merge, rebase, cherry-pick or PR without explicit authorization.
+
+## Continuation — exact-decimal accounting-period closure — 2026-12-26
+
+- Replaced period-close SQL `SUM()` validation and snapshot totals with raw ledger-line retrieval and exact `Decimal` folding per entry and currency. Every entry must contain at least two valid positive debit/credit lines and balance exactly before a closure can be recorded.
+- The period snapshot still records immutable per-currency entry/line counts and debit/credit totals; the existing SHA-256 integrity hash, idempotency, overlap prevention, audit event and backdated-posting guards remain in place.
+- Extended the closure regression with three fractional entries (`0.1000`, `0.2000`, `0.3000`) and exact expected per-currency totals `0.6000`, including exact entry/line counts.
+- Commits: `1f0817567da81b81c4fefbdd34a4b843a9edd628` (exact close validation/snapshot fold), `0e62c4034d8417e11be3e7da7a48291c4663ea58` (fractional snapshot regression).
+- Local PHPUnit is unavailable in this GitHub-only runtime. CI from prior exact HEAD `89dfaf20670acb649cfc2c6dd43676592ccd48f2` had tests pending, MySQL initializing containers, and Security Audit in progress; these runs do not validate the later period-close changes. Fresh exact-HEAD CI is required.
+- Current compare against development: `1598` ahead / `1475` behind, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Observed development HEAD: `5fcdf5beea64800ebc333c1337f0152ed5d8afce`.
+- Next: verify current workflow results and close any remaining financial/commercial integration gaps. Do not merge/rebase/cherry-pick or create a PR without explicit authorization; keep main/development untouched.
