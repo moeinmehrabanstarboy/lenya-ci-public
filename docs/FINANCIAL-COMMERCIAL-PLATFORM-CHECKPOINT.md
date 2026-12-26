@@ -4065,3 +4065,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Added a regression using custom queue and failed-job table names, configured SQLite connection, and payload/exception privacy assertions.
 - Prior HEAD `0aea9fb2` passed SQLite full tests (2,129 / 25,511 assertions / 23 skipped), integrity, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI, frontend contracts/build and Security Audit. MySQL 8.4 suite remains in progress; no completion claim.
 - Exact-head revalidation remains pending. Protected branches unchanged; no merge/rebase/cherry-pick/PR.
+
+
+## Continuation — fail-closed invalid queue connection handling — 2026-12-26
+
+- Queue and failed-job telemetry now validate configured DB connection names before creating a schema/query connection. Unknown connection names and query/schema failures are isolated to the optional metric and return unavailable/null values rather than causing the platform-admin dashboard to fail.
+- Custom connection/table support and identifier validation remain in place. Added a test for unavailable queue and failed-job connections.
+- Exact-head CI is pending for this commit. No production queue messages were read beyond aggregate count queries; no dispatch/retry/delete action occurred.
+- No changes to main/development; no merge/rebase/cherry-pick/PR.

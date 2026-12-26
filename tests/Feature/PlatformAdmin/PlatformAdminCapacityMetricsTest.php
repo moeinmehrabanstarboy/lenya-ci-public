@@ -535,6 +535,28 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertStringNotContainsString('PrivateCustomQueueException', json_encode($queue));
     }
 
+    public function test_platform_capacity_fails_closed_for_unconfigured_queue_connections(): void
+    {
+        config([
+            'queue.default' => 'database',
+            'queue.connections.database.connection' => 'queue_connection_that_does_not_exist',
+            'queue.failed.driver' => 'database-uuids',
+            'queue.failed.database' => 'failed_connection_that_does_not_exist',
+        ]);
+
+        $queue = app(PlatformAdminCapacityMetrics::class)->overview()['queue'];
+
+        $this->assertFalse($queue['database_queue_available']);
+        $this->assertNull($queue['pending_jobs']);
+        $this->assertNull($queue['pending_older_than_15m']);
+        $this->assertNull($queue['reserved_jobs']);
+        $this->assertNull($queue['delayed_jobs']);
+        $this->assertFalse($queue['failed_jobs_available']);
+        $this->assertNull($queue['failed_jobs_total']);
+        $this->assertNull($queue['failed_last_24h']);
+        $this->assertNull($queue['last_failed_at']);
+    }
+
     public function test_platform_capacity_does_not_report_external_queue_as_an_empty_database_queue(): void
     {
         config(['queue.default' => 'redis']);

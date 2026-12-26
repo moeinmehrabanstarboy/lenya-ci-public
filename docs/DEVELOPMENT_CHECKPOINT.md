@@ -5818,3 +5818,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added coverage for custom queue/failure table names and configured SQLite connection. Exact-head tests and static/frontend checks are pending.
 - Latest preceding HEAD `0aea9fb2`: SQLite suite, purchase receipt, workflow regression, migration rollback/reapply, static checks, OpenAPI lint, frontend contracts/build and Security Audit all passed (2,129 PHPUnit tests / 25,511 assertions / 23 skipped). MySQL 8.4 suite is still running; no MySQL pass claimed.
 - No changes to main/development; no merge/rebase/cherry-pick/PR.
+
+
+### Assistant 4 — fail-closed invalid queue connection handling — 2026-12-26
+
+- Hardened optional platform queue telemetry against misconfigured or unavailable secondary database connections: connection names are checked against configured DB connections before resolution; schema/query errors return unavailable/null metrics instead of taking down the admin dashboard.
+- Applied the same fail-closed behavior independently to the failed-job store, while retaining custom connection/table support and safe identifier validation.
+- Added a regression proving that unknown queue and failed-job connection names yield null/unavailable metrics without attempting to expose job data.
+- The exact-head CI for the prior commit is still being collected; latest SQLite tests, frontend format and Security Audit will be checked against this exact commit after the push.

@@ -4,6 +4,7 @@ namespace App\Services\PlatformAdmin;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 final class PlatformAdminCapacityMetrics
 {
@@ -93,42 +94,60 @@ final class PlatformAdminCapacityMetrics
     private function queueOverview(mixed $now): array
     {
         $driver = (string) config('queue.default', 'database');
+        $databaseConnections = config('database.connections', []);
+        $databaseConnections = is_array($databaseConnections) ? $databaseConnections : [];
+
         $queueConnection = config("queue.connections.{$driver}.connection");
         $queueConnection = is_string($queueConnection) && $queueConnection !== ''
             ? $queueConnection
             : null;
+        $resolvedQueueConnection = $queueConnection ?? config('database.default');
+        $queueConnectionConfigured = is_string($resolvedQueueConnection)
+            && isset($databaseConnections[$resolvedQueueConnection])
+            && is_array($databaseConnections[$resolvedQueueConnection]);
+
         $queueTable = config("queue.connections.{$driver}.table", 'jobs');
         $queueTable = is_string($queueTable) ? $queueTable : '';
         $queueTableIsSafe = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $queueTable) === 1;
-        $queueSchema = Schema::connection($queueConnection);
-        $queueDatabase = DB::connection($queueConnection);
-        $databaseQueueAvailable = $driver === 'database'
-            && $queueTableIsSafe
-            && $queueSchema->hasTable($queueTable)
-            && $queueSchema->hasColumns($queueTable, ['reserved_at', 'available_at', 'created_at']);
 
+        $databaseQueueAvailable = false;
         $pendingJobs = null;
         $pendingOlderThan15Minutes = null;
         $reservedJobs = null;
         $delayedJobs = null;
 
-        if ($databaseQueueAvailable) {
-            $nowTimestamp = $now->getTimestamp();
-            $readyJobs = $queueDatabase->table($queueTable)
-                ->whereNull('reserved_at')
-                ->where('available_at', '<=', $nowTimestamp);
+        if ($driver === 'database' && $queueTableIsSafe && $queueConnectionConfigured) {
+            try {
+                $queueSchema = Schema::connection($queueConnection);
+                $queueDatabase = DB::connection($queueConnection);
+                $databaseQueueAvailable = $queueSchema->hasTable($queueTable)
+                    && $queueSchema->hasColumns($queueTable, ['reserved_at', 'available_at', 'created_at']);
 
-            $pendingJobs = (int) (clone $readyJobs)->count();
-            $pendingOlderThan15Minutes = (int) (clone $readyJobs)
-                ->where('available_at', '<=', $nowTimestamp - 900)
-                ->count();
-            $reservedJobs = (int) $queueDatabase->table($queueTable)
-                ->whereNotNull('reserved_at')
-                ->count();
-            $delayedJobs = (int) $queueDatabase->table($queueTable)
-                ->whereNull('reserved_at')
-                ->where('available_at', '>', $nowTimestamp)
-                ->count();
+                if ($databaseQueueAvailable) {
+                    $nowTimestamp = $now->getTimestamp();
+                    $readyJobs = $queueDatabase->table($queueTable)
+                        ->whereNull('reserved_at')
+                        ->where('available_at', '<=', $nowTimestamp);
+
+                    $pendingJobs = (int) (clone $readyJobs)->count();
+                    $pendingOlderThan15Minutes = (int) (clone $readyJobs)
+                        ->where('available_at', '<=', $nowTimestamp - 900)
+                        ->count();
+                    $reservedJobs = (int) $queueDatabase->table($queueTable)
+                        ->whereNotNull('reserved_at')
+                        ->count();
+                    $delayedJobs = (int) $queueDatabase->table($queueTable)
+                        ->whereNull('reserved_at')
+                        ->where('available_at', '>', $nowTimestamp)
+                        ->count();
+                }
+            } catch (Throwable) {
+                $databaseQueueAvailable = false;
+                $pendingJobs = null;
+                $pendingOlderThan15Minutes = null;
+                $reservedJobs = null;
+                $delayedJobs = null;
+            }
         }
 
         $failedDriver = (string) config('queue.failed.driver', 'database-uuids');
@@ -136,26 +155,40 @@ final class PlatformAdminCapacityMetrics
         $failedConnection = is_string($failedConnection) && $failedConnection !== ''
             ? $failedConnection
             : null;
+        $resolvedFailedConnection = $failedConnection ?? config('database.default');
+        $failedConnectionConfigured = is_string($resolvedFailedConnection)
+            && isset($databaseConnections[$resolvedFailedConnection])
+            && is_array($databaseConnections[$resolvedFailedConnection]);
+
         $failedTable = config('queue.failed.table', 'failed_jobs');
         $failedTable = is_string($failedTable) ? $failedTable : '';
         $failedTableIsSafe = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $failedTable) === 1;
-        $failedSchema = Schema::connection($failedConnection);
-        $failedDatabase = DB::connection($failedConnection);
-        $failedJobsAvailable = $failedDriver === 'database-uuids'
-            && $failedTableIsSafe
-            && $failedSchema->hasTable($failedTable)
-            && $failedSchema->hasColumns($failedTable, ['failed_at']);
 
+        $failedJobsAvailable = false;
         $failedJobsTotal = null;
         $failedJobsLast24Hours = null;
         $lastFailedAt = null;
 
-        if ($failedJobsAvailable) {
-            $failedJobsTotal = (int) $failedDatabase->table($failedTable)->count();
-            $failedJobsLast24Hours = (int) $failedDatabase->table($failedTable)
-                ->where('failed_at', '>=', $now->copy()->subDay())
-                ->count();
-            $lastFailedAt = $failedDatabase->table($failedTable)->max('failed_at');
+        if ($failedDriver === 'database-uuids' && $failedTableIsSafe && $failedConnectionConfigured) {
+            try {
+                $failedSchema = Schema::connection($failedConnection);
+                $failedDatabase = DB::connection($failedConnection);
+                $failedJobsAvailable = $failedSchema->hasTable($failedTable)
+                    && $failedSchema->hasColumns($failedTable, ['failed_at']);
+
+                if ($failedJobsAvailable) {
+                    $failedJobsTotal = (int) $failedDatabase->table($failedTable)->count();
+                    $failedJobsLast24Hours = (int) $failedDatabase->table($failedTable)
+                        ->where('failed_at', '>=', $now->copy()->subDay())
+                        ->count();
+                    $lastFailedAt = $failedDatabase->table($failedTable)->max('failed_at');
+                }
+            } catch (Throwable) {
+                $failedJobsAvailable = false;
+                $failedJobsTotal = null;
+                $failedJobsLast24Hours = null;
+                $lastFailedAt = null;
+            }
         }
 
         return [
