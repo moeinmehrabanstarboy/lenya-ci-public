@@ -400,14 +400,14 @@ export default function UniversalScannerDialog({
     const commitQuantity = (item: ScanQueueItem) => {
         const draft = quantityDrafts[item.id];
         if (draft === undefined) return true;
-        if (!/^\\d+(?:\\.\\d{1,6})?$/u.test(draft) || !Number.isFinite(Number(draft)) || Number(draft) <= 0) {
+        if (!/^\d+(?:\.\d{1,4})?$/u.test(draft) || !Number.isFinite(Number(draft)) || Number(draft) <= 0) {
             setQuantityDrafts((current) => {
                 const next = { ...current };
                 delete next[item.id];
                 return next;
             });
             syncSession();
-            setMessage('تعداد باید عددی مثبت و حداکثر با شش رقم اعشار باشد.');
+            setMessage('تعداد باید عددی مثبت و حداکثر با چهار رقم اعشار باشد.');
             return false;
         }
         try {

@@ -40,3 +40,29 @@ test('scanner queues never bypass the existing operation confirmation flow', () 
     assert.match(operationsPage, /اسکن بارکد اصلی کالا/);
     assert.match(operationsPage, /تکمیل مقدار دریافت با اسکن/);
 });
+
+
+const scannerDialog = readFileSync(
+    new URL(
+        '../../../resources/js/components/workspaces/operations/universal-scanner-dialog.tsx',
+        import.meta.url,
+    ),
+    'utf8',
+);
+
+test('camera selector targets enumerated video inputs and the torch is capability-gated', () => {
+    assert.match(scannerDialog, /navigator\.mediaDevices\.enumerateDevices\(\)/);
+    assert.match(scannerDialog, /device\.kind === 'videoinput'/);
+    assert.match(scannerDialog, /deviceId: \{ exact: targetDeviceId \}/);
+    assert.match(scannerDialog, /getCapabilities\(\)/);
+    assert.match(scannerDialog, /capabilities\?\.torch === true/);
+    assert.match(scannerDialog, /track\.applyConstraints\(/);
+    assert.match(scannerDialog, /cameraRunning && torchSupported/);
+    assert.match(scannerDialog, /getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\)/);
+});
+
+test('scan quantity validation matches the four-decimal operation contract', () => {
+    assert.match(scannerDialog, /\^\\d\+\(\?:\\\.\\d\{1,4\}\)\?\$\/u/);
+    assert.match(scannerDialog, /step="0\.0001"/);
+    assert.match(scannerDialog, /حداکثر با چهار رقم اعشار/);
+});
