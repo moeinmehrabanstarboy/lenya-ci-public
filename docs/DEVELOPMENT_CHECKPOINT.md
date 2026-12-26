@@ -9379,3 +9379,22 @@ Six tests were added for:
 - Growth validation's frontend build and TypeScript phase completed; its subsequent repository lint check reported zero errors and one warning: unused `kind` destructuring in the payment reversal contract test after removing the obsolete generic budget assertion.
 - Changed only the first loop (the reversal UI contract) to destructure the used `source` value. The later loop retains `kind` because it builds a per-kind idempotency regex.
 - Test semantics and application code are unchanged. Exact-head formatting, full frontend contracts/build, SQLite/MySQL and dependency audit must be rerun before handoff.
+
+## Assistant 2 UX — Finance contextual guidance coverage — 2026-12-25
+
+- Active branch: `development`. This increment follows the existing UX route-aware Spotlight work; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Extended the shared advanced-finance contextual article mapping to cover workspace payables, receivables, cheque register and tax-invoice index routes.
+- Added live Spotlight anchors to the four corresponding page headers and exact route mappings for each index page. Nested cheque aging and tax fiscal-memory routes are explicitly excluded from inheriting the index tour.
+- Expanded `tests/Frontend/DesignSystem/contextual-help.test.mjs` with source imports, article-resolution cases, Spotlight route/DOM-anchor cases and negative nested-route assertions.
+- Changed files:
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/pages/workspaces/financial-payables/index.tsx`
+  - `resources/js/pages/workspaces/financial-receivables/index.tsx`
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/pages/workspaces/tax-invoices/index.tsx`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Implementation commits: `ede050f3`, `927ce6f1`, `40d10ff3`, `3e70c3fa`, `33340861`, `2a01b670`, `9c9602ce` (all on `development`).
+- Validation: source edits and test contracts are committed; the frontend contract suite, formatter, TypeScript, build, SQLite/MySQL suites, security audit and browser/mobile/keyboard review have not yet been run on the resulting exact HEAD. No pass is claimed.
+- No changes to financial business logic, persistence, authorization or provider integrations. No AI/Flame changes. No merge, rebase or PR. `main` remains untouched.
+- Next: verify current `development` HEAD and exact-HEAD CI; fix only reproducible failures, then continue the remaining workspace UX coverage and acceptance checks.
