@@ -169,7 +169,7 @@ class BuildFinancialReport
 
         $applyFilters($journalAccountQuery);
 
-        $journalAccounts = $journalAccountQuery
+        $journalRows = $journalAccountQuery
             ->select([
                 'accounts.id',
                 'accounts.code',
@@ -177,40 +177,43 @@ class BuildFinancialReport
                 'accounts.account_type as type',
                 'accounts.normal_side',
                 'entries.currency',
+                'lines.side',
+                'lines.amount',
             ])
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN accounts.normal_side = 'credit' AND lines.side = 'credit' THEN lines.amount
-                        WHEN accounts.normal_side = 'credit' AND lines.side = 'debit' THEN -lines.amount
-                        WHEN accounts.normal_side = 'debit' AND lines.side = 'debit' THEN lines.amount
-                        WHEN accounts.normal_side = 'debit' AND lines.side = 'credit' THEN -lines.amount
-                        ELSE 0
-                    END
-                ) AS total
-            ")
-            ->groupBy(
-                'accounts.id',
-                'accounts.code',
-                'accounts.name',
-                'accounts.account_type',
-                'accounts.normal_side',
-                'entries.currency',
-            )
             ->orderBy('accounts.account_type')
             ->orderBy('accounts.code')
             ->orderBy('entries.currency')
-            ->get()
-            ->map(fn ($row): array => [
+            ->orderBy('entries.id')
+            ->orderBy('lines.id')
+            ->get();
+
+        $journalTotals = [];
+        foreach ($journalRows as $row) {
+            $key = (int) $row->id.'|'.(string) $row->currency;
+            $journalTotals[$key] ??= [
                 'id' => (int) $row->id,
                 'code' => (string) $row->code,
                 'name' => (string) $row->name,
                 'type' => (string) $row->type,
+                'normalSide' => (string) $row->normal_side,
                 'currency' => (string) $row->currency,
-                'total' => Decimal::add('0.0000', (string) $row->total),
-            ])
-            ->values()
-            ->all();
+                'total' => '0.0000',
+            ];
+
+            $isNormalSide = $row->normal_side === $row->side;
+            $journalTotals[$key]['total'] = $isNormalSide
+                ? Decimal::add($journalTotals[$key]['total'], (string) $row->amount)
+                : Decimal::subtractSigned($journalTotals[$key]['total'], (string) $row->amount);
+        }
+
+        $journalAccounts = array_map(
+            static function (array $row): array {
+                unset($row['normalSide']);
+
+                return $row;
+            },
+            array_values($journalTotals),
+        );
 
         // Consolidate legacy financial transactions only when an immutable
         // base-currency snapshot exists. Pre-migration base-currency entries
@@ -259,77 +262,41 @@ class BuildFinancialReport
         $applyFilters($baseSummaryQuery);
 
         $baseSummaryRows = $baseSummaryQuery
-            ->selectRaw("{$baseCurrencyExpression} AS base_currency")
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN entries.type = 'income' THEN ({$baseAmountExpression})
-                        WHEN entries.type = 'reversal' AND original.type = 'income' THEN -({$baseAmountExpression})
-                        ELSE 0
-                    END
-                ) AS income_total
-            ")
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN entries.type = 'expense' THEN ({$baseAmountExpression})
-                        WHEN entries.type = 'reversal' AND original.type = 'expense' THEN -({$baseAmountExpression})
-                        ELSE 0
-                    END
-                ) AS expense_total
-            ")
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN entries.currency <> {$baseCurrencyExpression}
-                            AND entries.base_amount IS NULL
-                            AND entry_fx.id IS NULL
-                            AND (
-                                entries.type <> 'reversal'
-                                OR (original.base_amount IS NULL AND original_fx.id IS NULL)
-                            ) THEN 1
-                        ELSE 0
-                    END
-                ) AS missing_conversion_count
-            ")
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN entries.base_currency IS NULL
-                            AND entry_fx.id IS NULL
-                            AND UPPER(entries.currency) = UPPER(organizations.currency) THEN 1
-                        ELSE 0
-                    END
-                ) AS assumed_base_currency_count
-            ")
-            ->groupByRaw($baseCurrencyExpression)
-            ->orderByRaw($baseCurrencyExpression)
+            ->select([
+                'entries.id',
+                'entries.type',
+                'entries.currency',
+                'entries.amount',
+                'entries.base_amount',
+                'entries.base_currency',
+                'original.type as original_type',
+                'original.base_amount as original_base_amount',
+                'entry_fx.id as entry_fx_id',
+                'entry_fx.base_amount as entry_fx_base_amount',
+                'entry_fx.base_currency as entry_fx_base_currency',
+                'original_fx.id as original_fx_id',
+                'original_fx.base_amount as original_fx_base_amount',
+                'original_fx.base_currency as original_fx_base_currency',
+                'organizations.currency as organization_currency',
+            ])
+            ->orderBy('entries.id')
             ->get();
 
         $baseSummaryByCurrency = [];
         foreach ($baseSummaryRows as $row) {
-            $baseCurrency = strtoupper((string) $row->base_currency);
+            $baseCurrency = strtoupper((string) (
+                $row->base_currency
+                ?: $row->entry_fx_base_currency
+                ?: ($row->type === 'reversal' ? $row->original_base_currency ?? null : null)
+                ?: $row->original_fx_base_currency
+                ?: $row->organization_currency
+            ));
             if ($baseCurrency === '') {
                 continue;
             }
 
-            $baseSummaryByCurrency[$baseCurrency] = [
+            $baseSummaryByCurrency[$baseCurrency] ??= [
                 'baseCurrency' => $baseCurrency,
-                'incomeTotal' => Decimal::add('0.0000', (string) $row->income_total),
-                'expenseTotal' => Decimal::add('0.0000', (string) $row->expense_total),
-                'netTotal' => '0.0000',
-                'missingConversionCount' => (int) ($row->missing_conversion_count ?? 0),
-                'assumedBaseCurrencyCount' => (int) ($row->assumed_base_currency_count ?? 0),
-            ];
-        }
-
-        // Advanced journal entries are restricted to the Workspace base
-        // currency at posting. Their income/expense account balances already
-        // use that currency and can be added without another conversion.
-        foreach ($journalAccounts as $row) {
-            $currency = strtoupper($row['currency']);
-            $baseSummaryByCurrency[$currency] ??= [
-                'baseCurrency' => $currency,
                 'incomeTotal' => '0.0000',
                 'expenseTotal' => '0.0000',
                 'netTotal' => '0.0000',
@@ -337,19 +304,58 @@ class BuildFinancialReport
                 'assumedBaseCurrencyCount' => 0,
             ];
 
-            if ($row['type'] === 'income') {
-                $baseSummaryByCurrency[$currency]['incomeTotal'] = Decimal::add(
-                    $baseSummaryByCurrency[$currency]['incomeTotal'],
-                    $row['total'],
+            $baseAmount = $row->base_amount
+                ?? $row->entry_fx_base_amount
+                ?? ($row->type === 'reversal' ? $row->original_base_amount : null)
+                ?? ($row->type === 'reversal' ? $row->original_fx_base_amount : null);
+
+            if ($baseAmount === null) {
+                $baseAmount = strtoupper((string) $row->currency) === $baseCurrency
+                    ? (string) $row->amount
+                    : '0.0000';
+            }
+            $baseAmount = (string) $baseAmount;
+
+            if ($row->type === 'income') {
+                $baseSummaryByCurrency[$baseCurrency]['incomeTotal'] = Decimal::add(
+                    $baseSummaryByCurrency[$baseCurrency]['incomeTotal'],
+                    $baseAmount,
                 );
-            } else {
-                $baseSummaryByCurrency[$currency]['expenseTotal'] = Decimal::add(
-                    $baseSummaryByCurrency[$currency]['expenseTotal'],
-                    $row['total'],
+            } elseif ($row->type === 'expense') {
+                $baseSummaryByCurrency[$baseCurrency]['expenseTotal'] = Decimal::add(
+                    $baseSummaryByCurrency[$baseCurrency]['expenseTotal'],
+                    $baseAmount,
                 );
+            } elseif ($row->type === 'reversal' && $row->original_type === 'income') {
+                $baseSummaryByCurrency[$baseCurrency]['incomeTotal'] = Decimal::subtractSigned(
+                    $baseSummaryByCurrency[$baseCurrency]['incomeTotal'],
+                    $baseAmount,
+                );
+            } elseif ($row->type === 'reversal' && $row->original_type === 'expense') {
+                $baseSummaryByCurrency[$baseCurrency]['expenseTotal'] = Decimal::subtractSigned(
+                    $baseSummaryByCurrency[$baseCurrency]['expenseTotal'],
+                    $baseAmount,
+                );
+            }
+
+            $hasEntrySnapshot = $row->base_amount !== null || $row->entry_fx_id !== null;
+            $hasOriginalSnapshot = $row->original_base_amount !== null || $row->original_fx_id !== null;
+            if (strtoupper((string) $row->currency) !== $baseCurrency
+                && ! $hasEntrySnapshot
+                && ($row->type !== 'reversal' || ! $hasOriginalSnapshot)) {
+                $baseSummaryByCurrency[$baseCurrency]['missingConversionCount']++;
+            }
+
+            if ($row->base_currency === null
+                && $row->entry_fx_id === null
+                && strtoupper((string) $row->currency) === strtoupper((string) $row->organization_currency)) {
+                $baseSummaryByCurrency[$baseCurrency]['assumedBaseCurrencyCount']++;
             }
         }
 
+        // Advanced journal entries are restricted to the Workspace base
+        // currency at posting. Their income/expense account balances already
+        // use that currency and can be added without another conversion.
         foreach ($baseSummaryByCurrency as $currency => $row) {
             $baseSummaryByCurrency[$currency]['netTotal'] = Decimal::subtractSigned(
                 $row['incomeTotal'],
