@@ -5904,3 +5904,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - PR `#180` remains open against `main`, not `development`; 1,129 changed files / 4,976 commits at this poll; no retarget or merge. `development` and `main` remain untouched.
 - The mission remains at the conservative **75%** implementation estimate and is **not merge-ready**. Exact-head test completion, branch divergence resolution through an owner-approved plan, correct PR integration target, concrete provider sandbox evidence, accounting/tax/legal policies, production recovery evidence and support/SLA ownership remain outstanding.
 - Next: inspect the final SQLite/MySQL logs and migration rollback/reapply after those jobs complete; fix only reproducible failures. No merge, rebase, PR retarget or protected-branch update without explicit owner authorization.
+
+### Exact-head SQLite quality success — 2026-12-26
+
+- Code/test HEAD validated: `b465e2a15936a8f89b5c4a667cd38fdf307d1609`; current feature branch tip before this documentation-only append: `341269616474838c869863348a218ee3877c0cc7`.
+- SQLite quality workflow `52012411341` completed **successfully** (job `160817981981`).
+- Full SQLite PHPUnit: **2,136 tests, 25,551 assertions, 25 skipped**. This includes the suite-wide regression coverage; MySQL-only independent-worker concurrency tests are intentionally skipped by the SQLite-only guard.
+- Also passed: purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, Composer/npm setup, Wayfinder TypeScript generation, static quality/Pint, OpenAPI lint, frontend contract tests, production frontend build, and the isolated Loyalty ledger regression (**9 tests / 58 assertions**).
+- Exact-head security audits for `b465e2a` succeeded (runs `52012411332` and `52012418665`). Security audit for the docs-only branch tip `3412696` also succeeded (run `52012678535`).
+- MySQL 8.4 run `52012411370` / job `160817656839`: service setup and initial migrations succeeded; the complete Laravel suite remains **in progress**. Migration rollback/reapply is pending. No MySQL pass is claimed yet; this is the only major CI validation still open for this code slice.
+- The SQLite build reported the existing GitHub Actions Node.js 20 deprecation warning for the pinned upload-artifact action, but the build and quality job succeeded. This warning is non-blocking and does not change application behaviour.
+- Latest observed protected refs: `development` `9ecb3524429eb27f8c1d07bc9c8f6eaaef0c6921`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Both remain unchanged.
+- PR `#180` remains open against `main` (not `development`), unmerged. Feature branch remains diverged from development; this is not merge-ready until the MySQL suite/rollback is green and the integration topology/PR target is resolved through an owner-approved plan.
+- Next: collect the exact MySQL full-suite and rollback/reapply result; then add/verify the cross-batch concurrent partial-settlement guard test if CI completes without needing a corrective fix. Do not edit/merge protected branches or retarget PR `#180` without explicit authorization.
