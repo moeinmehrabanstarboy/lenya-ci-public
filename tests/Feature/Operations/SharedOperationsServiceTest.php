@@ -4308,6 +4308,102 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_cash_movements_and_closed_shift_snapshots_are_immutable_evidence(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شواهد تغییرناپذیر شیفت صندوق');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق شواهد تغییرناپذیر',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت شیفت تغییرناپذیر',
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '10.0000',
+        ]);
+        $operations->cashMovement($workspace->getKey(), $shiftId, $owner, [
+            'direction' => 'in',
+            'amount' => '5.0000',
+            'currency' => 'USD',
+            'category_id' => $category->getKey(),
+            'reason' => 'دریافت ثبت‌شده شیفت',
+            'idempotency_key' => 'cash-shift-immutable-movement-0001',
+        ]);
+        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+            'closing_amount' => '15.0000',
+        ]);
+
+        $movement = DB::table('operations_cash_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('shift_id', $shiftId)
+            ->firstOrFail();
+
+        try {
+            DB::table('operations_cash_movements')
+                ->where('id', $movement->id)
+                ->update(['amount' => '99.0000']);
+            $this->fail('Cash movement evidence must reject updates.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('operations_cash_movements', [
+                'id' => $movement->id,
+                'amount' => '5.0000',
+            ]);
+        }
+
+        try {
+            DB::table('operations_cash_movements')
+                ->where('id', $movement->id)
+                ->delete();
+            $this->fail('Cash movement evidence must reject deletes.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('operations_cash_movements', ['id' => $movement->id]);
+        }
+
+        try {
+            DB::table('operations_cash_shifts')
+                ->where('id', $shiftId)
+                ->update(['closing_amount' => '99.0000']);
+            $this->fail('Closed cash shift reconciliation snapshots must reject updates.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('operations_cash_shifts', [
+                'id' => $shiftId,
+                'status' => 'closed',
+                'opening_amount' => '10.0000',
+                'closing_amount' => '15.0000',
+                'expected_closing_amount' => '15.0000',
+            ]);
+        }
+
+        try {
+            DB::table('operations_cash_shifts')
+                ->where('id', $shiftId)
+                ->delete();
+            $this->fail('Cash shift history must reject deletes.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('operations_cash_shifts', [
+                'id' => $shiftId,
+                'status' => 'closed',
+            ]);
+        }
+    }
+
     public function test_cash_shift_close_reconciles_direct_movements_and_advanced_journals(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تطبیق کامل شیفت صندوق');
