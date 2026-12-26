@@ -412,7 +412,7 @@ class ProcurementPolicyTest extends TestCase
         $budget = app(CreateFinancialBudget::class)->execute($workspace, $owner, [
             'name' => 'بودجه خالص تدارکات',
             'category_id' => $category->getKey(),
-            'target_amount' => '100.0000',
+            'target_amount' => '0.6000',
             'currency' => $currency,
             'starts_on' => now()->subDay()->toDateString(),
             'ends_on' => now()->addDays(30)->toDateString(),
@@ -426,15 +426,29 @@ class ProcurementPolicyTest extends TestCase
         ]);
         $expense = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'expense',
-            'amount' => '60.0000',
+            'amount' => '0.1000',
             'currency' => $currency,
             'financial_account_id' => $account->getKey(),
             'destination_account_id' => null,
             'category_id' => $category->getKey(),
             'cost_center_id' => null,
             'branch_id' => $branch->getKey(),
-            'description' => 'هزینه واقعی پیش از تعهد',
+            'description' => 'هزینه واقعی اعشاری اول',
             'idempotency_key' => 'procurement-actual-expense-01',
+            'occurred_at' => now()->toDateTimeString(),
+        ]);
+
+        $secondExpense = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'expense',
+            'amount' => '0.2000',
+            'currency' => $currency,
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'هزینه واقعی اعشاری دوم',
+            'idempotency_key' => 'procurement-actual-expense-02',
             'occurred_at' => now()->toDateTimeString(),
         ]);
 
@@ -467,13 +481,13 @@ class ProcurementPolicyTest extends TestCase
                 'product_id' => $productId,
                 'unit_id' => $unitId,
                 'quantity' => '1.0000',
-                'estimated_unit_price' => '50.0000',
+                'estimated_unit_price' => '0.3001',
             ]],
         ]);
 
         try {
             $procurement->submit($workspace, $requestId, $owner);
-            $this->fail('A 60 expense plus a 50 commitment must exceed a 100 budget.');
+            $this->fail('An exact sum of 0.1000 + 0.2000 expenses plus a 0.3001 commitment must exceed a 0.6000 budget.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('budget_id', $exception->errors());
         }
@@ -490,10 +504,54 @@ class ProcurementPolicyTest extends TestCase
             $workspace,
             $expense,
             $owner,
-            'برگشت بخشی از هزینه پیشین',
+            'برگشت هزینه اعشاری نخست',
         );
 
         $procurement->submit($workspace, $requestId, $owner);
+
+        $secondCommitmentRequestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'تعهد دوم با جمع اعشاری',
+            'justification' => 'مجموع دو تعهد باید دقیقاً با مانده بودجه برابر باشد.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '0.0999',
+            ]],
+        ]);
+        $procurement->submit($workspace, $secondCommitmentRequestId, $owner);
+
+        $overBudgetRequestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'تعهد اعشاری بیش از سقف',
+            'justification' => 'یک واحد کوچک اضافه نیز باید رد شود.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '0.0001',
+            ]],
+        ]);
+
+        try {
+            $procurement->submit($workspace, $overBudgetRequestId, $owner);
+            $this->fail('Two commitments plus actual net expense must not exceed the exact 0.6000 budget.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('budget_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $overBudgetRequestId,
+            'status' => 'draft',
+        ]);
+        $this->assertDatabaseMissing('procurement_budget_commitments', [
+            'procurement_request_id' => $overBudgetRequestId,
+        ]);
 
         $this->assertDatabaseHas('procurement_budget_commitments', [
             'tenant_id' => $tenant->getKey(),
