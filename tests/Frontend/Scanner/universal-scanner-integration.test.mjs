@@ -28,10 +28,19 @@ test('purchase receipt scans map only to lines in the selected order', () => {
     assert.match(operationsPage, /setScannerTarget\('receipt'\)/);
     assert.match(scannerApply, /orderLines\(scannerReceiptOrderId\)/);
     assert.match(scannerApply, /Number\(line\.product_id\) === Number\(item\.productId\)/);
-    assert.match(scannerApply, /Math\.min\(remainingAmount, requested\)/);
-    assert.match(scannerApply, /accepted\.toFixed\(4\)/);
+    assert.match(scannerApply, /compareDecimalAmounts\(remaining, '0'\)/);
+    assert.match(scannerApply, /sumDecimalAmounts\(\[entered, scannedQuantity\]\)/);
+    assert.match(scannerApply, /remainingComparison > 0 \? remaining : requested/);
+    assert.doesNotMatch(scannerApply, /Number\(item\.quantity\)|accepted\.toFixed\(4\)/);
     assert.match(scannerApply, /if \(val\(prefix \+ '_method'\)\)/);
     assert.doesNotMatch(scannerApply, /fetch\(|router\.(post|put|patch|delete)\(/);
+});
+
+test('scanner order and stocktake drafts accumulate four-decimal quantities without float math', () => {
+    assert.match(scannerApply, /const combinedQuantity = sumDecimalAmounts\(\[/);
+    assert.match(scannerApply, /quantity: combinedQuantity/);
+    assert.match(scannerApply, /counted_quantity: combinedQuantity/);
+    assert.doesNotMatch(scannerApply, /Number\(next\[index\]\.(quantity|counted_quantity)\)/);
 });
 
 test('scanner queues never bypass the existing operation confirmation flow', () => {
