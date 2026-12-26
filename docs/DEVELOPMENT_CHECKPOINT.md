@@ -9788,3 +9788,15 @@ Six tests were added for:
 - Exact-head MySQL 8.4 run `51965997214`: migration/full-suite job was still running; no MySQL pass is claimed yet.
 - Current protected `main` SHA: `0339f608ea3055254128e7008210a1311838a14d` (unchanged). The Industry Pack feature branch and PR #174 remain separate and unmerged; no merge/rebase/cherry-pick was performed.
 - Next: collect exact-head SQLite/MySQL/browser results, repair only evidence-backed failures, then continue physical-measurement precision coverage where the field semantics warrant it. WAMP/real-browser owner acceptance remains outstanding.
+
+
+## Industry workflow exact-weight preservation and CI follow-up — 2026-12-26
+
+- Active branch: `development`; current HEAD before this checkpoint append: `a2262b7ad0ec36a559c07eca90f3d2557c81d131`.
+- Implementation commit `dae560a6af4c1bd2f2648d3c0b95e3d1a81563a2`: recycling material-lot `net_weight` now validates `decimal:0,4` and is normalized through `Decimal::add` rather than a PHP float; added a unit regression asserting that `125.1234` remains exact. Changed `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php` and `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`.
+- Follow-up commit `a2262b7ad0ec36a559c07eca90f3d2557c81d131`: repaired all formatter-reported continuation indentation and the unit-test import style in those same files. No product behavior changed in this style-only commit.
+- Validation on code-equivalent `dae560a`: full SQLite PHPUnit passed (2,003 tests, 24,323 assertions, 13 skipped); SQLite purchase-receipt integrity, industry workflow regression, and migration rollback/reapply all passed. Live Qwen3.5 Persian inference/tool calls, Piper/Faster-Whisper round-trip, and Assistant 4 browser/axe job passed.
+- Static quality failed only on two-file formatting in the just-edited files; the exact formatter diff was applied in `a2262b7`. Exact-head CI is re-running on `a2262b7`: tests run `51966777623`, security audit `51966777574`, MySQL 8.4 run `51966777568`. Security audit on this SHA is already successful; SQLite/static and full MySQL results remain in progress.
+- MySQL 8.4 migration step on current run `51966777568` is in progress; the prior run `51965997214` was cancelled when the follow-up style commit advanced the branch, so it is not counted as a pass.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d` (unchanged). The Industry Pack feature branch/PR #174 remain separate and unmerged; no merge, rebase or cherry-pick was performed.
+- Next: confirm exact-head static and SQLite regression results; finish MySQL 8.4 full suite and migration rollback/reapply; continue precision preservation for other physical-measurement fields only where their units and semantics support decimal values. Local WAMP/browser and owner accessibility acceptance remain outstanding.
