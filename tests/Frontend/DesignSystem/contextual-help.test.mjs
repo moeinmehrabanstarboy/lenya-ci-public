@@ -1063,10 +1063,7 @@ void test('every contextual guide and control is translated in all supported loc
 });
 
 void test('Purchase, sales and POS order drafts provide localized accessible header and line guidance', () => {
-    const keys = [
-        'operations.order.headerHint',
-        'operations.order.lineHint',
-    ];
+    const keys = ['operations.order.headerHint', 'operations.order.lineHint'];
 
     for (const key of keys) {
         assert.equal(
