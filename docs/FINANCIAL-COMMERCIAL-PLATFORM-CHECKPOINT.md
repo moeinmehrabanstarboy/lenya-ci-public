@@ -4446,3 +4446,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current branch HEAD: `8bba171ce78217568b65d39cf68d848ea0e23c17`. development remains `5f5f452eb25434d29f4f2005b3646638491d910a`; main remains `0339f608ea3055254128e7008210a1311838a14d`. Compare to development: `diverged`, 1,709 ahead / 1,505 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - PR #180 remains open, unmerged, and still targets `main`; no PR retarget, rebase, merge, cherry-pick, force-push or protected-branch change was made.
 - Next: collect exact-head tests, MySQL and Security Audit results, fix only reproducible regressions, and continue the financial/commercial integration matrix. External provider selection, authoritative tax rules, KMS/HSM custody, real restore/RPO/RTO and SLA remain owner-gated.
+
+
+### Multi-currency period-close fixture completion — 2026-12-26
+
+- Completed the new multi-currency period-close regression fixture by recording an explicit USD→EUR workspace exchange rate effective on the test period start. Without this, the financial transaction service correctly rejects foreign-currency posting when no effective rate exists. The test continues to assert two separate EUR/USD snapshots and exact debit/credit totals.
+- Follow-up commit: `a7b6001c1f10d78b12be8fb5001a927003d7576e` (test-only correction to `8bba171ce78217568b65d39cf68d848ea0e23c17`).
+- The prior Security Audit on `8bba171...` succeeded (`52026741095`), but Tests (`52026741074`) remained pending and MySQL (`52026741055`) in progress at last poll; neither is an exact validation of this follow-up fixture correction. Current-head CI must be observed before claiming test success.
+- No local PHP/Composer/PHPUnit runtime is available. `main` and `development` remain untouched; PR #180 remains open against `main` and unmerged. Continue validation on the feature branch only.
