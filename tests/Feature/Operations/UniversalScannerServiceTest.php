@@ -117,6 +117,18 @@ class UniversalScannerServiceTest extends TestCase
         self::assertSame('251231', $result['product']['gs1']['17']);
         self::assertSame('SERIAL-001', $result['product']['gs1']['21']);
         self::assertSame($raw, $result['product']['scanned_value']);
+
+        // Keyboard-wedge devices may not report a symbology. The GS separator
+        // or parenthesized element syntax must still trigger bounded GS1 parsing.
+        $withoutFormat = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            $raw,
+        );
+        self::assertSame('matched', $withoutFormat['status']);
+        self::assertSame('gs1_gtin', $withoutFormat['matched_by']);
+        self::assertSame('LOT-42', $withoutFormat['product']['gs1']['10']);
+
     }
 
     public function test_gs1_databar_gtin_only_payload_resolves_existing_upc_alias(): void
