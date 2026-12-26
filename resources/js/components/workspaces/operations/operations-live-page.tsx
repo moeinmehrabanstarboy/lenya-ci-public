@@ -3809,6 +3809,16 @@ export default function OperationsLivePage({
                                 )}
                                 className="grid animate-in gap-3 duration-300 fade-in slide-in-from-top-1 md:grid-cols-3"
                             >
+                                <p
+                                    id="operations-catalog-unit-guidance"
+                                    role="note"
+                                    className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
+                                >
+                                    {translate(
+                                        locale,
+                                        'operations.catalog.unitFormHint',
+                                    )}
+                                </p>
                                 <Field
                                     id="catalog-unit-name"
                                     label="عنوان واحد"
@@ -3830,6 +3840,7 @@ export default function OperationsLivePage({
                                         'name',
                                     )}
                                     required
+                                    describedBy="operations-catalog-unit-guidance"
                                 />
                                 <Field
                                     id="catalog-unit-symbol"
@@ -3852,6 +3863,7 @@ export default function OperationsLivePage({
                                         'symbol',
                                     )}
                                     placeholder="مثلاً kg"
+                                    describedBy="operations-catalog-unit-guidance"
                                 />
                                 <SelectField
                                     id="catalog-unit-category"
@@ -3898,6 +3910,7 @@ export default function OperationsLivePage({
                                             label: 'محلی / بدون تبدیل عمومی',
                                         },
                                     ]}
+                                    describedBy="operations-catalog-unit-guidance"
                                 />
                                 <Field
                                     id="catalog-unit-factor"
@@ -3920,6 +3933,7 @@ export default function OperationsLivePage({
                                         'factor_to_base',
                                     )}
                                     placeholder="مثلاً 1000؛ برای فیزیکی‌ها"
+                                    describedBy="operations-catalog-unit-guidance"
                                 />
                                 <Field
                                     id="catalog-unit-ucum"
@@ -3942,6 +3956,7 @@ export default function OperationsLivePage({
                                         'ucum_code',
                                     )}
                                     placeholder="فقط کد معتبر و هم‌بُعد"
+                                    describedBy="operations-catalog-unit-guidance"
                                 />
                                 <Field
                                     id="catalog-unit-description"
@@ -3963,6 +3978,7 @@ export default function OperationsLivePage({
                                         'catalog.unit.description',
                                         'description',
                                     )}
+                                    describedBy="operations-catalog-unit-guidance"
                                 />
                                 <div className="flex items-end gap-2">
                                     <Button
@@ -4225,6 +4241,16 @@ export default function OperationsLivePage({
                                 )}
                                 className="grid gap-3 md:grid-cols-4"
                             >
+                                <p
+                                    id="operations-catalog-conversion-guidance"
+                                    role="note"
+                                    className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-4"
+                                >
+                                    {translate(
+                                        locale,
+                                        'operations.catalog.conversionFormHint',
+                                    )}
+                                </p>
                                 <SelectField
                                     id="catalog-conversion-product"
                                     label="کالا"
@@ -4253,6 +4279,7 @@ export default function OperationsLivePage({
                                         ),
                                     )}
                                     required
+                                    describedBy="operations-catalog-conversion-guidance"
                                 />
                                 <SelectField
                                     id="catalog-conversion-from-unit"
@@ -4278,6 +4305,7 @@ export default function OperationsLivePage({
                                         availableUnitOptions,
                                     )}
                                     required
+                                    describedBy="operations-catalog-conversion-guidance"
                                 />
                                 <SelectField
                                     id="catalog-conversion-purpose"
@@ -4312,6 +4340,7 @@ export default function OperationsLivePage({
                                         },
                                         { value: 'all', label: 'همه فرایندها' },
                                     ]}
+                                    describedBy="operations-catalog-conversion-guidance"
                                 />
                                 <Field
                                     id="catalog-conversion-factor"
@@ -4337,6 +4366,7 @@ export default function OperationsLivePage({
                                         'factor',
                                     )}
                                     required
+                                    describedBy="operations-catalog-conversion-guidance"
                                 />
                                 <Button
                                     type="submit"

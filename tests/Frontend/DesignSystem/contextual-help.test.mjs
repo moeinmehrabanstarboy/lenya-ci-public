@@ -1062,6 +1062,65 @@ void test('every contextual guide and control is translated in all supported loc
     assert.doesNotMatch(guide, /[\u0600-\u06FF]/);
 });
 
+void test('Catalog unit and product-specific conversion forms expose localized accessible guidance', () => {
+    const forms = [
+        {
+            key: 'operations.catalog.unitFormHint',
+            note: 'operations-catalog-unit-guidance',
+            fieldCount: 6,
+            fields: [
+                'catalog-unit-name',
+                'catalog-unit-symbol',
+                'catalog-unit-category',
+                'catalog-unit-factor',
+                'catalog-unit-ucum',
+                'catalog-unit-description',
+            ],
+        },
+        {
+            key: 'operations.catalog.conversionFormHint',
+            note: 'operations-catalog-conversion-guidance',
+            fieldCount: 4,
+            fields: [
+                'catalog-conversion-product',
+                'catalog-conversion-from-unit',
+                'catalog-conversion-purpose',
+                'catalog-conversion-factor',
+            ],
+        },
+    ];
+
+    for (const form of forms) {
+        assert.equal(
+            localeMessages.split("'" + form.key + "':").length - 1,
+            supportedLocales.length,
+            form.key + ' must exist in every supported locale',
+        );
+        assert.equal(
+            operationsLivePage.split("'" + form.key + "'").length - 1,
+            1,
+            form.key + ' must render exactly once',
+        );
+        assert.ok(
+            operationsLivePage.includes('id="' + form.note + '"'),
+            'Expected the ' + form.note + ' note',
+        );
+        assert.equal(
+            operationsLivePage.split('describedBy="' + form.note + '"').length -
+                1,
+            form.fieldCount,
+            'Every form field must announce ' + form.note,
+        );
+        for (const field of form.fields) {
+            assert.equal(
+                operationsLivePage.split('id="' + field + '"').length - 1,
+                1,
+                'Expected a unique catalog field ID: ' + field,
+            );
+        }
+    }
+});
+
 void test('Catalog product form provides localized type, unit, tracking and price guidance', () => {
     const key = 'operations.catalog.productFormHint';
 

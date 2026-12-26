@@ -319,3 +319,19 @@
 - The warehouse-guidance exact-head validation encountered only an Oxfmt formatting failure in the new locale text on pre-format `62ee842`; formatter fixed this in `80e1acc`, and the entire exact-head suite then passed. No runtime failure was found.
 - Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
 - NEXT_ACTION: verify exact-head CI on this catalog guidance commit; continue remaining operational forms and owner-side WAMP/mobile/keyboard/screen-reader review.
+
+
+
+## Assistant 2 UX — Catalog unit and product-specific conversion guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `cce9f4b93e9af0a17f1b2e90f9764d961b5295e9`.
+- Added two five-locale guides (fa/en/zh/fr/ru):
+  - Unit definition: choose the real physical dimension; use a factor relative to the dimension's base unit; do not assume one global conversion for packaging/local units; optional UCUM code must match the dimension.
+  - Product-specific conversion: select the active product, source unit and actual purchase/sales/consumption/inventory purpose; clarify that the factor is the number of base inventory units in one source unit, with a same-product carton example; avoid mixing unrelated dimensions.
+- Linked all 6 unit fields and all 4 product-conversion fields through their own note IDs using the existing shared `describedBy` support. Existing field validation IDs remain composed by the reusable Field/SelectField helpers.
+- Added frontend source contracts for both keys in every supported locale, single rendering of each note, unique IDs and all 10 field associations.
+- No UCUM registry, dimension validation, conversion factor calculation, product inventory, purchase/sales posting, persistence, price, ledger or server validation behavior changed.
+- Files changed in this slice: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Exact baseline SHA `cce9f4b93e9af0a17f1b2e90f9764d961b5295e9`: full SQLite PHPUnit, purchase receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI, frontend contracts, frontend build and SQLite loyalty regression all passed. Browser/Axe, browser-to-Laravel API and action/form E2E passed. Security Audit passed. MySQL 8.4 migrations passed; its complete Laravel suite was still in progress at the last verification and is not reported as passed.
+- Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
+- NEXT_ACTION: verify Oxfmt and exact-head SQLite/frontend/build, Browser/Axe, MySQL and Security for this slice; complete remaining contextual assistance and owner WAMP/mobile/keyboard/screen-reader acceptance.

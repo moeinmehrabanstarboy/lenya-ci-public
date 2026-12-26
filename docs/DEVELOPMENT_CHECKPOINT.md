@@ -9947,3 +9947,17 @@ Six tests were added for:
 - Changed files in this commit: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push.
 - NEXT_ACTION: verify formatter, exact-head SQLite/frontend/build, Browser/Axe, MySQL and Security for this catalog form slice; then continue remaining operational UX and owner WAMP/accessibility review.
+
+
+
+## Assistant 2 UX — Catalog unit/conversion guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD before this UX slice: `cce9f4b93e9af0a17f1b2e90f9764d961b5295e9`.
+- Added fa/en/zh/fr/ru guidance for physical unit dimension, base-unit factor, product-specific packaging/local conversions, optional UCUM consistency, and product-specific conversion factor semantics plus purchase/sales/consumption/inventory purpose.
+- Connected 6 unit form controls and 4 product-conversion form controls to separate help-note IDs through the shared `describedBy` property; validation errors remain preserved.
+- Added frontend contracts for 10 locale entries (2 keys in each of 5 locales), exact note rendering, unique field IDs, and all 10 field associations.
+- No unit conversion engine, UCUM validation, dimension mapping, inventory, posting, pricing, ledger, or backend behavior changed.
+- Baseline CI on `cce9f4b`: complete SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, build and loyalty regression passed; Assistant 4 Browser/Axe, real API and action/form lifecycle E2E passed; Security Audit passed. MySQL 8.4 migrations passed; full Laravel suite remained in progress at last verified poll and is not claimed complete.
+- This guidance slice is committed in the same checkpoint bundle. Next verify formatter, full exact-head SQLite/frontend build, Browser/Axe, MySQL and Security results.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push. Local WAMP/mobile/keyboard/screen-reader checks remain pending.
+- NEXT_ACTION: validate this exact commit with all CI gates, then continue remaining operational-page guidance and final owner-side review.
