@@ -4312,3 +4312,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI for `8aac83c78d97ccf5051ac3f33997e68874b34817`: tests run `52022447515`, MySQL run `52022447522`, Security Audit run `52022447663` were queued at last poll; no result is claimed yet. Earlier run `52022414082` on prior SHA `e9870e1...` was cancelled during container initialization; its tests did not execute.
 - Latest compare to `development`: **1,659 ahead / 1,500 behind**, `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. PR #180 remains open with base `main`; no retarget, rebase, merge or force-push was performed. Protected branches remain untouched.
 - Next: collect exact-head CI results, resolve any failures, then continue remaining Platform Admin authorization, operational-health and data-integrity audit. Do not mark the platform section or branch merge-ready until exact-head tests and integration topology are resolved.
+
+
+### Platform administration follow-up — strict environment allowlist parsing — 2026-12-26
+
+- Fixed a privilege-escalation edge case in `config/growth.php`: the previous integer cast could turn malformed values such as `17garbage` into administrator ID `17`. Environment IDs now use strict positive-integer validation and out-of-range values are rejected.
+- Added a regression test covering malformed suffixes, zero, negative IDs and integer overflow; only the valid ID is accepted.
+- Normalized the touched Platform Admin regression test formatting.
+- Additional commits: `8d7a2358bae67fcd7eff046a80d9ccd6a8edc2c4` (strict config parsing), `0f2e31decf399bd2f0e4df6e70dea0fb5b3df4be` (config regression test), `d55ed4429d40d4a48d29c5c571395713c59b9e83` and `98dfd0968e0642b8f827202843eea23ceab3875e` (test formatting).
+- Latest implementation/test HEAD before this checkpoint update: `98dfd0968e0642b8f827202843eea23ceab3875e`. No workflow run was returned for this exact SHA at the last poll.
+- The previous CI attempt for `8aac83c78d97ccf5051ac3f33997e68874b34817` reported Security Audit **success** (run `52022447663`), while quality tests remained in progress and the MySQL job was cancelled during dependency installation. Those results do not validate the later strict-parser changes.
+- Latest observed compare to `development`: **1,665 ahead / 1,500 behind**, `diverged`. PR #180 remains open against `main`; no retarget, rebase or merge. `main` and `development` remain untouched.
+- Next: obtain CI on the current exact head (PHPUnit, Pint, OpenAPI, frontend contracts/build, MySQL migrations and Security Audit), resolve findings, then finish the remaining platform-admin operational and authorization review. Do not mark the branch merge-ready while validation and history divergence remain unresolved.
