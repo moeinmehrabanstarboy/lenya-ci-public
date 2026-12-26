@@ -1157,7 +1157,7 @@ final class WorkspaceIndustryWorkflowService
                                 }
                                 if (! $canViewOperations && in_array($fieldKey, [
                                     'store_sku', 'store_warehouse_id', 'store_lot_number', 'store_serial_numbers',
-                        'supplier_code', 'rma_reference', 'rma_supplier_code',
+                                    'supplier_code', 'rma_reference', 'rma_supplier_code',
                                 ], true)) {
                                     return null;
                                 }
