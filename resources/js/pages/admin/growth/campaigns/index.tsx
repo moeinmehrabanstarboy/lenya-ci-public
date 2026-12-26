@@ -308,7 +308,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                         />
                     </label>
                     <details className="rounded-xl border bg-muted/20 p-3 md:col-span-2 xl:col-span-4">
-                        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 text-sm font-semibold outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 text-sm font-semibold transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
                             <span>تنظیمات پیشرفته ردیابی (UTM)</span>
                             <span className="text-xs font-normal text-muted-foreground">
                                 اختیاری · برای تحلیل منبع ورودی
@@ -319,37 +319,45 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             ایجاد پیش‌نویس الزامی نیستند.
                         </p>
                         <div className="mt-3 grid gap-4 md:grid-cols-3">
-                        <label className="grid gap-1 text-sm">
-                            UTM Source
-                            <input
-                                value={form.data.utm_source}
-                                onChange={(e) =>
-                                    form.setData('utm_source', e.target.value)
-                                }
-                                className="h-10 rounded-lg border bg-background px-3"
-                            />
-                        </label>
-                        <label className="grid gap-1 text-sm">
-                            UTM Medium
-                            <input
-                                value={form.data.utm_medium}
-                                onChange={(e) =>
-                                    form.setData('utm_medium', e.target.value)
-                                }
-                                className="h-10 rounded-lg border bg-background px-3"
-                            />
-                        </label>
-                        <label className="grid gap-1 text-sm">
-                            UTM Campaign
-                            <input
-                                value={form.data.utm_campaign}
-                                onChange={(e) =>
-                                    form.setData('utm_campaign', e.target.value)
-                                }
-                                className="h-10 rounded-lg border bg-background px-3"
-                            />
-                        </label>
-    
+                            <label className="grid gap-1 text-sm">
+                                UTM Source
+                                <input
+                                    value={form.data.utm_source}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'utm_source',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-10 rounded-lg border bg-background px-3"
+                                />
+                            </label>
+                            <label className="grid gap-1 text-sm">
+                                UTM Medium
+                                <input
+                                    value={form.data.utm_medium}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'utm_medium',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-10 rounded-lg border bg-background px-3"
+                                />
+                            </label>
+                            <label className="grid gap-1 text-sm">
+                                UTM Campaign
+                                <input
+                                    value={form.data.utm_campaign}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'utm_campaign',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-10 rounded-lg border bg-background px-3"
+                                />
+                            </label>
                         </div>
                     </details>
                     <div className="flex items-end">

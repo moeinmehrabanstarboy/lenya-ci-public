@@ -1341,8 +1341,14 @@ void test('Growth campaign UTM fields remain optional and use native progressive
     const start = growthCampaignsPage.indexOf('<details');
     const end = growthCampaignsPage.indexOf('</details>', start);
 
-    assert.ok(start >= 0, 'Growth campaign attribution fields use a native details disclosure');
-    assert.ok(end > start, 'Growth campaign disclosure has a matching closing element');
+    assert.ok(
+        start >= 0,
+        'Growth campaign attribution fields use a native details disclosure',
+    );
+    assert.ok(
+        end > start,
+        'Growth campaign disclosure has a matching closing element',
+    );
 
     const disclosure = growthCampaignsPage.slice(start, end);
     assert.match(disclosure, /<summary[^>]*min-h-11/);
