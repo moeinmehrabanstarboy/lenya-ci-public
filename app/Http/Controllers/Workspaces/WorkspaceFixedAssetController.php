@@ -8,12 +8,14 @@ use App\Models\FixedAsset;
 use App\Models\FixedAssetEvent;
 use App\Models\Workspace;
 use App\Services\FixedAssets\WorkspaceFixedAssetService;
+use App\Services\Operations\BarcodeValue;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -271,15 +273,44 @@ final class WorkspaceFixedAssetController extends Controller
             'value' => ['required', 'string', 'max:512'],
         ]);
 
-        $value = trim((string) $data['value']);
+        $rawValue = trim((string) $data['value']);
+        $value = $rawValue;
         $prefix = 'LENYA-ASSET:';
         if (str_starts_with(strtoupper($value), $prefix)) {
             $value = substr($value, strlen($prefix));
         }
 
-        if ($value === '' || mb_strlen($value) > 120) {
+        if ($value === '' || mb_strlen($value) > 512) {
             return response()->json(['status' => 'unknown']);
         }
+
+        $gs1 = [];
+        $isGs1 = str_starts_with($value, ']C1')
+            || preg_match('/^\(\d{2,4}\)/', $value) === 1;
+        if ($isGs1) {
+            try {
+                $gs1 = BarcodeValue::parseGs1($value);
+            } catch (ValidationException) {
+                return response()->json(['status' => 'unknown']);
+            }
+        }
+
+        // GS1 asset identities supported here:
+        // 8002 = mobile equipment identifier, 8003 = GRAI,
+        // 8004 = GIAI. Other AI values are descriptive/traceability fields,
+        // not an asset identity, and must not be used to guess an asset.
+        $identifierValues = [$value];
+        foreach (['8004', '8003', '8002'] as $ai) {
+            $identifier = $gs1[$ai] ?? null;
+            if (is_string($identifier) && $identifier !== '') {
+                $identifierValues[] = $identifier;
+            }
+        }
+        $identifierValues = array_values(array_unique($identifierValues));
+        $assetCodeValues = array_values(array_unique(array_map(
+            static fn (string $identifier): string => strtoupper($identifier),
+            $identifierValues,
+        )));
 
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
         $scopedQuery = function () use ($tenant, $workspace, $branchScope) {
@@ -297,25 +328,35 @@ final class WorkspaceFixedAssetController extends Controller
                 });
         };
 
-        // Asset codes are the preferred stable identity. Serial numbers are a
-        // fallback only when no exact asset code is present.
-        $asset = $scopedQuery()
-            ->where('asset_code', strtoupper($value))
-            ->first(['id', 'asset_code', 'name', 'status', 'branch_id']);
+        // Asset codes are normalized to uppercase. Serial-number comparisons
+        // are exact in PHP so a case-insensitive database collation cannot
+        // silently resolve a different physical unit.
+        $assetCodeMatches = $scopedQuery()
+            ->whereIn('asset_code', $assetCodeValues)
+            ->limit(3)
+            ->get(['id', 'asset_code', 'name', 'status', 'branch_id'])
+            ->filter(fn (FixedAsset $asset): bool =>
+                in_array(strtoupper((string) $asset->asset_code), $assetCodeValues, true)
+            );
 
-        if (! $asset) {
-            $serialMatches = $scopedQuery()
-                ->where('serial_number', $value)
-                ->limit(2)
-                ->get(['id', 'asset_code', 'name', 'status', 'branch_id']);
+        $serialMatches = $scopedQuery()
+            ->whereIn('serial_number', $identifierValues)
+            ->limit(3)
+            ->get(['id', 'asset_code', 'name', 'status', 'branch_id', 'serial_number'])
+            ->filter(fn (FixedAsset $asset): bool =>
+                in_array((string) $asset->serial_number, $identifierValues, true)
+            );
 
-            if ($serialMatches->count() > 1) {
-                return response()->json(['status' => 'ambiguous']);
-            }
+        $matches = $assetCodeMatches
+            ->concat($serialMatches)
+            ->unique(static fn (FixedAsset $asset): int => (int) $asset->getKey())
+            ->values();
 
-            $asset = $serialMatches->first();
+        if ($matches->count() > 1) {
+            return response()->json(['status' => 'ambiguous']);
         }
 
+        $asset = $matches->first();
         if (! $asset) {
             return response()->json(['status' => 'unknown']);
         }
@@ -331,9 +372,12 @@ final class WorkspaceFixedAssetController extends Controller
                 'barcode' => (string) $asset->asset_code,
                 'asset_code' => (string) $asset->asset_code,
                 'asset_status' => (string) $asset->status,
+                'scanned_value' => $rawValue,
+                'gs1' => $gs1,
             ],
         ]);
     }
+
 
     public function store(Request $request, Workspace $workspace, WorkspaceFixedAssetService $assets): RedirectResponse
     {

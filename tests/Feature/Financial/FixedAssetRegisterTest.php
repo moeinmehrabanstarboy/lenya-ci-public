@@ -160,6 +160,100 @@ class FixedAssetRegisterTest extends TestCase
         ]);
     }
 
+    public function test_fixed_asset_scanner_resolves_gs1_giai_grai_and_mobile_equipment_identifiers(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $giaiAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'GIAI-ASSET-001',
+            'serial_number' => 'GIAI-SERIAL-001',
+        ]);
+        $graiAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'GRAI-ASSET-001',
+            'serial_number' => '00036000291452ASSET-RETURN-01',
+        ]);
+        $mobileAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'MOBILE-ASSET-001',
+            'serial_number' => '359881234567890',
+        ]);
+
+        $eventsBefore = DB::table('fixed_asset_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => '(8004)GIAI-SERIAL-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $giaiAsset->getKey())
+            ->assertJsonPath('product.gs1.8004', 'GIAI-SERIAL-001');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => ']C1800300036000291452ASSET-RETURN-01',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $graiAsset->getKey())
+            ->assertJsonPath('product.gs1.8003', '00036000291452ASSET-RETURN-01');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => '(8002)359881234567890',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $mobileAsset->getKey())
+            ->assertJsonPath('product.gs1.8002', '359881234567890');
+
+        $this->assertSame(
+            $eventsBefore,
+            DB::table('fixed_asset_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'GS1 asset lookup must stay read-only.',
+        );
+    }
+
+    public function test_fixed_asset_gs1_scan_does_not_guess_when_multiple_identifiers_match_different_assets(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $giaiAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'GIAI-CONFLICT-001',
+        ]);
+        $graiAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'GRAI-CONFLICT-001',
+            'serial_number' => '00036000291452ASSET-CONFLICT-01',
+        ]);
+
+        self::assertNotSame($giaiAsset->getKey(), $graiAsset->getKey());
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => '(8004)GIAI-CONFLICT-001(8003)00036000291452ASSET-CONFLICT-01',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'ambiguous');
+    }
+
     public function test_negative_acquisition_cost_and_duplicate_asset_codes_are_rejected(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
