@@ -8479,6 +8479,197 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($bank, 404);
+
+            // A committed bank-cheque match may be retried after a lost response.
+            // Verify its immutable source evidence before bypassing period guards.
+            if ($bank->status === 'matched') {
+                if (! filled($bank->external_reference)) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'تراکنش تطبیق‌شده فاقد شماره مرجع چک است.',
+                    ]);
+                }
+
+                $bankAccount = DB::table('financial_accounts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $bank->financial_account_id)
+                    ->where('type', 'bank')
+                    ->where('is_active', true)
+                    ->first(['branch_id']);
+
+                abort_unless($bankAccount, 404);
+
+                $branchScope = $this->financialBranchScope(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $actor,
+                );
+                $this->assertFinancialBranchAccess(
+                    $bankAccount->branch_id === null ? null : (int) $bankAccount->branch_id,
+                    $branchScope,
+                );
+
+                $expectedDirection = Decimal::compare((string) $bank->amount, '0') > 0
+                    ? 'incoming'
+                    : 'outgoing';
+
+                if ($bank->matched_ledger_entry_id !== null) {
+                    $paymentTable = $expectedDirection === 'outgoing'
+                        ? 'financial_payable_payments'
+                        : 'financial_receivable_payments';
+                    $payment = DB::table($paymentTable)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->where('journal_entry_id', $bank->matched_ledger_entry_id)
+                        ->first(['id', 'journal_entry_id']);
+
+                    if ($payment) {
+                        $settledCheques = DB::table('financial_cheque_events as events')
+                            ->join('financial_cheques as cheques', function ($join): void {
+                                $join->on('cheques.id', '=', 'events.cheque_id')
+                                    ->on('cheques.tenant_id', '=', 'events.tenant_id')
+                                    ->on('cheques.workspace_id', '=', 'events.workspace_id');
+                            })
+                            ->where('events.tenant_id', $tenant->getKey())
+                            ->where('events.workspace_id', $workspace->getKey())
+                            ->where('events.event_key', 'settled')
+                            ->where('events.note', 'payment_id:'.(int) $payment->id)
+                            ->where('cheques.cheque_number', trim((string) $bank->external_reference))
+                            ->where('cheques.direction', $expectedDirection)
+                            ->where('cheques.financial_account_id', $bank->financial_account_id)
+                            ->when($bankAccount->branch_id !== null, fn ($query) => $query->where('cheques.branch_id', $bankAccount->branch_id))
+                            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
+                            ->orderBy('cheques.id')
+                            ->limit(2)
+                            ->get(['cheques.id', 'cheques.branch_id']);
+
+                        if ($settledCheques->count() === 1) {
+                            $this->assertFinancialBranchAccess(
+                                $settledCheques->first()->branch_id === null
+                                    ? null
+                                    : (int) $settledCheques->first()->branch_id,
+                                $branchScope,
+                            );
+
+                            $this->matchBankTransaction(
+                                (int) $workspace->getKey(),
+                                $bankTransactionId,
+                                (int) $bank->matched_ledger_entry_id,
+                                $actor,
+                            );
+
+                            return;
+                        }
+                    }
+
+                    throw ValidationException::withMessages([
+                        'transaction' => 'تطبیق قبلی به تسویه چک متناظر و یکتا متصل نیست؛ تطبیق خودکار مجدد مجاز نیست.',
+                    ]);
+                }
+
+                $reconciliation = DB::table('financial_bank_cheque_reconciliations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('bank_transaction_id', $bankTransactionId)
+                    ->first();
+
+                if (! $reconciliation) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'شواهد تطبیق چندسندی چک برای این ردیف بانکی پیدا نشد.',
+                    ]);
+                }
+
+                $cheque = DB::table('financial_cheques')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $reconciliation->cheque_id)
+                    ->where('cheque_number', trim((string) $bank->external_reference))
+                    ->where('direction', $expectedDirection)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->first(['id', 'branch_id']);
+
+                if (! $cheque
+                    || (int) $reconciliation->cheque_id !== (int) $cheque->id
+                    || (int) $reconciliation->settlement_sequence < 1
+                    || (string) $reconciliation->direction !== $expectedDirection
+                    || strtoupper((string) $reconciliation->currency) !== strtoupper((string) $bank->currency)
+                    || Decimal::compare((string) $reconciliation->amount, ltrim((string) $bank->amount, '-')) !== 0
+                    || (int) $reconciliation->allocation_count < 2
+                    || ($bankAccount->branch_id !== null
+                        && (int) ($cheque->branch_id ?? 0) !== (int) $bankAccount->branch_id)
+                    || ($reconciliation->branch_id === null
+                        ? $cheque->branch_id !== null
+                        : (int) $reconciliation->branch_id !== (int) ($cheque->branch_id ?? 0))) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'سربرگ تطبیق چک با شماره مرجع، حساب، شعبه، جهت یا مبلغ تراکنش بانکی سازگار نیست.',
+                    ]);
+                }
+
+                $this->assertFinancialBranchAccess(
+                    $cheque->branch_id === null ? null : (int) $cheque->branch_id,
+                    $branchScope,
+                );
+
+                $allocations = DB::table('financial_cheque_settlement_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('cheque_id', $cheque->id)
+                    ->where('settlement_sequence', (int) $reconciliation->settlement_sequence)
+                    ->orderBy('id')
+                    ->get(['id', 'journal_entry_id']);
+                $reconciliationItems = DB::table('financial_bank_cheque_reconciliation_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('reconciliation_id', $reconciliation->id)
+                    ->orderBy('allocation_id')
+                    ->get(['allocation_id', 'journal_entry_id', 'amount']);
+
+                if ($allocations->count() !== (int) $reconciliation->allocation_count
+                    || $reconciliationItems->count() !== (int) $reconciliation->allocation_count) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'تعداد تخصیص‌های تسویه با شواهد تطبیق بانکی برابر نیست.',
+                    ]);
+                }
+
+                $allocationMap = $allocations->keyBy('id');
+                $reconciledBankTotal = '0.0000';
+                foreach ($reconciliationItems as $item) {
+                    $allocation = $allocationMap->get((int) $item->allocation_id);
+                    if (! $allocation
+                        || (int) $allocation->journal_entry_id !== (int) $item->journal_entry_id
+                        || Decimal::compare((string) $item->amount, '0') <= 0) {
+                        throw ValidationException::withMessages([
+                            'transaction' => 'یکی از اقلام تطبیق چک به تخصیص تغییرناپذیر متناظر متصل نیست.',
+                        ]);
+                    }
+
+                    $reconciledBankTotal = Decimal::add($reconciledBankTotal, (string) $item->amount);
+                }
+
+                if (Decimal::compare($reconciledBankTotal, ltrim((string) $bank->amount, '-')) !== 0) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'جمع شواهد تطبیق چک با مبلغ تراکنش بانکی برابر نیست.',
+                    ]);
+                }
+
+                $settlementEventExists = DB::table('financial_cheque_events')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('cheque_id', $cheque->id)
+                    ->where('event_key', 'settled')
+                    ->where('note', 'allocation_count:'.(int) $reconciliation->allocation_count)
+                    ->exists();
+
+                if (! $settlementEventExists) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'رویداد تسویه متناظر با شواهد تخصیص چک پیدا نشد.',
+                    ]);
+                }
+
+                return;
+            }
+
             $this->assertBankTransactionPeriodOpen(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
