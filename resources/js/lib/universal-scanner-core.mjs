@@ -296,6 +296,15 @@ export class MultiScanSession {
             if (!existing.scannedValues.includes(normalized.value)) {
                 existing.scannedValues.push(normalized.value);
             }
+            existing.scannedCodes ??= [
+                { value: existing.barcode, format: existing.format ?? null },
+            ];
+            if (!existing.scannedCodes.some((item) => item.value === normalized.value)) {
+                existing.scannedCodes.push({
+                    value: normalized.value,
+                    format: normalized.format,
+                });
+            }
             return { status: 'incremented', line: cloneLine(existing) };
         }
 
@@ -310,6 +319,7 @@ export class MultiScanSession {
             barcode: normalized.value,
             lastBarcode: normalized.value,
             scannedValues: [normalized.value],
+            scannedCodes: [{ value: normalized.value, format: normalized.format }],
             format: normalized.format,
             source,
             status: lineStatus,

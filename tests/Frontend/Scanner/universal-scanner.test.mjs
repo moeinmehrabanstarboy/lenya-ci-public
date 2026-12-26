@@ -162,3 +162,16 @@ test('continuous scans collect every distinct barcode for the same product', () 
     assert.equal(second.line.quantity, '2');
     assert.deepEqual(session.undo() ? session.queue[0].scannedValues : [], ['0001']);
 });
+
+
+test('continuous scans preserve the detected format for each barcode on one product', () => {
+    const session = new MultiScanSession();
+    const product = { status: 'matched', product: { id: 22, sku: 'SKU-22', name: 'Multi-format item' } };
+    session.add({ value: '5901234123457', format: 'EAN-13', source: 'usb' }, product, 100);
+    const second = session.add({ value: '036000291452', format: 'UPC-A', source: 'usb' }, product, 200);
+
+    assert.deepEqual(second.line.scannedCodes, [
+        { value: '5901234123457', format: 'EAN-13' },
+        { value: '036000291452', format: 'UPC-A' },
+    ]);
+});
