@@ -9902,3 +9902,13 @@ Six tests were added for:
 - Read-only review of newer development history shows stock movements/stocktake documents have DB-level immutability protections. Any future lot/serial traceability implementation must use immutable allocation rows linked to official movement IDs and preserve the existing valuation/posting transaction.
 - Next: collect exact-head CI outcomes; continue scanner correctness and accessibility; defer deep lot-ledger integration until branch divergence is reconciled through an owner-approved strategy. Physical camera/HID/WAMP/browser/mobile/Axe/screen-reader acceptance remains outstanding.
 - No PR merge, branch merge, rebase, cherry-pick, force-push or history rewrite.
+
+## Assistant Matin — Universal Scanner exact-head CI refresh — 2026-12-26
+
+- Code/test SHA: `3d71f4be98b0eb59d47fb81baa8d9a4e63cea112`.
+- Security Audit run `52027790127`: **success**.
+- Tests run `52027790088`: still **pending**, no job rows/results surfaced yet.
+- Operations MySQL run `52027790071`: **in progress**.
+- No SQLite/frontend or MySQL pass claimed. Combined status has no rows; use the workflow run states above.
+- The scanner-only Checkpoint records the implementation, resolver behavior, regressions, branch divergence and next actions. No application changes in this CI refresh.
+- Continue only on `feature/lenya-universal-scanner`; `main` unchanged; no merge/rebase/cherry-pick/PR merge/force-push.
