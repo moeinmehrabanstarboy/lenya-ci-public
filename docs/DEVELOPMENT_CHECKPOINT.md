@@ -9410,3 +9410,34 @@ Six tests were added for:
 - No financial workflows, calculations, permissions, persistence or integrations changed.
 - Follow-up commits: `5d254d0b`, `4a5ab0cf`, `aa4b584c`, `b4702020`, `736f53d2`, `73314d60` on `development`.
 - Exact-head test execution remains pending; do not treat source-contract additions as a passing test result.
+
+## Assistant 2 UX — Operations guide and route-aware daily workflows — 2026-12-26
+
+- Active branch: `development`. Base application HEAD: `0a82db717c2800636344704c9518ca9bcea7d893`; implementation commit: `d4d207fe01a9c51ad653e99f5e28e3b0a0a8bb74`; formatter-only HEAD: `7f219bb1421cac6d9f9dde95f84e68aafe227746`.
+- Extended exact route-aware Spotlight coverage across the workspace operations dashboard and seven daily workflows: parties, catalog, inventory, purchasing, sales, cash register and POS. The dashboard now targets overview, metrics and its prerequisite/task guide; shared live pages target overview, operation navigation and the first visible primary task panel.
+- Corrected the dashboard Spotlight registry to use the real metrics target rather than a non-existent navigation target.
+- Added a dedicated `operations` Contextual Help guide identity for `/workspaces/{workspace}/operations` and its nested sections. The dedicated guide has three practical steps and translated copy in fa/en/zh/fr/ru; dismissal is included in the supported account preference allow-list.
+- Added exact route-boundary and live target assertions for the operations routes, five-locale guide-key coverage via the existing shared contract, and a backend regression verifying that a user can dismiss and persist the operations guide.
+- Changed files:
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/lib/contextual-help-routes.ts`
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+  - `resources/js/pages/workspaces/operations/index.tsx`
+  - `resources/js/components/contextual-help.tsx`
+  - `resources/js/lib/locale.ts`
+  - `app/Services/UserPreferences/UserPreferenceService.php`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `tests/Feature/Settings/ContextualHelpPreferenceTest.php`
+  - This checkpoint.
+- Implementation commits: `60f6c5ba`, `09286386`, `96d64f63`, `1816337e`, `e7cede31`, `d4d207fe`. Formatter commit: `7f219bb1`. All are on `development`.
+- Validation:
+  - Oxfmt workflow run `51871850486`: **success**; formatter bot produced `7f219bb1` (format-only update to `resources/js/lib/locale.ts`).
+  - Dependency security audit run `51871850483` on implementation commit `d4d207fe`: **success**.
+  - Exact formatter-HEAD Tests run `51871909366`: pending at checkpoint time.
+  - Exact formatter-HEAD Operations/MySQL run `51871911510`: queued at checkpoint time.
+  - Exact formatter-HEAD Security Audit run `51871913729`: in progress at checkpoint time.
+  - Intermediate test/MySQL runs were cancelled when the formatter committed its Oxfmt result; this is not a test failure. No successful test/build/MySQL result is claimed yet.
+  - No local WAMP, mobile browser, keyboard-only, screen-reader or contrast review was performed in this GitHub-only pass.
+- No changes to financial business logic, inventory posting, payment operations, permissions or data schema. No AI/Flame changes. No PR, merge, rebase or force-push.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Next: collect exact formatter-HEAD frontend contracts/build, SQLite/MySQL and security results; repair only reproduced failures, then continue remaining UX page-family coverage and browser/WCAG acceptance.
