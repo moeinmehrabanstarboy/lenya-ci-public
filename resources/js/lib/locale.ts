@@ -1486,10 +1486,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.procurement.step.2.title': 'فرم درخواست جدید را باز کن',
         'contextualHelp.procurement.step.2.description':
             'دکمهٔ ثبت درخواست خرید را انتخاب کن. اگر این اقدام را نمی‌بینی، سطح دسترسی نقش خود را بررسی کن.',
-        'contextualHelp.procurement.step.3.title': 'درخواست را کامل و بازبینی کن',
+        'contextualHelp.procurement.step.3.title':
+            'درخواست را کامل و بازبینی کن',
         'contextualHelp.procurement.step.3.description':
             'انبار دریافت، بودجه در صورت نیاز، تاریخ و اقلام را تکمیل کن. ثبت اولیه پیش‌نویس است؛ قبل از ارسال، اطلاعات را بازبینی کن.',
-        'contextualHelp.procurement.step.4.title': 'تأییدها و پیشنهادها را پیگیری کن',
+        'contextualHelp.procurement.step.4.title':
+            'تأییدها و پیشنهادها را پیگیری کن',
         'contextualHelp.procurement.step.4.description':
             'در فهرست درخواست‌ها وضعیت، مراحل تأیید، پیشنهادهای تأمین‌کننده و تبدیل مجاز به سفارش خرید را دنبال کن.',
         'contextualHelp.manufacturing.title': 'راهنمای تولید و سفارش‌ها',
@@ -5372,10 +5374,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.procurement.step.2.title': 'Open a new request',
         'contextualHelp.procurement.step.2.description':
             'Select Create purchase request. When that action is not available, check your role access.',
-        'contextualHelp.procurement.step.3.title': 'Complete and review the request',
+        'contextualHelp.procurement.step.3.title':
+            'Complete and review the request',
         'contextualHelp.procurement.step.3.description':
             'Set the receiving warehouse, budget when required, date and items. The first save is a draft; review it before submission.',
-        'contextualHelp.procurement.step.4.title': 'Track approvals and supplier quotes',
+        'contextualHelp.procurement.step.4.title':
+            'Track approvals and supplier quotes',
         'contextualHelp.procurement.step.4.description':
             'Use the request list to follow status, approval steps, supplier quotes and permitted conversion to a purchase order.',
         'contextualHelp.manufacturing.title': 'Manufacturing and orders guide',
@@ -13021,16 +13025,20 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Créez une demande d’achat, soumettez-la à validation, comparez les offres fournisseurs et suivez sa conversion.',
         'contextualHelp.procurement.tips':
             'Vérifiez que l’entrepôt de réception et les articles actifs sont disponibles.\nLa première sauvegarde crée un brouillon ; le circuit de validation commence après l’envoi.\nValidez les demandes et attribuez les offres uniquement si votre rôle vous y autorise.',
-        'contextualHelp.procurement.step.1.title': 'Consulter l’état des demandes',
+        'contextualHelp.procurement.step.1.title':
+            'Consulter l’état des demandes',
         'contextualHelp.procurement.step.1.description':
             'Vérifiez le nombre de demandes, celles en attente de validation et celles déjà converties.',
-        'contextualHelp.procurement.step.2.title': 'Ouvrir une nouvelle demande',
+        'contextualHelp.procurement.step.2.title':
+            'Ouvrir une nouvelle demande',
         'contextualHelp.procurement.step.2.description':
             'Sélectionnez Créer une demande d’achat. Si l’action est absente, vérifiez les droits de votre rôle.',
-        'contextualHelp.procurement.step.3.title': 'Compléter et vérifier la demande',
+        'contextualHelp.procurement.step.3.title':
+            'Compléter et vérifier la demande',
         'contextualHelp.procurement.step.3.description':
             'Renseignez l’entrepôt, le budget si nécessaire, la date et les articles. La première sauvegarde crée un brouillon à vérifier avant l’envoi.',
-        'contextualHelp.procurement.step.4.title': 'Suivre les validations et les offres',
+        'contextualHelp.procurement.step.4.title':
+            'Suivre les validations et les offres',
         'contextualHelp.procurement.step.4.description':
             'Suivez le statut, les étapes de validation, les offres fournisseurs et la conversion autorisée en commande.',
         'contextualHelp.manufacturing.title':
@@ -17201,10 +17209,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.procurement.step.2.title': 'Откройте новую заявку',
         'contextualHelp.procurement.step.2.description':
             'Нажмите «Создать заявку на закупку». Если действие недоступно, проверьте права своей роли.',
-        'contextualHelp.procurement.step.3.title': 'Заполните и проверьте заявку',
+        'contextualHelp.procurement.step.3.title':
+            'Заполните и проверьте заявку',
         'contextualHelp.procurement.step.3.description':
             'Укажите склад приёмки, бюджет при необходимости, дату и товары. Первое сохранение создаёт черновик; проверьте данные перед отправкой.',
-        'contextualHelp.procurement.step.4.title': 'Отслеживайте согласование и предложения',
+        'contextualHelp.procurement.step.4.title':
+            'Отслеживайте согласование и предложения',
         'contextualHelp.procurement.step.4.description':
             'В списке заявок отслеживайте статус, этапы согласования, предложения поставщиков и разрешённое преобразование в заказ.',
         'contextualHelp.manufacturing.title':

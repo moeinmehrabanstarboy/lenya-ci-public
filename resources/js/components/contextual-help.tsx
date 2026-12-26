@@ -127,9 +127,10 @@ export default function ContextualHelp() {
             : (routeSpotlightTargets ?? GUIDE_SPOTLIGHT_TARGETS[guideId]);
     const isTenantMembersPage = /^\/tenant\/members(?:\/|$)/.test(currentPath);
     const isProcurementPage = guideId === 'procurement';
-    const stepNumbers = isTenantMembersPage || isProcurementPage
-        ? [1, 2, 3, 4]
-        : [1, 2, 3].slice(0, spotlightTargets.length);
+    const stepNumbers =
+        isTenantMembersPage || isProcurementPage
+            ? [1, 2, 3, 4]
+            : [1, 2, 3].slice(0, spotlightTargets.length);
     const steps = stepNumbers.map((step) => ({
         title: guideText('step.' + step + '.title'),
         description: guideText('step.' + step + '.description'),
