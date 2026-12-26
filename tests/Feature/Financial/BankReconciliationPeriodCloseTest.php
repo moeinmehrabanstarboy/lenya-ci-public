@@ -13,6 +13,8 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Operations\SharedOperationsService;
+use App\Support\Operations\Decimal;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -149,6 +151,140 @@ final class BankReconciliationPeriodCloseTest extends TestCase
             'event_key' => 'financial.bank.reconciliation_closed',
             'subject_type' => 'financial_bank_reconciliation_run',
             'subject_id' => $runId,
+        ]);
+    }
+
+    public function test_bank_ledger_balance_sums_multiple_payment_rows_for_one_journal_with_exact_decimals(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
+
+        $date = now('UTC')->toDateString();
+        $openingAt = CarbonImmutable::parse($date, 'UTC')->subDay()->setTime(10, 0);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'مانده افتتاحیه ریزپرداخت',
+        );
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '100.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'مانده افتتاحیه آزمون تجمیع پرداخت',
+            'idempotency_key' => 'bank-payment-aggregate-opening-0001',
+            'occurred_at' => $openingAt,
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BANK-AGGREGATE-WH',
+            'name' => 'انبار آزمون جمع پرداخت بانکی',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'bank-payment-aggregate-product-0001',
+            'sku' => 'BANK-PAYMENT-AGGREGATE-01',
+            'name' => 'خدمت آزمون جمع پرداخت بانکی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری آزمون تجمیع ریزپرداخت',
+            'type' => 'customer',
+        ]);
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'bank-payment-aggregate-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '1.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, [
+            'payment_amount' => '0.1000',
+            'financial_account_id' => $account->getKey(),
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleOrderId)
+            ->firstOrFail();
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivable->id)
+            ->firstOrFail();
+
+        // Simulate two immutable payment-source rows being linked to one
+        // ledger entry/account snapshot. The ledger movement must use their
+        // exact sum, not SQLite's floating-point SUM result.
+        $secondPayment = (array) $payment;
+        unset($secondPayment['id']);
+        $secondPayment['amount'] = '0.2000';
+        $secondPayment['base_amount'] = '0.2000';
+        $secondPayment['idempotency_key'] = 'bank-payment-aggregate-second-row-0001';
+        $secondPayment['payload_hash'] = hash('sha256', 'bank-payment-aggregate-second-row-0001');
+        $secondPayment['note'] = 'ردیف دوم برای سنجش جمع دقیق';
+        $secondPayment['created_at'] = now();
+        $secondPayment['updated_at'] = now();
+        DB::table('financial_receivable_payments')->insert($secondPayment);
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',-0.3000,USD,برداشت جمع دو ردیف پرداخت,PAYMENT-AGGREGATE-003',
+        ]);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('payment-aggregate-period.csv', $csv),
+            (int) $account->getKey(),
+        );
+
+        $runId = app(FinancialDocumentService::class)->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->getKey(),
+                'period_start' => $date,
+                'period_end' => $date,
+                'opening_statement_balance' => '100.0000',
+                'closing_statement_balance' => '99.7000',
+                'discrepancy_reason' => 'یک ردیف صورت‌حساب برای تجمیع دو ردیف پرداخت منبعی تطبیق نشده است.',
+                'idempotency_key' => 'bank-payment-aggregate-close-0001',
+            ],
+        );
+
+        $run = DB::table('financial_bank_reconciliation_runs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $runId)
+            ->firstOrFail();
+        $this->assertSame('99.7000', Decimal::add('0.0000', (string) $run->ledger_balance));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $run->ledger_difference));
+        $this->assertSame('-0.3000', Decimal::add('0.0000', (string) $run->statement_movement));
+        $this->assertSame(0, (int) $run->matched_count);
+        $this->assertSame(1, (int) $run->unmatched_count);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'import_id' => $import['importId'],
+            'financial_account_id' => $account->getKey(),
+            'amount' => '-0.3000',
+            'status' => 'unmatched',
         ]);
     }
 
