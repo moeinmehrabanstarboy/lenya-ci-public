@@ -3714,3 +3714,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI: Security Audit 51869214809 **success**; Tests 51869214815 **in progress** (full SQLite PHPUnit suite); MySQL 8.4 51869214731 **in progress** (migrations succeeded; full Laravel suite running). No full-suite pass is claimed yet.
 - Next: verify current SQLite and MySQL suite results; complete exact-head Security Audit; continue remaining refund/settlement and branch/channel reconciliation gaps. Live provider connectivity, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain owner-gated.
 - No changes to main or development; no branch integration.
+
+
+
+## Continuation — single-allocation cheque reconciliation replay — 2026-12-26
+
+- Exact code/test HEAD: af69bad0ca7a51f547d1efc84d788c751c99c2ad.
+- Confirmed that ChequeManagementService writes a settlement allocation even for a single-payment cheque. Initial matching therefore writes one bank-cheque reconciliation header and emits financial.bank.cheque_reconciled; it does not use the legacy direct bank-to-ledger event for this case.
+- Fixed the previously over-restrictive replay allocation count lower bound from 2 to 1. All source evidence checks remain enforced.
+- Adjusted the single-cheque retry regression to assert one immutable reconciliation header with allocation_count=1 and one financial.bank.cheque_reconciled Audit event.
+- Implementation commit: 863e39a7b41e9cd9ac19095abec5bea330c56bc3; test commit: af69bad0ca7a51f547d1efc84d788c751c99c2ad.
+- Exact-head CI: Tests 51870004951, MySQL 8.4 51870005008 and Security Audit 51870004854 were pending at the latest poll. No pass is claimed.
+- Next: inspect exact-head CI and repair only reproduced failures, then continue remaining payment/settlement and branch/channel coverage. Owner-gated external provider, retention/legal, production restore RPO/RTO and support/SLA tasks remain explicitly out of scope until authorized/evidenced.
+- No changes to main or development; development advanced through parallel work but was not modified or integrated by this mission.
