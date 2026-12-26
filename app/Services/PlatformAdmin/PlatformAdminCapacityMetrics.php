@@ -631,12 +631,23 @@ final class PlatformAdminCapacityMetrics
             return $empty;
         }
 
-        $activeSubscriptions = DB::table('subscriptions as subscriptions')
-            ->where('subscriptions.status', 'active')
-            ->where('subscriptions.starts_at', '<=', $now)
+        // Storage is aggregated per tenant. Collapse duplicate effective
+        // subscriptions before joining quota tables or a tenant would multiply
+        // both its used bytes and its configured quota.
+        $effectiveSubscriptionIds = DB::table('subscriptions')
+            ->where('status', 'active')
+            ->where('starts_at', '<=', $now)
             ->where(function ($query) use ($now): void {
-                $query->whereNull('subscriptions.ends_at')
-                    ->orWhere('subscriptions.ends_at', '>', $now);
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', $now);
+            })
+            ->select('tenant_id')
+            ->selectRaw('MAX(id) AS selected_subscription_id')
+            ->groupBy('tenant_id');
+
+        $activeSubscriptions = DB::table('subscriptions as subscriptions')
+            ->joinSub($effectiveSubscriptionIds, 'effective_subscription_ids', function ($join): void {
+                $join->on('effective_subscription_ids.selected_subscription_id', '=', 'subscriptions.id');
             })
             ->select([
                 'subscriptions.tenant_id',
