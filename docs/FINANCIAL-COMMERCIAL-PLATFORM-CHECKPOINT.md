@@ -4056,3 +4056,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - MySQL 8.4 migrations passed; the complete MySQL Laravel suite was still active and no final MySQL result is claimed. The procurement concurrency test is part of that MySQL-only suite.
 - Next: exact-head SQLite/MySQL/security after format cleanup, inspect the new concurrency regression, verify MySQL rollback/reapply and frontend contracts/build. Not merge-ready until all checks pass and divergence is reviewed.
 - Protected branches untouched; no merge/rebase/cherry-pick/PR.
+
+
+## Continuation — configured queue backend metrics correctness — 2026-12-26
+
+- Queue observability now follows the configured database queue connection/table and failed-job database/table rather than assuming `jobs` and `failed_jobs` on the default connection.
+- Added safe queue table-name validation and schema/required-column checks; unsupported external queue/failed-job drivers report unavailable rather than a false zero.
+- Added a regression using custom queue and failed-job table names, configured SQLite connection, and payload/exception privacy assertions.
+- Prior HEAD `0aea9fb2` passed SQLite full tests (2,129 / 25,511 assertions / 23 skipped), integrity, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI, frontend contracts/build and Security Audit. MySQL 8.4 suite remains in progress; no completion claim.
+- Exact-head revalidation remains pending. Protected branches unchanged; no merge/rebase/cherry-pick/PR.

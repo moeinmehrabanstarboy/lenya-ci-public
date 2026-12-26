@@ -14,6 +14,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Str;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 final class PlatformAdminCapacityMetricsTest extends TestCase
@@ -472,6 +473,66 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertArrayNotHasKey('payload', $queue);
         $this->assertArrayNotHasKey('exception', $queue);
         $this->assertArrayNotHasKey('tenant_id', $queue);
+    }
+
+    public function test_platform_capacity_uses_configured_database_queue_and_failed_job_tables(): void
+    {
+        Schema::connection('sqlite')->create('queue_metrics_jobs', function ($table): void {
+            $table->id();
+            $table->string('queue')->index();
+            $table->longText('payload');
+            $table->unsignedSmallInteger('attempts');
+            $table->unsignedInteger('reserved_at')->nullable();
+            $table->unsignedInteger('available_at');
+            $table->unsignedInteger('created_at');
+        });
+        Schema::connection('sqlite')->create('queue_metrics_failed_jobs', function ($table): void {
+            $table->id();
+            $table->string('uuid')->unique();
+            $table->string('connection');
+            $table->string('queue');
+            $table->longText('payload');
+            $table->longText('exception');
+            $table->timestamp('failed_at')->useCurrent();
+        });
+
+        config([
+            'queue.default' => 'database',
+            'queue.connections.database.connection' => 'sqlite',
+            'queue.connections.database.table' => 'queue_metrics_jobs',
+            'queue.failed.driver' => 'database-uuids',
+            'queue.failed.database' => 'sqlite',
+            'queue.failed.table' => 'queue_metrics_failed_jobs',
+        ]);
+
+        $now = now()->getTimestamp();
+        DB::connection('sqlite')->table('queue_metrics_jobs')->insert([
+            'queue' => 'default',
+            'payload' => '{"secret":"custom-queue-payload"}',
+            'attempts' => 0,
+            'reserved_at' => null,
+            'available_at' => $now - 1200,
+            'created_at' => $now - 1200,
+        ]);
+        DB::connection('sqlite')->table('queue_metrics_failed_jobs')->insert([
+            'uuid' => (string) Str::uuid(),
+            'connection' => 'database',
+            'queue' => 'default',
+            'payload' => '{"secret":"custom-failed-payload"}',
+            'exception' => 'PrivateCustomQueueException',
+            'failed_at' => now()->subMinutes(20),
+        ]);
+
+        $queue = app(PlatformAdminCapacityMetrics::class)->overview()['queue'];
+
+        $this->assertTrue($queue['database_queue_available']);
+        $this->assertSame(1, $queue['pending_jobs']);
+        $this->assertSame(1, $queue['pending_older_than_15m']);
+        $this->assertTrue($queue['failed_jobs_available']);
+        $this->assertSame(1, $queue['failed_jobs_total']);
+        $this->assertSame(1, $queue['failed_last_24h']);
+        $this->assertStringNotContainsString('custom-queue-payload', json_encode($queue));
+        $this->assertStringNotContainsString('PrivateCustomQueueException', json_encode($queue));
     }
 
     public function test_platform_capacity_does_not_report_external_queue_as_an_empty_database_queue(): void

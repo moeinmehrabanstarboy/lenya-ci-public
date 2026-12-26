@@ -5809,3 +5809,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Static quality failed only on one unused import, `CloseFinancialAccountingPeriod`, in `tests/Feature/Operations/OperationsConcurrencyTest.php`. Removed that unused import; the new procurement budget concurrency test remains unchanged.
 - MySQL 8.4 migration succeeded and the full Laravel suite was still running at the last poll. The new concurrency test itself is MySQL-only; its result is not yet known.
 - Next: exact-head CI after this cleanup; inspect the MySQL concurrency result and complete MySQL migration rollback/reapply; then finish OpenAPI/frontend contracts/build and final branch comparison. Protected branches remain unchanged; no merge/rebase/cherry-pick/PR.
+
+
+### Assistant 4 — configured queue backend metrics correctness — 2026-12-26
+
+- Tightened platform queue observability to use the configured database queue connection/table and failed-job connection/table instead of assuming the default database plus literal jobs/failed_jobs names.
+- Added strict table-identifier validation and schema existence/column checks; non-database drivers and unsupported failed-job stores remain explicitly unavailable. Metrics still select counts/timestamps only and never payloads, exception bodies or tenant identifiers.
+- Added coverage for custom queue/failure table names and configured SQLite connection. Exact-head tests and static/frontend checks are pending.
+- Latest preceding HEAD `0aea9fb2`: SQLite suite, purchase receipt, workflow regression, migration rollback/reapply, static checks, OpenAPI lint, frontend contracts/build and Security Audit all passed (2,129 PHPUnit tests / 25,511 assertions / 23 skipped). MySQL 8.4 suite is still running; no MySQL pass claimed.
+- No changes to main/development; no merge/rebase/cherry-pick/PR.

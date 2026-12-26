@@ -93,9 +93,19 @@ final class PlatformAdminCapacityMetrics
     private function queueOverview(mixed $now): array
     {
         $driver = (string) config('queue.default', 'database');
+        $queueConnection = config("queue.connections.{$driver}.connection");
+        $queueConnection = is_string($queueConnection) && $queueConnection !== ''
+            ? $queueConnection
+            : null;
+        $queueTable = config("queue.connections.{$driver}.table", 'jobs');
+        $queueTable = is_string($queueTable) ? $queueTable : '';
+        $queueTableIsSafe = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $queueTable) === 1;
+        $queueSchema = Schema::connection($queueConnection);
+        $queueDatabase = DB::connection($queueConnection);
         $databaseQueueAvailable = $driver === 'database'
-            && Schema::hasTable('jobs')
-            && Schema::hasColumns('jobs', ['reserved_at', 'available_at', 'created_at']);
+            && $queueTableIsSafe
+            && $queueSchema->hasTable($queueTable)
+            && $queueSchema->hasColumns($queueTable, ['reserved_at', 'available_at', 'created_at']);
 
         $pendingJobs = null;
         $pendingOlderThan15Minutes = null;
@@ -104,7 +114,7 @@ final class PlatformAdminCapacityMetrics
 
         if ($databaseQueueAvailable) {
             $nowTimestamp = $now->getTimestamp();
-            $readyJobs = DB::table('jobs')
+            $readyJobs = $queueDatabase->table($queueTable)
                 ->whereNull('reserved_at')
                 ->where('available_at', '<=', $nowTimestamp);
 
@@ -112,30 +122,40 @@ final class PlatformAdminCapacityMetrics
             $pendingOlderThan15Minutes = (int) (clone $readyJobs)
                 ->where('available_at', '<=', $nowTimestamp - 900)
                 ->count();
-            $reservedJobs = (int) DB::table('jobs')
+            $reservedJobs = (int) $queueDatabase->table($queueTable)
                 ->whereNotNull('reserved_at')
                 ->count();
-            $delayedJobs = (int) DB::table('jobs')
+            $delayedJobs = (int) $queueDatabase->table($queueTable)
                 ->whereNull('reserved_at')
                 ->where('available_at', '>', $nowTimestamp)
                 ->count();
         }
 
         $failedDriver = (string) config('queue.failed.driver', 'database-uuids');
+        $failedConnection = config('queue.failed.database');
+        $failedConnection = is_string($failedConnection) && $failedConnection !== ''
+            ? $failedConnection
+            : null;
+        $failedTable = config('queue.failed.table', 'failed_jobs');
+        $failedTable = is_string($failedTable) ? $failedTable : '';
+        $failedTableIsSafe = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $failedTable) === 1;
+        $failedSchema = Schema::connection($failedConnection);
+        $failedDatabase = DB::connection($failedConnection);
         $failedJobsAvailable = $failedDriver === 'database-uuids'
-            && Schema::hasTable('failed_jobs')
-            && Schema::hasColumns('failed_jobs', ['failed_at']);
+            && $failedTableIsSafe
+            && $failedSchema->hasTable($failedTable)
+            && $failedSchema->hasColumns($failedTable, ['failed_at']);
 
         $failedJobsTotal = null;
         $failedJobsLast24Hours = null;
         $lastFailedAt = null;
 
         if ($failedJobsAvailable) {
-            $failedJobsTotal = (int) DB::table('failed_jobs')->count();
-            $failedJobsLast24Hours = (int) DB::table('failed_jobs')
+            $failedJobsTotal = (int) $failedDatabase->table($failedTable)->count();
+            $failedJobsLast24Hours = (int) $failedDatabase->table($failedTable)
                 ->where('failed_at', '>=', $now->copy()->subDay())
                 ->count();
-            $lastFailedAt = DB::table('failed_jobs')->max('failed_at');
+            $lastFailedAt = $failedDatabase->table($failedTable)->max('failed_at');
         }
 
         return [
