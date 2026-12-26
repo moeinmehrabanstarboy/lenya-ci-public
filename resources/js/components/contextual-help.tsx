@@ -191,10 +191,7 @@ export default function ContextualHelp() {
                             'purchasing-receive',
                             'purchasing-orders',
                         ]
-                      : [
-                            'operations-purchasing-overview',
-                            'purchasing-orders',
-                        ]
+                      : ['operations-purchasing-overview', 'purchasing-orders']
                   : null;
     const spotlightTargets =
         guideId === 'account'

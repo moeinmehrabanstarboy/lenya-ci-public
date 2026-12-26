@@ -2119,8 +2119,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
                     target === 'purchasing-order-draft'
                         ? pageSource.includes(
                               "section === 'purchasing' && canManage",
-                          ) &&
-                          pageSource.includes("'purchasing-order-draft'")
+                          ) && pageSource.includes("'purchasing-order-draft'")
                         : target === 'purchasing-receive'
                           ? pageSource.includes(
                                 'data-lenya-tour-target="purchasing-receive"',
@@ -2522,13 +2521,15 @@ void test('contextual help resolves Workspace vertical routes to published guide
     );
     assert.ok(
         guide.includes("const isPurchasingPage = guideId === 'purchasing';") &&
-            guide.includes("const canManagePurchasing = props.canManage === true;"),
+            guide.includes(
+                'const canManagePurchasing = props.canManage === true;',
+            ),
         'Purchasing guide must use the live operations-management permission',
     );
     assert.ok(
-        guide.includes("purchasing-order-draft") &&
-            guide.includes("purchasing-receive") &&
-            guide.includes("purchasing-orders"),
+        guide.includes('purchasing-order-draft') &&
+            guide.includes('purchasing-receive') &&
+            guide.includes('purchasing-orders'),
         'Purchasing Spotlight must only reference the draft, receipt and order-list targets',
     );
     assert.match(
