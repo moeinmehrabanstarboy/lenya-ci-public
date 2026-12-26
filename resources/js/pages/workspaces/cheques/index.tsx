@@ -16,6 +16,7 @@ import {
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
+import { MoneyInput } from '@/components/ui/money-input';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
@@ -41,6 +42,7 @@ type Book = {
 type Cheque = {
     id: number;
     current_holder_name: string | null;
+    financial_account_id: number;
     direction: 'incoming' | 'outgoing';
     cheque_number: string;
     bank_name: string;
@@ -104,6 +106,7 @@ type WorkingCalendar = {
 type Props = {
     canManage: boolean;
     workspace: { id: number; name: string };
+    baseCurrency: string;
     cheques: Cheque[];
     pagination: {
         currentPage: number;
@@ -128,6 +131,16 @@ type Props = {
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
+function currencyFractionDigits(currency: string): number {
+    try {
+        return new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency,
+        }).resolvedOptions().maximumFractionDigits ?? 4;
+    } catch {
+        return 4;
+    }
+}
 const idempotencyKey = () =>
     globalThis.crypto?.randomUUID?.() ??
     'cheque-' + Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -170,9 +183,6 @@ export default function WorkspaceChequesPage() {
     const [transitioningChequeId, setTransitioningChequeId] = useState<
         number | null
     >(null);
-    const [settlingChequeId, setSettlingChequeId] = useState<number | null>(
-        null,
-    );
     const [settlementNotice, setSettlementNotice] = useState('');
     const [disablingCalendarOverrideId, setDisablingCalendarOverrideId] =
         useState<number | null>(null);
@@ -863,56 +873,6 @@ export default function WorkspaceChequesPage() {
         );
     }
 
-    function settleCheque(item: Cheque): void {
-        if (!props.canManage || settlingChequeId !== null) return;
-
-        const directionLabel = translate(
-            locale,
-            item.direction === 'incoming'
-                ? 'cheques.direction.incoming'
-                : 'cheques.direction.outgoing',
-        );
-        if (
-            !window.confirm(
-                translate(locale, 'cheques.confirm.settle', {
-                    direction: directionLabel,
-                    cheque: item.cheque_number,
-                }),
-            )
-        ) {
-            return;
-        }
-
-        setSettlingChequeId(item.id);
-        setSettlementNotice('');
-        router.post(
-            '/workspaces/' +
-                props.workspace.id +
-                '/cheques/' +
-                item.id +
-                '/settle',
-            {},
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    recordPlatformFeatureUse(
-                        'workspace',
-                        'workspace.cheque.settlement.record',
-                    );
-                    setSettlementNotice(
-                        translate(locale, 'cheques.settlement.recorded', {
-                            cheque: item.cheque_number,
-                        }),
-                    );
-                },
-                onError: () =>
-                    setSettlementNotice(
-                        translate(locale, 'cheques.settlement.failed'),
-                    ),
-                onFinish: () => setSettlingChequeId(null),
-            },
-        );
-    }
     const errorList = [
         ...Object.values(book.errors),
         ...Object.values(cheque.errors),
@@ -3574,19 +3534,22 @@ export default function WorkspaceChequesPage() {
                                         item.status === 'deposited') ||
                                         (item.direction === 'outgoing' &&
                                             item.status === 'issued')) && (
-                                        <button
-                                            type="button"
-                                            disabled={settlingChequeId !== null}
-                                            aria-busy={
-                                                settlingChequeId === item.id
+                                        <ChequeSingleSettlementForm
+                                            workspaceId={props.workspace.id}
+                                            chequeId={item.id}
+                                            chequeNumber={item.cheque_number}
+                                            direction={item.direction}
+                                            chequeAmount={item.amount}
+                                            currency={item.currency}
+                                            accountCurrency={
+                                                props.accounts.find(
+                                                    (account) => account.id === item.financial_account_id,
+                                                )?.currency ?? item.currency
                                             }
-                                            onClick={() => settleCheque(item)}
-                                            className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                                        >
-                                            {settlingChequeId === item.id
-                                                ? 'در حال ثبت تسویه…'
-                                                : 'ثبت تسویه در دفترکل'}
-                                        </button>
+                                            baseCurrency={props.baseCurrency}
+                                            locale={locale}
+                                            onNotice={setSettlementNotice}
+                                        />
                                     )}
                                 {props.canManage &&
                                 ((item.direction === 'incoming' &&
@@ -3603,6 +3566,12 @@ export default function WorkspaceChequesPage() {
                                         currencyPrecision={
                                             item.currency_precision
                                         }
+                                        accountCurrency={
+                                            props.accounts.find(
+                                                (account) => account.id === item.financial_account_id,
+                                            )?.currency ?? item.currency
+                                        }
+                                        baseCurrency={props.baseCurrency}
                                         locale={locale}
                                         initialDocumentId={
                                             item.direction === 'incoming'
@@ -3852,6 +3821,145 @@ function ReverseChequeSettlementForm({
     );
 }
 
+function ChequeSingleSettlementForm({
+    workspaceId, chequeId, chequeNumber, direction, chequeAmount, currency,
+    accountCurrency, baseCurrency, locale, onNotice,
+}: {
+    workspaceId: number;
+    chequeId: number;
+    chequeNumber: string;
+    direction: 'incoming' | 'outgoing';
+    chequeAmount: string;
+    currency: string;
+    accountCurrency: string;
+    baseCurrency: string;
+    locale: string;
+    onNotice: (message: string) => void;
+}) {
+    const form = useForm({ account_amount: '', account_exchange_rate: '' });
+    const requiresAccountConversion =
+        accountCurrency.toUpperCase() !== currency.toUpperCase() &&
+        accountCurrency.toUpperCase() !== baseCurrency.toUpperCase();
+    const accountPrecision = currencyFractionDigits(accountCurrency);
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            account_amount: {
+                label: translate(locale, 'financialPayment.field.accountAmount'),
+                type: 'number',
+                required: requiresAccountConversion,
+                min: accountPrecision === 0 ? 1 : 0.0001,
+                decimalPlaces: accountPrecision,
+            },
+            account_exchange_rate: {
+                label: translate(locale, 'financialPayment.field.accountExchangeRate'),
+                type: 'number',
+                required: requiresAccountConversion,
+                min: 0.0001,
+                decimalPlaces: 4,
+            },
+        },
+        locale,
+    );
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (form.processing) return;
+        if (requiresAccountConversion && !validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document.querySelector<HTMLElement>(
+                    '#cheque-single-settlement-' + chequeId + ' [aria-invalid="true"]',
+                )?.focus();
+            });
+            return;
+        }
+        const directionLabel = translate(
+            locale,
+            direction === 'incoming' ? 'cheques.direction.incoming' : 'cheques.direction.outgoing',
+        );
+        if (!window.confirm(translate(locale, 'cheques.confirm.settle', { direction: directionLabel, cheque: chequeNumber }))) return;
+        form.transform((data) => ({
+            ...data,
+            account_amount: requiresAccountConversion ? data.account_amount : null,
+            account_exchange_rate: requiresAccountConversion ? data.account_exchange_rate : null,
+        })).post(
+            '/workspaces/' + workspaceId + '/cheques/' + chequeId + '/settle',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    recordPlatformFeatureUse('workspace', 'workspace.cheque.settlement.record');
+                    form.reset();
+                    validation.clearErrors();
+                    onNotice(translate(locale, 'cheques.settlement.recorded', { cheque: chequeNumber }));
+                },
+                onError: () => {
+                    onNotice(translate(locale, 'cheques.settlement.failed'));
+                    window.requestAnimationFrame(() => {
+                        document.querySelector<HTMLElement>(
+                            '#cheque-single-settlement-' + chequeId + ' [aria-invalid="true"]',
+                        )?.focus();
+                    });
+                },
+            },
+        );
+    }
+
+    const accountAmountError = form.errors.account_amount ?? validation.errors.account_amount;
+    const accountExchangeRateError = form.errors.account_exchange_rate ?? validation.errors.account_exchange_rate;
+
+    return (
+        <form id={'cheque-single-settlement-' + chequeId} noValidate onSubmit={submit} className="flex flex-col gap-2 rounded-md border p-3">
+            <p className="text-xs text-muted-foreground">چک {chequeNumber} · مبلغ {chequeAmount} {currency}</p>
+            {requiresAccountConversion ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="space-y-1 text-sm">
+                        <span>{translate(locale, 'financialPayment.field.accountAmount')} · {accountCurrency}</span>
+                        <MoneyInput
+                            id={'cheque-single-settlement-' + chequeId + '-account_amount'}
+                            value={form.data.account_amount}
+                            onValueChange={(value) => {
+                                form.setData('account_amount', value);
+                                form.clearErrors('account_amount');
+                                validation.clearFieldError('account_amount');
+                            }}
+                            currency={accountCurrency}
+                            maximumFractionDigits={accountPrecision}
+                            showTomanEquivalent={false}
+                            required
+                            min={accountPrecision === 0 ? '1' : '0.0001'}
+                            density="compact"
+                            aria-invalid={Boolean(accountAmountError)}
+                            aria-describedby={accountAmountError ? 'cheque-single-settlement-' + chequeId + '-account_amount-error' : undefined}
+                            onBlur={() => validation.validateField('account_amount')}
+                        />
+                        <InputError id={'cheque-single-settlement-' + chequeId + '-account_amount-error'} role="alert" message={accountAmountError} />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>{translate(locale, 'financialPayment.field.accountExchangeRate')} · {baseCurrency}</span>
+                        <input
+                            id={'cheque-single-settlement-' + chequeId + '-account_exchange_rate'}
+                            value={form.data.account_exchange_rate}
+                            onChange={(event) => {
+                                form.setData('account_exchange_rate', event.target.value);
+                                form.clearErrors('account_exchange_rate');
+                                validation.clearFieldError('account_exchange_rate');
+                            }}
+                            onBlur={() => validation.validateField('account_exchange_rate')}
+                            inputMode="decimal" required
+                            aria-invalid={Boolean(accountExchangeRateError)}
+                            aria-describedby={accountExchangeRateError ? 'cheque-single-settlement-' + chequeId + '-account_exchange_rate-error' : undefined}
+                            className="h-10 w-full rounded-md border bg-background px-3"
+                        />
+                        <InputError id={'cheque-single-settlement-' + chequeId + '-account_exchange_rate-error'} role="alert" message={accountExchangeRateError} />
+                    </label>
+                </div>
+            ) : null}
+            <button type="submit" disabled={form.processing} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+                {form.processing ? 'در حال ثبت تسویه…' : 'ثبت تسویه در دفترکل'}
+            </button>
+        </form>
+    );
+}
 function ChequeSettlementAllocationForm({
     workspaceId,
     chequeId,
