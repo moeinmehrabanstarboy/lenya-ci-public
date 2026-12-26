@@ -296,6 +296,22 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         targets: ['project-overview', 'project-wbs', 'project-progress'],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/financial-payables$/,
+        targets: ['financial-payables-overview'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/financial-receivables$/,
+        targets: ['financial-receivables-overview'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/cheques$/,
+        targets: ['financial-cheques-overview'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/tax-invoices$/,
+        targets: ['financial-tax-invoices-overview'],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/financial-accounts$/,
         targets: [
             'financial-accounts-overview',
