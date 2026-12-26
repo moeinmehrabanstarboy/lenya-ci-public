@@ -4,6 +4,7 @@ namespace Tests\Feature\PlatformAdmin;
 
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\PlatformAdmin\PlatformAdminCapacityMetrics;
@@ -627,4 +628,45 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertSame(1, $metrics['storage']['tenants_with_usage']);
         $this->assertGreaterThan(100, $metrics['storage']['percent_used']);
     }
+
+    public function test_workspace_capacity_counts_a_tenant_once_and_surfaces_duplicate_active_subscriptions(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $plan->getKey(),
+            'status' => 'active',
+            'starts_at' => now()->subDay(),
+            'ends_at' => null,
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Single counted workspace'],
+            ['name' => 'Single counted organization', 'business_type' => 'retail'],
+        );
+
+        // Simulate legacy/schema-drift data with two effective active rows.
+        Subscription::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'status' => 'active',
+            'starts_at' => now()->subHours(2),
+            'ends_at' => null,
+            'cancel_at_period_end' => false,
+        ]);
+
+        $capacity = app(PlatformAdminCapacityMetrics::class)->overview()['workspace_capacity'];
+
+        $this->assertSame(1, $capacity['tenants_with_business_workspaces']);
+        $this->assertSame(1, $capacity['tenants_with_multiple_active_subscriptions']);
+        $this->assertSame(1, $capacity['total_business_workspaces']);
+        $this->assertSame(1, $capacity['configured_tenants']);
+        $this->assertSame(1, $capacity['by_plan']['growth']['tenants']);
+        $this->assertSame(1, $capacity['by_plan']['growth']['workspaces']);
+    }
+
+
 }
