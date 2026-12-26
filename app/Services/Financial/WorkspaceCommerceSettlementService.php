@@ -1302,11 +1302,13 @@ final class WorkspaceCommerceSettlementService
                 ]);
             }
 
+            // The credit note is locked above; use a current read after any lock wait.
             $hasSeparateRefundRecords = DB::table('financial_receivable_credit_note_refunds')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('credit_note_id', $creditNoteId)
-                ->exists();
+                ->lockForUpdate()
+                ->first(['id']) !== null;
 
             if ($hasSeparateRefundRecords) {
                 throw ValidationException::withMessages([
@@ -1345,7 +1347,8 @@ final class WorkspaceCommerceSettlementService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('source_type', 'credit_note')
                 ->where('credit_note_id', $creditNoteId)
-                ->exists();
+                ->lockForUpdate()
+                ->first(['id']) !== null;
 
             if ($alreadyMatched) {
                 throw ValidationException::withMessages([
@@ -1500,7 +1503,8 @@ final class WorkspaceCommerceSettlementService
                             ->where('credit_note_id', $refund->credit_note_id);
                     });
                 })
-                ->exists();
+                ->lockForUpdate()
+                ->first(['id']) !== null;
             if ($alreadyMatched) {
                 throw ValidationException::withMessages([
                     'refund_record_id' => 'این سند بازپرداخت قبلاً به یک ریزخط تسویه متصل شده است.',
