@@ -1298,16 +1298,6 @@ final class WorkspaceCommerceSettlementService
                 ]);
             }
 
-            $accountAmount = strtoupper((string) $note->currency) === strtoupper((string) $note->refund_account_currency)
-                ? (string) $note->refund_amount
-                : (string) $note->refund_base_amount;
-
-            if (Decimal::compare($accountAmount, (string) $line->refund_amount) !== 0) {
-                throw ValidationException::withMessages([
-                    'line' => 'مبلغ بازپرداخت Provider با بازپرداخت نقدی ثبت‌شده در اعتبارنامه یکسان نیست.',
-                ]);
-            }
-
             $hasSeparateRefundRecords = DB::table('financial_receivable_credit_note_refunds')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1317,6 +1307,16 @@ final class WorkspaceCommerceSettlementService
             if ($hasSeparateRefundRecords) {
                 throw ValidationException::withMessages([
                     'credit_note_id' => 'برای این اعتبارنامه سند بازپرداخت مستقل وجود دارد؛ همان سند بازپرداخت را به ریزخط Provider متصل کنید.',
+                ]);
+            }
+
+            $accountAmount = strtoupper((string) $note->currency) === strtoupper((string) $note->refund_account_currency)
+                ? (string) $note->refund_amount
+                : (string) $note->refund_base_amount;
+
+            if (Decimal::compare($accountAmount, (string) $line->refund_amount) !== 0) {
+                throw ValidationException::withMessages([
+                    'line' => 'مبلغ بازپرداخت Provider با بازپرداخت نقدی ثبت‌شده در اعتبارنامه یکسان نیست.',
                 ]);
             }
 
