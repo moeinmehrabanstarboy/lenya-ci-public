@@ -4165,3 +4165,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Source inspection reconfirmed that commerce settlement import/matching is implemented in `WorkspaceCommerceSettlementService`; current tests cover exact payout amount/reference/account/currency matching, source-order matching, immutable idempotent imports and branch authorization. The broader cash/POS, supplier refund and channel reconciliation matrix remains open as recorded above.
 - Runtime limitation remains: repository GitHub operations only; no local PHP/Composer/PHPUnit/MySQL/Node/browser runtime. Do not mark tests passed without completed CI evidence.
 - Next implementation focus: complete cross-module commercial reconciliation assertions for cash/POS, supplier refund and settlement-to-ledger consistency, then review only reproduced CI failures. Keep `main` and `development` untouched; no PR, rebase, cherry-pick or merge without explicit approval.
+
+## CI regression follow-up — 2026-12-26
+
+- Exact-head SQLite suite for implementation commit `7bb30c85808ba1d1ee03ac86f0e804c70a9a7af2` completed with 2,133 tests, 25,542 assertions, 23 skipped and one test error. The only reported error was in the newly added `FinancialReportTest::test_report_folds_fractional_amounts_without_driver_float_drift`: the test reused `$category` for the report-array row and later called model method `getKey()` on that array (line 144).
+- Corrected the test fixture by preserving the model ID as `$categoryId` and using a distinct `$categoryReport` variable. No production service code was changed in this fix.
+- Fix commit: `867827b36d71685532e9aef251d1bb50cb7e52e2`.
+- Fresh push workflows were not yet visible when this checkpoint was written. Recheck exact-head CI before claiming the regression is resolved. MySQL 8.4 run `51981978839` was still running at its full Laravel suite; initial MySQL migrations had succeeded. Security Audit `51981978858` succeeded.
+- No local PHP/PHPUnit/MySQL runtime is available here. Do not claim test pass until fresh SQLite and MySQL runs finish successfully.
+- Next: verify CI for `867827b3`, then address any remaining reproduced failure. Keep all work on this feature branch; do not merge, rebase, cherry-pick or create a PR without explicit permission. `development` and `main` remain untouched.
