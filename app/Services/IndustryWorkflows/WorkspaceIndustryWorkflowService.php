@@ -5544,7 +5544,13 @@ final class WorkspaceIndustryWorkflowService
         ));
 
         if ($missing !== []) {
-            $message = 'برای عبور پرونده از این مرحله، ابتدا مدارک و شواهد عملیاتی الزامی را ثبت کنید.';
+            $record = IndustryWorkflowCatalog::forRecordType($item->domain_key, $item->record_type);
+            $missingLabels = array_map(
+                static fn (string $field): string => (string) ($record['fields'][$field]['label'] ?? $field),
+                $missing,
+            );
+            $message = 'برای عبور پرونده از این مرحله، ابتدا این مدارک و شواهد عملیاتی را ثبت کنید: '
+                .implode('، ', $missingLabels).'.';
             $errors = ['details' => $message];
             foreach ($missing as $field) {
                 $errors['details.'.$field] = $message;
