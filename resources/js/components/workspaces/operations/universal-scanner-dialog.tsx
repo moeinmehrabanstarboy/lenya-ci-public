@@ -298,6 +298,11 @@ export default function UniversalScannerDialog({
             setCameraSupported(true);
 
             const activeTrack = stream.getVideoTracks()[0];
+            activeTrack?.addEventListener('ended', () => {
+                if (generation !== cameraGenerationRef.current) return;
+                stopCamera();
+                setMessage('اتصال دوربین قطع شد؛ دوربین را دوباره راه‌اندازی کنید.');
+            }, { once: true });
             const activeDeviceId = activeTrack?.getSettings().deviceId ?? targetDeviceId;
             if (activeDeviceId) setSelectedCameraId(activeDeviceId);
 
@@ -320,11 +325,17 @@ export default function UniversalScannerDialog({
                 }
             }
 
+            // The dialog may close, the user may switch sources, or the
+            // physical camera may be disconnected while device enumeration
+            // is awaiting the browser. Do not revive a stale stream afterward.
+            if (generation !== cameraGenerationRef.current) return;
+
             setCameraRunning(true);
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
                 await videoRef.current.play();
             }
+            if (generation !== cameraGenerationRef.current) return;
 
             lastDecodeAtRef.current = 0;
             const scanFrame = async (timestamp: number) => {
