@@ -6468,7 +6468,11 @@ export default function OperationsLivePage({
                         <form
                             id="operations-order-draft-form"
                             data-lenya-tour-target={
-                                section === 'pos' ? 'pos-sale-draft' : undefined
+                                section === 'purchasing' && canManage
+                                    ? 'purchasing-order-draft'
+                                    : section === 'pos'
+                                      ? 'pos-sale-draft'
+                                      : undefined
                             }
                             noValidate
                             onSubmit={submitOperationsValidated(
@@ -6773,9 +6777,11 @@ export default function OperationsLivePage({
                         'اسناد ثبت‌شده حذف یا بازنویسی نمی‌شوند؛ اصلاح از مسیر برگشت انجام می‌شود.',
                         <div
                             data-lenya-tour-target={
-                                section === 'pos' && canManageFinancials
-                                    ? 'pos-finalization'
-                                    : undefined
+                                section === 'purchasing'
+                                    ? 'purchasing-orders'
+                                    : section === 'pos' && canManageFinancials
+                                      ? 'pos-finalization'
+                                      : undefined
                             }
                         >
                             <DataTable
@@ -6868,7 +6874,10 @@ export default function OperationsLivePage({
                                                 ].includes(
                                                     String(row.status),
                                                 ) ? (
-                                                    <details className="min-w-[18rem] rounded-lg border p-3">
+                                                    <details
+                                                        className="min-w-[18rem] rounded-lg border p-3"
+                                                        data-lenya-tour-target="purchasing-receive"
+                                                    >
                                                         <summary className="cursor-pointer text-sm font-medium">
                                                             ثبت دریافت و وزن
                                                             محموله

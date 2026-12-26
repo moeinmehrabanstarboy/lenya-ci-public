@@ -1479,6 +1479,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': 'ثبت یا پیگیری را انجام بده',
         'contextualHelp.operations.step.3.description':
             'فرم اصلی همان بخش را تکمیل کن و پیش از ثبت، جزئیات و مجوزها را دوباره بررسی کن.',
+        'contextualHelp.purchasing.title': 'راهنمای سفارش خرید و دریافت',
+        'contextualHelp.purchasing.description':
+            'سفارش خرید را از پیش‌نویس تا دریافت محموله و پیگیری مرجوعی‌ها در یک مسیر دنبال کن.',
+        'contextualHelp.purchasing.tips':
+            'پیش از ایجاد سفارش، تأمین‌کننده، انبار دریافت و ارز را بررسی کن.\nثبت پیش‌نویس به‌تنهایی دریافت کالا را ثبت نمی‌کند؛ مقدار دریافتی را در فرم دریافت وارد کن.\nمرجوعی باید به مقدار دریافت‌شده و دلیل ثبت‌شده متکی باشد؛ بازپرداخت مالی فقط با مجوز و حساب مجاز انجام می‌شود.',
+        'contextualHelp.purchasing.step.1.title': 'وضعیت خریدها را مرور کن',
+        'contextualHelp.purchasing.step.1.description':
+            'شاخص‌های سفارش و وضعیت دریافت را بررسی کن تا سفارش‌های نیازمند اقدام مشخص شوند.',
+        'contextualHelp.purchasing.step.2.title': 'پیش‌نویس سفارش خرید بساز',
+        'contextualHelp.purchasing.step.2.description':
+            'تأمین‌کننده، انبار، ارز و اقلام را انتخاب کن؛ مقدار و قیمت هر قلم را بازبینی کن و پیش‌نویس را ثبت کن.',
+        'contextualHelp.purchasing.step.3.title': 'دریافت محموله را ثبت کن',
+        'contextualHelp.purchasing.step.3.description':
+            'سفارش قابل دریافت را باز کن و مقدار واقعی هر قلم یا وزن محموله را وارد کن. فقط مقدار باقی‌مانده را ثبت کن و دریافت را تأیید کن.',
+        'contextualHelp.purchasing.step.4.title': 'سفارش‌ها و مرجوعی‌ها را پیگیری کن',
+        'contextualHelp.purchasing.step.4.description':
+            'وضعیت سفارش، مقدار دریافت‌شده و باقیمانده را بررسی کن. برای مرجوعی، دلیل و مقدار را ثبت کن؛ در صورت بازپرداخت مالی، حساب و دسته مجاز را نیز بررسی کن.',
         'contextualHelp.pos.title': 'راهنمای فروش سریع (POS)',
         'contextualHelp.pos.description':
             'پیش‌نویس فروش را با مشتری، انبار، ارز و قیمت‌نامه مناسب بساز و در صورت داشتن مجوز مالی، فروش و دریافت را نهایی کن.',
@@ -5409,6 +5426,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': 'Complete or track a task',
         'contextualHelp.operations.step.3.description':
             'Use the main form in that section and review the details and permissions before submitting.',
+        'contextualHelp.purchasing.title': 'Purchasing and receiving guide',
+        'contextualHelp.purchasing.description':
+            'Follow a purchase order from draft through goods receipt and return tracking.',
+        'contextualHelp.purchasing.tips':
+            'Before creating an order, verify the supplier, receiving warehouse and currency.\nSaving a draft does not record a goods receipt; enter the actual received quantity in the receipt form.\nA return must use received quantities and a recorded reason. A financial refund requires the relevant permission and an authorized account.',
+        'contextualHelp.purchasing.step.1.title': 'Review purchasing status',
+        'contextualHelp.purchasing.step.1.description':
+            'Check order metrics and receipt status to identify which orders need attention.',
+        'contextualHelp.purchasing.step.2.title': 'Create a purchase-order draft',
+        'contextualHelp.purchasing.step.2.description':
+            'Choose the supplier, warehouse, currency and items; review each quantity and price, then save the draft.',
+        'contextualHelp.purchasing.step.3.title': 'Record the goods receipt',
+        'contextualHelp.purchasing.step.3.description':
+            'Open an order eligible for receipt and enter the actual quantity or shipment weight for each item. Record only the remaining amount and confirm the receipt.',
+        'contextualHelp.purchasing.step.4.title': 'Track orders and returns',
+        'contextualHelp.purchasing.step.4.description':
+            'Review order status, received quantities and remaining amounts. For a return, record the reason and quantities; for a financial refund, verify the authorized account and category.',
         'contextualHelp.pos.title': 'Point of sale (POS) guide',
         'contextualHelp.pos.description':
             'Create a sales draft with the correct customer, warehouse, currency and price list; finalize the sale and payment only when financially authorized.',
@@ -9353,6 +9387,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': '完成或跟进任务',
         'contextualHelp.operations.step.3.description':
             '填写对应模块的主要表单，并在提交前检查信息和权限。',
+        'contextualHelp.purchasing.title': '采购与收货指南',
+        'contextualHelp.purchasing.description':
+            '从采购草稿、货物收货到退货跟踪，完整管理采购订单。',
+        'contextualHelp.purchasing.tips':
+            '创建订单前确认供应商、收货仓库和币种。\n保存草稿不会登记收货；请在收货表单中填写实际收到的数量。\n退货必须依据已收货数量并填写原因。财务退款需要相应权限和获授权的账户。',
+        'contextualHelp.purchasing.step.1.title': '查看采购状态',
+        'contextualHelp.purchasing.step.1.description':
+            '检查订单指标和收货状态，确认哪些订单需要处理。',
+        'contextualHelp.purchasing.step.2.title': '创建采购订单草稿',
+        'contextualHelp.purchasing.step.2.description':
+            '选择供应商、仓库、币种和商品；核对每项商品的数量与价格后保存草稿。',
+        'contextualHelp.purchasing.step.3.title': '登记货物收货',
+        'contextualHelp.purchasing.step.3.description':
+            '打开可收货的订单，填写每件商品的实际数量或货物重量。只登记剩余数量，然后确认收货。',
+        'contextualHelp.purchasing.step.4.title': '跟踪订单和退货',
+        'contextualHelp.purchasing.step.4.description':
+            '检查订单状态、已收货数量和剩余数量。退货时填写原因与数量；如需财务退款，请确认账户和类别已获授权。',
         'contextualHelp.pos.title': '收银销售（POS）指南',
         'contextualHelp.pos.description':
             '选择正确的客户、仓库、币种和价格表创建销售草稿；只有具备财务权限时才能完成销售和收款。',
@@ -13147,6 +13198,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Effectuer ou suivre une tâche',
         'contextualHelp.operations.step.3.description':
             'Remplissez le formulaire principal de la section et vérifiez les données et autorisations avant l’envoi.',
+        'contextualHelp.purchasing.title': 'Guide des achats et réceptions',
+        'contextualHelp.purchasing.description':
+            'Suivez une commande d’achat du brouillon à la réception des marchandises et au suivi des retours.',
+        'contextualHelp.purchasing.tips':
+            'Avant de créer une commande, vérifiez le fournisseur, l’entrepôt de réception et la devise.\nL’enregistrement d’un brouillon ne valide pas une réception ; saisissez les quantités réellement reçues dans le formulaire de réception.\nUn retour doit porter sur des quantités reçues et comporter un motif. Un remboursement financier exige les droits et un compte autorisé.',
+        'contextualHelp.purchasing.step.1.title': 'Consulter l’état des achats',
+        'contextualHelp.purchasing.step.1.description':
+            'Vérifiez les indicateurs des commandes et leur état de réception pour repérer les actions nécessaires.',
+        'contextualHelp.purchasing.step.2.title': 'Créer un brouillon de commande',
+        'contextualHelp.purchasing.step.2.description':
+            'Choisissez le fournisseur, l’entrepôt, la devise et les articles ; vérifiez les quantités et les prix avant l’enregistrement.',
+        'contextualHelp.purchasing.step.3.title': 'Enregistrer la réception',
+        'contextualHelp.purchasing.step.3.description':
+            'Ouvrez une commande pouvant être réceptionnée et saisissez les quantités réelles ou le poids reçu pour chaque article. Ne renseignez que le reliquat, puis confirmez.',
+        'contextualHelp.purchasing.step.4.title': 'Suivre les commandes et les retours',
+        'contextualHelp.purchasing.step.4.description':
+            'Vérifiez le statut, les quantités reçues et restantes. Pour un retour, indiquez le motif et les quantités ; pour un remboursement, vérifiez le compte et la catégorie autorisés.',
         'contextualHelp.pos.title': 'Guide du point de vente (POS)',
         'contextualHelp.pos.description':
             'Créez un brouillon avec le bon client, entrepôt, devise et tarif ; finalisez la vente et l’encaissement uniquement avec les droits financiers requis.',
@@ -17370,6 +17438,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Выполните задачу или проверьте статус',
         'contextualHelp.operations.step.3.description':
             'Заполните основную форму раздела и проверьте данные и разрешения перед отправкой.',
+        'contextualHelp.purchasing.title': 'Руководство по закупкам и приёмке',
+        'contextualHelp.purchasing.description':
+            'Отслеживайте заказ на закупку от черновика до приёмки товара и возвратов.',
+        'contextualHelp.purchasing.tips':
+            'Перед созданием заказа проверьте поставщика, склад приёмки и валюту.\nСохранение черновика не регистрирует приёмку; фактически полученное количество укажите в форме приёмки.\nВозврат должен учитывать уже принятые количества и содержать причину. Финансовый возврат требует соответствующего разрешения и счёта.',
+        'contextualHelp.purchasing.step.1.title': 'Проверьте состояние закупок',
+        'contextualHelp.purchasing.step.1.description':
+            'Просмотрите показатели заказов и статус приёмки, чтобы определить, какие заказы требуют действий.',
+        'contextualHelp.purchasing.step.2.title': 'Создайте черновик заказа на закупку',
+        'contextualHelp.purchasing.step.2.description':
+            'Выберите поставщика, склад, валюту и товары; проверьте количество и цену каждой позиции, затем сохраните черновик.',
+        'contextualHelp.purchasing.step.3.title': 'Зарегистрируйте приёмку товара',
+        'contextualHelp.purchasing.step.3.description':
+            'Откройте заказ, доступный для приёмки, и укажите фактическое количество или вес каждой позиции. Внесите только остаток и подтвердите приёмку.',
+        'contextualHelp.purchasing.step.4.title': 'Отслеживайте заказы и возвраты',
+        'contextualHelp.purchasing.step.4.description':
+            'Проверяйте статус заказа, принятые и оставшиеся количества. Для возврата укажите причину и количество; для финансового возврата проверьте разрешённые счёт и категорию.',
         'contextualHelp.pos.title': 'Руководство по кассе продаж (POS)',
         'contextualHelp.pos.description':
             'Создайте черновик с правильными клиентом, складом, валютой и прайс-листом; завершайте продажу и оплату только при наличии финансовых прав.',

@@ -8,6 +8,7 @@ export type GuideId =
     | 'hospitality'
     | 'manufacturing'
     | 'operations'
+    | 'purchasing'
     | 'pos'
     | 'restaurant'
     | 'store'
@@ -67,6 +68,10 @@ export function resolveContextualHelpGuide(url: string): GuideId {
 
     if (/^\/workspaces\/[^/]+\/manufacturing(?:\/|$)/.test(path)) {
         return 'manufacturing';
+    }
+
+    if (/^\/workspaces\/[^/]+\/operations\/purchasing$/.test(path)) {
+        return 'purchasing';
     }
 
     if (/^\/workspaces\/[^/]+\/operations\/pos$/.test(path)) {

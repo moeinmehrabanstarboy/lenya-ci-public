@@ -440,6 +440,7 @@ const guideIds = [
     'finance',
     'cash-register',
     'pos',
+    'purchasing',
     'gaming',
     'hospitality',
     'manufacturing',
@@ -508,6 +509,18 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
             "Route::post('/pos/sales/{order}/post', [SharedOperationsController::class, 'postPosSale'])",
         ),
         'POS finalization Spotlight must match the existing financial posting endpoint',
+    );
+    assert.ok(
+        operationsRoutes.includes(
+            "Route::post('/purchasing', [SharedOperationsController::class, 'createPurchase'])",
+        ) &&
+            operationsRoutes.includes(
+                "Route::post('/purchasing/{order}/receipts', [SharedOperationsController::class, 'receivePurchase'])",
+            ) &&
+            operationsRoutes.includes(
+                "Route::post('/purchasing/{order}/returns', [SharedOperationsController::class, 'returnPurchase'])",
+            ),
+        'Purchasing Spotlight must match the existing draft, receipt and return endpoints',
     );
     assert.ok(
         operationsRoutes.includes(
@@ -854,7 +867,8 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/manufacturing/orders/42', 'manufacturing'],
         ['/workspaces/12/manufacturing-archive', 'workspace'],
         ['/workspaces/12/operations', 'operations'],
-        ['/workspaces/12/operations/purchasing', 'operations'],
+        ['/workspaces/12/operations/purchasing', 'purchasing'],
+        ['/workspaces/12/operations/purchasing/orders/42', 'operations'],
         ['/workspaces/12/operations/procurement', 'procurement'],
         ['/workspaces/12/operations/cash-register', 'cash-register'],
         ['/workspaces/12/operations/pos', 'pos'],
@@ -982,7 +996,7 @@ void test('every contextual guide and control is translated in all supported loc
         );
     }
 
-    for (const id of ['procurement', 'cash-register', 'pos']) {
+    for (const id of ['procurement', 'cash-register', 'pos', 'purchasing']) {
         for (const suffix of ['title', 'description']) {
             const key = 'contextualHelp.' + id + '.step.4.' + suffix;
             const occurrences =
@@ -1576,8 +1590,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
             '/workspaces/12/operations/purchasing',
             [
                 'operations-purchasing-overview',
-                'operations-purchasing-navigation',
-                'operations-purchasing-primary-task',
+                'purchasing-order-draft',
+                'purchasing-receive',
+                'purchasing-orders',
             ],
             operationsLivePage,
         ],
@@ -2099,6 +2114,20 @@ void test('contextual help resolves Workspace vertical routes to published guide
                     pageSource.includes(
                         "section === '" + operationsSection + "'",
                     );
+            } else if (target.startsWith('purchasing-')) {
+                hasRenderedTarget =
+                    target === 'purchasing-order-draft'
+                        ? pageSource.includes(
+                              "section === 'purchasing' && canManage",
+                          ) &&
+                          pageSource.includes("'purchasing-order-draft'")
+                        : target === 'purchasing-receive'
+                          ? pageSource.includes(
+                                'data-lenya-tour-target="purchasing-receive"',
+                            )
+                          : pageSource.includes(
+                                "section === 'purchasing' ? 'purchasing-orders'",
+                            );
             } else if (target.startsWith('pos-')) {
                 hasRenderedTarget =
                     target === 'pos-sale-draft'
@@ -2490,6 +2519,17 @@ void test('contextual help resolves Workspace vertical routes to published guide
                 'const canManagePosFinancials = props.canManageFinancials === true;',
             ),
         'POS guide must read the live operations and financial permissions',
+    );
+    assert.ok(
+        guide.includes("const isPurchasingPage = guideId === 'purchasing';") &&
+            guide.includes("const canManagePurchasing = props.canManage === true;"),
+        'Purchasing guide must use the live operations-management permission',
+    );
+    assert.ok(
+        guide.includes("purchasing-order-draft") &&
+            guide.includes("purchasing-receive") &&
+            guide.includes("purchasing-orders"),
+        'Purchasing Spotlight must only reference the draft, receipt and order-list targets',
     );
     assert.match(
         guide,

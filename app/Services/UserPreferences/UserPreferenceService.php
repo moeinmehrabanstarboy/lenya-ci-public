@@ -32,6 +32,7 @@ final class UserPreferenceService
         'hospitality',
         'manufacturing',
         'operations',
+        'purchasing',
         'cash-register',
         'pos',
         'procurement',

@@ -101,6 +101,12 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
         'pos-finalization-account',
         'pos-finalization',
     ],
+    purchasing: [
+        'operations-purchasing-overview',
+        'purchasing-order-draft',
+        'purchasing-receive',
+        'purchasing-orders',
+    ],
     workspace: [
         'workspace-overview',
         'workspace-list',
@@ -147,6 +153,8 @@ export default function ContextualHelp() {
     const isPosPage = guideId === 'pos';
     const canManagePosOperations = props.canManage === true;
     const canManagePosFinancials = props.canManageFinancials === true;
+    const isPurchasingPage = guideId === 'purchasing';
+    const canManagePurchasing = props.canManage === true;
     const permissionScopedTargets =
         isProcurementPage && !canCreateProcurementRequest
             ? ['procurement-overview', 'procurement-requests']
@@ -175,7 +183,19 @@ export default function ContextualHelp() {
                             'pos-finalization',
                         ]
                       : ['operations-pos-overview', 'pos-sale-draft']
-                : null;
+                : isPurchasingPage
+                  ? canManagePurchasing
+                      ? [
+                            'operations-purchasing-overview',
+                            'purchasing-order-draft',
+                            'purchasing-receive',
+                            'purchasing-orders',
+                        ]
+                      : [
+                            'operations-purchasing-overview',
+                            'purchasing-orders',
+                        ]
+                  : null;
     const spotlightTargets =
         guideId === 'account'
             ? accountSpotlightTargets
@@ -201,7 +221,11 @@ export default function ContextualHelp() {
                   : canManagePosFinancials
                     ? [1, 2, 3, 4]
                     : [1, 2]
-              : [1, 2, 3].slice(0, spotlightTargets.length);
+              : isPurchasingPage
+                ? canManagePurchasing
+                    ? [1, 2, 3, 4]
+                    : [1, 4]
+                : [1, 2, 3].slice(0, spotlightTargets.length);
     const steps = stepNumbers.map((step) => ({
         title: guideText('step.' + step + '.title'),
         description: guideText('step.' + step + '.description'),

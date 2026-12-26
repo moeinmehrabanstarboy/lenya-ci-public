@@ -340,8 +340,9 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         pattern: /^\/workspaces\/[^/]+\/operations\/purchasing$/,
         targets: [
             'operations-purchasing-overview',
-            'operations-purchasing-navigation',
-            'operations-purchasing-primary-task',
+            'purchasing-order-draft',
+            'purchasing-receive',
+            'purchasing-orders',
         ],
     },
     {
