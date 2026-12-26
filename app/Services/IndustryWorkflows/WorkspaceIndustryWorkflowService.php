@@ -112,7 +112,12 @@ final class WorkspaceIndustryWorkflowService
                 $definition['key'] === 'auto_service'
                 && ! $canViewOperations
             ) {
-                unset($definition['record_types']['part_request']['fields']['store_sku']);
+                unset(
+                    $definition['record_types']['part_request']['fields']['store_sku'],
+                    $definition['record_types']['part_request']['fields']['store_warehouse_id'],
+                    $definition['record_types']['part_request']['fields']['store_lot_number'],
+                    $definition['record_types']['part_request']['fields']['store_serial_numbers'],
+                );
             }
 
             return $definition;
