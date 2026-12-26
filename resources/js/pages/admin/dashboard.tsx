@@ -431,8 +431,10 @@ export default function PlatformAdminDashboard({
                                     label="کارهای آماده اجرا"
                                     value={overview.queue.pending_jobs ?? 0}
                                     detail={
-                                        number(overview.queue.pending_older_than_15m ?? 0) +
-                                        ' مورد با بیش از ۱۵ دقیقه انتظار'
+                                        number(
+                                            overview.queue
+                                                .pending_older_than_15m ?? 0,
+                                        ) + ' مورد با بیش از ۱۵ دقیقه انتظار'
                                     }
                                     icon={<Activity aria-hidden="true" />}
                                     tone="amber"
@@ -458,10 +460,15 @@ export default function PlatformAdminDashboard({
                                 label="کارهای پس‌زمینه ناموفق"
                                 value={overview.queue.failed_jobs_total ?? 0}
                                 detail={
-                                    number(overview.queue.failed_last_24h ?? 0) +
+                                    number(
+                                        overview.queue.failed_last_24h ?? 0,
+                                    ) +
                                     ' شکست در ۲۴ ساعت اخیر' +
                                     (overview.queue.last_failed_at
-                                        ? ' · آخرین مورد ' + dateLabel(overview.queue.last_failed_at)
+                                        ? ' · آخرین مورد ' +
+                                          dateLabel(
+                                              overview.queue.last_failed_at,
+                                          )
                                         : '')
                                 }
                                 icon={<Activity aria-hidden="true" />}
