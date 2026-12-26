@@ -60,6 +60,8 @@ type TorchTrackCapabilities = MediaTrackCapabilities & {
     torch?: boolean;
 };
 
+const CAMERA_DECODE_INTERVAL_MS = 120;
+
 const detectorFormat = (format: string, value: string): string | null => {
     if (value.startsWith(']C1')) return 'GS1-128';
     if (value.startsWith(']d2')) return 'GS1 DataMatrix';
@@ -148,6 +150,7 @@ export default function UniversalScannerDialog({
     const recentCameraRef = useRef<Map<string, number>>(new Map());
     const pendingRef = useRef<Set<string>>(new Set());
     const cameraGenerationRef = useRef(0);
+    const lastDecodeAtRef = useRef(0);
 
     const syncSession = () => {
         const session = sessionRef.current;
@@ -323,10 +326,18 @@ export default function UniversalScannerDialog({
                 await videoRef.current.play();
             }
 
-            const scanFrame = async () => {
+            lastDecodeAtRef.current = 0;
+            const scanFrame = async (timestamp: number) => {
                 if (generation !== cameraGenerationRef.current) return;
                 const video = videoRef.current;
-                if (video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && decoderRef.current) {
+                const decodeDue = timestamp - lastDecodeAtRef.current >= CAMERA_DECODE_INTERVAL_MS;
+                if (
+                    decodeDue &&
+                    video &&
+                    video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+                    decoderRef.current
+                ) {
+                    lastDecodeAtRef.current = timestamp;
                     try {
                         const detections = await decoderRef.current.detect(video);
                         for (const detection of detections) {
@@ -338,10 +349,10 @@ export default function UniversalScannerDialog({
                     }
                 }
                 if (generation === cameraGenerationRef.current) {
-                    frameRef.current = window.requestAnimationFrame(() => void scanFrame());
+                    frameRef.current = window.requestAnimationFrame(scanFrame);
                 }
             };
-            frameRef.current = window.requestAnimationFrame(() => void scanFrame());
+            frameRef.current = window.requestAnimationFrame(scanFrame);
         } catch (error) {
             stopCamera();
             setMessage(
