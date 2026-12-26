@@ -5266,9 +5266,12 @@ export default function OperationsLivePage({
                         >
                             <p
                                 role="note"
-                                className="md:col-span-3 rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
                             >
-                                {translate(locale, 'operations.inventory.adjustmentHint')}
+                                {translate(
+                                    locale,
+                                    'operations.inventory.adjustmentHint',
+                                )}
                             </p>
                             <SelectField
                                 id="inventory-adjustment-product"
@@ -5604,9 +5607,12 @@ export default function OperationsLivePage({
                         >
                             <p
                                 role="note"
-                                className="md:col-span-3 rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
                             >
-                                {translate(locale, 'operations.inventory.transferHint')}
+                                {translate(
+                                    locale,
+                                    'operations.inventory.transferHint',
+                                )}
                             </p>
                             <SelectField
                                 id="inventory-transfer-product"
@@ -5890,7 +5896,10 @@ export default function OperationsLivePage({
                                     role="note"
                                     className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
                                 >
-                                    {translate(locale, 'operations.inventory.stocktakeHint')}
+                                    {translate(
+                                        locale,
+                                        'operations.inventory.stocktakeHint',
+                                    )}
                                 </p>
                                 <div className="grid gap-3 md:grid-cols-2">
                                     <SelectField
@@ -7556,7 +7565,10 @@ export default function OperationsLivePage({
                                                                 role="note"
                                                                 className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
                                                             >
-                                                                {translate(locale, 'operations.sales.postHint')}
+                                                                {translate(
+                                                                    locale,
+                                                                    'operations.sales.postHint',
+                                                                )}
                                                             </p>
                                                         ) : null}
                                                         {scalarString(
@@ -8532,7 +8544,10 @@ export default function OperationsLivePage({
                                                             role="note"
                                                             className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
                                                         >
-                                                            {translate(locale, 'operations.sales.returnHint')}
+                                                            {translate(
+                                                                locale,
+                                                                'operations.sales.returnHint',
+                                                            )}
                                                         </p>
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                             {orderLines(
