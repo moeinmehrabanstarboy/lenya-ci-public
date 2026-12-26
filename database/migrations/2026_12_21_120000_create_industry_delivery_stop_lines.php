@@ -106,12 +106,12 @@ return new class extends Migration
         });
 
         $remainingOrderItemForeignKeys = DB::select(
-            "SELECT TABLE_NAME AS table_name, CONSTRAINT_NAME AS constraint_name, "
+            'SELECT TABLE_NAME AS table_name, CONSTRAINT_NAME AS constraint_name, '
             ."GROUP_CONCAT(REFERENCED_COLUMN_NAME ORDER BY ORDINAL_POSITION SEPARATOR ',') AS referenced_columns "
-            ."FROM information_schema.KEY_COLUMN_USAGE "
-            ."WHERE TABLE_SCHEMA = DATABASE() "
+            .'FROM information_schema.KEY_COLUMN_USAGE '
+            .'WHERE TABLE_SCHEMA = DATABASE() '
             ."AND REFERENCED_TABLE_NAME = 'operations_sales_order_items' "
-            ."GROUP BY TABLE_NAME, CONSTRAINT_NAME",
+            .'GROUP BY TABLE_NAME, CONSTRAINT_NAME',
         );
 
         if ($remainingOrderItemForeignKeys !== []) {
