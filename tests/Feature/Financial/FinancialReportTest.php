@@ -88,6 +88,42 @@ class FinancialReportTest extends TestCase
         $this->assertEquals(40, (float) $categories['expense']['total']);
     }
 
+    public function test_report_folds_fractional_amounts_without_driver_float_drift(): void
+    {
+        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'جمع دقیق اعشار',
+        );
+
+        $record = app(RecordFinancialTransaction::class);
+        foreach (['0.1000', '0.2000'] as $index => $amount) {
+            $record->execute(
+                $workspace,
+                $owner,
+                [
+                    ...$this->transactionData('income', $account, $category, $branch),
+                    'amount' => $amount,
+                    'idempotency_key' => 'financial-report-decimal-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                ],
+            );
+        }
+
+        $report = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            ['branch_id' => $branch->getKey()],
+        );
+
+        $summary = collect($report['summary'])->firstWhere('currency', 'USD');
+        $this->assertNotNull($summary);
+        $this->assertSame('0.3000', $summary['incomeTotal']);
+        $this->assertSame('0.0000', $summary['expenseTotal']);
+        $this->assertSame('0.3000', $summary['netTotal']);
+    }
+
     public function test_base_report_distinguishes_legacy_base_entries_from_unconvertible_foreign_entries(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
