@@ -9620,7 +9620,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 );
                 $this->fail('An invalid Manufacturing order handoff must not release the production job.');
             } catch (ValidationException $exception) {
-                $this->assertArrayHasKey('details.'.$errorKey, $exception->errors());
+                $this->assertArrayHasKey(
+                    'details.'.$errorKey,
+                    $exception->errors(),
+                    'Unexpected Manufacturing handoff validation for '.$reference.': '.implode(', ', array_keys($exception->errors())),
+                );
             }
 
             $currentDetails = $withReference;
@@ -11216,8 +11220,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNull($partRow['linkedStockReservation']);
         $partRequestDefinition = collect($partPage['definition']['recordTypes'])->firstWhere('key', 'part_request');
         $warehouseField = collect($partRequestDefinition['fields'])->firstWhere('key', 'store_warehouse_id');
-        $this->assertContains((string) $mainWarehouseId, $warehouseField['options']);
-        $this->assertNotContains((string) $otherWarehouseId, $warehouseField['options']);
+        $warehouseOptionValues = collect($warehouseField['options'])->pluck('value')->all();
+        $this->assertContains((string) $mainWarehouseId, $warehouseOptionValues);
+        $this->assertNotContains((string) $otherWarehouseId, $warehouseOptionValues);
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
