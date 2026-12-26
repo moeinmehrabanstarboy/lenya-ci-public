@@ -384,6 +384,14 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/store\/purchase-payments$/,
+        targets: [
+            'purchase-payments-overview',
+            'purchase-payments-orders',
+            'purchase-payments-entry',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/store$/,
         targets: ['store-overview', 'store-metrics', 'store-sections'],
     },
