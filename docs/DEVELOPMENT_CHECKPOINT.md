@@ -9880,3 +9880,15 @@ Six tests were added for:
 - Secondary formatter workflow `52015477294` was marked failed because a commit created from stale checkout `4bfb417` could not push after the primary formatter had already advanced `development` to `8cc1be7`. Git rejected the non-fast-forward push; no change from that rejected commit entered the remote branch. No force-push, reset, merge or PR was performed.
 - Main verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 - NEXT_ACTION: finish the exact-head tests and MySQL suite, inspect browser/Axe availability and final frontend build; resolve any formatting race only with a fresh fast-forward-safe workflow. Local WAMP/owner accessibility acceptance remains pending.
+
+
+
+## Assistant 2 UX — Formatter concurrency correction — 2026-12-26
+
+- Active branch: `development`; base HEAD: `24ffffd0443ed795c1023d87ce24da3367abe5fe`; current code/test SHA under validation: `8cc1be70d6d062aab02dc04e8b00b1aa509fae72`.
+- Root cause of secondary formatter failure: `ai-context-panel-format.yml` and `development-frontend-format.yml` used different concurrency groups and both checked out their original push event SHA. The primary formatter moved development forward; the secondary formatter's stale push was rejected non-fast-forward. The rejected commit never landed.
+- Updated `.github/workflows/ai-context-panel-format.yml` to use the same `development-frontend-format` concurrency group and explicitly checkout the latest `development` branch head with `fetch-depth: 0`. The two workflows now serialize and the later one formats the branch tip after the earlier formatter completes.
+- Application and test source unchanged in this CI-only correction. The full SQLite/Frontend and MySQL jobs on code SHA `8cc1be7` were active at the latest check and were not cancelled by this workflow-file change.
+- Security Audit on `8cc1be7` passed; its MySQL migrations passed and full Laravel suite remained active. SQLite PHPUnit on `8cc1be7` remained active; subsequent frontend/build checks were pending.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge/rebase/force-push.
+- NEXT_ACTION: verify the serialized AI formatter run and exact code SHA 8cc1be7 CI; then continue remaining contextual form coverage and final browser/accessibility acceptance.

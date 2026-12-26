@@ -252,3 +252,14 @@
 - Primary frontend formatter validation `52015477370` succeeded and all matched files passed formatting. The separate `ai-context-panel-format` workflow `52015477294` formatted its checkout, but its formatter commit push was rejected because another workflow had already advanced `development` to `8cc1be7` (non-fast-forward). The rejected commit was not applied; there was no force-push or branch reset. This is a concurrent formatter race, not a reported application/test failure.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was performed.
 - NEXT_ACTION: complete exact-head tests and MySQL, then decide whether the stale formatting workflow needs a safe rerun/rebase via a fresh development-triggered change; do not force-push. Preserve final browser/keyboard/mobile/screen-reader acceptance as pending until actually run.
+
+
+
+## Assistant 2 UX — Shared development formatter concurrency guard — 2026-12-26
+
+- Base HEAD: `24ffffd0443ed795c1023d87ce24da3367abe5fe`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- The failed secondary formatter run `52015477294` was not a formatting/code defect: it had checked out event SHA `4bfb417` while the primary development formatter pushed `8cc1be7`; the stale push was rejected as non-fast-forward.
+- Updated `.github/workflows/ai-context-panel-format.yml` to share concurrency group `development-frontend-format` with `.github/workflows/development-frontend-format.yml` and to explicitly checkout the latest `development` tip with full history when its serialized job starts. This prevents a queued formatter from formatting an obsolete event snapshot and racing the other development formatter.
+- No application files or test logic changed. The workflow path is not a trigger path for the full product test workflow; exact-head test/MySQL runs on code SHA `8cc1be7` remain undisturbed.
+- No force-push, rebase, merge or PR was performed. No main modifications.
+- NEXT_ACTION: verify this workflow change's formatter run succeeds/no-ops with shared concurrency; verify the active exact-head SQLite/Frontend and MySQL jobs; continue UX implementation only after the current test snapshot reaches a result.
