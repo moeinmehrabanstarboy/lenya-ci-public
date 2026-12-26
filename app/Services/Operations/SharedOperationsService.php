@@ -7549,7 +7549,7 @@ class SharedOperationsService
             foreach ($directCashMovements as $movement) {
                 $directCashMovementTotal = $movement->direction === 'in'
                     ? Decimal::add($directCashMovementTotal, (string) $movement->amount)
-                    : Decimal::subtract($directCashMovementTotal, (string) $movement->amount);
+                    : Decimal::subtractSigned($directCashMovementTotal, (string) $movement->amount);
             }
 
             // Other financial modules (receivables, payables, cheques and
@@ -7584,7 +7584,7 @@ class SharedOperationsService
             foreach ($ledgerMovements as $movement) {
                 $ledgerMovementTotal = $movement->side === 'debit'
                     ? Decimal::add($ledgerMovementTotal, (string) $movement->amount)
-                    : Decimal::subtract($ledgerMovementTotal, (string) $movement->amount);
+                    : Decimal::subtractSigned($ledgerMovementTotal, (string) $movement->amount);
             }
 
             $expectedAmount = Decimal::add(
