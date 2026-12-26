@@ -5630,3 +5630,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI for `15df2bf`: Tests `51871038439` pending; MySQL 8.4 `51871038359` in progress; Security Audit `51871038374` in progress at the latest poll. No result claimed yet.
 - Previous candidate `d3b67cd`: Security Audit succeeded; Tests and MySQL were cancelled/superseded before completion. No full-suite pass is claimed.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — branch-scoped commerce settlement import regression — 2026-12-26
+
+- Feature branch code/test HEAD: `8e422a961eaf30f9f8748e7dcd521444bd276872`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added a branch-scoped settlement import negative regression: a Workspace finance manager assigned to branch A but not branch B attempts to import provider settlement evidence into a bank account belonging to branch B.
+- The import must fail with `AuthorizationException`; no settlement batch, settlement lines or import Audit event may be inserted. The fixture uses an active manager Workspace membership and an active branch membership, so `finance.manage` is granted while branch access remains limited.
+- Test commit: `8e422a961eaf30f9f8748e7dcd521444bd276872`; test file content SHA: `e1ac6a8b577660be9a8a6143073284679ce60729`.
+- Exact-head CI for `8e422a96`: Tests `51871290246` pending; MySQL 8.4 `51871290289` pending; Security Audit `51871290260` queued at last poll.
+- Prior candidate `15df2bf`: Security Audit `51871038374` succeeded; Tests `51871038439` were cancelled by the subsequent test-only push; MySQL `51871038359` remained in progress. No full-suite or MySQL pass is claimed.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
