@@ -108,6 +108,7 @@ type Overview = {
             last_run_eligible_count: number;
             last_run_affected_count: number;
             last_run_failure_type: string | null;
+            is_stale: boolean;
             last_success_at: string | null;
             last_success_affected_count: number | null;
             last_failure_at: string | null;
@@ -457,7 +458,19 @@ export default function PlatformAdminDashboard({
                                 />
                             </>
                         )}
-                        {overview.queue.failed_jobs_available && (
+                        {!overview.queue.database_queue_available && (
+                            <article className="admin-console-metric admin-console-metric--slate" data-dashboard-reveal>
+                                <div className="admin-console-metric-icon"><Activity aria-hidden="true" /></div>
+                                <div className="min-w-0">
+                                    <p className="admin-console-muted">وضعیت صف اجرا</p>
+                                    <p className="admin-console-metric-value">—</p>
+                                    <p className="admin-console-metric-detail">
+                                        درایور {overview.queue.driver} است؛ شمارش صف پایگاه‌داده برای این درایور قابل ارائه نیست.
+                                    </p>
+                                </div>
+                            </article>
+                        )}
+                        {overview.queue.failed_jobs_available ? (
                             <MetricCard
                                 label="کارهای پس‌زمینه ناموفق"
                                 value={overview.queue.failed_jobs_total ?? 0}
@@ -476,6 +489,15 @@ export default function PlatformAdminDashboard({
                                 icon={<Activity aria-hidden="true" />}
                                 tone="violet"
                             />
+                        ) : (
+                            <article className="admin-console-metric admin-console-metric--slate" data-dashboard-reveal>
+                                <div className="admin-console-metric-icon"><Activity aria-hidden="true" /></div>
+                                <div className="min-w-0">
+                                    <p className="admin-console-muted">کارهای پس‌زمینه ناموفق</p>
+                                    <p className="admin-console-metric-value">—</p>
+                                    <p className="admin-console-metric-detail">منبع شمارش کارهای ناموفق در دسترس نیست؛ مقدار صفر فرض نشده است.</p>
+                                </div>
+                            </article>
                         )}
                         <MetricCard
                             label="مصرف ذخیره‌سازی سهمیه‌دار"
@@ -554,6 +576,9 @@ export default function PlatformAdminDashboard({
                                               .last_run_status === 'running'
                                         ? 'اجرا در حال انجام'
                                         : 'هنوز اجرایی ثبت نشده') +
+                                (overview.retention_runs.tracking.is_stale
+                                    ? ' · هشدار: اجرای قبلی بیش از ۳۰ دقیقه بدون heartbeat مانده'
+                                    : '') +
                                 (overview.retention_runs.tracking
                                     .last_run_finished_at
                                     ? ' · ' +
@@ -627,6 +652,9 @@ export default function PlatformAdminDashboard({
                                               .last_run_status === 'running'
                                         ? 'اجرا در حال انجام'
                                         : 'هنوز اجرایی ثبت نشده') +
+                                (overview.retention_runs.media.is_stale
+                                    ? ' · هشدار: اجرای قبلی بیش از ۳۰ دقیقه بدون heartbeat مانده'
+                                    : '') +
                                 (overview.retention_runs.media
                                     .last_run_finished_at
                                     ? ' · ' +
