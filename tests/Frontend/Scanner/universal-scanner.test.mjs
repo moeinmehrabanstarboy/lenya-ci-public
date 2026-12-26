@@ -86,6 +86,30 @@ test('GS1 parser supports traceability, manufacturing and logistics AI families'
     assert.equal(parsed['3912'], '84012345');
 });
 
+test('GS1 asset and production identifiers validate their precise formats', () => {
+    const parsed = parseGs1ElementString(
+        '(8002)MOBILE-ID-001' +
+        '(8003)00036000291452ASSET-RETURN-01' +
+        '(8004)ASSET-INDIVIDUAL-001' +
+        '(8006)000360002914520001' +
+        '(8008)260126143015' +
+        '(8017)123456789012345675'
+    );
+
+    assert.equal(parsed['8002'], 'MOBILE-ID-001');
+    assert.equal(parsed['8003'], '00036000291452ASSET-RETURN-01');
+    assert.equal(parsed['8004'], 'ASSET-INDIVIDUAL-001');
+    assert.equal(parsed['8006'], '000360002914520001');
+    assert.equal(parsed['8008'], '260126143015');
+    assert.equal(parsed['8017'], '123456789012345675');
+
+    assert.throws(() => parseGs1ElementString('(8003)10036000291452ASSET-01'));
+    assert.throws(() => parseGs1ElementString('(8006)000360002914530001'));
+    assert.throws(() => parseGs1ElementString('(8008)260126241000'));
+    assert.throws(() => parseGs1ElementString('(8008)260126146099'));
+    assert.throws(() => parseGs1ElementString('(8017)123456789012345676'));
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
@@ -371,4 +395,27 @@ test('unknown GS1 scans retain their parsed traceability attributes for review',
     assert.equal(result.status, 'unknown');
     assert.equal(result.line.gs1['10'], 'UNMATCHED-LOT');
     assert.equal(result.line.gs1['17'], '260301');
+});
+
+
+test('GS1 GRAI/GIAI/ITIP identifiers preserve individual asset and piece identity', () => {
+    const session = new MultiScanSession();
+    const product = { status: 'matched', product: { id: 700, sku: 'ASSET-700', name: 'Tracked asset' } };
+    const grai = '(01)00036000291452(8003)00036000291452ASSET-01';
+    const giai = '(01)00036000291452(8004)ASSET-INDIVIDUAL-01';
+    const itip = '(8006)000360002914520001';
+
+    const first = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 100);
+    const repeated = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 200);
+    const second = session.add({ value: giai, format: 'GS1-128', source: 'usb' }, product, 300);
+    const third = session.add({ value: itip, format: 'GS1-128', source: 'usb' }, product, 400);
+
+    assert.equal(first.status, 'added');
+    assert.equal(repeated.status, 'duplicate-ignored');
+    assert.equal(second.status, 'added');
+    assert.equal(third.status, 'added');
+    assert.equal(session.uniqueCount, 3);
+    assert.equal(session.queue[0].serialized, true);
+    assert.equal(session.queue[1].serialized, true);
+    assert.equal(session.queue[2].serialized, true);
 });

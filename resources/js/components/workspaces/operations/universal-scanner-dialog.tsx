@@ -675,6 +675,13 @@ export default function UniversalScannerDialog({
                                         {item.gs1['30'] ? <span>تعداد بسته (AI 30): <bdi dir="ltr">{item.gs1['30']}</bdi></span> : null}
                                         {item.gs1['37'] ? <span>تعداد اقلام (AI 37): <bdi dir="ltr">{item.gs1['37']}</bdi></span> : null}
                                         {item.gs1['3103'] ? <span>وزن خالص (AI 3103): <bdi dir="ltr">{item.gs1['3103']}</bdi></span> : null}
+                                        {item.gs1['8002'] ? <span>شناسه تلفن همراه (AI 8002): <bdi dir="ltr">{item.gs1['8002']}</bdi></span> : null}
+                                        {item.gs1['8003'] ? <span>دارایی بازگشت‌پذیر GRAI (AI 8003): <bdi dir="ltr">{item.gs1['8003']}</bdi></span> : null}
+                                        {item.gs1['8004'] ? <span>شناسه دارایی GIAI (AI 8004): <bdi dir="ltr">{item.gs1['8004']}</bdi></span> : null}
+                                        {item.gs1['8006'] ? <span>شناسه قطعه ITIP (AI 8006): <bdi dir="ltr">{item.gs1['8006']}</bdi></span> : null}
+                                        {item.gs1['8008'] ? <span>زمان تولید (YYMMDDhhmmss): <bdi dir="ltr">{item.gs1['8008']}</bdi></span> : null}
+                                        {item.gs1['8017'] ? <span>شناسه خدمت ارائه‌دهنده GSRN: <bdi dir="ltr">{item.gs1['8017']}</bdi></span> : null}
+                                        {item.gs1['8018'] ? <span>شناسه خدمت دریافت‌کننده GSRN: <bdi dir="ltr">{item.gs1['8018']}</bdi></span> : null}
 
                                 {item.serialized ? <span>مقدار این ردیف به‌دلیل شناسه سریالی روی ۱ ثابت است.</span> : null}
                                     </div>

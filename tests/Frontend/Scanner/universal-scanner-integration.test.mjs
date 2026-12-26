@@ -221,6 +221,10 @@ test('GS1 traceability fields are displayed and serial line quantity remains fix
     assert.match(scannerDialog, /item\.gs1\['30'\]/);
     assert.match(scannerDialog, /item\.gs1\['37'\]/);
     assert.match(scannerDialog, /item\.gs1\['3103'\]/);
+    assert.match(scannerDialog, /item\.gs1\['8003'\]/);
+    assert.match(scannerDialog, /item\.gs1\['8004'\]/);
+    assert.match(scannerDialog, /item\.gs1\['8006'\]/);
+    assert.match(scannerDialog, /item\.gs1\['8008'\]/);
     assert.match(scannerDialog, /item\.serialized/);
     assert.match(scannerDialog, /item\.status !== 'matched' \|\| item\.serialized/);
 });

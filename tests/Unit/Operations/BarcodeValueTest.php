@@ -97,6 +97,40 @@ class BarcodeValueTest extends TestCase
         self::assertSame('84012345', $parsed['3912']);
     }
 
+    public function test_gs1_asset_and_production_identifiers_validate_their_precise_formats(): void
+    {
+        $parsed = BarcodeValue::parseGs1(
+            '(8002)MOBILE-ID-001'
+            .'(8003)00036000291452ASSET-RETURN-01'
+            .'(8004)ASSET-INDIVIDUAL-001'
+            .'(8006)000360002914520001'
+            .'(8008)260126143015'
+            .'(8017)123456789012345675'
+        );
+
+        self::assertSame('MOBILE-ID-001', $parsed['8002']);
+        self::assertSame('00036000291452ASSET-RETURN-01', $parsed['8003']);
+        self::assertSame('ASSET-INDIVIDUAL-001', $parsed['8004']);
+        self::assertSame('000360002914520001', $parsed['8006']);
+        self::assertSame('260126143015', $parsed['8008']);
+        self::assertSame('123456789012345675', $parsed['8017']);
+
+        foreach ([
+            '(8003)10036000291452ASSET-01',
+            '(8006)000360002914530001',
+            '(8008)260126241000',
+            '(8008)260126146099',
+            '(8017)123456789012345676',
+        ] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid);
+                self::fail('Invalid GS1 asset and time identifiers must be rejected.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';

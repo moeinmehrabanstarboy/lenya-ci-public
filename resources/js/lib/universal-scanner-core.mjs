@@ -29,6 +29,7 @@ const GS1_FIXED_LENGTHS = Object.freeze({
     '410': 13, '411': 13, '412': 13, '413': 13,
     '414': 13, '415': 13, '416': 13, '417': 13,
     '422': 3, '424': 3, '425': 3, '426': 3,
+    '8006': 18, '8017': 18, '8018': 18,
 });
 
 const GS1_VARIABLE_RULES = Object.freeze({
@@ -64,6 +65,10 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '421': { min: 4, max: 12, numericPrefix: 3, suffixCharacterSet: 'x' },
     '423': { min: 4, max: 15, numeric: true },
     '427': { min: 1, max: 3, characterSet: 'x' },
+    '8002': { min: 1, max: 20, characterSet: 'x' },
+    '8003': { min: 14, max: 30, numericPrefix: 14, prefixStartsWith: '0', suffixCharacterSet: 'x', checkDigitLength: 14 },
+    '8004': { min: 1, max: 30, characterSet: 'x' },
+    '8008': { min: 8, max: 12, numeric: true, validLengths: [8, 10, 12], dateTime: true },
 });
 
 const GS1_MEASURE_AI_PREFIXES = Object.freeze([
@@ -79,13 +84,15 @@ const GS1_X82_REGEX = /^[!%-?A-Z_a-z"]+$/u;
 const GS1_DATE_AIS = new Set(['11', '12', '13', '15', '16', '17']);
 const GS1_TRACEABILITY_AIS = Object.freeze([
     '00', '10', '11', '13', '15', '16', '17', '20', '21', '22', '250',
+    '8002', '8003', '8004', '8006', '8008', '8017', '8018',
 ]);
 
-const GS1_SERIAL_AIS = new Set(['21', '250']);
+const GS1_SERIAL_AIS = new Set(['21', '250', '8002', '8004', '8006']);
 
 const GS1_CHECK_DIGIT_AIS = new Set([
     '00', '01', '02', '03', '402',
     '410', '411', '412', '413', '414', '415', '416', '417',
+    '8017', '8018',
 ]);
 
 function gs1KnownAis() {
@@ -161,8 +168,11 @@ function gs1Metadata(ai) {
             numericPrefix: 0,
             characterSet: null,
             suffixCharacterSet: null,
-            checkDigitLength: GS1_CHECK_DIGIT_AIS.has(ai) ? fixed : 0,
+            checkDigitLength: ai === '8006' ? 14 : (GS1_CHECK_DIGIT_AIS.has(ai) ? fixed : 0),
             date: GS1_DATE_AIS.has(ai),
+            prefixStartsWith: null,
+            validLengths: null,
+            dateTime: false,
         };
     }
 
@@ -178,6 +188,9 @@ function gs1Metadata(ai) {
             suffixCharacterSet: rule.suffixCharacterSet ?? null,
             checkDigitLength: rule.checkDigitLength ?? 0,
             date: false,
+            prefixStartsWith: rule.prefixStartsWith ?? null,
+            validLengths: rule.validLengths ?? null,
+            dateTime: rule.dateTime === true,
         };
     }
 
@@ -194,6 +207,9 @@ function gs1Metadata(ai) {
             suffixCharacterSet: null,
             checkDigitLength: 0,
             date: false,
+            prefixStartsWith: null,
+            validLengths: null,
+            dateTime: false,
         };
     }
 
@@ -208,6 +224,9 @@ function gs1Metadata(ai) {
             suffixCharacterSet: null,
             checkDigitLength: 0,
             date: false,
+            prefixStartsWith: null,
+            validLengths: null,
+            dateTime: false,
         };
     }
 
@@ -257,6 +276,9 @@ function validateGs1Data(ai, value, metadata) {
 
     if (metadata.numericPrefix > 0) {
         const prefix = value.slice(0, metadata.numericPrefix);
+        if (metadata.prefixStartsWith && !prefix.startsWith(metadata.prefixStartsWith)) {
+            throw new Error('Invalid GS1 identifier prefix: ' + ai);
+        }
         if (!new RegExp('^\\d{' + metadata.numericPrefix + '}$', 'u').test(prefix)) {
             throw new Error('Invalid GS1 numeric prefix: ' + ai);
         }
@@ -281,6 +303,24 @@ function validateGs1Data(ai, value, metadata) {
 
     if (metadata.date && !isValidGs1Date(value)) {
         throw new Error('Invalid GS1 calendar date: ' + ai);
+    }
+
+    if (metadata.validLengths && !metadata.validLengths.includes(length)) {
+        throw new Error('Invalid GS1 optional-field length: ' + ai);
+    }
+
+    if (metadata.dateTime) {
+        const hour = Number(value.slice(6, 8));
+        const minute = length >= 10 ? Number(value.slice(8, 10)) : 0;
+        const second = length >= 12 ? Number(value.slice(10, 12)) : 0;
+        if (
+            !isValidGs1Date(value.slice(0, 6)) ||
+            hour > 23 ||
+            minute > 59 ||
+            second > 59
+        ) {
+            throw new Error('Invalid GS1 production date/time: ' + ai);
+        }
     }
 }
 
@@ -521,9 +561,13 @@ export class MultiScanSession {
                     : []
             )
             : [];
-        const serialized = Boolean(gs1 && [...GS1_SERIAL_AIS].some((ai) =>
-            typeof gs1[ai] === 'string' && gs1[ai] !== ''
-        ));
+        const graiHasSerial = typeof gs1?.['8003'] === 'string' && gs1['8003'].length > 14;
+        const serialized = Boolean(
+            gs1 && (
+                [...GS1_SERIAL_AIS].some((ai) => typeof gs1[ai] === 'string' && gs1[ai] !== '') ||
+                graiHasSerial
+            )
+        );
         const baseIdentity = matchedProduct
             ? 'product:' + matchedProduct.id +
                 (traceability.length ? ':gs1:' + JSON.stringify(traceability) : '')

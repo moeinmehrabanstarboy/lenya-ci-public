@@ -15,6 +15,7 @@ final class BarcodeValue
         '410' => 13, '411' => 13, '412' => 13, '413' => 13,
         '414' => 13, '415' => 13, '416' => 13, '417' => 13,
         '422' => 3, '424' => 3, '425' => 3, '426' => 3,
+        '8006' => 18, '8017' => 18, '8018' => 18,
     ];
 
     private const GS1_VARIABLE_RULES = [
@@ -50,6 +51,10 @@ final class BarcodeValue
         '421' => ['min' => 4, 'max' => 12, 'numeric_prefix' => 3, 'suffix_character_set' => 'x'],
         '423' => ['min' => 4, 'max' => 15, 'numeric' => true],
         '427' => ['min' => 1, 'max' => 3, 'character_set' => 'x'],
+        '8002' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
+        '8003' => ['min' => 14, 'max' => 30, 'numeric_prefix' => 14, 'prefix_starts_with' => '0', 'suffix_character_set' => 'x', 'check_digit_length' => 14],
+        '8004' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '8008' => ['min' => 8, 'max' => 12, 'numeric' => true, 'valid_lengths' => [8, 10, 12], 'date_time' => true],
     ];
 
     private const GS1_MEASURE_AI_PREFIXES = [
@@ -64,6 +69,7 @@ final class BarcodeValue
     private const GS1_CHECK_DIGIT_AIS = [
         '00', '01', '02', '03', '402',
         '410', '411', '412', '413', '414', '415', '416', '417',
+        '8017', '8018',
     ];
 
     private const GS1_DATE_AIS = ['11', '12', '13', '15', '16', '17'];
@@ -360,7 +366,10 @@ final class BarcodeValue
      *   suffix_character_set: string|null,
      *   character_set: string|null,
      *   check_digit_length: int,
-     *   date: bool
+     *   date: bool,
+     *   prefix_starts_with: string|null,
+     *   valid_lengths: list<int>|null,
+     *   date_time: bool
      * }
      */
     private static function gs1AiMetadata(string $ai): array
@@ -375,8 +384,11 @@ final class BarcodeValue
                 'numeric_prefix' => 0,
                 'suffix_character_set' => null,
                 'character_set' => null,
-                'check_digit_length' => in_array($ai, self::GS1_CHECK_DIGIT_AIS, true) ? $fixed : 0,
+                'check_digit_length' => $ai === '8006' ? 14 : (in_array($ai, self::GS1_CHECK_DIGIT_AIS, true) ? $fixed : 0),
                 'date' => in_array($ai, self::GS1_DATE_AIS, true),
+                'prefix_starts_with' => null,
+                'valid_lengths' => null,
+                'date_time' => false,
             ];
         }
 
@@ -392,6 +404,9 @@ final class BarcodeValue
                 'character_set' => $rule['character_set'] ?? null,
                 'check_digit_length' => (int) ($rule['check_digit_length'] ?? 0),
                 'date' => false,
+                'prefix_starts_with' => $rule['prefix_starts_with'] ?? null,
+                'valid_lengths' => $rule['valid_lengths'] ?? null,
+                'date_time' => ($rule['date_time'] ?? false) === true,
             ];
         }
 
@@ -407,6 +422,9 @@ final class BarcodeValue
                     'character_set' => null,
                     'check_digit_length' => 0,
                     'date' => false,
+                    'prefix_starts_with' => null,
+                    'valid_lengths' => null,
+                    'date_time' => false,
                 ];
             }
         }
@@ -416,6 +434,7 @@ final class BarcodeValue
                 'fixed' => null, 'min' => 1, 'max' => 15, 'numeric' => true,
                 'numeric_prefix' => 0, 'suffix_character_set' => null, 'character_set' => null,
                 'check_digit_length' => 0, 'date' => false,
+                'prefix_starts_with' => null, 'valid_lengths' => null, 'date_time' => false,
             ];
         }
 
@@ -461,6 +480,9 @@ final class BarcodeValue
 
         if ($meta['numeric_prefix'] > 0) {
             $prefix = substr($data, 0, $meta['numeric_prefix']);
+            if ($meta['prefix_starts_with'] !== null && ! str_starts_with($prefix, $meta['prefix_starts_with'])) {
+                throw ValidationException::withMessages(['value' => 'پیشوند شناسه GS1 معتبر نیست.']);
+            }
             if (preg_match('/^\\d{'.$meta['numeric_prefix'].'}$/', $prefix) !== 1) {
                 throw ValidationException::withMessages(['value' => 'پیشوند عددی GS1 معتبر نیست.']);
             }
@@ -482,6 +504,24 @@ final class BarcodeValue
 
         if ($meta['date'] && ! self::isValidGs1Date($data)) {
             throw ValidationException::withMessages(['value' => 'تاریخ شناسه کاربردی GS1 معتبر نیست.']);
+        }
+
+        if ($meta['valid_lengths'] !== null && ! in_array($length, $meta['valid_lengths'], true)) {
+            throw ValidationException::withMessages(['value' => 'طول فیلد اختیاری شناسه GS1 معتبر نیست.']);
+        }
+
+        if ($meta['date_time']) {
+            $hour = (int) substr($data, 6, 2);
+            $minute = $length >= 10 ? (int) substr($data, 8, 2) : 0;
+            $second = $length >= 12 ? (int) substr($data, 10, 2) : 0;
+            if (
+                ! self::isValidGs1Date(substr($data, 0, 6))
+                || $hour > 23
+                || $minute > 59
+                || $second > 59
+            ) {
+                throw ValidationException::withMessages(['value' => 'زمان تولید در شناسه GS1 معتبر نیست.']);
+            }
         }
     }
 
