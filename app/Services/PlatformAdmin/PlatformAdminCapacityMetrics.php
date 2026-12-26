@@ -71,6 +71,7 @@ final class PlatformAdminCapacityMetrics
         return [
             'subscriptions' => $subscriptionQuery,
             'payments' => $this->paymentOverview($now),
+            'queue' => $this->queueOverview($now),
             'workspace_memberships' => $activeMemberships,
             'workspace_capacity' => $this->workspaceCapacityOverview($now),
             'storage' => $this->storageOverview($now),
@@ -79,6 +80,77 @@ final class PlatformAdminCapacityMetrics
         ];
     }
 
+
+    /**
+     * Aggregate database-backed queue state without reading or returning job
+     * payloads, exception bodies, UUIDs, or tenant-specific job metadata.
+     *
+     * External queue drivers are deliberately reported as unavailable instead
+     * of presenting the empty local jobs table as a healthy/empty queue.
+     *
+     * @return array<string, bool|int|string|null>
+     */
+    private function queueOverview(mixed $now): array
+    {
+        $driver = (string) config('queue.default', 'database');
+        $databaseQueueAvailable = $driver === 'database'
+            && Schema::hasTable('jobs')
+            && Schema::hasColumns('jobs', ['reserved_at', 'available_at', 'created_at']);
+
+        $pendingJobs = null;
+        $pendingOlderThan15Minutes = null;
+        $reservedJobs = null;
+        $delayedJobs = null;
+
+        if ($databaseQueueAvailable) {
+            $nowTimestamp = $now->getTimestamp();
+            $readyJobs = DB::table('jobs')
+                ->whereNull('reserved_at')
+                ->where('available_at', '<=', $nowTimestamp);
+
+            $pendingJobs = (int) (clone $readyJobs)->count();
+            $pendingOlderThan15Minutes = (int) (clone $readyJobs)
+                ->where('available_at', '<=', $nowTimestamp - 900)
+                ->count();
+            $reservedJobs = (int) DB::table('jobs')
+                ->whereNotNull('reserved_at')
+                ->count();
+            $delayedJobs = (int) DB::table('jobs')
+                ->whereNull('reserved_at')
+                ->where('available_at', '>', $nowTimestamp)
+                ->count();
+        }
+
+        $failedDriver = (string) config('queue.failed.driver', 'database-uuids');
+        $failedJobsAvailable = $failedDriver === 'database-uuids'
+            && Schema::hasTable('failed_jobs')
+            && Schema::hasColumns('failed_jobs', ['failed_at']);
+
+        $failedJobsTotal = null;
+        $failedJobsLast24Hours = null;
+        $lastFailedAt = null;
+
+        if ($failedJobsAvailable) {
+            $failedJobsTotal = (int) DB::table('failed_jobs')->count();
+            $failedJobsLast24Hours = (int) DB::table('failed_jobs')
+                ->where('failed_at', '>=', $now->copy()->subDay())
+                ->count();
+            $lastFailedAt = DB::table('failed_jobs')->max('failed_at');
+        }
+
+        return [
+            'driver' => $driver,
+            'database_queue_available' => $databaseQueueAvailable,
+            'pending_jobs' => $pendingJobs,
+            'pending_older_than_15m' => $pendingOlderThan15Minutes,
+            'reserved_jobs' => $reservedJobs,
+            'delayed_jobs' => $delayedJobs,
+            'failed_jobs_available' => $failedJobsAvailable,
+            'failed_jobs_total' => $failedJobsTotal,
+            'failed_last_24h' => $failedJobsLast24Hours,
+            'last_failed_at' => $lastFailedAt,
+        ];
+    }
 
     /**
      * Return only global payment aggregates for subscription operations.

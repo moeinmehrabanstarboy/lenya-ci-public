@@ -392,6 +392,102 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             'last_run_status' => 'running',
         ]);
     }
+    public function test_platform_capacity_reports_database_queue_and_failed_jobs_as_safe_aggregates(): void
+    {
+        config([
+            'queue.default' => 'database',
+            'queue.failed.driver' => 'database-uuids',
+        ]);
+
+        $now = now()->getTimestamp();
+        DB::table('jobs')->insert([
+            [
+                'queue' => 'default',
+                'payload' => '{"tenant_id":17,"secret":"must-not-be-returned"}',
+                'attempts' => 0,
+                'reserved_at' => null,
+                'available_at' => $now - 1200,
+                'created_at' => $now - 1500,
+            ],
+            [
+                'queue' => 'default',
+                'payload' => '{"private":"queued"}',
+                'attempts' => 0,
+                'reserved_at' => null,
+                'available_at' => $now - 60,
+                'created_at' => $now - 120,
+            ],
+            [
+                'queue' => 'default',
+                'payload' => '{"private":"reserved"}',
+                'attempts' => 1,
+                'reserved_at' => $now - 300,
+                'available_at' => $now - 900,
+                'created_at' => $now - 1200,
+            ],
+            [
+                'queue' => 'default',
+                'payload' => '{"private":"delayed"}',
+                'attempts' => 0,
+                'reserved_at' => null,
+                'available_at' => $now + 300,
+                'created_at' => $now,
+            ],
+        ]);
+
+        DB::table('failed_jobs')->insert([
+            [
+                'uuid' => (string) Str::uuid(),
+                'connection' => 'database',
+                'queue' => 'default',
+                'payload' => '{"secret":"failed-payload-secret"}',
+                'exception' => 'SensitiveException with customer data',
+                'failed_at' => now()->subHour(),
+            ],
+            [
+                'uuid' => (string) Str::uuid(),
+                'connection' => 'database',
+                'queue' => 'default',
+                'payload' => '{"secret":"old-failed-payload"}',
+                'exception' => 'OldSensitiveException',
+                'failed_at' => now()->subDays(2),
+            ],
+        ]);
+
+        $queue = app(PlatformAdminCapacityMetrics::class)->overview()['queue'];
+
+        $this->assertSame('database', $queue['driver']);
+        $this->assertTrue($queue['database_queue_available']);
+        $this->assertSame(2, $queue['pending_jobs']);
+        $this->assertSame(1, $queue['pending_older_than_15m']);
+        $this->assertSame(1, $queue['reserved_jobs']);
+        $this->assertSame(1, $queue['delayed_jobs']);
+        $this->assertTrue($queue['failed_jobs_available']);
+        $this->assertSame(2, $queue['failed_jobs_total']);
+        $this->assertSame(1, $queue['failed_last_24h']);
+        $this->assertSame(now()->subHour()->toDateTimeString(), $queue['last_failed_at']);
+        $this->assertStringNotContainsString('must-not-be-returned', json_encode($queue));
+        $this->assertStringNotContainsString('failed-payload-secret', json_encode($queue));
+        $this->assertStringNotContainsString('SensitiveException', json_encode($queue));
+        $this->assertArrayNotHasKey('payload', $queue);
+        $this->assertArrayNotHasKey('exception', $queue);
+        $this->assertArrayNotHasKey('tenant_id', $queue);
+    }
+
+    public function test_platform_capacity_does_not_report_external_queue_as_an_empty_database_queue(): void
+    {
+        config(['queue.default' => 'redis']);
+
+        $queue = app(PlatformAdminCapacityMetrics::class)->overview()['queue'];
+
+        $this->assertSame('redis', $queue['driver']);
+        $this->assertFalse($queue['database_queue_available']);
+        $this->assertNull($queue['pending_jobs']);
+        $this->assertNull($queue['pending_older_than_15m']);
+        $this->assertNull($queue['reserved_jobs']);
+        $this->assertNull($queue['delayed_jobs']);
+    }
+
     public function test_platform_capacity_metrics_include_stored_and_reserved_tenant_storage(): void
     {
         $owner = User::factory()->create();

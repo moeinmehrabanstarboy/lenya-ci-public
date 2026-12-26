@@ -4006,3 +4006,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Its target sale fixture used USD even though the source reversed credit note was EUR. Currency validation correctly ran before the reversed-note check, so the test was asserting the wrong validation path. Updated the target sale fixture to EUR to reach and assert the intended `credit_note_id` reversal guard. Production logic unchanged.
 - All six previously failing bank/cash analytics regressions now pass after the movement-source column collision fix. Security audit passed. MySQL 8.4 suite for the previous HEAD was still running after migrations succeeded; no MySQL pass claimed.
 - Next: exact-head SQLite/MySQL/security and migration rollback/reapply, then frontend contract/type/build checks and remaining concurrency validation. Not merge-ready until those complete.
+
+
+## Continuation — platform background queue observability — 2026-12-26
+
+- Added aggregate platform-admin visibility for the database queue: ready jobs, ready jobs waiting over 15 minutes, reserved jobs, delayed jobs, failed-job total, and failures in the last 24 hours.
+- Only counts and a last-failure timestamp are returned. Job payloads, exception bodies, UUIDs, job IDs and tenant details are never selected. Redis/other external queue drivers return null for database backlog metrics rather than a misleading zero.
+- Added service/controller/UI support and tests for queue-state boundaries and sensitive-field omission. No queue work was dispatched/retried, no failed jobs were deleted, and no scheduler configuration was changed.
+- Validation pending on the resulting branch HEAD; no merge-readiness claim. main/development remain untouched.

@@ -101,6 +101,7 @@ final class PlatformAdminDashboardController extends Controller
                 'platform_admins' => count(config('growth.platform_admin_ids', [])),
                 'subscriptions' => $capacity['subscriptions'],
                 'payments' => $capacity['payments'],
+                'queue' => $capacity['queue'],
                 'storage' => $capacity['storage'],
                 'workspace_memberships' => $capacity['workspace_memberships'],
                 'workspace_capacity' => $capacity['workspace_capacity'],

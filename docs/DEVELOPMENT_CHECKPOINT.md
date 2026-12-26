@@ -5760,3 +5760,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Remaining failure: customer-credit-note reversal test expected the `credit_note_id` validation key, but its target receivable fixture was created in USD while the reversed credit note was EUR. Currency validation therefore correctly fired first. Corrected the test target sale currency to EUR so the scenario reaches the intended reversed-credit-note guard. No production service behavior was changed for this test-only issue.
 - Security Audit on `d05e997c` passed. MySQL 8.4 full suite was still running after successful migration; a completed result is not claimed.
 - Next: run exact-head SQLite/MySQL/security CI and migration rollback/reapply; only then proceed to final frontend/API/build verification. No protected-branch change or merge.
+
+
+### Assistant 4 — platform background queue observability — 2026-12-26
+
+- Added platform-admin-only aggregate queue health from the standard database queue tables: ready jobs, ready jobs waiting more than 15 minutes, reserved jobs, delayed jobs, failed-job total and failures in the last 24 hours.
+- Metrics intentionally select counts/timestamps only; payloads, exception text, UUIDs, job IDs and tenant metadata are never returned. External queue drivers such as Redis are reported as unavailable for database queue counts, not falsely as an empty queue.
+- Added regression coverage for database-backed counts, delayed/reserved/ready separation, 24-hour failure window, and privacy-safe output. Added dashboard cards and controller wiring.
+- Exact-head CI for this change is pending. No worker dispatch, queue retry, failed-job deletion, or scheduler change was performed. main/development remain untouched; no merge/rebase/cherry-pick/PR.

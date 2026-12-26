@@ -63,6 +63,18 @@ type Overview = {
             event_count: number;
         }>;
     };
+    queue: {
+        driver: string;
+        database_queue_available: boolean;
+        pending_jobs: number | null;
+        pending_older_than_15m: number | null;
+        reserved_jobs: number | null;
+        delayed_jobs: number | null;
+        failed_jobs_available: boolean;
+        failed_jobs_total: number | null;
+        failed_last_24h: number | null;
+        last_failed_at: string | null;
+    };
     storage: {
         total_used_bytes: number;
         metered_used_bytes: number;
@@ -413,6 +425,49 @@ export default function PlatformAdminDashboard({
                             icon={<CreditCard aria-hidden="true" />}
                             tone="violet"
                         />
+                        {overview.queue.database_queue_available && (
+                            <>
+                                <MetricCard
+                                    label="کارهای آماده اجرا"
+                                    value={overview.queue.pending_jobs ?? 0}
+                                    detail={
+                                        number(overview.queue.pending_older_than_15m ?? 0) +
+                                        ' مورد با بیش از ۱۵ دقیقه انتظار'
+                                    }
+                                    icon={<Activity aria-hidden="true" />}
+                                    tone="amber"
+                                />
+                                <MetricCard
+                                    label="کارهای رزروشده"
+                                    value={overview.queue.reserved_jobs ?? 0}
+                                    detail="در اختیار Worker؛ شامل زمان اجرای جاری"
+                                    icon={<Clock3 aria-hidden="true" />}
+                                    tone="blue"
+                                />
+                                <MetricCard
+                                    label="کارهای زمان‌بندی‌شده برای Retry"
+                                    value={overview.queue.delayed_jobs ?? 0}
+                                    detail="تا زمان available_at در صف اجرا نمی‌شوند"
+                                    icon={<Clock3 aria-hidden="true" />}
+                                    tone="slate"
+                                />
+                            </>
+                        )}
+                        {overview.queue.failed_jobs_available && (
+                            <MetricCard
+                                label="کارهای پس‌زمینه ناموفق"
+                                value={overview.queue.failed_jobs_total ?? 0}
+                                detail={
+                                    number(overview.queue.failed_last_24h ?? 0) +
+                                    ' شکست در ۲۴ ساعت اخیر' +
+                                    (overview.queue.last_failed_at
+                                        ? ' · آخرین مورد ' + dateLabel(overview.queue.last_failed_at)
+                                        : '')
+                                }
+                                icon={<Activity aria-hidden="true" />}
+                                tone="violet"
+                            />
+                        )}
                         <MetricCard
                             label="مصرف ذخیره‌سازی سهمیه‌دار"
                             value={gib(overview.storage.metered_used_bytes)}
