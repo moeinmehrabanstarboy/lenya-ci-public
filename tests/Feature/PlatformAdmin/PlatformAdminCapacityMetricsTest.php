@@ -477,10 +477,16 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
     public function test_platform_capacity_uses_configured_database_queue_and_failed_job_tables(): void
     {
-        // Keep the RefreshDatabase-managed in-memory connection intact.
-        // Purging it mid-test leaves its transaction open and breaks later test setup.
+        config([
+            'database.connections.queue_metrics_test' => [
+                'driver' => 'sqlite',
+                'database' => ':memory:',
+                'prefix' => '',
+                'foreign_key_constraints' => true,
+            ],
+        ]);
 
-        Schema::connection('sqlite')->create('queue_metrics_jobs', function ($table): void {
+        Schema::connection('queue_metrics_test')->create('queue_metrics_jobs', function ($table): void {
             $table->id();
             $table->string('queue')->index();
             $table->longText('payload');
@@ -489,7 +495,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             $table->unsignedInteger('available_at');
             $table->unsignedInteger('created_at');
         });
-        Schema::connection('sqlite')->create('queue_metrics_failed_jobs', function ($table): void {
+        Schema::connection('queue_metrics_test')->create('queue_metrics_failed_jobs', function ($table): void {
             $table->id();
             $table->string('uuid')->unique();
             $table->string('connection');
@@ -501,15 +507,15 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
         config([
             'queue.default' => 'database',
-            'queue.connections.database.connection' => 'sqlite',
+            'queue.connections.database.connection' => 'queue_metrics_test',
             'queue.connections.database.table' => 'queue_metrics_jobs',
             'queue.failed.driver' => 'database-uuids',
-            'queue.failed.database' => 'sqlite',
+            'queue.failed.database' => 'queue_metrics_test',
             'queue.failed.table' => 'queue_metrics_failed_jobs',
         ]);
 
         $now = now()->getTimestamp();
-        DB::connection('sqlite')->table('queue_metrics_jobs')->insert([
+        DB::connection('queue_metrics_test')->table('queue_metrics_jobs')->insert([
             'queue' => 'default',
             'payload' => '{"secret":"custom-queue-payload"}',
             'attempts' => 0,
@@ -517,7 +523,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             'available_at' => $now - 1200,
             'created_at' => $now - 1200,
         ]);
-        DB::connection('sqlite')->table('queue_metrics_failed_jobs')->insert([
+        DB::connection('queue_metrics_test')->table('queue_metrics_failed_jobs')->insert([
             'uuid' => (string) Str::uuid(),
             'connection' => 'database',
             'queue' => 'default',
