@@ -154,31 +154,59 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     },
     {
         pattern: /^\/admin\/growth\/campaigns$/,
-        targets: ['admin-growth-campaigns-overview', 'admin-growth-campaigns-create', 'admin-growth-campaigns-list'],
+        targets: [
+            'admin-growth-campaigns-overview',
+            'admin-growth-campaigns-create',
+            'admin-growth-campaigns-list',
+        ],
     },
     {
         pattern: /^\/admin\/growth\/content$/,
-        targets: ['admin-growth-content-overview', 'admin-growth-content-pages', 'admin-growth-content-edit'],
+        targets: [
+            'admin-growth-content-overview',
+            'admin-growth-content-pages',
+            'admin-growth-content-edit',
+        ],
     },
     {
         pattern: /^\/admin\/growth\/industries$/,
-        targets: ['admin-growth-industries-overview', 'admin-growth-industries-list', 'admin-growth-industries-edit'],
+        targets: [
+            'admin-growth-industries-overview',
+            'admin-growth-industries-list',
+            'admin-growth-industries-edit',
+        ],
     },
     {
         pattern: /^\/admin\/growth\/experiments$/,
-        targets: ['admin-growth-experiments-overview', 'admin-growth-experiments-create', 'admin-growth-experiments-list'],
+        targets: [
+            'admin-growth-experiments-overview',
+            'admin-growth-experiments-create',
+            'admin-growth-experiments-list',
+        ],
     },
     {
         pattern: /^\/admin\/growth\/demos$/,
-        targets: ['admin-growth-demos-overview', 'admin-growth-demos-scenarios', 'admin-growth-demos-history'],
+        targets: [
+            'admin-growth-demos-overview',
+            'admin-growth-demos-scenarios',
+            'admin-growth-demos-history',
+        ],
     },
     {
         pattern: /^\/admin\/growth\/agent$/,
-        targets: ['admin-growth-agent-overview', 'admin-growth-agent-data', 'admin-growth-agent-prompt'],
+        targets: [
+            'admin-growth-agent-overview',
+            'admin-growth-agent-data',
+            'admin-growth-agent-prompt',
+        ],
     },
     {
         pattern: /^\/admin\/growth\/media$/,
-        targets: ['admin-growth-media-overview', 'admin-growth-media-upload', 'admin-growth-media-library'],
+        targets: [
+            'admin-growth-media-overview',
+            'admin-growth-media-upload',
+            'admin-growth-media-library',
+        ],
     },
     {
         pattern: /^\/personal-finance$/,

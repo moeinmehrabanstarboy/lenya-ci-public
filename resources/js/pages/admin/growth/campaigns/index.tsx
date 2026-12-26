@@ -175,7 +175,10 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--campaigns space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4" data-lenya-tour-target="admin-growth-campaigns-overview">
+                <header
+                    className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4"
+                    data-lenya-tour-target="admin-growth-campaigns-overview"
+                >
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / CAMPAIGNS
@@ -817,7 +820,10 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                     </div>
                 )}
 
-                <section className="overflow-hidden rounded-2xl border bg-card" data-lenya-tour-target="admin-growth-campaigns-list">
+                <section
+                    className="overflow-hidden rounded-2xl border bg-card"
+                    data-lenya-tour-target="admin-growth-campaigns-list"
+                >
                     <div className="border-b p-4">
                         <h2 className="font-bold">
                             کمپین‌های ثبت‌شده{' '}

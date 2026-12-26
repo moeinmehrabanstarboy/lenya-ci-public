@@ -103,7 +103,10 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--media space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4" data-lenya-tour-target="admin-growth-media-overview">
+                <header
+                    className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4"
+                    data-lenya-tour-target="admin-growth-media-overview"
+                >
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / MEDIA
@@ -254,7 +257,10 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                     </div>
                 </form>
 
-                <section className="space-y-4" data-lenya-tour-target="admin-growth-media-library">
+                <section
+                    className="space-y-4"
+                    data-lenya-tour-target="admin-growth-media-library"
+                >
                     <div className="flex items-center justify-between">
                         <h2 className="font-black">رسانه‌های ثبت‌شده</h2>
                         <span className="text-sm text-muted-foreground">
@@ -311,7 +317,9 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                                     <p>
                                         نگهداری تا:{' '}
                                         {asset.retention_until
-                                            ? formatPersianDate(asset.retention_until)
+                                            ? formatPersianDate(
+                                                  asset.retention_until,
+                                              )
                                             : 'بدون مهلت'}
                                     </p>
                                     <p>ثبت‌کننده: {asset.creator || '—'}</p>

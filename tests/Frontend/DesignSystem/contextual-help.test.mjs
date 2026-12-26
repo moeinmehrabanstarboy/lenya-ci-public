@@ -1139,7 +1139,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'Industry action routes must not inherit the industry directory tour',
     );
     assert.equal(
-        resolveContextualSpotlightTargets('/admin/growth/experiments/12/report'),
+        resolveContextualSpotlightTargets(
+            '/admin/growth/experiments/12/report',
+        ),
         null,
         'Experiment report routes must not inherit the experiments index tour',
     );

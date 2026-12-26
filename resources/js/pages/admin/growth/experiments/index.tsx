@@ -120,7 +120,10 @@ export default function GrowthExperiments({ experiments }: Props) {
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--experiments space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4" data-lenya-tour-target="admin-growth-experiments-overview">
+                <header
+                    className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4"
+                    data-lenya-tour-target="admin-growth-experiments-overview"
+                >
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / EXPERIMENTS
@@ -326,7 +329,10 @@ export default function GrowthExperiments({ experiments }: Props) {
                         </p>
                     )}
                 </form>
-                <section className="overflow-hidden rounded-2xl border bg-card" data-lenya-tour-target="admin-growth-experiments-list">
+                <section
+                    className="overflow-hidden rounded-2xl border bg-card"
+                    data-lenya-tour-target="admin-growth-experiments-list"
+                >
                     <div className="border-b p-4">
                         <h2 className="font-black">
                             آزمایش‌های ثبت‌شده (
