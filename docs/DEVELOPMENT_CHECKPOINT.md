@@ -5653,3 +5653,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI for `97b66bc`: Tests `51871380090` pending; MySQL 8.4 `51871380097` pending; Security Audit `51871380115` queued at last poll.
 - Previous candidate `8e422a96`: Security Audit `51871290260` succeeded; Tests `51871290246` cancelled by the subsequent test-only push; MySQL `51871290289` remained in progress. No full-suite or MySQL pass is claimed.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — settlement idempotency account binding and duplicate provider reference — 2026-12-26
+
+- Feature branch test HEAD: `343d65ddfaa9d3088f55e3bcd3801612dc67c915`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Extended commerce settlement import idempotency coverage:
+  - Reusing an existing idempotency key with a different bank account/branch is rejected with an `idempotency_key` validation error because account and branch are part of the canonical payload hash.
+  - Reusing the same Provider settlement reference with a different idempotency key is rejected with a `settlement_reference` validation error.
+  - The batch count remains one; no duplicate line or batch evidence is inserted.
+- Test commit: `343d65ddfaa9d3088f55e3bcd3801612dc67c915`; test file content SHA: `f6c7e3611688a5787601788389ba778362f0b8c7`.
+- Exact-head CI for `343d65dd`: Tests `51871530959` pending; MySQL 8.4 `51871530940` pending; Security Audit `51871531028` queued at last poll.
+- Previous candidate `97b66bc1`: Security Audit `51871380115` succeeded; Tests `51871380090` and MySQL `51871380097` remained in progress when superseded. No full-suite or MySQL pass is claimed.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
