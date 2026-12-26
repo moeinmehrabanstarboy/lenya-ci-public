@@ -4154,3 +4154,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Local PHP/PHPUnit/MySQL is unavailable in this GitHub-only environment.
 - Current comparison: `1602` ahead / `1475` behind `diverged`; observed development HEAD `5fcdf5beea64800ebc333c1337f0152ed5d8afce`. Main remains untouched.
 - Remaining owner-gated items: approved statutory/accounting policies, genuine provider sandbox credentials and production restore/RPO/RTO plus legal retention/support decisions. Do not mark the mission fully complete until implementation and verifiable validation are complete; no merge/rebase/cherry-pick/PR without explicit approval.
+
+## Continuation verification — 2026-12-26 (latest)
+
+- Verified feature branch ref: `2357e0326d94a06204e2443fd8be9f6f353d163c` (checkpoint-only commit; parent/code HEAD: `7bb30c85808ba1d1ee03ac86f0e804c70a9a7af2`).
+- Verified current `development` ref: `5fcdf5beea64800ebc333c1337f0152ed5d8afce`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Fresh comparison: feature is **1,603 commits ahead / 1,475 behind**, status `diverged`, 300 changed files, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No branch synchronization or merge was attempted.
+- Exact code-HEAD CI for `7bb30c85`: Security Audit **success** (run `51981978858`); SQLite suite run `51981978813` still **in progress** at full PHPUnit suite; MySQL 8.4 run `51981978839` still **in progress** at full Laravel suite after successful environment setup, dependency installation and initial migrations. Migration rollback/reapply and frontend/static checks are still pending in those workflows. No full test pass is claimed.
+- The current branch tip is a documentation checkpoint; no workflow run is attached to `2357e032`. The implementation under validation remains `7bb30c85`.
+- Source inspection reconfirmed that commerce settlement import/matching is implemented in `WorkspaceCommerceSettlementService`; current tests cover exact payout amount/reference/account/currency matching, source-order matching, immutable idempotent imports and branch authorization. The broader cash/POS, supplier refund and channel reconciliation matrix remains open as recorded above.
+- Runtime limitation remains: repository GitHub operations only; no local PHP/Composer/PHPUnit/MySQL/Node/browser runtime. Do not mark tests passed without completed CI evidence.
+- Next implementation focus: complete cross-module commercial reconciliation assertions for cash/POS, supplier refund and settlement-to-ledger consistency, then review only reproduced CI failures. Keep `main` and `development` untouched; no PR, rebase, cherry-pick or merge without explicit approval.
