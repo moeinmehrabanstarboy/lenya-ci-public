@@ -9708,3 +9708,29 @@ Six tests were added for:
 - No local WAMP/browser, device, keyboard-only or screen-reader acceptance has been performed. No user-system deployment is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase, force-push or branch deletion.
 - Next: collect exact-head CI, fix only reproduced failures, then continue operational subpage and in-form contextual coverage.
+
+
+## Assistant 2 UX — purchase payment and four-vertical report guidance — 2026-12-26
+
+- Active branch: `development`; exact code/test SHA before documentation sync: `a4f5f5606c93c4de485569af64d9908b5b9112a5`.
+- Added Store purchase payment Spotlights for the live page overview, order list/empty state and eligible payment form.
+- Generalized the shared OperationalReportsPage with an opt-in vertical context. Store, Restaurant, Gaming and Hospitality wrappers now expose dedicated report overview, date-filter and results targets.
+- Extended route-specific guide resolution for Restaurant/Gaming/Hospitality report pages and added route maps for all four operational report pages.
+- Frontend tests now assert Laravel route contracts, page targets, correct vertical guide selection, and prevent Spotlight leakage to nested report exports/payment actions.
+- Changed files:
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/lib/contextual-help-routes.ts`
+  - `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+  - `resources/js/components/verticals/reports/operational-reports-page.tsx`
+  - `resources/js/pages/verticals/store/reports/index.tsx`
+  - `resources/js/pages/verticals/restaurant/reports/index.tsx`
+  - `resources/js/pages/verticals/gaming/reports/index.tsx`
+  - `resources/js/pages/verticals/hospitality/reports/index.tsx`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`
+  - `docs/ai-execution/assistant-2/WORKLOG.md`
+  - This checkpoint.
+- CI triggered on the exact code/test SHA: formatter, tests (SQLite/frontend contracts/build + browser/voice jobs), MySQL 8.4 and Security Audit. Results remain pending/in progress until checked on this SHA; no older or cancelled result is treated as a pass.
+- Local WAMP, real browser/mobile/keyboard/screen-reader acceptance is still outstanding. No local deployment is claimed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase, force-push or branch deletion.
+- Next: verify current code/test SHA CI, fix only reproduced failures, then continue remaining operational subpages and contextual guidance inside forms.
