@@ -218,13 +218,14 @@ final class CloseFinancialAccountingPeriod
                 ->where('entries.occurred_at', '<', $toExclusiveUtc)
                 ->orderBy('entries.id')
                 ->orderBy('lines.id')
-                ->get([
+                ->select([
                     'entries.id as entry_id',
                     'entries.currency',
                     'lines.id as line_id',
                     'lines.side',
                     'lines.amount',
-                ]);
+                ])
+                ->cursor();
 
             $entries = [];
             foreach ($periodRows as $row) {
