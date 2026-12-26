@@ -150,6 +150,12 @@ try {
             (int) $payload['refund_record_id'],
             $actor,
         ),
+        'settlement-bank-payout' => app(WorkspaceCommerceSettlementService::class)->linkBankPayout(
+            (int) $workspaceId,
+            (int) $payload['batch_id'],
+            (int) $payload['bank_transaction_id'],
+            $actor,
+        ),
         'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor) {
             app(ManufacturingService::class)->reserveMaterials(
                 (int) $workspaceId,
@@ -207,6 +213,7 @@ try {
         'settlement-sale-match' => 'line',
         'settlement-credit-note-match' => 'credit_note_id',
         'settlement-refund-record-match' => 'refund_record_id',
+        'settlement-bank-payout' => 'bank_transaction_id',
         default => null,
     };
 

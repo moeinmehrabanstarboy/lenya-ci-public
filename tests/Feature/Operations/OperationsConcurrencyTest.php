@@ -25,6 +25,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -2066,9 +2067,6 @@ class OperationsConcurrencyTest extends TestCase
         );
     }
 
-    /**
-     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: int, 5: int, 6: int, 7: int, 8: string}
-     */
     public function test_concurrent_settlement_batches_cannot_match_one_credit_note_twice(): void
     {
         [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $cashAccountId, , $currency] = $this->createScenario();
@@ -2192,6 +2190,129 @@ class OperationsConcurrencyTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'financial.commerce.settlement.refund_record_matched')
+            ->count());
+    }
+
+    public function test_concurrent_settlement_batches_cannot_reuse_one_bank_payout_transaction(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , , , $currency] = $this->createScenario();
+        $bankAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'Concurrent settlement payout bank account',
+            'type' => 'bank',
+            'currency' => $currency,
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $settlements = app(WorkspaceCommerceSettlementService::class);
+        $date = now('UTC')->toDateString();
+        $payoutReference = 'CONCURRENT-SETTLEMENT-PAYOUT-0001';
+        $batchIds = [];
+
+        for ($index = 1; $index <= 2; $index++) {
+            $batch = $settlements->ingest(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'provider' => 'test_marketplace',
+                    'provider_account_reference' => 'TEST-ACCOUNT-CONCURRENT-PAYOUT-01',
+                    'settlement_reference' => 'CONCURRENT-SETTLEMENT-PAYOUT-BATCH-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                    'payout_reference' => $payoutReference,
+                    'financial_account_id' => (int) $bankAccount->getKey(),
+                    'period_start' => $date,
+                    'period_end' => $date,
+                    'currency' => $currency,
+                    'gross_total' => '10.0000',
+                    'discount_total' => '0.0000',
+                    'fee_total' => '4.0000',
+                    'refund_total' => '0.0000',
+                    'adjustment_total' => '0.0000',
+                    'net_payout' => '6.0000',
+                    'idempotency_key' => 'concurrent-settlement-payout-batch-idem-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                    'lines' => [
+                        [
+                            'line_type' => 'sale',
+                            'line_reference' => 'CONCURRENT-SETTLEMENT-PAYOUT-SALE-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                            'external_order_reference' => 'EXT-CONCURRENT-SETTLEMENT-PAYOUT-0001',
+                            'gross_amount' => '10.0000',
+                            'discount_amount' => '0.0000',
+                        ],
+                        [
+                            'line_type' => 'fee',
+                            'line_reference' => 'CONCURRENT-SETTLEMENT-PAYOUT-FEE-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                            'fee_amount' => '4.0000',
+                        ],
+                    ],
+                ],
+            );
+            $batchIds[] = (int) $batch['id'];
+        }
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',6.0000,'.$currency.',Concurrent settlement payout,'.$payoutReference,
+        ]);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('concurrent-settlement-payout.csv', $csv),
+            (int) $bankAccount->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $logs = $this->runWorkers(
+            'settlement-bank-payout',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['batch_id' => $batchIds[0], 'bank_transaction_id' => $bankTransactionId],
+                ['batch_id' => $batchIds[1], 'bank_transaction_id' => $bankTransactionId],
+            ],
+        );
+
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'SUCCESS'),
+            'Only one settlement batch may consume a bank payout transaction: '.implode(' | ', $logs),
+        );
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'EXPECTED_CONFLICT: bank_transaction_id'),
+            'The competing batch must receive the precise bank-transaction validation conflict: '.implode(' | ', $logs),
+        );
+
+        $matches = DB::table('financial_commerce_settlement_bank_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bank_transaction_id', $bankTransactionId)
+            ->get(['batch_id', 'matched_amount', 'currency']);
+
+        $this->assertCount(1, $matches);
+        $this->assertContains((int) $matches->first()->batch_id, $batchIds);
+        $this->assertSame('6.0000', (string) $matches->first()->matched_amount);
+        $this->assertSame($currency, $matches->first()->currency);
+        $this->assertSame('unmatched', DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $bankTransactionId)
+            ->value('status'));
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.commerce.settlement.payout_matched')
+            ->count());
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->count());
     }
 
@@ -2364,6 +2485,9 @@ class OperationsConcurrencyTest extends TestCase
         ];
     }
 
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: int, 5: int, 6: int, 7: int, 8: string}
+     */
     private function createScenario(string $workspaceProfile = 'commercial.retail'): array
     {
         $owner = User::factory()->create();
