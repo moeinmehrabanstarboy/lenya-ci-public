@@ -251,6 +251,60 @@ class ChequeManagementTest extends TestCase
             'id' => $chequeId,
             'status' => 'cleared',
         ]);
+
+        $settlementPayment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+        $organizationTimezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $bankDate = Carbon::parse($settlementPayment->received_at, 'UTC')
+            ->setTimezone($organizationTimezone)
+            ->toDateString();
+        $bankCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',3.0000,USD,دریافت چک تک‌سندی,IN-CHQ-0001',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+        $bankImport = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('single-cheque-reconciliation.csv', $bankCsv),
+            (int) $account->id,
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $bankImport['importId'])
+            ->value('id');
+
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+        // A retry after a committed bank match must be a no-op, not a second audit.
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $settlementPayment->journal_entry_id,
+        ]);
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.bank.transaction_matched')
+            ->where('subject_id', $bankTransactionId)
+            ->count());
+
         $this->assertSame($ledgerCountBeforeCheque + 1, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
@@ -1556,7 +1610,14 @@ class ChequeManagementTest extends TestCase
             ->where('import_id', $bankImport['importId'])
             ->value('id');
 
-        app(FinancialDocumentService::class)->matchBankTransactionToCheque(
+        $documents = app(FinancialDocumentService::class);
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+        // Exact retry must re-use the immutable reconciliation header and items.
+        $documents->matchBankTransactionToCheque(
             (int) $workspace->getKey(),
             $bankTransactionId,
             $owner,
@@ -1567,6 +1628,17 @@ class ChequeManagementTest extends TestCase
             'status' => 'matched',
             'matched_ledger_entry_id' => null,
         ]);
+        $this->assertSame(1, DB::table('financial_bank_cheque_reconciliations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bank_transaction_id', $bankTransactionId)
+            ->count());
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.bank.cheque_reconciled')
+            ->where('subject_id', $bankTransactionId)
+            ->count());
         $this->assertDatabaseHas('financial_bank_cheque_reconciliations', [
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
