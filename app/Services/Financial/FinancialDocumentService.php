@@ -6901,19 +6901,34 @@ class FinancialDocumentService
                 $account = $entries->first();
                 $balance = '0.0000';
 
-                foreach ($entries as $entry) {
-                    $key = (int) $entry->ledger_entry_id.':'.(int) $entry->financial_account_id;
-                    $amount = $payableMovements[$key]
+                // A journal can contain multiple bank-account lines. A movement
+                // source represents the whole journal/account cash leg, so apply
+                // that exact source amount once per key, never once per line.
+                $journalGroups = $entries->groupBy(
+                    static fn (object $entry): string => (int) $entry->ledger_entry_id.':'.(int) $entry->financial_account_id,
+                );
+
+                foreach ($journalGroups as $key => $journalLines) {
+                    $ledgerMovement = '0.0000';
+                    foreach ($journalLines as $line) {
+                        $ledgerMovement = $line->side === 'debit'
+                            ? Decimal::add($ledgerMovement, (string) $line->amount)
+                            : Decimal::subtractSigned($ledgerMovement, (string) $line->amount);
+                    }
+
+                    $sourceAmount = $payableMovements[$key]
                         ?? $receivableMovements[$key]
                         ?? $creditRefundMovements[$key]
                         ?? $immediateCreditNoteRefundMovements[$key]
                         ?? $purchaseReturnRefundMovements[$key]
-                        ?? (string) $entry->amount;
+                        ?? null;
 
-                    $balance = Decimal::add(
-                        $balance,
-                        $entry->side === 'debit' ? $amount : '-'.$amount,
+                    $movement = $sourceAmount === null ? $ledgerMovement : (
+                        Decimal::compare($ledgerMovement, '0') < 0
+                            ? '-'.$sourceAmount
+                            : $sourceAmount
                     );
+                    $balance = Decimal::add($balance, $movement);
                 }
 
                 return [
@@ -6940,13 +6955,11 @@ class FinancialDocumentService
         ?array $branchScope,
         string $cutoff,
     ): \Illuminate\Support\LazyCollection {
+        // Keep the source reader independent of ledger-line joins. Matching
+        // is performed later by the exact journal/account key, avoiding an
+        // accidental drop when a source row's account mapping is being repaired.
         return DB::query()
             ->fromSub($movementRows, 'movement_rows')
-            ->join('financial_accounts as movement_accounts', function ($join): void {
-                $join->on('movement_accounts.id', '=', 'movement_rows.financial_account_id')
-                    ->on('movement_accounts.tenant_id', '=', 'movement_rows.tenant_id')
-                    ->on('movement_accounts.workspace_id', '=', 'movement_rows.workspace_id');
-            })
             ->join('ledger_entries as movement_entries', function ($join): void {
                 $join->on('movement_entries.tenant_id', '=', 'movement_rows.tenant_id')
                     ->on('movement_entries.workspace_id', '=', 'movement_rows.workspace_id')
@@ -6955,20 +6968,10 @@ class FinancialDocumentService
             ->where('movement_rows.tenant_id', $tenantId)
             ->where('movement_rows.workspace_id', $workspaceId)
             ->where('movement_entries.occurred_at', '<=', $cutoff)
-            ->whereIn('movement_accounts.type', ['cash', 'bank'])
-            ->where('movement_accounts.is_active', true)
             ->when(
                 $branchScope !== null,
-                fn ($query) => $query->whereIn('movement_accounts.branch_id', $branchScope),
+                fn ($query) => $query->whereIn('movement_entries.branch_id', $branchScope),
             )
-            ->whereExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('ledger_lines as movement_lines')
-                    ->whereColumn('movement_lines.tenant_id', 'movement_rows.tenant_id')
-                    ->whereColumn('movement_lines.workspace_id', 'movement_rows.workspace_id')
-                    ->whereColumn('movement_lines.ledger_entry_id', 'movement_rows.journal_entry_id')
-                    ->whereColumn('movement_lines.financial_account_id', 'movement_rows.financial_account_id');
-            })
             ->orderBy('movement_rows.journal_entry_id')
             ->orderBy('movement_rows.financial_account_id')
             ->cursor();
