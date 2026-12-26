@@ -6117,3 +6117,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current Git refs: feature `7fc0a07b1e04f10bd1272f5b0f73c7008be50f2a`; development `8deaa7c02fa695cf080bb09ac80873036bdb8758`; main `0339f608ea3055254128e7008210a1311838a14d`. Compare remains `diverged`, 1699 ahead / 1504 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. PR #180 remains `open`, unmerged, and targets `main`.
 - No merge, rebase, cherry-pick, force-push, PR retarget or protected-branch change was made. `main` and `development` remain untouched.
 - Next: collect the current MySQL and SQLite/quality results. If the suite exposes new reproducible failures, fix them and rerun. Do not mark the branch merge-ready until all required validation and owner-gated integration decisions are complete.
+
+
+### Latest protected-branch and CI reference refresh — 2026-12-26
+
+- Current feature branch before this documentation refresh: `5f54a2541124f1a87c706e54a5de7748a6e0273f`.
+- `development` advanced to `8deaa7c02fa695cf080bb09ac80873036bdb8758`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Current compare: `diverged`, 1,701 ahead / 1,504 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 remains open, unmerged, and based on `main`; no PR or branch integration operation was performed.
+- Latest code/test CI remains tied to `7fc0a07b1e04f10bd1272f5b0f73c7008be50f2a`: Security Audit passed; MySQL initial migrations passed and full Laravel suite is still in progress; SQLite/quality workflow remains pending. Documentation-only commits do not change that code-validation target.
+- Protected branches remain untouched. Continue on the feature branch only; do not retarget PR #180, synchronize diverged history, or merge without explicit owner approval.
