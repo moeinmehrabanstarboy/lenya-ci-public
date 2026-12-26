@@ -434,6 +434,11 @@ final class WorkspaceIndustryWorkflowService
                 }
 
                 $productId = (int) $workflowItem->linked_product_id;
+                $linkedInventorySerialByItemId[(int) $workflowItem->getKey()] = [
+                    'matched' => false,
+                    'traceUnitCount' => 0,
+                    'physicalRemaining' => '0.0000',
+                ];
                 $product = $linkedProductsById[$productId] ?? null;
                 if (! $product || $product['trackingMode'] !== 'serial') {
                     continue;
@@ -441,11 +446,6 @@ final class WorkspaceIndustryWorkflowService
 
                 $details = is_array($workflowItem->details) ? $workflowItem->details : [];
                 $serialNumber = trim((string) ($details['serial_number'] ?? ''));
-                $linkedInventorySerialByItemId[(int) $workflowItem->getKey()] = [
-                    'matched' => false,
-                    'traceUnitCount' => 0,
-                    'physicalRemaining' => '0.0000',
-                ];
                 if ($serialNumber === '') {
                     continue;
                 }
@@ -3794,6 +3794,7 @@ final class WorkspaceIndustryWorkflowService
                 $normalizedDetails,
                 $lockedItem->linked_product_id === null ? null : (int) $lockedItem->linked_product_id,
                 is_array($lockedItem->details) ? $lockedItem->details : [],
+                $details,
             );
             $linkedSupplierPartyId = $this->resolveLinkedSupplierPartyId(
                 $tenant,
@@ -4821,6 +4822,7 @@ final class WorkspaceIndustryWorkflowService
         array $details,
         ?int $existingLinkedProductId = null,
         ?array $existingDetails = null,
+        ?array $submittedDetails = null,
     ): ?int {
         $skuField = match (true) {
             $domain === 'food_retail' && in_array($recordType, ['food_lot', 'food_batch'], true) => 'store_sku',
@@ -4836,7 +4838,7 @@ final class WorkspaceIndustryWorkflowService
             return null;
         }
 
-        $skuWasSubmitted = array_key_exists($skuField, $details);
+        $skuWasSubmitted = array_key_exists($skuField, $submittedDetails ?? $details);
         $sku = trim((string) ($details[$skuField] ?? ''));
         $storeLotNumber = $domain === 'recycling' && $recordType === 'material_lot'
             ? trim((string) ($details['store_lot_number'] ?? ''))
@@ -5064,7 +5066,7 @@ final class WorkspaceIndustryWorkflowService
         $supplier = DB::table('operations_parties')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->whereRaw('LOWER(code) = ?', [Str::lower($supplierCode)])
+            ->whereRaw('LOWER(TRIM(code)) = ?', [Str::lower(trim($supplierCode))])
             ->whereIn('type', ['supplier', 'both'])
             ->lockForUpdate()
             ->first(['id', 'status']);
