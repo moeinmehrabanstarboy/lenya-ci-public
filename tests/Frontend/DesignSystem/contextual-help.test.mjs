@@ -1305,9 +1305,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
                     pageSource.includes(
                         'data-lenya-tour-target={spotlightTarget}',
                     ) &&
-                    pageSource.includes(
-                        '`operations-${section}-primary-task`',
-                    );
+                    pageSource.includes('`operations-${section}-primary-task`');
             } else if (isOperationsTarget) {
                 hasRenderedTarget =
                     pageSource.includes(
