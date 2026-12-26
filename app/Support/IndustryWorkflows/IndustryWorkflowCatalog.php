@@ -2,6 +2,7 @@
 
 namespace App\Support\IndustryWorkflows;
 
+use App\Support\Operations\Decimal;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
@@ -217,7 +218,7 @@ final class IndustryWorkflowCatalog
                             'material_group' => ['label' => 'گروه ماده قابل‌بازیافت', 'type' => 'select', 'required' => true, 'option_labels' => ['paper' => 'کاغذ', 'cardboard' => 'مقوا و کارتن', 'glass' => 'شیشه', 'plastic' => 'پلاستیک', 'ferrous_metal' => 'فلزات آهنی', 'non_ferrous_metal' => 'فلزات غیرآهنی'],
                             'options' => ['paper', 'cardboard', 'glass', 'plastic', 'ferrous_metal', 'non_ferrous_metal'], 'rules' => ['required', 'string', 'in:paper,cardboard,glass,plastic,ferrous_metal,non_ferrous_metal']],
                             'source_reference' => ['label' => 'مرجع تأمین محموله', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
-                            'net_weight' => ['label' => 'وزن خالص', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000000']],
+                            'net_weight' => ['label' => 'وزن خالص', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:100000000']],
                             'weight_unit' => ['label' => 'واحد وزن', 'type' => 'select', 'required' => true, 'option_labels' => ['kg' => 'کیلوگرم', 'ton' => 'تن'],
                             'options' => ['kg', 'ton'], 'rules' => ['required', 'string', 'in:kg,ton']],
                             'quality_grade' => ['label' => 'درجه کیفیت', 'type' => 'select', 'required' => false, 'option_labels' => ['A' => 'درجه A', 'B' => 'درجه B', 'C' => 'درجه C'],
@@ -923,9 +924,20 @@ final class IndustryWorkflowCatalog
             }
 
             if ($field['type'] === 'number' && is_numeric($value)) {
-                $value = in_array('integer', $field['rules'] ?? [], true)
-                    ? (int) $value
-                    : 0 + $value;
+                $hasDecimalRule = array_filter(
+                    $field['rules'] ?? [],
+                    static fn ($rule): bool => is_string($rule) && str_starts_with($rule, 'decimal:'),
+                ) !== [];
+
+                if (in_array('integer', $field['rules'] ?? [], true)) {
+                    $value = (int) $value;
+                } elseif ($hasDecimalRule) {
+                    // Preserve exact decimal strings for physical measurements;
+                    // a float round-trip can corrupt fractional weights.
+                    $value = Decimal::add((string) $value, '0');
+                } else {
+                    $value = 0 + $value;
+                }
             } elseif ($field['type'] === 'date' && is_string($value)) {
                 $value = CarbonImmutable::parse($value)->toDateString();
             } elseif ($field['type'] === 'datetime-local' && is_string($value)) {

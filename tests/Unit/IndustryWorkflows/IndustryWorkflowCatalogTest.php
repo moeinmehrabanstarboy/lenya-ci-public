@@ -184,6 +184,19 @@ final class IndustryWorkflowCatalogTest extends TestCase
             ),
         );
 
+        $this->assertSame(
+            [
+                'material_group' => 'paper',
+                'net_weight' => '125.1234',
+                'weight_unit' => 'kg',
+            ],
+            IndustryWorkflowCatalog::normalizeDetails(
+                'recycling',
+                'material_lot',
+                ['material_group' => 'paper', 'net_weight' => '125.1234', 'weight_unit' => 'kg'],
+            ),
+        );
+
         $this->expectException(InvalidArgumentException::class);
         IndustryWorkflowCatalog::normalizeDetails(
             'auto_service',
