@@ -342,8 +342,8 @@ export class MultiScanSession {
         if (!Number.isFinite(numeric) || numeric <= 0 || numeric > 1000000000) {
             throw new RangeError('Quantity must be a positive finite number.');
         }
-        if (!/^\d+(?:\.\d{1,6})?$/u.test(String(quantity))) {
-            throw new RangeError('Quantity supports at most six decimal places.');
+        if (!/^\d+(?:\.\d{1,4})?$/u.test(String(quantity))) {
+            throw new RangeError('Quantity supports at most four decimal places.');
         }
         const line = this.lines.find((item) => item.id === lineId);
         if (!line) return false;

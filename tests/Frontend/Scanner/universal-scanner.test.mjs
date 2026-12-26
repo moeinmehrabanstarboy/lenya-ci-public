@@ -92,6 +92,7 @@ test('quantity edits, item removal and multi-remove are undoable', () => {
     const first = session.add({ value: '001', source: 'usb' }, null, 1).line;
     const second = session.add({ value: '002', source: 'usb' }, null, 2).line;
     assert.equal(session.setQuantity(first.id, '2.5'), true);
+    assert.throws(() => session.setQuantity(first.id, '0.00001'));
     assert.equal(session.totalQuantity, 3.5);
     assert.equal(session.remove(second.id), true);
     assert.equal(session.uniqueCount, 1);
