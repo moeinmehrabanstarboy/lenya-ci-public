@@ -5589,3 +5589,22 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI for `f6a831db`: Tests `51870359980` pending; MySQL 8.4 `51870359982` queued; Security Audit `51870360024` queued at last poll.
 - Prior exact candidate `af69bad0`: Security Audit succeeded; SQLite and MySQL suites were still in progress when the new test-only commit superseded them. No full-suite or MySQL pass is claimed.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — exact decimal aggregates for receipt, return and cash reconciliation — 2026-12-26
+
+- Feature code/test HEAD: `33ec4cbbfc770738cd4e90f802551c8b3dded19d`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`. `development` is separate and was not edited or integrated.
+- Static review found SQLite DECIMAL-affinity risk in decision-making aggregates for:
+  - cumulative received purchase quantities and purchase-return available quantity;
+  - prior order-level and item-level discounts allocated to sales returns;
+  - ledger debit/credit legs used to calculate the expected cash-shift closing balance;
+  - cumulative returned inventory COGS used to cap sale-return cost reversals.
+- Replaced those SQL `SUM()` decision paths with ordered retrieval of persisted decimal strings and exact `Decimal::add` / `Decimal::subtract` folds. Purchase receipts and return quantity caps, discount allocation and cash shift closing now use the same exact arithmetic on SQLite and MySQL.
+- Added regression coverage:
+  - purchase order quantity `0.3001`, receipts `0.1000 + 0.2000 + 0.0001`; the final fractional receipt must be accepted and the order/stock become exactly received;
+  - cash-shift ledger movements include fractional debit legs `0.1000` and `0.2000`; expected closing snapshot is exactly `13.3000` and the discrepancy is exactly `-1.3000`.
+- Implementation commits: Operations `475c492b55fec2b1cdd5d18e4f8a53040b4dcb1c`; finance COGS `32d774ebafbf4daf9ef4694298821928530318f2`. Regression commit: `33ec4cbbfc770738cd4e90f802551c8b3dded19d`.
+- Changed files: `app/Services/Operations/SharedOperationsService.php`, `app/Services/Financial/FinancialDocumentService.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`, and checkpoints.
+- Exact code/test CI for `33ec4cbb`: Tests `51870801112` pending; MySQL 8.4 `51870801100` pending; Security Audit `51870801105` pending at checkpoint time. No exact-head test pass is claimed.
+- Previous exact candidate `f6a831db`: Security Audit `51870360024` succeeded; SQLite and MySQL suites were cancelled/superseded before completion. No full-suite pass is claimed.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
