@@ -9856,3 +9856,16 @@ Six tests were added for:
 - Exact HEAD Security Audit `52020643123` passed. Tests run `52020643151` remains in progress on the full SQLite PHPUnit suite. Operations MySQL `52020643178` is pending. No SQLite/MySQL overall pass is claimed yet.
 - Remaining: broaden GS1/serial/lot genealogy; run exact-head CI to completion; fix any failures; physical camera/scanner, WAMP, mobile, accessibility/Axe and screen-reader acceptance.
 - Continue only on `feature/lenya-universal-scanner`; `main` unchanged; no merge/rebase/cherry-pick.
+
+
+## Assistant Matin — Universal Scanner latest status — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; implementation HEAD before this checkpoint-only commit: `97ab9b8aa6abf09ea070e5d0ddb4c83cb04eb1ab`.
+- `development`: `66fb117fe67a095737c0e3084e3deb21c655d71b`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (untouched by scanner work).
+- Weighted implementation estimate: **75%**, not ready for handoff or merge.
+- Additional implementation: bounded GS1 AI 8002/8003/8004/8006/8008/8017/8018 parsing in PHP/JS; strict GRAI/ITIP/GSRN check digits and production date/time validation; GS1 lot/serial identity separation in multi-scan sessions; serialized duplicate suppression and fixed quantity; GS1 fields shown in scan review; manufacturing GTIN-to-UPC/EAN resolution within reserved material of the selected order; GS1 autodetection when HID omits its symbology; quantity input min/step aligned to 4 decimals.
+- Existing integrations: catalog aliases, POS/sale/purchase drafts, purchase receipt capped at remaining amount, stocktake, adjustment/transfer, branch transfer draft, fixed-asset QR lookup and reserved manufacturing material issue draft. Scanner never bypasses the existing final operation confirmation.
+- Traceability limitation: parsed GS1 lot/serial/expiry fields are preserved in scan queue for review but are not yet persisted into a structured stock lot/serial genealogy ledger. Repository audit found no general lot-balance model; do not claim end-to-end genealogy.
+- Exact implementation HEAD checks: Security Audit `52023874156` succeeded; SQLite Tests `52023874278` in progress; MySQL 8.4 `52023874205` in progress. No full test pass claimed yet.
+- Physical device, WAMP/browser matrix, screen-reader and Axe tests remain outstanding.
+- Continue on `feature/lenya-universal-scanner`; `main` untouched; no merge/rebase/cherry-pick/PR merge.

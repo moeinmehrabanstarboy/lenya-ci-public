@@ -223,3 +223,48 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Work only on `feature/lenya-universal-scanner`.
 - Keep `main` unchanged.
 - No merge, rebase, cherry-pick or PR merge; no force-push.
+
+
+## Latest implementation status — 2026-12-26
+
+- Active feature branch: `feature/lenya-universal-scanner`.
+- Last implementation commit before this documentation-only checkpoint: `97ab9b8aa6abf09ea070e5d0ddb4c83cb04eb1ab` — `feat(scanner): parse GS1 asset and production identifiers`.
+- `development` observed: `66fb117fe67a095737c0e3084e3deb21c655d71b` (`style(frontend): apply repository Oxfmt`); it was not modified by this scanner work.
+- Protected `main` observed: `0339f608ea3055254128e7008210a1311838a14d`; no writes were made to it.
+- Weighted implementation estimate: **approximately 75%**. This is scope coverage, not acceptance completion or merge readiness.
+
+### Additional work completed since the prior checkpoint
+- Extended the bounded GS1 parser in both PHP and JavaScript with asset/production identifiers AI 8002, 8003 (GRAI), 8004 (GIAI), 8006 (ITIP), 8008 (production date/time), 8017 and 8018 (GSRN).
+- Added format-specific validation: GRAI prefix and check digit, ITIP GTIN check digit, GSRN Mod-10 check digit, date/time length and hour/minute/second ranges.
+- Added parser regression fixtures for valid and invalid asset/time identifiers.
+- Added GS1 traceability fields to scan-session identity so distinct GRAI/GIAI/ITIP values are not coalesced under the same SKU. GRAI with a serial suffix, GIAI, ITIP, AI 8002, AI 21 and AI 250 are treated as unique serialized units; duplicate scans of the same serialized identifier do not increment quantity.
+- Expanded scan queue presentation for production/packing/best-before/sell-by/expiry dates, Lot, Serial, package count, net weight, GRAI, GIAI, ITIP, production date/time and GSRN. AI 30/37 values are shown for review; they do not automatically change operation quantities.
+- Fixed HTML quantity input validation so `min` and `step` both match the operation precision of four decimal places.
+- Manufacturing material resolver accepts GTIN embedded in GS1 AI 01/02 and resolves through the registered/legacy UPC/EAN mapping, while still limiting results to reserved stock material on the exact in-progress order and authorized branch.
+- Generic resolver detects GS1 element syntax (`]`C1, FNC1 group separator or parenthesized AI notation) even when a keyboard-wedge scanner does not report a symbology.
+- Continued integrations include branch transfer draft fill, fixed-asset QR lookup/registration fill, purchase receipt quantity cap and manufacturing material consume form fill. Scanning alone does not submit or post any operation.
+
+### Important traceability boundary
+- GS1 attributes are parsed, validated, retained in the in-memory scan queue and exposed for review.
+- Repository audit did not identify a general stock-lot/serial genealogy ledger or lot-balance model. These attributes are **not yet persisted as structured lot/serial/expiry movements**. Do not describe the current scanner as providing end-to-end batch/serial genealogy. A future additive inventory traceability domain is still required for that.
+- AI coverage is a deliberately bounded supported subset, not the complete GS1 General Specifications. Unknown AIs remain rejected instead of guessed.
+
+### Exact-head automated validation
+- On implementation HEAD `97ab9b8aa6abf09ea070e5d0ddb4c83cb04eb1ab`:
+  - Security Audit run `52023874156`: **success**.
+  - SQLite Tests run `52023874278`: **in progress**, quality job running full SQLite PHPUnit suite.
+  - MySQL 8.4 run `52023874205`: **in progress**, full Laravel suite running after migration setup.
+- No full test-suite pass is claimed until both SQLite and MySQL workflows complete successfully on the same implementation HEAD.
+- Local WAMP/PHPUnit/npm build/TypeScript commands, physical camera and USB/Bluetooth device tests, browser matrix, screen-reader and Axe acceptance have not been performed in this execution environment.
+
+### Remaining work and next action
+1. Allow exact-head SQLite and MySQL suites to finish; inspect and fix every failure, then rerun the complete suites on the latest implementation.
+2. Finish route/permission/idempotency and cross-database review; extend regression tests for GS1 traceability and scan integrations.
+3. Decide and implement a proper additive inventory lot/serial/expiry persistence model before claiming batch genealogy. This must preserve current stock valuation and official posting workflows.
+4. Complete physical camera/HID, WAMP, mobile, screen-reader and Axe acceptance.
+5. Update this checkpoint after each substantive milestone. Ask for explicit merge permission only after implementation and acceptance gates are complete.
+
+### Git invariants
+- Continue only on `feature/lenya-universal-scanner`.
+- Keep `main` unchanged.
+- No merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
