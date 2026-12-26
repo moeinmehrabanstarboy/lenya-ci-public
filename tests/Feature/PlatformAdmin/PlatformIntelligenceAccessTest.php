@@ -720,6 +720,20 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_csv_cell_sanitizer_neutralizes_formula_prefixes_and_preserves_safe_values(): void
+    {
+        $controller = app(\App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController::class);
+        $sanitizer = new \ReflectionMethod($controller, 'safeCsvCell');
+
+        $this->assertSame("'=1+1", $sanitizer->invoke($controller, '=1+1'));
+        $this->assertSame("'  @SUM(A1:A2)", $sanitizer->invoke($controller, '  @SUM(A1:A2)'));
+        $this->assertSame("'+cmd", $sanitizer->invoke($controller, '+cmd'));
+        $this->assertSame("'-1+2", $sanitizer->invoke($controller, '-1+2'));
+        $this->assertSame('ordinary text', $sanitizer->invoke($controller, 'ordinary text'));
+        $this->assertSame('', $sanitizer->invoke($controller, null));
+        $this->assertSame('', $sanitizer->invoke($controller, ['not', 'scalar']));
+    }
+
     public function test_flame_analytics_use_request_metadata_without_loading_private_message_content(): void
     {
         $admin = User::factory()->create();
