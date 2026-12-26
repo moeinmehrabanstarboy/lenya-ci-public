@@ -1417,12 +1417,13 @@ export default function WorkspaceProcurement({
                     description="رسیدهای سفارش‌های ایجادشده از تدارکات را بررسی کنید؛ ثبت بازرسی و پیگیری به تاریخچه می‌افزاید و جایگزین سند برگشت خرید نیست."
                 >
                     <div className="flex justify-end">
-                        <a
+                        <Link
                             href={base + '/reports/receipt-inspections.csv'}
+                            download
                             className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium transition-colors hover:bg-muted"
                         >
                             خروجی بازرسی و مغایرت‌ها (CSV)
-                        </a>
+                        </Link>
                     </div>
                     {receiptInspections.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-6 text-center">
