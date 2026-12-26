@@ -5608,3 +5608,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact code/test CI for `33ec4cbb`: Tests `51870801112` pending; MySQL 8.4 `51870801100` pending; Security Audit `51870801105` pending at checkpoint time. No exact-head test pass is claimed.
 - Previous exact candidate `f6a831db`: Security Audit `51870360024` succeeded; SQLite and MySQL suites were cancelled/superseded before completion. No full-suite pass is claimed.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — exact partial-receipt return caps — 2026-12-26
+
+- Feature code/test HEAD: `d3b67cd580b9623f7d4ccd6ad5df485577e10d96`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Extended the fractional purchase-receipt regression through the return lifecycle: one item is received in three immutable receipt rows (`0.1000`, `0.2000`, `0.0001`), then returned in three corresponding partial returns. The test verifies an exact cumulative returned quantity of `0.3001`, zero remaining stock and rejection of an additional `0.0001` return.
+- This exercises both the partial-receipt exact aggregate and the purchase-return available-quantity cap over multiple receipt/return records; it prevents returning more than immutable quantities actually received.
+- Test commit: `d3b67cd580b9623f7d4ccd6ad5df485577e10d96`.
+- Exact-head CI for `d3b67cd`: Tests `51870924233` pending; MySQL 8.4 `51870924213` pending; Security Audit `51870924209` in progress (Node setup at latest poll).
+- Previous code/test candidate `33ec4cbb`: Security Audit `51870801105` succeeded; SQLite Tests and MySQL 8.4 were still in progress when the additional test-only commit superseded them. No full-suite or MySQL pass is claimed.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
