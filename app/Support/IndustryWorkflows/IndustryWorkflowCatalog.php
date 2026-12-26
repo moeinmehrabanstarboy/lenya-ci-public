@@ -74,7 +74,7 @@ final class IndustryWorkflowCatalog
             ],
         ],
         'sports_facility' => [
-            'membership' => ['plan_name', 'start_date', 'end_date', 'sessions_included', 'member_reference'],
+            'membership' => ['plan_name', 'start_date', 'end_date', 'sessions_included'],
             'facility_booking' => [
                 'facility_name', 'capacity', 'service_category', 'scheduled_at',
                 'duration_minutes', 'booking_reference', 'attendance_reference',

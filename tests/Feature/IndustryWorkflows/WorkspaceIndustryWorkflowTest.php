@@ -1388,6 +1388,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'role' => $roleKey,
                 'updated_at' => now(),
             ]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
 
         $workflowReport = $service->reportData($workspace, $branch, $owner);
         $this->assertSame(1, $workflowReport['summary']['total']);
@@ -1505,6 +1506,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'ORDER-STORE-PERMISSION-001',
             $authorizedWorkflowCsv->streamedContent(),
         );
+        app(CurrentTenant::class)->set($tenant);
 
         DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
@@ -2974,6 +2976,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['role' => $restrictedRole, 'updated_at' => now()]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
 
         $restrictedDefinition = $service->definition($workspace, $branch, $owner);
         $this->assertArrayNotHasKey('store_sku', $restrictedDefinition['record_types']['production_batch']['fields']);
@@ -3478,6 +3481,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['role' => $restrictedRole, 'updated_at' => now()]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
 
         $restrictedDefinition = $service->definition($workspace, $branch, $owner);
         $this->assertArrayNotHasKey('store_sku', $restrictedDefinition['record_types']['production_job']['fields']);
@@ -4029,6 +4033,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $csvResponse->assertOk();
         $this->assertPrivateNoStoreHeaders($csvResponse);
         $csv = $csvResponse->streamedContent();
+        app(CurrentTenant::class)->set($tenant);
         $this->assertStringContainsString('SPORT-ATTENDANCE-BOOKING-001', $csv);
         $this->assertStringContainsString('2027-01-20', $csv);
         $this->assertStringContainsString('present', $csv);
