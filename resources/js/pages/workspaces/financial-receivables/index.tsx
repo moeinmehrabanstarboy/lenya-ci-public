@@ -928,12 +928,24 @@ export default function FinancialReceivablesPage() {
                                                             )?.currency ??
                                                             item.currency
                                                         }
-                                                        
-                                                        maximumFractionDigits={accountCurrencyFractionDigits(item)}
-                                                        showTomanEquivalent={false}
-                                                        aria-invalid={Boolean(fieldError(item, 'account_amount'))}
+
+                                                        maximumFractionDigits={accountCurrencyFractionDigits(
+                                                            item,
+                                                        )}
+                                                        showTomanEquivalent={
+                                                            false
+                                                        }
+                                                        aria-invalid={Boolean(
+                                                            fieldError(
+                                                                item,
+                                                                'account_amount',
+                                                            ),
+                                                        )}
                                                         aria-describedby={
-                                                            fieldError(item, 'account_amount')
+                                                            fieldError(
+                                                                item,
+                                                                'account_amount',
+                                                            )
                                                                 ? `receivable-${item.id}-account_amount-error`
                                                                 : undefined
                                                         }

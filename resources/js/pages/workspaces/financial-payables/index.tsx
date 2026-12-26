@@ -1541,16 +1541,28 @@ export default function FinancialPayablesPage() {
                                                                             ?.currency ??
                                                                         item.currency
                                                                     }
-                                                                    
-                                                                maximumFractionDigits={accountCurrencyFractionDigits(item)}
-                                                                showTomanEquivalent={false}
-                                                                aria-invalid={Boolean(paymentFieldError(item, 'account_amount'))}
-                                                                aria-describedby={
-                                                                    paymentFieldError(item, 'account_amount')
-                                                                        ? `payable-${item.id}-payment-account_amount-error`
-                                                                        : undefined
-                                                                }
-                                                                min="0.0001"
+
+                                                                    maximumFractionDigits={accountCurrencyFractionDigits(
+                                                                        item,
+                                                                    )}
+                                                                    showTomanEquivalent={
+                                                                        false
+                                                                    }
+                                                                    aria-invalid={Boolean(
+                                                                        paymentFieldError(
+                                                                            item,
+                                                                            'account_amount',
+                                                                        ),
+                                                                    )}
+                                                                    aria-describedby={
+                                                                        paymentFieldError(
+                                                                            item,
+                                                                            'account_amount',
+                                                                        )
+                                                                            ? `payable-${item.id}-payment-account_amount-error`
+                                                                            : undefined
+                                                                    }
+                                                                    min="0.0001"
                                                                     density="compact"
                                                                 />
                                                                 <InputError
@@ -1646,7 +1658,8 @@ export default function FinancialPayablesPage() {
                                                             locale,
                                                             'financialPayment.field.exchangeRate',
                                                         )}{' '}
-                                                        · {props.policy.currency}
+                                                        ·{' '}
+                                                        {props.policy.currency}
                                                     </span>
                                                     <input
                                                         id={`payable-${item.id}-payment-exchange_rate`}
