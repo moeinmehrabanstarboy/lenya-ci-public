@@ -17,7 +17,7 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 Route-aware contextual Sheet with account-scoped dismissal; live targets cover financial accounts/reports, payroll, workspace/branch/project, operations/manufacturing, Store, Restaurant, Hospitality, Gaming and Loyalty dashboards; dedicated five-language guides with server-side dismissal for notifications, announcements, daily operations, manufacturing and the four vertical dashboards. | Extend guidance to operational subpages and in-form actions; complete exact-head tests/build plus browser, mobile, keyboard, screen-reader and WCAG acceptance. |
+| 3 | Contextual Assistance | 🟡 Route-aware contextual Sheet with account-scoped dismissal; live targets cover finance, payroll, workspace/branch/project, operations/manufacturing, Procurement (overview/actions/request list), Store, Restaurant, Hospitality, Gaming and Loyalty; dedicated five-language guides with server-side dismissal are connected to the active routes. | Continue remaining operational subpages and in-form help; complete exact-head CI/build and real browser, mobile, keyboard, screen-reader and WCAG acceptance. |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, RTL/LTR five-locale copy and event-driven completion after real product actions; automatic and manual completion now use the same consent-aware feature event; Workspace guidance adapts to subscription mode (personal-only, create-allowed, quota-full) with five localized descriptions. | Complete plan-aware step behavior for remaining onboarding contexts, run exact-head funnel/frontend tests, and finish browser/mobile/keyboard/screen-reader acceptance. |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ polling اعلان‌ها با visibility و single-flight کنترل می‌شود؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
@@ -670,3 +670,20 @@ This section records work performed after the original isolated-branch implement
 - Added route and boundary contracts, five-locale key assertions through the shared guide contract, real Laravel GET route definition checks, and a backend regression for per-account dismissal persistence.
 - Existing Spotlight DOM targets and route registry are reused; no operational or financial business logic changed.
 - Exact-head tests/build and visual/browser/mobile/keyboard/screen-reader acceptance remain pending. No UI acceptance is inferred from source contracts alone.
+
+
+## Assistant 2 UX — Procurement contextual Spotlights — 2026-12-26
+
+- Implementation/test branch: `development`; exact feature/test SHA: `77e53ea6a3839b9ddf68b37e2c983da51337b8df`.
+- Connected the existing `/workspaces/{workspace}/operations/procurement` GET page to the existing Operations contextual guide and added three exact-route Spotlight targets: page overview, permission-aware action area and request list.
+- The targets are attached to existing page elements or a layout-neutral wrapper. No procurement request, approval, budget, accounting, route authorization or persistence logic changed.
+- Added executable contracts for the real nested Laravel GET route, article/guide resolution, Spotlight-to-live-DOM mapping and exclusion of nested request-action URLs.
+- Changed files:
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/pages/workspaces/procurement/index.tsx`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Automated CI was triggered for the feature/test SHA. Do not mark the change accepted until formatter, frontend contracts/build, SQLite, MySQL 8.4 and Security Audit are checked against the final documentation-synced HEAD. Local WAMP/browser, responsive and screen-reader acceptance have not been performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push was performed.
+- Next: collect final exact-head CI results, resolve any reproducible failure, then continue remaining operational subpages and cross-module form guidance.
