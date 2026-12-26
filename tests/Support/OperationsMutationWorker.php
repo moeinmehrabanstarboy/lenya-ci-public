@@ -136,6 +136,20 @@ try {
             (int) $payload['sale_order_id'],
             $actor,
         ),
+        'settlement-credit-note-match' => app(WorkspaceCommerceSettlementService::class)->matchCreditNoteRefundLine(
+            (int) $workspaceId,
+            (int) $payload['batch_id'],
+            (int) $payload['line_id'],
+            (int) $payload['credit_note_id'],
+            $actor,
+        ),
+        'settlement-refund-record-match' => app(WorkspaceCommerceSettlementService::class)->matchRefundRecordLine(
+            (int) $workspaceId,
+            (int) $payload['batch_id'],
+            (int) $payload['line_id'],
+            (int) $payload['refund_record_id'],
+            $actor,
+        ),
         'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor) {
             app(ManufacturingService::class)->reserveMaterials(
                 (int) $workspaceId,
@@ -189,9 +203,16 @@ try {
         exit(1);
     }
 
-    if ($scenario === 'settlement-sale-match') {
-        if (array_key_exists('line', $exception->errors())) {
-            $diagnose('EXPECTED_CONFLICT: line');
+    $expectedSettlementConflictField = match ($scenario) {
+        'settlement-sale-match' => 'line',
+        'settlement-credit-note-match' => 'credit_note_id',
+        'settlement-refund-record-match' => 'refund_record_id',
+        default => null,
+    };
+
+    if ($expectedSettlementConflictField !== null) {
+        if (array_key_exists($expectedSettlementConflictField, $exception->errors())) {
+            $diagnose('EXPECTED_CONFLICT: '.$expectedSettlementConflictField);
 
             exit(0);
         }

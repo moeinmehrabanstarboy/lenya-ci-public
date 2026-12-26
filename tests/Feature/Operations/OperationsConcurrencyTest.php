@@ -2069,6 +2069,301 @@ class OperationsConcurrencyTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: int, 5: int, 6: int, 7: int, 8: string}
      */
+    public function test_concurrent_settlement_batches_cannot_match_one_credit_note_twice(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $cashAccountId, , $currency] = $this->createScenario();
+        $evidence = $this->createConcurrentRefundSettlementEvidence(
+            $owner,
+            $tenant,
+            $workspace,
+            $branch,
+            $productId,
+            $warehouseId,
+            $cashAccountId,
+            $currency,
+            'CREDIT-NOTE',
+            false,
+        );
+
+        $logs = $this->runWorkers(
+            'settlement-credit-note-match',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                [
+                    'batch_id' => $evidence['batch_ids'][0],
+                    'line_id' => $evidence['line_ids'][0],
+                    'credit_note_id' => $evidence['credit_note_id'],
+                ],
+                [
+                    'batch_id' => $evidence['batch_ids'][1],
+                    'line_id' => $evidence['line_ids'][1],
+                    'credit_note_id' => $evidence['credit_note_id'],
+                ],
+            ],
+        );
+
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'SUCCESS'),
+            'Only one distinct settlement batch may consume one immutable credit note: '.implode(' | ', $logs),
+        );
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'EXPECTED_CONFLICT: credit_note_id'),
+            'The competing batch must receive the precise credit-note uniqueness conflict: '.implode(' | ', $logs),
+        );
+
+        $matches = DB::table('financial_commerce_settlement_line_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('credit_note_id', $evidence['credit_note_id'])
+            ->get(['batch_id', 'matched_amount']);
+
+        $this->assertCount(1, $matches);
+        $this->assertContains((int) $matches->first()->batch_id, $evidence['batch_ids']);
+        $this->assertSame('3.0000', (string) $matches->first()->matched_amount);
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.commerce.settlement.refund_line_matched')
+            ->count());
+    }
+
+    public function test_concurrent_settlement_batches_cannot_match_one_refund_record_twice(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $cashAccountId, , $currency] = $this->createScenario();
+        $evidence = $this->createConcurrentRefundSettlementEvidence(
+            $owner,
+            $tenant,
+            $workspace,
+            $branch,
+            $productId,
+            $warehouseId,
+            $cashAccountId,
+            $currency,
+            'REFUND-RECORD',
+            true,
+        );
+
+        $this->assertNotNull($evidence['refund_record_id']);
+
+        $logs = $this->runWorkers(
+            'settlement-refund-record-match',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                [
+                    'batch_id' => $evidence['batch_ids'][0],
+                    'line_id' => $evidence['line_ids'][0],
+                    'refund_record_id' => $evidence['refund_record_id'],
+                ],
+                [
+                    'batch_id' => $evidence['batch_ids'][1],
+                    'line_id' => $evidence['line_ids'][1],
+                    'refund_record_id' => $evidence['refund_record_id'],
+                ],
+            ],
+        );
+
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'SUCCESS'),
+            'Only one distinct settlement batch may consume one immutable refund record: '.implode(' | ', $logs),
+        );
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'EXPECTED_CONFLICT: refund_record_id'),
+            'The competing batch must receive the precise refund-record uniqueness conflict: '.implode(' | ', $logs),
+        );
+
+        $matches = DB::table('financial_commerce_settlement_line_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('credit_note_refund_id', $evidence['refund_record_id'])
+            ->get(['batch_id', 'matched_amount']);
+
+        $this->assertCount(1, $matches);
+        $this->assertContains((int) $matches->first()->batch_id, $evidence['batch_ids']);
+        $this->assertSame('3.0000', (string) $matches->first()->matched_amount);
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.commerce.settlement.refund_record_matched')
+            ->count());
+    }
+
+    /**
+     * Build two independent Provider batches that both target the same immutable
+     * customer refund evidence. The race itself is executed by separate workers.
+     *
+     * @return array{
+     *     credit_note_id:int,
+     *     refund_record_id:int|null,
+     *     batch_ids:array{0:int,1:int},
+     *     line_ids:array{0:int,1:int}
+     * }
+     */
+    private function createConcurrentRefundSettlementEvidence(
+        User $owner,
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        int $productId,
+        int $warehouseId,
+        int $cashAccountId,
+        string $currency,
+        string $key,
+        bool $separateRefundRecord,
+    ): array {
+        $operations = app(SharedOperationsService::class);
+        $sourceReference = 'EXT-CONCURRENT-REFUND-'.$key.'-001';
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '2.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'concurrent-refund-'.$key.'-stock-0001',
+        ]);
+
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent settlement refund customer '.$key,
+            'type' => 'customer',
+        ]);
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'source_reference' => $sourceReference,
+            'idempotency_key' => 'concurrent-refund-'.$key.'-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+        app(FinancialDocumentService::class)->recordReceivablePayment(
+            (int) $workspace->getKey(),
+            (int) $receivable->id,
+            $owner,
+            [
+                'amount' => '10.0000',
+                'financial_account_id' => $cashAccountId,
+                'idempotency_key' => 'concurrent-refund-'.$key.'-payment-0001',
+            ],
+        );
+
+        $orderItemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        $returnPayload = [
+            'idempotency_key' => 'concurrent-refund-'.$key.'-return-0001',
+            'reason' => 'Concurrent settlement refund fixture',
+            'items' => [['order_item_id' => $orderItemId, 'quantity' => '1.0000']],
+        ];
+        if (! $separateRefundRecord) {
+            $returnPayload['refund_amount'] = '3.0000';
+            $returnPayload['financial_account_id'] = $cashAccountId;
+        }
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, $returnPayload);
+
+        $saleReturnId = (int) DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        $creditNote = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_return_id', $saleReturnId)
+            ->firstOrFail();
+
+        $refundRecordId = null;
+        if ($separateRefundRecord) {
+            $refundRecordId = app(FinancialDocumentService::class)->refundCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $receivable->id,
+                (int) $creditNote->id,
+                $owner,
+                [
+                    'amount' => '3.0000',
+                    'financial_account_id' => $cashAccountId,
+                    'reason' => 'Concurrent settlement refund record fixture',
+                    'idempotency_key' => 'concurrent-refund-'.$key.'-record-0001',
+                ],
+            );
+        }
+
+        $bankAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'Concurrent settlement bank account '.$key,
+            'type' => 'bank',
+            'currency' => $currency,
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $settlements = app(WorkspaceCommerceSettlementService::class);
+        $date = now('UTC')->toDateString();
+        $batchIds = [];
+        $lineIds = [];
+        for ($index = 1; $index <= 2; $index++) {
+            $batch = $settlements->ingest(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'provider' => 'test_marketplace',
+                    'provider_account_reference' => 'TEST-ACCOUNT-CONCURRENT-REFUND-'.$key,
+                    'settlement_reference' => 'CONCURRENT-REFUND-'.$key.'-BATCH-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                    'payout_reference' => null,
+                    'financial_account_id' => (int) $bankAccount->getKey(),
+                    'period_start' => $date,
+                    'period_end' => $date,
+                    'currency' => $currency,
+                    'gross_total' => '0.0000',
+                    'discount_total' => '0.0000',
+                    'fee_total' => '0.0000',
+                    'refund_total' => '3.0000',
+                    'adjustment_total' => '0.0000',
+                    'net_payout' => '-3.0000',
+                    'idempotency_key' => 'concurrent-refund-'.$key.'-batch-idem-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                    'lines' => [[
+                        'line_type' => 'refund',
+                        'line_reference' => 'CONCURRENT-REFUND-'.$key.'-LINE-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                        'external_order_reference' => $sourceReference,
+                        'refund_amount' => '3.0000',
+                    ]],
+                ],
+            );
+            $batchId = (int) $batch['id'];
+            $batchIds[] = $batchId;
+            $lineIds[] = (int) DB::table('financial_commerce_settlement_lines')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('batch_id', $batchId)
+                ->value('id');
+        }
+
+        return [
+            'credit_note_id' => (int) $creditNote->id,
+            'refund_record_id' => $refundRecordId,
+            'batch_ids' => $batchIds,
+            'line_ids' => $lineIds,
+        ];
+    }
+
     private function createScenario(string $workspaceProfile = 'commercial.retail'): array
     {
         $owner = User::factory()->create();
