@@ -1475,6 +1475,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': 'ثبت یا پیگیری را انجام بده',
         'contextualHelp.operations.step.3.description':
             'فرم اصلی همان بخش را تکمیل کن و پیش از ثبت، جزئیات و مجوزها را دوباره بررسی کن.',
+        'contextualHelp.cash-register.title': 'راهنمای صندوق و شیفت',
+        'contextualHelp.cash-register.description':
+            'شیفت صندوق را باز کن، دریافت و پرداخت را ثبت کن و مانده پایان را پیش از بستن کنترل کن.',
+        'contextualHelp.cash-register.tips':
+            'پیش از شروع، حساب مالی و شعبه درست را انتخاب کن.\nبرای هر گردش، نوع دریافت یا پرداخت، مبلغ، ارز، دسته مالی و شرح را بازبینی کن.\nپیش از بستن شیفت، موجودی واقعی پایان را با سوابق ثبت‌شده تطبیق بده.',
+        'contextualHelp.cash-register.step.1.title': 'وضعیت و دسترسی صندوق را بررسی کن',
+        'contextualHelp.cash-register.step.1.description':
+            'فضای کاری، اطلاعات شعبه و سطح دسترسی مالی خود را بررسی کن؛ اطلاعات صندوق فقط با مجوز مشاهده مالی نمایش داده می‌شود.',
+        'contextualHelp.cash-register.step.2.title': 'شیفت را با موجودی آغازین باز کن',
+        'contextualHelp.cash-register.step.2.description':
+            'حساب صندوق، شعبه و موجودی آغازین را مشخص کن. بازکردن شیفت به مجوز مدیریت مالی نیاز دارد.',
+        'contextualHelp.cash-register.step.3.title': 'دریافت یا پرداخت را ثبت کن',
+        'contextualHelp.cash-register.step.3.description':
+            'شیفت باز، جهت گردش، مبلغ، ارز، دسته مالی و شرح را انتخاب کن و پیش از تأیید جزئیات را بازبینی کن.',
+        'contextualHelp.cash-register.step.4.title': 'سوابق و موجودی پایان را تطبیق بده',
+        'contextualHelp.cash-register.step.4.description':
+            'گردش‌ها و مانده‌ها را بررسی کن؛ فقط کاربر دارای مجوز مدیریت مالی می‌تواند موجودی واقعی پایان را ثبت و شیفت را ببندد.',
         'contextualHelp.procurement.title': 'راهنمای درخواست خرید سازمانی',
         'contextualHelp.procurement.description':
             'درخواست خرید را ثبت کن، برای تأیید بفرست، پیشنهادها را مقایسه کن و نتیجه را تا سفارش نهایی پیگیری کن.',
@@ -5363,6 +5380,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': 'Complete or track a task',
         'contextualHelp.operations.step.3.description':
             'Use the main form in that section and review the details and permissions before submitting.',
+        'contextualHelp.cash-register.title': 'Cash register and shifts guide',
+        'contextualHelp.cash-register.description':
+            'Open a shift, record receipts and payments, then reconcile the ending balance before closing.',
+        'contextualHelp.cash-register.tips':
+            'Choose the correct financial account and branch before starting.\nFor each movement, review its direction, amount, currency, category and reason.\nCompare the actual ending cash with recorded movements before closing a shift.',
+        'contextualHelp.cash-register.step.1.title': 'Review cash access and status',
+        'contextualHelp.cash-register.step.1.description':
+            'Check the workspace, branch context and your finance access. Cash register data is visible only with financial view permission.',
+        'contextualHelp.cash-register.step.2.title': 'Open a shift with an opening balance',
+        'contextualHelp.cash-register.step.2.description':
+            'Select the cash account, branch and opening amount. Opening a shift requires financial management permission.',
+        'contextualHelp.cash-register.step.3.title': 'Record a receipt or payment',
+        'contextualHelp.cash-register.step.3.description':
+            'Choose an open shift, movement direction, amount, currency, category and reason; review the details before confirming.',
+        'contextualHelp.cash-register.step.4.title': 'Reconcile shifts and the ending balance',
+        'contextualHelp.cash-register.step.4.description':
+            'Review movements and balances. Only users with financial management permission can enter the actual closing amount and close a shift.',
         'contextualHelp.procurement.title': 'Procurement request guide',
         'contextualHelp.procurement.description':
             'Create a purchase request, submit it for approval, compare supplier quotes and track the outcome through conversion.',
@@ -9264,6 +9298,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': '完成或跟进任务',
         'contextualHelp.operations.step.3.description':
             '填写对应模块的主要表单，并在提交前检查信息和权限。',
+        'contextualHelp.cash-register.title': '收银与班次指南',
+        'contextualHelp.cash-register.description':
+            '开启班次、记录收款和付款，并在关闭班次前核对期末余额。',
+        'contextualHelp.cash-register.tips':
+            '开始前选择正确的财务账户和分支。\n每笔流水都要核对收支方向、金额、币种、类别和说明。\n关闭班次前，将实际现金余额与已记录流水进行核对。',
+        'contextualHelp.cash-register.step.1.title': '检查收银状态和访问权限',
+        'contextualHelp.cash-register.step.1.description':
+            '确认工作空间、分支和财务访问权限。只有具备财务查看权限时才会显示收银数据。',
+        'contextualHelp.cash-register.step.2.title': '输入期初金额并开启班次',
+        'contextualHelp.cash-register.step.2.description':
+            '选择收银账户、分支并填写期初金额。开启班次需要财务管理权限。',
+        'contextualHelp.cash-register.step.3.title': '记录收款或付款',
+        'contextualHelp.cash-register.step.3.description':
+            '选择开放班次、收支方向、金额、币种、类别和说明，确认前再次核对。',
+        'contextualHelp.cash-register.step.4.title': '核对班次和期末余额',
+        'contextualHelp.cash-register.step.4.description':
+            '检查流水和余额。只有具备财务管理权限的用户才能填写实际期末金额并关闭班次。',
         'contextualHelp.procurement.title': '采购申请指南',
         'contextualHelp.procurement.description':
             '创建采购申请、提交审批、比较供应商报价，并跟踪后续采购订单。',
@@ -13020,6 +13071,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Effectuer ou suivre une tâche',
         'contextualHelp.operations.step.3.description':
             'Remplissez le formulaire principal de la section et vérifiez les données et autorisations avant l’envoi.',
+        'contextualHelp.cash-register.title': 'Guide de la caisse et des équipes',
+        'contextualHelp.cash-register.description':
+            'Ouvrez une session, enregistrez les encaissements et décaissements, puis rapprochez le solde avant la clôture.',
+        'contextualHelp.cash-register.tips':
+            'Choisissez le bon compte financier et la bonne succursale avant de commencer.\nPour chaque mouvement, vérifiez le sens, le montant, la devise, la catégorie et le motif.\nComparez l’encaisse réelle aux mouvements enregistrés avant de clôturer une session.',
+        'contextualHelp.cash-register.step.1.title': 'Vérifier l’accès et l’état de la caisse',
+        'contextualHelp.cash-register.step.1.description':
+            'Vérifiez l’espace de travail, la succursale et vos droits financiers. Les données de caisse nécessitent un droit de consultation financière.',
+        'contextualHelp.cash-register.step.2.title': 'Ouvrir une session avec le solde initial',
+        'contextualHelp.cash-register.step.2.description':
+            'Choisissez le compte de caisse, la succursale et le montant initial. L’ouverture exige le droit de gestion financière.',
+        'contextualHelp.cash-register.step.3.title': 'Enregistrer un encaissement ou un paiement',
+        'contextualHelp.cash-register.step.3.description':
+            'Choisissez une session ouverte, le sens du mouvement, le montant, la devise, la catégorie et le motif ; vérifiez avant de confirmer.',
+        'contextualHelp.cash-register.step.4.title': 'Rapprocher la session et le solde final',
+        'contextualHelp.cash-register.step.4.description':
+            'Examinez les mouvements et les soldes. Seuls les utilisateurs autorisés à gérer les finances peuvent saisir le solde réel et clôturer la session.',
         'contextualHelp.procurement.title': 'Guide des demandes d’achat',
         'contextualHelp.procurement.description':
             'Créez une demande d’achat, soumettez-la à validation, comparez les offres fournisseurs et suivez sa conversion.',
@@ -17198,6 +17266,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Выполните задачу или проверьте статус',
         'contextualHelp.operations.step.3.description':
             'Заполните основную форму раздела и проверьте данные и разрешения перед отправкой.',
+        'contextualHelp.cash-register.title': 'Руководство по кассе и сменам',
+        'contextualHelp.cash-register.description':
+            'Откройте смену, записывайте поступления и выплаты, затем сверьте конечный остаток перед закрытием.',
+        'contextualHelp.cash-register.tips':
+            'Перед началом выберите правильный финансовый счёт и филиал.\nДля каждой операции проверьте направление, сумму, валюту, категорию и описание.\nПеред закрытием смены сравните фактический остаток с записанными операциями.',
+        'contextualHelp.cash-register.step.1.title': 'Проверьте доступ и состояние кассы',
+        'contextualHelp.cash-register.step.1.description':
+            'Проверьте рабочее пространство, филиал и финансовые разрешения. Данные кассы доступны только при наличии права финансового просмотра.',
+        'contextualHelp.cash-register.step.2.title': 'Откройте смену с начальным остатком',
+        'contextualHelp.cash-register.step.2.description':
+            'Выберите счёт кассы, филиал и начальную сумму. Для открытия смены требуется право управления финансами.',
+        'contextualHelp.cash-register.step.3.title': 'Запишите поступление или выплату',
+        'contextualHelp.cash-register.step.3.description':
+            'Выберите открытую смену, направление операции, сумму, валюту, категорию и описание; проверьте данные перед подтверждением.',
+        'contextualHelp.cash-register.step.4.title': 'Сверьте смену и конечный остаток',
+        'contextualHelp.cash-register.step.4.description':
+            'Проверьте операции и остатки. Только пользователи с правом управления финансами могут указать фактический конечный остаток и закрыть смену.',
         'contextualHelp.procurement.title': 'Руководство по заявкам на закупку',
         'contextualHelp.procurement.description':
             'Создайте заявку, отправьте её на согласование, сравните предложения поставщиков и отслеживайте преобразование в заказ.',
