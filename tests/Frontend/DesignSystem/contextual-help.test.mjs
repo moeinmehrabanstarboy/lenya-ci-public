@@ -106,6 +106,14 @@ const gamingOverviewPage = readFileSync(
     fromRoot('../../../resources/js/pages/verticals/gaming/live/index.tsx'),
     'utf8',
 );
+const loyaltyOverviewPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/loyalty/index.tsx'),
+    'utf8',
+);
+const loyaltyMemberPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/loyalty/member.tsx'),
+    'utf8',
+);
 const projectIndexPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/projects/index.tsx'),
     'utf8',
@@ -340,6 +348,10 @@ const gamingRoutes = readFileSync(
     fromRoot('../../../routes/gaming.php'),
     'utf8',
 );
+const loyaltyRoutes = readFileSync(
+    fromRoot('../../../routes/loyalty.php'),
+    'utf8',
+);
 
 const supportedLocales = ['fa', 'en', 'zh', 'fr', 'ru'];
 const guideIds = [
@@ -440,6 +452,18 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
                 "Route::get('/', [GamingCenterController::class, 'show'])",
             ),
         'Gaming overview Spotlight must match the branch entry GET route',
+    );
+    assert.ok(
+        loyaltyRoutes.includes(
+            "->prefix('/workspaces/{workspace}/loyalty')",
+        ) &&
+            loyaltyRoutes.includes(
+                "Route::get('/', [LoyaltyController::class, 'index'])",
+            ) &&
+            loyaltyRoutes.includes(
+                "Route::get('/members/{membership}', [LoyaltyController::class, 'member'])",
+            ),
+        'Loyalty index and member Spotlights must match the real workspace GET routes',
     );
 });
 
@@ -864,6 +888,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
             'store-catalog-and-inventory',
         ],
         ['/workspaces/12/store', 'store-purchasing-and-sales'],
+        ['/workspaces/12/loyalty', 'loyalty-and-growth'],
         ['/workspaces/12/store/sales', 'store-purchasing-and-sales'],
         ['/workspaces/12/payroll?tab=people', 'payroll-and-workforce'],
         ['/workspaces/12/payroll/reports', 'payroll-and-workforce'],
@@ -1245,6 +1270,20 @@ void test('contextual help resolves Workspace vertical routes to published guide
             gamingOverviewPage,
         ],
         [
+            '/workspaces/12/loyalty',
+            ['loyalty-overview', 'loyalty-metrics', 'loyalty-members'],
+            loyaltyOverviewPage,
+        ],
+        [
+            '/workspaces/12/loyalty/members/42',
+            [
+                'loyalty-member-overview',
+                'loyalty-member-metrics',
+                'loyalty-member-activity',
+            ],
+            loyaltyMemberPage,
+        ],
+        [
             '/workspaces/12/financial-payables',
             ['financial-payables-overview', 'financial-payables-records'],
             financialPayablesPage,
@@ -1486,6 +1525,20 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Gaming session routes must not inherit the gaming overview Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/loyalty/members/42/purchases',
+        ),
+        null,
+        'Nested loyalty member actions must not inherit the member detail Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/loyalty/members/not-a-number',
+        ),
+        null,
+        'Loyalty member Spotlight must match the numeric member route only',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/admin/growth/leads/42'),

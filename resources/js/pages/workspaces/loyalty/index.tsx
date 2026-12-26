@@ -344,7 +344,7 @@ export default function LoyaltyIndex({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--loyalty mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header>
+                <header data-lenya-tour-target="loyalty-overview">
                     <h1 className="text-2xl font-bold">
                         باشگاه مشتریان و وفاداری
                     </h1>
@@ -363,7 +363,11 @@ export default function LoyaltyIndex({
                     </p>
                 ) : null}
 
-                <section className="grid gap-3 sm:grid-cols-3">
+                <section
+                    className="grid gap-3 sm:grid-cols-3"
+                    aria-label="خلاصه عملکرد باشگاه"
+                    data-lenya-tour-target="loyalty-metrics"
+                >
                     <article className="rounded-xl border p-4">
                         <p className="text-sm text-muted-foreground">
                             اعضای فعال
@@ -1231,7 +1235,11 @@ export default function LoyaltyIndex({
                     </form>
                 </BusinessTaskSection>
 
-                <section className="overflow-hidden rounded-xl border">
+                <section
+                    className="overflow-hidden rounded-xl border"
+                    aria-label="اعضای باشگاه"
+                    data-lenya-tour-target="loyalty-members"
+                >
                     <div className="border-b p-5">
                         <h2 className="font-semibold">اعضای باشگاه</h2>
                         <p className="mt-1 text-sm text-muted-foreground">

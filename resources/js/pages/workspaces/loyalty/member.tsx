@@ -68,7 +68,7 @@ export default function LoyaltyMember({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--loyalty-member mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
+                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="loyalty-member-overview">
                     <div>
                         <h1 className="text-2xl font-bold">
                             پروفایل باشگاه مشتری
@@ -89,7 +89,11 @@ export default function LoyaltyMember({
                     </Button>
                 </header>
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    aria-label="خلاصه وضعیت عضو"
+                    data-lenya-tour-target="loyalty-member-metrics"
+                >
                     <article className="rounded-xl border p-4">
                         <p className="text-xs text-muted-foreground">
                             موجودی امتیاز
@@ -128,7 +132,11 @@ export default function LoyaltyMember({
                     </article>
                 </section>
 
-                <section className="overflow-hidden rounded-xl border">
+                <section
+                    className="overflow-hidden rounded-xl border"
+                    aria-label="دفتر گردش امتیاز"
+                    data-lenya-tour-target="loyalty-member-activity"
+                >
                     <div className="border-b p-4">
                         <h2 className="font-semibold">دفتر گردش امتیاز</h2>
                         <p className="mt-1 text-xs text-muted-foreground">

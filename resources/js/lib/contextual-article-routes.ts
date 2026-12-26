@@ -404,6 +404,22 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/loyalty$/,
+        targets: [
+            'loyalty-overview',
+            'loyalty-metrics',
+            'loyalty-members',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/loyalty\/members\/\d+$/,
+        targets: [
+            'loyalty-member-overview',
+            'loyalty-member-metrics',
+            'loyalty-member-activity',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/financial-payables$/,
         targets: ['financial-payables-overview', 'financial-payables-records'],
     },
