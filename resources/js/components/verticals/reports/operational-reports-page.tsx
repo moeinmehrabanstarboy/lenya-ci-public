@@ -34,7 +34,7 @@ export type ReportTotal = { currency: string; amount: string; count: number };
 export type OperationalReportProps = {
     title: string;
     subtitle: string;
-    contextualTour?: 'store-reports';
+    contextualTour?: 'store' | 'restaurant' | 'gaming' | 'hospitality';
     workspace: { id: number; name: string };
     branch: { id: number; name: string } | null;
     filters: { from: string; to: string; session_limit?: string };
@@ -92,7 +92,12 @@ export function OperationalReportsPage(props: OperationalReportProps) {
     const sessionHistoryCount = props.sessionHistoryCount ?? 0;
     const stationEvents = props.stationEvents ?? [];
     const sessionEvents = props.sessionEvents ?? [];
-    const isStoreReportGuide = props.contextualTour === 'store-reports';
+    const reportTourTarget = (
+        step: 'overview' | 'filters' | 'results',
+    ): string | undefined =>
+        props.contextualTour
+            ? props.contextualTour + '-reports-' + step
+            : undefined;
     const displayTimezone =
         Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const formatEventDateTime = (value: string) =>
@@ -187,9 +192,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                 </p>
                 <header
                     className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"
-                    data-lenya-tour-target={
-                        isStoreReportGuide ? 'store-reports-overview' : undefined
-                    }
+                    data-lenya-tour-target={reportTourTarget('overview')}
                 >
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -232,9 +235,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                 </header>
 
                 <Card
-                    data-lenya-tour-target={
-                        isStoreReportGuide ? 'store-reports-filters' : undefined
-                    }
+                    data-lenya-tour-target={reportTourTarget('filters')}
                 >
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
@@ -653,9 +654,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
 
                 <section
                     className="grid min-w-0 gap-4 xl:grid-cols-[1.4fr_1fr]"
-                    data-lenya-tour-target={
-                        isStoreReportGuide ? 'store-reports-results' : undefined
-                    }
+                    data-lenya-tour-target={reportTourTarget('results')}
                 >
                     <Card className="min-w-0">
                         <CardHeader>
