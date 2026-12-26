@@ -70,7 +70,7 @@ test('GS1 parser supports traceability, manufacturing and logistics AI families'
         '(413)1234567890128(414)1234567890128(415)1234567890128' +
         '(416)1234567890128(417)1234567890128(420)POST-001' +
         '(421)27680314(422)840(423)840276(424)840(425)840(426)840(427)BAY' +
-        '(3103)001234(3202)000125(3902)12345(3912)84012345(3921)999(3931)840123';
+        '(3103)001234(3202)000125(3902)12345(3912)84012345(3921)999(3931)840123'
     );
 
     assert.equal(parsed['00'], '123456789012345675');
@@ -87,7 +87,7 @@ test('GS1 parser supports traceability, manufacturing and logistics AI families'
 });
 
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
-    const raw = ']C1010950600013435210LOT-42\\x1d21SERIAL-01\\x1d400PO-2026-001';
+    const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
         '01': '09506000134352',
         '10': 'LOT-42',
@@ -95,11 +95,12 @@ test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed ele
         '400': 'PO-2026-001',
     });
     assert.throws(() => parseGs1ElementString('(01)09506000134352(01)09506000134352'));
-    assert.throws(() => parseGs1ElementString(raw + '\\x1d'));
-    assert.throws(() => parseGs1ElementString('\\x1d' + raw));
+    assert.throws(() => parseGs1ElementString(raw + '\x1d'));
+    assert.throws(() => parseGs1ElementString('\x1d' + raw));
     assert.throws(() => parseGs1ElementString('(17)251332'));
     assert.throws(() => parseGs1ElementString('(17)251231(17)260101'));
 });
+
 
 test('QR and Data Matrix payloads remain opaque, including links', () => {
     const value = 'https://example.test/items/00042';

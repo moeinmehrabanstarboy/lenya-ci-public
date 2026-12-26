@@ -169,7 +169,116 @@ function gs1Metadata(ai) {
             numeric: rule.numeric === true,
             numericPrefix: rule.numericPrefix ?? 0,
             characterSet: rule.characterSet ?? null,
-            suffixCharacterSet: rule.suffixCharacterSexport function parseGs1ElementString(input) {
+            suffixCharacterSet: rule.suffixCharacterSet ?? null,
+            checkDigitLength: rule.checkDigitLength ?? 0,
+            date: false,
+        };
+    }
+
+    if (GS1_MEASURE_AI_PREFIXES.some((prefix) =>
+        ai.startsWith(prefix) && /^[0-5]$/u.test(ai.slice(prefix.length))
+    )) {
+        return {
+            fixed: 6,
+            min: 6,
+            max: 6,
+            numeric: true,
+            numericPrefix: 0,
+            characterSet: null,
+            suffixCharacterSet: null,
+            checkDigitLength: 0,
+            date: false,
+        };
+    }
+
+    if (/^39[02]\d$/u.test(ai)) {
+        return {
+            fixed: null,
+            min: 1,
+            max: 15,
+            numeric: true,
+            numericPrefix: 0,
+            characterSet: null,
+            suffixCharacterSet: null,
+            checkDigitLength: 0,
+            date: false,
+        };
+    }
+
+    if (/^39[13]\d$/u.test(ai)) {
+        return {
+            fixed: null,
+            min: 4,
+            max: 18,
+            numeric: true,
+            numericPrefix: 3,
+            characterSet: null,
+            suffixCharacterSet: null,
+            checkDigitLength: 0,
+            date: false,
+        };
+    }
+
+    throw new Error('Unsupported GS1 application identifier: ' + ai);
+}
+
+function isValidGs1Date(value) {
+    if (!/^\d{6}$/u.test(value)) return false;
+    const year = 2000 + Number(value.slice(0, 2));
+    const month = Number(value.slice(2, 4));
+    const day = Number(value.slice(4, 6));
+    if (month < 1 || month > 12 || day > 31) return false;
+    if (day === 0) return true;
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day;
+}
+
+function validateGs1Data(ai, value, metadata) {
+    const length = value.length;
+    if (
+        length < metadata.min ||
+        length > metadata.max ||
+        (metadata.fixed !== null && length !== metadata.fixed)
+    ) {
+        throw new Error('Invalid GS1 data length for application identifier: ' + ai);
+    }
+
+    if (metadata.numeric && !/^\d+$/u.test(value)) {
+        throw new Error('GS1 numeric data contains non-digits: ' + ai);
+    }
+
+    if (metadata.numericPrefix > 0) {
+        const prefix = value.slice(0, metadata.numericPrefix);
+        if (!new RegExp('^\\d{' + metadata.numericPrefix + '}$', 'u').test(prefix)) {
+            throw new Error('Invalid GS1 numeric prefix: ' + ai);
+        }
+        const suffix = value.slice(metadata.numericPrefix);
+        if (
+            metadata.suffixCharacterSet === 'x' &&
+            suffix !== '' &&
+            !GS1_X82_REGEX.test(suffix)
+        ) {
+            throw new Error('Invalid GS1 alphanumeric suffix: ' + ai);
+        }
+    } else if (metadata.characterSet === 'x' && !GS1_X82_REGEX.test(value)) {
+        throw new Error('Invalid GS1 alphanumeric data: ' + ai);
+    }
+
+    if (
+        metadata.checkDigitLength > 0 &&
+        !hasValidMod10CheckDigit(value.slice(0, metadata.checkDigitLength))
+    ) {
+        throw new Error('Invalid GS1 check digit: ' + ai);
+    }
+
+    if (metadata.date && !isValidGs1Date(value)) {
+        throw new Error('Invalid GS1 calendar date: ' + ai);
+    }
+}
+
+export function parseGs1ElementString(input) {
     let value = normalizeScanValue(input);
     if (value.startsWith(']C1')) value = value.slice(3);
     if (value.length === 0) throw new Error('Empty GS1 element string.');
@@ -186,7 +295,7 @@ function gs1Metadata(ai) {
     if (value.startsWith('(')) {
         let offset = 0;
         while (offset < value.length) {
-            const match = /^\\((\\d{2,4})\\)/u.exec(value.slice(offset));
+            const match = /^\((\d{2,4})\)/u.exec(value.slice(offset));
             if (!match) throw new Error('Malformed parenthesized GS1 element string.');
             const ai = match[1];
             offset += match[0].length;
@@ -201,8 +310,8 @@ function gs1Metadata(ai) {
 
     let offset = 0;
     while (offset < value.length) {
-        if (value[offset] === '\\x1d') {
-            if (offset === 0 || offset === value.length - 1 || value[offset + 1] === '\\x1d') {
+        if (value[offset] === '\x1d') {
+            if (offset === 0 || offset === value.length - 1 || value[offset + 1] === '\x1d') {
                 throw new Error('Unexpected GS1 group separator.');
             }
             offset += 1;
@@ -222,7 +331,7 @@ function gs1Metadata(ai) {
             }
             offset += metadata.fixed;
         } else {
-            const separator = value.indexOf('\\x1d', offset);
+            const separator = value.indexOf('\x1d', offset);
             const end = separator === -1 ? value.length : separator;
             data = value.slice(offset, end);
             offset = end;
