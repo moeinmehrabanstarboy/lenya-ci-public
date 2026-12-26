@@ -42,6 +42,15 @@ type CameraBarcodeDecoder = {
     dispose?: () => void;
 };
 
+type CameraOption = {
+    deviceId: string;
+    label: string;
+};
+
+type TorchTrackCapabilities = MediaTrackCapabilities & {
+    torch?: boolean;
+};
+
 const detectorFormat = (format: string, value: string): string | null => {
     if (value.startsWith(']C1') || value.includes('\x1d')) return 'GS1-128';
     const formats: Record<string, string> = {
@@ -97,6 +106,10 @@ export default function UniversalScannerDialog({
     const [busy, setBusy] = useState(false);
     const [cameraRunning, setCameraRunning] = useState(false);
     const [cameraSupported, setCameraSupported] = useState(true);
+    const [cameraDevices, setCameraDevices] = useState<CameraOption[]>([]);
+    const [selectedCameraId, setSelectedCameraId] = useState('');
+    const [torchSupported, setTorchSupported] = useState(false);
+    const [torchEnabled, setTorchEnabled] = useState(false);
     const [hidPreview, setHidPreview] = useState('');
     const [lastScan, setLastScan] = useState('');
     const [scannedCount, setScannedCount] = useState(0);
@@ -131,6 +144,8 @@ export default function UniversalScannerDialog({
         }
         streamRef.current?.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
+        setTorchSupported(false);
+        setTorchEnabled(false);
         decoderRef.current?.dispose?.();
         decoderRef.current = null;
         if (videoRef.current) videoRef.current.srcObject = null;
@@ -218,7 +233,7 @@ export default function UniversalScannerDialog({
         }
     };
 
-    const startCamera = async () => {
+    const startCamera = async (requestedDeviceId?: string) => {
         stopCamera();
         setMessage('');
         if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -228,24 +243,53 @@ export default function UniversalScannerDialog({
         }
 
         const generation = cameraGenerationRef.current;
+        const targetDeviceId = requestedDeviceId ?? selectedCameraId;
         try {
             const { createCameraBarcodeDecoder } = await import('@/lib/universal-scanner-camera');
             const decoder = await createCameraBarcodeDecoder();
+            const videoConstraints: MediaTrackConstraints = {
+                ...(targetDeviceId
+                    ? { deviceId: { exact: targetDeviceId } }
+                    : { facingMode: { ideal: 'environment' } }),
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+            };
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: false,
-                video: {
-                    facingMode: { ideal: 'environment' },
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 },
-                },
+                video: videoConstraints,
             });
             if (generation !== cameraGenerationRef.current) {
                 stream.getTracks().forEach((track) => track.stop());
+                decoder.dispose?.();
                 return;
             }
             streamRef.current = stream;
             decoderRef.current = decoder;
             setCameraSupported(true);
+
+            const activeTrack = stream.getVideoTracks()[0];
+            const activeDeviceId = activeTrack?.getSettings().deviceId ?? targetDeviceId;
+            if (activeDeviceId) setSelectedCameraId(activeDeviceId);
+
+            const capabilities = activeTrack?.getCapabilities?.() as TorchTrackCapabilities | undefined;
+            setTorchSupported(capabilities?.torch === true);
+            setTorchEnabled(false);
+
+            if (navigator.mediaDevices.enumerateDevices) {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cameras = devices
+                    .filter((device) => device.kind === 'videoinput')
+                    .map((device, index) => ({
+                        deviceId: device.deviceId,
+                        label: device.label || 'دوربین ' + (index + 1).toLocaleString('fa-IR'),
+                    }))
+                    .filter((device) => device.deviceId !== '');
+                setCameraDevices(cameras);
+                if (!activeDeviceId && cameras.length) {
+                    setSelectedCameraId(cameras[0].deviceId);
+                }
+            }
+
             setCameraRunning(true);
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
@@ -297,6 +341,10 @@ export default function UniversalScannerDialog({
             setLastScan('');
             setHidPreview('');
             setScannedCount(0);
+            setCameraDevices([]);
+            setSelectedCameraId('');
+            setTorchSupported(false);
+            setTorchEnabled(false);
             setSource('camera');
         } else {
             stopCamera();
@@ -307,6 +355,23 @@ export default function UniversalScannerDialog({
             sessionRef.current = null;
         };
     }, [open]);
+
+    const toggleTorch = async () => {
+        const track = streamRef.current?.getVideoTracks()[0];
+        if (!track || !torchSupported) return;
+
+        const nextEnabled = !torchEnabled;
+        try {
+            await track.applyConstraints({
+                advanced: [{ torch: nextEnabled } as unknown as MediaTrackConstraintSet],
+            });
+            setTorchEnabled(nextEnabled);
+        } catch {
+            setTorchSupported(false);
+            setTorchEnabled(false);
+            setMessage('کنترل فلاش در این دوربین قابل اعمال نیست.');
+        }
+    };
 
     useEffect(() => {
         if (open && source === 'hid') {
@@ -450,6 +515,41 @@ export default function UniversalScannerDialog({
                             ) : null}
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                                {cameraDevices.length > 1 ? (
+                                    <label className="grid gap-1 text-xs">
+                                        <span>انتخاب دوربین</span>
+                                        <select
+                                            aria-label="انتخاب دوربین اسکن"
+                                            value={selectedCameraId}
+                                            onChange={(event) => {
+                                                const nextDeviceId = event.target.value;
+                                                setSelectedCameraId(nextDeviceId);
+                                                if (cameraRunning) void startCamera(nextDeviceId);
+                                            }}
+                                            disabled={!cameraRunning}
+                                            className="h-10 min-w-48 rounded-lg border border-input bg-background px-3 text-sm"
+                                        >
+                                            {cameraDevices.map((device) => (
+                                                <option key={device.deviceId} value={device.deviceId}>
+                                                    {device.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                ) : null}
+                                {cameraRunning && torchSupported ? (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={torchEnabled ? 'default' : 'outline'}
+                                        aria-pressed={torchEnabled}
+                                        onClick={() => void toggleTorch()}
+                                    >
+                                        {torchEnabled ? 'خاموش‌کردن فلاش' : 'روشن‌کردن فلاش'}
+                                    </Button>
+                                ) : null}
+                            </div>
                             <p className="text-xs text-muted-foreground">
                                 دوربین پشت دستگاه در اولویت است. دسترسی دوربین فقط هنگام اسکن باز می‌ماند.
                             </p>
