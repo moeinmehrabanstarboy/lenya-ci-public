@@ -2169,7 +2169,9 @@ export default function WorkspaceProcurement({
                                                 dir="auto"
                                                 className="text-xs leading-5 text-muted-foreground"
                                             >
-                                                {procurementHint('warehouseHint')}
+                                                {procurementHint(
+                                                    'warehouseHint',
+                                                )}
                                             </p>
                                             <FieldError
                                                 message={

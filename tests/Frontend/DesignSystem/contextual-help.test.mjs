@@ -1085,13 +1085,31 @@ void test('Procurement request form gives localized, accessible inline guidance'
         );
     }
 
-    assert.match(procurementPage, /normalizeLocale\(\s*\(usePage\(\)\.props as unknown as \{ locale\?: string \}\)\.locale/);
-    assert.match(procurementPage, /id="procurement-request-draft-guidance"[^>]*role="note"/);
-    assert.match(procurementPage, /aria-describedby="procurement-warehouse-guidance"/);
-    assert.match(procurementPage, /id="procurement-warehouse-guidance"[^>]*role="note"/);
-    assert.match(procurementPage, /aria-describedby="procurement-budget-guidance"/);
+    assert.match(
+        procurementPage,
+        /normalizeLocale\(\s*\(usePage\(\)\.props as unknown as \{ locale\?: string \}\)\.locale/,
+    );
+    assert.match(
+        procurementPage,
+        /id="procurement-request-draft-guidance"[^>]*role="note"/,
+    );
+    assert.match(
+        procurementPage,
+        /aria-describedby="procurement-warehouse-guidance"/,
+    );
+    assert.match(
+        procurementPage,
+        /id="procurement-warehouse-guidance"[^>]*role="note"/,
+    );
+    assert.match(
+        procurementPage,
+        /aria-describedby="procurement-budget-guidance"/,
+    );
     assert.match(procurementPage, /required=\{budgetRequired\}/);
-    assert.match(procurementPage, /budgetRequired\s*\?\s*'budgetRequiredHint'\s*:\s*'budgetOptionalHint'/);
+    assert.match(
+        procurementPage,
+        /budgetRequired\s*\?\s*'budgetRequiredHint'\s*:\s*'budgetOptionalHint'/,
+    );
 });
 
 void test('contextual guides provide an accessible short tour and remain manually discoverable', () => {
