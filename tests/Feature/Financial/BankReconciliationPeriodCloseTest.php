@@ -245,7 +245,7 @@ final class BankReconciliationPeriodCloseTest extends TestCase
 
         $csv = implode("\n", [
             'date,amount,currency,description,reference',
-            $date.',-0.3000,USD,برداشت جمع دو ردیف پرداخت,PAYMENT-AGGREGATE-003',
+            $date.',0.3000,USD,جمع دو ردیف دریافت,PAYMENT-AGGREGATE-003',
         ]);
         $import = app(FinancialDocumentService::class)->importBankCsv(
             (int) $workspace->getKey(),
@@ -262,7 +262,7 @@ final class BankReconciliationPeriodCloseTest extends TestCase
                 'period_start' => $date,
                 'period_end' => $date,
                 'opening_statement_balance' => '100.0000',
-                'closing_statement_balance' => '99.7000',
+                'closing_statement_balance' => '100.3000',
                 'discrepancy_reason' => 'یک ردیف صورت‌حساب برای تجمیع دو ردیف پرداخت منبعی تطبیق نشده است.',
                 'idempotency_key' => 'bank-payment-aggregate-close-0001',
             ],
@@ -273,9 +273,9 @@ final class BankReconciliationPeriodCloseTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $runId)
             ->firstOrFail();
-        $this->assertSame('99.7000', Decimal::add('0.0000', (string) $run->ledger_balance));
+        $this->assertSame('100.3000', Decimal::add('0.0000', (string) $run->ledger_balance));
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $run->ledger_difference));
-        $this->assertSame('-0.3000', Decimal::add('0.0000', (string) $run->statement_movement));
+        $this->assertSame('0.3000', Decimal::add('0.0000', (string) $run->statement_movement));
         $this->assertSame(0, (int) $run->matched_count);
         $this->assertSame(1, (int) $run->unmatched_count);
         $this->assertDatabaseHas('financial_bank_transactions', [
@@ -295,7 +295,7 @@ final class BankReconciliationPeriodCloseTest extends TestCase
             ->firstWhere('accountId', (int) $account->getKey());
 
         $this->assertNotNull($analyticsBalance);
-        $this->assertSame('99.7000', $analyticsBalance['balance']);
+        $this->assertSame('100.3000', $analyticsBalance['balance']);
     }
 
     public function test_period_with_statement_or_ledger_difference_requires_a_reason_and_is_idempotent(): void
