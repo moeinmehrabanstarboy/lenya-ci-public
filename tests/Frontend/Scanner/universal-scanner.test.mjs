@@ -272,7 +272,7 @@ test('ZXing reader formats are accepted and retain canonical names', () => {
 
 test('GS1 lot, expiry, serial and GTIN metadata survives in the scan queue', () => {
     const session = new MultiScanSession();
-    const raw = ']C1010003600029145210LOT-42\\x1d17251231\\x1d21SERIAL-001';
+    const raw = ']C1010003600029145210LOT-42\x1d17251231\x1d21SERIAL-001';
     const metadata = {
         '01': '00036000291452',
         '10': 'LOT-42',
