@@ -111,3 +111,11 @@ void test('platform growth pages reuse the persistent shell without mounting a s
         assert.ok(appLayout.includes(path), path);
     }
 });
+
+void test('platform dashboard surfaces stale retention runs and unavailable queue telemetry explicitly', () => {
+    assert.ok(dashboard.includes('is_stale: boolean'));
+    assert.ok(dashboard.includes('overview.retention_runs.tracking.is_stale'));
+    assert.ok(dashboard.includes('overview.retention_runs.media.is_stale'));
+    assert.ok(dashboard.includes('وضعیت صف اجرا'));
+    assert.ok(dashboard.includes('مقدار صفر فرض نشده است'));
+});
