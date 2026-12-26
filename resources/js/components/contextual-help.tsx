@@ -35,6 +35,8 @@ type ContextualHelpPageProps = {
     permissions?: {
         canRequest?: boolean;
     };
+    canViewFinancials?: boolean;
+    canManageFinancials?: boolean;
     uxPreferences?: {
         contextualHelpDismissed?: string[];
     };
@@ -86,6 +88,12 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
         'procurement-request-form',
         'procurement-requests',
     ],
+    'cash-register': [
+        'operations-cash-register-overview',
+        'cash-register-open-shift',
+        'cash-register-movement',
+        'cash-register-shifts',
+    ],
     workspace: [
         'workspace-overview',
         'workspace-list',
@@ -126,10 +134,27 @@ export default function ContextualHelp() {
         resolveContextualSpotlightTargets(currentPath);
     const isProcurementPage = guideId === 'procurement';
     const canCreateProcurementRequest = props.permissions?.canRequest !== false;
+    const isCashRegisterPage = guideId === 'cash-register';
+    const canViewCashRegister = props.canViewFinancials === true;
+    const canManageCashRegister = props.canManageFinancials === true;
     const permissionScopedTargets =
         isProcurementPage && !canCreateProcurementRequest
             ? ['procurement-overview', 'procurement-requests']
-            : null;
+            : isCashRegisterPage
+              ? !canViewCashRegister
+                  ? ['operations-cash-register-overview']
+                  : canManageCashRegister
+                    ? [
+                          'operations-cash-register-overview',
+                          'cash-register-open-shift',
+                          'cash-register-movement',
+                          'cash-register-shifts',
+                      ]
+                    : [
+                          'operations-cash-register-overview',
+                          'cash-register-shifts',
+                      ]
+              : null;
     const spotlightTargets =
         guideId === 'account'
             ? accountSpotlightTargets
@@ -143,7 +168,13 @@ export default function ContextualHelp() {
           ? canCreateProcurementRequest
               ? [1, 2, 3, 4]
               : [1, 4]
-          : [1, 2, 3].slice(0, spotlightTargets.length);
+          : isCashRegisterPage
+            ? !canViewCashRegister
+                ? [1]
+                : canManageCashRegister
+                  ? [1, 2, 3, 4]
+                  : [1, 4]
+            : [1, 2, 3].slice(0, spotlightTargets.length);
     const steps = stepNumbers.map((step) => ({
         title: guideText('step.' + step + '.title'),
         description: guideText('step.' + step + '.description'),
