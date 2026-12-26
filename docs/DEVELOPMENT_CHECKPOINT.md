@@ -9933,3 +9933,17 @@ Six tests were added for:
 - Changed files in this slice: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and this checkpoint.
 - Main verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push.
 - NEXT_ACTION: check exact-head CI for this warehouse-guidance change, then continue remaining operation form guidance and owner WAMP/accessibility review.
+
+
+
+## Assistant 2 UX — Catalog product form guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `80e1acc68e44476e88ab09d4ad65c8aae3d40dc6`.
+- Added `operations.catalog.productFormHint` to all five locale dictionaries. It explains product/service classification, service auto-disabling stock tracking, product inventory tracking/base unit, optional barcode, attribute format `name=value`, and explicit price/currency entry on orders or price lists instead of the catalog.
+- Added one guidance note to product create/edit and associated six reusable fields (barcode, name, type, base unit, category and inventory tracking) with `describedBy`. Both description and attributes textareas now reference the guidance plus their existing dynamic validation error IDs.
+- Added frontend source contracts for five-locale completeness, one note, all eight field associations and both textarea error IDs.
+- Prior exact-head CI on `80e1acc` passed Security Audit, full MySQL 8.4, full SQLite quality/build/loyalty, OpenAPI, frontend contracts, Browser/Axe, unmocked API, action/form lifecycle and provisioning/runner tests. Piper/Whisper and Qwen3.5 passed on the preceding complete push run `0d641099`; they were skipped in this workflow_dispatch run.
+- The warehouse-guidance pre-format SHA `62ee842` failed only the locale changed-file Oxfmt check; Oxfmt corrected the locale formatting in `80e1acc`, whose full exact-head CI passed.
+- Changed files in this commit: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push.
+- NEXT_ACTION: verify formatter, exact-head SQLite/frontend/build, Browser/Axe, MySQL and Security for this catalog form slice; then continue remaining operational UX and owner WAMP/accessibility review.

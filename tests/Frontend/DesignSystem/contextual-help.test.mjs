@@ -1062,6 +1062,59 @@ void test('every contextual guide and control is translated in all supported loc
     assert.doesNotMatch(guide, /[\u0600-\u06FF]/);
 });
 
+void test('Catalog product form provides localized type, unit, tracking and price guidance', () => {
+    const key = 'operations.catalog.productFormHint';
+
+    assert.equal(
+        localeMessages.split("'" + key + "':").length - 1,
+        supportedLocales.length,
+        'Product guidance must exist in every supported locale',
+    );
+    assert.equal(
+        operationsLivePage.split("'" + key + "'").length - 1,
+        1,
+        'The catalog product form must render one shared guidance note',
+    );
+    assert.ok(
+        operationsLivePage.includes('id="catalog-product-guidance"'),
+        'Expected the product guidance note to be rendered',
+    );
+
+    const describedFields = [
+        'catalog-product-barcode',
+        'catalog-product-name',
+        'catalog-product-type',
+        'catalog-product-unit',
+        'catalog-product-category',
+        'catalog-product-track-inventory',
+    ];
+    assert.equal(
+        operationsLivePage.split('describedBy="catalog-product-guidance"').length - 1,
+        describedFields.length,
+        'All six reusable product fields must announce the shared note',
+    );
+    for (const field of describedFields) {
+        assert.ok(
+            operationsLivePage.includes('id="' + field + '"'),
+            'Expected product field ' + field,
+        );
+    }
+
+    assert.equal(
+        operationsLivePage.split("'catalog-product-guidance',").length - 1,
+        2,
+        'Both textareas must announce product guidance',
+    );
+    assert.ok(
+        operationsLivePage.includes("'catalog-product-description-error'"),
+        'Description validation errors must remain in aria-describedby',
+    );
+    assert.ok(
+        operationsLivePage.includes("'catalog-product-attributes-error'"),
+        'Attribute validation errors must remain in aria-describedby',
+    );
+});
+
 void test('Warehouse create and edit fields expose localized branch and location guidance', () => {
     const key = 'operations.inventory.warehouseHint';
 

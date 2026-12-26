@@ -4559,6 +4559,16 @@ export default function OperationsLivePage({
                                     )}
                                 </p>
                             ) : null}
+                            <p
+                                id="catalog-product-guidance"
+                                role="note"
+                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
+                            >
+                                {translate(
+                                    locale,
+                                    'operations.catalog.productFormHint',
+                                )}
+                            </p>
                             <Field
                                 id="catalog-product-barcode"
                                 label="بارکد"
@@ -4579,6 +4589,7 @@ export default function OperationsLivePage({
                                     'catalog.product.barcode',
                                     'barcode',
                                 )}
+                                describedBy="catalog-product-guidance"
                             />
                             <Field
                                 id="catalog-product-name"
@@ -4601,6 +4612,7 @@ export default function OperationsLivePage({
                                     'name',
                                 )}
                                 required
+                                describedBy="catalog-product-guidance"
                             />
                             <SelectField
                                 id="catalog-product-type"
@@ -4632,6 +4644,7 @@ export default function OperationsLivePage({
                                     { value: 'product', label: 'کالا' },
                                     { value: 'service', label: 'خدمت' },
                                 ]}
+                                describedBy="catalog-product-guidance"
                             />
                             <SelectField
                                 id="catalog-product-unit"
@@ -4657,6 +4670,7 @@ export default function OperationsLivePage({
                                     availableUnitOptions,
                                 )}
                                 required
+                                describedBy="catalog-product-guidance"
                             />
                             <SelectField
                                 id="catalog-product-category"
@@ -4686,6 +4700,7 @@ export default function OperationsLivePage({
                                                 Number(val('category_id')),
                                     ),
                                 )}
+                                describedBy="catalog-product-guidance"
                             />
                             <SelectField
                                 id="catalog-product-track-inventory"
@@ -4711,6 +4726,7 @@ export default function OperationsLivePage({
                                     { value: '1', label: 'دارد' },
                                     { value: '0', label: 'ندارد' },
                                 ]}
+                                describedBy="catalog-product-guidance"
                             />
                             <label className="grid gap-1 text-sm md:col-span-2">
                                 <span>توضیحات</span>
@@ -4735,14 +4751,15 @@ export default function OperationsLivePage({
                                             'description',
                                         ),
                                     )}
-                                    aria-describedby={
+                                    aria-describedby={[
+                                        'catalog-product-guidance',
                                         operationFieldError(
                                             'catalog.product.description',
                                             'description',
                                         )
                                             ? 'catalog-product-description-error'
-                                            : undefined
-                                    }
+                                            : undefined,
+                                    ].filter(Boolean).join(' ')}
                                     rows={2}
                                     maxLength={5000}
                                     className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
@@ -4782,14 +4799,15 @@ export default function OperationsLivePage({
                                             'attributes',
                                         ),
                                     )}
-                                    aria-describedby={
+                                    aria-describedby={[
+                                        'catalog-product-guidance',
                                         operationFieldError(
                                             'catalog.product.attributes',
                                             'attributes',
                                         )
                                             ? 'catalog-product-attributes-error'
-                                            : undefined
-                                    }
+                                            : undefined,
+                                    ].filter(Boolean).join(' ')}
                                     rows={3}
                                     placeholder={'رنگ=مشکی\nاندازه=متوسط'}
                                     className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"

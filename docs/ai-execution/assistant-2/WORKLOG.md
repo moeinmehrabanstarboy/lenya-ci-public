@@ -304,3 +304,18 @@
 - Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
 - Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
 - NEXT_ACTION: verify exact-head formatter, frontend contract/build, SQLite, Browser/Axe, MySQL and Security checks for this warehouse UX slice; continue remaining operational forms and owner-side WAMP/mobile/keyboard/screen-reader review.
+
+
+
+## Assistant 2 UX — Catalog product form guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `80e1acc68e44476e88ab09d4ad65c8aae3d40dc6`.
+- Exact-head CI on `80e1acc` completed successfully: Security Audit; MySQL 8.4 migrations, full Laravel suite and rollback/reapply; SQLite PHPUnit, purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build and loyalty regression; Assistant 4 Browser/Axe, unmocked browser-to-Laravel API, real action/form lifecycle E2E, authenticated load-session provisioning and isolated runner validation. The separate Piper/Whisper and Qwen3.5 jobs had passed on the preceding full push run `0d641099`; on this workflow_dispatch run those live AI jobs were skipped.
+- Added five-locale product create/edit guidance explaining product vs. service, service auto-disabling inventory tracking, enabling stock tracking and selecting a base unit, optional barcode, one `name=value` per line for attributes, and explicit price/currency entry on an order or price list (catalog stores no default price/currency).
+- Associated the note with six Field/SelectField controls (barcode, name, type, base unit, category and inventory tracking), plus both description/attributes textareas. Existing textarea validation-error IDs remain included in `aria-describedby`.
+- Added source contracts for five-locale completeness, one rendered note, all eight field associations and preservation of both textarea error IDs.
+- No catalog API, barcode validation, type transitions, stock behavior, pricing, unit conversion, persistence or permissions behavior changed.
+- Files changed in this slice: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- The warehouse-guidance exact-head validation encountered only an Oxfmt formatting failure in the new locale text on pre-format `62ee842`; formatter fixed this in `80e1acc`, and the entire exact-head suite then passed. No runtime failure was found.
+- Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
+- NEXT_ACTION: verify exact-head CI on this catalog guidance commit; continue remaining operational forms and owner-side WAMP/mobile/keyboard/screen-reader review.
