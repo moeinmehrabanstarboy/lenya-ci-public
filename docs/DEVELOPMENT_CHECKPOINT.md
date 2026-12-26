@@ -9441,3 +9441,36 @@ Six tests were added for:
 - No changes to financial business logic, inventory posting, payment operations, permissions or data schema. No AI/Flame changes. No PR, merge, rebase or force-push.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
 - Next: collect exact formatter-HEAD frontend contracts/build, SQLite/MySQL and security results; repair only reproduced failures, then continue remaining UX page-family coverage and browser/WCAG acceptance.
+
+## Assistant 2 UX — Manufacturing contextual guide and order Spotlights — 2026-12-26
+
+- Active branch: `development`. Manufacturing UX implementation started from `502ab9e98e0ed86724863204bfd94b5d9871b090`.
+- Added exact route-aware Spotlight mappings for the workspace manufacturing index and numeric order detail pages. The index targets the overview header, schedule summary and section navigation; order detail targets the stable overview, progress metrics and capacity-calendar schedule card (including terminal order states).
+- Added matching live `data-lenya-tour-target` anchors to both real pages. The existing published manufacturing article mapping is reused; no duplicate article or parallel help system was added.
+- Added a dedicated `manufacturing` Contextual Help guide resolved for the manufacturing workspace and order-detail routes. It provides practical guidance for BOM validity, warehouse/material reservation, work-center capacity, execution and output reconciliation, translated across fa/en/zh/fr/ru.
+- Added `manufacturing` to the account-scoped dismissal allow-list. The existing preference endpoint remains the single persistence path.
+- Added route-definition assertions against the actual tenant-scoped GET routes, route-boundary and live-DOM Spotlight contracts, five-locale guide-key coverage via the shared contract, and a backend regression for per-user dismissal persistence.
+- Changed files:
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/lib/contextual-help-routes.ts`
+  - `resources/js/components/contextual-help.tsx`
+  - `resources/js/lib/locale.ts`
+  - `app/Services/UserPreferences/UserPreferenceService.php`
+  - `resources/js/pages/workspaces/manufacturing/index.tsx`
+  - `resources/js/pages/workspaces/manufacturing/order.tsx`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `tests/Feature/Settings/ContextualHelpPreferenceTest.php`
+  - This checkpoint.
+- Implementation commits: `5559aa134a89d874afe8c1f3cf8159621b9d6e04` plus test-import correction `a0a1cb4d5e1cc148b1b5edd7b0696d4b67f8e3a5`. Oxfmt-only commit `0bbae6a028b02eaad45393ea3878531fa3d6d595` formatted the route registry, locale copy and the two manufacturing pages. The final formatter run on the test-import correction required no further formatting changes.
+- Validation:
+  - Formatter run `51872638358` on the manufacturing implementation: **success**; Oxfmt created `0bbae6a0`.
+  - Formatter run `51872780902` on the final test-import correction: **success**; no format-only follow-up commit was required.
+  - Dependency Security Audit run `51872687663` on `0bbae6a0`: **success**.
+  - Dependency Security Audit run `51872780853` on final source commit `a0a1cb4d`: **success**.
+  - Exact-source Tests run `51872780875`: pending at checkpoint time; no PHPUnit, frontend contract or build pass is claimed yet.
+  - Exact-source Operations/MySQL run `51872780834`: in progress at checkpoint time; MySQL initialization and application installation completed, migrations were still running. No full-suite or rollback/reapply pass is claimed.
+  - Earlier Tests/MySQL runs were superseded when Oxfmt and the test-import correction advanced `development`; their cancelled/in-progress results do not count as final validation.
+  - No local WAMP/browser, responsive/mobile, keyboard-only, screen-reader, contrast or visual acceptance was performed in this GitHub-only pass.
+- No manufacturing BOM, schedule, inventory, costing, order-state, financial or authorization behavior changed. No AI/Flame changes. No PR, merge, rebase or force-push.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Next: collect exact-source SQLite/frontend/build, MySQL and security outcomes; repair only reproduced failures, then continue remaining UX page families and complete real-browser/WCAG acceptance.
