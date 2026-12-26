@@ -656,7 +656,10 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/branches/3/restaurant/menu', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant/floor', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant/billing', 'restaurant'],
-        ['/workspaces/12/branches/3/restaurant/menu/items/42/recipe/preview', 'workspace'],
+        [
+            '/workspaces/12/branches/3/restaurant/menu/items/42/recipe/preview',
+            'workspace',
+        ],
         ['/workspaces/12/branches/3/restaurant-extra', 'workspace'],
         ['/workspaces/12/branches/3/hospitality', 'hospitality'],
         ['/workspaces/12/branches/3/hospitality/folio', 'hospitality'],
@@ -1477,17 +1480,29 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
         [
             '/workspaces/12/branches/4/restaurant/menu',
-            ['restaurant-overview', 'restaurant-metrics', 'restaurant-menu-content'],
+            [
+                'restaurant-overview',
+                'restaurant-metrics',
+                'restaurant-menu-content',
+            ],
             restaurantOverviewPage,
         ],
         [
             '/workspaces/12/branches/4/restaurant/floor',
-            ['restaurant-overview', 'restaurant-metrics', 'restaurant-floor-workspace'],
+            [
+                'restaurant-overview',
+                'restaurant-metrics',
+                'restaurant-floor-workspace',
+            ],
             restaurantOverviewPage,
         ],
         [
             '/workspaces/12/branches/4/restaurant/billing',
-            ['restaurant-overview', 'restaurant-metrics', 'restaurant-billing-queue'],
+            [
+                'restaurant-overview',
+                'restaurant-metrics',
+                'restaurant-billing-queue',
+            ],
             restaurantOverviewPage,
         ],
         [
@@ -1501,17 +1516,29 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
         [
             '/workspaces/12/branches/4/hospitality/reservations',
-            ['hospitality-overview', 'hospitality-metrics', 'hospitality-reservations-records'],
+            [
+                'hospitality-overview',
+                'hospitality-metrics',
+                'hospitality-reservations-records',
+            ],
             hospitalityOverviewPage,
         ],
         [
             '/workspaces/12/branches/4/hospitality/folio',
-            ['hospitality-overview', 'hospitality-metrics', 'hospitality-folio-stays'],
+            [
+                'hospitality-overview',
+                'hospitality-metrics',
+                'hospitality-folio-stays',
+            ],
             hospitalityOverviewPage,
         ],
         [
             '/workspaces/12/branches/4/hospitality/housekeeping',
-            ['hospitality-overview', 'hospitality-metrics', 'hospitality-housekeeping-queue'],
+            [
+                'hospitality-overview',
+                'hospitality-metrics',
+                'hospitality-housekeeping-queue',
+            ],
             hospitalityOverviewPage,
         ],
         [
@@ -1521,7 +1548,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
         [
             '/workspaces/12/branches/4/gaming/tariffs',
-            ['gaming-overview', 'gaming-metrics', 'gaming-tariffs-configuration'],
+            [
+                'gaming-overview',
+                'gaming-metrics',
+                'gaming-tariffs-configuration',
+            ],
             gamingOverviewPage,
         ],
         [

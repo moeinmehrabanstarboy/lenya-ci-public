@@ -2198,7 +2198,10 @@ export default function GamingLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'sessions') && (
-                    <Card id="gaming-sessions" data-lenya-tour-target="gaming-sessions-list">
+                    <Card
+                        id="gaming-sessions"
+                        data-lenya-tour-target="gaming-sessions-list"
+                    >
                         <CardHeader>
                             <CardTitle>نشست‌ها</CardTitle>
                             <CardDescription>
