@@ -5238,7 +5238,7 @@ final class WorkspaceIndustryWorkflowService
         try {
             $startedAt = CarbonImmutable::parse((string) ($details['started_at'] ?? ''));
             $endedAt = CarbonImmutable::parse((string) ($details['ended_at'] ?? ''));
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             throw ValidationException::withMessages([
                 'details.started_at' => 'زمان شروع و پایان کار باید معتبر باشد.',
                 'details.ended_at' => 'زمان شروع و پایان کار باید معتبر باشد.',
@@ -5296,7 +5296,7 @@ final class WorkspaceIndustryWorkflowService
             try {
                 $existingStart = CarbonImmutable::parse((string) ($existingDetails['started_at'] ?? ''));
                 $existingEnd = CarbonImmutable::parse((string) ($existingDetails['ended_at'] ?? ''));
-            } catch (\\Throwable) {
+            } catch (\Throwable) {
                 continue;
             }
 
