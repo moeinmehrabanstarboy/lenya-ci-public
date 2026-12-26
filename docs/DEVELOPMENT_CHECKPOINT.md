@@ -9555,3 +9555,28 @@ Six tests were added for:
 - No changes to vertical business operations, payments, reservations, inventory, DB schema or authorization. No AI/Flame changes.
 - Validation pending exact-HEAD frontend contract/build, SQLite/MySQL and Security Audit. Real WAMP/browser, responsive, keyboard and screen-reader acceptance have not been performed.
 - Protected `main` remains unchanged; no PR, merge, rebase or force-push.
+
+## Assistant 2 UX — Contextual Spotlights for vertical subpages — 2026-12-26
+
+- Starting branch HEAD: `033d09f26d156d358841362a956574adde876fc2`; implementation commit: `2c898b8e537a5b74ba3c1de11036068b32cc4ddd`; formatter commit: `1056f5e4b718a35916c5ed370215dc259ab935fc`.
+- Extended the branch-scoped Restaurant live page with dedicated Spotlight targets for Menu, Floor and Billing. Targets sit on their actual server-backed content cards.
+- Extended Hospitality with dedicated targets for Reservations list, Folio stays and the Housekeeping summary/queue.
+- Extended Gaming with dedicated targets for Tariffs, Stations and Sessions.
+- Added exact route matches for those nine page-mode URLs; no create, preview, child action, or record-detail URL inherits the list/page tour.
+- Extended the route-aware Contextual Help guide resolver so the existing five-language Restaurant, Hospitality and Gaming guides follow those supported subpages. The separate Hospitality reservation wizard and nested action paths retain the generic Workspace guide.
+- Added executable frontend contracts for all nine route-to-target mappings, the matching Laravel GET route definitions, and negative route-boundary cases. Existing root-page targets remain unchanged.
+- Changed files:
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/lib/contextual-help-routes.ts`
+  - `resources/js/pages/verticals/restaurant/live/index.tsx`
+  - `resources/js/pages/verticals/hospitality/live/index.tsx`
+  - `resources/js/pages/verticals/gaming/live/index.tsx`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - This checkpoint.
+- Security Audit on implementation commit `2c898b8e` passed (run `51951095900`). Oxfmt formatted the implementation and produced `1056f5e4` (run `51951095938`; formatter job was still in progress at the last poll, while the formatter commit itself was already visible).
+- Exact-head Security Audit on `1056f5e4` passed (run `51951144298`). Exact-head Tests run `51951140229` was pending and Operations/MySQL run `51951142193` was in progress at checkpoint time. No frontend contract/build or complete SQLite/MySQL pass is claimed yet.
+- A previous Tests run on parent `033d09f2` was still running SQLite PHPUnit; the newer exact-head run is the one that determines acceptance.
+- No local WAMP/browser, responsive, keyboard-only, screen-reader, contrast or zoom/reflow review was performed in this GitHub-only pass.
+- No business behavior, reservation/payment/ledger, database schema, API, authorization or AI/Flame source was changed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
+- Next: collect exact-head SQLite/frontend contracts/TypeScript/build and MySQL 8.4 results; fix only reproduced failures, then continue remaining contextual form help, keyboard/mobile acceptance and the wider WCAG audit.
