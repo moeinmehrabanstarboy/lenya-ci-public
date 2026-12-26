@@ -15,6 +15,9 @@ Route::middleware($dashboardMiddleware)
         Route::get('/fixed-assets', [WorkspaceFixedAssetController::class, 'index'])
             ->middleware('workspace.module:finance')
             ->name('workspaces.fixed-assets.index');
+        Route::post('/fixed-assets/scanner/resolve', [WorkspaceFixedAssetController::class, 'resolveScan'])
+            ->middleware(['workspace.module:finance', 'throttle:120,1'])
+            ->name('workspaces.fixed-assets.scanner.resolve');
         Route::post('/fixed-assets', [WorkspaceFixedAssetController::class, 'store'])
             ->middleware(['workspace.module:finance', 'throttle:20,1'])
             ->name('workspaces.fixed-assets.store');

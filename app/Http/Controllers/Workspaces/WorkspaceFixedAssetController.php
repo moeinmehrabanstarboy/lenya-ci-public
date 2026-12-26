@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Services\FixedAssets\WorkspaceFixedAssetService;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -253,6 +254,84 @@ final class WorkspaceFixedAssetController extends Controller
             'search' => $search,
             'canManage' => $canManage,
             'canManageWorkspaceWide' => $branchScope === null && $canManage,
+        ]);
+    }
+
+    public function resolveScan(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): JsonResponse {
+        $tenant = $currentTenant->require();
+        abort_unless(! $workspace->isArchived(), 404);
+        $authorization->assertCanView($workspace, $tenant, $request->user());
+
+        $data = $request->validate([
+            'value' => ['required', 'string', 'max:512'],
+        ]);
+
+        $value = trim((string) $data['value']);
+        $prefix = 'LENYA-ASSET:';
+        if (str_starts_with(strtoupper($value), $prefix)) {
+            $value = substr($value, strlen($prefix));
+        }
+
+        if ($value === '' || mb_strlen($value) > 120) {
+            return response()->json(['status' => 'unknown']);
+        }
+
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $scopedQuery = function () use ($tenant, $workspace, $branchScope) {
+            return FixedAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                    if ($branchScope === []) {
+                        $query->whereRaw('1 = 0');
+
+                        return;
+                    }
+
+                    $query->whereIn('branch_id', $branchScope);
+                });
+        };
+
+        // Asset codes are the preferred stable identity. Serial numbers are a
+        // fallback only when no exact asset code is present.
+        $asset = $scopedQuery()
+            ->where('asset_code', strtoupper($value))
+            ->first(['id', 'asset_code', 'name', 'status', 'branch_id']);
+
+        if (! $asset) {
+            $serialMatches = $scopedQuery()
+                ->where('serial_number', $value)
+                ->limit(2)
+                ->get(['id', 'asset_code', 'name', 'status', 'branch_id']);
+
+            if ($serialMatches->count() > 1) {
+                return response()->json(['status' => 'ambiguous']);
+            }
+
+            $asset = $serialMatches->first();
+        }
+
+        if (! $asset) {
+            return response()->json(['status' => 'unknown']);
+        }
+
+        return response()->json([
+            'status' => 'matched',
+            'product' => [
+                'id' => (int) $asset->getKey(),
+                'name' => (string) $asset->name,
+                'sku' => (string) $asset->asset_code,
+                'type' => 'fixed_asset',
+                'unit' => 'دارایی',
+                'barcode' => (string) $asset->asset_code,
+                'asset_code' => (string) $asset->asset_code,
+                'asset_status' => (string) $asset->status,
+            ],
         ]);
     }
 
