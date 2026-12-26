@@ -74,10 +74,10 @@ SQL);
     {
         $hasMovements = Schema::hasTable('operations_cash_movements')
             && DB::table('operations_cash_movements')->exists();
-        $hasClosedShifts = Schema::hasTable('operations_cash_shifts')
-            && DB::table('operations_cash_shifts')->where('status', 'closed')->exists();
+        $hasShifts = Schema::hasTable('operations_cash_shifts')
+            && DB::table('operations_cash_shifts')->exists();
 
-        if ($hasMovements || $hasClosedShifts) {
+        if ($hasMovements || $hasShifts) {
             throw new RuntimeException(
                 'Cash movement and closed-shift evidence is retained operational history; export and retain it before rollback.',
             );
