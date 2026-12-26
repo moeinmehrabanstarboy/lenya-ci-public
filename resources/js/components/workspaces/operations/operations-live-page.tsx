@@ -5410,6 +5410,7 @@ export default function OperationsLivePage({
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <p
+                                id="inventory-adjustment-guidance"
                                 role="note"
                                 className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
                             >
@@ -5456,6 +5457,7 @@ export default function OperationsLivePage({
                                 onEmptyClick={() =>
                                     openPrerequisiteGuide('inventory-product')
                                 }
+                                describedBy="inventory-adjustment-guidance"
                             />
                             <SelectField
                                 id="inventory-adjustment-warehouse"
@@ -5482,6 +5484,7 @@ export default function OperationsLivePage({
                                 onEmptyClick={() =>
                                     openPrerequisiteGuide('warehouse')
                                 }
+                                describedBy="inventory-adjustment-guidance"
                             />
                             <SelectField
                                 id="inventory-adjustment-direction"
@@ -5509,6 +5512,7 @@ export default function OperationsLivePage({
                                     { value: 'in', label: 'ورود' },
                                     { value: 'out', label: 'خروج' },
                                 ]}
+                                describedBy="inventory-adjustment-guidance"
                             />
                             {val('direction', 'in') === 'in' && (
                                 <SelectField
@@ -5541,6 +5545,7 @@ export default function OperationsLivePage({
                                             label: 'ارزش‌گذاری موجودی ثبت‌شده',
                                         },
                                     ]}
+                                    describedBy="inventory-adjustment-guidance"
                                 />
                             )}
                             {val('opening_valuation', '0') !== '1' && (
@@ -5583,6 +5588,7 @@ export default function OperationsLivePage({
                                             ),
                                         )}
                                         required
+                                        describedBy="inventory-adjustment-guidance"
                                     />
                                     <Field
                                         id="inventory-adjustment-quantity"
@@ -5608,6 +5614,7 @@ export default function OperationsLivePage({
                                             'quantity',
                                         )}
                                         required
+                                        describedBy="inventory-adjustment-guidance"
                                     />
                                 </>
                             )}
@@ -5649,6 +5656,7 @@ export default function OperationsLivePage({
                                             val('opening_valuation', '0') ===
                                             '1'
                                         }
+                                        describedBy="inventory-adjustment-guidance"
                                     />
                                     <Field
                                         id="inventory-adjustment-currency"
@@ -5677,6 +5685,7 @@ export default function OperationsLivePage({
                                             val('opening_valuation', '0') ===
                                             '1'
                                         }
+                                        describedBy="inventory-adjustment-guidance"
                                     />
                                 </>
                             )}
@@ -5701,6 +5710,7 @@ export default function OperationsLivePage({
                                     'reason',
                                 )}
                                 required
+                                describedBy="inventory-adjustment-guidance"
                             />
                             <Button
                                 disabled={!canManageInventory || processing}
@@ -5751,6 +5761,7 @@ export default function OperationsLivePage({
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <p
+                                id="inventory-transfer-guidance"
                                 role="note"
                                 className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
                             >
@@ -5797,6 +5808,7 @@ export default function OperationsLivePage({
                                 onEmptyClick={() =>
                                     openPrerequisiteGuide('inventory-product')
                                 }
+                                describedBy="inventory-transfer-guidance"
                             />
                             <SelectField
                                 id="inventory-transfer-source-warehouse"
@@ -5830,6 +5842,7 @@ export default function OperationsLivePage({
                                 onEmptyClick={() =>
                                     openPrerequisiteGuide('warehouse')
                                 }
+                                describedBy="inventory-transfer-guidance"
                             />
                             <SelectField
                                 id="inventory-transfer-destination-warehouse"
@@ -5856,6 +5869,7 @@ export default function OperationsLivePage({
                                 onEmptyClick={() =>
                                     openPrerequisiteGuide('transfer-warehouse')
                                 }
+                                describedBy="inventory-transfer-guidance"
                             />
                             <SelectField
                                 id="inventory-transfer-unit"
@@ -5895,6 +5909,7 @@ export default function OperationsLivePage({
                                     ),
                                 )}
                                 required
+                                describedBy="inventory-transfer-guidance"
                             />
                             <Field
                                 id="inventory-transfer-quantity"
@@ -5920,6 +5935,7 @@ export default function OperationsLivePage({
                                     'quantity',
                                 )}
                                 required
+                                describedBy="inventory-transfer-guidance"
                             />
                             <Field
                                 id="inventory-transfer-reason"
@@ -5942,6 +5958,7 @@ export default function OperationsLivePage({
                                     'reason',
                                 )}
                                 required
+                                describedBy="inventory-transfer-guidance"
                             />
                             <Button
                                 disabled={!canManageInventory || processing}
@@ -6038,6 +6055,7 @@ export default function OperationsLivePage({
                                 className="space-y-3"
                             >
                                 <p
+                                    id="inventory-stocktake-guidance"
                                     role="note"
                                     className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
                                 >
@@ -6074,6 +6092,7 @@ export default function OperationsLivePage({
                                         onEmptyClick={() =>
                                             openPrerequisiteGuide('warehouse')
                                         }
+                                        describedBy="inventory-stocktake-guidance"
                                     />
                                     <Field
                                         id="stocktake-reason"
@@ -6096,6 +6115,7 @@ export default function OperationsLivePage({
                                             'reason',
                                         )}
                                         required
+                                        describedBy="inventory-stocktake-guidance"
                                     />
                                 </div>
                                 {stocktakeLines.map((line, index) => {
@@ -6196,8 +6216,15 @@ export default function OperationsLivePage({
                                                         'inventory-product',
                                                     )
                                                 }
+                                                describedBy="inventory-stocktake-guidance"
                                             />
                                             <SelectField
+                                                id={
+                                                    'stocktake-' +
+                                                    index +
+                                                    '-unit'
+                                                }
+                                                describedBy="inventory-stocktake-guidance"
                                                 label="واحد شمارش"
                                                 value={
                                                     line.unit_id ||
@@ -6278,6 +6305,7 @@ export default function OperationsLivePage({
                                                         '.counted_quantity',
                                                 )}
                                                 required
+                                                describedBy="inventory-stocktake-guidance"
                                             />
                                             <Field
                                                 id={
@@ -6316,6 +6344,7 @@ export default function OperationsLivePage({
                                                     noteFieldKey,
                                                     'items.' + index + '.note',
                                                 )}
+                                                describedBy="inventory-stocktake-guidance"
                                             />
                                             <Button
                                                 type="button"

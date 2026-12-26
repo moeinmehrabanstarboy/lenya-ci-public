@@ -9975,3 +9975,16 @@ Six tests were added for:
 - Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and this checkpoint.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push. Local WAMP/mobile/keyboard/screen-reader checks remain pending.
 - NEXT_ACTION: verify the new order-help commit through Oxfmt, SQLite/frontend/build, Browser/Axe, MySQL and Security before advancing to receipt/return and inventory transaction forms.
+
+
+
+## Assistant 2 UX — Inventory transaction form accessibility — 2026-12-26
+
+- Active branch: `development`; base HEAD: `66fb117fe67a095737c0e3084e3deb21c655d71b`.
+- Added unique IDs to the existing five-locale adjustment, transfer and stocktake guidance notes and linked all 21 associated controls through `describedBy`: adjustment 9, transfer 6, stocktake 2 fixed header controls plus 4 dynamic row controls. Added the previously missing stable dynamic ID to each stocktake row's unit selector.
+- Added a frontend source contract for locale coverage, note rendering, field associations and dynamic stocktake row IDs.
+- Corrected the order draft frontend contract after exact-head tests on `66fb117` showed 742/743 passing: the code already used nine valid multiline dynamic JSX `describedBy` expressions, while the test incorrectly searched for a one-line string literal. It now matches the JSX expression while allowing whitespace.
+- Exact base CI `66fb117`: SQLite PHP, receipt integrity, workflow regression, migration rollback/reapply, static quality and OpenAPI passed; only the one frontend assertion failed, so build/loyalty were skipped. Browser/Axe, unmocked API and action/form lifecycle E2E passed. Full MySQL 8.4 Laravel suite plus migration rollback/reapply passed. Security Audit passed.
+- No stock quantity/valuation, transfer atomicity, stocktake calculation, ledger, permissions, idempotency or persistence behavior changed.
+- Files changed in this slice: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and checkpoint.
+- NEXT_ACTION: validate this combined commit through formatter, SQLite/frontend/build/loyalty, Browser/Axe, MySQL and Security; continue purchase receipt/return UI accessibility and owner local acceptance.

@@ -1097,10 +1097,12 @@ void test('Purchase, sales and POS order drafts provide localized accessible hea
         operationsLivePage.includes("id={'order-' + index + '-line-guidance'}"),
         'Each dynamic line must render its own guidance note',
     );
+    const lineGuidanceReferences =
+        operationsLivePage.match(
+            /describedBy=\{\s*'order-'\s*\+\s*index\s*\+\s*'-line-guidance'\s*\}/g,
+        ) ?? [];
     assert.equal(
-        operationsLivePage.split(
-            "describedBy={'order-' + index + '-line-guidance'}",
-        ).length - 1,
+        lineGuidanceReferences.length,
         9,
         'Product, unit, quantity, price and all weight controls must announce line guidance',
     );
@@ -1108,6 +1110,88 @@ void test('Purchase, sales and POS order drafts provide localized accessible hea
         operationsLivePage.includes('locale={locale}'),
         'The shared line editor must receive the current workspace locale',
     );
+});
+
+void test('Inventory adjustment, transfer and stocktake guidance is accessible on every control', () => {
+    const forms = [
+        {
+            key: 'operations.inventory.adjustmentHint',
+            note: 'inventory-adjustment-guidance',
+            linkCount: 9,
+            links: [
+                'inventory-adjustment-product',
+                'inventory-adjustment-warehouse',
+                'inventory-adjustment-direction',
+                'inventory-adjustment-opening-valuation',
+                'inventory-adjustment-unit',
+                'inventory-adjustment-quantity',
+                'inventory-adjustment-unit-cost',
+                'inventory-adjustment-currency',
+                'inventory-adjustment-reason',
+            ],
+        },
+        {
+            key: 'operations.inventory.transferHint',
+            note: 'inventory-transfer-guidance',
+            linkCount: 6,
+            links: [
+                'inventory-transfer-product',
+                'inventory-transfer-source-warehouse',
+                'inventory-transfer-destination-warehouse',
+                'inventory-transfer-unit',
+                'inventory-transfer-quantity',
+                'inventory-transfer-reason',
+            ],
+        },
+        {
+            key: 'operations.inventory.stocktakeHint',
+            note: 'inventory-stocktake-guidance',
+            linkCount: 6,
+            links: ['stocktake-warehouse', 'stocktake-reason'],
+        },
+    ];
+
+    for (const form of forms) {
+        assert.equal(
+            localeMessages.split("'" + form.key + "':").length - 1,
+            supportedLocales.length,
+            form.key + ' must exist in every supported locale',
+        );
+        assert.equal(
+            operationsLivePage.split("'" + form.key + "'").length - 1,
+            1,
+            form.key + ' must render one note',
+        );
+        assert.ok(
+            operationsLivePage.includes('id="' + form.note + '"'),
+            'Expected the ' + form.note + ' note',
+        );
+        assert.equal(
+            operationsLivePage.split('describedBy="' + form.note + '"')
+                .length - 1,
+            form.linkCount,
+            'Every fixed and dynamic control must announce ' + form.note,
+        );
+        for (const link of form.links) {
+            assert.equal(
+                operationsLivePage.split('id="' + link + '"').length - 1,
+                1,
+                'Expected a unique control ID: ' + link,
+            );
+        }
+    }
+
+    for (const suffix of ['product', 'unit', 'quantity', 'note']) {
+        assert.match(
+            operationsLivePage,
+            new RegExp(
+                "id=\\{\\s*'stocktake-'\\s*\\+\\s*index\\s*\\+\\s*'-" +
+                    suffix +
+                    "'\\s*\\}",
+            ),
+            'Every stocktake row must have a stable ' + suffix + ' control ID',
+        );
+    }
 });
 
 void test('Catalog unit and product-specific conversion forms expose localized accessible guidance', () => {

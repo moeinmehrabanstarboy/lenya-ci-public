@@ -352,3 +352,20 @@
 - Current CI baseline on `aef73d7`: Security Audit passed; exact-head SQLite/frontend/Browser/Axe and MySQL workflows were in progress when this order-help slice was created. Previous pre-format SHA `3aa82dc` passed SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply but failed the locale changed-file Oxfmt check; Oxfmt corrected it in `aef73d7`. Do not count incomplete/superseded workflows as passes.
 - Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
 - NEXT_ACTION: verify formatter and full exact-head SQLite/frontend/build, Browser/Axe, MySQL and Security; continue remaining operational forms and owner-side WAMP/accessibility review.
+
+
+
+## Assistant 2 UX — Inventory transaction guidance and order-line contract correction — 2026-12-26
+
+- Active branch: `development`; base HEAD: `66fb117fe67a095737c0e3084e3deb21c655d71b`.
+- Completed the existing five-locale inventory adjustment, transfer and stocktake guidance so it is announced by every related control:
+  - Adjustment: 9 controls (product, warehouse, direction, opening/valuation method, unit, quantity, unit cost, currency and reason).
+  - Transfer: 6 controls (product, source/destination warehouses, unit, quantity and reason).
+  - Stocktake: 2 header controls plus 4 dynamic per-row controls (product, unit, counted quantity and row note). Added the previously missing stable dynamic ID for the unit selector.
+- Added unique note IDs and `describedBy` associations; existing shared Field/SelectField helpers continue to combine these guidance IDs with validation error IDs.
+- The previous exact-head frontend run on `66fb117` had 742 passes and one failure in the order draft help contract. The production JSX has nine correct dynamic line references written as a multiline expression, but the test searched for a flattened literal. Updated the assertion to match the actual JSX expression with whitespace-tolerant regex.
+- Added frontend source contracts for the three inventory guides, five-locale completeness, 9/6/6 associations, stable per-row IDs and the dynamic order line guidance count.
+- Verified CI on base `66fb117`: SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality and OpenAPI passed; frontend contracts alone had the one assertion failure noted above, so build/loyalty were skipped. Assistant4 Browser/Axe, unmocked API and action/form lifecycle E2E passed. MySQL 8.4 full Laravel suite and rollback/reapply passed. Security Audit passed.
+- No inventory quantity, stock ledger, valuation, transfer atomicity, stocktake calculation, idempotency, permissions or persistence logic changed.
+- Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and checkpoint.
+- NEXT_ACTION: verify formatter and full exact-head SQLite/frontend contracts/build/loyalty, Browser/Axe, MySQL and Security; continue receipt/return form accessibility and owner WAMP/mobile/keyboard/screen-reader acceptance.
