@@ -50,6 +50,22 @@ const financialReportsPage = readFileSync(
     ),
     'utf8',
 );
+const financialPayablesPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/financial-payables/index.tsx'),
+    'utf8',
+);
+const financialReceivablesPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/financial-receivables/index.tsx'),
+    'utf8',
+);
+const financialChequesPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/cheques/index.tsx'),
+    'utf8',
+);
+const financialTaxInvoicesPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/tax-invoices/index.tsx'),
+    'utf8',
+);
 const projectIndexPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/projects/index.tsx'),
     'utf8',
@@ -770,6 +786,10 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ['/admin/growth/missions', 'platform-growth-management'],
         ['/admin/growth/industries', 'platform-growth-management'],
         ['/workspaces/12/financial-accounts', 'advanced-finance'],
+        ['/workspaces/12/financial-payables', 'advanced-finance'],
+        ['/workspaces/12/financial-receivables', 'advanced-finance'],
+        ['/workspaces/12/cheques', 'advanced-finance'],
+        ['/workspaces/12/tax-invoices', 'advanced-finance'],
         ['/workspaces/12/ledger', 'advanced-finance'],
         ['/workspaces/12/budgets', 'advanced-finance'],
         ['/workspaces/12/financial-categories', 'advanced-finance'],
@@ -989,6 +1009,26 @@ void test('contextual help resolves Workspace vertical routes to published guide
             financeCalendar,
         ],
         [
+            '/workspaces/12/financial-payables',
+            ['financial-payables-overview'],
+            financialPayablesPage,
+        ],
+        [
+            '/workspaces/12/financial-receivables',
+            ['financial-receivables-overview'],
+            financialReceivablesPage,
+        ],
+        [
+            '/workspaces/12/cheques',
+            ['financial-cheques-overview'],
+            financialChequesPage,
+        ],
+        [
+            '/workspaces/12/tax-invoices',
+            ['financial-tax-invoices-overview'],
+            financialTaxInvoicesPage,
+        ],
+        [
             '/workspaces/12/financial-accounts',
             [
                 'financial-accounts-overview',
@@ -1103,6 +1143,16 @@ void test('contextual help resolves Workspace vertical routes to published guide
         }
     }
 
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/cheques/aging'),
+        null,
+        'Cheque reports must not inherit the cheque register Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/tax-invoices/fiscal-memories'),
+        null,
+        'Fiscal-memory management must not inherit the tax invoice index Spotlight',
+    );
     assert.equal(
         resolveContextualSpotlightTargets('/admin/growth/leads/42'),
         null,
