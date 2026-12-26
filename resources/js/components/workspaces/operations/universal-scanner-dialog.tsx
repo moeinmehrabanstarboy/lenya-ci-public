@@ -666,8 +666,16 @@ export default function UniversalScannerDialog({
                                             <span dir="ltr">GTIN: {item.gs1['01'] ?? item.gs1['02']}</span>
                                         ) : null}
                                         {item.gs1['10'] ? <span>بچ: <bdi dir="ltr">{item.gs1['10']}</bdi></span> : null}
+                                        {item.gs1['11'] ? <span>تولید (YYMMDD): <bdi dir="ltr">{item.gs1['11']}</bdi></span> : null}
+                                        {item.gs1['13'] ? <span>بسته‌بندی (YYMMDD): <bdi dir="ltr">{item.gs1['13']}</bdi></span> : null}
+                                        {item.gs1['15'] ? <span>بهترین زمان مصرف (YYMMDD): <bdi dir="ltr">{item.gs1['15']}</bdi></span> : null}
+                                        {item.gs1['16'] ? <span>فروش تا (YYMMDD): <bdi dir="ltr">{item.gs1['16']}</bdi></span> : null}
                                         {item.gs1['17'] ? <span>انقضا (YYMMDD): <bdi dir="ltr">{item.gs1['17']}</bdi></span> : null}
                                         {item.gs1['21'] ? <span>سریال: <bdi dir="ltr">{item.gs1['21']}</bdi></span> : null}
+                                        {item.gs1['30'] ? <span>تعداد بسته (AI 30): <bdi dir="ltr">{item.gs1['30']}</bdi></span> : null}
+                                        {item.gs1['37'] ? <span>تعداد اقلام (AI 37): <bdi dir="ltr">{item.gs1['37']}</bdi></span> : null}
+                                        {item.gs1['3103'] ? <span>وزن خالص (AI 3103): <bdi dir="ltr">{item.gs1['3103']}</bdi></span> : null}
+
                                 {item.serialized ? <span>مقدار این ردیف به‌دلیل شناسه سریالی روی ۱ ثابت است.</span> : null}
                                     </div>
                                 ) : null}
