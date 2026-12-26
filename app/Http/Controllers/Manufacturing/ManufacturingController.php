@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Manufacturing\ManufacturingService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -269,6 +270,24 @@ final class ManufacturingController extends Controller
         $this->manufacturing->transitionOrder($workspace, $order, $this->actor($request), $action, $data);
 
         return back()->with('success', 'وضعیت سفارش تولید تغییر کرد.');
+    }
+
+    public function resolveMaterialScan(Request $request, int $workspace, int $order): JsonResponse
+    {
+        $data = $request->validate([
+            'value' => ['required', 'string', 'max:512'],
+            'format' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        return response()->json(
+            $this->manufacturing->resolveOrderMaterialScan(
+                $workspace,
+                $order,
+                $this->actor($request),
+                $data['value'],
+                $data['format'] ?? null,
+            ),
+        );
     }
 
     public function consumeMaterial(Request $request, int $workspace, int $order, int $material): RedirectResponse

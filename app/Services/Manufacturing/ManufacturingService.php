@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Operations\BarcodeValue;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
@@ -3938,6 +3939,189 @@ final class ManufacturingService
                     ]);
             }
         }
+    }
+
+    /**
+     * Resolve a barcode or QR value only when it identifies a reserved stock
+     * material on this exact production order.
+     *
+     * The returned product.id is the order-material row ID so the common scan
+     * queue can safely deduplicate by the consumable line, not by a free SKU.
+     */
+    public function resolveOrderMaterialScan(
+        int $workspaceId,
+        int $orderId,
+        User $actor,
+        string $rawValue,
+        ?string $format = null,
+    ): array {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, false);
+        $value = BarcodeValue::assertValid($rawValue, $format);
+
+        if (str_starts_with(strtoupper($value), 'LENYA-PRODUCT:')) {
+            $value = substr($value, strlen('LENYA-PRODUCT:'));
+        } elseif (str_starts_with(strtoupper($value), 'LENYA-SKU:')) {
+            $value = substr($value, strlen('LENYA-SKU:'));
+        }
+
+        $order = DB::table('manufacturing_production_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderId)
+            ->first(['id', 'status', 'branch_id']);
+
+        if (! $order) {
+            abort(404);
+        }
+
+        $this->assertBranchAccess(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            (string) $membership->role,
+            $order->branch_id !== null ? (int) $order->branch_id : null,
+        );
+
+        if ($order->status !== 'in_progress') {
+            return ['status' => 'inactive'];
+        }
+
+        $productId = null;
+        $valueHash = hash('sha256', $value);
+        $registeredBarcode = DB::table('operations_product_barcodes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('value_hash', $valueHash)
+            ->first(['product_id', 'status']);
+
+        if ($registeredBarcode) {
+            if ($registeredBarcode->status !== 'active') {
+                return ['status' => 'inactive'];
+            }
+
+            $productId = (int) $registeredBarcode->product_id;
+        } else {
+            // Legacy barcode and SKU fallback. Filter exact bytes in PHP as
+            // MySQL installations may use a case-insensitive text collation.
+            $legacyMatches = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where(function ($query) use ($value): void {
+                    $query->where('sku', $value)->orWhere('barcode', $value);
+                })
+                ->limit(3)
+                ->get(['id', 'sku', 'barcode', 'status', 'type', 'track_inventory'])
+                ->filter(fn (object $product): bool =>
+                    (string) $product->sku === $value || (string) ($product->barcode ?? '') === $value
+                )
+                ->values();
+
+            if ($legacyMatches->count() > 1) {
+                return ['status' => 'ambiguous'];
+            }
+
+            $legacyProduct = $legacyMatches->first();
+            if (! $legacyProduct) {
+                return ['status' => 'unknown'];
+            }
+
+            if (
+                $legacyProduct->status !== 'active'
+                || $legacyProduct->type !== 'product'
+                || ! (bool) $legacyProduct->track_inventory
+            ) {
+                return ['status' => 'inactive'];
+            }
+
+            $productId = (int) $legacyProduct->id;
+        }
+
+        $product = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->first(['id', 'name', 'sku', 'unit', 'barcode', 'status', 'type', 'track_inventory']);
+
+        if (
+            ! $product
+            || $product->status !== 'active'
+            || $product->type !== 'product'
+            || ! (bool) $product->track_inventory
+        ) {
+            return ['status' => 'inactive'];
+        }
+
+        $materialRows = DB::table('manufacturing_production_order_materials as materials')
+            ->where('materials.tenant_id', $tenant->getKey())
+            ->where('materials.workspace_id', $workspace->getKey())
+            ->where('materials.production_order_id', $orderId)
+            ->where('materials.product_id', $productId)
+            ->orderBy('materials.bom_level')
+            ->orderBy('materials.id')
+            ->get([
+                'materials.id',
+                'materials.product_id',
+                'materials.supply_mode',
+                'materials.required_quantity',
+                'materials.reserved_quantity',
+                'materials.consumed_quantity',
+            ]);
+
+        if ($materialRows->isEmpty()) {
+            return ['status' => 'unknown'];
+        }
+
+        $eligibleMaterials = $materialRows
+            ->filter(fn (object $material): bool =>
+                $material->supply_mode === 'stock'
+                && Decimal::compare((string) $material->reserved_quantity, '0.0000') > 0
+                && Decimal::compare(
+                    Decimal::subtract(
+                        (string) $material->required_quantity,
+                        (string) $material->consumed_quantity,
+                    ),
+                    '0.0000',
+                ) > 0
+            )
+            ->values();
+
+        if ($eligibleMaterials->count() > 1) {
+            return ['status' => 'ambiguous'];
+        }
+
+        if ($eligibleMaterials->isEmpty()) {
+            return ['status' => 'inactive'];
+        }
+
+        $material = $eligibleMaterials->first();
+        $remainingAllowance = Decimal::subtract(
+            (string) $material->required_quantity,
+            (string) $material->consumed_quantity,
+        );
+        $remainingReserved = (string) $material->reserved_quantity;
+        $remaining = Decimal::compare($remainingAllowance, $remainingReserved) < 0
+            ? $remainingAllowance
+            : $remainingReserved;
+
+        if (Decimal::compare($remaining, '0.0000') <= 0) {
+            return ['status' => 'inactive'];
+        }
+
+        return [
+            'status' => 'matched',
+            'product' => [
+                'id' => (int) $material->id,
+                'material_id' => (int) $material->id,
+                'product_id' => (int) $product->id,
+                'name' => (string) $product->name,
+                'sku' => (string) $product->sku,
+                'type' => 'manufacturing_material',
+                'unit' => (string) $product->unit,
+                'barcode' => $value,
+                'remaining_quantity' => $remaining,
+                'format' => BarcodeValue::canonicalFormat($format),
+            ],
+        ];
     }
 
     public function consumeMaterial(int $workspaceId, int $orderId, int $materialId, User $actor, array $data): int
