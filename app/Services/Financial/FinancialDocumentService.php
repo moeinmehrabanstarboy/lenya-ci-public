@@ -8589,7 +8589,8 @@ class FinancialDocumentService
                                     ->setTimezone((string) $organization->timezone)
                                     ->toDateString() === (string) $bank->transaction_date
                                 && (int) ($entryBranchId ?? 0) === (int) ($cheque->branch_id ?? 0)
-                                && (int) ($bankAccount->branch_id ?? 0) === (int) ($cheque->branch_id ?? 0);
+                                && ($bankAccount->branch_id === null
+                                    || (int) $bankAccount->branch_id === (int) ($cheque->branch_id ?? 0));
 
                             if (! $singleMatchEvidenceIsConsistent) {
                                 throw ValidationException::withMessages([
