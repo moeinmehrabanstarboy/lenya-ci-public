@@ -3855,12 +3855,18 @@ class FinancialDocumentService
                 ]);
             }
 
-            $priorReturnedCost = (string) DB::table('operations_inventory_cost_journal_links')
+            $priorReturnedCost = '0.0000';
+            $priorReturnedCostRows = DB::table('operations_inventory_cost_journal_links')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('sale_order_id', $saleOrderId)
                 ->where('source_type', 'sale_return_cogs')
-                ->sum('amount');
+                ->orderBy('id')
+                ->pluck('amount');
+
+            foreach ($priorReturnedCostRows as $priorReturnedCostRow) {
+                $priorReturnedCost = Decimal::add($priorReturnedCost, (string) $priorReturnedCostRow);
+            }
 
             $remainingOriginalCost = Decimal::subtract(
                 (string) $originalCostLink->amount,
