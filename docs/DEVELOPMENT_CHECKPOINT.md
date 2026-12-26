@@ -9513,3 +9513,14 @@ Six tests were added for:
 - Validation: pending exact-HEAD SQLite and MySQL 8.4 CI, migration rollback/reapply, frontend contracts/build and Security Audit. No local WAMP/browser tests were run through the GitHub connector.
 - No changes to `main`, no feature-branch update, no PR, merge, rebase or force-push.
 - Next: complete the account-currency inputs and localized payment-history display in both payable/receivable pages, then verify exact-HEAD CI and update this checkpoint with results.
+
+
+## Assistant 4 — third-currency settlement hardening — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `ee725d29b6c7ec5c4555c88f5de0d0ab3bac111b`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Payable and receivable settlement forms now accept all active branch-authorized account currencies. When the selected account differs from both document and organization base currencies, the form requires an account-currency amount plus an account-to-base FX rate; the document amount and document-to-base rate remain independent.
+- Money fields use the selected account currency's ISO minor-unit precision and suppress the IRR-only Toman equivalent for foreign accounts. The document exchange-rate caption is localized rather than Persian-only.
+- Exact-source CI on `ee725d29b6c7ec5c4555c88f5de0d0ab3bac111b`: formatter **success**, Security Audit **success**, MySQL 8.4 migration application **success**. SQLite ran 1,999 tests / 24,265 assertions / 13 skipped, with one failure only in a precision-string assertion: expected `0.0100`, SQLite returned `0.01`; the test now compares normalized decimal values. The full MySQL suite was still running when this addendum was prepared; no final suite or rollback/reapply result is claimed.
+- Added symmetric third-currency payable settlement and negative bank-statement reconciliation coverage, alongside the existing receivable/positive-statement scenario.
+- Next: run exact-head SQLite/MySQL suites, migration rollback/reapply, frontend contracts/build and Security Audit; update the checkpoint with the final results. No local WAMP/browser acceptance has been performed.
+- No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.

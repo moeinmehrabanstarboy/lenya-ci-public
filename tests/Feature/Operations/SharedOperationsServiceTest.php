@@ -3745,7 +3745,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('EUR', $payment->currency);
         $this->assertSame('JPY', $payment->account_currency);
         $this->assertSame('440.0000', Decimal::add('0', (string) $payment->account_amount));
-        $this->assertSame('0.0100', (string) $payment->account_exchange_rate);
+        $this->assertSame('0.0100', Decimal::add('0', (string) $payment->account_exchange_rate));
         $this->assertSame('4.4000', Decimal::add('0', (string) $payment->base_amount));
         $this->assertDatabaseHas('financial_receivables', [
             'id' => $receivable->id,
@@ -3762,6 +3762,141 @@ class SharedOperationsServiceTest extends TestCase
         $file = UploadedFile::fake()->createWithContent(
             'third-currency-bank.csv',
             "date,amount,currency\n".$date.",440,JPY\n",
+        );
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            $workspace->getKey(),
+            $owner,
+            $file,
+            $account->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->value('id');
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            $workspace->getKey(),
+            $bankTransactionId,
+            (int) $payment->journal_entry_id,
+            $owner,
+        );
+
+        $this->assertSame(1, $import['imported']);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $payment->journal_entry_id,
+        ]);
+    }
+
+    public function test_payable_payment_supports_a_third_account_currency_and_bank_reconciliation(): void
+    {
+        config(['app.timezone' => 'UTC']);
+        [$owner, $tenant, $workspace] = $this->business('پرداختنی با ارز سوم');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
+
+        $product = $this->product($owner, $workspace, 'THIRD-CURRENCY-PAYABLE-SKU');
+        $warehouse = $this->warehouse($owner, $workspace, 'THIRD-CURRENCY-PAYABLE-WH');
+        $supplierId = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده چندارزی',
+            'type' => 'supplier',
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پرداخت ین',
+            'type' => 'bank',
+            'currency' => 'JPY',
+        ]);
+
+        $purchaseOrderId = app(SharedOperationsService::class)->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouse,
+            'currency' => 'USD',
+            'idempotency_key' => 'third-currency-payable-order-01',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        app(SharedOperationsService::class)->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'third-currency-payable-receipt-01',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->firstOrFail();
+        $this->assertSame('draft', $payable->status);
+
+        $postingEntryId = app(FinancialDocumentService::class)->postPayable(
+            $workspace->getKey(),
+            (int) $payable->id,
+            $owner,
+            ['exchange_rate' => '1.0000'],
+        );
+        $this->assertGreaterThan(0, $postingEntryId);
+
+        try {
+            app(FinancialDocumentService::class)->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
+                'amount' => '4.0000',
+                'financial_account_id' => $account->getKey(),
+                'exchange_rate' => '1.0000',
+                'idempotency_key' => 'third-currency-payable-missing-01',
+            ]);
+            $this->fail('A third-currency account requires an explicit account amount and account-to-base rate.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('account_amount', $exception->errors());
+        }
+
+        $paymentId = app(FinancialDocumentService::class)->payPayable($workspace->getKey(), (int) $payable->id, $owner, [
+            'amount' => '4.0000',
+            'financial_account_id' => $account->getKey(),
+            'exchange_rate' => '1.0000',
+            'account_amount' => '400',
+            'account_exchange_rate' => '0.0100',
+            'idempotency_key' => 'third-currency-payable-paid-01',
+        ]);
+        $payment = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+
+        $this->assertSame('USD', $payment->currency);
+        $this->assertSame('JPY', $payment->account_currency);
+        $this->assertSame('400.0000', Decimal::add('0', (string) $payment->account_amount));
+        $this->assertSame('0.0100', Decimal::add('0', (string) $payment->account_exchange_rate));
+        $this->assertSame('4.0000', Decimal::add('0', (string) $payment->base_amount));
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'paid_amount' => '4.0000',
+            'status' => 'paid',
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $payment->journal_entry_id,
+            'currency' => 'USD',
+            'amount' => '4.0000',
+        ]);
+
+        $date = now('UTC')->toDateString();
+        $file = UploadedFile::fake()->createWithContent(
+            'third-currency-payable-bank.csv',
+            "date,amount,currency\n".$date.",-400,JPY\n",
         );
         $import = app(FinancialDocumentService::class)->importBankCsv(
             $workspace->getKey(),

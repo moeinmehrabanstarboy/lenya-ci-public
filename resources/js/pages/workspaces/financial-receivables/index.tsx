@@ -121,6 +121,20 @@ export default function FinancialReceivablesPage() {
         );
     }
 
+    function accountCurrencyFractionDigits(item: Receivable): number {
+        const currency = selectedAccountFor(item)?.currency;
+        if (!currency) return 4;
+
+        try {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency,
+            }).resolvedOptions().maximumFractionDigits;
+        } catch {
+            return 4;
+        }
+    }
+
     const validationValues = useMemo(() => {
         const values: Record<string, unknown> = {};
         props.receivables.forEach((item) => {
@@ -913,6 +927,15 @@ export default function FinancialReceivablesPage() {
                                                                 item,
                                                             )?.currency ??
                                                             item.currency
+                                                        }
+                                                        
+                                                        maximumFractionDigits={accountCurrencyFractionDigits(item)}
+                                                        showTomanEquivalent={false}
+                                                        aria-invalid={Boolean(fieldError(item, 'account_amount'))}
+                                                        aria-describedby={
+                                                            fieldError(item, 'account_amount')
+                                                                ? `receivable-${item.id}-account_amount-error`
+                                                                : undefined
                                                         }
                                                         min="0.0001"
                                                         density="compact"
