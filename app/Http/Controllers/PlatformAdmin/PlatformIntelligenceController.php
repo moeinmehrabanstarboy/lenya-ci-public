@@ -205,7 +205,7 @@ final class PlatformIntelligenceController extends Controller
 
         foreach (($data['summary'] ?? []) as $key => $value) {
             if (isset(self::EXPORT_SUMMARY_LABELS[$key]) && is_scalar($value)) {
-                $rows[] = ['خلاصه', self::EXPORT_SUMMARY_LABELS[$key], $value, ''];
+                $rows[] = ['خلاصه', self::EXPORT_SUMMARY_LABELS[$key], $this->safeCsvCell($value), ''];
             }
         }
 
@@ -236,9 +236,9 @@ final class PlatformIntelligenceController extends Controller
 
         $measurementNote = $data['measurement_note'] ?? null;
         if (is_string($measurementNote) && $measurementNote !== '') {
-            $rows[] = ['روش محاسبه', 'یادداشت', $measurementNote, ''];
+            $rows[] = ['روش محاسبه', 'یادداشت', $this->safeCsvCell($measurementNote), ''];
         } elseif (is_string($data['message'] ?? null) && $data['message'] !== '') {
-            $rows[] = ['روش محاسبه', 'یادداشت', $data['message'], ''];
+            $rows[] = ['روش محاسبه', 'یادداشت', $this->safeCsvCell($data['message']), ''];
         }
 
         GrowthAuditLog::query()->create([
