@@ -800,7 +800,7 @@ export default function FinancialPayablesPage() {
                                 account.currency === props.policy.currency,
                         );
                         return (
-                            <Card key={item.id}>
+                            <Card key={item.id} data-lenya-tour-target="financial-payables-records">
                                 <CardHeader>
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
