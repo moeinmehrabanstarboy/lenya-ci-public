@@ -9922,3 +9922,14 @@ Six tests were added for:
 - Branch remains diverged from current `development` (84 ahead / 26 behind, common base `750458485f80ac9a5798574208905e6bccbc0843`). Continue only with self-contained scanner work; no merge/rebase/cherry-pick without explicit authorization. Protected `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Mission estimate approximately 76%; structured stock lot/serial/expiry allocation persistence, physical device, WAMP/browser/mobile and accessibility acceptance remain outstanding.
 - Next: check exact-head CI, fix actual failures, continue isolated scanner accessibility and lifecycle hardening. Defer deep lot-ledger schema integration until branch divergence is reconciled with explicit owner authorization.
+
+## Assistant Matin — Universal Scanner decimal precision and camera performance — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; decimal implementation `34418b1c0f4f950715f35d96a6d9c5dbecd53711`; decimal regression `0cceed98cbab2f6eece13b93a0c60e350bef3e2e`; camera throttle `51586d53d8ed5d26ba633c1da8807a94b84d6320`; camera regression `176f25cab663608158ea537af0499e9607bce628`; assistant checkpoint sync `8631e44c9f3d9559103c43722ed69159dfad8bbe`.
+- Scanner receipt, order and stocktake draft quantity increments now use Lenya's BigInt-backed exact decimal finance helpers; no JS floating-point conversion/summation on these scanner paths. Receipt quantity caps compare against the remaining amount exactly; official server submit/confirmation remains intact.
+- WASM camera decoding is throttled to a 120ms minimum interval (about 8.3 decode cycles/second) while the preview animation remains smooth. Added frontend contract tests for the exact-decimal rules and decode cadence.
+- Latest exact test SHA `176f25cab663608158ea537af0499e9607bce628`: Tests `52028316161` pending; Security Audit `52028316215` queued; Operations MySQL `52028316204` queued. No full test suite pass claimed; no local commands executed.
+- Live branch compare: 90 ahead / 26 behind current `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Weighted mission estimate approximately 77%. Remaining: structured stock lot/serial/expiry allocation persistence and end-to-end genealogy, broaden GS1 acceptance fixtures, exact-head CI completion, physical camera/USB/Bluetooth scanner, local WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: inspect exact-head CI; repair actual failures; continue isolated scanner camera/keyboard/session and accessibility hardening. Do not integrate deep traceability schema into immutable stock ledgers until the user authorizes reconciling the diverged branch.
+- Continue only on `feature/lenya-universal-scanner`. No `main` edits, branch/PR merge, rebase, cherry-pick, force-push or history rewrite.
