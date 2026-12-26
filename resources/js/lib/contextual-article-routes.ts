@@ -73,7 +73,7 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
     },
     {
         pattern:
-            /^\/workspaces\/[^/]+\/(?:financial-accounts|ledger|budgets|financial-categories|cost-centers|financial-reports)(?:\/|$)/,
+            /^\/workspaces\/[^/]+\/(?:financial-accounts|financial-payables|financial-receivables|cheques|tax-invoices|ledger|budgets|financial-categories|cost-centers|financial-reports)(?:\/|$)/,
         slug: 'advanced-finance',
     },
     {
