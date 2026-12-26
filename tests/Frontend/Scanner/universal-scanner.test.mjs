@@ -117,3 +117,35 @@ test('pause, resume, cancel and apply control session lifecycle', () => {
     assert.equal(cancelled.complete(), null);
     assert.equal(cancelled.uniqueCount, 0);
 });
+
+import { KeyboardWedgeAdapter } from '../../../resources/js/lib/universal-scanner-core.mjs';
+
+test('keyboard wedge adapter requires its own field and a configured terminator', () => {
+    const adapter = new KeyboardWedgeAdapter({ minLength: 4, maxInterKeyDelayMs: 100 });
+
+    assert.equal(adapter.push('0', 100).buffer, '0');
+    assert.equal(adapter.push('0', 120).buffer, '00');
+    assert.equal(adapter.push('1', 140).buffer, '001');
+    assert.equal(adapter.push('2', 160).buffer, '0012');
+    assert.equal(adapter.push('Enter', 180).scan, '0012');
+    assert.equal(adapter.buffer, '');
+});
+
+test('keyboard wedge adapter resets human-paced or modifier key sequences', () => {
+    const adapter = new KeyboardWedgeAdapter({ maxInterKeyDelayMs: 80 });
+    adapter.push('A', 100);
+    assert.equal(adapter.push('B', 250).buffer, 'B');
+    assert.equal(adapter.push('C', 270, { ctrlKey: true }).buffer, '');
+    assert.equal(adapter.push('Tab', 300).scan, null);
+});
+
+test('keyboard wedge adapter caps payload length and supports suffix terminators', () => {
+    const adapter = new KeyboardWedgeAdapter({ minLength: 3, maxLength: 4, terminators: ['Enter', 'Tab'] });
+    for (let index = 0; index < 4; index += 1) adapter.push(String(index), 100 + index * 10);
+    assert.equal(adapter.push('5', 150).overflow, true);
+
+    adapter.push('A', 200);
+    adapter.push('B', 210);
+    adapter.push('C', 220);
+    assert.equal(adapter.push('Tab', 230).scan, 'ABC');
+});

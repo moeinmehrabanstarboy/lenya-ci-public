@@ -395,3 +395,77 @@ export class MultiScanSession {
         return result;
     }
 }
+/**
+ * Keyboard-wedge scanner adapter for USB and Bluetooth readers that emulate
+ * a keyboard. It is intentionally attached only to a dedicated scanner input.
+ */
+export class KeyboardWedgeAdapter {
+    constructor({
+        minLength = 1,
+        maxLength = MAX_SCAN_LENGTH,
+        maxInterKeyDelayMs = 100,
+        terminators = ['Enter', 'Tab'],
+    } = {}) {
+        this.minLength = Math.max(1, Number(minLength) || 1);
+        this.maxLength = Math.max(this.minLength, Math.min(Number(maxLength) || MAX_SCAN_LENGTH, MAX_SCAN_LENGTH));
+        this.maxInterKeyDelayMs = Math.max(20, Number(maxInterKeyDelayMs) || 100);
+        this.terminators = new Set(terminators);
+        this.buffer = '';
+        this.lastKeyAt = 0;
+    }
+
+    reset() {
+        this.buffer = '';
+        this.lastKeyAt = 0;
+    }
+
+    push(key, timestamp = Date.now(), modifiers = {}) {
+        const blocked = Boolean(
+            modifiers.ctrlKey || modifiers.metaKey || modifiers.altKey ||
+            modifiers.isComposing
+        );
+
+        if (blocked) {
+            this.reset();
+            return { handled: false, buffer: '', scan: null };
+        }
+
+        if (key === 'Escape') {
+            this.reset();
+            return { handled: true, buffer: '', scan: null };
+        }
+
+        if (this.terminators.has(key)) {
+            const scan = this.buffer.length >= this.minLength ? this.buffer : null;
+            this.reset();
+            return { handled: true, buffer: '', scan };
+        }
+
+        if (key === 'Backspace' || key === 'Delete') {
+            this.reset();
+            return { handled: true, buffer: '', scan: null };
+        }
+
+        if (typeof key !== 'string' || key.length !== 1) {
+            return { handled: false, buffer: this.buffer, scan: null };
+        }
+
+        if (
+            this.lastKeyAt > 0 &&
+            (timestamp < this.lastKeyAt || timestamp - this.lastKeyAt > this.maxInterKeyDelayMs)
+        ) {
+            this.buffer = '';
+        }
+
+        this.lastKeyAt = timestamp;
+        this.buffer += key;
+
+        if (this.buffer.length > this.maxLength) {
+            this.reset();
+            return { handled: true, buffer: '', scan: null, overflow: true };
+        }
+
+        return { handled: true, buffer: this.buffer, scan: null };
+    }
+}
+
