@@ -189,6 +189,62 @@ class UniversalScannerServiceTest extends TestCase
             ->firstWhere('value', '036000291452')['id']);
     }
 
+    public function test_gs1_resolver_uses_active_legacy_equivalent_when_exact_registry_row_is_inactive(): void
+    {
+        [$owner, , $workspace] = $this->business('بارکد معادل فعال در GS1');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-GS1-INACTIVE-001', '036000291452');
+
+        $exactGtinId = $service->addProductBarcode($workspace->getKey(), $productId, $owner, [
+            'value' => '00036000291452',
+            'format' => 'GS1 DataBar',
+            'idempotency_key' => 'scanner-gs1-direct-gtin-001',
+        ]);
+        $service->removeProductBarcode(
+            $workspace->getKey(),
+            $productId,
+            $exactGtinId,
+            $owner,
+            'scanner-gs1-direct-gtin-remove-01',
+        );
+
+        $result = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            '00036000291452',
+            'GS1 DataBar',
+        );
+
+        self::assertSame('matched', $result['status']);
+        self::assertSame('gs1_gtin', $result['matched_by']);
+        self::assertSame($productId, $result['product']['id']);
+        self::assertSame('036000291452', $result['product']['barcode']);
+    }
+
+    public function test_gs1_resolver_rejects_direct_and_equivalent_aliases_owned_by_different_products(): void
+    {
+        [$owner, , $workspace] = $this->business('ابهام بین GTIN و UPC');
+        $service = app(SharedOperationsService::class);
+        $directProductId = $this->product($owner, $workspace, 'SCANNER-GS1-DIRECT-001', null);
+        $aliasProductId = $this->product($owner, $workspace, 'SCANNER-GS1-ALIAS-001', '036000291452');
+
+        $service->addProductBarcode($workspace->getKey(), $directProductId, $owner, [
+            'value' => '00036000291452',
+            'format' => 'GS1 DataBar',
+            'idempotency_key' => 'scanner-gs1-direct-owner-001',
+        ]);
+
+        $result = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            '00036000291452',
+            'GS1 DataBar',
+        );
+
+        self::assertSame('ambiguous', $result['status']);
+        self::assertNotSame($directProductId, $aliasProductId);
+    }
+
     public function test_a_workspace_barcode_cannot_be_assigned_to_a_second_product(): void
     {
         [$owner, , $workspace] = $this->business('یکتایی بارکد');
