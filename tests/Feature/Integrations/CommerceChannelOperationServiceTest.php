@@ -17,6 +17,7 @@ use App\Services\Integrations\CommerceChannelRegistry;
 use App\Services\Integrations\WorkspaceIntegrationCredentialService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Operations\Decimal;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Operations\Decimal;
@@ -471,11 +472,11 @@ final class CommerceChannelOperationServiceTest extends TestCase
             'status' => 'failed',
             'error_code' => 'order_draft_payload_invalid',
         ]);
-        $this->assertSame('30.0000', (string) DB::table('operations_sales_orders')
+        $this->assertSame(0, Decimal::compare((string) DB::table('operations_sales_orders')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('source_reference', 'EXT-ORDER-PULL-0001')
-            ->value('total_amount'));
+            ->value('total_amount'), '30.0000'));
         $this->assertDatabaseHas('operations_sales_order_items', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
