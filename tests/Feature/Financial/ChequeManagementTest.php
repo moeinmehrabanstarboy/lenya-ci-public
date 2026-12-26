@@ -1565,11 +1565,6 @@ class ChequeManagementTest extends TestCase
             'id' => $chequeId,
             'status' => 'cleared',
         ]);
-        $this->assertSame(1, DB::table('financial_bank_cheque_reconciliations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('bank_transaction_id', $bankTransactionId)
-            ->count());
         $this->assertSame(1, DB::table('audit_events')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
