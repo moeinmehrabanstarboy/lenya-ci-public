@@ -9906,3 +9906,16 @@ Six tests were added for:
 - Exact code/test SHA `8cc1be7` passed full SQLite and MySQL 8.4 suites, integrity/workflow/migration tests, static checks, OpenAPI, frontend contracts, production build, loyalty regression, and Security Audit. Browser/Axe was skipped due to workflow_dispatch. The serialized formatter correction is commit `720391b`; its AI formatter validation run `52016483861` succeeded without extra format commit.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
 - NEXT_ACTION: inspect formatter outputs and the new development-push CI including Browser/Axe; only call the branch release-ready after CI plus real owner WAMP/accessibility review.
+
+
+
+## Assistant 2 UX — Enable Browser/Axe on manual development runs — 2026-12-26
+
+- Active branch: `development`; base HEAD: `a39ff20865cc5336b4298c918aff74ef94279a54`.
+- Added `workflow_dispatch && github.ref == 'refs/heads/development'` to the `assistant4-browser` job condition in `.github/workflows/tests.yml`. Manual testing on development now includes the browser/Axe job instead of skipping it.
+- On Party feature slice `fc1e472`, the first push workflow started Browser but was cancelled before the actual browser step after the primary formatter committed Oxfmt output and dispatched a newer test run. The older dispatch run skipped Browser due its prior condition; this change fixes the gap.
+- Formatter serialization is validated: primary dev formatter `52016985676` succeeded and created only the expected locale wrapping commit `a39ff20865cc5336b4298c918aff74ef94279a54`; AI-context formatter `52016985594` then succeeded under the shared group and made no competing commit. Development remained at `a39ff20` until this update.
+- On code SHA `8cc1be7`, all MySQL 8.4, full SQLite and frontend build/contract steps passed along with Security Audit; Browser was skipped because of workflow_dispatch. On `a39ff20`, Security passed; formatter-triggered MySQL and full tests were still in progress/queued at last poll.
+- This tests-workflow change triggers a new development push run. Verify its Assistant4 Browser/Axe and quality jobs, plus current MySQL status. No app/runtime code changed in this workflow-only slice.
+- Main verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push.
+- NEXT_ACTION: capture new push run's Browser/Axe result and full quality/MySQL results, then continue remaining UX work and owner WAMP/accessibility acceptance.

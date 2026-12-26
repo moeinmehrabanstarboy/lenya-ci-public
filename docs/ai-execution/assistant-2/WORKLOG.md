@@ -277,3 +277,15 @@
 - Previous exact code/test SHA `8cc1be7` passed MySQL 8.4 migrations, full Laravel suite and migration rollback/reapply; SQLite PHPUnit, receipt integrity, workflow regression, SQLite rollback/reapply, static quality, OpenAPI, frontend contracts, frontend build and loyalty regression; Security Audit also passed. Browser/Axe was skipped because that run was workflow_dispatch, not a development push.
 - Formatter concurrency fix is commit `720391b`; serialized AI-context formatter run `52016483861` passed and did not add a competing formatting commit.
 - NEXT_ACTION: verify Oxfmt and push-triggered CI on this Party slice; specifically confirm Assistant 4 Browser/Axe runs on development and complete local WAMP/mobile/keyboard/screen-reader acceptance.
+
+
+
+## Assistant 2 UX — Browser/Axe job enabled for manual development validation — 2026-12-26
+
+- Active branch: `development`; base HEAD: `a39ff20865cc5336b4298c918aff74ef94279a54`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Updated `.github/workflows/tests.yml` so the `assistant4-browser` Playwright/Axe job runs not only for selected PRs and development pushes, but also for a manual `workflow_dispatch` explicitly targeting `refs/heads/development`.
+- Reason: push CI on Party slice `fc1e472` started the browser job but a formatter-generated workflow_dispatch run claimed the test concurrency group before the browser step; the push browser job was canceled before Chromium/install/axe execution. The subsequent workflow_dispatch run skipped Browser/Axe due the previous event condition. This change makes manual development validation run the same browser job instead of silently skipping it.
+- Formatter race remediation verified: primary formatter run `52016985676` passed and applied only a formatting commit `a39ff20865cc5336b4298c918aff74ef94279a54` changing `resources/js/lib/locale.ts`; secondary formatter run `52016985594` passed on the shared concurrency group and did not add another commit. Branch tip stayed at `a39ff20`.
+- Security Audit on `a39ff20` passed; MySQL full suite and the tests workflow_dispatch on that exact head were in progress/queued at the time of this change. Earlier code SHA `8cc1be7` had full successful MySQL, SQLite PHPUnit, receipt/workflow integrity, migrations, static checks, OpenAPI, frontend contracts/build, and loyalty regression.
+- This workflow-only change triggers a new development push test run; Browser/Axe should now execute. It does not change application behavior.
+- NEXT_ACTION: verify latest push-triggered quality, Browser/Axe, MySQL and Security; update checkpoint with exact SHA/job outcomes. Continue UX work only after CI stabilizes.
