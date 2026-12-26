@@ -817,6 +817,15 @@ class StagedStocktakeTest extends TestCase
             '5.0000',
             ['lot_number' => 'LOT-STOCKTAKE-001', 'expires_on' => '2027-12-31'],
         );
+        $this->receiveOpeningStock(
+            $service,
+            $workspace,
+            $owner,
+            $productId,
+            $warehouseId,
+            '3.0000',
+            ['lot_number' => 'LOT-STOCKTAKE-002', 'expires_on' => '2028-12-31'],
+        );
 
         try {
             $service->recordStocktake($workspace->getKey(), $owner, [
@@ -825,7 +834,7 @@ class StagedStocktakeTest extends TestCase
                 'idempotency_key' => 'trace-quick-stocktake-guard-001',
                 'items' => [[
                     'product_id' => $productId,
-                    'counted_quantity' => '4.0000',
+                    'counted_quantity' => '7.0000',
                     'note' => 'شمارش فیزیکی',
                 ]],
             ]);
@@ -835,7 +844,7 @@ class StagedStocktakeTest extends TestCase
         }
 
         $this->assertSame(
-            '5.0000',
+            '8.0000',
             (string) DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -851,6 +860,57 @@ class StagedStocktakeTest extends TestCase
             'warehouse_id' => $warehouseId,
             'lot_number' => 'LOT-STOCKTAKE-001',
             'remaining_quantity' => '5.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'lot_number' => 'LOT-STOCKTAKE-002',
+            'remaining_quantity' => '3.0000',
+        ]);
+
+        $stocktakeId = $service->recordStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'کاهش موجودی از بچ مشخص',
+            'idempotency_key' => 'trace-quick-stocktake-lot-specific-001',
+            'items' => [[
+                'product_id' => $productId,
+                'counted_quantity' => '7.0000',
+                'lot_number' => 'LOT-STOCKTAKE-001',
+                'note' => 'اصلاح موجودی فقط از بچ مشخص',
+            ]],
+        ]);
+
+        $this->assertDatabaseHas('operations_stocktakes', [
+            'id' => $stocktakeId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertSame(
+            '7.0000',
+            (string) DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->value('quantity'),
+        );
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'lot_number' => 'LOT-STOCKTAKE-001',
+            'remaining_quantity' => '4.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'lot_number' => 'LOT-STOCKTAKE-002',
+            'remaining_quantity' => '3.0000',
         ]);
     }
 
