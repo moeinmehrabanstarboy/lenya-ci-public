@@ -29,6 +29,7 @@ export type ScanQueueLine = {
     name: string | null;
     barcode: string;
     lastBarcode: string;
+    scannedValues: string[];
     format: string | null;
     source: ScanSource;
     status: 'matched' | 'unknown' | 'error';

@@ -149,3 +149,16 @@ test('keyboard wedge adapter caps payload length and supports suffix terminators
     adapter.push('C', 220);
     assert.equal(adapter.push('Tab', 230).scan, 'ABC');
 });
+
+
+test('continuous scans collect every distinct barcode for the same product', () => {
+    const session = new MultiScanSession();
+    const product = { status: 'matched', product: { id: 21, sku: 'SKU-21', name: 'Multi-code item' } };
+    const first = session.add({ value: '0001', source: 'usb' }, product, 100).line;
+    const second = session.add({ value: '0002', source: 'usb' }, product, 200);
+
+    assert.equal(second.status, 'incremented');
+    assert.deepEqual(second.line.scannedValues, ['0001', '0002']);
+    assert.equal(second.line.quantity, '2');
+    assert.deepEqual(session.undo() ? session.queue[0].scannedValues : [], ['0001']);
+});

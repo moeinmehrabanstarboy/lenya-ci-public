@@ -22,6 +22,7 @@ import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 import UniversalScannerDialog, {
     type ScanQueueItem,
 } from '@/components/workspaces/operations/universal-scanner-dialog';
+import ProductBarcodeManager from '@/components/workspaces/operations/product-barcode-manager';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -1469,6 +1470,8 @@ export default function OperationsLivePage({
     ]);
     const [scannerOpen, setScannerOpen] = useState(false);
     const [scannerTarget, setScannerTarget] = useState<'catalog' | 'order' | 'stocktake'>('order');
+    const [barcodeManagerProductId, setBarcodeManagerProductId] = useState<number | null>(null);
+    const [barcodeManagerProductName, setBarcodeManagerProductName] = useState('');
     const [editingProductId, setEditingProductId] = useState<number | null>(
         null,
     );
@@ -5042,6 +5045,19 @@ export default function OperationsLivePage({
                                                 >
                                                     {display(row.status)}
                                                 </Badge>
+                                                {canManage ? (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={processing}
+                                                        onClick={() => {
+                                                            setBarcodeManagerProductId(Number(row.id));
+                                                            setBarcodeManagerProductName(display(row.name));
+                                                        }}
+                                                    >
+                                                        شناسه‌ها
+                                                    </Button>
+                                                ) : null}
                                                 <Button
                                                     size="sm"
                                                     variant="outline"
@@ -10117,6 +10133,22 @@ export default function OperationsLivePage({
                     </div>
                 ) : null}
                 {content}
+                {barcodeManagerProductId !== null ? (
+                    <ProductBarcodeManager
+                        open={barcodeManagerProductId !== null}
+                        onOpenChange={(next) => {
+                            if (!next) {
+                                setBarcodeManagerProductId(null);
+                                setBarcodeManagerProductName('');
+                                router.reload({ preserveScroll: true, preserveState: true });
+                            }
+                        }}
+                        workspaceId={Number(workspaceId ?? 0)}
+                        productId={barcodeManagerProductId}
+                        productName={barcodeManagerProductName}
+                        canManage={canManage}
+                    />
+                ) : null}
                 <UniversalScannerDialog
                     open={scannerOpen}
                     onOpenChange={setScannerOpen}

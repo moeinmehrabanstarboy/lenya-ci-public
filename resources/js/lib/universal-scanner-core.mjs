@@ -292,6 +292,10 @@ export class MultiScanSession {
             existing.quantity = String(Number(existing.quantity) + 1);
             existing.lastScannedAt = now;
             existing.lastBarcode = normalized.value;
+            existing.scannedValues ??= [existing.barcode];
+            if (!existing.scannedValues.includes(normalized.value)) {
+                existing.scannedValues.push(normalized.value);
+            }
             return { status: 'incremented', line: cloneLine(existing) };
         }
 
@@ -305,6 +309,7 @@ export class MultiScanSession {
             name: matchedProduct?.name ?? null,
             barcode: normalized.value,
             lastBarcode: normalized.value,
+            scannedValues: [normalized.value],
             format: normalized.format,
             source,
             status: lineStatus,

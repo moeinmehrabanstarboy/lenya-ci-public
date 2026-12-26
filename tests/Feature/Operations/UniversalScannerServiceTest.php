@@ -10,6 +10,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -183,4 +184,39 @@ class UniversalScannerServiceTest extends TestCase
             $service->resolveProductBarcode($workspace->getKey(), $owner, '96385074', 'EAN-8')['status'],
         );
     }
+
+    public function test_duplicate_legacy_barcode_can_be_repaired_by_assigning_a_new_primary_identifier(): void
+    {
+        [$owner, , $workspace] = $this->business('رفع تعارض بارکد قدیمی');
+        $service = app(SharedOperationsService::class);
+        $first = $this->product($owner, $workspace, 'SCANNER-006', null);
+        $second = $this->product($owner, $workspace, 'SCANNER-007', null);
+
+        DB::table('operations_products')
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', [$first, $second])
+            ->update(['barcode' => 'LEGACY-DUPLICATE-01']);
+
+        self::assertSame(
+            'ambiguous',
+            $service->resolveProductBarcode($workspace->getKey(), $owner, 'LEGACY-DUPLICATE-01')['status'],
+        );
+
+        $service->addProductBarcode($workspace->getKey(), $first, $owner, [
+            'value' => '5901234123457',
+            'format' => 'EAN-13',
+            'is_primary' => true,
+            'idempotency_key' => 'scanner-repair-primary-01',
+        ]);
+
+        self::assertSame(
+            $first,
+            $service->resolveProductBarcode($workspace->getKey(), $owner, '5901234123457', 'EAN-13')['product']['id'],
+        );
+        self::assertSame(
+            'ambiguous',
+            $service->resolveProductBarcode($workspace->getKey(), $owner, 'LEGACY-DUPLICATE-01')['status'],
+        );
+    }
+
 }

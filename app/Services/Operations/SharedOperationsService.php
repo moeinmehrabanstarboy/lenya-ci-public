@@ -6525,9 +6525,10 @@ class SharedOperationsService
             ->first(fn (object $row): bool => (string) $row->barcode === $value);
 
         if ($legacyCollision) {
-            throw ValidationException::withMessages([
-                'value' => 'بارکد اصلی این کالا در داده‌های قدیمی تکراری است و ابتدا باید تعارض آن رفع شود.',
-            ]);
+            // Do not register ambiguous legacy data in the new registry.
+            // Still allow the operator to attach a new primary identifier and
+            // repair this product without mutating another product's history.
+            return;
         }
 
         $valueHash = hash('sha256', $value);
