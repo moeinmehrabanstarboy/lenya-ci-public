@@ -3006,6 +3006,8 @@ class FinancialDocumentService
                         ->where('events.event_key', 'settled');
                 })
                 ->get([
+                    'cheques.id',
+                    'cheques.settlement_revision',
                     'cheques.cheque_number',
                     'cheques.direction',
                     'cheques.amount',
@@ -3016,7 +3018,156 @@ class FinancialDocumentService
                 ])
                 ->groupBy('cheque_number');
 
-        $transactions = $transactions->through(function ($transaction) use ($settledCheques, $organization): array {
+        $settledChequeRows = $settledCheques->flatten(1);
+        $settledChequeIds = $settledChequeRows
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        $paymentReferencesByCheque = [];
+
+        if ($settledChequeIds !== []) {
+            $allocationReferences = DB::table('financial_cheque_settlement_allocations as allocations')
+                ->join('financial_cheques as cheques', function ($join): void {
+                    $join->on('cheques.id', '=', 'allocations.cheque_id')
+                        ->on('cheques.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('cheques.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->whereIn('allocations.cheque_id', $settledChequeIds)
+                ->whereColumn('allocations.settlement_sequence', 'cheques.settlement_revision')
+                ->orderBy('allocations.id')
+                ->get([
+                    'allocations.cheque_id',
+                    'allocations.payment_id',
+                    'allocations.direction',
+                ]);
+
+            foreach ($allocationReferences as $allocationReference) {
+                $paymentReferencesByCheque[(int) $allocationReference->cheque_id][] = [
+                    'direction' => (string) $allocationReference->direction,
+                    'payment_id' => (int) $allocationReference->payment_id,
+                ];
+            }
+
+            $latestSettlementEventIds = DB::table('financial_cheque_events as events')
+                ->where('events.tenant_id', $tenant->getKey())
+                ->where('events.workspace_id', $workspace->getKey())
+                ->whereIn('events.cheque_id', $settledChequeIds)
+                ->where('events.event_key', 'settled')
+                ->selectRaw('MAX(events.id)')
+                ->groupBy('events.cheque_id');
+
+            $latestSettlementEvents = DB::table('financial_cheque_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $latestSettlementEventIds)
+                ->get(['cheque_id', 'note']);
+            $chequesById = $settledChequeRows->keyBy('id');
+
+            foreach ($latestSettlementEvents as $settlementEvent) {
+                if (! is_string($settlementEvent->note)
+                    || preg_match('/^payment_id:([1-9][0-9]*)$/', $settlementEvent->note, $paymentMatches) !== 1) {
+                    continue;
+                }
+
+                $settledCheque = $chequesById->get((int) $settlementEvent->cheque_id);
+                if ($settledCheque) {
+                    $paymentReferencesByCheque[(int) $settlementEvent->cheque_id][] = [
+                        'direction' => (string) $settledCheque->direction,
+                        'payment_id' => (int) $paymentMatches[1],
+                    ];
+                }
+            }
+
+            $payablePaymentIds = [];
+            $receivablePaymentIds = [];
+            foreach ($paymentReferencesByCheque as $referencesForCheque) {
+                foreach ($referencesForCheque as $paymentReference) {
+                    if ($paymentReference['direction'] === 'outgoing') {
+                        $payablePaymentIds[] = $paymentReference['payment_id'];
+                    } else {
+                        $receivablePaymentIds[] = $paymentReference['payment_id'];
+                    }
+                }
+            }
+            $payablePaymentIds = array_values(array_unique($payablePaymentIds));
+            $receivablePaymentIds = array_values(array_unique($receivablePaymentIds));
+
+            $paymentRowsByKey = [];
+            if ($payablePaymentIds !== []) {
+                $payableRows = DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('id', $payablePaymentIds)
+                    ->get(['id', 'amount', 'currency', 'base_amount', 'account_currency', 'account_amount']);
+
+                foreach ($payableRows as $paymentRow) {
+                    $paymentRowsByKey['outgoing:'.(int) $paymentRow->id] = $paymentRow;
+                }
+            }
+            if ($receivablePaymentIds !== []) {
+                $receivableRows = DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('id', $receivablePaymentIds)
+                    ->get(['id', 'amount', 'currency', 'base_amount', 'account_currency', 'account_amount']);
+
+                foreach ($receivableRows as $paymentRow) {
+                    $paymentRowsByKey['incoming:'.(int) $paymentRow->id] = $paymentRow;
+                }
+            }
+
+            $settlementBankAmountsByCheque = [];
+            foreach ($paymentReferencesByCheque as $chequeId => $referencesForCheque) {
+                $bankCurrency = null;
+                $totalBankAmount = '0.0000';
+                $validSnapshot = $referencesForCheque !== [];
+
+                foreach ($referencesForCheque as $paymentReference) {
+                    $payment = $paymentRowsByKey[
+                        $paymentReference['direction'].':'.$paymentReference['payment_id']
+                    ] ?? null;
+
+                    if (! $payment) {
+                        $validSnapshot = false;
+                        break;
+                    }
+
+                    $paymentCurrency = strtoupper((string) $payment->currency);
+                    $accountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                    $accountAmount = $payment->account_amount !== null
+                        ? (string) $payment->account_amount
+                        : ($paymentCurrency === $accountCurrency
+                            ? (string) $payment->amount
+                            : (string) $payment->base_amount);
+
+                    if (Decimal::compare($accountAmount, '0') <= 0
+                        || ($bankCurrency !== null && $bankCurrency !== $accountCurrency)) {
+                        $validSnapshot = false;
+                        break;
+                    }
+
+                    $bankCurrency = $accountCurrency;
+                    $totalBankAmount = Decimal::add($totalBankAmount, $accountAmount);
+                }
+
+                if ($validSnapshot && $bankCurrency !== null) {
+                    $settlementBankAmountsByCheque[(int) $chequeId] = [
+                        'currency' => $bankCurrency,
+                        'amount' => $totalBankAmount,
+                    ];
+                }
+            }
+        }
+
+        $transactions = $transactions->through(function ($transaction) use (
+            $settledCheques,
+            $organization,
+            $settlementBankAmountsByCheque,
+        ): array {
             $candidates = filled($transaction->external_reference)
                 ? $settledCheques->get(trim((string) $transaction->external_reference), collect())
                 : collect();
@@ -3054,7 +3205,12 @@ class FinancialDocumentService
                         return false;
                     }
                 } else {
-                    return false;
+                    $accountSettlement = $settlementBankAmountsByCheque[(int) $cheque->id] ?? null;
+                    if (! $accountSettlement
+                        || $accountSettlement['currency'] !== $bankCurrency) {
+                        return false;
+                    }
+                    $expectedBankAmount = $accountSettlement['amount'];
                 }
 
                 return Decimal::compare($expectedBankAmount, $absoluteBankAmount) === 0;
@@ -4155,6 +4311,7 @@ class FinancialDocumentService
                             'currency',
                             'base_amount',
                             'account_currency',
+                            'account_amount',
                             'reversed_at',
                             $paymentTimestampColumn,
                         ]);
@@ -4177,9 +4334,11 @@ class FinancialDocumentService
                         ]);
                     }
 
-                    $bankAccountAmount = $paymentCurrency === $accountCurrency
-                        ? (string) $payment->amount
-                        : (string) $payment->base_amount;
+                    $bankAccountAmount = $payment->account_amount !== null
+                        ? (string) $payment->account_amount
+                        : ($paymentCurrency === $accountCurrency
+                            ? (string) $payment->amount
+                            : (string) $payment->base_amount);
 
                     if (Decimal::compare($bankAccountAmount, '0') <= 0) {
                         throw ValidationException::withMessages([
