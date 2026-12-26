@@ -162,7 +162,12 @@ class StagedStocktakeTest extends TestCase
             'counted_quantity' => '80.0000',
             'idempotency_key' => 'staged-variance-count-0001',
         ]);
-        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, 1);
+        $session = DB::table('operations_stocktake_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $sessionId)
+            ->first();
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
 
         $data = [
             'revision' => 1,
@@ -947,7 +952,12 @@ class StagedStocktakeTest extends TestCase
             'counted_quantity' => '1.0000',
             'idempotency_key' => 'trace-staged-count-guard-001',
         ]);
-        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, 1);
+        $session = DB::table('operations_stocktake_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $sessionId)
+            ->first();
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
         try {
             $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
                 'revision' => 1,
@@ -1027,7 +1037,12 @@ class StagedStocktakeTest extends TestCase
             'counted_quantity' => '1.0000',
             'idempotency_key' => 'staged-serial-explicit-count-001',
         ]);
-        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, 1);
+        $session = DB::table('operations_stocktake_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $sessionId)
+            ->first();
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
         $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
             'revision' => 1,
             'final_quantity' => '1.0000',
@@ -1112,7 +1127,12 @@ class StagedStocktakeTest extends TestCase
             'counted_quantity' => '7.0000',
             'idempotency_key' => 'trace-staged-lot-count-001',
         ]);
-        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, 1);
+        $session = DB::table('operations_stocktake_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $sessionId)
+            ->first();
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
         $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
             'revision' => 1,
             'final_quantity' => '7.0000',
@@ -1189,11 +1209,17 @@ class StagedStocktakeTest extends TestCase
         $this->assertSame($barcodeProduct, $barcodeResult['items']->items()[0]['productId']);
         $this->assertSame('6291234567890', $barcodeResult['items']->items()[0]['barcode']);
 
+        $generatedSku = (string) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $skuProduct)
+            ->value('sku');
+        $this->assertNotSame('', $generatedSku);
         $skuResult = $service->stagedStocktakeShowData(
             $workspace->getKey(),
             $sessionId,
             $owner,
-            'STAGED-BARCODE-002',
+            $generatedSku,
         );
         $this->assertTrue($skuResult['scanFound']);
         $this->assertSame(1, $skuResult['items']->total());
