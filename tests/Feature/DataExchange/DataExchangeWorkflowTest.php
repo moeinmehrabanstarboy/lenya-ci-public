@@ -670,6 +670,7 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
 
         $this->assertSame('operations.view', $catalog['inventory_movements']['permission']);
+        app(CurrentTenant::class)->set($tenant);
         $movementExportId = $exports->create(
             $workspaceId,
             $staff,
