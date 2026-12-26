@@ -122,4 +122,40 @@ class PlatformAdminSetupCommandTest extends TestCase
     }
 
 
+    public function test_growth_config_does_not_coerce_malformed_admin_ids_into_privileged_accounts(): void
+    {
+        $previousGetenv = getenv('GROWTH_PLATFORM_ADMIN_IDS');
+        $previousEnv = $_ENV['GROWTH_PLATFORM_ADMIN_IDS'] ?? null;
+        $previousServer = $_SERVER['GROWTH_PLATFORM_ADMIN_IDS'] ?? null;
+
+        try {
+            putenv('GROWTH_PLATFORM_ADMIN_IDS=17garbage,23,0,-1,999999999999999999999999');
+            $_ENV['GROWTH_PLATFORM_ADMIN_IDS'] = '17garbage,23,0,-1,999999999999999999999999';
+            $_SERVER['GROWTH_PLATFORM_ADMIN_IDS'] = '17garbage,23,0,-1,999999999999999999999999';
+
+            $growth = require config_path('growth.php');
+
+            $this->assertSame([23], $growth['platform_admin_ids']);
+        } finally {
+            if ($previousGetenv === false) {
+                putenv('GROWTH_PLATFORM_ADMIN_IDS');
+            } else {
+                putenv('GROWTH_PLATFORM_ADMIN_IDS='.$previousGetenv);
+            }
+
+            if ($previousEnv === null) {
+                unset($_ENV['GROWTH_PLATFORM_ADMIN_IDS']);
+            } else {
+                $_ENV['GROWTH_PLATFORM_ADMIN_IDS'] = $previousEnv;
+            }
+
+            if ($previousServer === null) {
+                unset($_SERVER['GROWTH_PLATFORM_ADMIN_IDS']);
+            } else {
+                $_SERVER['GROWTH_PLATFORM_ADMIN_IDS'] = $previousServer;
+            }
+        }
+    }
+
+
 }
