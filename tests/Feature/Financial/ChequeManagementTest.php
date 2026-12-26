@@ -385,6 +385,26 @@ class ChequeManagementTest extends TestCase
             'received_amount' => '2.0000',
             'status' => 'partially_paid',
         ]);
+
+        // The bank statement match is historical evidence and remains a
+        // successful no-op retry after the cheque settlement is reversed.
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $settlementPayment->journal_entry_id,
+        ]);
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.bank.transaction_matched')
+            ->where('subject_id', $bankTransactionId)
+            ->count());
+
         $this->assertSame($ledgerCountBeforeCheque + 2, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
@@ -1721,6 +1741,20 @@ class ChequeManagementTest extends TestCase
             ->where('workspace_id', $workspace->id)
             ->where('cheque_id', $chequeId)
             ->where('settlement_sequence', 1)
+            ->count());
+
+        // Replaying the same multi-document bank match after a cheque reversal
+        // must reuse the persisted reconciliation header and item records.
+        app(FinancialDocumentService::class)->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.bank.cheque_reconciled')
+            ->where('subject_id', $bankTransactionId)
             ->count());
 
         // Reconciliation is a historical record: reversing a later cheque
