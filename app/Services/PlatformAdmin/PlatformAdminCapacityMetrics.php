@@ -335,6 +335,7 @@ final class PlatformAdminCapacityMetrics
         $empty = [
             'basis' => 'base_plan_entitlement',
             'tenants_with_business_workspaces' => 0,
+            'tenants_with_multiple_active_subscriptions' => 0,
             'tenants_without_active_subscription' => 0,
             'configured_tenants' => 0,
             'unconfigured_tenants' => 0,
@@ -353,19 +354,32 @@ final class PlatformAdminCapacityMetrics
             return $empty;
         }
 
-        $activeSubscriptions = DB::table('subscriptions as subscriptions')
-            ->join('plans', 'plans.id', '=', 'subscriptions.plan_id')
-            ->where('subscriptions.status', 'active')
-            ->where('subscriptions.starts_at', '<=', $now)
+        // Collapse legacy duplicate active rows before joining workspace usage.
+        // Highest persisted ID is a deterministic fallback; duplicates remain
+        // visible as a platform integrity signal for operator review.
+        $activeSubscriptionCounts = DB::table('subscriptions')
+            ->where('status', 'active')
+            ->where('starts_at', '<=', $now)
             ->where(function ($query) use ($now): void {
-                $query->whereNull('subscriptions.ends_at')
-                    ->orWhere('subscriptions.ends_at', '>', $now);
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', $now);
             })
+            ->select('tenant_id')
+            ->selectRaw('MAX(id) AS selected_subscription_id')
+            ->selectRaw('COUNT(*) AS active_subscription_count')
+            ->groupBy('tenant_id');
+
+        $activeSubscriptions = DB::table('subscriptions as subscriptions')
+            ->joinSub($activeSubscriptionCounts, 'active_subscription_counts', function ($join): void {
+                $join->on('active_subscription_counts.selected_subscription_id', '=', 'subscriptions.id');
+            })
+            ->join('plans', 'plans.id', '=', 'subscriptions.plan_id')
             ->select([
                 'subscriptions.id as subscription_id',
                 'subscriptions.tenant_id',
                 'subscriptions.plan_id',
                 'plans.code as plan_code',
+                'active_subscription_counts.active_subscription_count',
             ]);
 
         $workspaceUsage = DB::table('workspaces')
@@ -399,6 +413,10 @@ final class PlatformAdminCapacityMetrics
 
             $totals['tenants_with_business_workspaces']++;
             $totals['total_business_workspaces'] += $used;
+
+            if ((int) ($row->active_subscription_count ?? 0) > 1) {
+                $totals['tenants_with_multiple_active_subscriptions']++;
+            }
 
             if ($row->plan_code === null) {
                 $totals['tenants_without_active_subscription']++;
