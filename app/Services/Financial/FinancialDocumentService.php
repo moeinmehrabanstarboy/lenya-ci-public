@@ -6709,13 +6709,51 @@ class FinancialDocumentService
     }
 
     /**
-     * Calculate the bank-account ledger balance in the account's own currency.
-     * Advanced AP/AR payment rows retain the actual account-currency amount;
-     * their journal lines are base-currency amounts and must not be substituted
-     * when account and document currencies differ.
+     * Restrict movement snapshots to the same date, branch and account scope
+     * as the ledger query before materializing their exact decimal amounts.
      *
-     * @param  list<int>|null  $branchScope
+     * @param list<int>|null $branchScope
+     * @return Collection<int,object>
      */
+    private function scopedBankAccountMovementRows(
+        \Illuminate\Database\Query\Builder $movementRows,
+        int $tenantId,
+        int $workspaceId,
+        int $accountId,
+        ?int $accountBranchId,
+        ?array $branchScope,
+        string $cutoff,
+    ): Collection {
+        return DB::query()
+            ->fromSub($movementRows, 'movement_rows')
+            ->join('ledger_entries as movement_entries', function ($join): void {
+                $join->on('movement_entries.tenant_id', '=', 'movement_rows.tenant_id')
+                    ->on('movement_entries.workspace_id', '=', 'movement_rows.workspace_id')
+                    ->on('movement_entries.id', '=', 'movement_rows.journal_entry_id');
+            })
+            ->where('movement_rows.tenant_id', $tenantId)
+            ->where('movement_rows.workspace_id', $workspaceId)
+            ->where('movement_rows.financial_account_id', $accountId)
+            ->where('movement_entries.occurred_at', '<', $cutoff)
+            ->when(
+                $branchScope !== null,
+                fn ($query) => $query->whereIn('movement_entries.branch_id', $branchScope),
+            )
+            ->when(
+                $accountBranchId !== null,
+                fn ($query) => $query->where('movement_entries.branch_id', $accountBranchId),
+            )
+            ->orderBy('movement_rows.journal_entry_id')
+            ->get([
+                'movement_rows.journal_entry_id',
+                'movement_rows.financial_account_id',
+                'movement_rows.currency',
+                'movement_rows.account_currency',
+                'movement_rows.amount',
+                'movement_rows.base_amount',
+            ]);
+    }
+
     /**
      * Fold account-currency movement snapshots by journal/account key. Every
      * source amount is read from its original decimal column before arithmetic;
@@ -6755,6 +6793,14 @@ class FinancialDocumentService
         return $movements;
     }
 
+    /**
+     * Calculate the bank-account ledger balance in the account's own currency.
+     * Advanced AP/AR payment rows retain the actual account-currency amount;
+     * their journal lines are base-currency amounts and must not be substituted
+     * when account and document currencies differ.
+     *
+     * @param  list<int>|null  $branchScope
+     */
     private function bankLedgerBalanceAsOf(
         int $tenantId,
         int $workspaceId,
@@ -6785,11 +6831,15 @@ class FinancialDocumentService
             );
 
         $payableAccountMovements = $this->bankAccountMovementMap(
-            DB::query()
-                ->fromSub($payableMovementRows, 'payable_movement_rows')
-                ->where('financial_account_id', $accountId)
-                ->orderBy('journal_entry_id')
-                ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
+            $this->scopedBankAccountMovementRows(
+                $payableMovementRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
         );
 
         $receivableMovementRows = DB::table('financial_receivable_payments')
@@ -6807,11 +6857,15 @@ class FinancialDocumentService
             );
 
         $receivableAccountMovements = $this->bankAccountMovementMap(
-            DB::query()
-                ->fromSub($receivableMovementRows, 'receivable_movement_rows')
-                ->where('financial_account_id', $accountId)
-                ->orderBy('journal_entry_id')
-                ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
+            $this->scopedBankAccountMovementRows(
+                $receivableMovementRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
         );
 
         $creditRefundMovementRows = DB::table('financial_receivable_credit_note_refunds')
@@ -6835,11 +6889,15 @@ class FinancialDocumentService
             );
 
         $creditRefundAccountMovements = $this->bankAccountMovementMap(
-            DB::query()
-                ->fromSub($creditRefundMovementRows, 'credit_refund_movement_rows')
-                ->where('financial_account_id', $accountId)
-                ->orderBy('journal_entry_id')
-                ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
+            $this->scopedBankAccountMovementRows(
+                $creditRefundMovementRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
         );
 
         $immediateCreditNoteRefundRows = DB::table('financial_receivable_credit_notes')
@@ -6871,11 +6929,15 @@ class FinancialDocumentService
             );
 
         $immediateCreditNoteRefundAccountMovements = $this->bankAccountMovementMap(
-            DB::query()
-                ->fromSub($immediateCreditNoteRefundRows, 'immediate_credit_note_refund_rows')
-                ->where('financial_account_id', $accountId)
-                ->orderBy('journal_entry_id')
-                ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
+            $this->scopedBankAccountMovementRows(
+                $immediateCreditNoteRefundRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
         );
 
         $purchaseReturnRefundRows = DB::table('financial_purchase_return_refunds')
@@ -6897,11 +6959,15 @@ class FinancialDocumentService
             );
 
         $purchaseReturnRefundAccountMovements = $this->bankAccountMovementMap(
-            DB::query()
-                ->fromSub($purchaseReturnRefundRows, 'purchase_return_refund_rows')
-                ->where('financial_account_id', $accountId)
-                ->orderBy('journal_entry_id')
-                ->get(['journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount']),
+            $this->scopedBankAccountMovementRows(
+                $purchaseReturnRefundRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
         );
 
         $query = DB::table('ledger_lines as lines')
