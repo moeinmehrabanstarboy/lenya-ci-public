@@ -202,7 +202,11 @@ final class CloseFinancialAccountingPeriod
             $toExclusiveUtc = CarbonImmutable::createFromFormat('!Y-m-d', $periodEnd, $timezone)
                 ->addDay()->startOfDay()->utc()->toDateTimeString();
 
-            $invalidEntry = DB::table('ledger_entries as entries')
+            // Fetch raw DECIMAL line values and validate/fold them with the
+            // shared Decimal helper. SQL SUM() can coerce SQLite DECIMAL values
+            // through floating-point arithmetic and is not suitable for a
+            // financial close integrity decision.
+            $periodRows = DB::table('ledger_entries as entries')
                 ->leftJoin('ledger_lines as lines', function ($join): void {
                     $join->on('lines.tenant_id', '=', 'entries.tenant_id')
                         ->on('lines.workspace_id', '=', 'entries.workspace_id')
@@ -212,55 +216,80 @@ final class CloseFinancialAccountingPeriod
                 ->where('entries.workspace_id', $lockedWorkspace->getKey())
                 ->where('entries.occurred_at', '>=', $fromUtc)
                 ->where('entries.occurred_at', '<', $toExclusiveUtc)
-                ->select('entries.id')
-                ->groupBy('entries.id')
-                ->havingRaw('COUNT(lines.id) < 2')
-                ->orHavingRaw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE 0 END) <> SUM(CASE WHEN lines.side = 'credit' THEN lines.amount ELSE 0 END)")
-                ->orHavingRaw("SUM(CASE WHEN lines.amount <= 0 OR lines.side NOT IN ('debit', 'credit') THEN 1 ELSE 0 END) > 0")
-                ->exists();
-
-            if ($invalidEntry) {
-                throw ValidationException::withMessages([
-                    'period_end' => 'دوره شامل ثبت دفترکل ناقص یا نامتوازن است و تا اصلاح آن قابل بستن نیست.',
+                ->orderBy('entries.id')
+                ->orderBy('lines.id')
+                ->get([
+                    'entries.id as entry_id',
+                    'entries.currency',
+                    'lines.id as line_id',
+                    'lines.side',
+                    'lines.amount',
                 ]);
+
+            $entries = [];
+            foreach ($periodRows as $row) {
+                $entryId = (int) $row->entry_id;
+                $entries[$entryId] ??= [
+                    'currency' => strtoupper((string) $row->currency),
+                    'line_count' => 0,
+                    'debit_total' => '0.0000',
+                    'credit_total' => '0.0000',
+                    'invalid_line' => false,
+                ];
+
+                if ($row->line_id === null) {
+                    continue;
+                }
+
+                $entries[$entryId]['line_count']++;
+                $amount = (string) $row->amount;
+                if (! in_array($row->side, ['debit', 'credit'], true)
+                    || Decimal::compare($amount, '0.0000') <= 0) {
+                    $entries[$entryId]['invalid_line'] = true;
+
+                    continue;
+                }
+
+                $totalKey = $row->side === 'debit' ? 'debit_total' : 'credit_total';
+                $entries[$entryId][$totalKey] = Decimal::add(
+                    $entries[$entryId][$totalKey],
+                    $amount,
+                );
             }
 
-            $currencyTotals = DB::table('ledger_entries as entries')
-                ->join('ledger_lines as lines', function ($join): void {
-                    $join->on('lines.tenant_id', '=', 'entries.tenant_id')
-                        ->on('lines.workspace_id', '=', 'entries.workspace_id')
-                        ->on('lines.ledger_entry_id', '=', 'entries.id');
-                })
-                ->where('entries.tenant_id', $tenant->getKey())
-                ->where('entries.workspace_id', $lockedWorkspace->getKey())
-                ->where('entries.occurred_at', '>=', $fromUtc)
-                ->where('entries.occurred_at', '<', $toExclusiveUtc)
-                ->groupBy('entries.currency')
-                ->orderBy('entries.currency')
-                ->get([
-                    'entries.currency',
-                    DB::raw('COUNT(DISTINCT entries.id) AS entry_count'),
-                    DB::raw('COUNT(lines.id) AS line_count'),
-                    DB::raw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE 0 END) AS debit_total"),
-                    DB::raw("SUM(CASE WHEN lines.side = 'credit' THEN lines.amount ELSE 0 END) AS credit_total"),
-                ])
-                ->map(static fn (object $row): array => [
-                    'currency' => strtoupper((string) $row->currency),
-                    'entry_count' => (int) $row->entry_count,
-                    'line_count' => (int) $row->line_count,
-                    'debit_total' => Decimal::add('0.0000', (string) $row->debit_total),
-                    'credit_total' => Decimal::add('0.0000', (string) $row->credit_total),
-                ])
-                ->values()
-                ->all();
+            $currencyTotalsByCode = [];
+            foreach ($entries as $entry) {
+                if ($entry['line_count'] < 2
+                    || $entry['invalid_line']
+                    || Decimal::compare($entry['debit_total'], $entry['credit_total']) !== 0) {
+                    throw ValidationException::withMessages([
+                        'period_end' => 'دوره شامل ثبت دفترکل ناقص یا نامتوازن است و تا اصلاح آن قابل بستن نیست.',
+                    ]);
+                }
 
-            $entryCount = (int) DB::table('ledger_entries')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('occurred_at', '>=', $fromUtc)
-                ->where('occurred_at', '<', $toExclusiveUtc)
-                ->count();
+                $currency = $entry['currency'];
+                $currencyTotalsByCode[$currency] ??= [
+                    'currency' => $currency,
+                    'entry_count' => 0,
+                    'line_count' => 0,
+                    'debit_total' => '0.0000',
+                    'credit_total' => '0.0000',
+                ];
+                $currencyTotalsByCode[$currency]['entry_count']++;
+                $currencyTotalsByCode[$currency]['line_count'] += $entry['line_count'];
+                $currencyTotalsByCode[$currency]['debit_total'] = Decimal::add(
+                    $currencyTotalsByCode[$currency]['debit_total'],
+                    $entry['debit_total'],
+                );
+                $currencyTotalsByCode[$currency]['credit_total'] = Decimal::add(
+                    $currencyTotalsByCode[$currency]['credit_total'],
+                    $entry['credit_total'],
+                );
+            }
 
+            ksort($currencyTotalsByCode);
+            $currencyTotals = array_values($currencyTotalsByCode);
+            $entryCount = count($entries);
             $lineCount = array_sum(array_column($currencyTotals, 'line_count'));
             $summedEntryCount = array_sum(array_column($currencyTotals, 'entry_count'));
 
