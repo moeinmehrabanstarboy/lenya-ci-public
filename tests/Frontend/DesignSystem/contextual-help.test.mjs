@@ -51,11 +51,15 @@ const financialReportsPage = readFileSync(
     'utf8',
 );
 const financialPayablesPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/financial-payables/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/financial-payables/index.tsx',
+    ),
     'utf8',
 );
 const financialReceivablesPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/financial-receivables/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/financial-receivables/index.tsx',
+    ),
     'utf8',
 );
 const financialChequesPage = readFileSync(
@@ -1149,7 +1153,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'Cheque reports must not inherit the cheque register Spotlight',
     );
     assert.equal(
-        resolveContextualSpotlightTargets('/workspaces/12/tax-invoices/fiscal-memories'),
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/tax-invoices/fiscal-memories',
+        ),
         null,
         'Fiscal-memory management must not inherit the tax invoice index Spotlight',
     );
