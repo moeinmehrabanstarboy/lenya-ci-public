@@ -6715,6 +6715,265 @@ class FinancialDocumentService
      * @param list<int>|null $branchScope
      * @return Collection<int,object>
      */
+    /**
+     * Build cash and bank balances from the immutable journal/payment evidence.
+     * Raw source amounts are folded in PHP with Decimal so SQLite cannot introduce
+     * binary floating-point residue through SQL SUM(decimal_column).
+     *
+     * @param  list<int>|null  $branchScope
+     * @return Collection<int,array{accountId:int,name:string,currency:string,balance:string}>
+     */
+    private function analyticsBankBalances(
+        int $tenantId,
+        int $workspaceId,
+        ?array $branchScope,
+        string $timezone,
+    ): Collection {
+        $cutoff = CarbonImmutable::now($timezone)
+            ->utc()
+            ->toDateTimeString();
+
+        $payableMovementRows = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->unionAll(
+                DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount'),
+            );
+
+        $payableMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $payableMovementRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $receivableMovementRows = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->unionAll(
+                DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount'),
+            );
+
+        $receivableMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $receivableMovementRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $creditRefundMovementRows = DB::table('financial_receivable_credit_note_refunds')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount')
+            ->selectRaw('refund_base_amount AS base_amount')
+            ->unionAll(
+                DB::table('financial_receivable_credit_note_refund_reversals as reversals')
+                    ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->select('refunds.tenant_id', 'refunds.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount')
+                    ->selectRaw('refunds.refund_base_amount AS base_amount'),
+            );
+
+        $creditRefundMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $creditRefundMovementRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $immediateCreditNoteRefundRows = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereNotNull('financial_account_id')
+            ->where('refund_amount', '>', '0')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency')
+            ->selectRaw('refund_account_currency AS account_currency')
+            ->selectRaw('refund_amount AS amount')
+            ->selectRaw('refund_base_amount AS base_amount');
+
+        $immediateCreditNoteRefundMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $immediateCreditNoteRefundRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $purchaseReturnRefundRows = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->unionAll(
+                DB::table('financial_purchase_return_refund_reversals as reversals')
+                    ->join('financial_purchase_return_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->select('refunds.tenant_id', 'refunds.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount', 'refunds.base_amount'),
+            );
+
+        $purchaseReturnRefundMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $purchaseReturnRefundRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $ledgerLines = DB::table('ledger_lines as lines')
+            ->join('financial_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'lines.financial_account_id')
+                    ->on('accounts.tenant_id', '=', 'lines.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.id', '=', 'lines.ledger_entry_id')
+                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenantId)
+            ->where('lines.workspace_id', $workspaceId)
+            ->where('entries.occurred_at', '<=', $cutoff)
+            ->whereIn('accounts.type', ['cash', 'bank'])
+            ->where('accounts.is_active', true)
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('accounts.branch_id', $branchScope))
+            ->select(
+                'accounts.id',
+                'accounts.name',
+                'accounts.currency',
+                'lines.side',
+                'lines.ledger_entry_id',
+                'lines.financial_account_id',
+                'lines.amount',
+            )
+            ->orderBy('accounts.name')
+            ->orderBy('lines.ledger_entry_id')
+            ->get();
+
+        return $ledgerLines
+            ->groupBy('id')
+            ->map(function ($entries) use (
+                $payableMovements,
+                $receivableMovements,
+                $creditRefundMovements,
+                $immediateCreditNoteRefundMovements,
+                $purchaseReturnRefundMovements,
+            ): array {
+                $account = $entries->first();
+                $balance = '0.0000';
+
+                foreach ($entries as $entry) {
+                    $key = (int) $entry->ledger_entry_id.':'.(int) $entry->financial_account_id;
+                    $amount = $payableMovements[$key]
+                        ?? $receivableMovements[$key]
+                        ?? $creditRefundMovements[$key]
+                        ?? $immediateCreditNoteRefundMovements[$key]
+                        ?? $purchaseReturnRefundMovements[$key]
+                        ?? (string) $entry->amount;
+
+                    $balance = Decimal::add(
+                        $balance,
+                        $entry->side === 'debit' ? $amount : '-'.$amount,
+                    );
+                }
+
+                return [
+                    'accountId' => (int) $account->id,
+                    'name' => $account->name,
+                    'currency' => $account->currency,
+                    'balance' => $balance,
+                ];
+            })
+            ->values();
+    }
+
+    /**
+     * Apply the tenant, Workspace, account, date and branch boundaries to
+     * analytics movement rows before folding their exact decimal amounts.
+     *
+     * @param  list<int>|null  $branchScope
+     * @return \Illuminate\Support\LazyCollection<int,object>
+     */
+    private function scopedWorkspaceBankAccountMovementRows(
+        \Illuminate\Database\Query\Builder $movementRows,
+        int $tenantId,
+        int $workspaceId,
+        ?array $branchScope,
+        string $cutoff,
+    ): \Illuminate\Support\LazyCollection {
+        return DB::query()
+            ->fromSub($movementRows, 'movement_rows')
+            ->join('financial_accounts as movement_accounts', function ($join): void {
+                $join->on('movement_accounts.id', '=', 'movement_rows.financial_account_id')
+                    ->on('movement_accounts.tenant_id', '=', 'movement_rows.tenant_id')
+                    ->on('movement_accounts.workspace_id', '=', 'movement_rows.workspace_id');
+            })
+            ->join('ledger_entries as movement_entries', function ($join): void {
+                $join->on('movement_entries.tenant_id', '=', 'movement_rows.tenant_id')
+                    ->on('movement_entries.workspace_id', '=', 'movement_rows.workspace_id')
+                    ->on('movement_entries.id', '=', 'movement_rows.journal_entry_id');
+            })
+            ->where('movement_rows.tenant_id', $tenantId)
+            ->where('movement_rows.workspace_id', $workspaceId)
+            ->where('movement_entries.occurred_at', '<=', $cutoff)
+            ->whereIn('movement_accounts.type', ['cash', 'bank'])
+            ->where('movement_accounts.is_active', true)
+            ->when(
+                $branchScope !== null,
+                fn ($query) => $query->whereIn('movement_accounts.branch_id', $branchScope),
+            )
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('ledger_lines as movement_lines')
+                    ->whereColumn('movement_lines.tenant_id', 'movement_rows.tenant_id')
+                    ->whereColumn('movement_lines.workspace_id', 'movement_rows.workspace_id')
+                    ->whereColumn('movement_lines.ledger_entry_id', 'movement_rows.journal_entry_id')
+                    ->whereColumn('movement_lines.financial_account_id', 'movement_rows.financial_account_id');
+            })
+            ->orderBy('movement_rows.journal_entry_id')
+            ->orderBy('movement_rows.financial_account_id')
+            ->cursor();
+    }
+
     private function scopedBankAccountMovementRows(
         \Illuminate\Database\Query\Builder $movementRows,
         int $tenantId,
@@ -9654,183 +9913,12 @@ class FinancialDocumentService
                 'daysOverdue' => max(0, CarbonImmutable::parse($row->due_date, $organization->timezone)->startOfDay()->diffInDays(CarbonImmutable::now($organization->timezone)->startOfDay(), false)),
             ]);
 
-        // Advanced journal entries are always denominated in the organization's
-        // base currency. Their payment records retain the actual account-currency
-        // amount, which must be used when presenting a foreign-currency cash account.
-        $payableMovementRows = DB::table('financial_payable_payments')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw(
-                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-            )
-            ->unionAll(
-                DB::table('financial_payable_payments')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->whereNotNull('reversal_journal_entry_id')
-                    ->select('tenant_id', 'workspace_id')
-                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
-                    ->addSelect('financial_account_id')
-                    ->selectRaw(
-                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-                    ),
-            );
-
-        $payableAccountMovements = DB::query()
-            ->fromSub($payableMovementRows, 'payable_movement_rows')
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw('SUM(account_amount) AS account_amount')
-            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
-
-        $receivableMovementRows = DB::table('financial_receivable_payments')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw(
-                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-            )
-            ->unionAll(
-                DB::table('financial_receivable_payments')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->whereNotNull('reversal_journal_entry_id')
-                    ->select('tenant_id', 'workspace_id')
-                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
-                    ->addSelect('financial_account_id')
-                    ->selectRaw(
-                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-                    ),
-            );
-
-        $receivableAccountMovements = DB::query()
-            ->fromSub($receivableMovementRows, 'receivable_movement_rows')
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw('SUM(account_amount) AS account_amount')
-            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
-
-        $creditRefundMovementRows = DB::table('financial_receivable_credit_note_refunds')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw(
-                'CASE WHEN UPPER(currency) = UPPER(account_currency) THEN amount ELSE refund_base_amount END AS account_amount',
-            );
-
-        $creditRefundAccountMovements = DB::query()
-            ->fromSub($creditRefundMovementRows, 'credit_refund_movement_rows')
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw('SUM(account_amount) AS account_amount')
-            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
-
-        $immediateCreditNoteRefundRows = DB::table('financial_receivable_credit_notes')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereNotNull('financial_account_id')
-            ->where('refund_amount', '>', '0')
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw(
-                'CASE WHEN UPPER(currency) = UPPER(COALESCE(refund_account_currency, currency)) THEN refund_amount ELSE refund_base_amount END AS account_amount',
-            );
-
-        $immediateCreditNoteRefundAccountMovements = DB::query()
-            ->fromSub($immediateCreditNoteRefundRows, 'immediate_credit_note_refund_rows')
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw('SUM(account_amount) AS account_amount')
-            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
-
-        $purchaseReturnRefundRows = DB::table('financial_purchase_return_refunds')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw('amount AS account_amount');
-
-        $purchaseReturnRefundAccountMovements = DB::query()
-            ->fromSub($purchaseReturnRefundRows, 'purchase_return_refund_rows')
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw('SUM(account_amount) AS account_amount')
-            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
-
-        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, credit_refund_account_movements.account_amount, immediate_credit_note_refund_account_movements.account_amount, purchase_return_refund_account_movements.account_amount, lines.amount)';
-        $bankBalanceAsOf = CarbonImmutable::now((string) $organization->timezone)
-            ->utc()
-            ->toDateTimeString();
-
-        $bankBalances = DB::table('ledger_lines as lines')
-            ->join('financial_accounts as accounts', function ($join): void {
-                $join->on('accounts.id', '=', 'lines.financial_account_id')
-                    ->on('accounts.tenant_id', '=', 'lines.tenant_id')
-                    ->on('accounts.workspace_id', '=', 'lines.workspace_id');
-            })
-            ->join('ledger_entries as entries', function ($join): void {
-                $join->on('entries.id', '=', 'lines.ledger_entry_id')
-                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
-                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
-            })
-            ->leftJoinSub($payableAccountMovements, 'payable_account_movements', function ($join): void {
-                $join->on('payable_account_movements.tenant_id', '=', 'lines.tenant_id')
-                    ->on('payable_account_movements.workspace_id', '=', 'lines.workspace_id')
-                    ->on('payable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
-                    ->on('payable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
-            })
-            ->leftJoinSub($receivableAccountMovements, 'receivable_account_movements', function ($join): void {
-                $join->on('receivable_account_movements.tenant_id', '=', 'lines.tenant_id')
-                    ->on('receivable_account_movements.workspace_id', '=', 'lines.workspace_id')
-                    ->on('receivable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
-                    ->on('receivable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
-            })
-            ->leftJoinSub($creditRefundAccountMovements, 'credit_refund_account_movements', function ($join): void {
-                $join->on('credit_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
-                    ->on('credit_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
-                    ->on('credit_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
-                    ->on('credit_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
-            })
-            ->leftJoinSub($immediateCreditNoteRefundAccountMovements, 'immediate_credit_note_refund_account_movements', function ($join): void {
-                $join->on('immediate_credit_note_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
-                    ->on('immediate_credit_note_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
-                    ->on('immediate_credit_note_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
-                    ->on('immediate_credit_note_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
-            })
-            ->leftJoinSub($purchaseReturnRefundAccountMovements, 'purchase_return_refund_account_movements', function ($join): void {
-                $join->on('purchase_return_refund_account_movements.tenant_id', '=', 'lines.tenant_id')
-                    ->on('purchase_return_refund_account_movements.workspace_id', '=', 'lines.workspace_id')
-                    ->on('purchase_return_refund_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
-                    ->on('purchase_return_refund_account_movements.financial_account_id', '=', 'lines.financial_account_id');
-            })
-            ->where('lines.tenant_id', $tenant->getKey())
-            ->where('lines.workspace_id', $workspace->getKey())
-            ->where('entries.occurred_at', '<=', $bankBalanceAsOf)
-            ->whereIn('accounts.type', ['cash', 'bank'])
-            ->where('accounts.is_active', true)
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('accounts.branch_id', $branchScope))
-            ->select('accounts.id', 'accounts.name', 'accounts.currency', 'lines.side')
-            ->selectRaw("{$accountAmount} AS account_amount")
-            ->orderBy('accounts.name')
-            ->get()
-            // Sum individual four-decimal values in PHP. SQLite can return a
-            // floating-point SUM with binary residue; the domain Decimal helper
-            // keeps the account balance exact across SQLite and MySQL.
-            ->groupBy('id')
-            ->map(function ($entries): array {
-                $account = $entries->first();
-                $balance = '0.0000';
-
-                foreach ($entries as $entry) {
-                    $amount = (string) $entry->account_amount;
-                    $balance = Decimal::add(
-                        $balance,
-                        $entry->side === 'debit' ? $amount : '-'.$amount,
-                    );
-                }
-
-                return [
-                    'accountId' => (int) $account->id,
-                    'name' => $account->name,
-                    'currency' => $account->currency,
-                    'balance' => $balance,
-                ];
-            })
-            ->values();
+        $bankBalances = $this->analyticsBankBalances(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $branchScope,
+            (string) $organization->timezone,
+        );
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
