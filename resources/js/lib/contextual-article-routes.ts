@@ -392,6 +392,14 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/store\/reports$/,
+        targets: [
+            'store-reports-overview',
+            'store-reports-filters',
+            'store-reports-results',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/store$/,
         targets: ['store-overview', 'store-metrics', 'store-sections'],
     },
