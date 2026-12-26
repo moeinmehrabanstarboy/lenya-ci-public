@@ -241,7 +241,7 @@ export default function PersonalFinanceCalendar({
                     </div>
                 }
             >
-                <div className="grid grid-cols-7 gap-1 sm:gap-2">
+                <div className="grid grid-cols-7 gap-1 sm:gap-2" data-lenya-tour-target="finance-calendar-month">
                     {weekdays.map((day) => (
                         <div
                             key={day}
@@ -311,6 +311,7 @@ export default function PersonalFinanceCalendar({
                 {selectedEvents.length ? (
                     <div
                         className="space-y-3"
+                        data-lenya-tour-target="finance-calendar-events"
                         aria-live="polite"
                         aria-atomic="true"
                     >
@@ -342,7 +343,7 @@ export default function PersonalFinanceCalendar({
                         ))}
                     </div>
                 ) : (
-                    <div className="rounded-xl border border-dashed p-8 text-center">
+                    <div className="rounded-xl border border-dashed p-8 text-center" data-lenya-tour-target="finance-calendar-events">
                         <Clock3 className="mx-auto size-7 text-muted-foreground" />
                         <p className="mt-2 font-medium">{t('empty.title')}</p>
                         <p className="mt-1 text-sm text-muted-foreground">

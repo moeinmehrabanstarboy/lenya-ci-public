@@ -175,13 +175,13 @@ export default function PersonalFinanceAccounts({
             active="/personal-finance/accounts"
             live
             actions={
-                <Button onClick={openCreate}>
+                <Button onClick={openCreate} data-lenya-tour-target="finance-accounts-create">
                     <Plus className="size-4" />{' '}
                     {t('personalFinance.accounts.action.create')}
                 </Button>
             }
         >
-            <section className="grid gap-3 sm:grid-cols-3">
+            <section className="grid gap-3 sm:grid-cols-3" data-lenya-tour-target="finance-accounts-overview">
                 <MetricCard
                     label={t('personalFinance.accounts.metric.total')}
                     value={String(accounts.length)}
@@ -462,7 +462,7 @@ export default function PersonalFinanceAccounts({
                         ))}
                     </div>
                 </div>
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-3 md:grid-cols-2" data-lenya-tour-target="finance-accounts-list">
                     {rows.map((account) => (
                         <article
                             key={account.id}

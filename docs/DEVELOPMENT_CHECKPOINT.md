@@ -9307,3 +9307,16 @@ Six tests were added for:
 - CI on prior source commit: frontend parser/format validation passed after correction; dependency vulnerability audit passed. The full SQLite/other checks and MySQL run were still active or canceled by subsequent HEAD updates; no full-suite pass is claimed.
 - Changed files: `app/Services/Financial/ChequeManagementService.php`, `tests/Feature/Financial/ChequeManagementTest.php`, and this checkpoint.
 - Next: verify current-HEAD MySQL, SQLite, frontend contracts/build and security results, then address verified financial reconciliation or multi-currency gaps.
+
+
+## Assistant 2 UX — Personal Finance route-aware Spotlight coverage — 2026-12-25
+
+- Active branch: `development`. Base HEAD: `a86a62ce86b4927f95cefecca1cf4b1072567133`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added exact route-to-Spotlight resolution for Personal Finance overview, accounts, transactions, reports, budgets, goals, recurring reminders and calendar.
+- Added real DOM targets to the corresponding page summaries, create/export actions, filter form, result lists, calendar grid and event list. Populated and empty results share the same target, so the guide remains usable with zero records or empty filters.
+- Extended `tests/Frontend/DesignSystem/contextual-help.test.mjs` to execute resolver cases and verify all rendered target IDs; added negative cases for download routes and segment-boundary collisions.
+- Replaced a stale budget generic-setter test with a contract that matches the actual typed full-form snapshot used by Budget Undo/Redo, including dependent end-date error reset. Relaxed the Tenant Members tour source assertion to tolerate Oxfmt multiline formatting while preserving the explicit four-step check.
+- No financial calculations, posting, API, authorization, persistence or workflow behavior changed.
+- This slice is prepared for exact-head CI; local WAMP/browser, full keyboard/screen-reader, mobile, contrast and Light/Dark acceptance remain outstanding.
+- Next: verify current ref before commit, run full exact-head CI, repair only evidence-backed failures, then continue remaining UX task domains. No PR or merge.
+

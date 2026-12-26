@@ -242,13 +242,13 @@ export default function PersonalFinanceBudgets({
             active="/personal-finance/budgets"
             live
             actions={
-                <Button onClick={openForm}>
+                <Button onClick={openForm} data-lenya-tour-target="finance-budgets-create">
                     <Plus className="size-4" />{' '}
                     {t('personalFinance.budgets.action.create')}
                 </Button>
             }
         >
-            <section className="grid gap-3 sm:grid-cols-3">
+            <section className="grid gap-3 sm:grid-cols-3" data-lenya-tour-target="finance-budgets-overview">
                 <MetricCard
                     label={t('personalFinance.budgets.metric.total')}
                     value={String(budgets.length)}
@@ -436,7 +436,7 @@ export default function PersonalFinanceBudgets({
                 })}
             >
                 {budgets.length > 0 ? (
-                    <div className="space-y-4">
+                    <div className="space-y-4" data-lenya-tour-target="finance-budgets-list">
                         {budgets.map((budget) => {
                             const percent = usagePercent(
                                 budget.actualAmount,
@@ -608,7 +608,7 @@ export default function PersonalFinanceBudgets({
                         })}
                     </div>
                 ) : (
-                    <div className="rounded-xl border border-dashed p-8 text-center">
+                    <div className="rounded-xl border border-dashed p-8 text-center" data-lenya-tour-target="finance-budgets-list">
                         <SlidersHorizontal className="mx-auto size-7 text-muted-foreground" />
                         <p className="mt-3 font-medium">
                             {t('personalFinance.budgets.empty.title')}

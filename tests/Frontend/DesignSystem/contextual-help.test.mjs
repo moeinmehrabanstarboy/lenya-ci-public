@@ -123,6 +123,36 @@ const financeReports = readFileSync(
     ),
     'utf8',
 );
+const financeAccounts = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+    ),
+    'utf8',
+);
+const financeBudgets = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+    ),
+    'utf8',
+);
+const financeGoals = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/goals/index.tsx',
+    ),
+    'utf8',
+);
+const financeRecurring = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+    ),
+    'utf8',
+);
+const financeCalendar = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/verticals/personal-finance/calendar/index.tsx',
+    ),
+    'utf8',
+);
 const workspacePage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/index.tsx'),
     'utf8',
@@ -768,6 +798,42 @@ void test('contextual help resolves Workspace vertical routes to published guide
     );
 
     const spotlightCases = [
+        ['/personal-finance', ['finance-overview'], financeOverview],
+        [
+            '/personal-finance/accounts',
+            ['finance-accounts-overview', 'finance-accounts-create', 'finance-accounts-list'],
+            financeAccounts,
+        ],
+        [
+            '/personal-finance/transactions',
+            ['finance-transactions-create', 'finance-transactions', 'finance-transactions-results'],
+            financeTransactions,
+        ],
+        [
+            '/personal-finance/reports',
+            ['finance-reports', 'finance-reports-results', 'finance-reports-export'],
+            financeReports,
+        ],
+        [
+            '/personal-finance/budgets',
+            ['finance-budgets-overview', 'finance-budgets-create', 'finance-budgets-list'],
+            financeBudgets,
+        ],
+        [
+            '/personal-finance/goals',
+            ['finance-goals-overview', 'finance-goals-create', 'finance-goals-list'],
+            financeGoals,
+        ],
+        [
+            '/personal-finance/recurring',
+            ['finance-recurring-overview', 'finance-recurring-create', 'finance-recurring-list'],
+            financeRecurring,
+        ],
+        [
+            '/personal-finance/calendar',
+            ['finance-calendar-month', 'finance-calendar-events'],
+            financeCalendar,
+        ],
         [
             '/workspaces/12/financial-accounts',
             [
@@ -883,6 +949,16 @@ void test('contextual help resolves Workspace vertical routes to published guide
         }
     }
 
+    assert.equal(
+        resolveContextualSpotlightTargets('/personal-finance/reports/export'),
+        null,
+        'A report download route must not inherit the report-page Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/personal-finance/accounts-archive'),
+        null,
+        'Personal Finance Spotlight routes must respect full path segments',
+    );
     assert.equal(
         resolveContextualSpotlightTargets('/workspaces/12/financial-reporting'),
         null,
@@ -1006,7 +1082,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
     );
     assert.match(
         guide,
-        /isTenantMembersPage \? \[1, 2, 3, 4\] : \[1, 2, 3\]\.slice\(0, spotlightTargets\.length\)/,
+        /const stepNumbers = isTenantMembersPage\s*\?\s*\[\s*1,\s*2,\s*3,\s*4\s*\]\s*:\s*\[\s*1,\s*2,\s*3\s*\]\.slice\(\s*0,\s*spotlightTargets\.length\s*\);/,
     );
     assert.match(guide, /\}, \[guideId, dismissed, currentPath\]\);/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);

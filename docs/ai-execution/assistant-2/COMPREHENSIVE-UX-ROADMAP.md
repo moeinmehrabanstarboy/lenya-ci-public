@@ -624,3 +624,13 @@ This section records work performed after the original isolated-branch implement
 - Validation: source inspection confirms the two targets, guide identity, server allow-list and all nine translation keys in each of five locales. This is not test execution. Exact-head frontend test/build/formatter, PHP/DB and browser/accessibility checks remain pending.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - Next: exact-head CI and continue remaining route-aware guidance and WCAG acceptance.
+
+
+## Assistant 2 UX — Personal Finance contextual tour — 2026-12-25
+
+- Added operation-aware Spotlight destinations to the existing Personal Finance routes: overview, accounts, transactions, reports, budgets, goals, recurring reminders and calendar.
+- Destination anchors are attached to existing controls and real content containers. Result-list targets are rendered for both populated and empty states. Guide resolution is exact-path and does not apply to download URLs or similarly named routes.
+- Added executable route and page-source assertions covering all eight pages and negative path-boundary cases.
+- Updated the budget-history test to reflect the existing typed snapshot undo/redo implementation; updated the Tenant Members step-count assertion to be formatting tolerant without weakening route-specific step semantics.
+- Application behavior and API contracts remain unchanged. Exact-head test/build/browser acceptance is still required; this is a completed implementation slice, not final UX mission acceptance.
+

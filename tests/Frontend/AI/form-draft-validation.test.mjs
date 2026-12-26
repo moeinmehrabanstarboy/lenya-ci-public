@@ -236,7 +236,6 @@ void test('AI form edits dismiss initial server errors and preview requests lock
 
 void test('generic workspace form setters preserve key/value types with functional updates', () => {
     for (const [page, name] of [
-        [budgetsPage, 'budget'],
         [financialAccountsPage, 'account'],
         [financialAccountsPage, 'edit account'],
         [projectsPage, 'project'],
@@ -247,6 +246,23 @@ void test('generic workspace form setters preserve key/value types with function
             name + ' setter must preserve its typed field/value pairing',
         );
     }
+});
+
+void test('budget undo and redo restores a typed full-form snapshot and clears dependent date errors', () => {
+    assert.match(budgetsPage, /const applyBudgetFormValues = useCallback\(/);
+    assert.match(
+        budgetsPage,
+        /Object\.keys\(nextValues\) as \(keyof BudgetForm\)\[\]/,
+    );
+    assert.match(budgetsPage, /form\.setData\(nextValues\)/);
+    assert.match(
+        budgetsPage,
+        /const budgetUndoRedo = useUndoRedo\(\s*form\.data,\s*applyBudgetFormValues,\s*cloneBudgetForm,\s*20,?\s*\)/,
+    );
+    assert.match(
+        budgetsPage,
+        /changedFields\.includes\('starts_on'\)[\s\S]*?clearErrors\('ends_on'\)/,
+    );
 });
 
 void test('feature discovery uses only supported Inertia reload options', () => {

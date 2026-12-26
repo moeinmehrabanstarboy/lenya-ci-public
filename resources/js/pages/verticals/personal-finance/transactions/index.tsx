@@ -379,7 +379,7 @@ export default function PersonalFinanceTransactions({
             live
             actions={
                 <>
-                    <Button onClick={openCreate}>
+                    <Button onClick={openCreate} data-lenya-tour-target="finance-transactions-create">
                         <Plus className="size-4" /> {t('actions.create')}
                     </Button>
                     <Button
@@ -1019,7 +1019,7 @@ export default function PersonalFinanceTransactions({
                 </form>
 
                 {entries.data.length > 0 ? (
-                    <div className="space-y-3">
+                    <div className="space-y-3" data-lenya-tour-target="finance-transactions-results">
                         {entries.data.map((entry) => (
                             <article
                                 key={entry.id}
@@ -1173,7 +1173,7 @@ export default function PersonalFinanceTransactions({
                         ))}
                     </div>
                 ) : (
-                    <div className="rounded-xl border border-dashed p-8 text-center">
+                    <div className="rounded-xl border border-dashed p-8 text-center" data-lenya-tour-target="finance-transactions-results">
                         <ArrowLeftRight className="mx-auto size-7 text-muted-foreground" />
                         <p className="mt-3 font-medium">{t('empty.title')}</p>
                         <p className="mt-1 text-sm text-muted-foreground">
