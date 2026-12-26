@@ -898,6 +898,32 @@ final class CommerceSettlementReconciliationTest extends TestCase
             $this->assertArrayHasKey('credit_note_id', $exception->errors());
         }
 
+        try {
+            DB::table('financial_commerce_settlement_line_matches')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'batch_id' => $secondBatch['id'],
+                'settlement_line_id' => $secondLineId,
+                'source_type' => 'credit_note',
+                'sale_order_id' => null,
+                'credit_note_id' => $creditNote->id,
+                'credit_note_refund_id' => null,
+                'source_reference' => 'EXT-ORDER-REFUND-0001',
+                'matched_amount' => '3.0000',
+                'matched_by' => $owner->getKey(),
+                'matched_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('The database must reject a second settlement match for the same credit note source.');
+        } catch (\\Illuminate\\Database\\QueryException) {
+            $this->assertSame(1, DB::table('financial_commerce_settlement_line_matches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNote->id)
+                ->count());
+        }
+
         $this->assertSame(1, DB::table('financial_commerce_settlement_line_matches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1084,6 +1110,32 @@ final class CommerceSettlementReconciliationTest extends TestCase
             $this->fail('One immutable customer refund record must not be matched to two Provider settlement lines.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('refund_record_id', $exception->errors());
+        }
+
+        try {
+            DB::table('financial_commerce_settlement_line_matches')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'batch_id' => $secondBatch['id'],
+                'settlement_line_id' => $secondLineId,
+                'source_type' => 'credit_note_refund',
+                'sale_order_id' => null,
+                'credit_note_id' => null,
+                'credit_note_refund_id' => $refundId,
+                'source_reference' => 'EXT-ORDER-REFUND-RECORD-0001',
+                'matched_amount' => '3.0000',
+                'matched_by' => $owner->getKey(),
+                'matched_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('The database must reject a second settlement match for the same refund record.');
+        } catch (\\Illuminate\\Database\\QueryException) {
+            $this->assertSame(1, DB::table('financial_commerce_settlement_line_matches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_refund_id', $refundId)
+                ->count());
         }
 
         $this->assertSame(1, DB::table('financial_commerce_settlement_line_matches')
