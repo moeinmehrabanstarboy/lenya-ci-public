@@ -7489,7 +7489,7 @@ class SharedOperationsServiceTest extends TestCase
         $secondSaleId = $operations->createSale($workspace->getKey(), $owner, [
             'party_id' => $customerId,
             'warehouse_id' => $warehouseId,
-            'currency' => 'USD',
+            'currency' => 'EUR',
             'idempotency_key' => 'customer-credit-note-reversal-sale-02',
             'items' => [[
                 'product_id' => $productId,

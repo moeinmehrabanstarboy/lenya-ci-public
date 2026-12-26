@@ -5752,3 +5752,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Removed all temporary diagnostic logging and test-only environment toggles. Existing regression assertions remain in place for multi-payment journals, FX bank-currency movement, customer credit refunds, sale-return refunds, supplier purchase-return refunds and customer-credit reversal.
 - The MySQL 8.4 run for the previous HEAD was still running after migration success; it is not treated as a completed validation. The new fix requires a fresh SQLite/MySQL/security CI run.
 - Next: verify this exact commit's SQLite/MySQL suites, migration rollback/reapply, frontend contracts/build and audit; inspect any remaining failure before changing business logic. `main` and `development` remain untouched; no merge/rebase/cherry-pick/PR.
+
+
+### Assistant 4 — final analytics regression fixture alignment — 2026-12-26
+
+- Exact-head SQLite CI for `d05e997c513527af7f320a25b7203e1865592b01`: 2,126 tests / 25,485 assertions / 1 failure / 22 skipped. All six preceding cash/bank analytics failures passed after the explicit movement-source column selection.
+- Remaining failure: customer-credit-note reversal test expected the `credit_note_id` validation key, but its target receivable fixture was created in USD while the reversed credit note was EUR. Currency validation therefore correctly fired first. Corrected the test target sale currency to EUR so the scenario reaches the intended reversed-credit-note guard. No production service behavior was changed for this test-only issue.
+- Security Audit on `d05e997c` passed. MySQL 8.4 full suite was still running after successful migration; a completed result is not claimed.
+- Next: run exact-head SQLite/MySQL/security CI and migration rollback/reapply; only then proceed to final frontend/API/build verification. No protected-branch change or merge.

@@ -3998,3 +3998,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Fixed by explicitly selecting only `movement_rows.*` field equivalents needed by the movement map: tenant/workspace, journal/account IDs, document/account currency, source amount and base amount. Removed temporary tracing from the service and tests; existing end-to-end regression assertions are retained.
 - Prior MySQL 8.4 full suite was still in progress at last observation after successful migrations; no completed MySQL result is claimed. This commit requires a fresh full SQLite/MySQL/security run and migration rollback/reapply validation.
 - Not integration-ready. No merge, rebase, cherry-pick or PR. `main` and `development` remain untouched.
+
+
+## Continuation — final analytics regression fixture alignment — 2026-12-26
+
+- Exact-head SQLite CI for `d05e997c513527af7f320a25b7203e1865592b01`: 2,126 tests / 25,485 assertions / 1 failure / 22 skipped. The single failing test was the customer-credit-note reversal scenario.
+- Its target sale fixture used USD even though the source reversed credit note was EUR. Currency validation correctly ran before the reversed-note check, so the test was asserting the wrong validation path. Updated the target sale fixture to EUR to reach and assert the intended `credit_note_id` reversal guard. Production logic unchanged.
+- All six previously failing bank/cash analytics regressions now pass after the movement-source column collision fix. Security audit passed. MySQL 8.4 suite for the previous HEAD was still running after migrations succeeded; no MySQL pass claimed.
+- Next: exact-head SQLite/MySQL/security and migration rollback/reapply, then frontend contract/type/build checks and remaining concurrency validation. Not merge-ready until those complete.
