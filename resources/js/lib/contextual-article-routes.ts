@@ -134,27 +134,51 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     },
     {
         pattern: /^\/personal-finance\/accounts$/,
-        targets: ['finance-accounts-overview', 'finance-accounts-create', 'finance-accounts-list'],
+        targets: [
+            'finance-accounts-overview',
+            'finance-accounts-create',
+            'finance-accounts-list',
+        ],
     },
     {
         pattern: /^\/personal-finance\/transactions$/,
-        targets: ['finance-transactions-create', 'finance-transactions', 'finance-transactions-results'],
+        targets: [
+            'finance-transactions-create',
+            'finance-transactions',
+            'finance-transactions-results',
+        ],
     },
     {
         pattern: /^\/personal-finance\/reports$/,
-        targets: ['finance-reports', 'finance-reports-results', 'finance-reports-export'],
+        targets: [
+            'finance-reports',
+            'finance-reports-results',
+            'finance-reports-export',
+        ],
     },
     {
         pattern: /^\/personal-finance\/budgets$/,
-        targets: ['finance-budgets-overview', 'finance-budgets-create', 'finance-budgets-list'],
+        targets: [
+            'finance-budgets-overview',
+            'finance-budgets-create',
+            'finance-budgets-list',
+        ],
     },
     {
         pattern: /^\/personal-finance\/goals$/,
-        targets: ['finance-goals-overview', 'finance-goals-create', 'finance-goals-list'],
+        targets: [
+            'finance-goals-overview',
+            'finance-goals-create',
+            'finance-goals-list',
+        ],
     },
     {
         pattern: /^\/personal-finance\/recurring$/,
-        targets: ['finance-recurring-overview', 'finance-recurring-create', 'finance-recurring-list'],
+        targets: [
+            'finance-recurring-overview',
+            'finance-recurring-create',
+            'finance-recurring-list',
+        ],
     },
     {
         pattern: /^\/personal-finance\/calendar$/,

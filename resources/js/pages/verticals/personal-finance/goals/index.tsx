@@ -190,12 +190,18 @@ export default function PersonalFinanceGoals({
             active="/personal-finance/goals"
             live
             actions={
-                <Button onClick={openForm} data-lenya-tour-target="finance-goals-create">
+                <Button
+                    onClick={openForm}
+                    data-lenya-tour-target="finance-goals-create"
+                >
                     <Plus className="size-4" /> {t('action.new')}
                 </Button>
             }
         >
-            <section className="grid gap-3 sm:grid-cols-3" data-lenya-tour-target="finance-goals-overview">
+            <section
+                className="grid gap-3 sm:grid-cols-3"
+                data-lenya-tour-target="finance-goals-overview"
+            >
                 <MetricCard
                     label={t('metric.active')}
                     value={String(active.length)}
@@ -371,7 +377,10 @@ export default function PersonalFinanceGoals({
                 description={t('list.description', { count: goals.length })}
             >
                 {goals.length > 0 ? (
-                    <div className="grid gap-4 lg:grid-cols-2" data-lenya-tour-target="finance-goals-list">
+                    <div
+                        className="grid gap-4 lg:grid-cols-2"
+                        data-lenya-tour-target="finance-goals-list"
+                    >
                         {goals.map((goal) => {
                             const progress = percent(
                                 goal.savedAmount,
@@ -511,7 +520,10 @@ export default function PersonalFinanceGoals({
                         })}
                     </div>
                 ) : (
-                    <div className="rounded-xl border border-dashed p-8 text-center" data-lenya-tour-target="finance-goals-list">
+                    <div
+                        className="rounded-xl border border-dashed p-8 text-center"
+                        data-lenya-tour-target="finance-goals-list"
+                    >
                         <Target className="mx-auto size-7 text-muted-foreground" />
                         <p className="mt-3 font-medium">{t('empty.title')}</p>
                         <p className="mt-1 text-sm text-muted-foreground">

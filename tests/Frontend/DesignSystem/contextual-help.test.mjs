@@ -801,32 +801,56 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ['/personal-finance', ['finance-overview'], financeOverview],
         [
             '/personal-finance/accounts',
-            ['finance-accounts-overview', 'finance-accounts-create', 'finance-accounts-list'],
+            [
+                'finance-accounts-overview',
+                'finance-accounts-create',
+                'finance-accounts-list',
+            ],
             financeAccounts,
         ],
         [
             '/personal-finance/transactions',
-            ['finance-transactions-create', 'finance-transactions', 'finance-transactions-results'],
+            [
+                'finance-transactions-create',
+                'finance-transactions',
+                'finance-transactions-results',
+            ],
             financeTransactions,
         ],
         [
             '/personal-finance/reports',
-            ['finance-reports', 'finance-reports-results', 'finance-reports-export'],
+            [
+                'finance-reports',
+                'finance-reports-results',
+                'finance-reports-export',
+            ],
             financeReports,
         ],
         [
             '/personal-finance/budgets',
-            ['finance-budgets-overview', 'finance-budgets-create', 'finance-budgets-list'],
+            [
+                'finance-budgets-overview',
+                'finance-budgets-create',
+                'finance-budgets-list',
+            ],
             financeBudgets,
         ],
         [
             '/personal-finance/goals',
-            ['finance-goals-overview', 'finance-goals-create', 'finance-goals-list'],
+            [
+                'finance-goals-overview',
+                'finance-goals-create',
+                'finance-goals-list',
+            ],
             financeGoals,
         ],
         [
             '/personal-finance/recurring',
-            ['finance-recurring-overview', 'finance-recurring-create', 'finance-recurring-list'],
+            [
+                'finance-recurring-overview',
+                'finance-recurring-create',
+                'finance-recurring-list',
+            ],
             financeRecurring,
         ],
         [

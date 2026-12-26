@@ -510,7 +510,10 @@ export default function PersonalFinanceRecurring(props: Props) {
             active="/personal-finance/recurring"
             live
             actions={
-                <Button onClick={openCreate} data-lenya-tour-target="finance-recurring-create">
+                <Button
+                    onClick={openCreate}
+                    data-lenya-tour-target="finance-recurring-create"
+                >
                     <Plus className="size-4" /> قانون جدید
                 </Button>
             }
@@ -982,7 +985,10 @@ export default function PersonalFinanceRecurring(props: Props) {
                     />
                 </div>
                 {visibleRules.length ? (
-                    <div className="grid gap-3 lg:grid-cols-2" data-lenya-tour-target="finance-recurring-list">
+                    <div
+                        className="grid gap-3 lg:grid-cols-2"
+                        data-lenya-tour-target="finance-recurring-list"
+                    >
                         {visibleRules.map((rule) => (
                             <article
                                 key={rule.id}
@@ -1160,7 +1166,10 @@ export default function PersonalFinanceRecurring(props: Props) {
                         ))}
                     </div>
                 ) : (
-                    <div className="rounded-xl border border-dashed p-8 text-center" data-lenya-tour-target="finance-recurring-list">
+                    <div
+                        className="rounded-xl border border-dashed p-8 text-center"
+                        data-lenya-tour-target="finance-recurring-list"
+                    >
                         <p className="font-medium">قاعده‌ای پیدا نشد</p>
                         <p className="mt-1 text-sm text-muted-foreground">
                             برای شروع یک یادآوری جدید بسازید یا فیلترها را تغییر

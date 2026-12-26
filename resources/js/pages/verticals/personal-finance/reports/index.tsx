@@ -168,7 +168,11 @@ export default function PersonalFinanceReports({
             active="/personal-finance/reports"
             live
             actions={
-                <Button asChild variant="outline" data-lenya-tour-target="finance-reports-export">
+                <Button
+                    asChild
+                    variant="outline"
+                    data-lenya-tour-target="finance-reports-export"
+                >
                     <a
                         href={'/personal-finance/reports/export?' + query}
                         download
@@ -233,7 +237,10 @@ export default function PersonalFinanceReports({
             </form>
 
             {summary.length ? (
-                <div className="space-y-4" data-lenya-tour-target="finance-reports-results">
+                <div
+                    className="space-y-4"
+                    data-lenya-tour-target="finance-reports-results"
+                >
                     {summary.map((item) => (
                         <section key={item.currency} className="space-y-3">
                             <div className="flex items-center gap-2 text-sm font-semibold">
@@ -276,7 +283,10 @@ export default function PersonalFinanceReports({
                     ))}
                 </div>
             ) : (
-                <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground" data-lenya-tour-target="finance-reports-results">
+                <div
+                    className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground"
+                    data-lenya-tour-target="finance-reports-results"
+                >
                     {t('summary.empty')}
                 </div>
             )}
