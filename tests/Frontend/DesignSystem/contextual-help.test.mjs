@@ -509,8 +509,17 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
     assert.ok(
         verticalReportsRoutes.includes(
             "->get('/workspaces/{workspace}/store/reports', [VerticalOperationalReportController::class, 'store'])",
-        ),
-        'Store reports Spotlight must match the existing tenant-scoped GET route',
+        ) &&
+            verticalReportsRoutes.includes(
+                "->get('/workspaces/{workspace}/branches/{branch}/restaurant/reports', [VerticalOperationalReportController::class, 'restaurant'])",
+            ) &&
+            verticalReportsRoutes.includes(
+                "->get('/workspaces/{workspace}/branches/{branch}/gaming/reports', [VerticalOperationalReportController::class, 'gaming'])",
+            ) &&
+            verticalReportsRoutes.includes(
+                "->get('/workspaces/{workspace}/branches/{branch}/hospitality/reports', [VerticalOperationalReportController::class, 'hospitality'])",
+            ),
+        'Store, restaurant, gaming and hospitality report Spotlights must match their real tenant/branch GET routes',
     );
     assert.ok(
         businessFinanceRoutes.includes(
