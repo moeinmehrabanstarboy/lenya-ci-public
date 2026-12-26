@@ -96,7 +96,11 @@ final class PlatformAdminAllowlistFile
             }
 
             if (! rewind($file) || ! ftruncate($file, 0)) {
-                throw new RuntimeException('The platform administrator allowlist could not be prepared for writing.');
+                $restored = $this->restoreOriginalContents($file, $contents);
+
+                throw new RuntimeException($restored
+                    ? 'The platform administrator allowlist could not be prepared for writing; original contents were restored.'
+                    : 'The platform administrator allowlist could not be prepared for writing or safely restored.');
             }
 
             $written = 0;
@@ -106,22 +110,53 @@ final class PlatformAdminAllowlistFile
                 $result = fwrite($file, substr($updated, $written));
 
                 if ($result === false || $result === 0) {
-                    ftruncate($file, 0);
-                    rewind($file);
-                    fwrite($file, $contents);
+                    $restored = $this->restoreOriginalContents($file, $contents);
 
-                    throw new RuntimeException('The platform administrator allowlist could not be saved.');
+                    throw new RuntimeException($restored
+                        ? 'The platform administrator allowlist could not be saved; original contents were restored.'
+                        : 'The platform administrator allowlist could not be saved or safely restored.');
                 }
 
                 $written += $result;
             }
 
             if (! fflush($file)) {
-                throw new RuntimeException('The platform administrator allowlist could not be flushed to disk.');
+                $restored = $this->restoreOriginalContents($file, $contents);
+
+                throw new RuntimeException($restored
+                    ? 'The platform administrator allowlist could not be flushed; original contents were restored.'
+                    : 'The platform administrator allowlist could not be flushed or safely restored.');
             }
         } finally {
             flock($file, LOCK_UN);
             fclose($file);
         }
+    }
+
+    /**
+     * Restore the exact previous file contents after a failed update.
+     *
+     * @param  resource  $file
+     */
+    private function restoreOriginalContents($file, string $contents): bool
+    {
+        if (! rewind($file) || ! ftruncate($file, 0)) {
+            return false;
+        }
+
+        $written = 0;
+        $length = strlen($contents);
+
+        while ($written < $length) {
+            $result = fwrite($file, substr($contents, $written));
+
+            if ($result === false || $result === 0) {
+                return false;
+            }
+
+            $written += $result;
+        }
+
+        return fflush($file);
     }
 }
