@@ -9745,3 +9745,24 @@ Six tests were added for:
 - Changed files in this slice: `resources/js/pages/workspaces/cheques/index.tsx` and this checkpoint. No local WAMP/browser/device acceptance is claimed.
 - Next: verify current formatter/security/test/MySQL result, then rerun typecheck, OpenAPI lint, frontend contracts/build, SQLite/MySQL full suites and migration rollback/reapply.
 - No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
+
+
+## Assistant 2 UX — procurement guide and commit record — 2026-12-26
+
+- Code/test parent SHA: `2001239527e7f0b1dd4029829274b623ed07435e`; documentation synchronization is committed as a separate fast-forward commit on `development`.
+- Completed the dedicated Procurement guide: allow-listed server-persisted dismissal, route resolution before generic Operations, four step-specific targets, role-aware step selection, and full five-locale messages.
+- Permission behavior: a user without `permissions.canRequest` is not shown a tour step aimed at the create-request button or form; only the overview and request list remain in the tour.
+- Added contract coverage for the guide ID, route, four target anchors, permission-aware step count and translation completeness across fa/en/zh/fr/ru.
+- Prior UX slice remains present: Store purchase-payment page guidance and the shared operational-report tour for Store, Restaurant, Gaming and Hospitality.
+- Procurement implementation/test files:
+  - `app/Services/UserPreferences/UserPreferenceService.php`
+  - `resources/js/pages/workspaces/procurement/index.tsx`
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/lib/contextual-help-routes.ts`
+  - `resources/js/components/contextual-help.tsx`
+  - `resources/js/lib/locale.ts`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+- CI on exact code/test SHA `2001239527e7f0b1dd4029829274b623ed07435e`: `development-frontend-format` passed; `security-audit` passed; `tests` was pending; `operations-mysql` was in progress. Do not infer completion of tests or MySQL from these partial states.
+- Local WAMP deployment and real browser/mobile/keyboard/screen-reader/Axe acceptance are not complete.
+- Protected `main` SHA remains `0339f608ea3055254128e7008210a1311838a14d`. No PR, merge, rebase, force-push or branch deletion.
+- NEXT_ACTION: collect exact-head tests/MySQL results, fix only evidenced failures, then continue remaining operational subpages and permission-aware in-form help.

@@ -17,7 +17,7 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ با تصمیم اصلاحی مالک، مأموریت روی `development` ادامه دارد؛ `main` در SHA محافظت‌شده باقی مانده و Checkpoint به‌روز می‌شود | فقط `development`؛ بدون تغییر `main` و بدون ادغام/PR تازه بدون اجازه صریح |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | 🟡 Route-aware contextual Sheet with account-scoped dismissal; live targets now cover finance, payroll, workspace/branch/project, operations/manufacturing, Procurement (overview/actions/requests), Store (catalog/purchases/payment/operational reports), and operational reports for Restaurant, Hospitality and Gaming; dedicated five-language guides remain server-persisted. | Continue remaining non-report operational subpages and in-form help; complete exact-head CI/build and real browser, mobile, keyboard, screen-reader and WCAG acceptance. |
+| 3 | Contextual Assistance | 🟡 Route-aware contextual Sheet with account-scoped dismissal; live targets now cover finance, payroll, workspace/branch/project, operations/manufacturing, Procurement (four-step role-aware request creation and tracking), Store (catalog/purchases/payment/operational reports), and operational reports for Restaurant, Hospitality and Gaming; guide dismissals remain server-persisted and Procurement is allow-listed. | Continue remaining non-report operational subpages and in-form help; complete exact-head CI/build and real browser, mobile, keyboard, screen-reader and WCAG acceptance. |
 | 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, RTL/LTR five-locale copy and event-driven completion after real product actions; automatic and manual completion now use the same consent-aware feature event; Workspace guidance adapts to subscription mode (personal-only, create-allowed, quota-full) with five localized descriptions. | Complete plan-aware step behavior for remaining onboarding contexts, run exact-head funnel/frontend tests, and finish browser/mobile/keyboard/screen-reader acceptance. |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ polling اعلان‌ها با visibility و single-flight کنترل می‌شود؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
@@ -710,3 +710,29 @@ This section records work performed after the original isolated-branch implement
 - Browser/device/screen-reader acceptance and local WAMP validation have not been performed. No local deployment is claimed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push was performed.
 - Next: collect the exact-head CI result, correct any reproducible failure, then continue remaining operational subpages and in-form contextual help.
+
+
+## Assistant 2 UX — permission-aware Procurement guide — 2026-12-26
+
+- Code/test head: `2001239527e7f0b1dd4029829274b623ed07435e` on `development`.
+- Added a dedicated `procurement` contextual guide. Route resolution now chooses it before the broader operations guide, and the guide ID is added to the server-side user-preference allow-list.
+- Procurement's four-step tour is permission-aware:
+  - Overview and request list remain available to readers.
+  - The create-request action and form steps are shown only when the page props do not explicitly deny `canRequest`.
+  - Readers without request permission receive the overview and request-list steps only; the tour does not point them at a hidden form.
+- Added real target anchors to the existing create-request action area and request form; the existing overview and request-list targets remain unchanged. No request creation, budget reservation, approval, supplier award or purchase-order conversion logic changed.
+- Added Persian, English, Chinese, French and Russian guide title/description/tips plus all four step title/description messages.
+- Tests cover guide registration, route resolution, the four exact target IDs, permission-aware step count, and locale completeness.
+- Changed files:
+  - `app/Services/UserPreferences/UserPreferenceService.php`
+  - `resources/js/pages/workspaces/procurement/index.tsx`
+  - `resources/js/lib/contextual-article-routes.ts`
+  - `resources/js/lib/contextual-help-routes.ts`
+  - `resources/js/components/contextual-help.tsx`
+  - `resources/js/lib/locale.ts`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+- CI snapshot for this exact code/test SHA: frontend formatting **success**; dependency security audit **success**; main tests **pending**; MySQL 8.4 **in progress**. No full test/build or MySQL pass is claimed until those exact runs complete.
+- Prior in-scope change on the same development history: Store purchase payments and Store/Restaurant/Gaming/Hospitality operational report Spotlights.
+- Browser, mobile, keyboard, screen-reader, Axe and local WAMP acceptance remain outstanding.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR, merge, rebase or force-push was performed.
+- Next: verify current tests and MySQL result, resolve any reproducible issue, then continue remaining operational subpages and in-form guidance.

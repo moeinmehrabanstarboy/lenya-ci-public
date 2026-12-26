@@ -168,3 +168,19 @@
 - Formatter, frontend contracts/build, SQLite, MySQL 8.4, migration rollback/reapply, Security Audit and browser/Axe are still pending on the final code/test SHA; results from superseded/cancelled SHAs are not claimed.
 - Changed code/test files are recorded in `COMPREHENSIVE-UX-ROADMAP.md`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge/rebase/force-push.
 - NEXT_ACTION: verify exact-head CI, then continue UX coverage for remaining operation subpages and permission-backed in-form guidance.
+
+
+## Assistant 2 UX — permission-aware Procurement guide — 2026-12-26
+
+- Implemented and committed on `development`; exact code/test SHA: `2001239527e7f0b1dd4029829274b623ed07435e`.
+- New contextual guide ID `procurement` is registered in the UserPreferenceService allow-list and resolved before the general operations guide.
+- Added four route-specific targets: overview, create-request action, request form and requests list.
+- The four-step guide respects the page's `permissions.canRequest`: users without request permission receive only overview and request-list steps, so the tour never directs them toward an unavailable action.
+- Added complete Persian, English, Chinese, French and Russian strings for the new guide.
+- Expanded frontend tests for guide registration, route resolution, target wiring, permission-aware step counts and locale completeness.
+- No procurement workflow, approval, budget, supplier-award, purchase conversion or authorization behavior changed.
+- Exact code/test SHA CI: formatter **passed**, security audit **passed**, general tests **pending**, MySQL 8.4 **in progress** at documentation time. No full suite or build acceptance is claimed.
+- Changed files: UserPreferenceService, procurement page, contextual article routes, contextual guide routes, ContextualHelp, locale catalogue and contextual-help frontend tests. The prior Store payments/reports work remains documented in the roadmap.
+- Local WAMP and browser/mobile/keyboard/screen-reader/Axe acceptance remain outstanding.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force-push.
+- NEXT_ACTION: check exact SHA test/MySQL outcomes and continue the remaining operational subpages plus in-form contextual assistance.
