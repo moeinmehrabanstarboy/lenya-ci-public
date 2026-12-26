@@ -9777,3 +9777,14 @@ Six tests were added for:
 - No payment, bank, cheque or ledger production logic changed in this slice. Third-currency settlement and the signed cheque reversal fix remain in the branch history.
 - Next: run exact-head SQLite/frontend contracts and build, MySQL 8.4 full suite and migration rollback/reapply, Security Audit and browser/axe acceptance.
 - No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.
+
+
+## Industry workflow precision improvement — 2026-12-26
+
+- Active branch: `development`; implementation commit: `dae560a6af4c1bd2f2648d3c0b95e3d1a81563a2` (parent `8d050174f068aa7347d7f9302ffcbd350d669b47`).
+- Updated `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`: recycling material-lot `net_weight` now validates up to four decimal places and is normalized with the exact decimal helper, avoiding float round-trips for physical weight values.
+- Added regression coverage to `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php` confirming `125.1234` remains an exact four-decimal string after normalization.
+- Exact-head CI run `51965997122`: Security Audit passed. Live Qwen3.5 Persian inference/tool-call job passed; live Persian Piper/Faster-Whisper round-trip job passed. Full SQLite PHPUnit/quality and Assistant 4 browser/axe jobs were still running at checkpoint time.
+- Exact-head MySQL 8.4 run `51965997214`: migration/full-suite job was still running; no MySQL pass is claimed yet.
+- Current protected `main` SHA: `0339f608ea3055254128e7008210a1311838a14d` (unchanged). The Industry Pack feature branch and PR #174 remain separate and unmerged; no merge/rebase/cherry-pick was performed.
+- Next: collect exact-head SQLite/MySQL/browser results, repair only evidence-backed failures, then continue physical-measurement precision coverage where the field semantics warrant it. WAMP/real-browser owner acceptance remains outstanding.
