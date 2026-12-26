@@ -1291,8 +1291,25 @@ void test('contextual help resolves Workspace vertical routes to published guide
                   ? pageSource.includes(
                         'data-lenya-tour-target="' + target + '"',
                     )
+                  : isOperationsTarget &&
+                    operationsTargetSuffix === 'primary-task'
+                  ? pageSource.includes(
+                        'let primaryPanelSpotlightAssigned = false;',
+                    ) &&
+                    pageSource.includes(
+                        'data-lenya-tour-target={spotlightTarget}',
+                    ) &&
+                    pageSource.includes(
+                        '`operations-${section}-primary-task`',
+                    )
                   : isOperationsTarget
                     ? pageSource.includes(
+                          'data-lenya-tour-target={`operations-${section}-' +
+                              operationsTargetSuffix +
+                              '`}',
+                      ) &&
+                      pageSource.includes("section === '" + operationsSection + "'")
+                    : pageSource.includes(
                           'data-lenya-tour-target={`operations-${section}-' +
                               operationsTargetSuffix +
                               '`}',
