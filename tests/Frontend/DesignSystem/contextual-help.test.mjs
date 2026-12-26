@@ -1167,8 +1167,8 @@ void test('Inventory adjustment, transfer and stocktake guidance is accessible o
             'Expected the ' + form.note + ' note',
         );
         assert.equal(
-            operationsLivePage.split('describedBy="' + form.note + '"')
-                .length - 1,
+            operationsLivePage.split('describedBy="' + form.note + '"').length -
+                1,
             form.linkCount,
             'Every fixed and dynamic control must announce ' + form.note,
         );
