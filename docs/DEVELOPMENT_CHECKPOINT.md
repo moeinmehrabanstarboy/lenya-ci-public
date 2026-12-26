@@ -5526,3 +5526,18 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Test commits: `c538645ed5960e827ad167a2891981e46f5aed7d`, `de0dd0c603ee9a438438ef2e97fa18495104fd38`.
 - Exact-head CI for `de0dd0c`: Tests `51867470076`, MySQL 8.4 `51867470056`, Security Audit `51867470081` are pending at the latest poll. Previous candidates were cancelled when the follow-up test commit superseded them; no test pass is claimed.
 - No changes to `main` or `development`, and no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — exact and historical bank-cheque reconciliation retries — 2026-12-26
+
+- Feature branch code/test HEAD: `b674c57768850c0f3beedc6fffa3bc46e4a260b9`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Hardened `FinancialDocumentService::matchBankTransactionToCheque()` for a committed bank row already marked matched:
+  - Single-payment cheque matches are accepted only when the exact original payment journal, immutable `settled/payment_id` event, cheque number, direction, account currency, amount/base amount, local payment date and branch evidence still agree.
+  - Multi-document cheque matches are accepted only when the exact persisted reconciliation header, settlement sequence, allocation IDs, payment rows, ledger-entry links, FX/base amounts, local dates, branches, and item total still agree.
+  - Historical replay remains valid after a later cheque-settlement reversal, without reopening the period, rewriting the statement row, inserting duplicate reconciliation items or emitting a duplicate Audit event.
+  - Missing, ambiguous, incomplete or changed evidence fails closed.
+- Regression tests extend both single and multi-document cheque bank reconciliation: exact retries before and after settlement reversal must be no-ops; single/multi Audit counts remain one.
+- Implementation commits: `39273caae42d8db6dea7ef5a8e47290502c20e76`, `80f1b3cee06512241b552f55d623b78bc2a04802`, `b295e456fa216fa79d31f040aeee63de66ee580e`, `b674c57768850c0f3beedc6fffa3bc46e4a260b9`.
+- Test commits: `c803f4a1891d6f8a5b9b009320a1777044765c71`, `08a06a1d2d377ad130c1a8d446e71985d0a93263`.
+- Exact-head CI for code/test SHA `b674c577`: Tests `51868054956` pending; MySQL 8.4 `51868054951` pending at the latest poll. The Security Audit started on the immediately prior test SHA and no exact-head success is claimed here.
+- No changes to `main` or `development`, and no merge, rebase, cherry-pick or PR action.
