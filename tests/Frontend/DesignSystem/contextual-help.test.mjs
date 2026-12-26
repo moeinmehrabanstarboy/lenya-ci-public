@@ -438,6 +438,7 @@ const guideIds = [
     'assistant',
     'account',
     'finance',
+    'cash-register',
     'gaming',
     'hospitality',
     'manufacturing',
@@ -510,6 +511,12 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
                 "Route::get('/', [WorkspaceProcurementController::class, 'index'])",
             ),
         'Procurement Spotlight must match the existing operations module GET page',
+    );
+    assert.ok(
+        operationsRoutes.includes(
+            "->where('section', 'catalog|inventory|purchasing|sales|cash-register|pos')",
+        ),
+        'Cash-register page must remain within the actual workspace route whitelist',
     );
     assert.ok(
         verticalReportsRoutes.includes(
@@ -730,6 +737,10 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /normalizeContextualHelpPath/);
     assert.match(guide, /permissions\?: \{\s*canRequest\?: boolean;/);
     assert.match(guide, /props\.permissions\?\.canRequest/);
+    assert.match(guide, /canViewFinancials\?: boolean/);
+    assert.match(guide, /canManageFinancials\?: boolean/);
+    assert.match(guide, /props\.canViewFinancials === true/);
+    assert.match(guide, /props\.canManageFinancials === true/);
     assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
     assert.ok(
         contextualHelpRoutes.includes(
@@ -837,6 +848,8 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/operations', 'operations'],
         ['/workspaces/12/operations/purchasing', 'operations'],
         ['/workspaces/12/operations/procurement', 'procurement'],
+        ['/workspaces/12/operations/cash-register', 'cash-register'],
+        ['/workspaces/12/operations/cash-register/shifts/42', 'operations'],
         ['/workspaces/12/operations-archive', 'workspace'],
         ['/workspaces-archive', 'general'],
         ['/branches/3', 'workspace'],
@@ -1547,8 +1560,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
             '/workspaces/12/operations/cash-register',
             [
                 'operations-cash-register-overview',
-                'operations-cash-register-navigation',
-                'operations-cash-register-primary-task',
+                'cash-register-open-shift',
+                'cash-register-movement',
+                'cash-register-shifts',
             ],
             operationsLivePage,
         ],
@@ -2307,6 +2321,13 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Project detail spotlights must respect numeric route binding',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/operations/cash-register/shifts/42',
+        ),
+        null,
+        'Cash shift detail actions must not inherit the cash-register index Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets(
