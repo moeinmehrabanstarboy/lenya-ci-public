@@ -754,14 +754,24 @@ export class KeyboardWedgeAdapter {
     }
 
     push(key, timestamp = Date.now(), modifiers = {}) {
+        // GS1 keyboard-wedge readers can emit FNC1 as Ctrl+]. Recognize
+        // only that exact chord in the dedicated scanner field; keep all
+        // other control/meta/alt shortcuts blocked.
+        const gs1SeparatorChord = Boolean(modifiers.ctrlKey && key === ']');
         const blocked = Boolean(
-            modifiers.ctrlKey || modifiers.metaKey || modifiers.altKey ||
+            (modifiers.ctrlKey && !gs1SeparatorChord) ||
+            modifiers.metaKey ||
+            modifiers.altKey ||
             modifiers.isComposing
         );
 
         if (blocked) {
             this.reset();
             return { handled: false, buffer: '', scan: null };
+        }
+
+        if (gs1SeparatorChord) {
+            key = '\x1d';
         }
 
         if (key === 'Escape') {

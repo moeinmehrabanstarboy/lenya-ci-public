@@ -204,6 +204,30 @@ test('keyboard wedge adapter requires its own field and a configured terminator'
     assert.equal(adapter.buffer, '');
 });
 
+test('keyboard wedge adapter maps Ctrl+] to the GS1 FNC1 separator', () => {
+    const adapter = new KeyboardWedgeAdapter({ minLength: 4, maxInterKeyDelayMs: 100 });
+    const prefix = ']C1010003600029145210LOT-42';
+
+    let timestamp = 100;
+    for (const character of prefix) {
+        adapter.push(character, timestamp);
+        timestamp += 10;
+    }
+
+    const separator = adapter.push(']', timestamp, { ctrlKey: true });
+    assert.equal(separator.handled, true);
+    assert.equal(separator.buffer, prefix + '\x1d');
+
+    const date = '17251231';
+    for (const character of date) {
+        adapter.push(character, timestamp += 10);
+    }
+
+    const expected = prefix + '\x1d' + date;
+    assert.equal(adapter.push('Enter', timestamp + 10).scan, expected);
+    assert.equal(adapter.buffer, '');
+});
+
 test('keyboard wedge adapter resets human-paced or modifier key sequences', () => {
     const adapter = new KeyboardWedgeAdapter({ maxInterKeyDelayMs: 80 });
     adapter.push('A', 100);
