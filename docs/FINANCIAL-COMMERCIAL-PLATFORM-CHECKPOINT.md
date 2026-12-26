@@ -3686,6 +3686,6 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Both paths allow a valid historical retry after later settlement reversal without changing the original bank statement or audit/reconciliation evidence. A missing, changed, ambiguous or incomplete source record is rejected.
 - Tests cover exact retry before and after single/multi settlement reversal and assert the single matching Audit record and stable immutable reconciliation/item counts.
 - Implementation commits: `39273caae42d8db6dea7ef5a8e47290502c20e76`, `80f1b3cee06512241b552f55d623b78bc2a04802`, `b295e456fa216fa79d31f040aeee63de66ee580e`, `b674c57768850c0f3beedc6fffa3bc46e4a260b9`. Test commits: `c803f4a1891d6f8a5b9b009320a1777044765c71`, `08a06a1d2d377ad130c1a8d446e71985d0a93263`.
-- Exact code/test CI: Tests `51868054956` and MySQL 8.4 `51868054951` pending at latest inspection. Security Audit on the immediately prior test SHA was still running; no exact-head pass is claimed.
+- Exact code/test CI: Security Audit `51868054966` **success**; Tests `51868054956` **pending**; MySQL 8.4 `51868054951` **in progress** (migrations running at latest inspection). No SQLite/full-suite or MySQL suite pass is claimed yet.
 - Next: inspect exact-head CI and repair only reproduced failures, then continue remaining supplier/customer refund settlement and channel/branch reconciliation cases. Live provider delivery, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain owner-gated.
 - No changes to `main` or `development`; no history integration.
