@@ -995,6 +995,27 @@ void test('every contextual guide and control is translated in all supported loc
         }
     }
 
+    for (const key of [
+        'operations.pos.priceListHint',
+        'operations.pos.receivingAccountHint',
+    ]) {
+        const occurrences = localeMessages.split("'" + key + "':").length - 1;
+        assert.equal(
+            occurrences,
+            supportedLocales.length,
+            'Expected ' + key + ' in every supported locale',
+        );
+    }
+    assert.ok(
+        operationsLivePage.includes(
+            "translate(locale, 'operations.pos.priceListHint')",
+        ) &&
+            operationsLivePage.includes(
+                "translate(locale, 'operations.pos.receivingAccountHint')",
+            ),
+        'POS price-list and receiving-account guidance must use localized inline copy',
+    );
+
     assert.match(guide, /normalizeLocale\(props\.locale\)/);
     assert.match(guide, /localeDirection\(locale\)/);
     assert.match(guide, /translate\(locale, guideKey/);

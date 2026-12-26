@@ -1076,6 +1076,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'شیفت صندوق بسته شد؛ شمارش نهایی در سابقه حفظ شد.',
         'operations.cash.result.alreadyRecorded':
             'این گردش صندوق قبلاً ثبت شده است؛ فهرست شیفت را تازه‌سازی کنید و دوباره ارسال نکنید.',
+        'operations.pos.priceListHint':
+            'قیمت‌نامه فقط وقتی قابل انتخاب است که فعال و با انبار، شعبه و ارز جاری منطبق باشد. با تغییر انبار یا ارز، انتخاب قیمت‌نامه و قیمت‌های وابسته پاک می‌شوند.',
+        'operations.pos.receivingAccountHint':
+            'حساب باید فعال و مجاز برای دریافت POS باشد؛ مبلغ ثبت‌شده برابر جمع نهایی سند خواهد بود.',
         'operations.result.processing': 'در حال ثبت عملیات...',
         'operations.result.saved': 'عملیات با موفقیت ثبت شد.',
         'operations.result.validationFailed': 'اعتبارسنجی انجام نشد.',
@@ -4996,6 +5000,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Cash shift closed; the final count was retained in its history.',
         'operations.cash.result.alreadyRecorded':
             'This cash movement was already recorded. Refresh the shift list; do not submit it again.',
+        'operations.pos.priceListHint':
+            'A price list is selectable only when active and compatible with the current warehouse, branch and currency. Changing the warehouse or currency clears the selected list and its item prices.',
+        'operations.pos.receivingAccountHint':
+            'The account must be active and authorized for POS receipts. The recorded receipt amount follows the final document total.',
         'operations.result.processing': 'Saving operation…',
         'operations.result.saved': 'Operation completed successfully.',
         'operations.result.validationFailed': 'Validation failed.',
@@ -8966,6 +8974,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '现金班次已关闭；最终盘点已保留在历史记录中。',
         'operations.cash.result.alreadyRecorded':
             '此现金交易已记录。请刷新班次列表，不要再次提交。',
+        'operations.pos.priceListHint':
+            '只有处于启用状态且与当前仓库、分支和币种匹配的价格表才可选择。更改仓库或币种后，所选价格表及其商品价格会被清除。',
+        'operations.pos.receivingAccountHint':
+            '账户必须处于启用状态并获准用于 POS 收款；记录的收款金额与单据最终总额一致。',
         'operations.result.processing': '正在提交操作…',
         'operations.result.saved': '操作已成功完成。',
         'operations.result.validationFailed': '验证失败。',
@@ -12709,6 +12721,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'La session de caisse est close ; le comptage final est conservé dans l’historique.',
         'operations.cash.result.alreadyRecorded':
             'Ce mouvement de caisse a déjà été enregistré. Actualisez la liste des sessions et ne le soumettez pas à nouveau.',
+        'operations.pos.priceListHint':
+            'Un tarif n’est sélectionnable que s’il est actif et compatible avec l’entrepôt, la succursale et la devise actuels. Tout changement d’entrepôt ou de devise efface le tarif sélectionné et ses prix.',
+        'operations.pos.receivingAccountHint':
+            'Le compte doit être actif et autorisé pour les encaissements POS. Le montant encaissé correspond au total final du document.',
         'operations.result.processing': 'Enregistrement de l’opération…',
         'operations.result.saved': 'L’opération a été effectuée avec succès.',
         'operations.result.validationFailed': 'La validation a échoué.',
@@ -16936,6 +16952,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Кассовая смена закрыта; итоговый подсчёт сохранён в истории.',
         'operations.cash.result.alreadyRecorded':
             'Это кассовое движение уже зарегистрировано. Обновите список смен и не отправляйте его повторно.',
+        'operations.pos.priceListHint':
+            'Прайс-лист можно выбрать, только если он активен и соответствует текущим складу, филиалу и валюте. При изменении склада или валюты выбранный прайс-лист и его цены очищаются.',
+        'operations.pos.receivingAccountHint':
+            'Счёт должен быть активным и разрешённым для POS-поступлений. Сумма поступления соответствует итоговой сумме документа.',
         'operations.result.processing': 'Операция выполняется…',
         'operations.result.saved': 'Операция успешно завершена.',
         'operations.result.validationFailed': 'Проверка данных не пройдена.',

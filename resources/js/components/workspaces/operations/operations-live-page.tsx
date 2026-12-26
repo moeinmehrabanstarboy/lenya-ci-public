@@ -6430,6 +6430,15 @@ export default function OperationsLivePage({
                                         options={optionRows(accounts)}
                                         required
                                     />
+                                    <p
+                                        role="note"
+                                        className="text-xs leading-5 text-muted-foreground"
+                                    >
+                                        {translate(
+                                            locale,
+                                            'operations.pos.receivingAccountHint',
+                                        )}
+                                    </p>
                                 </div>,
                             )
                         ) : (
@@ -6706,6 +6715,15 @@ export default function OperationsLivePage({
                                             }),
                                         )}
                                     />
+                                    <p
+                                        role="note"
+                                        className="text-xs leading-5 text-muted-foreground"
+                                    >
+                                        {translate(
+                                            locale,
+                                            'operations.pos.priceListHint',
+                                        )}
+                                    </p>
                                     <p className="text-xs text-muted-foreground">
                                         {storePriceListsLoaded
                                             ? availablePosPriceLists.length
