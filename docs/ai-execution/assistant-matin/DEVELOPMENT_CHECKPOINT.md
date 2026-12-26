@@ -6,7 +6,7 @@
 - Branch base / latest implementation commit at mission start: `750458485f80ac9a5798574208905e6bccbc0843`
 - `development` at start: `750458485f80ac9a5798574208905e6bccbc0843`
 - `main` last observed: `0339f608ea3055254128e7008210a1311838a14d` (not modified)
-- Progress: **0% implementation delivered**; repository preflight and architecture inspection completed. Percentage will be recalculated from weighted acceptance items, not file count.
+- Progress: **approximately 25%** (weighted milestone estimate; not ready for handoff). Architecture, additive registry/history migration, workspace-scoped endpoints, initial validator and continuous multi-scan core are committed. Camera/HID adapters, UI, domain integrations and complete acceptance remain outstanding.
 
 ## Mission
 
@@ -17,14 +17,14 @@ Deliver Lenya Universal Scanner: reusable camera, USB HID and Bluetooth HID inpu
 | Area | Status |
 |---|---|
 | Git preflight, base SHA and dedicated branch | Done |
-| Existing catalog, SKU, barcode, tenant/workspace and operations audit | In progress |
-| Scanner Core and decoder contract | Not started |
+| Existing catalog, SKU, barcode, tenant/workspace and operations audit | Done |
+| Scanner Core and decoder contract | Done (decoder adapter pending) |
 | Camera adapter, device selection, torch and lifecycle | Not started |
 | USB/Bluetooth keyboard-wedge adapter | Not started |
-| Barcode/QR symbologies, validation and GS1 parsing | Not started |
-| Multi-scan session, queue, deduplication, undo and pause/resume | Not started |
-| Multi-barcode registry, uniqueness and immutable history | Not started |
-| Safe product resolver and unknown-item flow | Not started |
+| Barcode/QR symbologies, validation and GS1 parsing | In progress — initial EAN/UPC/ITF/GS1 validator; GS1 regression fix committed below |
+| Multi-scan session, queue, deduplication, undo and pause/resume | Done (core, not UI integration) |
+| Multi-barcode registry, uniqueness and immutable history | In progress — migration and APIs implemented; exact-head tests pending |
+| Safe product resolver and unknown-item flow | In progress — resolver API and unknown/inactive/ambiguous states implemented |
 | Catalog integration | Not started |
 | POS integration | Not started |
 | Inventory/stocktake integration | Not started |
@@ -97,3 +97,13 @@ No application source, dependency or migration has been changed yet.
 - Do not merge, rebase, cherry-pick or merge any PR.
 - Do not force-push or rewrite another assistant's history.
 - Ask for explicit merge permission only after all implementation and acceptance gates are complete.
+
+## Exact-head CI findings and GS1 correction — 2026-12-26
+
+- Exact tested implementation SHA: `bb8de73b263ad325f33130248abadb6bcee1b6e1`.
+- Security Audit run `52014566117`: passed.
+- SQLite full PHPUnit run `52014566091`: 2,014 passed, 13 skipped, 1 error (2,015 total). The only error was the new GS1 parser test.
+- MySQL 8.4 run `52014566061`: 2,012 passed, 2 skipped, 1 failed. The only failure was the same GS1 validator test; the latest three migrations including the scanner registry successfully rolled back and reapplied.
+- Root cause: PHP converts numeric string keys such as `10` and `17` into integer array keys; strict comparison of the input substring to the integer candidate rejected valid GS1 AIs. Fix: cast each candidate back to string before comparison. This is a parser bug, not a MySQL/SQLite migration problem.
+- Fix commit will be recorded immediately after this checkpoint update. Next: rerun full SQLite + MySQL + security on the corrected exact SHA and verify format/frontend contracts.
+- No changes to `main`; no merge, rebase or PR merge.

@@ -224,6 +224,7 @@ final class BarcodeValue
 
             $ai = null;
             foreach ($knownAis as $candidate) {
+                $candidate = (string) $candidate;
                 if (substr($value, $offset, strlen($candidate)) === $candidate) {
                     $ai = $candidate;
                     break;

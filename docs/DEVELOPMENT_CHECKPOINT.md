@@ -9824,3 +9824,12 @@ Six tests were added for:
 - Validation at preflight: GitHub combined status for the base SHA returned no status rows; no passing CI result is inferred.
 - Next: commit the scanner architecture and dedicated checkpoint, then implement the barcode registry, safe resolver, scanner core, continuous scan session, camera/HID adapters and first catalog/POS/stocktake integrations.
 - No changes to `main`; no merge, rebase, PR merge or force-push.
+
+## Assistant Matin — Universal Scanner progress and CI correction — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`; pre-fix HEAD: `bb8de73b263ad325f33130248abadb6bcee1b6e1`.
+- Delivered: scanner architecture, additive multi-barcode registry/history migration, workspace-scoped resolver and registry endpoints, initial EAN/UPC/ITF/GS1 validator, and continuous scan session core.
+- Exact-head security audit passed on `bb8de73b263ad325f33130248abadb6bcee1b6e1`; SQLite and MySQL full suites each found only one new GS1 parser test failure. MySQL migration/rollback/reapply step passed.
+- Root cause identified: PHP casts numeric GS1 AI array keys (for example 10/17) to integers, but the parser used strict string comparison. Corrective commit changes candidate comparison to string and records the regression.
+- Approximate weighted mission progress: 25%. Camera/HID, scanner UI, decoder packaging, catalog/POS/stocktake/purchasing/manufacturing integration and full acceptance remain.
+- Continue only on `feature/lenya-universal-scanner`. No changes to `main`, no merge/rebase/cherry-pick.
