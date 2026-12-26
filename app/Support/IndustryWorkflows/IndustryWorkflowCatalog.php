@@ -72,6 +72,7 @@ final class IndustryWorkflowCatalog
                 'service_order_reference', 'part_reference', 'requested_quantity', 'unit',
                 'required_by_stage',
             ],
+            'labor_entry' => [],
         ],
         'sports_facility' => [
             'membership' => ['plan_name', 'start_date', 'end_date', 'sessions_included'],
@@ -302,7 +303,7 @@ final class IndustryWorkflowCatalog
                             'unit' => ['label' => 'واحد کالا', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:32']],
                             'required_by_stage' => ['label' => 'مرحله نیاز به قطعه', 'type' => 'select', 'required' => true, 'option_labels' => ['in_service' => 'حین انجام سرویس', 'quality_check' => 'کنترل نهایی'], 'options' => ['in_service', 'quality_check'], 'rules' => ['required', 'string', 'in:in_service,quality_check']],
                         ],
-                    ]
+                    ],
                     'labor_entry' => [
                         'label' => 'ثبت زمان نیروی کار',
                         'initial_status' => 'draft',
