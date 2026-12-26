@@ -1206,18 +1206,18 @@ final class IndustryWorkflowCatalog
             }
 
             if ($field['type'] === 'number' && is_numeric($value)) {
-                if (
-                    $domain === 'distribution'
-                    && $recordType === 'delivery_stop'
-                    && in_array($key, ['quantity_delivered', 'quantity_returned'], true)
-                ) {
-                    // Keep dispatch quantities as exact decimal strings. Float
-                    // coercion here would make the return/delivery invariant lossy.
+                $hasDecimalRule = array_filter(
+                    $field['rules'] ?? [],
+                    static fn ($rule): bool => is_string($rule) && str_starts_with($rule, 'decimal:'),
+                ) !== [];
+
+                if (in_array('integer', $field['rules'] ?? [], true)) {
+                    $value = (int) $value;
+                } elseif ($hasDecimalRule) {
+                    // Preserve schema-declared decimal precision in JSON details.
                     $value = Decimal::add((string) $value, '0');
                 } else {
-                    $value = in_array('integer', $field['rules'] ?? [], true)
-                        ? (int) $value
-                        : 0 + $value;
+                    $value = 0 + $value;
                 }
             } elseif ($field['type'] === 'date' && is_string($value)) {
                 $value = CarbonImmutable::parse($value)->toDateString();

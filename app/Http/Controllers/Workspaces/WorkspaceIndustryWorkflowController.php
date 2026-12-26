@@ -616,7 +616,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
                 'آخرین تغییر',
             ]);
 
-            foreach ($export['query']->cursor() as $item) {
+            foreach ($export['rows'] as $item) {
                 $type = $recordTypes[$item->record_type] ?? [];
                 $status = $type['statuses'][$item->status] ?? $item->status;
 

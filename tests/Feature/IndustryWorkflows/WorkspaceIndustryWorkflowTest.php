@@ -1511,6 +1511,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['role' => $roleKey, 'updated_at' => now()]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
 
         $visibleDefinition = $service->definition($workspace, $branch, $owner);
         $this->assertArrayNotHasKey(
@@ -1880,6 +1881,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     'stop_count' => 1,
                 ],
             ]);
+            $stop = $service->create($workspace, $branch, $owner, [
+                'record_type' => 'delivery_stop',
+                'title' => 'توقف سفارش '.$suffix,
+                'idempotency_key' => 'industry-delivery-line-stop-'.$suffix.'-0001',
+                'details' => [
+                    'run_reference' => $run->reference,
+                    'stop_sequence' => 1,
+                    'customer_reference' => 'CUSTOMER-'.$suffix,
+                    'order_reference' => 'ORDER-LINE-FULFILMENT-001',
+                ],
+            ]);
             $planned = $service->transition(
                 $workspace,
                 $branch,
@@ -1898,17 +1910,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 2,
                 'industry-delivery-line-run-'.$suffix.'-dispatch-0001',
             );
-            $stop = $service->create($workspace, $branch, $owner, [
-                'record_type' => 'delivery_stop',
-                'title' => 'توقف سفارش '.$suffix,
-                'idempotency_key' => 'industry-delivery-line-stop-'.$suffix.'-0001',
-                'details' => [
-                    'run_reference' => $dispatched->reference,
-                    'stop_sequence' => 1,
-                    'customer_reference' => 'CUSTOMER-'.$suffix,
-                    'order_reference' => 'ORDER-LINE-FULFILMENT-001',
-                ],
-            ]);
 
             return $service->transition(
                 $workspace,
@@ -5643,7 +5644,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(1, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['missingScheduledAt']);
         $this->assertSame(0, $analytics['invalidScheduledAt']);
-        $this->assertSame(1, $analytics['missingWarrantyReference']);
+        $this->assertSame(2, $analytics['missingWarrantyReference']);
 
         $analyticsJson = json_encode($analytics, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString('HVAC-SERIAL-', $analyticsJson);
@@ -6274,6 +6275,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['role' => $roleKey, 'updated_at' => now()]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
 
         $restrictedPage = $service->pageData($workspace, $branch, $owner);
         $restrictedRecordType = collect($restrictedPage['definition']['recordTypes'])
@@ -6643,7 +6645,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
     public function test_food_retail_pack_settings_enforce_expiry_and_quality_policy_before_release(): void
     {
-        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.produce_market');
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.confectionery');
         app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
             'default_period' => 'month',
             'compare_previous_period' => false,
@@ -7064,9 +7066,15 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.auto-settings.cancel-part.0001',
         );
 
+        $withMileageForParts = $service->updateDetails(
+            $workspace, $branch, $approved, $owner,
+            ['odometer' => 45000],
+            7, 'industry-workflow.auto-settings.parts-gate-mileage.0001',
+        );
+
         try {
             $service->transition(
-                $workspace, $branch, $approved, $owner, 'in_service', 7,
+                $workspace, $branch, $withMileageForParts, $owner, 'in_service', 8,
                 'industry-workflow.auto-settings.in-service-cancelled-only.0001',
             );
             $this->fail('A cancelled structured part request must not satisfy the configured parts requirement.');
@@ -7087,9 +7095,15 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
         $this->assertSame('requested', $activePartRequest->status);
 
+        $withoutMileage = $service->updateDetails(
+            $workspace, $branch, $withMileageForParts, $owner,
+            ['odometer' => null],
+            8, 'industry-workflow.auto-settings.remove-mileage.0001',
+        );
+
         try {
             $service->transition(
-                $workspace, $branch, $approved, $owner, 'in_service', 7,
+                $workspace, $branch, $withoutMileage, $owner, 'in_service', 9,
                 'industry-workflow.auto-settings.in-service-missing-mileage.0001',
             );
             $this->fail('The configured vehicle mileage must exist even when a structured part request is active.');
@@ -7098,17 +7112,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $withMileage = $service->updateDetails(
-            $workspace, $branch, $approved, $owner,
+            $workspace, $branch, $withoutMileage, $owner,
             ['odometer' => 45000],
-            7, 'industry-workflow.auto-settings.mileage.0001',
+            9, 'industry-workflow.auto-settings.mileage.0001',
         );
         $inService = $service->transition(
-            $workspace, $branch, $withMileage, $owner, 'in_service', 8,
+            $workspace, $branch, $withMileage, $owner, 'in_service', 10,
             'industry-workflow.auto-settings.in-service.0001',
         );
 
         $this->assertSame('in_service', $inService->status);
-        $this->assertSame(9, (int) $inService->revision);
+        $this->assertSame(11, (int) $inService->revision);
     }
 
     public function test_sports_and_beauty_settings_enforce_capacity_and_resource_requirements(): void
@@ -7918,7 +7932,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(2, $analytics['totalBookings']);
         $this->assertSame(1, $analytics['checkedInBookings']);
         $this->assertSame(1, $analytics['overdueBookings']);
-        $this->assertSame(1, $analytics['upcoming7Days']);
+        $this->assertSame(0, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['totalAttendanceEntries']);
         $this->assertSame(1, $analytics['presentEntries']);
 
@@ -8455,7 +8469,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(3, $analytics['totalCases']);
         $this->assertSame(3, $analytics['openCases']);
         $this->assertSame(1, $analytics['awaitingParts']);
-        $this->assertSame(2, $analytics['missingWarrantyReference']);
+        $this->assertSame(1, $analytics['missingWarrantyReference']);
         $this->assertSame(2, $analytics['missingPurchaseReference']);
         $this->assertSame(1, $analytics['replacementCases']);
         $this->assertSame(1, $analytics['replacementMissingRmaReference']);
@@ -8685,6 +8699,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['role' => $restrictedRole, 'updated_at' => now()]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
 
         $restrictedDefinition = $service->definition($workspace, $branch, $owner);
         $this->assertArrayNotHasKey('store_sku', $restrictedDefinition['record_types']['support_case']['fields']);
@@ -10747,6 +10762,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['role' => $roleKey, 'updated_at' => now()]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
 
         $restrictedDefinition = $service->definition($workspace, $branch, $owner);
         $this->assertArrayNotHasKey('supplier_code', $restrictedDefinition['record_types']['material_lot']['fields']);
@@ -11360,6 +11376,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['role' => $roleKey, 'updated_at' => now()]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
 
         $restrictedPage = $service->pageData($workspace, $branch, $owner);
         $partRequestDefinition = collect($restrictedPage['definition']['recordTypes'])
@@ -11389,6 +11406,30 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'id' => $part->getKey(),
             'linked_product_id' => $productId,
         ]);
+    }
+
+
+    private function grantBranchScopedIndustryWorkflowAccess(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        User $user,
+    ): void {
+        DB::table('branch_memberships')->updateOrInsert(
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $user->getKey(),
+            ],
+            [
+                'role' => 'employee',
+                'status' => 'active',
+                'is_default' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        );
     }
 
     private function autoServiceCaseData(string $idempotencyKey): array

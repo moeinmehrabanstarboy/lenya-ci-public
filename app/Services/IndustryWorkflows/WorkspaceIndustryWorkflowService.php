@@ -362,6 +362,7 @@ final class WorkspaceIndustryWorkflowService
                 $traceRows = $traceQuery
                     ->select('trace_units.product_id')
                     ->selectRaw('LOWER(trace_units.lot_number) AS normalized_lot_number')
+                    ->selectRaw('MIN(trace_units.lot_number) AS canonical_lot_number')
                     ->selectRaw('COUNT(*) AS trace_unit_count')
                     ->selectRaw("COALESCE(SUM(trace_units.remaining_quantity), '0.0000') AS physical_remaining")
                     ->selectRaw('MIN(trace_units.expires_on) AS earliest_expiry')
@@ -408,7 +409,7 @@ final class WorkspaceIndustryWorkflowService
 
                     $linkedInventoryLotsByItemId[$itemId] = [
                         'matched' => true,
-                        'lotNumber' => $candidate['lotNumber'],
+                        'lotNumber' => (string) $traceRow->canonical_lot_number,
                         'traceUnitCount' => (int) $traceRow->trace_unit_count,
                         'physicalRemaining' => Decimal::add((string) $traceRow->physical_remaining, '0'),
                         'earliestExpiry' => $earliestExpiry,
@@ -440,6 +441,11 @@ final class WorkspaceIndustryWorkflowService
 
                 $details = is_array($workflowItem->details) ? $workflowItem->details : [];
                 $serialNumber = trim((string) ($details['serial_number'] ?? ''));
+                $linkedInventorySerialByItemId[(int) $workflowItem->getKey()] = [
+                    'matched' => false,
+                    'traceUnitCount' => 0,
+                    'physicalRemaining' => '0.0000',
+                ];
                 if ($serialNumber === '') {
                     continue;
                 }
@@ -3413,6 +3419,10 @@ final class WorkspaceIndustryWorkflowService
         return [
             'count' => $count,
             'query' => $query,
+            // The export is capped at 5,000 rows. Materialize this bounded
+            // result before creating the streamed response so MySQL does not
+            // have to resume a lazy cursor after response middleware teardown.
+            'rows' => (clone $query)->get(),
             'recordTypes' => $definition['record_types'],
             'detailFieldsByType' => $detailFieldsByType,
             'domainKey' => $definition['key'],
