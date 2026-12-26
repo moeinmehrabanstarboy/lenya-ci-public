@@ -3727,3 +3727,18 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact-head CI: Security Audit 51870004854 SUCCESS; Tests 51870004951 pending (no job exposed yet); MySQL 8.4 51870005008 in progress (migrations running; suite and rollback/reapply pending). No full test or MySQL pass is claimed yet.
 - Next: inspect exact-head CI and repair only reproduced failures, then continue remaining payment/settlement and branch/channel coverage. Owner-gated external provider, retention/legal, production restore RPO/RTO and support/SLA tasks remain explicitly out of scope until authorized/evidenced.
 - No changes to main or development; development advanced through parallel work but was not modified or integrated by this mission.
+
+
+
+## Continuation — customer refund settlement de-duplication guards — 2026-12-26
+
+- Added regression coverage to `CommerceSettlementReconciliationTest` for one customer credit note/refund value being represented only once in Provider settlement evidence.
+- A whole credit note already linked to one Provider refund line cannot be linked again from another batch/line.
+- When a credit note has a separately recorded immutable cash refund, the same value cannot also be matched as a whole-credit-note refund.
+- A specific immutable cash-refund record already linked to one Provider line cannot be linked again from another batch/line. Tests assert a single match row remains for each source record.
+- Production service already enforced these rules; this commit makes the anti-double-count behavior explicit in feature tests.
+- Test commit: `f6a831dbeb3516615732e4dc9cd08e460a0ad96c`.
+- Exact-head CI: Tests `51870359980` pending; MySQL 8.4 `51870359982` queued; Security Audit `51870360024` queued at latest poll. No pass claimed.
+- The previous exact code/test candidate `af69bad0` had Security Audit success; full SQLite and MySQL runs remained in progress and were superseded by this test-only push.
+- Next: collect exact-head tests/MySQL/security evidence; then continue provider ingestion retry/concurrency and cross-branch settlement coverage. Live provider connectivity, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain externally gated.
+- No changes to `main` or `development`; no history integration.
