@@ -98,3 +98,42 @@ test('fixed-asset QR scans resolve within workspace and branch visibility', () =
     assert.match(fixedAssetsPage, /duplicatePolicy="ignore"/);
     assert.match(fixedAssetsPage, /quantityEnabled=\{false\}/);
 });
+
+const manufacturingPage = readFileSync(
+    new URL(
+        '../../../resources/js/pages/workspaces/manufacturing/order.tsx',
+        import.meta.url,
+    ),
+    'utf8',
+);
+
+const manufacturingService = readFileSync(
+    new URL(
+        '../../../app/Services/Manufacturing/ManufacturingService.php',
+        import.meta.url,
+    ),
+    'utf8',
+);
+
+const manufacturingRoutes = readFileSync(
+    new URL('../../../routes/manufacturing.php', import.meta.url),
+    'utf8',
+);
+
+test('manufacturing scanner resolves reserved stock materials from the current order only', () => {
+    assert.match(manufacturingService, /resolveOrderMaterialScan/);
+    assert.match(manufacturingService, /materials\.production_order_id/);
+    assert.match(manufacturingService, /materials\.product_id/);
+    assert.match(manufacturingService, /materials\.supply_mode/);
+    assert.match(manufacturingService, /this->assertBranchAccess/);
+    assert.match(manufacturingService, /operations_product_barcodes/);
+    assert.match(manufacturingService, /remainingReserved/);
+    assert.match(manufacturingRoutes, /orders\/\{order\}\/scanner\/resolve/);
+    assert.match(manufacturingPage, /setMaterialScannerOpen\(true\)/);
+    assert.match(manufacturingPage, /resolveEndpoint=\{orderUrl \+ '\/scanner\/resolve'\}/);
+    assert.match(manufacturingPage, /materialForm\.setData\('material_id'/);
+    assert.match(manufacturingPage, /materialForm\.setData\('quantity'/);
+    assert.match(manufacturingPage, /Math\.min\(remainingAllowance, remainingReserved\)/);
+    assert.match(manufacturingPage, /ثبت مصرف مواد/);
+    assert.doesNotMatch(manufacturingPage, /resolveOrderMaterialScan\([^)]*write/i);
+});

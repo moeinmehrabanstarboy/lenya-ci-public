@@ -4885,4 +4885,170 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('mapping_role', 'work_in_progress_asset')
             ->count());
     }
+
+    public function test_order_scanner_resolves_only_reserved_stock_materials_for_the_selected_production_order(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اسکن امن مواد سفارش تولید');
+        $service = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'SCAN-FINISHED-001');
+        $rawMaterialId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'mfg-scan-material-0001',
+            'name' => 'ماده اولیه اسکن',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'barcode' => '036000291452',
+            'track_inventory' => true,
+        ]);
+        $unrelatedProductId = $this->product($owner, $workspace->getKey(), 'SCAN-UNRELATED-001');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'MFG-SCAN-WH-01',
+            'name' => 'انبار اسکن مواد تولید',
+        ]);
+
+        $bomId = $service->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '5.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-scan-bom-000001',
+        ]);
+        $service->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '20.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'IRR',
+            'idempotency_key' => 'mfg-scan-stock-000001',
+        ]);
+
+        $orderId = $service->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '10.0000',
+            'idempotency_key' => 'mfg-scan-order-000001',
+        ]);
+        $material = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        self::assertSame(
+            'inactive',
+            $service->resolveOrderMaterialScan(
+                $workspace->getKey(),
+                $orderId,
+                $owner,
+                '036000291452',
+                'UPC-A',
+            )['status'],
+            'A draft order must not expose a consumable scan target.',
+        );
+
+        $service->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-scan-reserve-00001',
+        ]);
+        $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-scan-start-000001',
+        ]);
+
+        $aliasId = $operations->addProductBarcode($workspace->getKey(), $rawMaterialId, $owner, [
+            'value' => '5901234123457',
+            'format' => 'EAN-13',
+            'idempotency_key' => 'mfg-scan-alias-000001',
+        ]);
+        self::assertGreaterThan(0, $aliasId);
+
+        $movementCount = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $issueCount = DB::table('manufacturing_material_issues')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->count();
+
+        $legacyResult = $service->resolveOrderMaterialScan(
+            $workspace->getKey(),
+            $orderId,
+            $owner,
+            '036000291452',
+            'UPC-A',
+        );
+        self::assertSame('matched', $legacyResult['status']);
+        self::assertSame((int) $material->id, $legacyResult['product']['id']);
+        self::assertSame($rawMaterialId, $legacyResult['product']['product_id']);
+
+        $aliasResult = $service->resolveOrderMaterialScan(
+            $workspace->getKey(),
+            $orderId,
+            $owner,
+            '5901234123457',
+            'EAN-13',
+        );
+        self::assertSame('matched', $aliasResult['status']);
+        self::assertSame((int) $material->id, $aliasResult['product']['id']);
+
+        $sku = (string) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->value('sku');
+        self::assertSame(
+            'matched',
+            $service->resolveOrderMaterialScan($workspace->getKey(), $orderId, $owner, $sku)['status'],
+        );
+
+        $unrelatedSku = (string) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $unrelatedProductId)
+            ->value('sku');
+        self::assertSame(
+            'unknown',
+            $service->resolveOrderMaterialScan($workspace->getKey(), $orderId, $owner, $unrelatedSku)['status'],
+        );
+        self::assertSame(
+            'unknown',
+            $service->resolveOrderMaterialScan($workspace->getKey(), $orderId, $owner, 'NOT-ON-THIS-ORDER')['status'],
+        );
+
+        self::assertSame(
+            $movementCount,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'Resolving a scan must not create an inventory movement.',
+        );
+        self::assertSame(
+            $issueCount,
+            DB::table('manufacturing_material_issues')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->count(),
+            'Resolving a scan must not issue production materials.',
+        );
+    }
+
 }
