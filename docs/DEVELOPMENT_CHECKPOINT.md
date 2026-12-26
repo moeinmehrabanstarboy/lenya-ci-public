@@ -6063,3 +6063,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI was automatically queued for `82583b6`: Security Audit run `52023245276` pending; Tests run `52023245250` pending; MySQL operations run `52023245254` queued. No results are claimed yet. No local PHP/Composer/PHPUnit/MySQL/Node/browser runtime is available in this session, so no local tests or build were run.
 - Next: poll all three exact-head CI runs and fix reproducible failures; add deeper failure-path tests for the allowlist writer if CI/runtime permits; continue Platform Admin data minimization, retention/health signals and integration review. Owner gates remain: real provider selection/credentials, official tax rules and conformance evidence, KMS/HSM custody, approved retention/legal policy, real backup restore/RPO/RTO, support/SLA and local WAMP/browser acceptance. Do not mark the branch merge-ready until validation and the integration topology are resolved.
 - `main` and `development` remain untouched; PR #180 must not be retargeted or merged without explicit authorization.
+
+
+### Platform administration authorization regression follow-up — 2026-12-26
+
+- Extended `PlatformIntelligenceAccessTest::test_each_intelligence_section_uses_the_same_platform_admin_guard` to explicitly assert that a regular authenticated user is forbidden from opening an individual customer profile and downloading an Intelligence Center CSV export. This supplements the per-section route guard checks and the existing dashboard authorization tests.
+- Commit: `bcefc6c16c2664ab4f719ab2e47cb6063df73e61`.
+- Current branch head before this checkpoint update: `bcefc6c16c2664ab4f719ab2e47cb6063df73e61`. Compare to `development`: `diverged`, 1,680 ahead / 1,501 behind. PR #180 remains open, unmerged, and targets `main`; no target or history operation was performed.
+- CI: exact test commit `bcefc6c...` has Security Audit run `52023387020` pending under the PR event. No exact-head PHPUnit/quality or MySQL run was returned for this test-only commit. The previous three workflow runs belong to code commit `82583b6...`, not this latest test commit; their pending/in-progress states are not a completed validation. No local PHP/Composer/PHPUnit/MySQL/Node/browser runtime is available.
+- Next: collect the PR Security Audit and determine whether quality/MySQL jobs trigger for this commit; rerun through supported workflow paths if available. Continue review only on this feature branch. `main` and `development` remain untouched; no merge or PR retarget is authorized.
