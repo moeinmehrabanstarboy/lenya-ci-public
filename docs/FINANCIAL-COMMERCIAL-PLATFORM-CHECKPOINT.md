@@ -3701,3 +3701,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Previous cheque bank retry HEAD `b674c577`: Security Audit succeeded; SQLite suite still running; MySQL suite was cancelled by this newer push.
 - Next: inspect the exact-head CI results, then continue provider settlement import retry/concurrency and cross-branch/channel settlement coverage. Live provider connectivity, retention/legal policy, production restore RPO/RTO and support/SLA remain owner-gated.
 - No changes to `main` or `development`; no history integration.
+
+
+## Continuation — cheque direction validation and isolated bank retry regression — 2026-12-26
+
+- Exact code/test HEAD: 27c93a4262694601918058820708f1a588ab1548.
+- Fixed the multi-document cheque replay direction comparison: persisted incoming/outgoing values are normalized to lowercase before comparing with the expected direction. This resolves the actual SQLite error from the previous full suite.
+- Kept the general immutable-bank-match guard intact. A bank statement row already matched to a cheque payment must not be bypassed by reversing the linked ledger journal. Refactored regression coverage so the single cheque reversal scenario does not first match its journal to a bank statement.
+- Added a separate single-cheque bank match retry test: same statement row is matched twice and must retain the exact payment journal link, one reconciliation header, one Audit event and one ledger payment.
+- Implementation commit: 3b20a8d1170249cab59649ff47f6c8c9c38e4d8e; test commit: 27c93a4262694601918058820708f1a588ab1548.
+- Previous SQLite candidate b674c577: 2,119 tests / 25,366 assertions / 2 errors / 22 skipped. The two exact error causes above have been addressed; no fresh pass is claimed.
+- Exact-head CI: Tests 51869214815 pending; MySQL 8.4 51869214731 in progress (container initialization); the preceding Security Audit was cancelled by the follow-up test push. Fresh exact-head results are still required.
+- Next: verify current SQLite and MySQL suite results; complete exact-head Security Audit; continue remaining refund/settlement and branch/channel reconciliation gaps. Live provider connectivity, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain owner-gated.
+- No changes to main or development; no branch integration.
