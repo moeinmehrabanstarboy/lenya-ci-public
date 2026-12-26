@@ -1098,6 +1098,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'پیش از نهایی‌سازی، جمع سند و ارز را کنترل کن. اگر ارز سند با ارز فضای کاری متفاوت است، نرخ تبدیل معتبر لازم است؛ اصلاح سند ثبت‌شده از مسیر برگشت انجام می‌شود.',
         'operations.sales.returnHint':
             'فقط فروش ثبت‌شده قابل برگشت است و مقدار هر قلم به مانده قابل برگشت محدود می‌شود. بازپرداخت مالی اختیاری است؛ مبلغ باید با ارزش اقلام برگشتی تطبیق داشته باشد و حساب مجاز انتخاب شود.',
+        'operations.procurement.draftHint':
+            'ثبت اولیه فقط پیش‌نویس می‌سازد و گردش تأیید را آغاز نمی‌کند. درخواست را بازبینی کن و برای شروع تأیید، آن را جداگانه ارسال کن.',
+        'operations.procurement.warehouseHint':
+            'این انبار به‌عنوان مقصد دریافت اقلام درخواست ثبت می‌شود. انباری را انتخاب کن که تحویل باید در آن انجام شود.',
+        'operations.procurement.budgetRequiredHint':
+            'طبق سیاست تأیید فعلی، انتخاب بودجه پیش از ارسال درخواست الزامی است.',
+        'operations.procurement.budgetOptionalHint':
+            'اگر درخواست به بودجه مشخصی مربوط است آن را انتخاب کن؛ در غیر این صورت گزینهٔ «بدون بودجه» را نگه دار.',
         'operations.result.processing': 'در حال ثبت عملیات...',
         'operations.result.saved': 'عملیات با موفقیت ثبت شد.',
         'operations.result.validationFailed': 'اعتبارسنجی انجام نشد.',
@@ -5058,6 +5066,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Review the document total and currency before finalizing. When the document currency differs from the workspace currency, a valid exchange rate is required; a posted document is corrected through the return workflow.',
         'operations.sales.returnHint':
             'Only posted sales can be returned, and each item is limited to its remaining returnable quantity. A financial refund is optional; when used, its amount must match the value of returned items and use an authorized account.',
+        'operations.procurement.draftHint':
+            'The initial save creates a draft and does not start approval. Review the request, then submit it separately to begin the approval workflow.',
+        'operations.procurement.warehouseHint':
+            'This warehouse is recorded as the receiving destination for the requested items. Choose where the delivery should take place.',
+        'operations.procurement.budgetRequiredHint':
+            'The current approval policy requires a budget to be selected before this request can be submitted.',
+        'operations.procurement.budgetOptionalHint':
+            'Choose a budget when this request belongs to one; otherwise leave “No budget” selected.',
         'operations.result.processing': 'Saving operation…',
         'operations.result.saved': 'Operation completed successfully.',
         'operations.result.validationFailed': 'Validation failed.',
@@ -9068,6 +9084,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '最终确认前请检查单据总额和币种。如果单据币种与工作空间币种不同，则需要有效汇率；已入账单据应通过退货流程更正。',
         'operations.sales.returnHint':
             '只有已入账销售可以退货，且每项商品的退货数量不得超过剩余可退数量。财务退款是可选的；如退款，金额必须与退回商品价值相符，并使用获授权的账户。',
+        'operations.procurement.draftHint':
+            '首次保存只会创建草稿，不会启动审批。请先检查申请，再单独提交以开始审批流程。',
+        'operations.procurement.warehouseHint':
+            '此仓库将记录为申请商品的收货目的地。请选择实际交付货物的仓库。',
+        'operations.procurement.budgetRequiredHint':
+            '根据当前审批政策，提交申请前必须选择预算。',
+        'operations.procurement.budgetOptionalHint':
+            '如果申请属于某项预算，请选择该预算；否则保留“无预算”选项。',
         'operations.result.processing': '正在提交操作…',
         'operations.result.saved': '操作已成功完成。',
         'operations.result.validationFailed': '验证失败。',
@@ -12850,6 +12874,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Vérifiez le total et la devise du document avant la finalisation. Si la devise du document diffère de celle de l’espace de travail, un taux de change valide est requis ; une vente validée se corrige via le processus de retour.',
         'operations.sales.returnHint':
             'Seules les ventes validées peuvent être retournées, dans la limite de la quantité encore retournable pour chaque article. Le remboursement financier est facultatif ; s’il est utilisé, son montant doit correspondre à la valeur des articles retournés et utiliser un compte autorisé.',
+        'operations.procurement.draftHint':
+            'La première sauvegarde crée un brouillon sans lancer la validation. Vérifiez la demande, puis soumettez-la séparément pour démarrer le circuit.',
+        'operations.procurement.warehouseHint':
+            'Cet entrepôt est enregistré comme destination de réception des articles demandés. Choisissez celui où la livraison doit avoir lieu.',
+        'operations.procurement.budgetRequiredHint':
+            'La politique de validation actuelle exige de sélectionner un budget avant de soumettre cette demande.',
+        'operations.procurement.budgetOptionalHint':
+            'Choisissez un budget si la demande s’y rapporte ; sinon, laissez « Sans budget » sélectionné.',
         'operations.result.processing': 'Enregistrement de l’opération…',
         'operations.result.saved': 'L’opération a été effectuée avec succès.',
         'operations.result.validationFailed': 'La validation a échoué.',
@@ -17118,6 +17150,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Перед завершением проверьте итог документа и валюту. Если валюта документа отличается от валюты рабочего пространства, требуется корректный курс обмена; проведённая продажа исправляется через возврат.',
         'operations.sales.returnHint':
             'Возврат возможен только для проведённых продаж и ограничен оставшимся доступным количеством по каждой позиции. Финансовый возврат необязателен; при его использовании сумма должна соответствовать стоимости возвращённых товаров, а счёт должен быть разрешён.',
+        'operations.procurement.draftHint':
+            'Первое сохранение создаёт черновик и не запускает согласование. Проверьте заявку, затем отправьте её отдельно, чтобы начать процесс согласования.',
+        'operations.procurement.warehouseHint':
+            'Этот склад будет указан как место приёмки запрошенных товаров. Выберите склад, на который должна поступить поставка.',
+        'operations.procurement.budgetRequiredHint':
+            'Согласно текущей политике согласования перед отправкой заявки необходимо выбрать бюджет.',
+        'operations.procurement.budgetOptionalHint':
+            'Выберите бюджет, если заявка относится к нему; в противном случае оставьте вариант «Без бюджета».',
         'operations.result.processing': 'Операция выполняется…',
         'operations.result.saved': 'Операция успешно завершена.',
         'operations.result.validationFailed': 'Проверка данных не пройдена.',

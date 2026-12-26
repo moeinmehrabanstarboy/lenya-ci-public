@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
     ClipboardCheck,
@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Option = { id: number; name: string };
 type ProductOption = Option & {
@@ -1740,6 +1741,17 @@ export default function WorkspaceProcurement({
     currentUserId,
     currentRole,
 }: Props) {
+    const locale = normalizeLocale(
+        (usePage().props as unknown as { locale?: string }).locale,
+    );
+    const procurementHint = (
+        key:
+            | 'draftHint'
+            | 'warehouseHint'
+            | 'budgetRequiredHint'
+            | 'budgetOptionalHint',
+    ) => translate(locale, 'operations.procurement.' + key);
+    const budgetRequired = policy?.requireBudget === true;
     const base = '/workspaces/' + workspace.id + '/operations/procurement';
     const firstApprovalRole =
         approvalRoles.find((role) => role.role !== currentRole)?.role ??
@@ -2110,10 +2122,22 @@ export default function WorkspaceProcurement({
                                     onSubmit={submitRequest}
                                     className="space-y-4"
                                 >
+                                    <p
+                                        id="procurement-request-draft-guidance"
+                                        role="note"
+                                        dir="auto"
+                                        className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                                    >
+                                        {procurementHint('draftHint')}
+                                    </p>
                                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                                         <div className="space-y-1.5">
-                                            <Label>انبار دریافت</Label>
+                                            <Label htmlFor="procurement-request-warehouse">
+                                                انبار دریافت
+                                            </Label>
                                             <select
+                                                id="procurement-request-warehouse"
+                                                aria-describedby="procurement-warehouse-guidance"
                                                 className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={
                                                     requestForm.data
@@ -2139,6 +2163,14 @@ export default function WorkspaceProcurement({
                                                     </option>
                                                 ))}
                                             </select>
+                                            <p
+                                                id="procurement-warehouse-guidance"
+                                                role="note"
+                                                dir="auto"
+                                                className="text-xs leading-5 text-muted-foreground"
+                                            >
+                                                {procurementHint('warehouseHint')}
+                                            </p>
                                             <FieldError
                                                 message={
                                                     requestForm.errors
@@ -2147,8 +2179,13 @@ export default function WorkspaceProcurement({
                                             />
                                         </div>
                                         <div className="space-y-1.5">
-                                            <Label>بودجه مرتبط</Label>
+                                            <Label htmlFor="procurement-request-budget">
+                                                بودجه مرتبط
+                                            </Label>
                                             <select
+                                                id="procurement-request-budget"
+                                                aria-describedby="procurement-budget-guidance"
+                                                required={budgetRequired}
                                                 className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={
                                                     requestForm.data.budget_id
@@ -2173,6 +2210,18 @@ export default function WorkspaceProcurement({
                                                     </option>
                                                 ))}
                                             </select>
+                                            <p
+                                                id="procurement-budget-guidance"
+                                                role="note"
+                                                dir="auto"
+                                                className="text-xs leading-5 text-muted-foreground"
+                                            >
+                                                {procurementHint(
+                                                    budgetRequired
+                                                        ? 'budgetRequiredHint'
+                                                        : 'budgetOptionalHint',
+                                                )}
+                                            </p>
                                             <FieldError
                                                 message={
                                                     requestForm.errors.budget_id

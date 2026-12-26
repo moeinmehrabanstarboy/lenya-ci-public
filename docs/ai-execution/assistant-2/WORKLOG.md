@@ -197,3 +197,17 @@
 - No changes to financial logic, AI/Flame, database schema, dependencies, `main`, Industry Pack branch or PR state. No merge, rebase or force-push.
 - NEXT_ACTION: verify exact corrected HEAD CI and then continue remaining non-duplicative operational subpage and permission-aware in-form contextual assistance coverage; complete keyboard, screen-reader, mobile and browser acceptance.
 
+
+
+## Assistant 2 UX — Procurement form guidance and accessible field descriptions — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `750458485f80ac9a5798574208905e6bccbc0843`.
+- Added four locale keys in fa/en/zh/fr/ru for the receiving warehouse, policy-required/optional budget choice, and draft-versus-submission lifecycle. The text is displayed inline in the request form, not hidden behind a tooltip.
+- Added stable IDs and `aria-describedby` relationships for warehouse and budget guidance. The labels now explicitly reference their select controls. The budget select's native `required` state follows the current persisted procurement policy (`policy.requireBudget)); it does not change server authorization or workflow state.
+- Added a visible form-level note distinguishing creation of a draft from the separate submit-for-approval action.
+- Added frontend contract coverage for five-locale key completeness, locale resolution, inline rendering, accessible descriptions and policy-dependent native required state.
+- Files changed: `resources/js/pages/workspaces/procurement/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Validation is pending for the new exact HEAD. The preceding Store catalog Spotlights correction (`75045848`) has tests, MySQL, Security Audit and formatter workflows queued/running; do not treat these as passes until exact-head workflow completion.
+- No changes to procurement backend routes, request posting/approval lifecycle, database schema, permissions, financial ledger, AI services, `main`, Industry Pack or PR state. No merge, rebase or force-push.
+- NEXT_ACTION: verify formatter, frontend contracts/build, SQLite and MySQL CI for this change; fix only reproduced failures, then continue remaining non-report operational subpages and in-form guidance.
+

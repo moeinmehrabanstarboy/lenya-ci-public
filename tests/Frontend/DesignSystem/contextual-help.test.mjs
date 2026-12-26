@@ -1062,6 +1062,38 @@ void test('every contextual guide and control is translated in all supported loc
     assert.doesNotMatch(guide, /[\u0600-\u06FF]/);
 });
 
+void test('Procurement request form gives localized, accessible inline guidance', () => {
+    const hintKeys = [
+        'operations.procurement.draftHint',
+        'operations.procurement.warehouseHint',
+        'operations.procurement.budgetRequiredHint',
+        'operations.procurement.budgetOptionalHint',
+    ];
+
+    for (const key of hintKeys) {
+        assert.equal(
+            localeMessages.split("'" + key + "':").length - 1,
+            supportedLocales.length,
+            'Expected ' + key + ' in every supported locale',
+        );
+        assert.match(
+            procurementPage,
+            new RegExp(
+                "procurementHint\\(\\s*(?:'draftHint'|'warehouseHint'|'budgetRequiredHint'|'budgetOptionalHint')",
+            ),
+            'Procurement guidance must be rendered through the locale helper',
+        );
+    }
+
+    assert.match(procurementPage, /normalizeLocale\(\s*\(usePage\(\)\.props as unknown as \{ locale\?: string \}\)\.locale/);
+    assert.match(procurementPage, /id="procurement-request-draft-guidance"[^>]*role="note"/);
+    assert.match(procurementPage, /aria-describedby="procurement-warehouse-guidance"/);
+    assert.match(procurementPage, /id="procurement-warehouse-guidance"[^>]*role="note"/);
+    assert.match(procurementPage, /aria-describedby="procurement-budget-guidance"/);
+    assert.match(procurementPage, /required=\{budgetRequired\}/);
+    assert.match(procurementPage, /budgetRequired\s*\?\s*'budgetRequiredHint'\s*:\s*'budgetOptionalHint'/);
+});
+
 void test('contextual guides provide an accessible short tour and remain manually discoverable', () => {
     assert.match(guide, /aria-valuenow=\{step \+ 1\}/);
     assert.match(guide, /aria-live="polite"/);
