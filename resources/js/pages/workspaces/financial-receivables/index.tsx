@@ -599,7 +599,7 @@ export default function FinancialReceivablesPage() {
                         </p>
                     </div>
                 </section>
-                <section className="space-y-4">
+                <section className="space-y-4" data-lenya-tour-target="financial-receivables-records">
                     {props.receivables.length === 0 && (
                         <div className="rounded-xl border border-dashed p-8 text-center">
                             <p className="font-semibold">
