@@ -2208,7 +2208,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'Project detail spotlights must respect numeric route binding',
     );
     assert.equal(
-        resolveContextualSpotlightTargets('/workspaces/12/store/reports/export'),
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/store/reports/export',
+        ),
         null,
         'Store report export actions must not inherit the report index Spotlight',
     );
