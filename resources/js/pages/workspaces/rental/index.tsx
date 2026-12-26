@@ -1033,30 +1033,35 @@ export default function RentalWorkspacePage(props: Props) {
                 <div className="flex flex-wrap gap-2">
                     <a
                         href={`${branchBase}/reports/overdue-contracts.csv`}
+                        download
                         className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
                     >
                         گزارش قراردادهای معوق
                     </a>
                     <a
                         href={`${branchBase}/reports/upcoming-returns.csv`}
+                        download
                         className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
                     >
                         بازگشت‌های ۷ روز آینده
                     </a>
                     <a
                         href={`${branchBase}/reports/contracts.csv?from=${localDate(-365)}&to=${localDate()}`}
+                        download
                         className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
                     >
                         خروجی قراردادهای ۱۲ ماه اخیر
                     </a>
                     <a
                         href={`${branchBase}/reports/utilization.csv?from=${localDate(-365)}&to=${localDate()}`}
+                        download
                         className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
                     >
                         گزارش بهره‌برداری دارایی‌ها
                     </a>
                     <a
                         href={`${branchBase}/reports/maintenance.csv?from=${localDate(-365)}&to=${localDate()}`}
+                        download
                         className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
                     >
                         خروجی سرویس و بازرسی
