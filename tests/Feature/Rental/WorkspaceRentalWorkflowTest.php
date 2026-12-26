@@ -900,8 +900,8 @@ class WorkspaceRentalWorkflowTest extends TestCase
 
     public function test_rental_view_only_member_does_not_receive_financial_or_customer_private_fields(): void
     {
-        Carbon::setTestNow('2027-01-28 12:00:00');
-        CarbonImmutable::setTestNow('2027-01-28 12:00:00');
+        Carbon::setTestNow('2027-01-30 12:00:00');
+        CarbonImmutable::setTestNow('2027-01-30 12:00:00');
         [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('مشاهده محدود اجاره');
         $service = app(WorkspaceRentalService::class);
         $asset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-PRIVACY-001', '125.0000', '0.0000', '0.0000'));
@@ -915,6 +915,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'idempotency_key' => 'rental.privacy.contract.0001',
         ]);
 
+        app(CurrentTenant::class)->set($tenant);
         app(ManageBranchMembers::class)->add($branch, $owner, (int) $owner->getKey(), 'viewer');
 
         DB::table('workspace_user')
