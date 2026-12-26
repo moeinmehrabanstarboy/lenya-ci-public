@@ -205,7 +205,9 @@ test('ZXing reader formats are accepted and retain canonical names', () => {
         ['Aztec', 'Aztec', 'AZTEC-ITEM-01'],
         ['DataBar', 'GS1 DataBar', '09506000134352'],
         ['DataBarExp', 'GS1 DataBar Expanded', '09506000134352'],
+        ['DataBar Expanded', 'GS1 DataBar Expanded', '09506000134352'],
         ['DataBarLtd', 'GS1 DataBar Limited', '09506000134352'],
+        ['DataBar Limited', 'GS1 DataBar Limited', '09506000134352'],
     ];
 
     for (const [inputFormat, expectedFormat, value] of cases) {

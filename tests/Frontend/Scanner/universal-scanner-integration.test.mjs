@@ -59,7 +59,9 @@ test('camera decoder names are normalized before validation and resolution', () 
         "aztec: 'Aztec'",
         "databar: 'GS1 DataBar'",
         "databarexp: 'GS1 DataBar Expanded'",
+        "databarexpanded: 'GS1 DataBar Expanded'",
         "databarltd: 'GS1 DataBar Limited'",
+        "databarlimited: 'GS1 DataBar Limited'",
     ]) {
         assert.ok(scannerDialog.includes(format), 'Missing camera format mapping: ' + format);
     }

@@ -11,7 +11,9 @@ const FORMAT_ALIASES = new Map([
     ['AZTEC', 'Aztec'],
     ['DATABAR', 'GS1 DataBar'],
     ['DATABAREXP', 'GS1 DataBar Expanded'],
+    ['DATABAREXPANDED', 'GS1 DataBar Expanded'],
     ['DATABARLTD', 'GS1 DataBar Limited'],
+    ['DATABARLIMITED', 'GS1 DataBar Limited'],
     ['QRCODE', 'QR Code'], ['DATAMATRIX', 'Data Matrix'],
 ]);
 

@@ -33,8 +33,8 @@ final class BarcodeValue
     private const SUPPORTED_FORMATS = [
         'EAN13', 'EAN8', 'UPCA', 'UPCE', 'CODE128', 'CODE39',
         'ITF', 'ITF14', 'GS1128', 'CODE93', 'MICROQRCODE',
-        'PDF417', 'AZTEC', 'DATABAR', 'DATABAREXP', 'DATABARLTD',
-        'QRCODE', 'DATAMATRIX',
+        'PDF417', 'AZTEC', 'DATABAR', 'DATABAREXP', 'DATABAREXPANDED',
+        'DATABARLTD', 'DATABARLIMITED', 'QRCODE', 'DATAMATRIX',
     ];
 
     public static function normalize(string $value): string
@@ -64,7 +64,9 @@ final class BarcodeValue
             'AZTEC' => 'Aztec',
             'DATABAR' => 'GS1 DataBar',
             'DATABAREXP' => 'GS1 DataBar Expanded',
+            'DATABAREXPANDED' => 'GS1 DataBar Expanded',
             'DATABARLTD' => 'GS1 DataBar Limited',
+            'DATABARLIMITED' => 'GS1 DataBar Limited',
             'ITF' => 'ITF',
             'ITF14' => 'ITF-14',
             'GS1128' => 'GS1-128',
@@ -101,7 +103,7 @@ final class BarcodeValue
             'UPC-E' => self::isValidUpcE($value),
             'Code 128' => preg_match('/^[\x20-\x7E]{1,128}$/', $value) === 1 || self::containsGs1Separator($value),
             'Code 39' => preg_match('/^[0-9A-Z .\/+\-$%]{1,80}$/', $value) === 1,
-            'Code 93' => preg_match('/^[\\x20-\\x7E]{1,128}$/', $value) === 1,
+            'Code 93' => preg_match('/^[\x20-\x7E]{1,128}$/', $value) === 1,
             'ITF' => preg_match('/^\d{2,80}$/', $value) === 1 && strlen($value) % 2 === 0,
             'ITF-14' => preg_match('/^\d{14}$/', $value) === 1 && self::hasValidMod10CheckDigit($value),
             'GS1-128' => self::validGs1($value),
