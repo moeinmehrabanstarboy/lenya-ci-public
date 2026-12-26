@@ -9124,8 +9124,16 @@ class FinancialDocumentService
                     ->offset((int) $reconciliation->settlement_sequence - 1)
                     ->first(['note']);
 
-                if (! $settlementEvent
-                    || (string) $settlementEvent->note !== 'allocation_count:'.(int) $reconciliation->allocation_count) {
+                $settlementEventMatches = $settlementEvent
+                    && (
+                        (string) $settlementEvent->note === 'allocation_count:'.(int) $reconciliation->allocation_count
+                        || (
+                            (int) $reconciliation->allocation_count === 1
+                            && (string) $settlementEvent->note === 'payment_id:'.(int) $allocations->first()->payment_id
+                        )
+                    );
+
+                if (! $settlementEventMatches) {
                     throw ValidationException::withMessages([
                         'transaction' => 'رویداد تسویه متناظر با شواهد تخصیص چک پیدا نشد.',
                     ]);
@@ -9269,10 +9277,18 @@ class FinancialDocumentService
                     ]);
                 }
 
-                if (! $settlementEvent
-                    || ! is_string($settlementEvent->note)
-                    || preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) !== 1
-                    || (int) $allocationMatches[1] !== $allocations->count()) {
+                $settlementEventMatches = false;
+                if ($settlementEvent && is_string($settlementEvent->note)) {
+                    if ($allocations->count() === 1) {
+                        $singleAllocation = $allocations->first();
+                        $settlementEventMatches = $settlementEvent->note === 'payment_id:'.(int) $singleAllocation->payment_id
+                            || $settlementEvent->note === 'allocation_count:1';
+                    } elseif (preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) === 1) {
+                        $settlementEventMatches = (int) $allocationMatches[1] === $allocations->count();
+                    }
+                }
+
+                if (! $settlementEventMatches) {
                     throw ValidationException::withMessages([
                         'cheque' => 'تاریخچه تخصیص‌های چک با رویداد تسویه سازگار نیست.',
                     ]);
