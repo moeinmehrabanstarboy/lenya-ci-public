@@ -3815,3 +3815,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Previous candidate `8e422a96`: Security Audit passed; Tests were cancelled and MySQL was still running when superseded.
 - Next: collect exact-head tests/MySQL/security, then audit concurrent import idempotency and duplicate payout references without weakening immutable evidence or branch checks.
 - No changes to `main` or `development`; no history integration.
+
+
+
+## Continuation — commerce settlement idempotency scope and Provider reference uniqueness tests — 2026-12-26
+
+- Extended the settlement ingestion idempotency regression to verify that the same idempotency key cannot be reused with a second bank account/branch; the account and branch fields are included in the canonical payload hash.
+- Added a second negative assertion that a Provider settlement reference already present in the Workspace cannot be re-imported under a different idempotency key.
+- The regression verifies the first immutable batch remains the sole batch after both failures.
+- Production guards already existed; this commit makes their API contract explicit.
+- Test commit: `343d65ddfaa9d3088f55e3bcd3801612dc67c915`.
+- Exact-head CI: Tests `51871530959` pending; MySQL 8.4 `51871530940` pending; Security Audit `51871531028` queued at latest inspection. No result claimed.
+- Previous candidate `97b66bc1`: Security Audit succeeded; Tests and MySQL remained in progress at last poll.
+- Next: collect exact-head tests/MySQL/security, then audit remaining platform life-cycle and operational-readiness evidence without running destructive cleanup or production restore operations.
+- No changes to `main` or `development`; no history integration.
