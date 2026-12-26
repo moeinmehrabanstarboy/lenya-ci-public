@@ -164,7 +164,8 @@ final class IndustryWorkflowCatalog
         'general_manufacturing' => [
             'production_job' => [
                 'product_name', 'planned_quantity', 'actual_quantity',
-                'waste_quantity', 'quality_check_reference', 'unit',
+                'waste_quantity', 'quality_check_reference', 'manufacturing_order_reference',
+                'manufacturing_product_sku', 'unit',
             ],
         ],
         'car_wash' => [
@@ -1032,6 +1033,8 @@ final class IndustryWorkflowCatalog
                             'actual_quantity' => ['label' => 'مقدار تولید واقعی', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'decimal:0,4', 'min:0', 'max:100000000']],
                             'waste_quantity' => ['label' => 'مقدار ضایعات', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
                             'quality_check_reference' => ['label' => 'مرجع کنترل کیفیت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'manufacturing_order_reference' => ['label' => 'شماره سفارش تکمیل‌شده در ماژول تولید', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:64']],
+                            'manufacturing_product_sku' => ['label' => 'شناسه کالای متصل به سفارش تولید', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'unit' => ['label' => 'واحد سنجش', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
                         ],
                     ],
