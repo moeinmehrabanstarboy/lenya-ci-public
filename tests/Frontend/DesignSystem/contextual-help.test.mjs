@@ -1062,6 +1062,41 @@ void test('every contextual guide and control is translated in all supported loc
     assert.doesNotMatch(guide, /[\u0600-\u06FF]/);
 });
 
+void test('Warehouse create and edit fields expose localized branch and location guidance', () => {
+    const key = 'operations.inventory.warehouseHint';
+
+    assert.equal(
+        localeMessages.split("'" + key + "':").length - 1,
+        supportedLocales.length,
+        'Warehouse guidance must exist in every supported locale',
+    );
+    assert.equal(
+        operationsLivePage.split("'" + key + "'").length - 1,
+        1,
+        'The warehouse form must render one shared guidance note',
+    );
+    assert.ok(
+        operationsLivePage.includes('id="inventory-warehouse-guidance"'),
+        'Expected the warehouse guidance note to be rendered',
+    );
+    for (const field of [
+        'inventory-warehouse-name',
+        'inventory-warehouse-branch',
+    ]) {
+        assert.ok(
+            operationsLivePage.includes('id="' + field + '"'),
+            'Expected warehouse field ' + field,
+        );
+        assert.equal(
+            operationsLivePage.split(
+                'describedBy="inventory-warehouse-guidance"',
+            ).length - 1,
+            2,
+            'Both warehouse fields must announce the shared guidance',
+        );
+    }
+});
+
 void test('Party create and edit forms expose localized accessible role guidance', () => {
     const key = 'operations.parties.formHint';
 

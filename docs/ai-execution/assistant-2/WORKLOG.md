@@ -289,3 +289,18 @@
 - Security Audit on `a39ff20` passed; MySQL full suite and the tests workflow_dispatch on that exact head were in progress/queued at the time of this change. Earlier code SHA `8cc1be7` had full successful MySQL, SQLite PHPUnit, receipt/workflow integrity, migrations, static checks, OpenAPI, frontend contracts/build, and loyalty regression.
 - This workflow-only change triggers a new development push test run; Browser/Axe should now execute. It does not change application behavior.
 - NEXT_ACTION: verify latest push-triggered quality, Browser/Axe, MySQL and Security; update checkpoint with exact SHA/job outcomes. Continue UX work only after CI stabilizes.
+
+
+
+## Assistant 2 UX — Localized warehouse form guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `0d6410995a8e38f6850dbcb4eb8f28daaccb007e`.
+- Exact prior-head CI run `52017379693` completed successfully on `0d641099`: full SQLite PHPUnit, purchase-receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build and SQLite loyalty regression all passed. Browser/Axe, unmocked browser-to-Laravel API, real action/form lifecycle E2E, authenticated load-session provisioning and isolated runner validation all passed. Live Piper/Faster-Whisper and Qwen3.5 generation/tool-call jobs passed.
+- Full MySQL 8.4 migrations, Laravel suite and rollback/reapply passed on application-equivalent commit `a39ff208` (the later `0d641099` commit changed only test-workflow condition and docs). Security Audit also passed on `a39ff208`.
+- Added five-locale warehouse form note explaining clear naming, selecting an active permitted branch and the existing immutability of warehouse location after operational history exists.
+- Associated the note with both warehouse name and branch controls using `describedBy`. Existing validation errors remain combined by the shared Field/SelectField helpers.
+- Added frontend source contracts for five-locale completeness, one rendered note and both field relationships.
+- No warehouse API, branch permission, validation, location-freeze, inventory, database, or persistence logic changed.
+- Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
+- NEXT_ACTION: verify exact-head formatter, frontend contract/build, SQLite, Browser/Axe, MySQL and Security checks for this warehouse UX slice; continue remaining operational forms and owner-side WAMP/mobile/keyboard/screen-reader review.

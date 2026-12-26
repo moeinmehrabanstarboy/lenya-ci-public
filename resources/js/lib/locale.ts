@@ -1094,6 +1094,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'فقط مقدار یا وزن واقعاً دریافت‌شده و باقی‌مانده را ثبت کن. دریافت جزئی، مقدار باقی‌مانده سفارش را برای مرحله بعد حفظ می‌کند.',
         'operations.purchasing.returnHint':
             'مرجوعی را فقط از مقدار قبلاً دریافت‌شده ثبت کن. دلیل و مقدار هر قلم را مشخص کن؛ بازپرداخت مالی نیازمند حساب و مجوز مجاز است.',
+        'operations.inventory.warehouseHint': 'نام انبار را به‌گونه‌ای انتخاب کنید که در عملیات به‌راحتی قابل تشخیص باشد. اگر انبار را به شعبه‌ای متصل می‌کنید، شعبه فعال و مجاز همین فضای کاری را انتخاب کنید؛ پس از ثبت سابقه عملیاتی، محل انبار قابل تغییر نیست.',
         'operations.inventory.adjustmentHint':
             'کالا، انبار و جهت گردش را دقیق انتخاب کن. برای تعدیل مقداری، واحد و مقدار واقعی را وارد کن؛ روش ارزش‌گذاری فقط برای ثبت بهای موجودی موجود است و مقدار را دوباره تغییر نمی‌دهد. دلیل تعدیل الزامی است.',
         'operations.inventory.transferHint':
@@ -5070,6 +5071,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Record only the quantity or weight actually received and still outstanding. A partial receipt keeps the remaining order quantity available for the next receipt.',
         'operations.purchasing.returnHint':
             'Return only goods that have already been received. Enter a reason and quantity for each item; a financial refund requires an authorized account and permission.',
+        'operations.inventory.warehouseHint': 'Choose a warehouse name that is easy to recognize during daily operations. When assigning it to a branch, select an active branch available in this workspace; after operational history is recorded, the warehouse location can no longer be changed.',
         'operations.inventory.adjustmentHint':
             'Select the product, warehouse and movement direction carefully. For a quantity adjustment, enter the actual amount and unit; the valuation-only method records the value of existing stock without changing its quantity. A reason is required.',
         'operations.inventory.transferHint':
@@ -9096,6 +9098,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '只登记实际收到且尚未登记的数量或重量。部分收货会保留订单剩余数量，供后续收货使用。',
         'operations.purchasing.returnHint':
             '退货数量不得超过已收货数量。请填写原因和每项商品的退货数量；财务退款需要获授权的账户和权限。',
+        'operations.inventory.warehouseHint': '请为仓库填写便于日常操作识别的名称。如需关联分支，请选择此工作区中可用的有效分支；仓库产生业务记录后，其所属位置将无法更改。',
         'operations.inventory.adjustmentHint':
             '请仔细选择商品、仓库和流水方向。数量调整时输入实际数量及单位；仅估值方式用于记录现有库存价值，不会再次改变数量。必须填写原因。',
         'operations.inventory.transferHint':
@@ -12894,6 +12897,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Enregistrez uniquement la quantité ou le poids réellement reçu et restant à réceptionner. Une réception partielle conserve le reliquat de la commande pour la prochaine réception.',
         'operations.purchasing.returnHint':
             'Retournez uniquement les articles déjà réceptionnés. Indiquez un motif et une quantité pour chaque article ; un remboursement financier nécessite un compte et une autorisation valides.',
+        'operations.inventory.warehouseHint': 'Choisissez un nom d’entrepôt facile à reconnaître dans les opérations quotidiennes. Pour le rattacher à une succursale, sélectionnez une succursale active disponible dans cet espace de travail ; après l’enregistrement d’un historique opérationnel, l’emplacement de l’entrepôt ne peut plus être modifié.',
         'operations.inventory.adjustmentHint':
             'Sélectionnez soigneusement l’article, l’entrepôt et le sens du mouvement. Pour un ajustement quantitatif, saisissez la quantité réelle et son unité ; la méthode d’évaluation enregistre uniquement la valeur du stock existant sans modifier sa quantité. Un motif est obligatoire.',
         'operations.inventory.transferHint':
@@ -17178,6 +17182,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Указывайте только фактически полученное и ещё не принятое количество или вес. Частичная приёмка сохраняет остаток заказа для следующего этапа.',
         'operations.purchasing.returnHint':
             'Возвращайте только уже принятый товар. Укажите причину и количество по каждой позиции; финансовый возврат требует разрешённого счёта и соответствующего права.',
+        'operations.inventory.warehouseHint': 'Выберите название склада, которое легко распознать в повседневной работе. При привязке к филиалу выберите активный филиал, доступный в этой рабочей области; после появления операционной истории расположение склада изменить нельзя.',
         'operations.inventory.adjustmentHint':
             'Тщательно выберите товар, склад и направление движения. Для количественной корректировки укажите фактическое количество и единицу; режим оценки записывает только стоимость существующего запаса и не меняет его количество. Причина обязательна.',
         'operations.inventory.transferHint':

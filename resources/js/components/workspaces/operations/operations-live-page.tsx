@@ -5097,6 +5097,16 @@ export default function OperationsLivePage({
                             )}
                             className="grid gap-3 md:grid-cols-3"
                         >
+                            <p
+                                id="inventory-warehouse-guidance"
+                                role="note"
+                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
+                            >
+                                {translate(
+                                    locale,
+                                    'operations.inventory.warehouseHint',
+                                )}
+                            </p>
                             <Field
                                 id="inventory-warehouse-name"
                                 label="نام انبار"
@@ -5118,6 +5128,7 @@ export default function OperationsLivePage({
                                     'name',
                                 )}
                                 required
+                                describedBy="inventory-warehouse-guidance"
                             />
                             <SelectField
                                 id="inventory-warehouse-branch"
@@ -5149,6 +5160,7 @@ export default function OperationsLivePage({
                                 disabled={
                                     editingWarehouseId !== null && !canManage
                                 }
+                                describedBy="inventory-warehouse-guidance"
                             />
                             <div className="flex items-end gap-2">
                                 <Button

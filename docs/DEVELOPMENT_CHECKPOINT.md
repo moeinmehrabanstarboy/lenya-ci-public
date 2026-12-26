@@ -9919,3 +9919,17 @@ Six tests were added for:
 - This tests-workflow change triggers a new development push run. Verify its Assistant4 Browser/Axe and quality jobs, plus current MySQL status. No app/runtime code changed in this workflow-only slice.
 - Main verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push.
 - NEXT_ACTION: capture new push run's Browser/Axe result and full quality/MySQL results, then continue remaining UX work and owner WAMP/accessibility acceptance.
+
+
+
+## Assistant 2 UX — Warehouse create/edit guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `0d6410995a8e38f6850dbcb4eb8f28daaccb007e`.
+- Prior exact-head CI run `52017379693` passed on `0d641099`: full SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI, frontend contracts/build and loyalty regression; Browser/Axe, unmocked API, action/form lifecycle E2E, load-session provisioning, isolated runner; live Piper/Faster-Whisper; and Qwen3.5 generation/tool calls. MySQL 8.4 full Laravel suite and rollback/reapply passed on application-equivalent `a39ff208`; the subsequent `0d641099` commit changed only workflow/docs. Security Audit passed on `a39ff208`.
+- Added `operations.inventory.warehouseHint` to all five locale dictionaries. It explains clear warehouse naming, assigning an active permitted branch, and the existing location immutability after operational history exists.
+- Added `inventory-warehouse-guidance` note to the warehouse form and connected both name and branch controls through `describedBy`; existing validation messages remain announced by shared field helpers.
+- Added frontend contracts for locale completeness, rendering, and both field associations.
+- No backend or database behavior changed.
+- Changed files in this slice: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and this checkpoint.
+- Main verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push.
+- NEXT_ACTION: check exact-head CI for this warehouse-guidance change, then continue remaining operation form guidance and owner WAMP/accessibility review.
