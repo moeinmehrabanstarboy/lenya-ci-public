@@ -372,11 +372,17 @@ final class WorkspaceChequeController extends Controller
 
     public function settle(Workspace $workspace, int $cheque, Request $request, ChequeManagementService $cheques, FinancialDocumentService $documents): RedirectResponse
     {
+        $data = $request->validate([
+            'account_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'account_exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
         $cheques->settle(
             (int) $workspace->getKey(),
             $cheque,
             $request->user(),
             $documents,
+            $data,
         );
 
         return back()->with('success', 'تسویه چک از مسیر سند مالی و دفترکل ثبت شد.');
@@ -393,6 +399,8 @@ final class WorkspaceChequeController extends Controller
             'allocations' => ['required', 'array', 'min:2', 'max:20'],
             'allocations.*.document_id' => ['required', 'integer', 'min:1', 'distinct'],
             'allocations.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'allocations.*.account_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'allocations.*.account_exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
 
         $allocationIds = $cheques->settleWithAllocations(

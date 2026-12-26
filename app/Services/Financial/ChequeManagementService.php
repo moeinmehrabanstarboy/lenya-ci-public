@@ -308,14 +308,8 @@ final class ChequeManagementService
     {
         $chequeCurrency = strtoupper((string) $cheque->currency);
         $baseCurrency = strtoupper((string) $organization->currency);
-        $accountCurrency = strtoupper((string) $bankAccount->currency);
 
-        if (! in_array($accountCurrency, [$chequeCurrency, $baseCurrency], true)) {
-            throw ValidationException::withMessages([
-                'cheque' => 'ارز حساب بانکی باید با ارز چک یا ارز مبنای سازمان یکسان باشد.',
-            ]);
-        }
-
+        $this->currencyPolicy->assertCurrency((string) $bankAccount->currency);
         $this->normalizeChequeExchangeRate(
             $chequeCurrency,
             $baseCurrency,
@@ -395,6 +389,7 @@ final class ChequeManagementService
             })->all();
 
         return [
+            'baseCurrency' => strtoupper((string) $organization->currency),
             'pagination' => [
                 'currentPage' => $currentPage,
                 'perPage' => $perPage,
@@ -1625,11 +1620,12 @@ final class ChequeManagementService
                 $baseCurrency,
                 $data['exchange_rate'] ?? null,
             );
-            if (! $account || ! in_array(strtoupper((string) $account->currency), [$currency, $baseCurrency], true)) {
+            if (! $account) {
                 throw ValidationException::withMessages([
-                    'financial_account_id' => 'ارز حساب باید با ارز چک یا ارز مبنای سازمان یکسان باشد.',
+                    'financial_account_id' => 'حساب بانکی فعال و معتبر برای ثبت چک انتخاب کنید.',
                 ]);
             }
+            $this->currencyPolicy->assertCurrency((string) $account->currency);
 
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
             $book = null;
@@ -2207,6 +2203,8 @@ final class ChequeManagementService
                     'amount' => $allocation['amount'],
                     'financial_account_id' => (int) $cheque->financial_account_id,
                     'exchange_rate' => $cheque->exchange_rate,
+                    'account_amount' => $allocation['account_amount'] ?? null,
+                    'account_exchange_rate' => $allocation['account_exchange_rate'] ?? null,
                     'note' => 'تخصیص چک '.$cheque->cheque_number.' به سند '.$allocation['document_id'],
                     'idempotency_key' => $idempotencyKey,
                 ];
@@ -2311,11 +2309,17 @@ final class ChequeManagementService
      * Post a cleared cheque through the existing payable/receivable payment flow.
      * That flow owns idempotency, partial balance updates and the balanced Ledger entry.
      */
-    public function settle(int $workspaceId, int $chequeId, User $actor, FinancialDocumentService $documents): int
-    {
+    public function settle(
+        int $workspaceId,
+        int $chequeId,
+        User $actor,
+        FinancialDocumentService $documents,
+        array $data = [],
+    ): int {
+
         [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
-        return DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $documents, $branchScope, $payrollBranchScope): int {
+        return DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $documents, $data, $branchScope, $payrollBranchScope): int {
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2391,6 +2395,8 @@ final class ChequeManagementService
                 'amount' => (string) $cheque->amount,
                 'financial_account_id' => (int) $cheque->financial_account_id,
                 'exchange_rate' => $cheque->exchange_rate,
+                'account_amount' => $data['account_amount'] ?? null,
+                'account_exchange_rate' => $data['account_exchange_rate'] ?? null,
                 'note' => 'تسویه چک '.$cheque->cheque_number,
                 'idempotency_key' => $key,
             ];

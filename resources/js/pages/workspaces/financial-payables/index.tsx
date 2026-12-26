@@ -152,7 +152,7 @@ export default function FinancialPayablesPage() {
             return new Intl.NumberFormat('en-US', {
                 style: 'currency',
                 currency,
-            }).resolvedOptions().maximumFractionDigits;
+            }).resolvedOptions().maximumFractionDigits ?? 4;
         } catch {
             return 4;
         }
