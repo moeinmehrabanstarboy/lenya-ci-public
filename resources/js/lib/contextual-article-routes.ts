@@ -296,6 +296,38 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         targets: ['project-overview', 'project-wbs', 'project-progress'],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/operations$/,
+        targets: ['operations-overview-overview', 'operations-overview-navigation', 'operations-overview-primary-task'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/operations\/parties$/,
+        targets: ['operations-parties-overview', 'operations-parties-navigation', 'operations-parties-primary-task'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/operations\/catalog$/,
+        targets: ['operations-catalog-overview', 'operations-catalog-navigation', 'operations-catalog-primary-task'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/operations\/inventory$/,
+        targets: ['operations-inventory-overview', 'operations-inventory-navigation', 'operations-inventory-primary-task'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/operations\/purchasing$/,
+        targets: ['operations-purchasing-overview', 'operations-purchasing-navigation', 'operations-purchasing-primary-task'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/operations\/sales$/,
+        targets: ['operations-sales-overview', 'operations-sales-navigation', 'operations-sales-primary-task'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/operations\/cash-register$/,
+        targets: ['operations-cash-register-overview', 'operations-cash-register-navigation', 'operations-cash-register-primary-task'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/operations\/pos$/,
+        targets: ['operations-pos-overview', 'operations-pos-navigation', 'operations-pos-primary-task'],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/financial-payables$/,
         targets: ['financial-payables-overview', 'financial-payables-records'],
     },
