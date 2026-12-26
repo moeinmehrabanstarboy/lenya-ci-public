@@ -77,6 +77,12 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
         'operations-overview-metrics',
         'operations-overview-primary-task',
     ],
+    procurement: [
+        'procurement-overview',
+        'procurement-create',
+        'procurement-request-form',
+        'procurement-requests',
+    ],
     workspace: [
         'workspace-overview',
         'workspace-list',
@@ -120,7 +126,8 @@ export default function ContextualHelp() {
             ? accountSpotlightTargets
             : (routeSpotlightTargets ?? GUIDE_SPOTLIGHT_TARGETS[guideId]);
     const isTenantMembersPage = /^\/tenant\/members(?:\/|$)/.test(currentPath);
-    const stepNumbers = isTenantMembersPage
+    const isProcurementPage = guideId === 'procurement';
+    const stepNumbers = isTenantMembersPage || isProcurementPage
         ? [1, 2, 3, 4]
         : [1, 2, 3].slice(0, spotlightTargets.length);
     const steps = stepNumbers.map((step) => ({
