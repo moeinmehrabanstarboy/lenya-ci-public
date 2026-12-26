@@ -4039,3 +4039,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Added a dedicated `procurement-submit` scenario to `tests/Support/OperationsMutationWorker.php`; unexpected validation errors are treated as failures, not expected conflicts.
 - This is test-only coverage; no production budget/ledger behavior changed. Exact-head full SQLite/MySQL 8.4 and all other CI checks are pending.
 - Not integration-ready. Protected branches untouched; no merge/rebase/cherry-pick/PR.
+
+
+## Continuation — procurement concurrency fixture closure correction — 2026-12-26
+
+- Starting HEAD: `6996463f130d96bdb38e534ae6bb758f93391bf6`.
+- Corrected the new concurrency test's local draft-builder from a static arrow to a capturing arrow; it needs the test fixture's Workspace, actor, budget and product identifiers. This is a test-only fix, with no production behavior change.
+- The new concurrency test and worker scenario still require exact-head MySQL validation. No test result is claimed for this test until CI completes.
+- Not integration-ready. Protected branches untouched; no merge/rebase/cherry-pick/PR.

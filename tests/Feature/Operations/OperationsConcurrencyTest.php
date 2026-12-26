@@ -1634,7 +1634,7 @@ class OperationsConcurrencyTest extends TestCase
             'require_budget' => true,
         ]);
 
-        $makeDraft = static fn (string $key, string $purpose): int => $procurement->createDraft(
+        $makeDraft = fn (string $key, string $purpose): int => $procurement->createDraft(
             $workspace,
             $owner,
             [

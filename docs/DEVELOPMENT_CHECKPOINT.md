@@ -5793,3 +5793,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Extended `OperationsMutationWorker` with a dedicated `procurement-submit` scenario. Unexpected validation errors fail the worker instead of being mistaken for the expected budget conflict.
 - This exercises the Workspace/budget row-lock serialization already present in submission and commitment calculation; it does not change financial amounts or perform external actions.
 - Validation must run on the next exact HEAD across SQLite, MySQL 8.4, migrations rollback/reapply, format/static checks, frontend contracts/build and security audit. No merge/rebase/cherry-pick/PR; protected branches untouched.
+
+
+### Assistant 4 — procurement concurrency fixture closure correction — 2026-12-26
+
+- Starting HEAD: `6996463f130d96bdb38e534ae6bb758f93391bf6`.
+- Reviewed the newly added concurrent budget test and corrected its local draft-builder arrow from `static fn` to a capturing arrow so it can access the fixture's Workspace, owner, budget and item IDs. Worker scenario and rejection classification are unchanged.
+- Fresh exact-head SQLite/MySQL/static/frontend/security CI is still required; no test pass is claimed for this new concurrency test yet.
+- No changes to protected branches; no merge/rebase/cherry-pick/PR.
