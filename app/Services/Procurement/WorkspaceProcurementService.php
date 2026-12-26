@@ -1775,7 +1775,7 @@ final class WorkspaceProcurementService
         $endsAtUtc = CarbonImmutable::parse((string) $budget->ends_on, $timezone)
             ->addDay()->startOfDay()->utc()->toDateTimeString();
 
-        $actual = DB::table('ledger_lines as lines')
+        $actualRows = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
                 $join->on('entries.tenant_id', '=', 'lines.tenant_id')
                     ->on('entries.workspace_id', '=', 'lines.workspace_id')
@@ -1800,34 +1800,36 @@ final class WorkspaceProcurementService
             ->where('categories.type', 'expense')
             ->whereIn('entries.type', ['expense', 'reversal'])
             ->when($budget->branch_id !== null, fn ($query) => $query->where('entries.branch_id', $budget->branch_id))
-            ->selectRaw("
-                COALESCE(SUM(
-                    CASE
-                        WHEN entries.type = 'expense' AND lines.side = 'debit' THEN lines.amount
-                        WHEN entries.type = 'reversal'
-                            AND original.type = 'expense'
-                            AND lines.side = 'credit' THEN -lines.amount
-                        ELSE 0
-                    END
-                ), 0) AS actual_amount
-            ")
-            ->value('actual_amount') ?? '0.0000';
+            ->orderBy('lines.id')
+            ->get(['entries.type as entry_type', 'original.type as original_type', 'lines.side', 'lines.amount']);
 
-        $commitments = DB::table('procurement_budget_commitments')
+        $actual = '0.0000';
+        foreach ($actualRows as $actualRow) {
+            if ($actualRow->entry_type === 'expense' && $actualRow->side === 'debit') {
+                $actual = Decimal::add($actual, (string) $actualRow->amount);
+            } elseif ($actualRow->entry_type === 'reversal'
+                && $actualRow->original_type === 'expense'
+                && $actualRow->side === 'credit') {
+                $actual = Decimal::subtractSigned($actual, (string) $actualRow->amount);
+            }
+        }
+
+        $commitmentRows = DB::table('procurement_budget_commitments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('budget_id', $budgetId)
             ->whereIn('status', ['held', 'ordered', 'reconciled'])
             ->when($updateExisting, fn ($query) => $query->where('procurement_request_id', '<>', $request->id))
-            ->selectRaw("
-                COALESCE(SUM(
-                    CASE
-                        WHEN status = 'reconciled' AND reconciled_at IS NOT NULL THEN reconciled_amount
-                        ELSE amount
-                    END
-                ), 0) AS committed_amount
-            ")
-            ->value('committed_amount') ?? '0.0000';
+            ->orderBy('id')
+            ->get(['status', 'reconciled_at', 'reconciled_amount', 'amount']);
+
+        $commitments = '0.0000';
+        foreach ($commitmentRows as $commitmentRow) {
+            $committedAmount = $commitmentRow->status === 'reconciled' && $commitmentRow->reconciled_at !== null
+                ? (string) $commitmentRow->reconciled_amount
+                : (string) $commitmentRow->amount;
+            $commitments = Decimal::add($commitments, $committedAmount);
+        }
 
         $available = Decimal::subtract(
             Decimal::subtract((string) $budget->target_amount, (string) $actual),
