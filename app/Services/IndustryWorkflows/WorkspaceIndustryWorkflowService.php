@@ -934,6 +934,7 @@ final class WorkspaceIndustryWorkflowService
             $linkedProductsById,
             $linkedSuppliersById,
             $linkedInventoryLotsByItemId,
+            $linkedInventorySerialByItemId,
             $linkedStockReservationsById,
             $storeWarehouseOptionLabels,
         ): array {
