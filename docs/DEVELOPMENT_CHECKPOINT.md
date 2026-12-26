@@ -9857,3 +9857,15 @@ Six tests were added for:
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push. Industry Pack stays separate.
 - Local WAMP/browser/mobile/keyboard/screen-reader/Axe acceptance remains pending.
 - NEXT_ACTION: inspect exact-head CI and correct any reproduced test/build issue; continue remaining operation form guidance and final acceptance.
+
+
+
+## Assistant 2 UX — Cash-register formatter and CI checkpoint — 2026-12-26
+
+- Active branch: `development`; latest code/test commit: `4bfb417ee73b6ec6fba49b213c2816b0f5f4402d`; formatter-only commit: `8cc1be70d6d062aab02dc04e8b00b1aa509fae72`.
+- Formatter run `52015477294` applied Oxfmt and committed only formatting changes in the operations page, locale dictionary, and contextual-help frontend test. The changed file diff is formatting-only; validation reported all matched files correctly formatted.
+- Exact-head workflows on `8cc1be7`: Security Audit `52015548208` in progress; MySQL 8.4 `52015545976` in progress (container initialization at last check); tests `52015543016` queued. No exact-head test pass is claimed yet.
+- The previous exact-head test run on `4bfb417` was canceled when the formatter commit moved the branch; no result from that canceled run is counted. The preceding Wizard test-correction workflow on `743d7a7` had Qwen and Piper/Whisper jobs pass, while SQLite, MySQL and Browser/Axe were still incomplete when superseded.
+- Feature behavior: five-locale opening/movement/closing notes are associated with 3 opening and 6 movement fields; the close input includes both shared guidance and its dynamic validation-error ID. Existing financial posting, ledger, idempotency, confirmation and permission flows remain unchanged.
+- Main ref is verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was performed.
+- NEXT_ACTION: verify exact-head Security, SQLite/frontend/build, MySQL and browser/Axe outcomes; if formatter changes again, inspect and resync this checkpoint before further work.
