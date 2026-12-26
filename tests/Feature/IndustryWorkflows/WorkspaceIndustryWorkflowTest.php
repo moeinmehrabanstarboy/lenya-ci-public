@@ -1539,10 +1539,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
 
         $workflowPage = $service->pageData($workspace, $branch, $owner);
-        $this->assertFalse($workflowPage['distributionFulfilment']['canViewStoreOrders']);
-        $this->assertNull($workflowPage['distributionFulfilment']['linkedStopCount']);
-        $this->assertNull($workflowPage['distributionFulfilment']['unlinkedStopCount']);
-        $recentRun = collect($workflowPage['distributionFulfilment']['recentRuns'])->firstWhere('reference', $run->reference);
+        $workflowReport = $service->reportData($workspace, $branch, $owner);
+        $this->assertFalse($workflowReport['distributionFulfilment']['canViewStoreOrders']);
+        $this->assertNull($workflowReport['distributionFulfilment']['linkedStopCount']);
+        $this->assertNull($workflowReport['distributionFulfilment']['unlinkedStopCount']);
+        $recentRun = collect($workflowReport['distributionFulfilment']['recentRuns'])->firstWhere('reference', $run->reference);
         $this->assertNotNull($recentRun);
         $this->assertNull($recentRun['linkedOrderCount']);
         $this->assertNull($recentRun['unlinkedStopCount']);
@@ -1999,6 +2000,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('status', 'distribution-delivery-lines-updated')
             ->assertSessionHasNoErrors();
+        app(CurrentTenant::class)->set($tenant);
 
         $firstStop->refresh();
         $this->assertSame(3, (int) $firstStop->revision);
@@ -4840,6 +4842,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->where('canManage', false)
                 ->where('items.0.editableDetails', [])
             );
+        app(CurrentTenant::class)->set($tenant);
 
         try {
             app(WorkspaceIndustryWorkflowService::class)->updateDetails(
@@ -8225,8 +8228,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]));
         $bakeryCsv->assertOk();
         $this->assertPrivateNoStoreHeaders($bakeryCsv);
+        $bakeryCsvContent = $bakeryCsv->streamedContent();
+        app(CurrentTenant::class)->set($bakeryTenant);
         foreach (['PRIVATE-BAKERY-TITLE', 'PRIVATE-BAKERY-PRODUCT', 'PRIVATE-BAKERY-QC', 'BAKERYREPORT02'] as $privateValue) {
-            $this->assertStringNotContainsString($privateValue, $bakeryCsv->streamedContent());
+            $this->assertStringNotContainsString($privateValue, $bakeryCsvContent);
         }
 
         [$woodOwner, $woodTenant, $woodWorkspace, $woodBranch] = $this->industryWorkspace('industrial.wood_mdf');
@@ -8264,8 +8269,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]));
         $woodCsv->assertOk();
         $this->assertPrivateNoStoreHeaders($woodCsv);
+        $woodCsvContent = $woodCsv->streamedContent();
+        app(CurrentTenant::class)->set($woodTenant);
         foreach (['PRIVATE-MDF-JOB', 'PRIVATE-MDF-MATERIAL', 'PRIVATE-MDF-QUOTE'] as $privateValue) {
-            $this->assertStringNotContainsString($privateValue, $woodCsv->streamedContent());
+            $this->assertStringNotContainsString($privateValue, $woodCsvContent);
         }
 
         [$medicalOwner, $medicalTenant, $medicalWorkspace, $medicalBranch] = $this->industryWorkspace('commercial.medical_practice');
@@ -8296,8 +8303,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]));
         $medicalCsv->assertOk();
         $this->assertPrivateNoStoreHeaders($medicalCsv);
+        $medicalCsvContent = $medicalCsv->streamedContent();
+        app(CurrentTenant::class)->set($medicalTenant);
         foreach (['PRIVATE-MEDICAL-PRACTITIONER', 'PRIVATE-MEDICAL-CONFIRMATION', 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631'] as $privateValue) {
-            $this->assertStringNotContainsString($privateValue, $medicalCsv->streamedContent());
+            $this->assertStringNotContainsString($privateValue, $medicalCsvContent);
         }
 
         [$beautyOwner, $beautyTenant, $beautyWorkspace, $beautyBranch] = $this->industryWorkspace('commercial.beauty_clinic');
@@ -8381,6 +8390,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->component('workspaces/industry-workflows/reports')
                 ->where('afterSalesAnalytics.totalCases', 1)
             );
+        app(CurrentTenant::class)->set($tenant);
 
         $csvResponse = $this->actingAs($member)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
@@ -8390,7 +8400,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]));
         $csvResponse->assertOk();
         $this->assertStringNotContainsString('پرونده مرجع مجاز مشاهده', $csvResponse->streamedContent());
-        $this->assertStringNotContainsString('شرح خصوصی پرونده', $csvResponse->streamedContent());
+        $csvContent = $csvResponse->streamedContent();
+        $this->assertStringNotContainsString('پرونده مرجع مجاز مشاهده', $csvContent);
+        $this->assertStringNotContainsString('شرح خصوصی پرونده', $csvContent);
+        app(CurrentTenant::class)->set($tenant);
 
         $this->actingAs($member)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
@@ -8404,6 +8417,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'idempotency_key' => 'industry-workflow.after-sales-report-read-member.transition.0001',
             ])
             ->assertForbidden();
+        app(CurrentTenant::class)->set($tenant);
 
         $unassigned = User::factory()->create();
         $tenant->users()->attach($unassigned->getKey(), ['role' => 'member', 'status' => 'active']);
@@ -8420,6 +8434,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]))
             ->assertForbidden();
+        app(CurrentTenant::class)->set($tenant);
 
         $this->assertDatabaseHas('industry_workflow_items', [
             'id' => $item->getKey(),
@@ -10629,6 +10644,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ] as $privateValue) {
             $this->assertStringNotContainsString($privateValue, $recyclingCsv);
         }
+        app(CurrentTenant::class)->set($tenant);
 
         $export = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $export['query']->getQuery()->columns ?? [];

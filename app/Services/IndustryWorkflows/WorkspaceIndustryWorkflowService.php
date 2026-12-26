@@ -429,16 +429,21 @@ final class WorkspaceIndustryWorkflowService
             $serialPairs = [];
 
             foreach ($items as $workflowItem) {
-                if ($workflowItem->record_type !== 'support_case' || $workflowItem->linked_product_id === null) {
+                if ($workflowItem->record_type !== 'support_case') {
                     continue;
                 }
 
-                $productId = (int) $workflowItem->linked_product_id;
-                $linkedInventorySerialByItemId[(int) $workflowItem->getKey()] = [
+                $itemId = (int) $workflowItem->getKey();
+                $linkedInventorySerialByItemId[$itemId] = [
                     'matched' => false,
                     'traceUnitCount' => 0,
                     'physicalRemaining' => '0.0000',
                 ];
+                if ($workflowItem->linked_product_id === null) {
+                    continue;
+                }
+
+                $productId = (int) $workflowItem->linked_product_id;
                 $product = $linkedProductsById[$productId] ?? null;
                 if (! $product || $product['trackingMode'] !== 'serial') {
                     continue;
@@ -917,7 +922,11 @@ final class WorkspaceIndustryWorkflowService
                 'linkedInventorySerial' => $canViewOperations
                     && $definition['key'] === 'after_sales'
                     && $item->record_type === 'support_case'
-                    ? ($linkedInventorySerialByItemId[(int) $item->getKey()] ?? null)
+                    ? ($linkedInventorySerialByItemId[(int) $item->getKey()] ?? [
+                        'matched' => false,
+                        'traceUnitCount' => 0,
+                        'physicalRemaining' => '0.0000',
+                    ])
                     : null,
                 'deliveryLines' => $definition['key'] === 'distribution'
                     && $canViewStoreOrders
@@ -5066,7 +5075,12 @@ final class WorkspaceIndustryWorkflowService
         $supplier = DB::table('operations_parties')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->whereRaw('LOWER(TRIM(code)) = ?', [Str::lower(trim($supplierCode))])
+            ->where(function ($query) use ($supplierCode): void {
+                $normalizedCode = Str::lower(trim($supplierCode));
+                $query->whereRaw('LOWER(TRIM(code)) = ?', [$normalizedCode])
+                    ->orWhere('code', trim($supplierCode))
+                    ->orWhere('code', Str::upper(trim($supplierCode)));
+            })
             ->whereIn('type', ['supplier', 'both'])
             ->lockForUpdate()
             ->first(['id', 'status']);
