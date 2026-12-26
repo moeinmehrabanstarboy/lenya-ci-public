@@ -4289,3 +4289,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Latest implementation/UI HEAD: `75d19bd21f589afb2346d7619204251faec1b921`. No workflow run or combined status context was returned for this exact SHA at the latest poll; tests/build remain unverified.
 - Latest observed compare to `development`: **1,647 ahead / 1,499 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No integration operation was performed.
 - Next: continue auditing Platform Admin operational metrics and authorization coverage; run exact-head CI when a supported workflow trigger becomes available. Preserve `main` and `development`; no PR retarget or merge without explicit approval.
+
+
+### Platform administration follow-up — global subscription anomaly coverage — 2026-12-26
+
+- Refined the duplicate-active-subscription metric so it is evaluated for every tenant, including tenants that have no business Workspace. Previously the aggregation loop skipped zero-Workspace tenants before recording the anomaly; this is corrected.
+- Expanded the regression test to include a second tenant with duplicate active subscriptions but no business Workspace. Expected integrity signal is two affected tenants while the business Workspace usage totals remain one tenant / one Workspace.
+- Commits: `2eab9e044a8f65a50c1ee9ae59a03bd75ffc8d42` (platform-wide anomaly aggregation), `4a17f3de0f15afb7732eb3863b4a11035b861fe4` (no-Workspace regression coverage).
+- Latest implementation/test HEAD: `4a17f3de0f15afb7732eb3863b4a11035b861fe4`. No workflow run or combined status context was returned for this exact SHA. No test, Pint, TypeScript, Vite or MySQL pass is claimed for the new changes.
+- Latest observed compare to `development`: **1,651 ahead / 1,500 behind**, `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase or merge was performed.
+- Next: validate the new platform-admin tests and frontend warning states on the exact branch head; continue the remaining access-control and operational-health review. Protected branches remain untouched.
