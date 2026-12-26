@@ -8648,7 +8648,7 @@ class FinancialDocumentService
                     || (string) $reconciliation->direction !== $expectedDirection
                     || strtoupper((string) $reconciliation->currency) !== strtoupper((string) $bank->currency)
                     || Decimal::compare((string) $reconciliation->amount, ltrim((string) $bank->amount, '-')) !== 0
-                    || (int) $reconciliation->allocation_count < 2
+                    || (int) $reconciliation->allocation_count < 1
                     || ($bankAccount->branch_id !== null
                         && (int) ($cheque->branch_id ?? 0) !== (int) $bankAccount->branch_id)
                     || ($reconciliation->branch_id === null
