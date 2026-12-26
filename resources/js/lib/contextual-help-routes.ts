@@ -8,6 +8,8 @@ export type GuideId =
     | 'hospitality'
     | 'manufacturing'
     | 'operations'
+    | 'procurement'
+    | 'cash-register'
     | 'purchasing'
     | 'pos'
     | 'restaurant'
