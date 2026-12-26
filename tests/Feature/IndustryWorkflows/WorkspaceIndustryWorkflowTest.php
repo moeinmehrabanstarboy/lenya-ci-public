@@ -11699,6 +11699,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ));
         $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $part->getKey());
         $this->assertNotNull($restrictedRow);
+        $restrictedTransitionKeys = collect($restrictedRow['transitions'])->pluck('key')->all();
+        $this->assertNotContains('reserved', $restrictedTransitionKeys);
+        $this->assertContains('cancelled', $restrictedTransitionKeys);
         $this->assertNull($restrictedRow['linkedProduct']);
         $this->assertNull($restrictedRow['linkedStockReservation']);
         foreach (['store_sku', 'store_warehouse_id', 'store_lot_number', 'store_serial_numbers'] as $storeField) {
