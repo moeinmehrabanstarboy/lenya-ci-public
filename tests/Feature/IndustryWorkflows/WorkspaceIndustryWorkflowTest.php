@@ -11408,7 +11408,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
     }
 
-
     private function grantBranchScopedIndustryWorkflowAccess(
         Tenant $tenant,
         Workspace $workspace,

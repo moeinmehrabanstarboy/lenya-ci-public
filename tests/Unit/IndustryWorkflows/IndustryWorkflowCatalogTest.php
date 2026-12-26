@@ -253,7 +253,7 @@ final class IndustryWorkflowCatalogTest extends TestCase
             ),
         );
         $this->assertSame(
-            ['planned_quantity' => 100, 'actual_quantity' => 96.5],
+            ['planned_quantity' => '100.0000', 'actual_quantity' => '96.5000'],
             IndustryWorkflowCatalog::normalizeDetails(
                 'bakery_grains',
                 'production_batch',

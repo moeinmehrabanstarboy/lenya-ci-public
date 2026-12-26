@@ -738,7 +738,7 @@ final class IndustryWorkflowCatalog
                         'fields' => [
                             'service_reference' => ['label' => 'شناسه درخواست', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:80']],
                             'requested_service' => ['label' => 'نوع خدمت درخواستی', 'type' => 'select', 'required' => true, 'option_labels' => ['information' => 'دریافت اطلاعات', 'account_documentation' => 'راهنمایی اسناد اداری', 'licensed_provider_referral' => 'ارجاع به ارائه‌دهنده مجاز'],
-                            'options' => ['information', 'account_documentation', 'licensed_provider_referral'], 'rules' => ['required', 'string', 'in:information,account_documentation,licensed_provider_referral']],
+                                'options' => ['information', 'account_documentation', 'licensed_provider_referral'], 'rules' => ['required', 'string', 'in:information,account_documentation,licensed_provider_referral']],
                             'source_currency' => ['label' => 'ارز مبدأ (کد)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'size:3']],
                             'target_currency' => ['label' => 'ارز مقصد (کد)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'size:3']],
                             'provider_reference' => ['label' => 'مرجع ارائه‌دهنده مجاز', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
@@ -825,7 +825,7 @@ final class IndustryWorkflowCatalog
                         'fields' => [
                             'sku_reference' => ['label' => 'مرجع کالا در انبار', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'measurement_kind' => ['label' => 'نوع اندازه‌گیری', 'type' => 'select', 'required' => true, 'option_labels' => ['length' => 'طول', 'area' => 'مساحت', 'weight' => 'وزن', 'piece' => 'تعداد'],
-                            'options' => ['length', 'area', 'weight', 'piece'], 'rules' => ['required', 'string', 'in:length,area,weight,piece']],
+                                'options' => ['length', 'area', 'weight', 'piece'], 'rules' => ['required', 'string', 'in:length,area,weight,piece']],
                             'measured_quantity' => ['label' => 'مقدار اندازه‌گیری‌شده', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000000']],
                             'unit' => ['label' => 'واحد اندازه‌گیری', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
                             'width_mm' => ['label' => 'عرض (میلی‌متر)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'gt:0', 'max:30000']],
@@ -945,7 +945,7 @@ final class IndustryWorkflowCatalog
                             'print_product' => ['label' => 'نوع کار چاپی', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
                             'paper_size' => ['label' => 'قطع یا اندازه کاغذ', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:40']],
                             'color_mode' => ['label' => 'نوع چاپ', 'type' => 'select', 'required' => false, 'option_labels' => ['mono' => 'سیاه‌وسفید', 'color' => 'رنگی'],
-                            'options' => ['mono', 'color'], 'rules' => ['nullable', 'string', 'in:mono,color']],
+                                'options' => ['mono', 'color'], 'rules' => ['nullable', 'string', 'in:mono,color']],
                             'page_count' => ['label' => 'تعداد صفحه', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:1', 'max:100000']],
                             'copy_count' => ['label' => 'تعداد نسخه', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:100000']],
                             'finishing_type' => ['label' => 'نوع تکمیل یا صحافی', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
