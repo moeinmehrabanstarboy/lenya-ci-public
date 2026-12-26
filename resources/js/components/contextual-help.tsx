@@ -32,6 +32,9 @@ import {
 
 type ContextualHelpPageProps = {
     locale?: string;
+    permissions?: {
+        canRequest?: boolean;
+    };
     uxPreferences?: {
         contextualHelpDismissed?: string[];
     };
@@ -121,16 +124,26 @@ export default function ContextualHelp() {
         resolveContextualHelpAccountSpotlightTargets(currentPath);
     const routeSpotlightTargets =
         resolveContextualSpotlightTargets(currentPath);
+    const isProcurementPage = guideId === 'procurement';
+    const canCreateProcurementRequest = props.permissions?.canRequest !== false;
+    const permissionScopedTargets =
+        isProcurementPage && !canCreateProcurementRequest
+            ? ['procurement-overview', 'procurement-requests']
+            : null;
     const spotlightTargets =
         guideId === 'account'
             ? accountSpotlightTargets
-            : (routeSpotlightTargets ?? GUIDE_SPOTLIGHT_TARGETS[guideId]);
+            : (permissionScopedTargets ??
+              routeSpotlightTargets ??
+              GUIDE_SPOTLIGHT_TARGETS[guideId]);
     const isTenantMembersPage = /^\/tenant\/members(?:\/|$)/.test(currentPath);
-    const isProcurementPage = guideId === 'procurement';
-    const stepNumbers =
-        isTenantMembersPage || isProcurementPage
-            ? [1, 2, 3, 4]
-            : [1, 2, 3].slice(0, spotlightTargets.length);
+    const stepNumbers = isTenantMembersPage
+        ? [1, 2, 3, 4]
+        : isProcurementPage
+          ? canCreateProcurementRequest
+              ? [1, 2, 3, 4]
+              : [1, 4]
+          : [1, 2, 3].slice(0, spotlightTargets.length);
     const steps = stepNumbers.map((step) => ({
         title: guideText('step.' + step + '.title'),
         description: guideText('step.' + step + '.description'),
