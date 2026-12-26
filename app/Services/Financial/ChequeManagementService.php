@@ -267,10 +267,11 @@ final class ChequeManagementService
     }
 
     /**
-     * Cheque documents may be denominated in a foreign currency while the
-     * settlement bank account is denominated in either that currency or the
-     * workspace base currency. The shared payable/receivable services post the
-     * cash leg in base currency using this exact, snapshotted rate.
+     * Cheque face values retain their own currency and cheque-to-base rate.
+     * Settlement may use any supported bank-account currency. When that currency
+     * is neither the cheque/document currency nor the workspace base currency,
+     * the caller provides a separate account-side amount and account-to-base FX
+     * rate to the shared payable/receivable payment services.
      */
     private function normalizeChequeExchangeRate(
         string $currency,
@@ -2175,6 +2176,8 @@ final class ChequeManagementService
                 $prepared[] = [
                     'document_id' => $documentId,
                     'amount' => $amount,
+                    'account_amount' => $allocation['account_amount'] ?? null,
+                    'account_exchange_rate' => $allocation['account_exchange_rate'] ?? null,
                     'document' => $document,
                 ];
             }

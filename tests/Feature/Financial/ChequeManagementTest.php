@@ -974,7 +974,7 @@ class ChequeManagementTest extends TestCase
                 'currency' => 'EUR',
                 'exchange_rate' => '1.1000',
                 'due_date' => now()->addDays(3)->toDateString(),
-                'receivable_id' => $receivable->getKey(),
+                'receivable_id' => (int) $receivable->id,
                 'idempotency_key' => 'third-cheque-register-0001',
             ],
         );

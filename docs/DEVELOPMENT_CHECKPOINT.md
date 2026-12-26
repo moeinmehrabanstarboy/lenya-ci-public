@@ -9607,3 +9607,14 @@ Six tests were added for:
 - Validation pending on this exact commit: SQLite full suite, MySQL 8.4 full suite/migration lifecycle, frontend contracts/build and Security Audit. Prior latest run on `000d8682` had Security Audit passed; MySQL migrations were still running and full tests were pending. No local WAMP/browser acceptance has been performed.
 - No changes to `main`, Industry Pack branch or PR state; no merge, rebase or force-push.
 - Next: collect exact-head tests, correct any reproducible failures, and continue the financial reconciliation edge-case suite.
+
+
+## Assistant 4 — exact-head cheque FX regression fixes — 2026-12-26
+
+- Source run on `1982c8f3` recorded 2 PHPUnit errors (2,002 tests, 24,269 assertions, 13 skipped):
+  - The new single incoming cheque test called `getKey()` on the query-builder `stdClass` receivable row. Use its integer `id`.
+  - Multi-document cheque settlement validated each account-side FX input, but the service's prepared allocation snapshot omitted `account_amount` and `account_exchange_rate` before invoking the payment service. Preserve both fields in the prepared allocation so each payment receives its own bank-currency snapshot.
+- Updated the cheque FX policy docblock to reflect supported third-currency bank accounts and distinct account-side amount/rate inputs.
+- Changed files in this fix: `app/Services/Financial/ChequeManagementService.php`, `tests/Feature/Financial/ChequeManagementTest.php`, and this checkpoint.
+- Re-run the exact-head SQLite suite, outgoing/incoming cheque tests, MySQL 8.4 full suite and migration lifecycle. No passing result is claimed for the fix until its run finishes.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase or force-push.
