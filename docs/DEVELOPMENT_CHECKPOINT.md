@@ -9879,3 +9879,14 @@ Six tests were added for:
 - Exact-head CI lookup for code/test SHA `e3c4f5ca461200defc6881139c36fd74cd95c31c` returned no workflow runs and no combined status rows; no test pass is claimed. Local Node tests were not run in this environment.
 - Next: verify CI when it becomes available, then audit inventory posting contracts and design the additive traceability ledger without bypassing official inventory workflows.
 - Work only on this feature branch; `main` unchanged; no merge/rebase/cherry-pick/PR merge/force-push.
+
+## Assistant Matin — Universal Scanner GS1 resolution and HID hardening — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`; latest implementation/test SHA: `d6142b4b717889b0e00798e5a27674b7d4205609`; scanner-specific checkpoint sync: `fb43011b13da7c3d4ee746dae8b12e7a71aa0f68`.
+- HID keyboard-wedge input now clamps both configured min/max payload bounds to the 512-character hard limit; regression verifies that the 513th character is rejected.
+- GS1 resolver now deterministically prefers an active equivalent alias for the same product when an inactive historical alias also matches the normalized GTIN-14. Cross-product candidate ambiguity is still rejected; inactive is returned only when no active candidate remains. Added a feature regression for legacy EAN primary deactivation and active UPC alias resolution.
+- Changed: `resources/js/lib/universal-scanner-core.mjs`, `tests/Frontend/Scanner/universal-scanner.test.mjs`, `app/Services/Operations/SharedOperationsService.php`, `tests/Feature/Operations/UniversalScannerServiceTest.php`, and scanner checkpoint.
+- Exact-head workflow/status lookup on `d6142b4b717889b0e00798e5a27674b7d4205609` returned no runs/status rows. Local Node/PHPUnit was not run; no green test claim.
+- Mission remains approximately 75% complete, not merge-ready. Structured lot/serial/expiry traceability movements linked to official stock movements and physical camera/HID/WAMP/browser/Axe/screen-reader acceptance remain outstanding.
+- Next: check exact-head CI when available, then implement the additive traceability ledger only after mapping all official stock movement callers and preserving existing valuation/idempotency/confirmation contracts.
+- Continue only on this feature branch; `main` unchanged; no merge/rebase/cherry-pick/PR merge/force-push.
