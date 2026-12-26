@@ -43,7 +43,7 @@
 | 26 | Performance UX | 🟡 loading/route transition/PWA foundations موجود؛ baseline جامع باز | حفظ loading فعلی، کاهش CLS، cache freshness، image/virtualization |
 | 27 | Privacy Dashboard & Security | 🟡 settings امنیت و analytics consent موجود؛ privacy hub کامل باز | sessions/export/delete transparency و re-auth برای اقدام حساس |
 | 28 | Learning Center & Product Tours | 🟡 کتابخانه عمومی ۲۹ مقاله منتشرشده، جست‌وجوی چندواژه‌ای، TOC، مقالات مرتبط و بازخورد فعال‌اند؛ Contextual Help صفحه اعضای Tenant را اکنون مستقیماً به مقاله منتشرشده «اعضا و دسترسی‌ها» متصل می‌کند؛ Tour این صفحه یک گام چهارم اختصاصی دارد و سایر راهنماها سه‌مرحله‌ای می‌مانند | نسخه‌بندی معتبر براساس release واقعی، تکمیل راهنماهای سطح عملیات/فرم و پوشش کامل پنج‌زبانه/صفحه‌خوان |
-| 29 | Cognitive UX / Progressive Complexity | ⬜ ممیزی سراسری باز | سلسله‌مراتب، اصطلاحات سازگار و progressive disclosure بدون مخفی‌سازی |
+| 29 | Cognitive UX / Progressive Complexity | 🟡 فرم ساخت کمپین Growth فیلدهای ضروری را در اولویت نمایش می‌دهد؛ UTMهای اختیاری در یک disclosure بومی و قابل‌دسترسی، بسته به‌صورت پیش‌فرض و بدون حذف از payload قرار گرفته‌اند | ممیزی سراسری همه فرم‌ها، اصطلاحات، سلسله‌مراتب، هشدار قبل از مخفی‌سازی/از دست‌رفتن داده و progressive disclosure صفحه‌به‌صفحه |
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Shared Clipboard hook is SSR-safe and protects copied-state ordering under concurrent calls; Feature Discovery copies allow-listed same-origin internal links with localized success/failure feedback | Public read-only sharing with a separate scoped grant, expiry/revocation and access review; never treat an authenticated internal link as a public share |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
 | 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
@@ -652,3 +652,11 @@ This section records work performed after the original isolated-branch implement
 - The seven additional route families are exact-match only. Their nested spend/report/preview/edit/download pages do not inherit an index tour.
 - Resolver and live-page source assertions were added. Browser-visible target verification, responsive behavior, accessibility and final five-locale acceptance remain open.
 
+
+
+## Assistant 2 UX — Progressive campaign setup — 2026-12-26
+
+- Reduced initial cognitive load in Growth campaign creation by grouping optional UTM Source/Medium/Campaign fields under a native `details/summary` disclosure, collapsed by default.
+- Required campaign name/objective/channel and the existing budget, currency and date controls remain visible. UTM inputs remain mounted and submitted unchanged when collapsed; no campaign payload or backend behavior changed.
+- The summary is keyboard-operable by native browser semantics, has a minimum 44px target and visible focus styling. A frontend contract verifies all three UTM fields remain optional and inside the disclosure.
+- This advances item 29 but does not close its global cognitive UX audit. Exact-head tests/build and visual/browser acceptance are still required.

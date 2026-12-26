@@ -9363,3 +9363,12 @@ Six tests were added for:
 - The dedicated Growth validation on prior development HEAD reported one TypeScript error in the receivables payment-history UI: the page rendered the shared `Badge` component for reversal/recorded payment states but had not imported it. The payable page already imports the same component.
 - Added the missing `Badge` import to `resources/js/pages/workspaces/financial-receivables/index.tsx`. This is a compile-only correction; no payment reversal logic, API, authorization or state handling changed.
 - Growth backend tests and Growth dependency security audit passed on the parent slice; its frontend type check surfaced this missing import. Re-run the exact-head type check/build and full test/security/MySQL workflows before claiming a pass.
+
+
+## Assistant 2 UX — Progressive disclosure for Growth campaign form — 2026-12-26
+
+- Active branch: `development`; parent HEAD: `37266e54fc3398fe2fc78d415a7e66984aee9052`.
+- Wrapped only the three optional UTM tracking fields in a native, collapsed-by-default `details/summary` disclosure. Core campaign fields and submit action remain visible. Collapsed UTM controls stay in the DOM and continue to be submitted, preserving payload semantics.
+- Added visible focus styling and a 44px summary target; added a frontend regression assertion that all three UTM inputs remain optional and live inside the disclosure.
+- No campaign API, validation, authorization, attribution model or storage behavior changed.
+- Exact-head formatting/static quality/frontend contracts/build, SQLite/MySQL, security and browser acceptance remain outstanding.

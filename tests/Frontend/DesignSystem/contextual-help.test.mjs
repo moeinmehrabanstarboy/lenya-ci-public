@@ -1337,6 +1337,23 @@ void test('branch pages expose targets for contextual workspace spotlights', () 
     );
 });
 
+void test('Growth campaign UTM fields remain optional and use native progressive disclosure', () => {
+    const start = growthCampaignsPage.indexOf('<details');
+    const end = growthCampaignsPage.indexOf('</details>', start);
+
+    assert.ok(start >= 0, 'Growth campaign attribution fields use a native details disclosure');
+    assert.ok(end > start, 'Growth campaign disclosure has a matching closing element');
+
+    const disclosure = growthCampaignsPage.slice(start, end);
+    assert.match(disclosure, /<summary[^>]*min-h-11/);
+    assert.match(disclosure, /تنظیمات پیشرفته ردیابی/);
+    assert.match(disclosure, /UTM Source/);
+    assert.match(disclosure, /UTM Medium/);
+    assert.match(disclosure, /UTM Campaign/);
+    assert.doesNotMatch(disclosure, /<input[^>]*required/);
+    assert.doesNotMatch(disclosure, /<details[^>]*open(?:=|\s|>)/);
+});
+
 void test('contextual guide controls meet 44px touch targets', () => {
     const smallButtons = [...guide.matchAll(/size="sm"/g)];
     assert.equal(smallButtons.length, 4);
