@@ -916,7 +916,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
                 'updated_at' => now(),
             ]);
             $this->fail('The database must reject a second settlement match for the same credit note source.');
-        } catch (\\Illuminate\\Database\\QueryException) {
+        } catch (\Illuminate\Database\QueryException) {
             $this->assertSame(1, DB::table('financial_commerce_settlement_line_matches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1130,7 +1130,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
                 'updated_at' => now(),
             ]);
             $this->fail('The database must reject a second settlement match for the same refund record.');
-        } catch (\\Illuminate\\Database\\QueryException) {
+        } catch (\Illuminate\Database\QueryException) {
             $this->assertSame(1, DB::table('financial_commerce_settlement_line_matches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
