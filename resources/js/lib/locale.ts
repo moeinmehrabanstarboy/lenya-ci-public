@@ -1456,16 +1456,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': 'اعضای حساب را مدیریت کن',
         'contextualHelp.workspace.step.4.description':
             'فهرست اعضا، نقش‌ها و دسترسی‌هایشان را بررسی کن؛ تغییر وضعیت حساب را فقط برای افراد مجاز انجام بده.',
-                'contextualHelp.operations.title': 'راهنمای عملیات روزانه',
-        'contextualHelp.operations.description': 'خرید، فروش، موجودی، صندوق و سایر کارهای روزانه را از بخش‌های عملیاتی فضای کاری مدیریت کن.',
-        'contextualHelp.operations.tips': 'پیش از شروع، شعبه و سطح دسترسی فعال را بررسی کن.\nبرای هر کار از بخش مرتبط مانند کالا، انبار، خرید، فروش یا صندوق استفاده کن.\nپیش از ثبت نهایی، طرف تجاری، اقلام، مقدار و جمع سند را بازبینی کن.',
+        'contextualHelp.operations.title': 'راهنمای عملیات روزانه',
+        'contextualHelp.operations.description':
+            'خرید، فروش، موجودی، صندوق و سایر کارهای روزانه را از بخش‌های عملیاتی فضای کاری مدیریت کن.',
+        'contextualHelp.operations.tips':
+            'پیش از شروع، شعبه و سطح دسترسی فعال را بررسی کن.\nبرای هر کار از بخش مرتبط مانند کالا، انبار، خرید، فروش یا صندوق استفاده کن.\nپیش از ثبت نهایی، طرف تجاری، اقلام، مقدار و جمع سند را بازبینی کن.',
         'contextualHelp.operations.step.1.title': 'نمای کلی عملیات را ببین',
-        'contextualHelp.operations.step.1.description': 'شاخص‌ها و پیش‌نیازهای نمایش‌داده‌شده را بررسی کن تا مسیر کار روشن باشد.',
+        'contextualHelp.operations.step.1.description':
+            'شاخص‌ها و پیش‌نیازهای نمایش‌داده‌شده را بررسی کن تا مسیر کار روشن باشد.',
         'contextualHelp.operations.step.2.title': 'بخش درست را انتخاب کن',
-        'contextualHelp.operations.step.2.description': 'از نوار عملیات به کالا، انبار، طرف‌های تجاری، خرید، فروش یا صندوق برو.',
+        'contextualHelp.operations.step.2.description':
+            'از نوار عملیات به کالا، انبار، طرف‌های تجاری، خرید، فروش یا صندوق برو.',
         'contextualHelp.operations.step.3.title': 'ثبت یا پیگیری را انجام بده',
-        'contextualHelp.operations.step.3.description': 'فرم اصلی همان بخش را تکمیل کن و پیش از ثبت، جزئیات و مجوزها را دوباره بررسی کن.',
-'contextualHelp.admin.title': 'مرکز مدیریت',
+        'contextualHelp.operations.step.3.description':
+            'فرم اصلی همان بخش را تکمیل کن و پیش از ثبت، جزئیات و مجوزها را دوباره بررسی کن.',
+        'contextualHelp.admin.title': 'مرکز مدیریت',
         'contextualHelp.admin.description':
             'گزارش‌ها و ابزارهای مدیریتی را در محدوده مجوز و دامنه انتخاب‌شده بررسی کن.',
         'contextualHelp.admin.tips':
@@ -5236,16 +5241,22 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': 'Manage account members',
         'contextualHelp.workspace.step.4.description':
             'Review members, roles and access; change an account’s status only when authorized.',
-                'contextualHelp.operations.title': 'Daily operations guide',
-        'contextualHelp.operations.description': 'Manage purchasing, sales, inventory, cash register and other daily work from the workspace operations area.',
-        'contextualHelp.operations.tips': 'Check the active branch and your access before starting.\nUse the relevant area for each task, such as catalog, inventory, purchasing, sales or cash register.\nReview the business party, items, quantities and document total before submitting.',
-        'contextualHelp.operations.step.1.title': 'Review the operations overview',
-        'contextualHelp.operations.step.1.description': 'Check the displayed metrics and prerequisites to understand what is ready for work.',
+        'contextualHelp.operations.title': 'Daily operations guide',
+        'contextualHelp.operations.description':
+            'Manage purchasing, sales, inventory, cash register and other daily work from the workspace operations area.',
+        'contextualHelp.operations.tips':
+            'Check the active branch and your access before starting.\nUse the relevant area for each task, such as catalog, inventory, purchasing, sales or cash register.\nReview the business party, items, quantities and document total before submitting.',
+        'contextualHelp.operations.step.1.title':
+            'Review the operations overview',
+        'contextualHelp.operations.step.1.description':
+            'Check the displayed metrics and prerequisites to understand what is ready for work.',
         'contextualHelp.operations.step.2.title': 'Choose the right section',
-        'contextualHelp.operations.step.2.description': 'Use the operations navigation to open catalog, inventory, parties, purchasing, sales or cash register.',
+        'contextualHelp.operations.step.2.description':
+            'Use the operations navigation to open catalog, inventory, parties, purchasing, sales or cash register.',
         'contextualHelp.operations.step.3.title': 'Complete or track a task',
-        'contextualHelp.operations.step.3.description': 'Use the main form in that section and review the details and permissions before submitting.',
-'contextualHelp.admin.title': 'Administration center',
+        'contextualHelp.operations.step.3.description':
+            'Use the main form in that section and review the details and permissions before submitting.',
+        'contextualHelp.admin.title': 'Administration center',
         'contextualHelp.admin.description':
             'Review administrative tools and reports within your authorized scope.',
         'contextualHelp.admin.tips':
@@ -9030,16 +9041,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': '管理账户成员',
         'contextualHelp.workspace.step.4.description':
             '查看成员、角色和访问权限；仅在获得授权时更改账户状态。',
-                'contextualHelp.operations.title': '日常运营指南',
-        'contextualHelp.operations.description': '在工作空间的运营区域管理采购、销售、库存、收银及其他日常工作。',
-        'contextualHelp.operations.tips': '开始前确认当前分支和访问权限。\n根据任务进入相应区域，例如商品目录、库存、采购、销售或收银。\n提交前核对往来方、商品、数量和单据总额。',
+        'contextualHelp.operations.title': '日常运营指南',
+        'contextualHelp.operations.description':
+            '在工作空间的运营区域管理采购、销售、库存、收银及其他日常工作。',
+        'contextualHelp.operations.tips':
+            '开始前确认当前分支和访问权限。\n根据任务进入相应区域，例如商品目录、库存、采购、销售或收银。\n提交前核对往来方、商品、数量和单据总额。',
         'contextualHelp.operations.step.1.title': '查看运营概览',
-        'contextualHelp.operations.step.1.description': '检查页面显示的指标和前置条件，了解当前可以开展的工作。',
+        'contextualHelp.operations.step.1.description':
+            '检查页面显示的指标和前置条件，了解当前可以开展的工作。',
         'contextualHelp.operations.step.2.title': '选择正确的模块',
-        'contextualHelp.operations.step.2.description': '通过运营导航打开商品目录、库存、往来方、采购、销售或收银。',
+        'contextualHelp.operations.step.2.description':
+            '通过运营导航打开商品目录、库存、往来方、采购、销售或收银。',
         'contextualHelp.operations.step.3.title': '完成或跟进任务',
-        'contextualHelp.operations.step.3.description': '填写对应模块的主要表单，并在提交前检查信息和权限。',
-'contextualHelp.admin.title': '管理中心',
+        'contextualHelp.operations.step.3.description':
+            '填写对应模块的主要表单，并在提交前检查信息和权限。',
+        'contextualHelp.admin.title': '管理中心',
         'contextualHelp.admin.description':
             '在授权范围内查看管理工具和平台报告。',
         'contextualHelp.admin.tips':
@@ -12687,16 +12703,22 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': 'Gérer les membres du compte',
         'contextualHelp.workspace.step.4.description':
             'Examinez les membres, les rôles et les accès ; ne modifiez le statut d’un compte qu’avec l’autorisation requise.',
-                'contextualHelp.operations.title': 'Guide des opérations quotidiennes',
-        'contextualHelp.operations.description': 'Gérez les achats, les ventes, les stocks, la caisse et les tâches quotidiennes depuis l’espace des opérations.',
-        'contextualHelp.operations.tips': 'Vérifiez la succursale active et vos autorisations avant de commencer.\nUtilisez la section adaptée à chaque tâche : catalogue, stocks, achats, ventes ou caisse.\nAvant l’envoi, vérifiez le tiers, les articles, les quantités et le total du document.',
+        'contextualHelp.operations.title': 'Guide des opérations quotidiennes',
+        'contextualHelp.operations.description':
+            'Gérez les achats, les ventes, les stocks, la caisse et les tâches quotidiennes depuis l’espace des opérations.',
+        'contextualHelp.operations.tips':
+            'Vérifiez la succursale active et vos autorisations avant de commencer.\nUtilisez la section adaptée à chaque tâche : catalogue, stocks, achats, ventes ou caisse.\nAvant l’envoi, vérifiez le tiers, les articles, les quantités et le total du document.',
         'contextualHelp.operations.step.1.title': 'Consulter la vue d’ensemble',
-        'contextualHelp.operations.step.1.description': 'Vérifiez les indicateurs et les prérequis affichés pour savoir quelles tâches sont prêtes.',
+        'contextualHelp.operations.step.1.description':
+            'Vérifiez les indicateurs et les prérequis affichés pour savoir quelles tâches sont prêtes.',
         'contextualHelp.operations.step.2.title': 'Choisir la bonne section',
-        'contextualHelp.operations.step.2.description': 'Utilisez la navigation des opérations pour ouvrir le catalogue, les stocks, les tiers, les achats, les ventes ou la caisse.',
-        'contextualHelp.operations.step.3.title': 'Effectuer ou suivre une tâche',
-        'contextualHelp.operations.step.3.description': 'Remplissez le formulaire principal de la section et vérifiez les données et autorisations avant l’envoi.',
-'contextualHelp.admin.title': 'Centre d’administration',
+        'contextualHelp.operations.step.2.description':
+            'Utilisez la navigation des opérations pour ouvrir le catalogue, les stocks, les tiers, les achats, les ventes ou la caisse.',
+        'contextualHelp.operations.step.3.title':
+            'Effectuer ou suivre une tâche',
+        'contextualHelp.operations.step.3.description':
+            'Remplissez le formulaire principal de la section et vérifiez les données et autorisations avant l’envoi.',
+        'contextualHelp.admin.title': 'Centre d’administration',
         'contextualHelp.admin.description':
             'Consultez les outils et rapports administratifs dans le périmètre autorisé.',
         'contextualHelp.admin.tips':
@@ -16747,16 +16769,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Управление участниками аккаунта',
         'contextualHelp.workspace.step.4.description':
             'Проверяйте участников, роли и доступ; меняйте статус аккаунта только при наличии разрешения.',
-                'contextualHelp.operations.title': 'Руководство по ежедневным операциям',
-        'contextualHelp.operations.description': 'Управляйте закупками, продажами, запасами, кассой и другими повседневными задачами в разделе операций рабочего пространства.',
-        'contextualHelp.operations.tips': 'Перед началом проверьте активный филиал и свои права доступа.\nДля каждой задачи используйте соответствующий раздел: каталог, запасы, закупки, продажи или касса.\nПеред отправкой проверьте контрагента, позиции, количество и итог документа.',
+        'contextualHelp.operations.title':
+            'Руководство по ежедневным операциям',
+        'contextualHelp.operations.description':
+            'Управляйте закупками, продажами, запасами, кассой и другими повседневными задачами в разделе операций рабочего пространства.',
+        'contextualHelp.operations.tips':
+            'Перед началом проверьте активный филиал и свои права доступа.\nДля каждой задачи используйте соответствующий раздел: каталог, запасы, закупки, продажи или касса.\nПеред отправкой проверьте контрагента, позиции, количество и итог документа.',
         'contextualHelp.operations.step.1.title': 'Откройте обзор операций',
-        'contextualHelp.operations.step.1.description': 'Проверьте показатели и предварительные условия, чтобы понять, какие задачи готовы к выполнению.',
+        'contextualHelp.operations.step.1.description':
+            'Проверьте показатели и предварительные условия, чтобы понять, какие задачи готовы к выполнению.',
         'contextualHelp.operations.step.2.title': 'Выберите нужный раздел',
-        'contextualHelp.operations.step.2.description': 'Через навигацию операций откройте каталог, запасы, контрагентов, закупки, продажи или кассу.',
-        'contextualHelp.operations.step.3.title': 'Выполните задачу или проверьте статус',
-        'contextualHelp.operations.step.3.description': 'Заполните основную форму раздела и проверьте данные и разрешения перед отправкой.',
-'contextualHelp.admin.title': 'Центр администрирования',
+        'contextualHelp.operations.step.2.description':
+            'Через навигацию операций откройте каталог, запасы, контрагентов, закупки, продажи или кассу.',
+        'contextualHelp.operations.step.3.title':
+            'Выполните задачу или проверьте статус',
+        'contextualHelp.operations.step.3.description':
+            'Заполните основную форму раздела и проверьте данные и разрешения перед отправкой.',
+        'contextualHelp.admin.title': 'Центр администрирования',
         'contextualHelp.admin.description':
             'Просматривайте административные инструменты и отчёты в пределах своих полномочий.',
         'contextualHelp.admin.tips':
