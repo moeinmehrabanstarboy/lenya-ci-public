@@ -6133,7 +6133,7 @@ class SharedOperationsService
 
         abort_unless($product, 404);
 
-        return DB::table('operations_product_barcodes')
+        $items = DB::table('operations_product_barcodes')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('product_id', $productId)
@@ -6147,7 +6147,30 @@ class SharedOperationsService
                 'is_primary' => (bool) $row->is_primary,
                 'status' => (string) $row->status,
                 'created_at' => (string) $row->created_at,
+                'is_legacy' => false,
             ])->all();
+
+        $legacyValue = BarcodeValue::normalize((string) ($product->barcode ?? ''));
+        if ($legacyValue !== '') {
+            $legacyHash = hash('sha256', $legacyValue);
+            $registered = collect($items)->contains(
+                fn (array $item): bool => hash_equals($legacyHash, hash('sha256', $item['value'])),
+            );
+
+            if (! $registered) {
+                array_unshift($items, [
+                    'id' => null,
+                    'value' => $legacyValue,
+                    'format' => null,
+                    'is_primary' => true,
+                    'status' => 'active',
+                    'created_at' => null,
+                    'is_legacy' => true,
+                ]);
+            }
+        }
+
+        return $items;
     }
 
     /**
@@ -6176,6 +6199,28 @@ class SharedOperationsService
                 ->first();
 
             abort_unless($product, 404);
+
+            $this->ensureLegacyPrimaryBarcode(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $product,
+                $actor,
+            );
+
+            $legacyCollision = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNotNull('barcode')
+                ->where('barcode', $value)
+                ->where('id', '!=', $productId)
+                ->get(['id', 'barcode'])
+                ->first(fn (object $row): bool => (string) $row->barcode === $value);
+
+            if ($legacyCollision) {
+                throw ValidationException::withMessages([
+                    'value' => 'این شناسه از قبل در کاتالوگ همین فضای کاری استفاده شده است.',
+                ]);
+            }
 
             $valueHash = hash('sha256', $value);
             $makePrimary = (bool) ($data['is_primary'] ?? false) || trim((string) ($product->barcode ?? '')) === '';
@@ -6241,6 +6286,30 @@ class SharedOperationsService
                         ->where('workspace_id', $workspace->getKey())
                         ->where('id', $productId)
                         ->update(['barcode' => $value, 'updated_at' => now()]);
+
+                    DB::table('operations_product_barcode_events')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'product_id' => $productId,
+                        'actor_user_id' => $actor->getKey(),
+                        'event_type' => 'barcode_primary_changed',
+                        'idempotency_key' => $key,
+                        'payload_hash' => $payloadHash,
+                        'metadata' => json_encode([
+                            'barcode_id' => (int) $existingBarcode->id,
+                            'value' => $value,
+                            'format' => $format,
+                            'is_primary' => true,
+                        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                        'occurred_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.product.barcode.primary_changed', 'operations_product', $productId, [
+                        'barcode_id' => (int) $existingBarcode->id,
+                        'value_hash' => $valueHash,
+                    ]);
                 }
 
                 return (int) $existingBarcode->id;
@@ -6432,6 +6501,120 @@ class SharedOperationsService
                 'was_primary' => $wasPrimary,
             ]);
         });
+    }
+
+
+    /**
+     * Reconcile the legacy primary barcode before adding aliases. This keeps
+     * product forms that still write operations_products.barcode compatible.
+     */
+    private function ensureLegacyPrimaryBarcode(int $tenantId, int $workspaceId, object $product, User $actor): void
+    {
+        $value = BarcodeValue::normalize((string) ($product->barcode ?? ''));
+        if ($value === '') {
+            return;
+        }
+
+        $legacyCollision = DB::table('operations_products')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereNotNull('barcode')
+            ->where('barcode', $value)
+            ->where('id', '!=', $product->id)
+            ->get(['id', 'barcode'])
+            ->first(fn (object $row): bool => (string) $row->barcode === $value);
+
+        if ($legacyCollision) {
+            throw ValidationException::withMessages([
+                'value' => 'بارکد اصلی این کالا در داده‌های قدیمی تکراری است و ابتدا باید تعارض آن رفع شود.',
+            ]);
+        }
+
+        $valueHash = hash('sha256', $value);
+        $existing = DB::table('operations_product_barcodes')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('value_hash', $valueHash)
+            ->lockForUpdate()
+            ->first();
+
+        if ($existing && (int) $existing->product_id !== (int) $product->id) {
+            throw ValidationException::withMessages([
+                'value' => 'بارکد اصلی این کالا به محصول دیگری اختصاص یافته است.',
+            ]);
+        }
+
+        if ($existing && $existing->status !== 'active') {
+            throw ValidationException::withMessages([
+                'value' => 'بارکد اصلی این کالا قبلاً غیرفعال شده است.',
+            ]);
+        }
+
+        $barcodeId = $existing ? (int) $existing->id : (int) DB::table('operations_product_barcodes')->insertGetId([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'product_id' => $product->id,
+            'value' => $value,
+            'value_hash' => $valueHash,
+            'format' => null,
+            'is_primary' => true,
+            'status' => 'active',
+            'created_by' => $actor->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if ($existing && ! (bool) $existing->is_primary) {
+            DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $product->id)
+                ->update(['is_primary' => false, 'updated_at' => now()]);
+            DB::table('operations_product_barcodes')
+                ->where('id', $barcodeId)
+                ->update(['is_primary' => true, 'updated_at' => now()]);
+        } else {
+            DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $product->id)
+                ->where('id', '!=', $barcodeId)
+                ->where('is_primary', true)
+                ->update(['is_primary' => false, 'updated_at' => now()]);
+        }
+
+        if (! $existing || ! (bool) $existing->is_primary) {
+            $eventKey = hash('sha256', 'legacy-primary|'.$tenantId.'|'.$workspaceId.'|'.$product->id.'|'.$valueHash);
+            $eventExists = DB::table('operations_product_barcode_events')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('idempotency_key', $eventKey)
+                ->exists();
+
+            if (! $eventExists) {
+                DB::table('operations_product_barcode_events')->insert([
+                    'tenant_id' => $tenantId,
+                    'workspace_id' => $workspaceId,
+                    'product_id' => $product->id,
+                    'actor_user_id' => $actor->getKey(),
+                    'event_type' => 'barcode_primary_reconciled',
+                    'idempotency_key' => $eventKey,
+                    'payload_hash' => hash('sha256', json_encode([
+                        'product_id' => (int) $product->id,
+                        'value_hash' => $valueHash,
+                        'source' => 'legacy_barcode',
+                    ], JSON_THROW_ON_ERROR)),
+                    'metadata' => json_encode([
+                        'barcode_id' => $barcodeId,
+                        'value_hash' => $valueHash,
+                        'source' => 'legacy_barcode',
+                    ], JSON_THROW_ON_ERROR),
+                    'occurred_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
     }
 
 }
