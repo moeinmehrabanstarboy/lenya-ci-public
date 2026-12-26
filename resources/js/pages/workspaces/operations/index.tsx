@@ -326,7 +326,7 @@ export default function OperationsDashboard() {
                 dir="rtl"
                 className="operations-dashboard-page mx-auto max-w-7xl min-w-0 space-y-6 pb-10"
             >
-                <header className="operations-dashboard-header flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                <header className="operations-dashboard-header flex flex-col justify-between gap-3 sm:flex-row sm:items-start" data-lenya-tour-target="operations-overview-overview">
                     <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold tracking-tight">
@@ -351,7 +351,10 @@ export default function OperationsDashboard() {
                     </Badge>
                 </header>
 
-                <Card className="operations-dashboard-guide overflow-hidden">
+                <Card
+                    className="operations-dashboard-guide overflow-hidden"
+                    data-lenya-tour-target="operations-overview-primary-task"
+                >
                     <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                         <div className="flex min-w-0 items-start gap-3">
                             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
@@ -380,7 +383,10 @@ export default function OperationsDashboard() {
                     </CardContent>
                 </Card>
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
+                    data-lenya-tour-target="operations-overview-metrics"
+                >
                     <MetricCard
                         title="کالا و خدمات"
                         value={metrics.products}
