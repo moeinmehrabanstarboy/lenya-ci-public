@@ -1280,20 +1280,26 @@ void test('contextual help resolves Workspace vertical routes to published guide
             const operationsTargetSuffix = isOperationsTarget
                 ? target.slice(('operations-' + operationsSection + '-').length)
                 : '';
-            const hasRenderedTarget = isPayrollTab
-                ? pageSource.includes(
-                      "data-lenya-tour-target={'payroll-' + key}",
-                  ) &&
-                  pageSource.includes(
-                      "['" + target.slice('payroll-'.length) + "'",
-                  )
-                : isOperationsTarget && isOperationsDashboard
-                  ? pageSource.includes(
-                        'data-lenya-tour-target="' + target + '"',
-                    )
-                  : isOperationsTarget &&
-                    operationsTargetSuffix === 'primary-task'
-                  ? pageSource.includes(
+            let hasRenderedTarget = false;
+
+            if (isPayrollTab) {
+                hasRenderedTarget =
+                    pageSource.includes(
+                        "data-lenya-tour-target={'payroll-' + key}",
+                    ) &&
+                    pageSource.includes(
+                        "['" + target.slice('payroll-'.length) + "'",
+                    );
+            } else if (isOperationsDashboard) {
+                hasRenderedTarget = pageSource.includes(
+                    'data-lenya-tour-target="' + target + '"',
+                );
+            } else if (
+                isOperationsTarget &&
+                operationsTargetSuffix === 'primary-task'
+            ) {
+                hasRenderedTarget =
+                    pageSource.includes(
                         'let primaryPanelSpotlightAssigned = false;',
                     ) &&
                     pageSource.includes(
@@ -1301,22 +1307,22 @@ void test('contextual help resolves Workspace vertical routes to published guide
                     ) &&
                     pageSource.includes(
                         '`operations-${section}-primary-task`',
-                    )
-                  : isOperationsTarget
-                    ? pageSource.includes(
-                          'data-lenya-tour-target={`operations-${section}-' +
-                              operationsTargetSuffix +
-                              '`}',
-                      ) &&
-                      pageSource.includes("section === '" + operationsSection + "'")
-                    : pageSource.includes(
-                          'data-lenya-tour-target={`operations-${section}-' +
-                              operationsTargetSuffix +
-                              '`}',
-                      ) && pageSource.includes("'" + operationsSection + "'")
-                    : pageSource.includes(
-                          'data-lenya-tour-target="' + target + '"',
-                      );
+                    );
+            } else if (isOperationsTarget) {
+                hasRenderedTarget =
+                    pageSource.includes(
+                        'data-lenya-tour-target={`operations-${section}-' +
+                            operationsTargetSuffix +
+                            '`}',
+                    ) &&
+                    pageSource.includes(
+                        "section === '" + operationsSection + "'",
+                    );
+            } else {
+                hasRenderedTarget = pageSource.includes(
+                    'data-lenya-tour-target="' + target + '"',
+                );
+            }
 
             assert.ok(
                 hasRenderedTarget,
