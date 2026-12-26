@@ -1696,6 +1696,104 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
     }
 
+    public function test_partial_sale_return_cogs_accumulates_exact_decimal_cost_across_returns(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جمع دقیق بهای مرجوعی‌های جزئی فروش');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'PARTIAL-SALE-RETURN-COGS-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'PARTIAL-SALE-RETURN-COGS-WH');
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری جمع دقیق بهای مرجوعی',
+            'type' => 'customer',
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '4.0000',
+            'unit_cost' => '0.1000',
+            'currency' => 'USD',
+            'idempotency_key' => 'partial-sale-return-cogs-stock-0001',
+        ]);
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'partial-sale-return-cogs-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '4.0000',
+                'unit_price' => '1.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $saleCost = DB::table('operations_inventory_cost_journal_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->where('source_type', 'sale_cogs')
+            ->firstOrFail();
+        $this->assertSame('0.4000', Decimal::add('0.0000', (string) $saleCost->amount));
+
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+
+        foreach ([
+            ['key' => 'partial-sale-return-cogs-first-0001', 'quantity' => '1.0000'],
+            ['key' => 'partial-sale-return-cogs-second-001', 'quantity' => '2.0000'],
+            ['key' => 'partial-sale-return-cogs-third-0001', 'quantity' => '1.0000'],
+        ] as $index => $return) {
+            $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+                'idempotency_key' => $return['key'],
+                'reason' => 'مرجوعی مرحله '.($index + 1).' برای تطبیق بهای تمام‌شده',
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => $return['quantity'],
+                ]],
+            ]);
+        }
+
+        $returnCosts = DB::table('operations_inventory_cost_journal_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->where('source_type', 'sale_return_cogs')
+            ->orderBy('id')
+            ->pluck('amount');
+        $returnedCostTotal = '0.0000';
+        foreach ($returnCosts as $returnCost) {
+            $returnedCostTotal = Decimal::add($returnedCostTotal, (string) $returnCost);
+        }
+
+        $this->assertSame(
+            ['0.1000', '0.2000', '0.1000'],
+            $returnCosts->map(static fn ($value): string => Decimal::add('0.0000', (string) $value))->all(),
+        );
+        $this->assertSame('0.4000', $returnedCostTotal);
+        $this->assertSame(3, $returnCosts->count());
+        $this->assertDatabaseHas('operations_sales_order_items', [
+            'id' => $itemId,
+            'returned_quantity' => '4.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '4.0000',
+        ]);
+    }
+
     public function test_sale_return_idempotency_allows_exact_replay_and_rejects_changed_payload(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شناسه یکتای مرجوعی فروش');
