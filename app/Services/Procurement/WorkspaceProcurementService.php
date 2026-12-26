@@ -1800,19 +1800,27 @@ final class WorkspaceProcurementService
             ->where('categories.type', 'expense')
             ->whereIn('entries.type', ['expense', 'reversal'])
             ->when($budget->branch_id !== null, fn ($query) => $query->where('entries.branch_id', $budget->branch_id))
-            ->orderBy('lines.id')
-            ->get(['entries.type as entry_type', 'original.type as original_type', 'lines.side', 'lines.amount']);
+            ->select([
+                'lines.id as line_id',
+                'entries.type as entry_type',
+                'original.type as original_type',
+                'lines.side',
+                'lines.amount',
+            ])
+            ->orderBy('lines.id');
 
         $actual = '0.0000';
-        foreach ($actualRows as $actualRow) {
-            if ($actualRow->entry_type === 'expense' && $actualRow->side === 'debit') {
-                $actual = Decimal::add($actual, (string) $actualRow->amount);
-            } elseif ($actualRow->entry_type === 'reversal'
-                && $actualRow->original_type === 'expense'
-                && $actualRow->side === 'credit') {
-                $actual = Decimal::subtractSigned($actual, (string) $actualRow->amount);
+        $actualRows->chunkById(500, function ($rows) use (&$actual): void {
+            foreach ($rows as $actualRow) {
+                if ($actualRow->entry_type === 'expense' && $actualRow->side === 'debit') {
+                    $actual = Decimal::add($actual, (string) $actualRow->amount);
+                } elseif ($actualRow->entry_type === 'reversal'
+                    && $actualRow->original_type === 'expense'
+                    && $actualRow->side === 'credit') {
+                    $actual = Decimal::subtractSigned($actual, (string) $actualRow->amount);
+                }
             }
-        }
+        }, 'lines.id', 'line_id');
 
         $commitmentRows = DB::table('procurement_budget_commitments')
             ->where('tenant_id', $tenant->getKey())
@@ -1831,9 +1839,9 @@ final class WorkspaceProcurementService
             $commitments = Decimal::add($commitments, $committedAmount);
         }
 
-        $available = Decimal::subtract(
-            Decimal::subtract((string) $budget->target_amount, (string) $actual),
-            Decimal::add((string) $commitments, '0'),
+        $available = Decimal::subtractSigned(
+            Decimal::subtractSigned((string) $budget->target_amount, (string) $actual),
+            $commitments,
         );
         if (Decimal::compare($amount, $available) > 0) {
             throw ValidationException::withMessages(['budget_id' => 'مبلغ درخواست از مانده قابل‌تعهد بودجه بیشتر است.']);
