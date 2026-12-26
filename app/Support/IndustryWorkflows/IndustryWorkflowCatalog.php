@@ -296,6 +296,7 @@ final class IndustryWorkflowCatalog
                             'part_reference' => ['label' => 'شناسه ردیف قطعه', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
                             'store_sku' => ['label' => 'SKU قطعه در Store (اختیاری)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
                             'store_warehouse_id' => ['label' => 'انبار قطعه برای رزرو', 'type' => 'select', 'required' => false, 'options' => [], 'option_labels' => [], 'rules' => ['nullable', 'integer', 'min:1']],
+                            'store_lot_number' => ['label' => 'شماره بچ/لات قطعه (اختیاری)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'store_serial_numbers' => ['label' => 'شماره‌سریال‌ها (برای کالای سریالی، هر شماره در یک خط)', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:50000']],
                             'requested_quantity' => ['label' => 'مقدار درخواستی', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'decimal:0,4', 'max:1000000']],
                             'unit' => ['label' => 'واحد کالا', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:32']],
