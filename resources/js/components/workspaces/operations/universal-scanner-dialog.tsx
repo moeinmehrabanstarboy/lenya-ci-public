@@ -565,7 +565,7 @@ export default function UniversalScannerDialog({
                         </div>
                         {!cameraSupported ? (
                             <p role="status" className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-                                این مرورگر API داخلی تشخیص بارکد را ارائه نمی‌کند. ورودی USB یا Bluetooth همچنان قابل استفاده است.
+                                این مرورگر یا اتصال فعلی به دسترسی دوربین نیازمند HTTPS یا localhost دسترسی ندارد. ورودی USB یا Bluetooth همچنان قابل استفاده است.
                             </p>
                         ) : null}
                     </div>

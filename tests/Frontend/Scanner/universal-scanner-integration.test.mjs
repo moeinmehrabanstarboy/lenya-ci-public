@@ -62,7 +62,7 @@ test('camera selector targets enumerated video inputs and the torch is capabilit
 });
 
 test('scan quantity validation matches the four-decimal operation contract', () => {
-    assert.match(scannerDialog, /\^\\d\+\(\?:\\\.\\d\{1,4\}\)\?\$\/u/);
+    assert.ok(scannerDialog.includes(String.raw\`!/^\d+(?:\.\d{1,4})?$/u\`));
     assert.match(scannerDialog, /step="0\.0001"/);
     assert.match(scannerDialog, /حداکثر با چهار رقم اعشار/);
 });
