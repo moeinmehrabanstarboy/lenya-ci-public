@@ -3957,12 +3957,46 @@ final class ManufacturingService
     ): array {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, false);
         $value = BarcodeValue::assertValid($rawValue, $format);
+        $canonicalFormat = BarcodeValue::canonicalFormat($format);
 
         if (str_starts_with(strtoupper($value), 'LENYA-PRODUCT:')) {
             $value = substr($value, strlen('LENYA-PRODUCT:'));
         } elseif (str_starts_with(strtoupper($value), 'LENYA-SKU:')) {
             $value = substr($value, strlen('LENYA-SKU:'));
         }
+
+        $gs1 = [];
+        if (
+            $canonicalFormat === 'GS1-128'
+            || str_starts_with((string) $canonicalFormat, 'GS1 DataBar')
+            || str_starts_with($value, ']C1')
+            || preg_match('/^\\(\\d{2,4}\\)/', $value) === 1
+        ) {
+            try {
+                $gs1 = BarcodeValue::parseGs1($value);
+            } catch (ValidationException) {
+                if (preg_match('/^\\d{14}$/', $value) === 1
+                    && BarcodeValue::hasValidMod10CheckDigit($value)) {
+                    $gs1 = ['01' => $value];
+                }
+            }
+        }
+
+        $lookupValues = [$value];
+        $gtin = $gs1['01'] ?? $gs1['02'] ?? null;
+        if (is_string($gtin) && preg_match('/^\\d{14}$/', $gtin) === 1) {
+            $lookupValues[] = $gtin;
+            if ($gtin[0] === '0') {
+                $lookupValues[] = substr($gtin, 1);
+            }
+            if (str_starts_with($gtin, '00')) {
+                $lookupValues[] = substr($gtin, 2);
+            }
+        }
+        $lookupValues = array_values(array_unique(array_filter(
+            $lookupValues,
+            static fn (string $candidate): bool => $candidate !== '',
+        )));
 
         $order = DB::table('manufacturing_production_orders')
             ->where('tenant_id', $tenant->getKey())
@@ -3986,33 +4020,61 @@ final class ManufacturingService
             return ['status' => 'inactive'];
         }
 
-        $productId = null;
-        $valueHash = hash('sha256', $value);
         $registeredBarcode = DB::table('operations_product_barcodes')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('value_hash', $valueHash)
+            ->where('value_hash', hash('sha256', $value))
             ->first(['product_id', 'status']);
 
-        if ($registeredBarcode) {
-            if ($registeredBarcode->status !== 'active') {
-                return ['status' => 'inactive'];
+        $matchedBy = 'barcode';
+        if (! $registeredBarcode && count($lookupValues) > 1) {
+            $candidateHashes = array_map(
+                static fn (string $candidate): string => hash('sha256', $candidate),
+                array_slice($lookupValues, 1),
+            );
+            $candidateBarcodes = DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('value_hash', $candidateHashes)
+                ->get(['product_id', 'status']);
+
+            $candidateProductIds = $candidateBarcodes->pluck('product_id')->unique();
+            if ($candidateProductIds->count() > 1) {
+                return ['status' => 'ambiguous'];
             }
 
-            $productId = (int) $registeredBarcode->product_id;
-        } else {
-            // Legacy barcode and SKU fallback. Filter exact bytes in PHP as
-            // MySQL installations may use a case-insensitive text collation.
+            $activeCandidate = $candidateBarcodes->first(
+                static fn (object $candidate): bool => $candidate->status === 'active',
+            );
+            if ($activeCandidate) {
+                $registeredBarcode = $activeCandidate;
+                $matchedBy = 'gs1_gtin';
+            } elseif ($candidateBarcodes->isNotEmpty()) {
+                return ['status' => 'inactive'];
+            }
+        }
+
+        if ($registeredBarcode && $registeredBarcode->status !== 'active') {
+            return ['status' => 'inactive'];
+        }
+
+        $productId = $registeredBarcode ? (int) $registeredBarcode->product_id : null;
+        if ($productId === null) {
+            // Preserve legacy SKU fallback while matching all exact barcode
+            // candidates. Compare bytes in PHP because MySQL may use a
+            // case-insensitive text collation.
             $legacyMatches = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where(function ($query) use ($value): void {
-                    $query->where('sku', $value)->orWhere('barcode', $value);
+                ->where(function ($query) use ($lookupValues, $value): void {
+                    $query->whereIn('barcode', $lookupValues)
+                        ->orWhere('sku', $value);
                 })
-                ->limit(3)
+                ->limit(4)
                 ->get(['id', 'sku', 'barcode', 'status', 'type', 'track_inventory'])
-                ->filter(fn (object $product): bool =>
-                    (string) $product->sku === $value || (string) ($product->barcode ?? '') === $value
+                ->filter(static fn (object $product): bool =>
+                    in_array((string) ($product->barcode ?? ''), $lookupValues, true)
+                    || (string) $product->sku === $value
                 )
                 ->values();
 
@@ -4034,6 +4096,9 @@ final class ManufacturingService
             }
 
             $productId = (int) $legacyProduct->id;
+            if (count($lookupValues) > 1 && (string) ($legacyProduct->barcode ?? '') !== $value) {
+                $matchedBy = 'gs1_gtin';
+            }
         }
 
         $product = DB::table('operations_products')
@@ -4109,6 +4174,7 @@ final class ManufacturingService
 
         return [
             'status' => 'matched',
+            'matched_by' => $matchedBy,
             'product' => [
                 'id' => (int) $material->id,
                 'material_id' => (int) $material->id,
@@ -4117,9 +4183,11 @@ final class ManufacturingService
                 'sku' => (string) $product->sku,
                 'type' => 'manufacturing_material',
                 'unit' => (string) $product->unit,
-                'barcode' => $value,
+                'barcode' => (string) ($product->barcode ?? $value),
+                'scanned_value' => $value,
                 'remaining_quantity' => $remaining,
-                'format' => BarcodeValue::canonicalFormat($format),
+                'format' => $canonicalFormat,
+                'gs1' => $gs1,
             ],
         ];
     }

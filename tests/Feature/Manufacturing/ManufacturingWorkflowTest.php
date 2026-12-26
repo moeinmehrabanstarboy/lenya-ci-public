@@ -4977,6 +4977,20 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
         self::assertGreaterThan(0, $aliasId);
 
+        $gs1Result = $service->resolveOrderMaterialScan(
+            $workspace->getKey(),
+            $orderId,
+            $owner,
+            '(01)00036000291452(10)LOT-RAW-001(17)260101',
+            'GS1-128',
+        );
+        self::assertSame('matched', $gs1Result['status']);
+        self::assertSame((int) $material->id, $gs1Result['product']['id']);
+        self::assertSame('gs1_gtin', $gs1Result['matched_by']);
+        self::assertSame('LOT-RAW-001', $gs1Result['product']['gs1']['10']);
+        self::assertSame('260101', $gs1Result['product']['gs1']['17']);
+
+
         $movementCount = DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
