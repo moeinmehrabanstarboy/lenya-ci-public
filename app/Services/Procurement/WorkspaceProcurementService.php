@@ -1822,6 +1822,9 @@ final class WorkspaceProcurementService
             ->whereIn('status', ['held', 'ordered', 'reconciled'])
             ->when($updateExisting, fn ($query) => $query->where('procurement_request_id', '<>', $request->id))
             ->orderBy('id')
+            // Force an InnoDB current read after locking the budget row above;
+            // a consistent read could retain a snapshot from before that lock wait.
+            ->lockForUpdate()
             ->get(['status', 'reconciled_at', 'reconciled_amount', 'amount']);
 
         $commitments = '0.0000';
