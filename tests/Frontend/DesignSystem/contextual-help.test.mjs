@@ -758,6 +758,7 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/manufacturing-archive', 'workspace'],
         ['/workspaces/12/operations', 'operations'],
         ['/workspaces/12/operations/purchasing', 'operations'],
+        ['/workspaces/12/operations/procurement', 'operations'],
         ['/workspaces/12/operations-archive', 'workspace'],
         ['/workspaces-archive', 'general'],
         ['/branches/3', 'workspace'],
