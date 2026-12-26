@@ -610,6 +610,52 @@ final class CommerceSettlementReconciliationTest extends TestCase
             'source_reference' => 'EXT-ORDER-REFUND-0001',
             'matched_amount' => '3.0000',
         ]);
+
+        $secondPayload = $this->batchPayload(
+            (int) $account->id,
+            $date,
+            [[
+                'line_type' => 'refund',
+                'line_reference' => 'REFUND-LINE-002',
+                'external_order_reference' => 'EXT-ORDER-REFUND-0001',
+                'refund_amount' => '3.0000',
+            ]],
+            [
+                'gross_total' => '0.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '3.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '-3.0000',
+            ],
+            'settlement-idempotency-refund-0002',
+        );
+        $secondPayload['settlement_reference'] = 'SETTLEMENT-REFUND-SECOND-0001';
+        $secondBatch = $service->ingest((int) $workspace->getKey(), $owner, $secondPayload);
+        $secondLineId = (int) DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $secondBatch['id'])
+            ->value('id');
+
+        try {
+            $service->matchCreditNoteRefundLine(
+                (int) $workspace->getKey(),
+                (int) $secondBatch['id'],
+                $secondLineId,
+                (int) $creditNote->id,
+                $owner,
+            );
+            $this->fail('One immutable customer credit note must not be matched to two Provider settlement lines.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('credit_note_id', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('financial_commerce_settlement_line_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('credit_note_id', $creditNote->id)
+            ->count());
     }
 
     public function test_refund_record_settlement_match_is_safe_to_retry(): void
@@ -737,6 +783,67 @@ final class CommerceSettlementReconciliationTest extends TestCase
             'matched_amount' => '3.0000',
         ]);
         $this->assertSame((int) $creditNote->id, (int) $refund->credit_note_id);
+
+        // A refund record and its parent credit note are two views of the
+        // same value; Provider evidence must not link both representations.
+        try {
+            $service->matchCreditNoteRefundLine(
+                (int) $workspace->getKey(),
+                (int) $batch['id'],
+                $lineId,
+                (int) $creditNote->id,
+                $owner,
+            );
+            $this->fail('A credit note with separate immutable refund records must not be matched again as a whole-note refund.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('credit_note_id', $exception->errors());
+        }
+
+        $secondPayload = $this->batchPayload(
+            (int) $account->id,
+            $date,
+            [[
+                'line_type' => 'refund',
+                'line_reference' => 'REFUND-RECORD-LINE-002',
+                'external_order_reference' => 'EXT-ORDER-REFUND-RECORD-0001',
+                'refund_amount' => '3.0000',
+            ]],
+            [
+                'gross_total' => '0.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '3.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '-3.0000',
+            ],
+            'settlement-idempotency-refund-record-0002',
+        );
+        $secondPayload['settlement_reference'] = 'SETTLEMENT-REFUND-RECORD-SECOND-0001';
+        $secondBatch = $service->ingest((int) $workspace->getKey(), $owner, $secondPayload);
+        $secondLineId = (int) DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $secondBatch['id'])
+            ->value('id');
+
+        try {
+            $service->matchRefundRecordLine(
+                (int) $workspace->getKey(),
+                (int) $secondBatch['id'],
+                $secondLineId,
+                $refundId,
+                $owner,
+            );
+            $this->fail('One immutable customer refund record must not be matched to two Provider settlement lines.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('refund_record_id', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('financial_commerce_settlement_line_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('credit_note_refund_id', $refundId)
+            ->count());
     }
 
     private function batchPayload(
