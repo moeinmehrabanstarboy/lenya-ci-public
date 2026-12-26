@@ -9813,3 +9813,14 @@ Six tests were added for:
 - No changes to financial logic, AI/Flame, database schema, dependencies, `main`, Industry Pack branch or PR state. No merge, rebase or force-push.
 - NEXT_ACTION: verify exact corrected HEAD CI and then continue remaining non-duplicative operational subpage and permission-aware in-form contextual assistance coverage; complete keyboard, screen-reader, mobile and browser acceptance.
 
+## Assistant Matin — Universal Scanner mission preflight — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`; created directly from the observed `development` HEAD `750458485f80ac9a5798574208905e6bccbc0843`.
+- `development` last observed at start: `750458485f80ac9a5798574208905e6bccbc0843`; protected `main` last observed: `0339f608ea3055254128e7008210a1311838a14d`.
+- Initial audit: the existing operational catalog uses `operations_products`, with workspace-scoped SKU and a legacy single `barcode` column. Existing shared operation services already enforce tenant/workspace membership, profile access, permissions, branch scope, and use idempotent audited inventory/sales workflows.
+- No universal scanner subsystem or barcode association table was found in the initial tree audit. Existing product, POS, purchasing, inventory and stocktake flows will be extended rather than replaced.
+- No application code or schema has been changed in this preflight commit. No migration or test is claimed complete.
+- Architecture direction: preserve SKU and the legacy barcode field; add an additive multi-barcode registry with tenant/workspace uniqueness; scanner results only identify products or populate an uncommitted draft; stock, purchase, sale and finance writes remain on existing confirmation-controlled operations.
+- Validation at preflight: GitHub combined status for the base SHA returned no status rows; no passing CI result is inferred.
+- Next: commit the scanner architecture and dedicated checkpoint, then implement the barcode registry, safe resolver, scanner core, continuous scan session, camera/HID adapters and first catalog/POS/stocktake integrations.
+- No changes to `main`; no merge, rebase, PR merge or force-push.
