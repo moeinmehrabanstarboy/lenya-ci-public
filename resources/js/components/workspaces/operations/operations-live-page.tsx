@@ -2931,8 +2931,18 @@ export default function OperationsLivePage({
         if (!window.confirm(message)) return;
         send(path, data, method, afterSuccess === undefined, afterSuccess);
     };
-    const panel = (title: string, description: string, children: ReactNode) => (
-        <Card className="operations-panel">
+    let primaryPanelSpotlightAssigned = false;
+    const panel = (title: string, description: string, children: ReactNode) => {
+        const spotlightTarget = primaryPanelSpotlightAssigned
+            ? undefined
+            : `operations-${section}-primary-task`;
+        primaryPanelSpotlightAssigned = true;
+
+        return (
+        <Card
+            className="operations-panel"
+            data-lenya-tour-target={spotlightTarget}
+        >
             <CardHeader className="operations-panel-header">
                 <span className="operations-panel-icon" aria-hidden="true">
                     <Layers className="size-5" />
@@ -2946,7 +2956,8 @@ export default function OperationsLivePage({
                 {children}
             </CardContent>
         </Card>
-    );
+        );
+    };
     const optionRows = (source: Row[]) => toOptions(source);
     const inventoryWriteWarehouses = warehouses.filter(
         (warehouse) =>
@@ -9660,7 +9671,10 @@ export default function OperationsLivePage({
                 dir="rtl"
                 className="operations-live-page mx-auto max-w-7xl min-w-0 space-y-6 pb-10"
             >
-                <header className="operations-page-header space-y-4">
+                <header
+                    className="operations-page-header space-y-4"
+                    data-lenya-tour-target={`operations-${section}-overview`}
+                >
                     <div className="operations-page-heading flex flex-wrap items-center justify-between gap-4">
                         <div className="min-w-0">
                             <div className="operations-page-eyebrow">
@@ -9753,6 +9767,7 @@ export default function OperationsLivePage({
                     </div>
                     <nav
                         aria-label="ناوبری عملیات"
+                        data-lenya-tour-target={`operations-${section}-navigation`}
                         className="operations-section-nav flex gap-1 overflow-x-auto rounded-2xl border p-1.5"
                     >
                         {(Object.keys(titles) as Section[]).map((item) => (
