@@ -5619,3 +5619,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI for `d3b67cd`: Tests `51870924233` pending; MySQL 8.4 `51870924213` pending; Security Audit `51870924209` in progress (Node setup at latest poll).
 - Previous code/test candidate `33ec4cbb`: Security Audit `51870801105` succeeded; SQLite Tests and MySQL 8.4 were still in progress when the additional test-only commit superseded them. No full-suite or MySQL pass is claimed.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — cumulative partial sales-return COGS regression — 2026-12-26
+
+- Feature code/test HEAD: `15df2bf413b3d91d43aa6eeba9690f23b8638435`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Added `test_partial_sale_return_cogs_accumulates_exact_decimal_cost_across_returns`: sells four units at total original COGS `0.4000`, then records three partial returns whose immutable cost links are `0.1000`, `0.2000`, `0.1000`. The last return must correctly sum the first two stored cost links and stay within the original sale COGS cap.
+- The regression verifies the exact returned-cost total `0.4000`, three cost journal links, the complete returned quantity and stock restoration.
+- Test commit: `15df2bf413b3d91d43aa6eeba9690f23b8638435`.
+- Exact-head CI for `15df2bf`: Tests `51871038439` pending; MySQL 8.4 `51871038359` in progress; Security Audit `51871038374` in progress at the latest poll. No result claimed yet.
+- Previous candidate `d3b67cd`: Security Audit succeeded; Tests and MySQL were cancelled/superseded before completion. No full-suite pass is claimed.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
