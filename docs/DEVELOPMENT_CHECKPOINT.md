@@ -9833,3 +9833,15 @@ Six tests were added for:
 - Root cause identified: PHP casts numeric GS1 AI array keys (for example 10/17) to integers, but the parser used strict string comparison. Corrective commit changes candidate comparison to string and records the regression.
 - Approximate weighted mission progress: 25%. Camera/HID, scanner UI, decoder packaging, catalog/POS/stocktake/purchasing/manufacturing integration and full acceptance remain.
 - Continue only on `feature/lenya-universal-scanner`. No changes to `main`, no merge/rebase/cherry-pick.
+
+## Assistant Matin — Universal Scanner implementation progress — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`, HEAD `01ea778caa62a973cd84fcdc43dba0d2cdfc1c36`.
+- `development` observed at `0d6410995a8e38f6850dbcb4eb8f28daaccb007e`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Approximate weighted mission progress: 45%, not ready for merge. Delivered the additive multi-barcode registry/history migration and scoped resolver, validator and continuous scan core, USB/Bluetooth keyboard-wedge adapter, local lazy ZXing reader WASM, shared scanner dialog, catalog/POS/purchasing-order/stocktake draft integration and product barcode manager.
+- Existing SKU and `operations_products.barcode` primary compatibility contract remain intact. Scanning never posts a sale/payment, receives a purchase or mutates stock automatically.
+- Added/expanded tests include validator, GS1 parser regression, registry/service scope, legacy-primary reconciliation, barcode-format collection in a multi-scan session and scanner UI/core contract.
+- Exact current SHA Tests run `52017705202` is pending; Security Audit `52017705174` is queued. MySQL 8.4 run `52017669909` is still running on ancestor SHA `19e879e2628ccc7cf9588a0d792aa9bd882a61f2`; no final pass is claimed until it finishes.
+- Security Audit `52017527369` succeeded on ancestor SHA `cb35e6e1c61ef14c8c69687396de6e4fa8645836`.
+- Remaining: receive/purchase, adjustment/transfer, manufacturing and fixed asset integrations; camera source selector/torch; complete symbology/GS1 coverage and device/browser/Axe acceptance.
+- Continue only on `feature/lenya-universal-scanner`. `main` unchanged; no merge/rebase/cherry-pick.
