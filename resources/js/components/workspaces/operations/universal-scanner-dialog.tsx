@@ -1,0 +1,551 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { KeyboardWedgeAdapter, MultiScanSession } from '@/lib/universal-scanner-core.mjs';
+
+export type ScanQueueItem = {
+    id: string;
+    identity: string;
+    productId: string | null;
+    sku: string | null;
+    name: string | null;
+    barcode: string;
+    lastBarcode: string;
+    format: string | null;
+    source: string;
+    status: 'matched' | 'unknown' | 'error';
+    error: string | null;
+    quantity: string;
+};
+
+type Props = {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    workspaceId: number;
+    title?: string;
+    onApply: (items: ScanQueueItem[]) => void;
+};
+
+type DetectedBarcode = { rawValue: string; format: string };
+type BrowserBarcodeDetector = {
+    detect: (source: HTMLVideoElement) => Promise<DetectedBarcode[]>;
+};
+type BrowserBarcodeDetectorConstructor = {
+    new (options?: { formats?: string[] }): BrowserBarcodeDetector;
+    getSupportedFormats?: () => Promise<string[]>;
+};
+
+const detectorFormat = (format: string, value: string): string | null => {
+    if (value.startsWith(']C1') || value.includes('\x1d')) return 'GS1-128';
+    const formats: Record<string, string> = {
+        ean_13: 'EAN-13',
+        ean_8: 'EAN-8',
+        upc_a: 'UPC-A',
+        upc_e: 'UPC-E',
+        code_128: 'Code 128',
+        code_39: 'Code 39',
+        itf: 'ITF',
+        itf_14: 'ITF-14',
+        qr_code: 'QR Code',
+        data_matrix: 'Data Matrix',
+    };
+    return formats[format.toLowerCase()] ?? null;
+};
+
+const readableError = (payload: unknown, fallback: string): string => {
+    if (payload && typeof payload === 'object') {
+        const value = payload as { message?: unknown; errors?: unknown };
+        if (typeof value.message === 'string' && value.message.trim()) return value.message;
+        if (value.errors && typeof value.errors === 'object') {
+            const messages = Object.values(value.errors as Record<string, unknown>)
+                .flatMap((entry) => Array.isArray(entry) ? entry : [entry])
+                .filter((entry): entry is string => typeof entry === 'string');
+            if (messages.length) return messages.join(' · ');
+        }
+    }
+    return fallback;
+};
+
+export default function UniversalScannerDialog({
+    open,
+    onOpenChange,
+    workspaceId,
+    title = 'اسکن یکپارچه کالا',
+    onApply,
+}: Props) {
+    const [source, setSource] = useState<'camera' | 'hid'>('camera');
+    const [items, setItems] = useState<ScanQueueItem[]>([]);
+    const [message, setMessage] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [cameraRunning, setCameraRunning] = useState(false);
+    const [cameraSupported, setCameraSupported] = useState(true);
+    const [hidPreview, setHidPreview] = useState('');
+    const [lastScan, setLastScan] = useState('');
+    const [scannedCount, setScannedCount] = useState(0);
+    const videoRef = useRef<HTMLVideoElement | null>(null);
+    const streamRef = useRef<MediaStream | null>(null);
+    const detectorRef = useRef<BrowserBarcodeDetector | null>(null);
+    const frameRef = useRef<number | null>(null);
+    const sessionRef = useRef<MultiScanSession | null>(null);
+    const adapterRef = useRef(new KeyboardWedgeAdapter({
+        minLength: 1,
+        maxLength: 512,
+        maxInterKeyDelayMs: 100,
+        terminators: ['Enter', 'Tab'],
+    }));
+    const recentCameraRef = useRef<Map<string, number>>(new Map());
+    const pendingRef = useRef<Set<string>>(new Set());
+    const cameraGenerationRef = useRef(0);
+
+    const syncSession = () => {
+        const session = sessionRef.current;
+        if (!session) return;
+        setItems(session.queue as ScanQueueItem[]);
+        setScannedCount(session.scannedCount);
+    };
+
+    const stopCamera = () => {
+        cameraGenerationRef.current += 1;
+        if (frameRef.current !== null) {
+            window.cancelAnimationFrame(frameRef.current);
+            frameRef.current = null;
+        }
+        streamRef.current?.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        detectorRef.current = null;
+        if (videoRef.current) videoRef.current.srcObject = null;
+        setCameraRunning(false);
+    };
+
+    const handleValue = async (
+        rawValue: string,
+        format: string | null,
+        scanSource: 'camera' | 'hid',
+    ) => {
+        const value = rawValue.replace(/(?:\r\n|[\r\n])+$/u, '');
+        if (!value || value.length > 512) {
+            setMessage('مقدار دریافتی خالی یا بیش از حد طولانی است.');
+            return;
+        }
+        const identity = (format ?? 'unknown') + '\u0000' + value;
+        const now = Date.now();
+        if (scanSource === 'camera') {
+            const previous = recentCameraRef.current.get(identity);
+            if (previous !== undefined && now >= previous && now - previous < 850) return;
+            recentCameraRef.current.set(identity, now);
+        }
+        if (pendingRef.current.has(identity)) return;
+        pendingRef.current.add(identity);
+        setBusy(true);
+        setMessage('');
+
+        try {
+            const csrfToken = document
+                .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+                ?.content;
+            const response = await fetch(
+                '/workspaces/' + workspaceId + '/operations/scanner/resolve',
+                {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                    },
+                    body: JSON.stringify({ value, format }),
+                },
+            );
+            const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+            if (!response.ok) throw new Error(readableError(payload, 'شناسایی بارکد انجام نشد.'));
+            const result = sessionRef.current?.add(
+                { value, format: format ?? undefined, source: scanSource },
+                payload,
+                now,
+            );
+            if (
+                result?.status === 'added' ||
+                result?.status === 'unknown' ||
+                result?.status === 'error' ||
+                result?.status === 'incremented'
+            ) {
+                setLastScan(value);
+                syncSession();
+            }
+            if (result?.status === 'unknown') {
+                setMessage('این شناسه در کاتالوگ این فضای کاری پیدا نشد؛ می‌توانید آن را برای ثبت کالا نگه دارید.');
+            } else if (result?.status === 'error') {
+                setMessage('این شناسه به کالای قابل استفاده‌ای متصل نیست.');
+            } else if (result?.status === 'queue-limit') {
+                setMessage('ظرفیت صف اسکن پر شده است؛ ابتدا اقلام را اعمال یا حذف کنید.');
+            }
+        } catch (error) {
+            const errorText = error instanceof Error ? error.message : 'ارتباط با سرویس شناسایی بارکد برقرار نشد.';
+            const result = sessionRef.current?.add(
+                { value, format: format ?? undefined, source: scanSource },
+                { status: 'error', message: errorText },
+                now,
+            );
+            if (result?.status !== 'inactive') {
+                setLastScan(value);
+                syncSession();
+            }
+            setMessage(errorText);
+        } finally {
+            pendingRef.current.delete(identity);
+            setBusy(false);
+        }
+    };
+
+    const startCamera = async () => {
+        stopCamera();
+        setMessage('');
+        const Detector = (window as unknown as {
+            BarcodeDetector?: BrowserBarcodeDetectorConstructor;
+        }).BarcodeDetector;
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !Detector) {
+            setCameraSupported(false);
+            setMessage('اسکن دوربین در این مرورگر یا اتصال امن پشتیبانی نمی‌شود. از اسکنر USB یا Bluetooth در حالت صفحه‌کلید استفاده کنید.');
+            return;
+        }
+
+        const generation = cameraGenerationRef.current;
+        try {
+            const supportedFormats = await Detector.getSupportedFormats?.();
+            const formats = supportedFormats?.filter((item) =>
+                [
+                    'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128',
+                    'code_39', 'itf', 'itf_14', 'qr_code', 'data_matrix',
+                ].includes(item),
+            );
+            const detector = new Detector(formats?.length ? { formats } : undefined);
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: {
+                    facingMode: { ideal: 'environment' },
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                },
+            });
+            if (generation !== cameraGenerationRef.current) {
+                stream.getTracks().forEach((track) => track.stop());
+                return;
+            }
+            streamRef.current = stream;
+            detectorRef.current = detector;
+            setCameraSupported(true);
+            setCameraRunning(true);
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+                await videoRef.current.play();
+            }
+
+            const scanFrame = async () => {
+                if (generation !== cameraGenerationRef.current) return;
+                const video = videoRef.current;
+                if (video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && detectorRef.current) {
+                    try {
+                        const detections = await detectorRef.current.detect(video);
+                        for (const detection of detections) {
+                            const detectedFormat = detectorFormat(detection.format, detection.rawValue);
+                            await handleValue(detection.rawValue, detectedFormat, 'camera');
+                        }
+                    } catch {
+                        setMessage('خواندن تصویر دوربین ناموفق بود. فاصله و نور محیط را تغییر دهید.');
+                    }
+                }
+                if (generation === cameraGenerationRef.current) {
+                    frameRef.current = window.requestAnimationFrame(() => void scanFrame());
+                }
+            };
+            frameRef.current = window.requestAnimationFrame(() => void scanFrame());
+        } catch (error) {
+            stopCamera();
+            setMessage(
+                error instanceof Error
+                    ? error.message
+                    : 'دسترسی به دوربین برقرار نشد؛ مجوز دوربین و اتصال امن را بررسی کنید.',
+            );
+        }
+    };
+
+    useEffect(() => {
+        if (open) {
+            sessionRef.current = new MultiScanSession({
+                duplicatePolicy: 'increment',
+                maxEntries: 1000,
+                historyLimit: 100,
+                dedupeWindowMs: 850,
+            });
+            adapterRef.current.reset();
+            recentCameraRef.current.clear();
+            pendingRef.current.clear();
+            setItems([]);
+            setMessage('');
+            setLastScan('');
+            setHidPreview('');
+            setScannedCount(0);
+            setSource('camera');
+        } else {
+            stopCamera();
+        }
+
+        return () => {
+            stopCamera();
+            sessionRef.current = null;
+        };
+    }, [open]);
+
+    useEffect(() => {
+        if (open && source === 'hid') {
+            const handle = window.requestAnimationFrame(() => {
+                document.getElementById('universal-scanner-hid-input')?.focus();
+            });
+            return () => window.cancelAnimationFrame(handle);
+        }
+    }, [open, source]);
+
+    const onHidKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        const result = adapterRef.current.push(event.key, Date.now(), event);
+        if (!result.handled) return;
+        event.preventDefault();
+        setHidPreview(result.buffer);
+        if (result.scan) {
+            setHidPreview('');
+            void handleValue(result.scan, null, 'hid');
+        }
+    };
+
+    const updateQuantity = (item: ScanQueueItem, quantity: string) => {
+        try {
+            sessionRef.current?.setQuantity(item.id, quantity);
+            syncSession();
+            setMessage('');
+        } catch (error) {
+            setMessage(error instanceof Error ? error.message : 'مقدار واردشده معتبر نیست.');
+        }
+    };
+
+    const removeItem = (item: ScanQueueItem) => {
+        sessionRef.current?.remove(item.id);
+        syncSession();
+    };
+
+    const undo = () => {
+        if (sessionRef.current?.undo()) {
+            syncSession();
+            setMessage('آخرین تغییر صف اسکن بازگردانی شد.');
+        }
+    };
+
+    const apply = () => {
+        stopCamera();
+        const completed = sessionRef.current?.complete() ?? [];
+        onApply(completed as ScanQueueItem[]);
+        onOpenChange(false);
+    };
+
+    const cancel = () => {
+        stopCamera();
+        sessionRef.current?.cancel();
+        onOpenChange(false);
+    };
+
+    const knownItems = items.filter((item) => item.status === 'matched');
+    const unknownItems = items.filter((item) => item.status !== 'matched');
+    const totalQuantity = items.reduce((sum, item) => sum + Number(item.quantity), 0);
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(next) => {
+                if (!next) cancel();
+                else onOpenChange(true);
+            }}
+        >
+            <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription>
+                        کدها را پیوسته بخوانید، موارد تکراری را مدیریت کنید و فقط پس از بازبینی به پیش‌نویس منتقل کنید. هیچ موجودی، خرید یا فروشی با اسکن به‌تنهایی ثبت نمی‌شود.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="flex flex-wrap gap-2" role="group" aria-label="روش اسکن">
+                    <Button
+                        type="button"
+                        variant={source === 'camera' ? 'default' : 'outline'}
+                        onClick={() => {
+                            stopCamera();
+                            setSource('camera');
+                        }}
+                    >
+                        دوربین
+                    </Button>
+                    <Button
+                        type="button"
+                        variant={source === 'hid' ? 'default' : 'outline'}
+                        onClick={() => {
+                            stopCamera();
+                            setSource('hid');
+                        }}
+                    >
+                        اسکنر USB / Bluetooth
+                    </Button>
+                </div>
+
+                {source === 'camera' ? (
+                    <div className="space-y-3">
+                        <div className="relative overflow-hidden rounded-xl border bg-black">
+                            <video
+                                ref={videoRef}
+                                aria-label="پیش‌نمایش دوربین اسکن بارکد"
+                                autoPlay
+                                muted
+                                playsInline
+                                className="aspect-video max-h-[360px] w-full object-contain"
+                            />
+                            {!cameraRunning ? (
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/70 p-6 text-center text-sm text-white">
+                                    دوربین تا زمان شروع اسکن فعال نمی‌شود.
+                                </div>
+                            ) : null}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs text-muted-foreground">
+                                دوربین پشت دستگاه در اولویت است. دسترسی دوربین فقط هنگام اسکن باز می‌ماند.
+                            </p>
+                            {cameraRunning ? (
+                                <Button type="button" variant="outline" onClick={stopCamera}>
+                                    توقف دوربین
+                                </Button>
+                            ) : (
+                                <Button type="button" onClick={() => void startCamera()}>
+                                    شروع اسکن دوربین
+                                </Button>
+                            )}
+                        </div>
+                        {!cameraSupported ? (
+                            <p role="status" className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+                                این مرورگر API داخلی تشخیص بارکد را ارائه نمی‌کند. ورودی USB یا Bluetooth همچنان قابل استفاده است.
+                            </p>
+                        ) : null}
+                    </div>
+                ) : (
+                    <div className="space-y-2 rounded-xl border p-3">
+                        <label htmlFor="universal-scanner-hid-input" className="text-sm font-medium">
+                            کادر دریافت اسکنر صفحه‌کلیدی
+                        </label>
+                        <Input
+                            id="universal-scanner-hid-input"
+                            value={hidPreview}
+                            onChange={() => setHidPreview('')}
+                            onKeyDown={onHidKeyDown}
+                            autoComplete="off"
+                            autoCapitalize="off"
+                            spellCheck={false}
+                            placeholder="اسکنر را وصل کنید و کادر را در حالت فوکوس نگه دارید..."
+                            aria-describedby="universal-scanner-hid-help"
+                            dir="ltr"
+                            className="font-mono text-left"
+                        />
+                        <p id="universal-scanner-hid-help" className="text-xs leading-5 text-muted-foreground">
+                            این کادر فقط ورودی همین اسکنر را می‌خواند. پایان‌دهنده Enter یا Tab برای دستگاه مناسب است؛ تایپ سایر فرم‌ها دریافت نمی‌شود.
+                        </p>
+                    </div>
+                )}
+
+                {message ? (
+                    <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">
+                        {message}
+                    </p>
+                ) : null}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 p-3">
+                    <div className="flex flex-wrap gap-2">
+                        <Badge variant="secondary">{scannedCount.toLocaleString('fa-IR')} اسکن پذیرفته‌شده</Badge>
+                        <Badge variant="outline">{knownItems.length.toLocaleString('fa-IR')} کالای شناسایی‌شده</Badge>
+                        {unknownItems.length ? (
+                            <Badge variant="destructive">{unknownItems.length.toLocaleString('fa-IR')} مورد نیازمند بررسی</Badge>
+                        ) : null}
+                    </div>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                        مجموع تعداد: {totalQuantity.toLocaleString('fa-IR')}
+                    </span>
+                </div>
+
+                {lastScan ? (
+                    <p className="text-xs text-muted-foreground" dir="ltr">
+                        آخرین شناسه: {lastScan}
+                    </p>
+                ) : null}
+
+                <div className="max-h-64 space-y-2 overflow-y-auto" aria-label="صف اسکن">
+                    {items.length ? items.map((item) => (
+                        <div key={item.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_110px_auto] sm:items-center">
+                            <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <strong className="text-sm">{item.name ?? 'کالای ناشناخته'}</strong>
+                                    <Badge variant={item.status === 'matched' ? 'secondary' : 'destructive'}>
+                                        {item.status === 'matched' ? 'شناسایی شد' : item.status === 'unknown' ? 'ثبت نشده' : 'خطا'}
+                                    </Badge>
+                                </div>
+                                <p className="text-xs text-muted-foreground" dir="ltr">
+                                    {(item.sku ? item.sku + ' · ' : '') + item.barcode}
+                                </p>
+                                {item.error ? <p className="text-xs text-destructive">{item.error}</p> : null}
+                            </div>
+                            <Input
+                                aria-label={'تعداد ' + (item.name ?? item.barcode)}
+                                type="number"
+                                min="0.000001"
+                                step="0.000001"
+                                value={item.quantity}
+                                onChange={(event) => updateQuantity(item, event.target.value)}
+                                disabled={item.status !== 'matched'}
+                                className="text-left tabular-nums"
+                            />
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removeItem(item)}
+                                aria-label={'حذف ' + (item.name ?? item.barcode) + ' از صف'}
+                            >
+                                حذف
+                            </Button>
+                        </div>
+                    )) : (
+                        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                            هنوز موردی اسکن نشده است.
+                        </p>
+                    )}
+                </div>
+
+                <DialogFooter className="flex-wrap sm:justify-between">
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" onClick={undo} disabled={!items.length}>
+                            بازگردانی
+                        </Button>
+                        <Button type="button" variant="ghost" onClick={cancel}>
+                            لغو و پاک‌کردن صف
+                        </Button>
+                    </div>
+                    <Button type="button" onClick={apply} disabled={!items.length || busy}>
+                        انتقال صف به فرم
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
