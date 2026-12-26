@@ -1059,7 +1059,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.purchase.result.saved': 'پرداخت در دفترکل ثبت شد.',
         'financialPayment.purchase.result.failed':
             'پرداخت ثبت نشد؛ مانده سفارش، دسترسی مالی و خطاهای سرور را بررسی کنید.',
-        'operations.parties.formHint': 'نام فرد یا کسب‌وکار را دقیق وارد کنید و نقش را درست انتخاب کنید: «هر دو» این رکورد را در فهرست مشتریان و تأمین‌کنندگان نمایش می‌دهد. تلفن و ایمیل اختیاری‌اند؛ فقط اطلاعات تماس معتبر را وارد کنید. پیش از ذخیره، نوع طرف را بازبینی کنید چون محل نمایش رکورد را تعیین می‌کند.',
+        'operations.parties.formHint':
+            'نام فرد یا کسب‌وکار را دقیق وارد کنید و نقش را درست انتخاب کنید: «هر دو» این رکورد را در فهرست مشتریان و تأمین‌کنندگان نمایش می‌دهد. تلفن و ایمیل اختیاری‌اند؛ فقط اطلاعات تماس معتبر را وارد کنید. پیش از ذخیره، نوع طرف را بازبینی کنید چون محل نمایش رکورد را تعیین می‌کند.',
         'operations.cash.openShiftHint':
             'موجودی واقعی صندوق را در لحظه آغاز شیفت وارد کنید. دریافت و پرداخت‌های بعدی را در فرم گردش صندوق ثبت کنید؛ مبلغ آغازین جایگزین ثبت گردش‌ها نیست.',
         'operations.cash.movementHint':
@@ -5034,7 +5035,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Payment recorded in the ledger.',
         'financialPayment.purchase.result.failed':
             'Payment was not recorded. Check the order balance, financial permissions and server errors.',
-        'operations.parties.formHint': 'Enter the current person or business name and choose its role carefully: Both places the record in both customer and supplier lists. Phone and email are optional; add only verified contact details. Review the role before saving because it determines which lists show this record.',
+        'operations.parties.formHint':
+            'Enter the current person or business name and choose its role carefully: Both places the record in both customer and supplier lists. Phone and email are optional; add only verified contact details. Review the role before saving because it determines which lists show this record.',
         'operations.cash.openShiftHint':
             'Enter the cash physically present when the shift starts. Record later receipts and payments in the movement form; the opening balance does not replace those entries.',
         'operations.cash.movementHint':
@@ -9061,7 +9063,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.purchase.result.saved': '付款已记入总账。',
         'financialPayment.purchase.result.failed':
             '付款未能记录。请检查订单余额、财务权限和服务器错误。',
-        'operations.parties.formHint': '请填写个人或企业的准确名称，并谨慎选择角色：“两者”会将记录同时显示在客户和供应商列表中。电话和电子邮件为可选项；仅填写有效的联系方式。保存前请再次确认角色，因为它决定记录显示在哪些列表中。',
+        'operations.parties.formHint':
+            '请填写个人或企业的准确名称，并谨慎选择角色：“两者”会将记录同时显示在客户和供应商列表中。电话和电子邮件为可选项；仅填写有效的联系方式。保存前请再次确认角色，因为它决定记录显示在哪些列表中。',
         'operations.cash.openShiftHint':
             '请填写班次开始时实际清点的现金。后续收款和付款应在现金流水表单中单独记录；期初余额不能替代这些流水。',
         'operations.cash.movementHint':
@@ -12856,7 +12859,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Le paiement a été enregistré dans le grand livre.',
         'financialPayment.purchase.result.failed':
             'Le paiement n’a pas été enregistré. Vérifiez le solde de la commande, les autorisations financières et les erreurs du serveur.',
-        'operations.parties.formHint': 'Saisissez le nom exact de la personne ou de l’entreprise et choisissez correctement son rôle : « Les deux » affiche cette fiche dans les listes clients et fournisseurs. Le téléphone et l’adresse e-mail sont facultatifs ; ajoutez uniquement des coordonnées vérifiées. Vérifiez le rôle avant l’enregistrement, car il détermine les listes dans lesquelles la fiche apparaît.',
+        'operations.parties.formHint':
+            'Saisissez le nom exact de la personne ou de l’entreprise et choisissez correctement son rôle : « Les deux » affiche cette fiche dans les listes clients et fournisseurs. Le téléphone et l’adresse e-mail sont facultatifs ; ajoutez uniquement des coordonnées vérifiées. Vérifiez le rôle avant l’enregistrement, car il détermine les listes dans lesquelles la fiche apparaît.',
         'operations.cash.openShiftHint':
             'Saisissez le montant réellement présent dans la caisse au début de la session. Enregistrez ensuite les encaissements et décaissements dans le formulaire des mouvements ; le solde initial ne les remplace pas.',
         'operations.cash.movementHint':
@@ -17139,7 +17143,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Платёж записан в главную книгу.',
         'financialPayment.purchase.result.failed':
             'Платёж не записан. Проверьте остаток заказа, финансовые права и ошибки сервера.',
-        'operations.parties.formHint': 'Укажите точное имя человека или компании и внимательно выберите роль: вариант «Оба» показывает запись и в списке клиентов, и в списке поставщиков. Телефон и электронная почта необязательны; указывайте только проверенные контакты. Перед сохранением проверьте роль, так как она определяет, в каких списках отображается запись.',
+        'operations.parties.formHint':
+            'Укажите точное имя человека или компании и внимательно выберите роль: вариант «Оба» показывает запись и в списке клиентов, и в списке поставщиков. Телефон и электронная почта необязательны; указывайте только проверенные контакты. Перед сохранением проверьте роль, так как она определяет, в каких списках отображается запись.',
         'operations.cash.openShiftHint':
             'Укажите фактическую сумму наличных на момент открытия смены. Последующие поступления и выплаты регистрируйте отдельно в форме движений; начальный остаток не заменяет эти записи.',
         'operations.cash.movementHint':
