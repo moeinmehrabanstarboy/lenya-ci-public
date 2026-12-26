@@ -34,6 +34,10 @@ type Props = {
     onOpenChange: (open: boolean) => void;
     workspaceId: number;
     title?: string;
+    entityLabel?: string;
+    resolveEndpoint?: string;
+    duplicatePolicy?: 'increment' | 'separate' | 'ignore';
+    quantityEnabled?: boolean;
     onApply: (items: ScanQueueItem[]) => void;
 };
 
@@ -98,6 +102,10 @@ export default function UniversalScannerDialog({
     onOpenChange,
     workspaceId,
     title = 'اسکن یکپارچه کالا',
+    entityLabel = 'کالا',
+    resolveEndpoint,
+    duplicatePolicy = 'increment',
+    quantityEnabled = true,
     onApply,
 }: Props) {
     const [source, setSource] = useState<'camera' | 'hid'>('camera');
@@ -179,7 +187,8 @@ export default function UniversalScannerDialog({
                 .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
                 ?.content;
             const response = await fetch(
-                '/workspaces/' + workspaceId + '/operations/scanner/resolve',
+                resolveEndpoint ??
+                    '/workspaces/' + workspaceId + '/operations/scanner/resolve',
                 {
                     method: 'POST',
                     credentials: 'same-origin',
@@ -209,9 +218,9 @@ export default function UniversalScannerDialog({
                 syncSession();
             }
             if (result?.status === 'unknown') {
-                setMessage('این شناسه در کاتالوگ این فضای کاری پیدا نشد؛ می‌توانید آن را برای ثبت کالا نگه دارید.');
+                setMessage('این شناسه در فهرست ' + entityLabel + ' این فضای کاری پیدا نشد؛ می‌توانید آن را برای ثبت بررسی کنید.');
             } else if (result?.status === 'error') {
-                setMessage('این شناسه به کالای قابل استفاده‌ای متصل نیست.');
+                setMessage('این شناسه به ' + entityLabel + ' قابل استفاده‌ای متصل نیست.');
             } else if (result?.status === 'queue-limit') {
                 setMessage('ظرفیت صف اسکن پر شده است؛ ابتدا اقلام را اعمال یا حذف کنید.');
             }
@@ -328,7 +337,7 @@ export default function UniversalScannerDialog({
     useEffect(() => {
         if (open) {
             sessionRef.current = new MultiScanSession({
-                duplicatePolicy: 'increment',
+                duplicatePolicy,
                 maxEntries: 1000,
                 historyLimit: 100,
                 dedupeWindowMs: 850,
@@ -354,7 +363,7 @@ export default function UniversalScannerDialog({
             stopCamera();
             sessionRef.current = null;
         };
-    }, [open]);
+    }, [open, duplicatePolicy]);
 
     const toggleTorch = async () => {
         const track = streamRef.current?.getVideoTracks()[0];
@@ -602,13 +611,14 @@ export default function UniversalScannerDialog({
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 p-3">
                     <div className="flex flex-wrap gap-2">
                         <Badge variant="secondary">{scannedCount.toLocaleString('fa-IR')} اسکن پذیرفته‌شده</Badge>
-                        <Badge variant="outline">{knownItems.length.toLocaleString('fa-IR')} کالای شناسایی‌شده</Badge>
+                        <Badge variant="outline">{knownItems.length.toLocaleString('fa-IR')} {entityLabel} شناسایی‌شده</Badge>
                         {unknownItems.length ? (
                             <Badge variant="destructive">{unknownItems.length.toLocaleString('fa-IR')} مورد نیازمند بررسی</Badge>
                         ) : null}
                     </div>
                     <span className="text-xs tabular-nums text-muted-foreground">
-                        مجموع تعداد: {totalQuantity.toLocaleString('fa-IR')}
+                        {quantityEnabled ? 'مجموع تعداد: ' : 'تعداد موارد: '}
+                        {(quantityEnabled ? totalQuantity : items.length).toLocaleString('fa-IR')}
                     </span>
                 </div>
 
@@ -620,10 +630,18 @@ export default function UniversalScannerDialog({
 
                 <div className="max-h-64 space-y-2 overflow-y-auto" aria-label="صف اسکن">
                     {items.length ? items.map((item) => (
-                        <div key={item.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_110px_auto] sm:items-center">
+                        <div
+                            key={item.id}
+                            className={
+                                'grid gap-2 rounded-lg border p-3 sm:items-center ' +
+                                (quantityEnabled
+                                    ? 'sm:grid-cols-[minmax(0,1fr)_110px_auto]'
+                                    : 'sm:grid-cols-[minmax(0,1fr)_auto]')
+                            }
+                        >
                             <div className="min-w-0 space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <strong className="text-sm">{item.name ?? 'کالای ناشناخته'}</strong>
+                                    <strong className="text-sm">{item.name ?? entityLabel + ' ناشناخته'}</strong>
                                     <Badge variant={item.status === 'matched' ? 'secondary' : 'destructive'}>
                                         {item.status === 'matched' ? 'شناسایی شد' : item.status === 'unknown' ? 'ثبت نشده' : 'خطا'}
                                     </Badge>
@@ -633,6 +651,7 @@ export default function UniversalScannerDialog({
                                 </p>
                                 {item.error ? <p className="text-xs text-destructive">{item.error}</p> : null}
                             </div>
+                            {quantityEnabled ? (
                             <Input
                                 aria-label={'تعداد ' + (item.name ?? item.barcode)}
                                 type="number"
@@ -644,12 +663,13 @@ export default function UniversalScannerDialog({
                                 disabled={item.status !== 'matched'}
                                 className="text-left tabular-nums"
                             />
+                            ) : null}
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => removeItem(item)}
-                                aria-label={'حذف ' + (item.name ?? item.barcode) + ' از صف'}
+                                aria-label={'حذف ' + (item.name ?? entityLabel + ' ' + item.barcode) + ' از صف'}
                             >
                                 حذف
                             </Button>
