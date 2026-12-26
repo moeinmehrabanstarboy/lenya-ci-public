@@ -750,7 +750,7 @@ class OperationsConcurrencyTest extends TestCase
             ->count();
 
         $logs = $this->runWorkers(
-            'commerce-settlement-match',
+            'settlement-sale-match',
             $tenant->getKey(),
             $owner->getKey(),
             $workspace->getKey(),
