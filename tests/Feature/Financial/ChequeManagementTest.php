@@ -1024,6 +1024,15 @@ class ChequeManagementTest extends TestCase
             'amount' => '4.4000',
         ]);
 
+        $analytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', $bankAccount->getKey());
+        $this->assertNotNull($bankBalance);
+        $this->assertSame('JPY', $bankBalance['currency']);
+        $this->assertSame('440.0000', $bankBalance['balance']);
+
         $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1247,6 +1256,26 @@ class ChequeManagementTest extends TestCase
             'status' => 'matched',
             'matched_ledger_entry_id' => $payment->journal_entry_id,
         ]);
+
+        $analytics = $documents->analytics((int) $workspace->getKey(), $owner);
+        $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', $bankAccount->getKey());
+        $this->assertNotNull($bankBalance);
+        $this->assertSame('JPY', $bankBalance['currency']);
+        $this->assertSame('-550.0000', $bankBalance['balance']);
+
+        $cheques->reverseSettlement(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'برگشت آزمایشی چک چندارزی خروجی',
+        );
+
+        $reversedAnalytics = $documents->analytics((int) $workspace->getKey(), $owner);
+        $reversedBankBalance = collect($reversedAnalytics['bankBalances'])
+            ->firstWhere('accountId', $bankAccount->getKey());
+        $this->assertNotNull($reversedBankBalance);
+        $this->assertSame('JPY', $reversedBankBalance['currency']);
+        $this->assertSame('0.0000', $reversedBankBalance['balance']);
     }
 
     public function test_multi_document_cheque_settlement_reverses_each_allocation_atomically(): void

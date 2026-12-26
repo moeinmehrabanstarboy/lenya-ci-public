@@ -4818,7 +4818,7 @@ class FinancialDocumentService
             ->where('workspace_id', $workspace->getKey())
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
             ->selectRaw(
-                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+                'COALESCE(account_amount, CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END) AS account_amount',
             )
             ->unionAll(
                 DB::table('financial_payable_payments')
@@ -4829,7 +4829,7 @@ class FinancialDocumentService
                     ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
                     ->addSelect('financial_account_id')
                     ->selectRaw(
-                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+                        'COALESCE(account_amount, CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END) AS account_amount',
                     ),
             );
 
@@ -4844,7 +4844,7 @@ class FinancialDocumentService
             ->where('workspace_id', $workspace->getKey())
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
             ->selectRaw(
-                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+                'COALESCE(account_amount, CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END) AS account_amount',
             )
             ->unionAll(
                 DB::table('financial_receivable_payments')
@@ -4855,7 +4855,7 @@ class FinancialDocumentService
                     ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
                     ->addSelect('financial_account_id')
                     ->selectRaw(
-                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+                        'COALESCE(account_amount, CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END) AS account_amount',
                     ),
             );
 

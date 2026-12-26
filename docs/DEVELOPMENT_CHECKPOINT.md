@@ -9618,3 +9618,15 @@ Six tests were added for:
 - Changed files in this fix: `app/Services/Financial/ChequeManagementService.php`, `tests/Feature/Financial/ChequeManagementTest.php`, and this checkpoint.
 - Re-run the exact-head SQLite suite, outgoing/incoming cheque tests, MySQL 8.4 full suite and migration lifecycle. No passing result is claimed for the fix until its run finishes.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase or force-push.
+
+
+## Assistant 4 — persist account-currency snapshots in bank-balance analytics — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `f511093899c24ea531597d3424391d01a3fed2cd`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Fixed payable and receivable movement projections in analytics so they use the persisted `account_amount` snapshot first, with the historical document/base-currency expression retained only as a null fallback. Applied to original payment movements and their compensating reversal-journal movements.
+- This prevents a JPY cash/bank account movement from being reported as its USD base-currency amount when the source document is EUR and the organization base is USD.
+- Added regression assertions for incoming JPY +440 balance and outgoing JPY -550 balance. The outgoing test now reverses the cheque settlement and verifies that the JPY bank balance returns to zero while the historical statement reconciliation remains available.
+- Changed files: `app/Services/Financial/FinancialDocumentService.php`, `tests/Feature/Financial/ChequeManagementTest.php`, and this checkpoint.
+- Validation pending: exact-head SQLite full suite, MySQL 8.4 full suite and migration lifecycle, frontend contracts/build, and Security Audit. No local WAMP/browser execution is available in this repository session.
+- No changes to `main`, Industry Pack branch or PR state; no merge, rebase or force-push.
+- Next: collect exact-head CI and address only reproduced failures, then continue remaining finance integration/report coverage.
