@@ -332,6 +332,17 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ->where('line_reference', 'SALE-LINE-001')
             ->value('id');
 
+        $detailsBeforeMatch = $service->details(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $owner,
+        );
+        $saleDetail = collect($detailsBeforeMatch['lines'])->firstWhere('id', $lineId);
+        $this->assertFalse($saleDetail['matched']);
+        $this->assertSame($saleId, $saleDetail['sale_candidates'][0]['id']);
+        $this->assertSame('10.0000', $saleDetail['sale_candidates'][0]['remaining_amount']);
+        $this->assertTrue($detailsBeforeMatch['can_manage']);
+
         $matchId = $service->matchSaleLine(
             (int) $workspace->getKey(),
             $batch['id'],
@@ -377,6 +388,17 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ->where('import_id', $import['importId'])
             ->get()
             ->keyBy('external_reference');
+
+        $detailsWithBankCandidates = $service->details(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $owner,
+        );
+        $this->assertCount(1, $detailsWithBankCandidates['bank_candidates']);
+        $this->assertSame(
+            (int) $bankRows['PAYOUT-SETTLEMENT-0002']->id,
+            $detailsWithBankCandidates['bank_candidates'][0]['id'],
+        );
 
         try {
             $service->linkBankPayout(
