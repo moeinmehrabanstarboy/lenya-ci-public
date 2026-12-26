@@ -211,3 +211,17 @@
 - No changes to procurement backend routes, request posting/approval lifecycle, database schema, permissions, financial ledger, AI services, `main`, Industry Pack or PR state. No merge, rebase or force-push.
 - NEXT_ACTION: verify formatter, frontend contracts/build, SQLite and MySQL CI for this change; fix only reproduced failures, then continue remaining non-report operational subpages and in-form guidance.
 
+
+
+
+## Assistant 2 UX — Hospitality reservation wizard Spotlight contract correction — 2026-12-26
+
+- Active branch: `development`; base HEAD: `ad7812c58b59c91a4d35795c45c5bfb611867ff0`.
+- Exact-head CI run `52013588544`: SQLite PHPUnit, purchase-receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint all passed. Security Audit run `52013593037` passed on the same HEAD.
+- The frontend contract suite reported 736 passes and one failure. Investigation found a contradictory test: the same suite correctly expected the dedicated Hospitality reservation-wizard targets for `/workspaces/{workspace}/branches/{branch}/hospitality/reservations/new`, then incorrectly expected `null` in a later negative assertion. The route registry has an exact wizard route with three corresponding live targets; nested wizard step URLs remain excluded.
+- Updated the failing assertion to require the exact three wizard targets. This changes only the test contract; no production route, guide resolution, reservation, availability, pricing, accounting or persistence behavior changed.
+- Roadmap updated: contextual assistance now records the dedicated reservation wizard; CI row records exact SHA results and the single frontend contract failure accurately.
+- Changed files in this correction: `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- MySQL 8.4 run `52013590853` was still running its full Laravel suite at this checkpoint; no MySQL pass is claimed. Frontend build was skipped because the contract command failed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push was performed.
+- NEXT_ACTION: synchronize this exact checkpoint, then verify the complete frontend contracts/build, SQLite and MySQL on the docs-synced HEAD; fix only reproducible regressions and continue non-duplicative operational UX coverage.
