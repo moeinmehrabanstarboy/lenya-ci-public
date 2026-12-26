@@ -73,6 +73,24 @@ class BarcodeValueTest extends TestCase
         BarcodeValue::assertValid(']C199123456789012345678', 'GS1-128');
     }
 
+    public function test_additional_zxing_reader_formats_are_accepted_by_the_shared_validator(): void
+    {
+        $cases = [
+            ['Code 93', 'CODE93-ITEM-01'],
+            ['Micro QR Code', 'MICRO-QR-0001'],
+            ['PDF417', 'PDF417-ITEM-01'],
+            ['Aztec', 'AZTEC-ITEM-01'],
+            ['GS1 DataBar', '09506000134352'],
+            ['GS1 DataBar Expanded', '09506000134352'],
+            ['GS1 DataBar Limited', '09506000134352'],
+        ];
+
+        foreach ($cases as [$format, $value]) {
+            self::assertSame($value, BarcodeValue::assertValid($value, $format));
+            self::assertNotNull(BarcodeValue::canonicalFormat($format));
+        }
+    }
+
     public function test_qr_and_data_matrix_payloads_are_treated_as_opaque_strings(): void
     {
         self::assertSame('https://example.test/item/0012', BarcodeValue::assertValid('https://example.test/item/0012', 'QR Code'));

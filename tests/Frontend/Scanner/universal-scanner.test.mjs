@@ -195,3 +195,23 @@ test('incrementing a production material scan refreshes the latest server allowa
     assert.equal(second.line.quantity, '2');
     assert.equal(second.line.remainingQuantity, '7.0000');
 });
+
+
+test('ZXing reader formats are accepted and retain canonical names', () => {
+    const cases = [
+        ['Code 93', 'Code 93', 'CODE93-ITEM-01'],
+        ['MicroQRCode', 'Micro QR Code', 'MICRO-QR-0001'],
+        ['PDF417', 'PDF417', 'PDF417-ITEM-01'],
+        ['Aztec', 'Aztec', 'AZTEC-ITEM-01'],
+        ['DataBar', 'GS1 DataBar', '09506000134352'],
+        ['DataBarExp', 'GS1 DataBar Expanded', '09506000134352'],
+        ['DataBarLtd', 'GS1 DataBar Limited', '09506000134352'],
+    ];
+
+    for (const [inputFormat, expectedFormat, value] of cases) {
+        const result = validateScanValue(value, inputFormat);
+        assert.equal(result.format, expectedFormat);
+    }
+    assert.equal(validateScanValue('PDF417-ITEM-01', 'PDF417').kind, 'opaque-payload');
+    assert.equal(validateScanValue('CODE93-ITEM-01', 'Code 93').kind, 'product-code');
+});

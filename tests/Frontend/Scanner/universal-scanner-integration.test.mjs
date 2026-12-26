@@ -50,6 +50,21 @@ const scannerDialog = readFileSync(
     'utf8',
 );
 
+test('camera decoder names are normalized before validation and resolution', () => {
+    assert.ok(scannerDialog.includes("const key = format.toLowerCase().replace(/[^a-z0-9]/gu, '');"));
+    for (const format of [
+        "code93: 'Code 93'",
+        "microqrcode: 'Micro QR Code'",
+        "pdf417: 'PDF417'",
+        "aztec: 'Aztec'",
+        "databar: 'GS1 DataBar'",
+        "databarexp: 'GS1 DataBar Expanded'",
+        "databarltd: 'GS1 DataBar Limited'",
+    ]) {
+        assert.ok(scannerDialog.includes(format), 'Missing camera format mapping: ' + format);
+    }
+});
+
 test('camera selector targets enumerated video inputs and the torch is capability-gated', () => {
     assert.match(scannerDialog, /navigator\.mediaDevices\.enumerateDevices\(\)/);
     assert.match(scannerDialog, /device\.kind === 'videoinput'/);

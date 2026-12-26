@@ -5,6 +5,13 @@ const FORMAT_ALIASES = new Map([
     ['EAN13', 'EAN-13'], ['EAN8', 'EAN-8'], ['UPCA', 'UPC-A'],
     ['UPCE', 'UPC-E'], ['CODE128', 'Code 128'], ['CODE39', 'Code 39'],
     ['ITF', 'ITF'], ['ITF14', 'ITF-14'], ['GS1128', 'GS1-128'],
+    ['CODE93', 'Code 93'],
+    ['MICROQRCODE', 'Micro QR Code'],
+    ['PDF417', 'PDF417'],
+    ['AZTEC', 'Aztec'],
+    ['DATABAR', 'GS1 DataBar'],
+    ['DATABAREXP', 'GS1 DataBar Expanded'],
+    ['DATABARLTD', 'GS1 DataBar Limited'],
     ['QRCODE', 'QR Code'], ['DATAMATRIX', 'Data Matrix'],
 ]);
 
@@ -169,6 +176,9 @@ export function validateScanValue(input, format = null) {
         case 'Code 39':
             valid = /^[0-9A-Z .\/+\-$%]{1,80}$/u.test(value);
             break;
+        case 'Code 93':
+            valid = /^[\\x20-\\x7e]{1,128}$/u.test(value);
+            break;
         case 'ITF':
             valid = /^\d{2,80}$/u.test(value) && value.length % 2 === 0;
             break;
@@ -183,7 +193,13 @@ export function validateScanValue(input, format = null) {
             }
             break;
         case 'QR Code':
+        case 'Micro QR Code':
         case 'Data Matrix':
+        case 'PDF417':
+        case 'Aztec':
+        case 'GS1 DataBar':
+        case 'GS1 DataBar Expanded':
+        case 'GS1 DataBar Limited':
         case null:
             break;
         default:
@@ -193,7 +209,13 @@ export function validateScanValue(input, format = null) {
     return {
         value,
         format: canonical,
-        kind: canonical === 'QR Code' || canonical === 'Data Matrix'
+        kind: [
+            'QR Code',
+            'Micro QR Code',
+            'Data Matrix',
+            'PDF417',
+            'Aztec',
+        ].includes(canonical)
             ? 'opaque-payload'
             : 'product-code',
     };

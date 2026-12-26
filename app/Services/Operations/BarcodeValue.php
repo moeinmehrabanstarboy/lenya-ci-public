@@ -32,7 +32,9 @@ final class BarcodeValue
 
     private const SUPPORTED_FORMATS = [
         'EAN13', 'EAN8', 'UPCA', 'UPCE', 'CODE128', 'CODE39',
-        'ITF', 'ITF14', 'GS1128', 'QRCODE', 'DATAMATRIX',
+        'ITF', 'ITF14', 'GS1128', 'CODE93', 'MICROQRCODE',
+        'PDF417', 'AZTEC', 'DATABAR', 'DATABAREXP', 'DATABARLTD',
+        'QRCODE', 'DATAMATRIX',
     ];
 
     public static function normalize(string $value): string
@@ -56,6 +58,14 @@ final class BarcodeValue
             'UPCE' => 'UPC-E',
             'CODE128' => 'Code 128',
             'CODE39' => 'Code 39',
+            'CODE93' => 'Code 93',
+            'MICROQRCODE' => 'Micro QR Code',
+            'PDF417' => 'PDF417',
+            'AZTEC' => 'Aztec',
+            'DATABAR' => 'GS1 DataBar',
+            'DATABAREXP' => 'GS1 DataBar Expanded',
+            'DATABARLTD' => 'GS1 DataBar Limited',
+            'Code 93' => preg_match('/^[\\x20-\\x7E]{1,128}$/', $value) === 1,
             'ITF' => 'ITF',
             'ITF14' => 'ITF-14',
             'GS1128' => 'GS1-128',
@@ -95,7 +105,8 @@ final class BarcodeValue
             'ITF' => preg_match('/^\d{2,80}$/', $value) === 1 && strlen($value) % 2 === 0,
             'ITF-14' => preg_match('/^\d{14}$/', $value) === 1 && self::hasValidMod10CheckDigit($value),
             'GS1-128' => self::validGs1($value),
-            'QR Code', 'Data Matrix', null => true,
+            'QR Code', 'Micro QR Code', 'Data Matrix', 'PDF417', 'Aztec',
+            'GS1 DataBar', 'GS1 DataBar Expanded', 'GS1 DataBar Limited', null => true,
             default => false,
         };
 

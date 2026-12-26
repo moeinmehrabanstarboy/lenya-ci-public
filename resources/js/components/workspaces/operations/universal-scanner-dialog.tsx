@@ -57,31 +57,29 @@ type TorchTrackCapabilities = MediaTrackCapabilities & {
 };
 
 const detectorFormat = (format: string, value: string): string | null => {
-    if (value.startsWith(']C1') || value.includes('\x1d')) return 'GS1-128';
+    if (value.startsWith(']C1') || value.includes('\\x1d')) return 'GS1-128';
+    const key = format.toLowerCase().replace(/[^a-z0-9]/gu, '');
     const formats: Record<string, string> = {
-        ean_13: 'EAN-13',
         ean13: 'EAN-13',
-        ean_8: 'EAN-8',
         ean8: 'EAN-8',
-        upc_a: 'UPC-A',
         upca: 'UPC-A',
-        upc_e: 'UPC-E',
         upce: 'UPC-E',
-        code_128: 'Code 128',
         code128: 'Code 128',
-        code_39: 'Code 39',
         code39: 'Code 39',
+        code93: 'Code 93',
         itf: 'ITF',
         itf14: 'ITF-14',
-        itf_14: 'ITF-14',
-        qr_code: 'QR Code',
+        gs1128: 'GS1-128',
+        databar: 'GS1 DataBar',
+        databarexp: 'GS1 DataBar Expanded',
+        databarltd: 'GS1 DataBar Limited',
         qrcode: 'QR Code',
-        data_matrix: 'Data Matrix',
+        microqrcode: 'Micro QR Code',
         datamatrix: 'Data Matrix',
         pdf417: 'PDF417',
         aztec: 'Aztec',
     };
-    return formats[format.toLowerCase()] ?? null;
+    return formats[key] ?? null;
 };
 
 const readableError = (payload: unknown, fallback: string): string => {
