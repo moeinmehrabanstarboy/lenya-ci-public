@@ -11034,7 +11034,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    public function test_auto_service_part_requests_link_same_workspace_store_products_without_reserving_stock(): void
+    public function test_auto_service_part_requests_reserve_and_consume_canonical_store_stock_on_transition(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
         $service = app(WorkspaceIndustryWorkflowService::class);
@@ -11185,6 +11185,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'service_order_reference' => $approvedOrder->reference,
                 'part_reference' => 'BRAKE-PAD-FRONT-001',
                 'store_sku' => 'AUTO-PART-SKU-001',
+                'store_warehouse_id' => $mainWarehouseId,
                 'requested_quantity' => '2.1250',
                 'unit' => 'عدد',
                 'required_by_stage' => 'in_service',
@@ -11212,12 +11213,29 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'branchOnHand' => '9.0000',
         ], $partRow['linkedProduct']);
         $this->assertSame('درخواست قطعه خودرو', $partRow['title']);
+        $this->assertNull($partRow['linkedStockReservation']);
+        $partRequestDefinition = collect($partPage['definition']['recordTypes'])->firstWhere('key', 'part_request');
+        $warehouseField = collect($partRequestDefinition['fields'])->firstWhere('key', 'store_warehouse_id');
+        $this->assertContains((string) $mainWarehouseId, $warehouseField['options']);
+        $this->assertNotContains((string) $otherWarehouseId, $warehouseField['options']);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $mainWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '9.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
         $partExport = $service->reportExportData($workspace, $branch, $owner);
         $this->assertArrayHasKey('part_reference', $partExport['detailFieldsByType']['part_request']);
         $this->assertArrayHasKey('requested_quantity', $partExport['detailFieldsByType']['part_request']);
         $this->assertArrayNotHasKey('store_sku', $partExport['detailFieldsByType']['part_request']);
+        $this->assertArrayNotHasKey('store_warehouse_id', $partExport['detailFieldsByType']['part_request']);
+        $this->assertArrayNotHasKey('store_lot_number', $partExport['detailFieldsByType']['part_request']);
+        $this->assertArrayNotHasKey('store_serial_numbers', $partExport['detailFieldsByType']['part_request']);
         $selectedExportColumns = $partExport['query']->getQuery()->columns ?? [];
         $this->assertNotContains('details->store_sku as detail_store_sku', $selectedExportColumns);
+        $this->assertNotContains('details->store_warehouse_id as detail_store_warehouse_id', $selectedExportColumns);
         $this->assertContains('details->part_reference as detail_part_reference', $selectedExportColumns);
 
         try {
@@ -11334,13 +11352,217 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->count(),
+            'Creating a part request must not reserve or move stock.',
         );
+
+        $reservedPartRequest = $service->transition(
+            $workspace,
+            $branch,
+            $partRequest,
+            $owner,
+            'reserved',
+            1,
+            'industry-workflow.auto-parts.reserve.0001',
+        );
+        $reservationId = (int) $reservedPartRequest->linked_stock_reservation_id;
+        $this->assertGreaterThan(0, $reservationId);
+        $this->assertSame('reserved', $reservedPartRequest->status);
+        $this->assertDatabaseHas('operations_stock_reservations', [
+            'id' => $reservationId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $mainWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.1250',
+            'status' => 'reserved',
+            'sale_order_id' => null,
+        ]);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $partRequest->getKey(),
+            'linked_stock_reservation_id' => $reservationId,
+            'status' => 'reserved',
+        ]);
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $mainWarehouseId,
             'product_id' => $productId,
             'quantity' => '9.0000',
+            'reserved_quantity' => '2.1250',
+        ]);
+        $this->assertSame(
+            $movementCountBefore,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'Reservation must not create an inventory movement before consumption.',
+        );
+
+        $replayedReservation = $service->transition(
+            $workspace,
+            $branch,
+            $partRequest,
+            $owner,
+            'reserved',
+            1,
+            'industry-workflow.auto-parts.reserve.0001',
+        );
+        $this->assertSame($reservationId, (int) $replayedReservation->linked_stock_reservation_id);
+        $this->assertSame(1, DB::table('operations_stock_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference', $partRequest->reference)
+            ->count());
+
+        $reservedPage = $service->pageData($workspace, $branch, $owner);
+        $reservedRow = collect($reservedPage['items'])->firstWhere('id', (int) $partRequest->getKey());
+        $this->assertSame('reserved', $reservedRow['linkedStockReservation']['status']);
+        $this->assertSame('2.1250', $reservedRow['linkedStockReservation']['quantity']);
+        $this->assertSame('انبار قطعات شعبه اصلی', $reservedRow['linkedStockReservation']['warehouseName']);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $reservedPartRequest,
+                $owner,
+                ['store_warehouse_id' => $otherWarehouseId],
+                2,
+                'industry-workflow.auto-parts.change-warehouse-after-reserve.0001',
+            );
+            $this->fail('A reserved part request cannot change its warehouse.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.store_warehouse_id', $exception->errors());
+        }
+
+        $consumedPartRequest = $service->transition(
+            $workspace,
+            $branch,
+            $reservedPartRequest,
+            $owner,
+            'consumed',
+            2,
+            'industry-workflow.auto-parts.consume.0001',
+        );
+        $this->assertSame('consumed', $consumedPartRequest->status);
+        $this->assertSame($reservationId, (int) $consumedPartRequest->linked_stock_reservation_id);
+        $this->assertDatabaseHas('operations_stock_reservations', [
+            'id' => $reservationId,
+            'status' => 'consumed',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $mainWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '6.8750',
+            'reserved_quantity' => '0.0000',
+        ]);
+        $this->assertSame(
+            $movementCountBefore + 1,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+
+        $releaseRequest = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'part_request',
+            'idempotency_key' => 'industry-workflow.auto-parts.release-request.0001',
+            'details' => [
+                'service_order_reference' => $approvedOrder->reference,
+                'part_reference' => 'BRAKE-PAD-RELEASE-002',
+                'store_sku' => 'AUTO-PART-SKU-001',
+                'store_warehouse_id' => $mainWarehouseId,
+                'requested_quantity' => '1.0000',
+                'unit' => 'عدد',
+                'required_by_stage' => 'quality_check',
+            ],
+        ]);
+        $reservedForRelease = $service->transition(
+            $workspace,
+            $branch,
+            $releaseRequest,
+            $owner,
+            'reserved',
+            1,
+            'industry-workflow.auto-parts.reserve-release.0001',
+        );
+        $releaseReservationId = (int) $reservedForRelease->linked_stock_reservation_id;
+        $cancelledRequest = $service->transition(
+            $workspace,
+            $branch,
+            $reservedForRelease,
+            $owner,
+            'cancelled',
+            2,
+            'industry-workflow.auto-parts.release.0001',
+        );
+        $this->assertSame('cancelled', $cancelledRequest->status);
+        $this->assertDatabaseHas('operations_stock_reservations', [
+            'id' => $releaseReservationId,
+            'status' => 'released',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $mainWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '6.8750',
+            'reserved_quantity' => '0.0000',
+        ]);
+        $this->assertSame(
+            $movementCountBefore + 1,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'Releasing a reservation must not create a stock movement.',
+        );
+
+        $wrongBranchRequest = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'part_request',
+            'idempotency_key' => 'industry-workflow.auto-parts.wrong-warehouse-request.0001',
+            'details' => [
+                'service_order_reference' => $approvedOrder->reference,
+                'part_reference' => 'BRAKE-PAD-WRONG-WAREHOUSE-003',
+                'store_sku' => 'AUTO-PART-SKU-001',
+                'store_warehouse_id' => $otherWarehouseId,
+                'requested_quantity' => '1.0000',
+                'unit' => 'عدد',
+                'required_by_stage' => 'in_service',
+            ],
+        ]);
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $wrongBranchRequest,
+                $owner,
+                'reserved',
+                1,
+                'industry-workflow.auto-parts.wrong-warehouse-reserve.0001',
+            );
+            $this->fail('A part request cannot reserve stock from another branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.store_warehouse_id', $exception->errors());
+        }
+        $this->assertSame('requested', $wrongBranchRequest->fresh()->status);
+        $this->assertSame(
+            $movementCountBefore + 1,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $mainWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '6.8750',
+            'reserved_quantity' => '0.0000',
         ]);
     }
 
@@ -11411,6 +11633,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        $warehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'code' => 'AUTO-PART-PERM-WH',
+            'name' => 'انبار قطعات محدود',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $part = $service->create($workspace, $branch, $owner, [
             'record_type' => 'part_request',
             'idempotency_key' => 'industry-workflow.auto-parts.permission-part.0001',
@@ -11418,6 +11650,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'service_order_reference' => $approved->reference,
                 'part_reference' => 'OIL-FILTER-PERM-001',
                 'store_sku' => 'AUTO-PART-PERM-SKU-001',
+                'store_warehouse_id' => $warehouseId,
                 'requested_quantity' => 1,
                 'unit' => 'عدد',
                 'required_by_stage' => 'in_service',
@@ -11452,15 +11685,23 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $partRequestDefinition = collect($restrictedPage['definition']['recordTypes'])
             ->firstWhere('key', 'part_request');
         $this->assertFalse(collect($partRequestDefinition['fields'])->contains(
-            static fn (array $field): bool => $field['key'] === 'store_sku',
+            static fn (array $field): bool => in_array($field['key'], [
+                'store_sku',
+                'store_warehouse_id',
+                'store_lot_number',
+                'store_serial_numbers',
+            ], true),
         ));
         $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $part->getKey());
         $this->assertNotNull($restrictedRow);
         $this->assertNull($restrictedRow['linkedProduct']);
-        $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
-        $this->assertFalse(collect($restrictedRow['details'])->contains(
-            static fn (array $detail): bool => $detail['key'] === 'store_sku',
-        ));
+        $this->assertNull($restrictedRow['linkedStockReservation']);
+        foreach (['store_sku', 'store_warehouse_id', 'store_lot_number', 'store_serial_numbers'] as $storeField) {
+            $this->assertArrayNotHasKey($storeField, $restrictedRow['editableDetails']);
+            $this->assertFalse(collect($restrictedRow['details'])->contains(
+                static fn (array $detail): bool => $detail['key'] === $storeField,
+            ));
+        }
 
         $updated = $service->updateDetails(
             $workspace,
@@ -11476,6 +11717,24 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'id' => $part->getKey(),
             'linked_product_id' => $productId,
         ]);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $updated,
+                $owner,
+                ['store_warehouse_id' => $warehouseId],
+                2,
+                'industry-workflow.auto-parts.permission-store-field-update.0001',
+            );
+            $this->fail('Workflow-only roles cannot read or change Store warehouse metadata.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $part->getKey(),
+                'linked_product_id' => $productId,
+            ]);
+        }
     }
 
     private function grantBranchScopedIndustryWorkflowAccess(
