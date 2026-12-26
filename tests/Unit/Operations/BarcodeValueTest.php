@@ -21,6 +21,21 @@ class BarcodeValueTest extends TestCase
         self::assertSame('036000291452', BarcodeValue::assertValid('036000291452', 'UPC-A'));
     }
 
+    public function test_itf_14_requires_exact_length_and_a_valid_mod10_check_digit(): void
+    {
+        self::assertSame('10012345000017', BarcodeValue::assertValid('10012345000017', 'ITF-14'));
+
+        try {
+            BarcodeValue::assertValid('10012345000018', 'ITF-14');
+            self::fail('ITF-14 must reject an invalid check digit.');
+        } catch (ValidationException) {
+            self::assertTrue(true);
+        }
+
+        $this->expectException(ValidationException::class);
+        BarcodeValue::assertValid('123456', 'ITF-14');
+    }
+
     public function test_invalid_check_digit_is_rejected(): void
     {
         $this->expectException(ValidationException::class);

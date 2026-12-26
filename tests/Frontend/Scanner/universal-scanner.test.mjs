@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+    MultiScanSession,
+    hasValidMod10CheckDigit,
+    normalizeScanValue,
+    parseGs1ElementString,
+    validateScanValue,
+} from '../../../resources/js/lib/universal-scanner-core.mjs';
+
+test('scan values remain strings and leading zeroes are preserved', () => {
+    assert.equal(normalizeScanValue('0012345678905\r\n'), '0012345678905');
+    assert.equal(normalizeScanValue(' CODE 39 '), ' CODE 39 ');
+    assert.equal(validateScanValue('0012345678905').value, '0012345678905');
+});
+
+test('EAN, UPC and ITF formats validate structure and check digits', () => {
+    assert.equal(validateScanValue('4006381333931', 'EAN-13').format, 'EAN-13');
+    assert.equal(validateScanValue('96385074', 'EAN-8').format, 'EAN-8');
+    assert.equal(validateScanValue('036000291452', 'UPC-A').format, 'UPC-A');
+    assert.equal(hasValidMod10CheckDigit('4006381333931'), true);
+    assert.equal(validateScanValue('123456', 'ITF').value, '123456');
+    assert.throws(() => validateScanValue('4006381333932', 'EAN-13'));
+    assert.throws(() => validateScanValue('12345', 'ITF'));
+});
+
+test('ITF-14 requires exactly fourteen digits and a valid check digit', () => {
+    assert.equal(validateScanValue('10012345000017', 'ITF-14').value, '10012345000017');
+    assert.throws(() => validateScanValue('10012345000018', 'ITF-14'));
+    assert.throws(() => validateScanValue('123456', 'ITF-14'));
+});
+
+test('UPC-E validates its expanded Mod10 check digit', () => {
+    assert.equal(validateScanValue('04252614', 'UPC-E').format, 'UPC-E');
+    assert.throws(() => validateScanValue('04252615', 'UPC-E'));
+});
+
+test('Code 39 and Code 128 formats are checked without numeric coercion', () => {
+    assert.equal(validateScanValue('A-123/45', 'Code 39').value, 'A-123/45');
+    assert.equal(validateScanValue('000042', 'Code 128').value, '000042');
+    assert.throws(() => validateScanValue('LOWERCASE', 'Code 39'));
+});
+
+test('GS1 element strings preserve the raw value and parse supported AIs', () => {
+    const raw = ']C1010950600013435210LOT-42\x1d17251231';
+    assert.deepEqual(parseGs1ElementString(raw), {
+        '01': '09506000134352',
+        '10': 'LOT-42',
+        '17': '251231',
+    });
+    assert.equal(validateScanValue(raw, 'GS1-128').value, raw);
+    assert.deepEqual(parseGs1ElementString('(01)09506000134352(10)LOT-42'), {
+        '01': '09506000134352',
+        '10': 'LOT-42',
+    });
+    assert.throws(() => validateScanValue(']C199123456789012345678', 'GS1-128'));
+});
+
+test('QR and Data Matrix payloads remain opaque, including links', () => {
+    const value = 'https://example.test/items/00042';
+    assert.equal(validateScanValue(value, 'QR Code').kind, 'opaque-payload');
+    assert.equal(validateScanValue('00000042', 'Data Matrix').value, '00000042');
+});
+
+test('continuous scans increment matching products and suppress duplicate camera frames', () => {
+    const session = new MultiScanSession({ dedupeWindowMs: 850 });
+    const match = { status: 'matched', product: { id: 8, sku: 'SKU-8', name: 'Product 8' } };
+    assert.equal(session.add({ value: '0012345678905', format: 'EAN-13', source: 'camera' }, match, 1000).status, 'added');
+    assert.equal(session.add({ value: '0012345678905', format: 'EAN-13', source: 'camera' }, match, 1200).status, 'duplicate-frame');
+    assert.equal(session.add({ value: '0012345678905', format: 'EAN-13', source: 'camera' }, match, 2000).status, 'incremented');
+    assert.equal(session.scannedCount, 2);
+    assert.equal(session.uniqueCount, 1);
+    assert.equal(session.queue[0].quantity, '2');
+});
+
+test('unknown products remain visible and undo restores the exact previous queue', () => {
+    const session = new MultiScanSession();
+    const known = { status: 'matched', product: { id: 11, sku: 'SKU-11', name: 'Known' } };
+    const added = session.add({ value: '123456', format: 'ITF', source: 'usb' }, known, 10);
+    session.add({ value: 'UNKNOWN-001', source: 'usb' }, { status: 'unknown' }, 20);
+    assert.equal(session.uniqueCount, 2);
+    assert.equal(session.queue[1].status, 'unknown');
+    assert.equal(session.undo(), true);
+    assert.equal(session.uniqueCount, 1);
+    assert.equal(session.queue[0].id, added.line.id);
+    assert.equal(session.scannedCount, 1);
+});
+
+test('quantity edits, item removal and multi-remove are undoable', () => {
+    const session = new MultiScanSession({ duplicatePolicy: 'separate' });
+    const first = session.add({ value: '001', source: 'usb' }, null, 1).line;
+    const second = session.add({ value: '002', source: 'usb' }, null, 2).line;
+    assert.equal(session.setQuantity(first.id, '2.5'), true);
+    assert.equal(session.totalQuantity, 3.5);
+    assert.equal(session.remove(second.id), true);
+    assert.equal(session.uniqueCount, 1);
+    assert.equal(session.undo(), true);
+    assert.equal(session.uniqueCount, 2);
+    assert.equal(session.queue[0].quantity, '2.5');
+    assert.equal(session.removeMany([first.id, second.id]), 2);
+    assert.equal(session.uniqueCount, 0);
+});
+
+test('pause, resume, cancel and apply control session lifecycle', () => {
+    const paused = new MultiScanSession();
+    paused.pause();
+    assert.equal(paused.add({ value: 'ABC', source: 'usb' }).status, 'inactive');
+    paused.resume();
+    paused.add({ value: 'ABC', source: 'usb' });
+    const applied = paused.complete();
+    assert.equal(applied.length, 1);
+    assert.equal(paused.add({ value: 'DEF', source: 'usb' }).status, 'inactive');
+    const cancelled = new MultiScanSession();
+    cancelled.add({ value: 'ABC', source: 'usb' });
+    assert.equal(cancelled.cancel(), true);
+    assert.equal(cancelled.complete(), null);
+    assert.equal(cancelled.uniqueCount, 0);
+});
