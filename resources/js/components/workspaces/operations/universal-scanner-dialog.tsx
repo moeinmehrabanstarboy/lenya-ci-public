@@ -91,6 +91,7 @@ export default function UniversalScannerDialog({
     const [hidPreview, setHidPreview] = useState('');
     const [lastScan, setLastScan] = useState('');
     const [scannedCount, setScannedCount] = useState(0);
+    const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({});
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const detectorRef = useRef<BrowserBarcodeDetector | null>(null);
@@ -326,13 +327,36 @@ export default function UniversalScannerDialog({
         }
     };
 
-    const updateQuantity = (item: ScanQueueItem, quantity: string) => {
+    const updateQuantityDraft = (item: ScanQueueItem, quantity: string) => {
+        setQuantityDrafts((current) => ({ ...current, [item.id]: quantity }));
+    };
+
+    const commitQuantity = (item: ScanQueueItem) => {
+        const draft = quantityDrafts[item.id];
+        if (draft === undefined) return true;
+        if (!/^\\d+(?:\\.\\d{1,6})?$/u.test(draft) || !Number.isFinite(Number(draft)) || Number(draft) <= 0) {
+            setQuantityDrafts((current) => {
+                const next = { ...current };
+                delete next[item.id];
+                return next;
+            });
+            syncSession();
+            setMessage('تعداد باید عددی مثبت و حداکثر با شش رقم اعشار باشد.');
+            return false;
+        }
         try {
-            sessionRef.current?.setQuantity(item.id, quantity);
+            sessionRef.current?.setQuantity(item.id, draft);
+            setQuantityDrafts((current) => {
+                const next = { ...current };
+                delete next[item.id];
+                return next;
+            });
             syncSession();
             setMessage('');
+            return true;
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'مقدار واردشده معتبر نیست.');
+            return false;
         }
     };
 
@@ -349,6 +373,9 @@ export default function UniversalScannerDialog({
     };
 
     const apply = () => {
+        for (const item of items) {
+            if (!commitQuantity(item)) return;
+        }
         stopCamera();
         const completed = sessionRef.current?.complete() ?? [];
         onApply(completed as ScanQueueItem[]);
@@ -510,8 +537,9 @@ export default function UniversalScannerDialog({
                                 type="number"
                                 min="0.000001"
                                 step="0.000001"
-                                value={item.quantity}
-                                onChange={(event) => updateQuantity(item, event.target.value)}
+                                value={quantityDrafts[item.id] ?? item.quantity}
+                                onChange={(event) => updateQuantityDraft(item, event.target.value)}
+                                onBlur={() => commitQuantity(item)}
                                 disabled={item.status !== 'matched'}
                                 className="text-left tabular-nums"
                             />
