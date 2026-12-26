@@ -357,6 +357,24 @@ class BuildFinancialReport
         // Advanced journal entries are restricted to the Workspace base
         // currency at posting. Their income/expense account balances already
         // use that currency and can be added without another conversion.
+        foreach ($journalAccounts as $row) {
+            $currency = strtoupper($row['currency']);
+            $baseSummaryByCurrency[$currency] ??= [
+                'baseCurrency' => $currency,
+                'incomeTotal' => '0.0000',
+                'expenseTotal' => '0.0000',
+                'netTotal' => '0.0000',
+                'missingConversionCount' => 0,
+                'assumedBaseCurrencyCount' => 0,
+            ];
+
+            $key = $row['type'] === 'income' ? 'incomeTotal' : 'expenseTotal';
+            $baseSummaryByCurrency[$currency][$key] = Decimal::add(
+                $baseSummaryByCurrency[$currency][$key],
+                $row['total'],
+            );
+        }
+
         foreach ($baseSummaryByCurrency as $currency => $row) {
             $baseSummaryByCurrency[$currency]['netTotal'] = Decimal::subtractSigned(
                 $row['incomeTotal'],
