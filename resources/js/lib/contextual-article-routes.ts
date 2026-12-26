@@ -444,6 +444,42 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/menu$/,
+        targets: ['restaurant-overview', 'restaurant-metrics', 'restaurant-menu-content'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/floor$/,
+        targets: ['restaurant-overview', 'restaurant-metrics', 'restaurant-floor-workspace'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/billing$/,
+        targets: ['restaurant-overview', 'restaurant-metrics', 'restaurant-billing-queue'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/reservations$/,
+        targets: ['hospitality-overview', 'hospitality-metrics', 'hospitality-reservations-records'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/folio$/,
+        targets: ['hospitality-overview', 'hospitality-metrics', 'hospitality-folio-stays'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/housekeeping$/,
+        targets: ['hospitality-overview', 'hospitality-metrics', 'hospitality-housekeeping-queue'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/tariffs$/,
+        targets: ['gaming-overview', 'gaming-metrics', 'gaming-tariffs-configuration'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/stations$/,
+        targets: ['gaming-overview', 'gaming-metrics', 'gaming-stations-control'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/sessions$/,
+        targets: ['gaming-overview', 'gaming-metrics', 'gaming-sessions-list'],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant$/,
         targets: [
             'restaurant-overview',

@@ -1573,7 +1573,7 @@ export default function GamingLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'tariffs') && (
-                    <Card>
+                    <Card data-lenya-tour-target="gaming-tariffs-configuration">
                         <CardHeader>
                             <CardTitle>تعریف تعرفه زمانی</CardTitle>
                             <CardDescription>
@@ -2096,7 +2096,7 @@ export default function GamingLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'stations') && (
-                    <Card>
+                    <Card data-lenya-tour-target="gaming-stations-control">
                         <CardHeader>
                             <CardTitle>تغییر وضعیت ایستگاه</CardTitle>
                             <CardDescription>
@@ -2198,7 +2198,7 @@ export default function GamingLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'sessions') && (
-                    <Card id="gaming-sessions">
+                    <Card id="gaming-sessions" data-lenya-tour-target="gaming-sessions-list">
                         <CardHeader>
                             <CardTitle>نشست‌ها</CardTitle>
                             <CardDescription>

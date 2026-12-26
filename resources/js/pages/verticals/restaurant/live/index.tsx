@@ -1298,7 +1298,7 @@ export default function RestaurantLiveOperations() {
                     data-lenya-tour-target="restaurant-workflows"
                 >
                     {(pageMode === 'all' || pageMode === 'menu') && (
-                        <Card>
+                        <Card data-lenya-tour-target="restaurant-menu-content">
                             <CardHeader>
                                 <CardTitle>منوی شعبه و دسته‌بندی‌ها</CardTitle>
                                 <CardDescription>
@@ -1593,7 +1593,7 @@ export default function RestaurantLiveOperations() {
                     )}
 
                     {(pageMode === 'all' || pageMode === 'floor') && (
-                        <Card>
+                        <Card data-lenya-tour-target="restaurant-floor-workspace">
                             <CardHeader>
                                 <CardTitle>سالن و میزها</CardTitle>
                                 <CardDescription>
@@ -3238,7 +3238,7 @@ export default function RestaurantLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'billing') && (
-                    <Card>
+                    <Card data-lenya-tour-target="restaurant-billing-queue">
                         <CardHeader>
                             <CardTitle>صف سفارش‌ها</CardTitle>
                             <CardDescription>

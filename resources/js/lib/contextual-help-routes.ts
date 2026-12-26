@@ -76,15 +76,15 @@ export function resolveContextualHelpGuide(url: string): GuideId {
         return 'store';
     }
 
-    if (/^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant$/.test(path)) {
+    if (/^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant(?:\/(?:menu|floor|billing))?$/.test(path)) {
         return 'restaurant';
     }
 
-    if (/^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality$/.test(path)) {
+    if (/^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality(?:\/(?:reservations|folio|housekeeping))?$/.test(path)) {
         return 'hospitality';
     }
 
-    if (/^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming$/.test(path)) {
+    if (/^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming(?:\/(?:tariffs|stations|sessions))?$/.test(path)) {
         return 'gaming';
     }
 

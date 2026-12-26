@@ -2702,7 +2702,7 @@ export default function HospitalityLiveOperations() {
                 </section>
 
                 {(pageMode === 'all' || pageMode === 'reservations') && (
-                    <Card>
+                    <Card data-lenya-tour-target="hospitality-reservations-records">
                         <CardHeader>
                             <CardTitle>رزروها و پذیرش</CardTitle>
                             <CardDescription>
@@ -3280,7 +3280,7 @@ export default function HospitalityLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'folio') && (
-                    <Card>
+                    <Card data-lenya-tour-target="hospitality-folio-stays">
                         <CardHeader>
                             <CardTitle>اقامت و پرونده مهمان</CardTitle>
                             <CardDescription>
@@ -3894,6 +3894,7 @@ export default function HospitalityLiveOperations() {
                 {pageMode === 'housekeeping' && (
                     <section
                         aria-label="خلاصه وضعیت خانه‌داری"
+                        data-lenya-tour-target="hospitality-housekeeping-queue"
                         className="grid grid-cols-2 gap-3 md:grid-cols-4"
                     >
                         {[

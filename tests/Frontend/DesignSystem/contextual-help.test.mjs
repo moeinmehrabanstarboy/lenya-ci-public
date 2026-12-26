@@ -521,6 +521,18 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
         'Restaurant overview Spotlight must match the branch entry GET route',
     );
     assert.ok(
+        restaurantRoutes.includes(
+            "Route::get('/menu', [RestaurantController::class, 'menuPage'])",
+        ) &&
+            restaurantRoutes.includes(
+                "Route::get('/floor', [RestaurantController::class, 'floorPage'])",
+            ) &&
+            restaurantRoutes.includes(
+                "Route::get('/billing', [RestaurantController::class, 'billingPage'])",
+            ),
+        'Restaurant menu, floor and billing Spotlights must match dedicated GET routes',
+    );
+    assert.ok(
         hospitalityRoutes.includes(
             "->prefix('/workspaces/{workspace}/branches/{branch}/hospitality')",
         ) &&
@@ -530,6 +542,18 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
         'Hospitality overview Spotlight must match the branch entry GET route',
     );
     assert.ok(
+        hospitalityRoutes.includes(
+            "Route::get('/reservations', [HospitalityController::class, 'reservationsPage'])",
+        ) &&
+            hospitalityRoutes.includes(
+                "Route::get('/folio', [HospitalityController::class, 'folioPage'])",
+            ) &&
+            hospitalityRoutes.includes(
+                "Route::get('/housekeeping', [HospitalityController::class, 'housekeepingPage'])",
+            ),
+        'Hospitality reservations, folio and housekeeping Spotlights must match GET routes',
+    );
+    assert.ok(
         gamingRoutes.includes(
             "->prefix('/workspaces/{workspace}/branches/{branch}/gaming')",
         ) &&
@@ -537,6 +561,18 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
                 "Route::get('/', [GamingCenterController::class, 'show'])",
             ),
         'Gaming overview Spotlight must match the branch entry GET route',
+    );
+    assert.ok(
+        gamingRoutes.includes(
+            "Route::get('/tariffs', [GamingCenterController::class, 'tariffsPage'])",
+        ) &&
+            gamingRoutes.includes(
+                "Route::get('/stations', [GamingCenterController::class, 'stationsPage'])",
+            ) &&
+            gamingRoutes.includes(
+                "Route::get('/sessions', [GamingCenterController::class, 'sessionsPage'])",
+            ),
+        'Gaming tariffs, stations and sessions Spotlights must match GET routes',
     );
     assert.ok(
         loyaltyRoutes.includes("->prefix('/workspaces/{workspace}/loyalty')") &&
@@ -617,12 +653,21 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/storefront', 'workspace'],
         ['/workspaces/12/branches/3/restaurant', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant?tab=floor', 'restaurant'],
-        ['/workspaces/12/branches/3/restaurant/menu', 'workspace'],
+        ['/workspaces/12/branches/3/restaurant/menu', 'restaurant'],
+        ['/workspaces/12/branches/3/restaurant/floor', 'restaurant'],
+        ['/workspaces/12/branches/3/restaurant/billing', 'restaurant'],
+        ['/workspaces/12/branches/3/restaurant/menu/items/42/recipe/preview', 'workspace'],
         ['/workspaces/12/branches/3/restaurant-extra', 'workspace'],
         ['/workspaces/12/branches/3/hospitality', 'hospitality'],
-        ['/workspaces/12/branches/3/hospitality/folio', 'workspace'],
+        ['/workspaces/12/branches/3/hospitality/folio', 'hospitality'],
+        ['/workspaces/12/branches/3/hospitality/reservations', 'hospitality'],
+        ['/workspaces/12/branches/3/hospitality/housekeeping', 'hospitality'],
+        ['/workspaces/12/branches/3/hospitality/reservations/new', 'workspace'],
         ['/workspaces/12/branches/3/gaming', 'gaming'],
-        ['/workspaces/12/branches/3/gaming/sessions', 'workspace'],
+        ['/workspaces/12/branches/3/gaming/sessions', 'gaming'],
+        ['/workspaces/12/branches/3/gaming/tariffs', 'gaming'],
+        ['/workspaces/12/branches/3/gaming/stations', 'gaming'],
+        ['/workspaces/12/branches/3/gaming/sessions/42', 'workspace'],
         ['/workspaces/12/manufacturing', 'manufacturing'],
         ['/workspaces/12/manufacturing/orders/42', 'manufacturing'],
         ['/workspaces/12/manufacturing-archive', 'workspace'],
@@ -1431,6 +1476,21 @@ void test('contextual help resolves Workspace vertical routes to published guide
             restaurantOverviewPage,
         ],
         [
+            '/workspaces/12/branches/4/restaurant/menu',
+            ['restaurant-overview', 'restaurant-metrics', 'restaurant-menu-content'],
+            restaurantOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/restaurant/floor',
+            ['restaurant-overview', 'restaurant-metrics', 'restaurant-floor-workspace'],
+            restaurantOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/restaurant/billing',
+            ['restaurant-overview', 'restaurant-metrics', 'restaurant-billing-queue'],
+            restaurantOverviewPage,
+        ],
+        [
             '/workspaces/12/branches/4/hospitality',
             [
                 'hospitality-overview',
@@ -1440,8 +1500,38 @@ void test('contextual help resolves Workspace vertical routes to published guide
             hospitalityOverviewPage,
         ],
         [
+            '/workspaces/12/branches/4/hospitality/reservations',
+            ['hospitality-overview', 'hospitality-metrics', 'hospitality-reservations-records'],
+            hospitalityOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/hospitality/folio',
+            ['hospitality-overview', 'hospitality-metrics', 'hospitality-folio-stays'],
+            hospitalityOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/hospitality/housekeeping',
+            ['hospitality-overview', 'hospitality-metrics', 'hospitality-housekeeping-queue'],
+            hospitalityOverviewPage,
+        ],
+        [
             '/workspaces/12/branches/4/gaming',
             ['gaming-overview', 'gaming-metrics', 'gaming-primary-workspace'],
+            gamingOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/gaming/tariffs',
+            ['gaming-overview', 'gaming-metrics', 'gaming-tariffs-configuration'],
+            gamingOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/gaming/stations',
+            ['gaming-overview', 'gaming-metrics', 'gaming-stations-control'],
+            gamingOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/gaming/sessions',
+            ['gaming-overview', 'gaming-metrics', 'gaming-sessions-list'],
             gamingOverviewPage,
         ],
         [
@@ -1687,24 +1777,24 @@ void test('contextual help resolves Workspace vertical routes to published guide
     );
     assert.equal(
         resolveContextualSpotlightTargets(
-            '/workspaces/12/branches/4/restaurant/menu',
+            '/workspaces/12/branches/4/restaurant/menu/items/42/recipe/preview',
         ),
         null,
-        'Restaurant menu routes must not inherit the restaurant overview Spotlight',
+        'Nested restaurant recipe actions must not inherit the menu Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets(
-            '/workspaces/12/branches/4/hospitality/reservations',
+            '/workspaces/12/branches/4/hospitality/reservations/new',
         ),
         null,
-        'Hospitality reservation routes must not inherit the hospitality overview Spotlight',
+        'The separate hospitality reservation wizard must not inherit the reservation-list Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets(
-            '/workspaces/12/branches/4/gaming/sessions',
+            '/workspaces/12/branches/4/gaming/sessions/42',
         ),
         null,
-        'Gaming session routes must not inherit the gaming overview Spotlight',
+        'Nested gaming session actions must not inherit the session-list Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets(
