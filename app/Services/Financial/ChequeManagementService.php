@@ -305,16 +305,25 @@ final class ChequeManagementService
         return $rate;
     }
 
-    private function assertSettlementBankCurrency(object $cheque, object $bankAccount, object $organization): void
+    private function assertSettlementBankCurrency(object $cheque, object $bankAccount, object $organization): string
     {
         $chequeCurrency = strtoupper((string) $cheque->currency);
         $baseCurrency = strtoupper((string) $organization->currency);
 
         $this->currencyPolicy->assertCurrency((string) $bankAccount->currency);
-        $this->normalizeChequeExchangeRate(
+
+        // SQLite may hydrate a DECIMAL column as float while MySQL returns
+        // a decimal string. Normalize only this already-persisted 4-place value
+        // before passing it back through the strict financial command boundary.
+        $storedRate = $cheque->exchange_rate ?? null;
+        if (is_float($storedRate) && is_finite($storedRate)) {
+            $storedRate = number_format($storedRate, 4, '.', '');
+        }
+
+        return $this->normalizeChequeExchangeRate(
             $chequeCurrency,
             $baseCurrency,
-            $cheque->exchange_rate ?? null,
+            $storedRate,
         );
     }
 
@@ -2098,7 +2107,7 @@ final class ChequeManagementService
                     'cheque' => 'حساب بانکی چک باید فعال و در همان محدوده شعبه باشد.',
                 ]);
             }
-            $this->assertSettlementBankCurrency($cheque, $bankAccount, $organization);
+            $chequeExchangeRate = $this->assertSettlementBankCurrency($cheque, $bankAccount, $organization);
 
             $isBaseCurrency = strtoupper((string) $organization->currency) === $currency;
             $allocationPrecision = $isBaseCurrency
@@ -2205,7 +2214,7 @@ final class ChequeManagementService
                 $paymentData = [
                     'amount' => $allocation['amount'],
                     'financial_account_id' => (int) $cheque->financial_account_id,
-                    'exchange_rate' => $cheque->exchange_rate,
+                    'exchange_rate' => $chequeExchangeRate,
                     'account_amount' => $allocation['account_amount'] ?? null,
                     'account_exchange_rate' => $allocation['account_exchange_rate'] ?? null,
                     'note' => 'تخصیص چک '.$cheque->cheque_number.' به سند '.$allocation['document_id'],
@@ -2365,7 +2374,7 @@ final class ChequeManagementService
                     'cheque' => 'حساب بانکی چک باید فعال و در همان محدوده شعبه باشد.',
                 ]);
             }
-            $this->assertSettlementBankCurrency($cheque, $account, $organization);
+            $chequeExchangeRate = $this->assertSettlementBankCurrency($cheque, $account, $organization);
 
             $documentTable = $isOutgoing ? 'financial_payables' : 'financial_receivables';
             $documentId = (int) ($isOutgoing ? ($cheque->payable_id ?? 0) : ($cheque->receivable_id ?? 0));
@@ -2397,7 +2406,7 @@ final class ChequeManagementService
             $paymentData = [
                 'amount' => (string) $cheque->amount,
                 'financial_account_id' => (int) $cheque->financial_account_id,
-                'exchange_rate' => $cheque->exchange_rate,
+                'exchange_rate' => $chequeExchangeRate,
                 'account_amount' => $data['account_amount'] ?? null,
                 'account_exchange_rate' => $data['account_exchange_rate'] ?? null,
                 'note' => 'تسویه چک '.$cheque->cheque_number,

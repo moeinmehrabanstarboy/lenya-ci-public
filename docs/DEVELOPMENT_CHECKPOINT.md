@@ -9630,3 +9630,15 @@ Six tests were added for:
 - Validation pending: exact-head SQLite full suite, MySQL 8.4 full suite and migration lifecycle, frontend contracts/build, and Security Audit. No local WAMP/browser execution is available in this repository session.
 - No changes to `main`, Industry Pack branch or PR state; no merge, rebase or force-push.
 - Next: collect exact-head CI and address only reproduced failures, then continue remaining finance integration/report coverage.
+
+
+## Assistant 4 — SQLite/MySQL cheque FX parity and bank preview closure — 2026-12-26
+
+- Exact SQLite CI for `f5110938` ran 2,003 tests / 24,244 assertions / 13 skipped, with four failures:
+  1. Incoming third-currency cheque and 2. outgoing third-currency cheque: SQLite hydrated the stored cheque `DECIMAL(4)` rate as a float, while the strict service accepted only string/int. MySQL DECIMAL returns a string. The cheque settlement path now converts only this already-persisted finite float to a four-decimal string before reusing the strict FX validator, and passes the normalized stored rate into the payment service.
+  3. Multi-document cheque bank-page preview: the third-currency amount snapshot was referenced from a nested filter closure without being captured. The inner closure now explicitly captures it.
+  4. Bank reconciliation page with no settled cheque references: the snapshot variable was initialized only inside a conditional. It is now initialized to an empty array before the conditional.
+- Pint also flagged the missing nested closure capture; the same correction resolves the unused outer capture lint.
+- Current fix changes: `app/Services/Financial/ChequeManagementService.php`, `app/Services/Financial/FinancialDocumentService.php`, and this checkpoint.
+- Exact-head retest pending: SQLite full suite, MySQL 8.4 full suite and migration lifecycle, Pint/static/frontend, Security Audit.
+- No changes to `main`, Industry Pack branch or PR state; no merge, rebase or force-push.
