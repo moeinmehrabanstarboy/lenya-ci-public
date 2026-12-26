@@ -10167,8 +10167,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $csv = $response->streamedContent();
 
         $this->assertStringContainsString("'=2+2", $csv);
-        $this->assertStringContainsString("'+SUM(1,2)", $csv);
-        $this->assertStringContainsString("'@external-command", $csv);
+        // These values appear after trusted field labels inside the combined details
+        // cell, so they are not formula-leading CSV cells and need no apostrophe prefix.
+        $this->assertStringContainsString('مرجع برآورد خدمات: +SUM(1,2)', $csv);
+        $this->assertStringContainsString('مرجع تأیید مشتری: @external-command', $csv);
     }
 
     public function test_distribution_report_reconciles_branch_manifest_and_linked_stops_without_order_or_customer_details(): void
