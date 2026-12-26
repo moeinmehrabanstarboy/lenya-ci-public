@@ -79,8 +79,12 @@ export default function FinancialReceivablesPage() {
     const [amounts, setAmounts] = useState<Record<number, string>>({});
     const [accounts, setAccounts] = useState<Record<number, string>>({});
     const [rates, setRates] = useState<Record<number, string>>({});
-    const [accountAmounts, setAccountAmounts] = useState<Record<number, string>>({});
-    const [accountExchangeRates, setAccountExchangeRates] = useState<Record<number, string>>({});
+    const [accountAmounts, setAccountAmounts] = useState<
+        Record<number, string>
+    >({});
+    const [accountExchangeRates, setAccountExchangeRates] = useState<
+        Record<number, string>
+    >({});
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
     const paymentAttempts = useRef<PaymentAttemptMap>({});
@@ -170,14 +174,20 @@ export default function FinancialReceivablesPage() {
                 decimalPlaces: 4,
             };
             schema[`receivable.${item.id}.account_amount`] = {
-                label: translate(locale, 'financialPayment.field.accountAmount'),
+                label: translate(
+                    locale,
+                    'financialPayment.field.accountAmount',
+                ),
                 type: 'number',
                 required: needsAccountConversion(item),
                 min: 0.0001,
                 decimalPlaces: 4,
             };
             schema[`receivable.${item.id}.account_exchange_rate`] = {
-                label: translate(locale, 'financialPayment.field.accountExchangeRate'),
+                label: translate(
+                    locale,
+                    'financialPayment.field.accountExchangeRate',
+                ),
                 type: 'number',
                 required: needsAccountConversion(item),
                 min: 0.0001,
@@ -189,7 +199,13 @@ export default function FinancialReceivablesPage() {
             };
         });
         return schema;
-    }, [props.receivables, props.policy.currency, props.accounts, accounts, locale]);
+    }, [
+        props.receivables,
+        props.policy.currency,
+        props.accounts,
+        accounts,
+        locale,
+    ]);
     const validation = useSmartFormValidation(
         validationValues,
         validationSchema,
@@ -373,7 +389,9 @@ export default function FinancialReceivablesPage() {
                 financial_account_id: accountId,
                 exchange_rate: exchangeRate,
                 account_amount: needsAccountFx ? accountAmount : null,
-                account_exchange_rate: needsAccountFx ? accountExchangeRate : null,
+                account_exchange_rate: needsAccountFx
+                    ? accountExchangeRate
+                    : null,
                 note,
                 idempotency_key: idempotencyKey,
             },
@@ -567,7 +585,10 @@ export default function FinancialReceivablesPage() {
                 dir="rtl"
                 className="financial-command-page financial-command-page--receivables mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2" data-lenya-tour-target="financial-receivables-overview">
+                <header
+                    className="space-y-2"
+                    data-lenya-tour-target="financial-receivables-overview"
+                >
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
                         className="text-sm text-muted-foreground hover:underline"
@@ -648,7 +669,10 @@ export default function FinancialReceivablesPage() {
                         </p>
                     </div>
                 </section>
-                <section className="space-y-4" data-lenya-tour-target="financial-receivables-records">
+                <section
+                    className="space-y-4"
+                    data-lenya-tour-target="financial-receivables-records"
+                >
                     {props.receivables.length === 0 && (
                         <div className="rounded-xl border border-dashed p-8 text-center">
                             <p className="font-semibold">
@@ -794,13 +818,23 @@ export default function FinancialReceivablesPage() {
                                                     delete next[item.id];
                                                     return next;
                                                 });
-                                                setAccountExchangeRates((current) => {
-                                                    const next = { ...current };
-                                                    delete next[item.id];
-                                                    return next;
-                                                });
-                                                clearFieldError(item, 'account_amount');
-                                                clearFieldError(item, 'account_exchange_rate');
+                                                setAccountExchangeRates(
+                                                    (current) => {
+                                                        const next = {
+                                                            ...current,
+                                                        };
+                                                        delete next[item.id];
+                                                        return next;
+                                                    },
+                                                );
+                                                clearFieldError(
+                                                    item,
+                                                    'account_amount',
+                                                );
+                                                clearFieldError(
+                                                    item,
+                                                    'account_exchange_rate',
+                                                );
                                             }}
                                             onBlur={() =>
                                                 validation.validateField(
@@ -829,13 +863,10 @@ export default function FinancialReceivablesPage() {
                                                 انتخاب حساب
                                             </option>
                                             {props.accounts.map((a) => (
-                                                    <option
-                                                        key={a.id}
-                                                        value={a.id}
-                                                    >
-                                                        {a.name} · {a.currency}
-                                                    </option>
-                                                ))}
+                                                <option key={a.id} value={a.id}>
+                                                    {a.name} · {a.currency}
+                                                </option>
+                                            ))}
                                         </select>
                                         <InputError
                                             id={`receivable-${item.id}-financial_account_id-error`}
@@ -846,52 +877,120 @@ export default function FinancialReceivablesPage() {
                                             )}
                                         />
                                     </label>
-                                    {needsAccountConversion(item) && selectedAccountFor(item) && (
-                                        <>
-                                            <label className="space-y-1 text-sm">
-                                                {translate(locale, 'financialPayment.field.accountAmount')}
-                                                <MoneyInput
-                                                    id={`receivable-${item.id}-account_amount`}
-                                                    required
-                                                    value={accountAmounts[item.id] ?? ''}
-                                                    onValueChange={(value) => {
-                                                        setAccountAmounts((current) => ({ ...current, [item.id]: value }));
-                                                        clearFieldError(item, 'account_amount');
-                                                    }}
-                                                    currency={selectedAccountFor(item)?.currency ?? item.currency}
-                                                    min="0.0001"
-                                                    density="compact"
-                                                />
-                                                <InputError
-                                                    id={`receivable-${item.id}-account_amount-error`}
-                                                    role="alert"
-                                                    message={fieldError(item, 'account_amount')}
-                                                />
-                                            </label>
-                                            <label className="space-y-1 text-sm">
-                                                {translate(locale, 'financialPayment.field.accountExchangeRate')} · {props.policy.currency}
-                                                <input
-                                                    id={`receivable-${item.id}-account_exchange_rate`}
-                                                    required
-                                                    className="h-10 w-full rounded-md border bg-background px-3"
-                                                    inputMode="decimal"
-                                                    value={accountExchangeRates[item.id] ?? ''}
-                                                    onChange={(event) => {
-                                                        setAccountExchangeRates((current) => ({ ...current, [item.id]: event.target.value }));
-                                                        clearFieldError(item, 'account_exchange_rate');
-                                                    }}
-                                                    onBlur={() => validation.validateField(validationKey(item, 'account_exchange_rate'))}
-                                                    aria-invalid={Boolean(fieldError(item, 'account_exchange_rate'))}
-                                                    aria-describedby={fieldError(item, 'account_exchange_rate') ? `receivable-${item.id}-account_exchange_rate-error` : undefined}
-                                                />
-                                                <InputError
-                                                    id={`receivable-${item.id}-account_exchange_rate-error`}
-                                                    role="alert"
-                                                    message={fieldError(item, 'account_exchange_rate')}
-                                                />
-                                            </label>
-                                        </>
-                                    )}
+                                    {needsAccountConversion(item) &&
+                                        selectedAccountFor(item) && (
+                                            <>
+                                                <label className="space-y-1 text-sm">
+                                                    {translate(
+                                                        locale,
+                                                        'financialPayment.field.accountAmount',
+                                                    )}
+                                                    <MoneyInput
+                                                        id={`receivable-${item.id}-account_amount`}
+                                                        required
+                                                        value={
+                                                            accountAmounts[
+                                                                item.id
+                                                            ] ?? ''
+                                                        }
+                                                        onValueChange={(
+                                                            value,
+                                                        ) => {
+                                                            setAccountAmounts(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [item.id]:
+                                                                        value,
+                                                                }),
+                                                            );
+                                                            clearFieldError(
+                                                                item,
+                                                                'account_amount',
+                                                            );
+                                                        }}
+                                                        currency={
+                                                            selectedAccountFor(
+                                                                item,
+                                                            )?.currency ??
+                                                            item.currency
+                                                        }
+                                                        min="0.0001"
+                                                        density="compact"
+                                                    />
+                                                    <InputError
+                                                        id={`receivable-${item.id}-account_amount-error`}
+                                                        role="alert"
+                                                        message={fieldError(
+                                                            item,
+                                                            'account_amount',
+                                                        )}
+                                                    />
+                                                </label>
+                                                <label className="space-y-1 text-sm">
+                                                    {translate(
+                                                        locale,
+                                                        'financialPayment.field.accountExchangeRate',
+                                                    )}{' '}
+                                                    · {props.policy.currency}
+                                                    <input
+                                                        id={`receivable-${item.id}-account_exchange_rate`}
+                                                        required
+                                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                                        inputMode="decimal"
+                                                        value={
+                                                            accountExchangeRates[
+                                                                item.id
+                                                            ] ?? ''
+                                                        }
+                                                        onChange={(event) => {
+                                                            setAccountExchangeRates(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [item.id]:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                }),
+                                                            );
+                                                            clearFieldError(
+                                                                item,
+                                                                'account_exchange_rate',
+                                                            );
+                                                        }}
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                validationKey(
+                                                                    item,
+                                                                    'account_exchange_rate',
+                                                                ),
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(
+                                                            fieldError(
+                                                                item,
+                                                                'account_exchange_rate',
+                                                            ),
+                                                        )}
+                                                        aria-describedby={
+                                                            fieldError(
+                                                                item,
+                                                                'account_exchange_rate',
+                                                            )
+                                                                ? `receivable-${item.id}-account_exchange_rate-error`
+                                                                : undefined
+                                                        }
+                                                    />
+                                                    <InputError
+                                                        id={`receivable-${item.id}-account_exchange_rate-error`}
+                                                        role="alert"
+                                                        message={fieldError(
+                                                            item,
+                                                            'account_exchange_rate',
+                                                        )}
+                                                    />
+                                                </label>
+                                            </>
+                                        )}
                                     {item.currency !==
                                         props.policy.currency && (
                                         <label className="space-y-1 text-sm">
@@ -1042,11 +1141,20 @@ export default function FinancialReceivablesPage() {
                                                     <span className="tabular-nums">
                                                         {payment.amount}{' '}
                                                         {payment.currency}
-                                                        {payment.accountAmount && payment.accountCurrency && payment.accountCurrency !== payment.currency
-                                                            ? ' · ' + translate(locale, 'financialPayment.payment.accountAmount', {
-                                                                  amount: payment.accountAmount,
-                                                                  currency: payment.accountCurrency,
-                                                              })
+                                                        {payment.accountAmount &&
+                                                        payment.accountCurrency &&
+                                                        payment.accountCurrency !==
+                                                            payment.currency
+                                                            ? ' · ' +
+                                                              translate(
+                                                                  locale,
+                                                                  'financialPayment.payment.accountAmount',
+                                                                  {
+                                                                      amount: payment.accountAmount,
+                                                                      currency:
+                                                                          payment.accountCurrency,
+                                                                  },
+                                                              )
                                                             : ''}
                                                         {payment.reversalJournalEntryId
                                                             ? ' · سند برگشت #' +

@@ -1049,8 +1049,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': 'حساب مالی',
         'financialPayment.field.exchangeRate': 'نرخ تبدیل سند به ارز مبنا',
         'financialPayment.field.accountAmount': 'مبلغ به ارز حساب',
-        'financialPayment.field.accountExchangeRate': 'نرخ تبدیل ارز حساب به ارز مبنا',
-        'financialPayment.payment.accountAmount': 'مبلغ حساب: {amount} {currency}',
+        'financialPayment.field.accountExchangeRate':
+            'نرخ تبدیل ارز حساب به ارز مبنا',
+        'financialPayment.payment.accountAmount':
+            'مبلغ حساب: {amount} {currency}',
         'financialPayment.field.note': 'یادداشت پرداخت / دریافت',
         'financialPayment.purchase.confirm':
             'پرداخت {amount} {currency} برای سفارش خرید {order} در دفترکل ثبت شود؟',
@@ -4845,10 +4847,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'The rejection or cancellation reason must not exceed 2,000 characters.',
         'financialPayment.field.amount': 'Payment / receipt amount',
         'financialPayment.field.account': 'Financial account',
-        'financialPayment.field.exchangeRate': 'Document exchange rate to base currency',
+        'financialPayment.field.exchangeRate':
+            'Document exchange rate to base currency',
         'financialPayment.field.accountAmount': 'Amount in account currency',
-        'financialPayment.field.accountExchangeRate': 'Account-currency rate to base currency',
-        'financialPayment.payment.accountAmount': 'Account amount: {amount} {currency}',
+        'financialPayment.field.accountExchangeRate':
+            'Account-currency rate to base currency',
+        'financialPayment.payment.accountAmount':
+            'Account amount: {amount} {currency}',
         'financialPayment.field.note': 'Payment / receipt note',
         'financialPayment.purchase.confirm':
             'Record a payment of {amount} {currency} for purchase order {order} in the ledger?',
@@ -8699,8 +8704,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': '财务账户',
         'financialPayment.field.exchangeRate': '单据兑换为本位币的汇率',
         'financialPayment.field.accountAmount': '账户币种金额',
-        'financialPayment.field.accountExchangeRate': '账户币种兑换为本位币的汇率',
-        'financialPayment.payment.accountAmount': '账户金额：{amount} {currency}',
+        'financialPayment.field.accountExchangeRate':
+            '账户币种兑换为本位币的汇率',
+        'financialPayment.payment.accountAmount':
+            '账户金额：{amount} {currency}',
         'financialPayment.field.note': '付款 / 收款备注',
         'financialPayment.purchase.confirm':
             '确认将 {amount} {currency} 作为采购订单 {order} 的付款记入总账吗？',
@@ -12328,9 +12335,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.field.account': 'Compte financier',
         'financialPayment.field.exchangeRate':
             'Taux de change du document vers la devise de base',
-        'financialPayment.field.accountAmount': 'Montant dans la devise du compte',
-        'financialPayment.field.accountExchangeRate': 'Taux de change du compte vers la devise de base',
-        'financialPayment.payment.accountAmount': 'Montant du compte : {amount} {currency}',
+        'financialPayment.field.accountAmount':
+            'Montant dans la devise du compte',
+        'financialPayment.field.accountExchangeRate':
+            'Taux de change du compte vers la devise de base',
+        'financialPayment.payment.accountAmount':
+            'Montant du compte : {amount} {currency}',
         'financialPayment.field.note': 'Note de paiement / encaissement',
         'financialPayment.purchase.confirm':
             'Enregistrer dans le grand livre un paiement de {amount} {currency} pour la commande d’achat {order} ?',
@@ -16423,10 +16433,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Причина отклонения или отмены не должна превышать 2 000 символов.',
         'financialPayment.field.amount': 'Сумма платежа / поступления',
         'financialPayment.field.account': 'Финансовый счёт',
-        'financialPayment.field.exchangeRate': 'Курс документа к базовой валюте',
+        'financialPayment.field.exchangeRate':
+            'Курс документа к базовой валюте',
         'financialPayment.field.accountAmount': 'Сумма в валюте счёта',
-        'financialPayment.field.accountExchangeRate': 'Курс валюты счёта к базовой валюте',
-        'financialPayment.payment.accountAmount': 'Сумма по счёту: {amount} {currency}',
+        'financialPayment.field.accountExchangeRate':
+            'Курс валюты счёта к базовой валюте',
+        'financialPayment.payment.accountAmount':
+            'Сумма по счёту: {amount} {currency}',
         'financialPayment.field.note': 'Примечание к платежу / поступлению',
         'financialPayment.purchase.confirm':
             'Записать в главную книгу платёж {amount} {currency} по заказу на закупку {order}?',

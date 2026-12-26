@@ -378,8 +378,12 @@ void test('payment reversal retries keep an idempotency key across reloads witho
 });
 
 void test('payable and receivable settlement expose explicit third-currency account values', () => {
-    const payables = read('resources/js/pages/workspaces/financial-payables/index.tsx');
-    const receivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
+    const payables = read(
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+    );
+    const receivables = read(
+        'resources/js/pages/workspaces/financial-receivables/index.tsx',
+    );
     const service = read('app/Services/Financial/FinancialDocumentService.php');
 
     for (const source of [payables, receivables]) {

@@ -99,8 +99,12 @@ export default function FinancialPayablesPage() {
     const [paymentRates, setPaymentRates] = useState<Record<number, string>>(
         {},
     );
-    const [accountAmounts, setAccountAmounts] = useState<Record<number, string>>({});
-    const [accountExchangeRates, setAccountExchangeRates] = useState<Record<number, string>>({});
+    const [accountAmounts, setAccountAmounts] = useState<
+        Record<number, string>
+    >({});
+    const [accountExchangeRates, setAccountExchangeRates] = useState<
+        Record<number, string>
+    >({});
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
     const paymentAttempts = useRef<PaymentAttemptMap>({});
@@ -203,14 +207,20 @@ export default function FinancialPayablesPage() {
                 decimalPlaces: 4,
             };
             schema[`payment.${item.id}.account_amount`] = {
-                label: translate(locale, 'financialPayment.field.accountAmount'),
+                label: translate(
+                    locale,
+                    'financialPayment.field.accountAmount',
+                ),
                 type: 'number',
                 required: needsAccountConversion(item),
                 min: 0.0001,
                 decimalPlaces: 4,
             };
             schema[`payment.${item.id}.account_exchange_rate`] = {
-                label: translate(locale, 'financialPayment.field.accountExchangeRate'),
+                label: translate(
+                    locale,
+                    'financialPayment.field.accountExchangeRate',
+                ),
                 type: 'number',
                 required: needsAccountConversion(item),
                 min: 0.0001,
@@ -222,7 +232,13 @@ export default function FinancialPayablesPage() {
             };
         });
         return schema;
-    }, [props.payables, props.policy.currency, props.accounts, accounts, locale]);
+    }, [
+        props.payables,
+        props.policy.currency,
+        props.accounts,
+        accounts,
+        locale,
+    ]);
     const validation = useSmartFormValidation(
         validationValues,
         validationSchema,
@@ -502,7 +518,9 @@ export default function FinancialPayablesPage() {
                 financial_account_id: Number(accountId),
                 exchange_rate: exchangeRate,
                 account_amount: needsAccountFx ? accountAmount : null,
-                account_exchange_rate: needsAccountFx ? accountExchangeRate : null,
+                account_exchange_rate: needsAccountFx
+                    ? accountExchangeRate
+                    : null,
                 note,
                 idempotency_key: idempotencyKey,
             },
@@ -845,7 +863,10 @@ export default function FinancialPayablesPage() {
                     props.payables.map((item) => {
                         const selectableAccounts = props.accounts;
                         return (
-                            <Card key={item.id} data-lenya-tour-target="financial-payables-records">
+                            <Card
+                                key={item.id}
+                                data-lenya-tour-target="financial-payables-records"
+                            >
                                 <CardHeader>
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
@@ -1083,11 +1104,20 @@ export default function FinancialPayablesPage() {
                                                                 payment.amount,
                                                                 payment.currency,
                                                             )}
-                                                            {payment.accountAmount && payment.accountCurrency && payment.accountCurrency !== payment.currency
-                                                                ? ' · ' + translate(locale, 'financialPayment.payment.accountAmount', {
-                                                                      amount: payment.accountAmount,
-                                                                      currency: payment.accountCurrency,
-                                                                  })
+                                                            {payment.accountAmount &&
+                                                            payment.accountCurrency &&
+                                                            payment.accountCurrency !==
+                                                                payment.currency
+                                                                ? ' · ' +
+                                                                  translate(
+                                                                      locale,
+                                                                      'financialPayment.payment.accountAmount',
+                                                                      {
+                                                                          amount: payment.accountAmount,
+                                                                          currency:
+                                                                              payment.accountCurrency,
+                                                                      },
+                                                                  )
                                                                 : ''}{' '}
                                                             · سند #
                                                             {
@@ -1384,18 +1414,38 @@ export default function FinancialPayablesPage() {
                                                                 item,
                                                                 'financial_account_id',
                                                             );
-                                                            setAccountAmounts((current) => {
-                                                                const next = { ...current };
-                                                                delete next[item.id];
-                                                                return next;
-                                                            });
-                                                            setAccountExchangeRates((current) => {
-                                                                const next = { ...current };
-                                                                delete next[item.id];
-                                                                return next;
-                                                            });
-                                                            clearPaymentFieldError(item, 'account_amount');
-                                                            clearPaymentFieldError(item, 'account_exchange_rate');
+                                                            setAccountAmounts(
+                                                                (current) => {
+                                                                    const next =
+                                                                        {
+                                                                            ...current,
+                                                                        };
+                                                                    delete next[
+                                                                        item.id
+                                                                    ];
+                                                                    return next;
+                                                                },
+                                                            );
+                                                            setAccountExchangeRates(
+                                                                (current) => {
+                                                                    const next =
+                                                                        {
+                                                                            ...current,
+                                                                        };
+                                                                    delete next[
+                                                                        item.id
+                                                                    ];
+                                                                    return next;
+                                                                },
+                                                            );
+                                                            clearPaymentFieldError(
+                                                                item,
+                                                                'account_amount',
+                                                            );
+                                                            clearPaymentFieldError(
+                                                                item,
+                                                                'account_exchange_rate',
+                                                            );
                                                         }}
                                                         className="h-10 rounded-md border bg-background px-3"
                                                     >
@@ -1432,54 +1482,141 @@ export default function FinancialPayablesPage() {
                                                         )}
                                                     />
                                                 </label>
-                                                {needsAccountConversion(item) && selectedAccountFor(item) && (
-                                                    <>
-                                                        <label className="grid gap-1 text-sm">
-                                                            <span>{translate(locale, 'financialPayment.field.accountAmount')}</span>
-                                                            <MoneyInput
-                                                                id={`payable-${item.id}-payment-account_amount`}
-                                                                required
-                                                                value={accountAmounts[item.id] ?? ''}
-                                                                onValueChange={(value) => {
-                                                                    setAccountAmounts((current) => ({ ...current, [item.id]: value }));
-                                                                    clearPaymentFieldError(item, 'account_amount');
-                                                                }}
-                                                                currency={selectedAccountFor(item)?.currency ?? item.currency}
-                                                                min="0.0001"
-                                                                density="compact"
-                                                            />
-                                                            <InputError
-                                                                id={`payable-${item.id}-payment-account_amount-error`}
-                                                                role="alert"
-                                                                message={paymentFieldError(item, 'account_amount')}
-                                                            />
-                                                        </label>
-                                                        <label className="grid gap-1 text-sm">
-                                                            <span>
-                                                                {translate(locale, 'financialPayment.field.accountExchangeRate')} · {props.policy.currency}
-                                                            </span>
-                                                            <input
-                                                                id={`payable-${item.id}-payment-account_exchange_rate`}
-                                                                required
-                                                                inputMode="decimal"
-                                                                value={accountExchangeRates[item.id] ?? ''}
-                                                                onChange={(event) => {
-                                                                    setAccountExchangeRates((current) => ({ ...current, [item.id]: event.target.value }));
-                                                                    clearPaymentFieldError(item, 'account_exchange_rate');
-                                                                }}
-                                                                onBlur={() => validation.validateField(validationKey(item, 'payment', 'account_exchange_rate'))}
-                                                                aria-invalid={Boolean(paymentFieldError(item, 'account_exchange_rate'))}
-                                                                aria-describedby={paymentFieldError(item, 'account_exchange_rate') ? `payable-${item.id}-payment-account_exchange_rate-error` : undefined}
-                                                                className="h-10 rounded-md border bg-background px-3"
-                                                            />
-                                                            <InputError
-                                                                id={`payable-${item.id}-payment-account_exchange_rate-error`}
-                                                                role="alert"
-                                                                message={paymentFieldError(item, 'account_exchange_rate')}
-                                                            />
-                                                        </label>
-                                                    </>
-                                                )}
+                                                {needsAccountConversion(item) &&
+                                                    selectedAccountFor(
+                                                        item,
+                                                    ) && (
+                                                        <>
+                                                            <label className="grid gap-1 text-sm">
+                                                                <span>
+                                                                    {translate(
+                                                                        locale,
+                                                                        'financialPayment.field.accountAmount',
+                                                                    )}
+                                                                </span>
+                                                                <MoneyInput
+                                                                    id={`payable-${item.id}-payment-account_amount`}
+                                                                    required
+                                                                    value={
+                                                                        accountAmounts[
+                                                                            item
+                                                                                .id
+                                                                        ] ?? ''
+                                                                    }
+                                                                    onValueChange={(
+                                                                        value,
+                                                                    ) => {
+                                                                        setAccountAmounts(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [item.id]:
+                                                                                    value,
+                                                                            }),
+                                                                        );
+                                                                        clearPaymentFieldError(
+                                                                            item,
+                                                                            'account_amount',
+                                                                        );
+                                                                    }}
+                                                                    currency={
+                                                                        selectedAccountFor(
+                                                                            item,
+                                                                        )
+                                                                            ?.currency ??
+                                                                        item.currency
+                                                                    }
+                                                                    min="0.0001"
+                                                                    density="compact"
+                                                                />
+                                                                <InputError
+                                                                    id={`payable-${item.id}-payment-account_amount-error`}
+                                                                    role="alert"
+                                                                    message={paymentFieldError(
+                                                                        item,
+                                                                        'account_amount',
+                                                                    )}
+                                                                />
+                                                            </label>
+                                                            <label className="grid gap-1 text-sm">
+                                                                <span>
+                                                                    {translate(
+                                                                        locale,
+                                                                        'financialPayment.field.accountExchangeRate',
+                                                                    )}{' '}
+                                                                    ·{' '}
+                                                                    {
+                                                                        props
+                                                                            .policy
+                                                                            .currency
+                                                                    }
+                                                                </span>
+                                                                <input
+                                                                    id={`payable-${item.id}-payment-account_exchange_rate`}
+                                                                    required
+                                                                    inputMode="decimal"
+                                                                    value={
+                                                                        accountExchangeRates[
+                                                                            item
+                                                                                .id
+                                                                        ] ?? ''
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) => {
+                                                                        setAccountExchangeRates(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [item.id]:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            }),
+                                                                        );
+                                                                        clearPaymentFieldError(
+                                                                            item,
+                                                                            'account_exchange_rate',
+                                                                        );
+                                                                    }}
+                                                                    onBlur={() =>
+                                                                        validation.validateField(
+                                                                            validationKey(
+                                                                                item,
+                                                                                'payment',
+                                                                                'account_exchange_rate',
+                                                                            ),
+                                                                        )
+                                                                    }
+                                                                    aria-invalid={Boolean(
+                                                                        paymentFieldError(
+                                                                            item,
+                                                                            'account_exchange_rate',
+                                                                        ),
+                                                                    )}
+                                                                    aria-describedby={
+                                                                        paymentFieldError(
+                                                                            item,
+                                                                            'account_exchange_rate',
+                                                                        )
+                                                                            ? `payable-${item.id}-payment-account_exchange_rate-error`
+                                                                            : undefined
+                                                                    }
+                                                                    className="h-10 rounded-md border bg-background px-3"
+                                                                />
+                                                                <InputError
+                                                                    id={`payable-${item.id}-payment-account_exchange_rate-error`}
+                                                                    role="alert"
+                                                                    message={paymentFieldError(
+                                                                        item,
+                                                                        'account_exchange_rate',
+                                                                    )}
+                                                                />
+                                                            </label>
+                                                        </>
+                                                    )}
                                                 <label className="grid gap-1 text-sm">
                                                     <span>
                                                         نرخ تبدیل پرداخت به ارز
