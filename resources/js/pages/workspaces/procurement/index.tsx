@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import {
     CalendarDays,
     ClipboardCheck,
@@ -1212,12 +1212,13 @@ export default function WorkspaceProcurement({
                                 {showPolicy ? 'بستن سیاست تأیید' : 'تنظیم زنجیرهٔ تأیید'}
                             </Button>
                         )}
-                        <a
+                        <Link
                             href={base + '/reports/requests.csv'}
+                            download
                             className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium transition-colors hover:bg-muted"
                         >
                             دریافت گزارش درخواست‌ها (CSV)
-                        </a>
+                        </Link>
                         <span className="text-xs text-muted-foreground">ارز پایه: {workspace.currency || 'تعریف‌نشده'} · نقش شما: {currentRole}</span>
                     </div>
                 </header>
