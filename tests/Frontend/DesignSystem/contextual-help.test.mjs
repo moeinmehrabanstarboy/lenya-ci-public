@@ -80,6 +80,10 @@ const operationsDashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/operations/index.tsx'),
     'utf8',
 );
+const procurementPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/procurement/index.tsx'),
+    'utf8',
+);
 const manufacturingPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/manufacturing/index.tsx'),
     'utf8',
@@ -456,6 +460,16 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
         'Manufacturing index and order Spotlights must match real tenant-scoped GET routes',
     );
 
+    assert.ok(
+        operationsRoutes.includes(
+            "->prefix('/workspaces/{workspace}/operations')",
+        ) &&
+            operationsRoutes.includes("->prefix('/procurement')") &&
+            operationsRoutes.includes(
+                "Route::get('/', [WorkspaceProcurementController::class, 'index'])",
+            ),
+        'Procurement Spotlight must match the existing operations module GET page',
+    );
     assert.ok(
         operationsRoutes.includes(
             "->prefix('/workspaces/{workspace}/store')",
@@ -1108,6 +1122,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
             'payroll-and-workforce',
         ],
         ['/workspaces/12/operations/inventory', 'business-operations'],
+        ['/workspaces/12/operations/procurement', 'business-operations'],
         ['/features', 'start-with-lenya'],
         ['/personal-account/open/profile', 'account-profile'],
         ['/settings/profile', 'account-profile'],
@@ -1370,6 +1385,15 @@ void test('contextual help resolves Workspace vertical routes to published guide
                 'operations-overview-primary-task',
             ],
             operationsDashboardPage,
+        ],
+        [
+            '/workspaces/12/operations/procurement',
+            [
+                'procurement-overview',
+                'procurement-actions',
+                'procurement-requests',
+            ],
+            procurementPage,
         ],
         [
             '/workspaces/12/operations/parties',
@@ -1907,6 +1931,13 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Nested sales returns must not inherit the sales index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/operations/procurement/requests/42',
+        ),
+        null,
+        'Procurement request actions must not inherit the procurement index Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets(
