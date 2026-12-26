@@ -133,10 +133,12 @@ type Props = {
 };
 function currencyFractionDigits(currency: string): number {
     try {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency,
-        }).resolvedOptions().maximumFractionDigits ?? 4;
+        return (
+            new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency,
+            }).resolvedOptions().maximumFractionDigits ?? 4
+        );
     } catch {
         return 4;
     }
@@ -885,7 +887,10 @@ export default function WorkspaceChequesPage() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--cheques mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950" data-lenya-tour-target="financial-cheques-overview">
+                <header
+                    className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950"
+                    data-lenya-tour-target="financial-cheques-overview"
+                >
                     <Link
                         href={
                             '/workspaces/' +
@@ -3168,7 +3173,10 @@ export default function WorkspaceChequesPage() {
                         </form>
                     </BusinessTaskSection>
                 )}
-                <section className="space-y-3" data-lenya-tour-target="financial-cheques-register">
+                <section
+                    className="space-y-3"
+                    data-lenya-tour-target="financial-cheques-register"
+                >
                     <h2 className="text-lg font-semibold">دفتر چک‌ها</h2>
                     {props.cheques.length === 0 && (
                         <div className="rounded-xl border p-8 text-center text-muted-foreground">
@@ -3543,7 +3551,9 @@ export default function WorkspaceChequesPage() {
                                             currency={item.currency}
                                             accountCurrency={
                                                 props.accounts.find(
-                                                    (account) => account.id === item.financial_account_id,
+                                                    (account) =>
+                                                        account.id ===
+                                                        item.financial_account_id,
                                                 )?.currency ?? item.currency
                                             }
                                             baseCurrency={props.baseCurrency}
@@ -3568,7 +3578,9 @@ export default function WorkspaceChequesPage() {
                                         }
                                         accountCurrency={
                                             props.accounts.find(
-                                                (account) => account.id === item.financial_account_id,
+                                                (account) =>
+                                                    account.id ===
+                                                    item.financial_account_id,
                                             )?.currency ?? item.currency
                                         }
                                         baseCurrency={props.baseCurrency}
@@ -3822,8 +3834,16 @@ function ReverseChequeSettlementForm({
 }
 
 function ChequeSingleSettlementForm({
-    workspaceId, chequeId, chequeNumber, direction, chequeAmount, currency,
-    accountCurrency, baseCurrency, locale, onNotice,
+    workspaceId,
+    chequeId,
+    chequeNumber,
+    direction,
+    chequeAmount,
+    currency,
+    accountCurrency,
+    baseCurrency,
+    locale,
+    onNotice,
 }: {
     workspaceId: number;
     chequeId: number;
@@ -3845,14 +3865,20 @@ function ChequeSingleSettlementForm({
         form.data,
         {
             account_amount: {
-                label: translate(locale, 'financialPayment.field.accountAmount'),
+                label: translate(
+                    locale,
+                    'financialPayment.field.accountAmount',
+                ),
                 type: 'number',
                 required: requiresAccountConversion,
                 min: accountPrecision === 0 ? 1 : 0.0001,
                 decimalPlaces: accountPrecision,
             },
             account_exchange_rate: {
-                label: translate(locale, 'financialPayment.field.accountExchangeRate'),
+                label: translate(
+                    locale,
+                    'financialPayment.field.accountExchangeRate',
+                ),
                 type: 'number',
                 required: requiresAccountConversion,
                 min: 0.0001,
@@ -3867,55 +3893,104 @@ function ChequeSingleSettlementForm({
         if (form.processing) return;
         if (requiresAccountConversion && !validation.validate()) {
             window.requestAnimationFrame(() => {
-                document.querySelector<HTMLElement>(
-                    '#cheque-single-settlement-' + chequeId + ' [aria-invalid="true"]',
-                )?.focus();
+                document
+                    .querySelector<HTMLElement>(
+                        '#cheque-single-settlement-' +
+                            chequeId +
+                            ' [aria-invalid="true"]',
+                    )
+                    ?.focus();
             });
             return;
         }
         const directionLabel = translate(
             locale,
-            direction === 'incoming' ? 'cheques.direction.incoming' : 'cheques.direction.outgoing',
+            direction === 'incoming'
+                ? 'cheques.direction.incoming'
+                : 'cheques.direction.outgoing',
         );
-        if (!window.confirm(translate(locale, 'cheques.confirm.settle', { direction: directionLabel, cheque: chequeNumber }))) return;
+        if (
+            !window.confirm(
+                translate(locale, 'cheques.confirm.settle', {
+                    direction: directionLabel,
+                    cheque: chequeNumber,
+                }),
+            )
+        )
+            return;
         form.transform((data) => ({
             ...data,
-            account_amount: requiresAccountConversion ? data.account_amount : null,
-            account_exchange_rate: requiresAccountConversion ? data.account_exchange_rate : null,
+            account_amount: requiresAccountConversion
+                ? data.account_amount
+                : null,
+            account_exchange_rate: requiresAccountConversion
+                ? data.account_exchange_rate
+                : null,
         })).post(
             '/workspaces/' + workspaceId + '/cheques/' + chequeId + '/settle',
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    recordPlatformFeatureUse('workspace', 'workspace.cheque.settlement.record');
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.cheque.settlement.record',
+                    );
                     form.reset();
                     validation.clearErrors();
-                    onNotice(translate(locale, 'cheques.settlement.recorded', { cheque: chequeNumber }));
+                    onNotice(
+                        translate(locale, 'cheques.settlement.recorded', {
+                            cheque: chequeNumber,
+                        }),
+                    );
                 },
                 onError: () => {
                     onNotice(translate(locale, 'cheques.settlement.failed'));
                     window.requestAnimationFrame(() => {
-                        document.querySelector<HTMLElement>(
-                            '#cheque-single-settlement-' + chequeId + ' [aria-invalid="true"]',
-                        )?.focus();
+                        document
+                            .querySelector<HTMLElement>(
+                                '#cheque-single-settlement-' +
+                                    chequeId +
+                                    ' [aria-invalid="true"]',
+                            )
+                            ?.focus();
                     });
                 },
             },
         );
     }
 
-    const accountAmountError = form.errors.account_amount ?? validation.errors.account_amount;
-    const accountExchangeRateError = form.errors.account_exchange_rate ?? validation.errors.account_exchange_rate;
+    const accountAmountError =
+        form.errors.account_amount ?? validation.errors.account_amount;
+    const accountExchangeRateError =
+        form.errors.account_exchange_rate ??
+        validation.errors.account_exchange_rate;
 
     return (
-        <form id={'cheque-single-settlement-' + chequeId} noValidate onSubmit={submit} className="flex flex-col gap-2 rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">چک {chequeNumber} · مبلغ {chequeAmount} {currency}</p>
+        <form
+            id={'cheque-single-settlement-' + chequeId}
+            noValidate
+            onSubmit={submit}
+            className="flex flex-col gap-2 rounded-md border p-3"
+        >
+            <p className="text-xs text-muted-foreground">
+                چک {chequeNumber} · مبلغ {chequeAmount} {currency}
+            </p>
             {requiresAccountConversion ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1 text-sm">
-                        <span>{translate(locale, 'financialPayment.field.accountAmount')} · {accountCurrency}</span>
+                        <span>
+                            {translate(
+                                locale,
+                                'financialPayment.field.accountAmount',
+                            )}{' '}
+                            · {accountCurrency}
+                        </span>
                         <MoneyInput
-                            id={'cheque-single-settlement-' + chequeId + '-account_amount'}
+                            id={
+                                'cheque-single-settlement-' +
+                                chequeId +
+                                '-account_amount'
+                            }
                             value={form.data.account_amount}
                             onValueChange={(value) => {
                                 form.setData('account_amount', value);
@@ -3929,32 +4004,86 @@ function ChequeSingleSettlementForm({
                             min={accountPrecision === 0 ? '1' : '0.0001'}
                             density="compact"
                             aria-invalid={Boolean(accountAmountError)}
-                            aria-describedby={accountAmountError ? 'cheque-single-settlement-' + chequeId + '-account_amount-error' : undefined}
-                            onBlur={() => validation.validateField('account_amount')}
+                            aria-describedby={
+                                accountAmountError
+                                    ? 'cheque-single-settlement-' +
+                                      chequeId +
+                                      '-account_amount-error'
+                                    : undefined
+                            }
+                            onBlur={() =>
+                                validation.validateField('account_amount')
+                            }
                         />
-                        <InputError id={'cheque-single-settlement-' + chequeId + '-account_amount-error'} role="alert" message={accountAmountError} />
+                        <InputError
+                            id={
+                                'cheque-single-settlement-' +
+                                chequeId +
+                                '-account_amount-error'
+                            }
+                            role="alert"
+                            message={accountAmountError}
+                        />
                     </label>
                     <label className="space-y-1 text-sm">
-                        <span>{translate(locale, 'financialPayment.field.accountExchangeRate')} · {baseCurrency}</span>
+                        <span>
+                            {translate(
+                                locale,
+                                'financialPayment.field.accountExchangeRate',
+                            )}{' '}
+                            · {baseCurrency}
+                        </span>
                         <input
-                            id={'cheque-single-settlement-' + chequeId + '-account_exchange_rate'}
+                            id={
+                                'cheque-single-settlement-' +
+                                chequeId +
+                                '-account_exchange_rate'
+                            }
                             value={form.data.account_exchange_rate}
                             onChange={(event) => {
-                                form.setData('account_exchange_rate', event.target.value);
+                                form.setData(
+                                    'account_exchange_rate',
+                                    event.target.value,
+                                );
                                 form.clearErrors('account_exchange_rate');
-                                validation.clearFieldError('account_exchange_rate');
+                                validation.clearFieldError(
+                                    'account_exchange_rate',
+                                );
                             }}
-                            onBlur={() => validation.validateField('account_exchange_rate')}
-                            inputMode="decimal" required
+                            onBlur={() =>
+                                validation.validateField(
+                                    'account_exchange_rate',
+                                )
+                            }
+                            inputMode="decimal"
+                            required
                             aria-invalid={Boolean(accountExchangeRateError)}
-                            aria-describedby={accountExchangeRateError ? 'cheque-single-settlement-' + chequeId + '-account_exchange_rate-error' : undefined}
+                            aria-describedby={
+                                accountExchangeRateError
+                                    ? 'cheque-single-settlement-' +
+                                      chequeId +
+                                      '-account_exchange_rate-error'
+                                    : undefined
+                            }
                             className="h-10 w-full rounded-md border bg-background px-3"
                         />
-                        <InputError id={'cheque-single-settlement-' + chequeId + '-account_exchange_rate-error'} role="alert" message={accountExchangeRateError} />
+                        <InputError
+                            id={
+                                'cheque-single-settlement-' +
+                                chequeId +
+                                '-account_exchange_rate-error'
+                            }
+                            role="alert"
+                            message={accountExchangeRateError}
+                        />
                     </label>
                 </div>
             ) : null}
-            <button type="submit" disabled={form.processing} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+            <button
+                type="submit"
+                disabled={form.processing}
+                className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            >
                 {form.processing ? 'در حال ثبت تسویه…' : 'ثبت تسویه در دفترکل'}
             </button>
         </form>
