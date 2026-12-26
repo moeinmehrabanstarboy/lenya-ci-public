@@ -270,6 +270,7 @@ class BuildFinancialReport
                 'entries.base_amount',
                 'entries.base_currency',
                 'original.type as original_type',
+                'original.base_currency as original_base_currency',
                 'original.base_amount as original_base_amount',
                 'entry_fx.id as entry_fx_id',
                 'entry_fx.base_amount as entry_fx_base_amount',
