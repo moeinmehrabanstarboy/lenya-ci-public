@@ -1010,22 +1010,22 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
         [
             '/workspaces/12/financial-payables',
-            ['financial-payables-overview'],
+            ['financial-payables-overview', 'financial-payables-records'],
             financialPayablesPage,
         ],
         [
             '/workspaces/12/financial-receivables',
-            ['financial-receivables-overview'],
+            ['financial-receivables-overview', 'financial-receivables-records'],
             financialReceivablesPage,
         ],
         [
             '/workspaces/12/cheques',
-            ['financial-cheques-overview'],
+            ['financial-cheques-overview', 'financial-cheques-filters', 'financial-cheques-register'],
             financialChequesPage,
         ],
         [
             '/workspaces/12/tax-invoices',
-            ['financial-tax-invoices-overview'],
+            ['financial-tax-invoices-overview', 'financial-tax-invoices-connection', 'financial-tax-invoices-queue'],
             financialTaxInvoicesPage,
         ],
         [
