@@ -19,6 +19,9 @@ import {
 } from 'react';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
+import UniversalScannerDialog, {
+    type ScanQueueItem,
+} from '@/components/workspaces/operations/universal-scanner-dialog';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -1464,6 +1467,8 @@ export default function OperationsLivePage({
     const [stocktakeLines, setStocktakeLines] = useState<StocktakeLine[]>([
         { product_id: '', counted_quantity: '', note: '' },
     ]);
+    const [scannerOpen, setScannerOpen] = useState(false);
+    const [scannerTarget, setScannerTarget] = useState<'catalog' | 'order' | 'stocktake'>('order');
     const [editingProductId, setEditingProductId] = useState<number | null>(
         null,
     );
@@ -1487,6 +1492,137 @@ export default function OperationsLivePage({
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) =>
         setValues((old) => ({ ...old, [name]: value }));
+
+    const applyScannedLines = (scanned: ScanQueueItem[]): void => {
+        if (scannerTarget === 'catalog') {
+            const first = scanned.find((item) => item.barcode);
+            if (first) {
+                set('barcode', first.barcode);
+                clearOperationFieldError('catalog.product.barcode', 'barcode');
+                setFeedbackType('status');
+                setFeedback('بارکد اصلی برای فرم کالا آماده شد؛ پس از بازبینی فرم را ذخیره کنید.');
+            }
+            setScannerOpen(false);
+            return;
+        }
+
+        const matched = scanned.filter(
+            (item) => item.status === 'matched' && item.productId,
+        );
+        const skipped = scanned.length - matched.length;
+
+        if (scannerTarget === 'order') {
+            setLineItems((current) => {
+                const next = current.map((line) => ({ ...line }));
+                for (const scannedItem of matched) {
+                    const productId = String(scannedItem.productId);
+                    const quantity = Number(scannedItem.quantity) > 0
+                        ? String(scannedItem.quantity)
+                        : '1';
+                    const index = next.findIndex(
+                        (line) => line.product_id === productId,
+                    );
+                    if (index >= 0) {
+                        next[index] = {
+                            ...next[index],
+                            quantity: String(
+                                (Number(next[index].quantity) || 0) +
+                                (Number(quantity) || 1),
+                            ),
+                        };
+                        continue;
+                    }
+
+                    const product = products.find(
+                        (item) => String(item.id) === productId,
+                    );
+                    const priceList = storePriceLists.find(
+                        (item) => String(item.id) === selectedPosPriceList,
+                    );
+                    const listedPrice = priceList?.items.find(
+                        (item) => item.productId === Number(productId),
+                    )?.unitPrice ?? '';
+
+                    const newLine: DraftLine = {
+                        product_id: productId,
+                        unit_id: scalarString(product?.unit_id),
+                        quantity,
+                        unit_price: section === 'pos' && selectedPosPriceList
+                            ? listedPrice
+                            : '',
+                    };
+
+                    const placeholderIndex = next.findIndex(
+                        (line) => line.product_id === '',
+                    );
+                    if (placeholderIndex >= 0) next[placeholderIndex] = newLine;
+                    else next.push(newLine);
+                }
+                return next.length ? next : [
+                    { product_id: '', quantity: '1', unit_price: '' },
+                ];
+            });
+            setFeedbackType(skipped ? 'alert' : 'status');
+            setFeedback(
+                matched.length
+                    ? matched.length.toLocaleString('fa-IR') +
+                          ' قلم شناسایی‌شده به پیش‌نویس اضافه شد.' +
+                          (skipped ? ' موارد ناشناخته منتقل نشدند.' : '')
+                    : 'هیچ کالای شناخته‌شده‌ای به پیش‌نویس منتقل نشد.',
+            );
+        } else {
+            setStocktakeLines((current) => {
+                const next = current.map((line) => ({ ...line }));
+                for (const scannedItem of matched) {
+                    const productId = String(scannedItem.productId);
+                    const quantity = Number(scannedItem.quantity) > 0
+                        ? String(scannedItem.quantity)
+                        : '1';
+                    const product = products.find(
+                        (item) => String(item.id) === productId,
+                    );
+                    const index = next.findIndex(
+                        (line) => line.product_id === productId,
+                    );
+                    if (index >= 0) {
+                        next[index] = {
+                            ...next[index],
+                            counted_quantity: String(
+                                (Number(next[index].counted_quantity) || 0) +
+                                (Number(quantity) || 1),
+                            ),
+                        };
+                        continue;
+                    }
+
+                    const newLine: StocktakeLine = {
+                        product_id: productId,
+                        unit_id: scalarString(product?.unit_id),
+                        counted_quantity: quantity,
+                        note: '',
+                    };
+                    const placeholderIndex = next.findIndex(
+                        (line) => line.product_id === '',
+                    );
+                    if (placeholderIndex >= 0) next[placeholderIndex] = newLine;
+                    else next.push(newLine);
+                }
+                return next.length ? next : [
+                    { product_id: '', counted_quantity: '', note: '' },
+                ];
+            });
+            setFeedbackType(skipped ? 'alert' : 'status');
+            setFeedback(
+                matched.length
+                    ? matched.length.toLocaleString('fa-IR') +
+                          ' قلم به برگه شمارش موجودی افزوده شد؛ مقادیر را بازبینی کنید.' +
+                          (skipped ? ' موارد ناشناخته منتقل نشدند.' : '')
+                    : 'هیچ کالای شناخته‌شده‌ای به برگه شمارش منتقل نشد.',
+            );
+        }
+        setScannerOpen(false);
+    };
+
 
     const cashMovementIdempotencyKey = (shiftId: string): string => {
         const storageKey =
@@ -4540,6 +4676,21 @@ export default function OperationsLivePage({
                                     'barcode',
                                 )}
                             />
+                            {canManage ? (
+                                <div className="flex items-end">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => {
+                                            setScannerTarget('catalog');
+                                            setScannerOpen(true);
+                                        }}
+                                    >
+                                        <ScanLine aria-hidden="true" />
+                                        اسکن بارکد اصلی
+                                    </Button>
+                                </div>
+                            ) : null}
                             <Field
                                 id="catalog-product-name"
                                 label="نام"
@@ -5953,6 +6104,21 @@ export default function OperationsLivePage({
                                         required
                                     />
                                 </div>
+                                {canManageInventory ? (
+                                    <div className="flex justify-start">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => {
+                                                setScannerTarget('stocktake');
+                                                setScannerOpen(true);
+                                            }}
+                                        >
+                                            <ScanLine aria-hidden="true" />
+                                            شمارش پیوسته با اسکنر
+                                        </Button>
+                                    </div>
+                                ) : null}
                                 {stocktakeLines.map((line, index) => {
                                     const selected = stocktakeLines
                                         .filter(
@@ -6781,6 +6947,21 @@ export default function OperationsLivePage({
                                                 : 'برای این ارز و انبار قیمت‌نامه فعالی وجود ندارد؛ قیمت هر قلم را دستی وارد کنید.'
                                             : 'در حال دریافت قیمت‌نامه‌ها...'}
                                     </p>
+                                </div>
+                            ) : null}
+                            {canManage ? (
+                                <div className="flex justify-start">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => {
+                                            setScannerTarget('order');
+                                            setScannerOpen(true);
+                                        }}
+                                    >
+                                        <ScanLine aria-hidden="true" />
+                                        افزودن اقلام با اسکن پیوسته
+                                    </Button>
                                 </div>
                             ) : null}
                             <Lines
@@ -9936,6 +10117,19 @@ export default function OperationsLivePage({
                     </div>
                 ) : null}
                 {content}
+                <UniversalScannerDialog
+                    open={scannerOpen}
+                    onOpenChange={setScannerOpen}
+                    workspaceId={Number(workspaceId ?? 0)}
+                    title={
+                        scannerTarget === 'catalog'
+                            ? 'اسکن بارکد اصلی کالا'
+                            : scannerTarget === 'stocktake'
+                              ? 'شمارش پیوسته موجودی'
+                              : 'افزودن اقلام به پیش‌نویس'
+                    }
+                    onApply={applyScannedLines}
+                />
                 {guideContent && (
                     <ManufacturingPrerequisiteGuideDialog
                         open={guideOpen}
