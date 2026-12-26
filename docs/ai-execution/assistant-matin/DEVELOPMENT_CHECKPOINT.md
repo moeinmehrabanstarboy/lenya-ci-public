@@ -18,28 +18,28 @@ Deliver Lenya Universal Scanner: reusable camera, USB HID and Bluetooth HID inpu
 |---|---|
 | Git preflight, base SHA and dedicated branch | Done |
 | Existing catalog, SKU, barcode, tenant/workspace and operations audit | Done |
-| Scanner Core and decoder contract | Done (decoder adapter pending) |
-| Camera adapter, device selection, torch and lifecycle | Not started |
-| USB/Bluetooth keyboard-wedge adapter | Not started |
-| Barcode/QR symbologies, validation and GS1 parsing | In progress — initial EAN/UPC/ITF/GS1 validator; GS1 regression fix committed below |
-| Multi-scan session, queue, deduplication, undo and pause/resume | Done (core, not UI integration) |
-| Multi-barcode registry, uniqueness and immutable history | In progress — migration and APIs implemented; exact-head tests pending |
-| Safe product resolver and unknown-item flow | In progress — resolver API and unknown/inactive/ambiguous states implemented |
-| Catalog integration | Not started |
-| POS integration | Not started |
-| Inventory/stocktake integration | Not started |
-| Purchasing/receiving integration | Not started |
+| Scanner Core and decoder contract | Done — common decoder/session contracts and browser integration |
+| Camera adapter, device selection, torch and lifecycle | Partial — reader-only ZXing WASM is bundled locally and loaded lazily; rear-camera preference and track cleanup exist; device switching, torch and device testing remain |
+| USB/Bluetooth keyboard-wedge adapter | Done — dedicated focused-field keyboard wedge for USB/Bluetooth HID; no global key capture |
+| Barcode/QR symbologies, validation and GS1 parsing | Partial — EAN-13/8, UPC-A/E, ITF/ITF-14, Code 128/39, QR/Data Matrix and a bounded GS1 AI subset; full symbology/AI coverage remains |
+| Multi-scan session, queue, deduplication, undo and pause/resume | Done — UI queue, quantity, camera dedupe, undo, remove, cancel and apply-to-draft |
+| Multi-barcode registry, uniqueness and immutable history | Done — additive registry/backfill, workspace hash uniqueness, immutable events, soft deactivation and product manager UI |
+| Safe product resolver and unknown-item flow | Done — workspace-scoped allow-listed product summary and unknown/inactive/ambiguous states |
+| Catalog integration | Done — scan primary barcode into draft and manage multiple identifiers per product |
+| POS integration | Partial — continuous scan populates the official POS draft; no automatic posting/payment |
+| Inventory/stocktake integration | Partial — stocktake draft population; inventory adjustments and warehouse transfers remain |
+| Purchasing/receiving integration | Partial — purchasing order draft population; purchase receipt scanning remains |
 | Manufacturing and batch/serial integration | Not started |
 | Branch transfers/distribution integration | Not started |
 | Fixed-asset QR integration | Not started |
-| Accessible responsive scanner UI | Not started |
-| Unit, feature, frontend, browser/Axe and CI acceptance | Not started |
+| Accessible responsive scanner UI | Partial — RTL-capable dialog, labels/status announcements, queue and keyboard path; full keyboard/screen-reader/mobile/Axe review remains |
+| Unit, feature, frontend, browser/Axe and CI acceptance | In progress — validator/core/service tests added; latest exact-head GitHub Actions pending; no device/Axe pass claimed |
 | Developer documentation and final handoff | In progress |
 
 ## Baseline findings
 
 - Existing product table: `operations_products`; SKU is workspace-scoped and distinct from barcode.
-- Existing barcode: nullable `operations_products.barcode`, one code per product in current form; indexed, with service-layer duplicate checks, but no multi-barcode association table.
+- Existing barcode: nullable `operations_products.barcode` remains the compatibility primary; an additive `operations_product_barcodes` registry now holds aliases and immutable history. The legacy column has an existing workspace-scoped unique constraint; never bypass it or fabricate duplicate legacy records.
 - Store variants use `operations_products.parent_product_id`; scanner lookup must return the exact variant row.
 - Shared service: `app/Services/Operations/SharedOperationsService.php`; it enforces current tenant, active tenant/workspace membership, profile access, module permissions, branch access, entitlement and audited/idempotent operations.
 - Existing official routes include catalog, inventory adjustment, transfers, stocktakes, purchase order/receipt, sales, POS posting and cash-register operations.
@@ -56,7 +56,7 @@ No application source, dependency or migration has been changed yet.
 
 ## Migrations and database
 
-- None created or run.
+- Scanner registry migration `2026_12_26_141500_create_operations_product_barcodes.php` is implemented. CI migration rollback/reapply was observed on earlier exact-head run; the latest MySQL full suite is currently running.
 - Next migration must be additive, preserve legacy `operations_products.barcode`, preserve SKU, scope uniqueness by `tenant_id + workspace_id`, backfill only unambiguous legacy values, and retain immutable barcode-change events.
 - Never run destructive database resets or alter live records.
 
@@ -64,7 +64,7 @@ No application source, dependency or migration has been changed yet.
 
 - Base SHA: `750458485f80ac9a5798574208905e6bccbc0843`.
 - GitHub combined status returned an empty statuses collection; no CI pass is claimed.
-- No tests have been run for this mission.
+- Local tests are not available in the execution container because GitHub DNS resolution blocks cloning. Automated test execution is through exact-head GitHub Actions; current result details are in the dated progress section below.
 - Local GitHub clone was unavailable in the execution container because DNS resolution to github.com failed; implementation and commits are being performed through the connected GitHub repository interface. Exact-head GitHub Actions will be used for automated validation.
 - Device camera, physical USB/Bluetooth scanner, local WAMP and browser/Axe manual tests remain owner/device acceptance items.
 
@@ -107,3 +107,39 @@ No application source, dependency or migration has been changed yet.
 - Root cause: PHP converts numeric string keys such as `10` and `17` into integer array keys; strict comparison of the input substring to the integer candidate rejected valid GS1 AIs. Fix: cast each candidate back to string before comparison. This is a parser bug, not a MySQL/SQLite migration problem.
 - Fix commit will be recorded immediately after this checkpoint update. Next: rerun full SQLite + MySQL + security on the corrected exact SHA and verify format/frontend contracts.
 - No changes to `main`; no merge, rebase or PR merge.
+
+## Current implementation state — 2026-12-26 (updated)
+
+- Active branch HEAD: `01ea778caa62a973cd84fcdc43dba0d2cdfc1c36` (`fix(scanner): retain alias formats and refresh registry feedback`).
+- `development` observed during this checkpoint update: `0d6410995a8e38f6850dbcb4eb8f28daaccb007e`.
+- Protected `main` observed: `0339f608ea3055254128e7008210a1311838a14d`; no writes were made to it.
+- Progress estimate: **approximately 45%**. This reflects implementation coverage, not acceptance completion.
+- Delivered in code:
+  - Additive `operations_product_barcodes` registry, deterministic value hashes, workspace uniqueness, immutable barcode event table/triggers, and safe backfill of unambiguous old primary codes.
+  - Existing product primary barcode/SKU contracts are preserved; unknown, inactive and ambiguous identifiers are differentiated by the scoped resolver.
+  - Validator and tests for EAN/UPC/ITF, Code 128/39, QR/Data Matrix opaque values and a bounded GS1 subset; GS1 numeric-AI strict-comparison regression fixed.
+  - Continuous multi-scan queue with camera frame deduplication, quantity editing, undo, remove, pause/resume/cancel/apply and per-item values/formats.
+  - Dedicated USB/Bluetooth HID keyboard-wedge adapter; only the scanner input captures keystrokes.
+  - Reader-only `zxing-wasm@3.1.9` is lazy-loaded; the WASM file is bundled into Lenya's own Vite assets, and decoded frames are processed locally.
+  - Shared scanner dialog; scanned items populate the existing catalog primary-code field, POS/sales/purchase order drafts and stocktake draft without automatically posting or moving stock.
+  - Product barcode manager supports multiple aliases, manual/scanned registration, primary switch and soft deactivation; product history is retained.
+  - Legacy primary rows are represented synthetically until the first registry write reconciles them; feature tests cover this path.
+- Important files include:
+  - `app/Services/Operations/BarcodeValue.php`
+  - `app/Services/Operations/SharedOperationsService.php`
+  - `app/Http/Controllers/Workspaces/Operations/UniversalScannerController.php`
+  - `database/migrations/2026_12_26_141500_create_operations_product_barcodes.php`
+  - `routes/operations.php`
+  - `resources/js/lib/universal-scanner-core.mjs`, `universal-scanner-core.d.mts`, `universal-scanner-camera.ts`
+  - `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx`, `product-barcode-manager.tsx`, `operations-live-page.tsx`
+  - `tests/Unit/Operations/BarcodeValueTest.php`, `tests/Feature/Operations/UniversalScannerServiceTest.php`, `tests/Frontend/Scanner/universal-scanner.test.mjs`
+- Test/CI facts:
+  - Exact current SHA `01ea778caa62a973cd84fcdc43dba0d2cdfc1c36`: Tests run `52017705202` is pending; Security Audit `52017705174` is queued. No pass is claimed yet.
+  - MySQL 8.4 run `52017669909` is in progress on ancestor SHA `19e879e2628ccc7cf9588a0d792aa9bd882a61f2`, which already contains the server-side barcode registry, endpoint and legacy-reconciliation test. Await its actual result; it was not run on the current frontend-only follow-ups.
+  - Security Audit run `52017527369` succeeded on ancestor SHA `cb35e6e1c61ef14c8c69687396de6e4fa8645836`; latest SHA has a separate pending security run.
+  - Earlier full SQLite/MySQL validation exposed only the GS1 numeric-AI parser bug; the code fix was committed. Do not count cancelled exact-head reruns as passes.
+  - `scanner-lockfile-refresh` workflow completed successfully and synchronized package-lock; the temporary workflow was removed after the lockfile bot commit.
+  - No local WAMP, physical USB/Bluetooth scanner, camera device, browser/Axe or screen-reader tests have been performed.
+- Remaining implementation: camera device selector and torch (where hardware supports them), reliable manual/browser acceptance; scan integration into purchase receiving, inventory adjustment and warehouse transfer, manufacturing/serial/batch and fixed-asset QR workflows; fuller GS1 application-identifier coverage; additional scanner/browser/security/regression tests.
+- Next: verify current exact-head tests, MySQL and security; fix any failures; then extend the reusable scanner to purchase receiving and the remaining inventory documents. Update this checkpoint at each substantive milestone.
+- Git invariants continue: work only on `feature/lenya-universal-scanner`; keep `main` unchanged; no merge, rebase, cherry-pick or PR merge; no force-push.
