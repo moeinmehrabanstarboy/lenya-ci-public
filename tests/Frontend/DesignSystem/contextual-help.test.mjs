@@ -1082,7 +1082,8 @@ void test('Cash register guidance is localized and bound to its operational cont
     }
 
     assert.equal(
-        operationsLivePage.split('describedBy="cash-open-shift-hint"').length - 1,
+        operationsLivePage.split('describedBy="cash-open-shift-hint"').length -
+            1,
         3,
         'Opening guidance must describe the account, branch and amount fields',
     );

@@ -279,10 +279,10 @@ function Field({
     onBlur?: () => void;
     describedBy?: string;
 }) {
-    const describedByIds = [
-        describedBy,
-        error && id ? `${id}-error` : undefined,
-    ].filter(Boolean).join(' ') || undefined;
+    const describedByIds =
+        [describedBy, error && id ? `${id}-error` : undefined]
+            .filter(Boolean)
+            .join(' ') || undefined;
     return (
         <label
             htmlFor={id}
@@ -372,10 +372,10 @@ function SelectField({
     onBlur?: () => void;
     describedBy?: string;
 }) {
-    const describedByIds = [
-        describedBy,
-        error && id ? `${id}-error` : undefined,
-    ].filter(Boolean).join(' ') || undefined;
+    const describedByIds =
+        [describedBy, error && id ? `${id}-error` : undefined]
+            .filter(Boolean)
+            .join(' ') || undefined;
     return (
         <label
             htmlFor={id}
@@ -9384,7 +9384,10 @@ export default function OperationsLivePage({
                                 role="note"
                                 className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-4"
                             >
-                                {translate(locale, 'operations.cash.openShiftHint')}
+                                {translate(
+                                    locale,
+                                    'operations.cash.openShiftHint',
+                                )}
                             </p>
                             <SelectField
                                 id="cash-open-account"
@@ -9529,7 +9532,10 @@ export default function OperationsLivePage({
                                 role="note"
                                 className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
                             >
-                                {translate(locale, 'operations.cash.movementHint')}
+                                {translate(
+                                    locale,
+                                    'operations.cash.movementHint',
+                                )}
                             </p>
                             <SelectField
                                 id="cash-movement-shift"
@@ -9709,7 +9715,10 @@ export default function OperationsLivePage({
                                 role="note"
                                 className="mb-3 rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
                             >
-                                {translate(locale, 'operations.cash.closingHint')}
+                                {translate(
+                                    locale,
+                                    'operations.cash.closingHint',
+                                )}
                             </p>
                             <DataTable
                                 data={shifts}
@@ -9768,7 +9777,9 @@ export default function OperationsLivePage({
                                                                 )
                                                                     ? `cash-close-${row.id}-closing_amount-error`
                                                                     : undefined,
-                                                            ].filter(Boolean).join(' ')}
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' ')}
                                                             onBlur={() =>
                                                                 cashValidation.validateField(
                                                                     `cash.close.${row.id}.closing_amount`,
