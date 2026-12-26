@@ -4,6 +4,7 @@ import {
     Building2,
     ClipboardList,
     Plus,
+    ScanLine,
     Search,
     ShieldCheck,
     Wrench,
@@ -19,6 +20,9 @@ import { Label } from '@/components/ui/label';
 import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import UniversalScannerDialog, {
+    type ScanQueueItem,
+} from '@/components/workspaces/operations/universal-scanner-dialog';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
@@ -1006,6 +1010,9 @@ export default function WorkspaceFixedAssets({
     const [statusFilter, setStatusFilter] = useState<Status | ''>(
         filters.status,
     );
+    const [assetScannerOpen, setAssetScannerOpen] = useState(false);
+    const [assetScannerMode, setAssetScannerMode] = useState<'lookup' | 'register'>('lookup');
+    const [assetScanFeedback, setAssetScanFeedback] = useState('');
     const form = useForm({
         asset_code: '',
         name: '',
@@ -1147,6 +1154,77 @@ export default function WorkspaceFixedAssets({
         );
     }
 
+    function openAssetScanner(mode: 'lookup' | 'register'): void {
+        setAssetScannerMode(mode);
+        setAssetScanFeedback('');
+        setAssetScannerOpen(true);
+    }
+
+    function applyAssetScan(items: ScanQueueItem[]): void {
+        const matched = items.find((item) => item.status === 'matched');
+        const candidate = matched ?? items.find((item) => item.status === 'unknown');
+
+        if (!candidate) {
+            setAssetScanFeedback('شناسه قابل استفاده‌ای دریافت نشد.');
+            setAssetScannerOpen(false);
+            return;
+        }
+
+        const code = (
+            candidate.status === 'matched'
+                ? candidate.sku ?? candidate.lastBarcode
+                : candidate.scannedCodes?.[0]?.value ?? candidate.lastBarcode ?? candidate.barcode
+        )
+            .replace(/^LENYA-ASSET:/i, '')
+            .trim()
+            .toUpperCase();
+
+        if (assetScannerMode === 'lookup') {
+            if (candidate.status !== 'matched' || !candidate.sku) {
+                setAssetScanFeedback('این شناسه در دارایی‌های قابل مشاهدهٔ این فضای کاری پیدا نشد.');
+                setAssetScannerOpen(false);
+                return;
+            }
+
+            setSearch(candidate.sku);
+            router.get(
+                '/workspaces/' + workspace.id + '/fixed-assets',
+                {
+                    search: candidate.sku,
+                    category: categoryFilter,
+                    branch_id: branchFilter,
+                    status: statusFilter,
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    replace: true,
+                },
+            );
+            setAssetScanFeedback('دارایی ' + candidate.sku + ' پیدا شد.');
+            setAssetScannerOpen(false);
+            return;
+        }
+
+        if (candidate.status === 'matched') {
+            setAssetScanFeedback('دارایی ' + (candidate.sku ?? code) + ' از قبل ثبت شده است؛ از جست‌وجوی اسکن برای یافتن آن استفاده کنید.');
+            setAssetScannerOpen(false);
+            return;
+        }
+
+        if (!/^[A-Z0-9][A-Z0-9._/-]{0,63}$/.test(code)) {
+            setAssetScanFeedback('شناسه اسکن‌شده با قالب مجاز شناسه دارایی سازگار نیست.');
+            setAssetScannerOpen(false);
+            return;
+        }
+
+        setCreateField('asset_code', code);
+        setAssetScanFeedback('شناسه ' + code + ' در فرم ثبت دارایی قرار گرفت؛ سایر اطلاعات را تکمیل و فرم را ذخیره کنید.');
+        setAssetScannerOpen(false);
+        window.requestAnimationFrame(() => document.getElementById('asset_code')?.focus());
+    }
+
+
     const countCards: {
         key: Status;
         label: string;
@@ -1186,12 +1264,22 @@ export default function WorkspaceFixedAssets({
                                 {workspace.name}.
                             </p>
                         </div>
-                        <Badge
-                            variant="outline"
-                            className="rounded-full px-3 py-1"
-                        >
-                            نسخه عملیاتی ۱
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => openAssetScanner('lookup')}
+                            >
+                                <ScanLine aria-hidden="true" />
+                                یافتن دارایی با اسکن
+                            </Button>
+                            <Badge
+                                variant="outline"
+                                className="rounded-full px-3 py-1"
+                            >
+                                نسخه عملیاتی ۱
+                            </Badge>
+                        </div>
                     </div>
                     <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs leading-6 text-muted-foreground">
                         این نسخه دفتر ثبت و کنترل عملیاتی دارایی است. محاسبه
@@ -1199,6 +1287,12 @@ export default function WorkspaceFixedAssets({
                         زمان تأیید سیاست مالی و مقررات مربوط فعال نیست.
                     </p>
                 </header>
+
+                {assetScanFeedback ? (
+                    <p role="status" aria-live="polite" className="rounded-xl border bg-muted/40 px-4 py-3 text-sm">
+                        {assetScanFeedback}
+                    </p>
+                ) : null}
 
                 <section
                     aria-label="خلاصه وضعیت دارایی‌ها"
@@ -1269,6 +1363,16 @@ export default function WorkspaceFixedAssets({
                                     required
                                     placeholder="مثلاً LAP-001"
                                 />
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={form.processing}
+                                    onClick={() => openAssetScanner('register')}
+                                >
+                                    <ScanLine aria-hidden="true" />
+                                    اسکن شناسه دارایی
+                                </Button>
                                 <InputError
                                     id="fixed-asset-code-error"
                                     role="alert"
@@ -2184,6 +2288,17 @@ export default function WorkspaceFixedAssets({
                     )}
                 </BusinessTaskSection>
             </div>
+            <UniversalScannerDialog
+                open={assetScannerOpen}
+                onOpenChange={setAssetScannerOpen}
+                workspaceId={workspace.id}
+                title={assetScannerMode === 'lookup' ? 'یافتن دارایی با شناسه QR یا بارکد' : 'ثبت شناسه دارایی با اسکن'}
+                entityLabel="دارایی"
+                resolveEndpoint={'/workspaces/' + workspace.id + '/fixed-assets/scanner/resolve'}
+                duplicatePolicy="ignore"
+                quantityEnabled={false}
+                onApply={applyAssetScan}
+            />
         </>
     );
 }
