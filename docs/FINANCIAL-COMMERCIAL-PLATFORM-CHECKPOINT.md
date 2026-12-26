@@ -4014,3 +4014,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Only counts and a last-failure timestamp are returned. Job payloads, exception bodies, UUIDs, job IDs and tenant details are never selected. Redis/other external queue drivers return null for database backlog metrics rather than a misleading zero.
 - Added service/controller/UI support and tests for queue-state boundaries and sensitive-field omission. No queue work was dispatched/retried, no failed jobs were deleted, and no scheduler configuration was changed.
 - Validation pending on the resulting branch HEAD; no merge-readiness claim. main/development remain untouched.
+
+
+## Continuation — queue dashboard imports and test formatter — 2026-12-26
+
+- Fixed the changed-file style gate by importing Symfony HttpException once and replacing the two fully-qualified catches in SharedOperationsServiceTest.
+- Added the Clock3 icon import required by the database queue metrics cards.
+- Fresh CI on the resulting HEAD is required for SQLite/MySQL, static quality, frontend contracts/build and security audit. No passing result is carried forward from an earlier HEAD.
+- main and development remain untouched; no merge/rebase/cherry-pick/PR.

@@ -33,6 +33,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class SharedOperationsServiceTest extends TestCase
@@ -8021,7 +8022,7 @@ class SharedOperationsServiceTest extends TestCase
                 'idempotency_key' => 'supplier-branch-b-denied-0001',
             ]);
             $this->fail('A finance manager assigned to branch A must not pay a branch B supplier payable.');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+        } catch (HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
         }
 
@@ -8032,7 +8033,7 @@ class SharedOperationsServiceTest extends TestCase
                 'idempotency_key' => 'supplier-branch-a-wrong-account-0001',
             ]);
             $this->fail('A branch A payable must not be paid from a branch B financial account.');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+        } catch (HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
         }
 

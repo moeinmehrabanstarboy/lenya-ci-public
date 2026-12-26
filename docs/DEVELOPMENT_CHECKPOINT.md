@@ -5768,3 +5768,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Metrics intentionally select counts/timestamps only; payloads, exception text, UUIDs, job IDs and tenant metadata are never returned. External queue drivers such as Redis are reported as unavailable for database queue counts, not falsely as an empty queue.
 - Added regression coverage for database-backed counts, delayed/reserved/ready separation, 24-hour failure window, and privacy-safe output. Added dashboard cards and controller wiring.
 - Exact-head CI for this change is pending. No worker dispatch, queue retry, failed-job deletion, or scheduler change was performed. main/development remain untouched; no merge/rebase/cherry-pick/PR.
+
+
+### Assistant 4 — queue dashboard imports and test formatter correction — 2026-12-26
+
+- The CI formatter identified two fully-qualified HttpException catches in SharedOperationsServiceTest. Replaced them with one imported Symfony HttpException class to satisfy the repository's changed-file formatter.
+- Added the missing Clock3 icon import used by the platform queue health metrics UI.
+- Queue observability implementation itself is aggregate-only and does not read job payloads or exception text. Exact-head tests/static/frontend checks remain pending.
+- No changes to main/development; no merge/rebase/cherry-pick/PR.

@@ -8,6 +8,7 @@ import {
     Building2,
     BrainCircuit,
     ChartPie,
+    Clock3,
     CreditCard,
     Gift,
     HardDrive,
