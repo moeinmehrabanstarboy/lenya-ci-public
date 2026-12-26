@@ -61,7 +61,11 @@ type TorchTrackCapabilities = MediaTrackCapabilities & {
 };
 
 const detectorFormat = (format: string, value: string): string | null => {
-    if (value.startsWith(']C1') || value.includes('\x1d')) return 'GS1-128';
+    if (value.startsWith(']C1')) return 'GS1-128';
+    if (value.startsWith(']d2')) return 'GS1 DataMatrix';
+    if (value.startsWith(']Q3')) return 'GS1 QR Code';
+    if (value.startsWith(']e0')) return 'GS1 DataBar';
+    if (value.includes('\x1d') || /^\(\d{2,4}\)/u.test(value)) return 'GS1';
     const key = format.toLowerCase().replace(/[^a-z0-9]/gu, '');
     const formats: Record<string, string> = {
         ean13: 'EAN-13',
@@ -74,6 +78,9 @@ const detectorFormat = (format: string, value: string): string | null => {
         itf: 'ITF',
         itf14: 'ITF-14',
         gs1128: 'GS1-128',
+        gs1: 'GS1',
+        gs1datamatrix: 'GS1 DataMatrix',
+        gs1qrcode: 'GS1 QR Code',
         databar: 'GS1 DataBar',
         databarexp: 'GS1 DataBar Expanded',
         databarexpanded: 'GS1 DataBar Expanded',

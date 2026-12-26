@@ -5,6 +5,7 @@ const FORMAT_ALIASES = new Map([
     ['EAN13', 'EAN-13'], ['EAN8', 'EAN-8'], ['UPCA', 'UPC-A'],
     ['UPCE', 'UPC-E'], ['CODE128', 'Code 128'], ['CODE39', 'Code 39'],
     ['ITF', 'ITF'], ['ITF14', 'ITF-14'], ['GS1128', 'GS1-128'],
+    ['GS1', 'GS1'], ['GS1DATAMATRIX', 'GS1 DataMatrix'], ['GS1QRCODE', 'GS1 QR Code'],
     ['CODE93', 'Code 93'],
     ['MICROQRCODE', 'Micro QR Code'],
     ['PDF417', 'PDF417'],
@@ -127,6 +128,24 @@ export function canonicalBarcodeFormat(format) {
     if (typeof format !== 'string' || format.trim() === '') return null;
     const key = format.toUpperCase().replace(/[^A-Z0-9]/gu, '');
     return FORMAT_ALIASES.get(key) ?? null;
+}
+
+export function looksLikeGs1(input, format = null) {
+    if (typeof input !== 'string') return false;
+    const canonical = canonicalBarcodeFormat(format);
+
+    return [
+        'GS1',
+        'GS1-128',
+        'GS1 DataMatrix',
+        'GS1 QR Code',
+        'GS1 DataBar',
+        'GS1 DataBar Expanded',
+        'GS1 DataBar Limited',
+    ].includes(canonical)
+        || [']C1', ']d2', ']Q3', ']e0'].some((prefix) => input.startsWith(prefix))
+        || /^\(\d{2,4}\)/u.test(input)
+        || input.includes('\x1d');
 }
 
 export function hasValidMod10CheckDigit(value) {
@@ -329,7 +348,12 @@ function validateGs1Data(ai, value, metadata) {
 
 export function parseGs1ElementString(input) {
     let value = normalizeScanValue(input);
-    if (value.startsWith(']C1')) value = value.slice(3);
+    for (const prefix of [']C1', ']d2', ']Q3', ']e0']) {
+        if (value.startsWith(prefix)) {
+            value = value.slice(3);
+            break;
+        }
+    }
     if (value.length === 0) throw new Error('Empty GS1 element string.');
 
     const result = {};
@@ -432,7 +456,10 @@ export function validateScanValue(input, format = null) {
         case 'ITF-14':
             valid = /^\d{14}$/u.test(value) && hasValidMod10CheckDigit(value);
             break;
+        case 'GS1':
         case 'GS1-128':
+        case 'GS1 DataMatrix':
+        case 'GS1 QR Code':
             try {
                 valid = Object.keys(parseGs1ElementString(value)).length > 0;
             } catch {
@@ -546,10 +573,8 @@ export class MultiScanSession {
         let gs1 = matchedProduct?.gs1 && typeof matchedProduct.gs1 === 'object'
             ? { ...matchedProduct.gs1 }
             : null;
-        const looksLikeGs1 = normalized.format === 'GS1-128' ||
-            normalized.value.startsWith(']C1') ||
-            /^\(\d{2,4}\)/u.test(normalized.value);
-        if ((!gs1 || Object.keys(gs1).length === 0) && looksLikeGs1) {
+        const isGs1Value = looksLikeGs1(normalized.value, normalized.format);
+        if ((!gs1 || Object.keys(gs1).length === 0) && isGs1Value) {
             try {
                 gs1 = parseGs1ElementString(normalized.value);
             } catch {
