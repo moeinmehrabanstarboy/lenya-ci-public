@@ -4402,3 +4402,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current Git refs: feature `4dff0c3b1fee4d7fd59dd4eeae769a7885a09e3c`; development `66fb117fe67a095737c0e3084e3deb21c655d71b`; main `0339f608ea3055254128e7008210a1311838a14d`. Compare remains `diverged`, 1695 ahead / 1503 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. PR #180 remains `open`, unmerged, and targets `main`.
 - No merge, rebase, cherry-pick, force-push, PR retarget or protected-branch change was made. `main` and `development` remain untouched.
 - Next: collect the exact-head SQLite and MySQL results; fix only reproducible remaining failures; then continue the financial/commercial integration matrix and owner-gated operational readiness. Do not mark the branch merge-ready until CI, divergence and the incorrect PR target are resolved under explicit owner direction.
+
+
+### Exact-head validation correction — duplicate import cleanup — 2026-12-26
+
+- Removed the duplicate `App\\Support\\Operations\\Decimal` import introduced while making the commerce-order total assertion compare exact decimal values. The test file now has exactly one import, in canonical namespace order.
+- Fix commit: `7fc0a07b1e04f10bd1272f5b0f73c7008be50f2a`.
+- Prior exact-head MySQL run `52024512639` on `4dff0c3...` successfully completed all migrations and the latest-three-migration rollback/reapply, but the full Laravel suite stopped immediately on the duplicate import fatal error. No PHPUnit pass was obtained from that run.
+- Exact-head CI for `7fc0a07...`: Security Audit push run `52024810591` **success** and PR-event run `52024815099` **success**; MySQL 8.4 run `52024810132` has completed initial migrations and is currently running the complete Laravel suite; SQLite/quality run `52024810091` is pending without an assigned job. Results are not yet final.
+- Current Git refs: feature `7fc0a07b1e04f10bd1272f5b0f73c7008be50f2a`; development `8deaa7c02fa695cf080bb09ac80873036bdb8758`; main `0339f608ea3055254128e7008210a1311838a14d`. Compare remains `diverged`, 1699 ahead / 1504 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. PR #180 remains `open`, unmerged, and targets `main`.
+- No merge, rebase, cherry-pick, force-push, PR retarget or protected-branch change was made. `main` and `development` remain untouched.
+- Next: collect the current MySQL and SQLite/quality results. If the suite exposes new reproducible failures, fix them and rerun. Do not mark the branch merge-ready until all required validation and owner-gated integration decisions are complete.
