@@ -67,6 +67,23 @@ class BarcodeValueTest extends TestCase
         ], BarcodeValue::parseGs1($raw));
     }
 
+    public function test_gs1_parser_matches_numeric_application_identifiers_as_strings(): void
+    {
+        $raw = ']C1010950600013435210LOT-42'."\\x1D".'17251231'."\\x1D".'400PO-2026-001';
+
+        self::assertSame($raw, BarcodeValue::assertValid($raw, 'GS1-128'));
+        self::assertSame([
+            '01' => '09506000134352',
+            '10' => 'LOT-42',
+            '17' => '251231',
+            '400' => 'PO-2026-001',
+        ], BarcodeValue::parseGs1($raw));
+        self::assertSame(
+            ['01' => '09506000134352', '10' => 'LOT-42'],
+            BarcodeValue::parseGs1('(01)09506000134352(10)LOT-42'),
+        );
+    }
+
     public function test_gs1_parser_supports_traceability_manufacturing_and_logistics_ai_families(): void
     {
         $raw = '(00)123456789012345675(01)09506000134352(03)09506000134352'

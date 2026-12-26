@@ -296,6 +296,10 @@ final class BarcodeValue
 
             $ai = null;
             foreach ($knownAis as $candidate) {
+                // PHP converts numeric-string array keys (01, 10, 400, ...)
+                // to integers. Restore the exact string before parsing so
+                // leading zeroes and typed AI comparisons remain intact.
+                $candidate = (string) $candidate;
                 if (substr($value, $offset, strlen($candidate)) === $candidate) {
                     $ai = $candidate;
                     break;
@@ -443,6 +447,7 @@ final class BarcodeValue
                 'fixed' => null, 'min' => 4, 'max' => 18, 'numeric' => true,
                 'numeric_prefix' => 3, 'suffix_character_set' => null, 'character_set' => null,
                 'check_digit_length' => 0, 'date' => false,
+                'prefix_starts_with' => null, 'valid_lengths' => null, 'date_time' => false,
             ];
         }
 

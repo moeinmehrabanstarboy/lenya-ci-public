@@ -241,6 +241,9 @@ function gs1Metadata(ai) {
             suffixCharacterSet: null,
             checkDigitLength: 0,
             date: false,
+            prefixStartsWith: null,
+            validLengths: null,
+            dateTime: false,
         };
     }
 
