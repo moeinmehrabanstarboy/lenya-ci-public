@@ -4,7 +4,6 @@ namespace Tests\Feature\PlatformAdmin;
 
 use App\Models\Payment;
 use App\Models\Plan;
-use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\PlatformAdmin\PlatformAdminCapacityMetrics;
@@ -605,18 +604,6 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             'ends_at' => null,
         ]);
 
-        // Simulate duplicate active data with a different plan. The newest
-        // persisted row is the deterministic selected entitlement for storage.
-        $business = Plan::query()->where('code', 'business')->firstOrFail();
-        Subscription::query()->create([
-            'tenant_id' => $tenant->getKey(),
-            'plan_id' => $business->getKey(),
-            'status' => 'active',
-            'starts_at' => now()->subHours(2),
-            'ends_at' => null,
-            'cancel_at_period_end' => false,
-        ]);
-
         $workspace = $tenant->personalWorkspace()->firstOrFail();
         $base = [
             'tenant_id' => $tenant->getKey(),
@@ -645,78 +632,109 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
         $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
 
-        // The subscription metric counts active subscription records, while
-        // tenant storage and quota metrics must remain one row per tenant.
-        $this->assertSame(2, $metrics['subscriptions']['active']);
+        $this->assertSame(1, $metrics['subscriptions']['active']);
         $this->assertSame(1, $metrics['workspace_memberships']);
         $this->assertSame(600000000, $metrics['storage']['total_used_bytes']);
         $this->assertSame(600000000, $metrics['storage']['metered_used_bytes']);
-        $this->assertSame(314572800, $metrics['storage']['configured_quota_bytes']);
+        $this->assertSame(524288000, $metrics['storage']['configured_quota_bytes']);
         $this->assertSame(1, $metrics['storage']['over_quota_tenants']);
         $this->assertSame(1, $metrics['storage']['tenants_with_usage']);
         $this->assertGreaterThan(100, $metrics['storage']['percent_used']);
     }
 
-    public function test_workspace_capacity_counts_a_tenant_once_and_surfaces_duplicate_active_subscriptions(): void
+    public function test_capacity_aggregations_remain_per_tenant_for_legacy_duplicate_subscription_rows(): void
     {
-        $owner = User::factory()->create();
-        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
-        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
-        $tenant->subscription()->firstOrFail()->update([
-            'plan_id' => $plan->getKey(),
-            'status' => 'active',
-            'starts_at' => now()->subDay(),
-            'ends_at' => null,
+        $connection = 'legacy_capacity_metrics';
+        config([
+            "database.connections.{$connection}" => [
+                'driver' => 'sqlite',
+                'database' => ':memory:',
+                'prefix' => '',
+                'foreign_key_constraints' => true,
+            ],
         ]);
 
-        app(CurrentTenant::class)->set($tenant);
-        app(CreateBusinessWorkspace::class)->execute(
-            $owner,
-            ['name' => 'Single counted workspace'],
-            ['name' => 'Single counted organization', 'business_type' => 'retail'],
-        );
+        $schema = Schema::connection($connection);
+        $schema->create('tenants', fn ($table) => $table->id());
+        $schema->create('plans', function ($table): void {
+            $table->id();
+            $table->string('code');
+        });
+        $schema->create('subscriptions', function ($table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('plan_id');
+            $table->string('status', 30);
+            $table->timestamp('starts_at');
+            $table->timestamp('ends_at')->nullable();
+            $table->boolean('cancel_at_period_end')->default(false);
+        });
+        $schema->create('workspaces', function ($table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('type', 30);
+        });
+        $schema->create('plan_entitlements', function ($table): void {
+            $table->id();
+            $table->unsignedBigInteger('plan_id');
+            $table->string('feature_key', 100);
+            $table->text('value');
+        });
+        $schema->create('tenant_storage_files', function ($table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->string('status', 30);
+            $table->unsignedBigInteger('size_bytes');
+        });
 
-        // Simulate legacy/schema-drift data with two effective active rows.
-        Subscription::query()->create([
-            'tenant_id' => $tenant->getKey(),
-            'plan_id' => $plan->getKey(),
-            'status' => 'active',
-            'starts_at' => now()->subHours(2),
-            'ends_at' => null,
-            'cancel_at_period_end' => false,
+        $schema->getConnection()->table('tenants')->insert([['id' => 1], ['id' => 2]]);
+        $schema->getConnection()->table('plans')->insert([
+            ['id' => 1, 'code' => 'growth'],
+            ['id' => 2, 'code' => 'business'],
+        ]);
+        $now = now();
+        $schema->getConnection()->table('subscriptions')->insert([
+            ['id' => 1, 'tenant_id' => 1, 'plan_id' => 1, 'status' => 'active', 'starts_at' => $now->copy()->subDays(2), 'ends_at' => null, 'cancel_at_period_end' => false],
+            ['id' => 2, 'tenant_id' => 1, 'plan_id' => 2, 'status' => 'active', 'starts_at' => $now->copy()->subHours(2), 'ends_at' => null, 'cancel_at_period_end' => false],
+            ['id' => 3, 'tenant_id' => 2, 'plan_id' => 1, 'status' => 'active', 'starts_at' => $now->copy()->subDays(2), 'ends_at' => null, 'cancel_at_period_end' => false],
+            ['id' => 4, 'tenant_id' => 2, 'plan_id' => 2, 'status' => 'active', 'starts_at' => $now->copy()->subHours(2), 'ends_at' => null, 'cancel_at_period_end' => false],
+        ]);
+        $schema->getConnection()->table('workspaces')->insert([
+            ['id' => 1, 'tenant_id' => 1, 'type' => 'business'],
+        ]);
+        $schema->getConnection()->table('plan_entitlements')->insert([
+            ['id' => 1, 'plan_id' => 1, 'feature_key' => 'business_workspaces', 'value' => '{"mode":"limited","limit":3}'],
+            ['id' => 2, 'plan_id' => 2, 'feature_key' => 'business_workspaces', 'value' => '{"mode":"limited","limit":1}'],
+        ]);
+        $schema->getConnection()->table('tenant_storage_files')->insert([
+            ['tenant_id' => 1, 'status' => 'stored', 'size_bytes' => 500000000],
+            ['tenant_id' => 1, 'status' => 'reserved', 'size_bytes' => 100000000],
+            ['tenant_id' => 2, 'status' => 'stored', 'size_bytes' => 1000000],
         ]);
 
-        // A tenant without any business workspace must still appear in the
-        // subscription-integrity signal; the metric is platform-wide.
-        $secondOwner = User::factory()->create();
-        $secondTenant = app(ProvisionPersonalTenant::class)->execute($secondOwner);
-        $secondTenant->subscription()->firstOrFail()->update([
-            'plan_id' => $plan->getKey(),
-            'status' => 'active',
-            'starts_at' => now()->subDay(),
-            'ends_at' => null,
-        ]);
-        app(CurrentTenant::class)->set($secondTenant);
-        Subscription::query()->create([
-            'tenant_id' => $secondTenant->getKey(),
-            'plan_id' => $plan->getKey(),
-            'status' => 'active',
-            'starts_at' => now()->subHours(2),
-            'ends_at' => null,
-            'cancel_at_period_end' => false,
-        ]);
+        $originalDefault = config('database.default');
+        DB::setDefaultConnection($connection);
+        config(['database.default' => $connection]);
 
-        $capacity = app(PlatformAdminCapacityMetrics::class)->overview()['workspace_capacity'];
+        try {
+            $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
 
-        $this->assertSame(1, $capacity['tenants_with_business_workspaces']);
-        $this->assertSame(2, $capacity['tenants_with_multiple_active_subscriptions']);
-        $this->assertSame(1, $capacity['total_business_workspaces']);
-        $this->assertSame(1, $capacity['configured_tenants']);
-        $this->assertSame(1, $capacity['by_plan']['growth']['tenants']);
-        $this->assertSame(1, $capacity['by_plan']['growth']['workspaces']);
+            $this->assertSame(4, $metrics['subscriptions']['active']);
+            $this->assertSame(2, $metrics['workspace_capacity']['tenants_with_multiple_active_subscriptions']);
+            $this->assertSame(1, $metrics['workspace_capacity']['tenants_with_business_workspaces']);
+            $this->assertSame(1, $metrics['workspace_capacity']['total_business_workspaces']);
+            $this->assertSame(1, $metrics['workspace_capacity']['configured_tenants']);
+            $this->assertSame(1, $metrics['workspace_capacity']['by_plan']['business']['tenants']);
+            $this->assertSame(601000000, $metrics['storage']['total_used_bytes']);
+            $this->assertSame(601000000, $metrics['storage']['metered_used_bytes']);
+            $this->assertSame(629145600, $metrics['storage']['configured_quota_bytes']);
+            $this->assertSame(1, $metrics['storage']['over_quota_tenants']);
+        } finally {
+            DB::setDefaultConnection($originalDefault);
+            config(['database.default' => $originalDefault]);
+            DB::disconnect($connection);
+        }
     }
-
-
 
     public function test_platform_queue_metrics_report_external_drivers_as_unavailable_not_empty(): void
     {
