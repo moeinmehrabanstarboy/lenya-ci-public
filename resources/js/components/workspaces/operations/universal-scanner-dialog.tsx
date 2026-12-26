@@ -22,6 +22,7 @@ export type ScanQueueItem = {
     lastBarcode: string;
     scannedValues: string[];
     scannedCodes: { value: string; format: string | null }[];
+    remainingQuantity: string | null;
     format: string | null;
     source: string;
     status: 'matched' | 'unknown' | 'error';

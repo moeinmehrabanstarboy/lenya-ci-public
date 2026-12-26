@@ -320,6 +320,7 @@ export class MultiScanSession {
             lastBarcode: normalized.value,
             scannedValues: [normalized.value],
             scannedCodes: [{ value: normalized.value, format: normalized.format }],
+            remainingQuantity: matchedProduct?.remaining_quantity ?? null,
             format: normalized.format,
             source,
             status: lineStatus,

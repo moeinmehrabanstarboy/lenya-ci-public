@@ -13,6 +13,7 @@ export type ScanProduct = {
     type?: string;
     unit?: string;
     barcode?: string;
+    remaining_quantity?: string | null;
 };
 
 export type ScanMatch = {
@@ -31,6 +32,7 @@ export type ScanQueueLine = {
     lastBarcode: string;
     scannedValues: string[];
     scannedCodes: { value: string; format: string | null }[];
+    remainingQuantity: string | null;
     format: string | null;
     source: ScanSource;
     status: 'matched' | 'unknown' | 'error';

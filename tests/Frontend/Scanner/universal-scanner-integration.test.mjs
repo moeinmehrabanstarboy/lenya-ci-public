@@ -137,3 +137,19 @@ test('manufacturing scanner resolves reserved stock materials from the current o
     assert.match(manufacturingPage, /ثبت مصرف مواد/);
     assert.doesNotMatch(manufacturingPage, /resolveOrderMaterialScan\([^)]*write/i);
 });
+
+
+test('manufacturing scan queues carry the live reserved material limit into the draft', () => {
+    const scannerCore = readFileSync(
+        new URL('../../../resources/js/lib/universal-scanner-core.mjs', import.meta.url),
+        'utf8',
+    );
+    const manufacturingService = readFileSync(
+        new URL('../../../app/Services/Manufacturing/ManufacturingService.php', import.meta.url),
+        'utf8',
+    );
+    assert.match(manufacturingService, /'remaining_quantity' => \$remaining/);
+    assert.match(scannerCore, /remainingQuantity: matchedProduct\?\.remaining_quantity \?\? null/);
+    assert.match(manufacturingPage, /scanned\.remainingQuantity/);
+    assert.match(manufacturingPage, /Math\.min\(remainingAllowance, remainingReserved, latestRemaining\)/);
+});

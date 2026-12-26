@@ -672,7 +672,10 @@ export default function ManufacturingOrderPage() {
 
         const remainingAllowance = quantityUnits(material.remaining_consumption_allowance);
         const remainingReserved = quantityUnits(material.reserved_quantity);
-        const available = Math.min(remainingAllowance, remainingReserved);
+        const latestRemaining = scanned.remainingQuantity
+            ? quantityUnits(scanned.remainingQuantity)
+            : remainingAllowance;
+        const available = Math.min(remainingAllowance, remainingReserved, latestRemaining);
         const requested = quantityUnits(scanned.quantity) || 10000;
         const accepted = Math.min(requested, available);
 
