@@ -6037,3 +6037,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current compare to `development`: **1,667 ahead / 1,500 behind**, `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - Workflow run `52022447663` (Security Audit) succeeded on implementation commit `8aac83c78d97ccf5051ac3f33997e68874b34817`. The associated SQLite quality job `52022447515` was still running its full PHPUnit suite at last poll; MySQL run `52022447522` was cancelled during dependency installation. These do not validate the later strict environment parser or final branch tip. No current-tip CI pass is claimed.
 - `main` and `development` remain untouched. Continue on this feature branch only; do not retarget, rebase or merge without explicit owner approval.
+
+
+### Platform administration continuation — CSV formula safety and allowlist recovery — 2026-12-26
+
+- Fixed a spreadsheet formula-injection gap in Intelligence Center CSV exports: aggregate summary values and measurement/message notes now pass through the same cell sanitizer already used for collection values. Static labels remain unchanged.
+- Added regression coverage for formula prefixes (`=`, `+`, `-`, `@`), leading whitespace, ordinary text, null and non-scalar values.
+- Hardened `PlatformAdminAllowlistFile::append()` failure handling. A failed truncate/write/flush now attempts to restore the exact original bytes while the exclusive lock remains held, and the thrown error distinguishes successful restoration from an unsuccessful recovery attempt.
+- Files changed: `app/Http/Controllers/PlatformAdmin/PlatformIntelligenceController.php`, `tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php`, `app/Services/PlatformAdmin/PlatformAdminAllowlistFile.php`.
+- Validation: source-level review only; no PHP/Composer/PHPUnit runtime is available in this session. No test pass is claimed. CI on the previous branch head `65c9865c0329cea325dbf24111cf9c7b2c537431` returned no push workflow runs; older runs were cancelled or targeted older SHAs.
+- Repository state before these changes: feature head `65c9865c0329cea325dbf24111cf9c7b2c537431`; development head `aef73d7e415bc16982f41ee973b90ce631b770c7`; comparison `diverged`, 1,669 ahead / 1,500 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. PR #180 remains open against `main`; no PR retarget, rebase, merge, or protected-branch change was made.
+- Next: verify current code and tests with CI/runtime; continue Platform Admin route authorization and health/retention review. Preserve `main` and `development`.
