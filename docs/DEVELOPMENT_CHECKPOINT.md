@@ -5666,3 +5666,20 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI for `343d65dd`: Tests `51871530959` pending; MySQL 8.4 `51871530940` pending; Security Audit `51871531028` queued at last poll.
 - Previous candidate `97b66bc1`: Security Audit `51871380115` succeeded; Tests `51871380090` and MySQL `51871380097` remained in progress when superseded. No full-suite or MySQL pass is claimed.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — concurrent commerce settlement uniqueness recovery — 2026-12-26
+
+- Feature branch code HEAD: `78706941b267a3b4d4600b062626e0835bd2ee00`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Hardened `WorkspaceCommerceSettlementService::ingest()` for concurrent imports racing across different bank-account row locks:
+  - Captures the normalized payload hash before attempting persistence.
+  - Catches only recognized database unique-constraint violations (MySQL duplicate-entry, SQLite UNIQUE constraint, PostgreSQL unique-violation code).
+  - Re-reads the committed Workspace/idempotency winner after the failed transaction. Exact hash returns the existing immutable batch as `replayed=true`; a different hash returns the existing `idempotency_key` validation error.
+  - If the collision is on the Provider/settlement reference under a different idempotency key, returns the `settlement_reference` validation error.
+  - Foreign-key, connection, timeout, non-unique SQL and all other database failures are rethrown unchanged.
+- Existing tests cover normal exact replay, changed account/branch under the same key, and duplicate provider reference under a different key. The unique-race fallback is source-hardened; no real concurrent multi-connection race has yet been reproduced in the automated test suite.
+- Implementation commits: `634b9759a220f41ce2cd1e595095003b45b41886`, formatting `36f7e3b51b6c9868801e11e71a6d65da15fc704c`, unique-error classification `78706941b267a3b4d4600b062626e0835bd2ee00`.
+- Changed source: `app/Services/Financial/WorkspaceCommerceSettlementService.php`. No schema/migration or ledger behavior changed.
+- Exact-head CI for `78706941`: Tests `51871935563` in progress (full SQLite PHPUnit suite running); MySQL 8.4 `51871935546` in progress (PHP dependencies installed; migrations pending); Security Audit `51871935579` success. No full test or MySQL pass claimed yet.
+- Previous candidate `343d65dd`: Security Audit succeeded; Tests and MySQL were cancelled/superseded by the follow-up source change.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
