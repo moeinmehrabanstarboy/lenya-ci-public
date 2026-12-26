@@ -562,12 +562,12 @@ final class WorkspaceCommerceSettlementService
                 ];
             }, 3);
         } catch (QueryException $exception) {
-            if ($attemptedPayloadHash === null) {
+            if ($attemptedPayloadHash === null || ! $this->isUniqueConstraintViolation($exception)) {
                 throw $exception;
             }
 
-            // Recover only known uniqueness races. All other database errors
-            // remain visible to the caller and must not be disguised.
+            // Recover only recognized unique-index races. Foreign-key, connection,
+            // timeout, and all other database failures remain visible to callers.
             $committedWinner = DB::table('financial_commerce_settlement_batches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1183,6 +1183,17 @@ final class WorkspaceCommerceSettlementService
 
             return $matchId;
         }, 3);
+    }
+
+    private function isUniqueConstraintViolation(QueryException $exception): bool
+    {
+        $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+        $message = strtolower($exception->getMessage());
+
+        return in_array($driverCode, [1062, 23505], true)
+            || ($driverCode === 19 && str_contains($message, 'unique constraint'))
+            || str_contains($message, 'duplicate entry')
+            || str_contains($message, 'duplicate key value violates unique constraint');
     }
 
     /** @return array{Tenant,Workspace} */
