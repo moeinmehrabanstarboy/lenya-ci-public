@@ -376,6 +376,34 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/store$/,
+        targets: ['store-overview', 'store-metrics', 'store-sections'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant$/,
+        targets: [
+            'restaurant-overview',
+            'restaurant-metrics',
+            'restaurant-workflows',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality$/,
+        targets: [
+            'hospitality-overview',
+            'hospitality-metrics',
+            'hospitality-navigation',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming$/,
+        targets: [
+            'gaming-overview',
+            'gaming-metrics',
+            'gaming-primary-workspace',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/financial-payables$/,
         targets: ['financial-payables-overview', 'financial-payables-records'],
     },

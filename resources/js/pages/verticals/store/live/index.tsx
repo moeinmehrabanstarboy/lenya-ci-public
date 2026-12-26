@@ -111,7 +111,7 @@ export default function StoreOperationsOverview() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--store mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-center justify-between gap-3">
+                <header className="flex flex-wrap items-center justify-between gap-3" data-lenya-tour-target="store-overview">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold tracking-tight">
@@ -133,6 +133,7 @@ export default function StoreOperationsOverview() {
                 <section
                     className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                     aria-label="خلاصه عملیات فروشگاه"
+                    data-lenya-tour-target="store-metrics"
                 >
                     {[
                         {
@@ -168,6 +169,7 @@ export default function StoreOperationsOverview() {
                 <section
                     className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
                     aria-label="بخش‌های فروشگاه"
+                    data-lenya-tour-target="store-sections"
                 >
                     {sections.map((section) => {
                         const Icon = section.icon;

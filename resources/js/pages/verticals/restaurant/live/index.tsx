@@ -1134,7 +1134,7 @@ export default function RestaurantLiveOperations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8 [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring [&_input:focus-visible]:ring-offset-2 [&_input:focus-visible]:outline-none [&_select:focus-visible]:ring-2 [&_select:focus-visible]:ring-ring [&_select:focus-visible]:ring-offset-2 [&_select:focus-visible]:outline-none"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
+                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="restaurant-overview">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold tracking-tight">
@@ -1230,7 +1230,11 @@ export default function RestaurantLiveOperations() {
                     </div>
                 )}
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    aria-label="خلاصه عملکرد رستوران"
+                    data-lenya-tour-target="restaurant-metrics"
+                >
                     <Card>
                         <CardContent className="p-4">
                             <p className="text-sm text-muted-foreground">
@@ -1285,7 +1289,11 @@ export default function RestaurantLiveOperations() {
                     </Card>
                 </section>
 
-                <section className="grid gap-4 xl:grid-cols-2">
+                <section
+                    className="grid gap-4 xl:grid-cols-2"
+                    aria-label="گردش‌های اصلی رستوران"
+                    data-lenya-tour-target="restaurant-workflows"
+                >
                     {(pageMode === 'all' || pageMode === 'menu') && (
                         <Card>
                             <CardHeader>

@@ -1512,7 +1512,7 @@ export default function HospitalityLiveOperations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--hospitality mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
+                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="hospitality-overview">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold tracking-tight">
@@ -1547,6 +1547,7 @@ export default function HospitalityLiveOperations() {
                         />
                         <nav
                             aria-label="زیرمنوهای اقامتگاه"
+                            data-lenya-tour-target="hospitality-navigation"
                             className="flex flex-wrap items-center gap-1 rounded-2xl border border-border/70 bg-muted/30 p-1"
                         >
                             <Button
@@ -1677,7 +1678,11 @@ export default function HospitalityLiveOperations() {
                     </div>
                 )}
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    aria-label="خلاصه عملکرد اقامتگاه"
+                    data-lenya-tour-target="hospitality-metrics"
+                >
                     <Card>
                         <CardContent className="p-4">
                             <p className="text-sm text-muted-foreground">

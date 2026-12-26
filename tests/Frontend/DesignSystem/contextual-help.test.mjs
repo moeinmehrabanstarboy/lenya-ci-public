@@ -88,6 +88,22 @@ const manufacturingOrderPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/manufacturing/order.tsx'),
     'utf8',
 );
+const storeOverviewPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/store/live/index.tsx'),
+    'utf8',
+);
+const restaurantOverviewPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/restaurant/live/index.tsx'),
+    'utf8',
+);
+const hospitalityOverviewPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/hospitality/live/index.tsx'),
+    'utf8',
+);
+const gamingOverviewPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/gaming/live/index.tsx'),
+    'utf8',
+);
 const projectIndexPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/projects/index.tsx'),
     'utf8',
@@ -306,6 +322,22 @@ const manufacturingRoutes = readFileSync(
     fromRoot('../../../routes/manufacturing.php'),
     'utf8',
 );
+const operationsRoutes = readFileSync(
+    fromRoot('../../../routes/operations.php'),
+    'utf8',
+);
+const restaurantRoutes = readFileSync(
+    fromRoot('../../../routes/restaurant.php'),
+    'utf8',
+);
+const hospitalityRoutes = readFileSync(
+    fromRoot('../../../routes/hospitality.php'),
+    'utf8',
+);
+const gamingRoutes = readFileSync(
+    fromRoot('../../../routes/gaming.php'),
+    'utf8',
+);
 
 const supportedLocales = ['fa', 'en', 'zh', 'fr', 'ru'];
 const guideIds = [
@@ -370,6 +402,42 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
             ) &&
             manufacturingRoutes.includes("->whereNumber('order')"),
         'Manufacturing index and order Spotlights must match real tenant-scoped GET routes',
+    );
+    assert.ok(
+        operationsRoutes.includes(
+            "->prefix('/workspaces/{workspace}/store')",
+        ) &&
+            operationsRoutes.includes(
+                "Route::get('/{page?}', [SharedOperationsController::class, 'storePage'])",
+            ),
+        'Store overview Spotlight must match the workspace store entry route',
+    );
+    assert.ok(
+        restaurantRoutes.includes(
+            "->prefix('/workspaces/{workspace}/branches/{branch}/restaurant')",
+        ) &&
+            restaurantRoutes.includes(
+                "Route::get('/', [RestaurantController::class, 'show'])",
+            ),
+        'Restaurant overview Spotlight must match the branch entry GET route',
+    );
+    assert.ok(
+        hospitalityRoutes.includes(
+            "->prefix('/workspaces/{workspace}/branches/{branch}/hospitality')",
+        ) &&
+            hospitalityRoutes.includes(
+                "Route::get('/', [HospitalityController::class, 'show'])",
+            ),
+        'Hospitality overview Spotlight must match the branch entry GET route',
+    );
+    assert.ok(
+        gamingRoutes.includes(
+            "->prefix('/workspaces/{workspace}/branches/{branch}/gaming')",
+        ) &&
+            gamingRoutes.includes(
+                "Route::get('/', [GamingCenterController::class, 'show'])",
+            ),
+        'Gaming overview Spotlight must match the branch entry GET route',
     );
 });
 
@@ -793,6 +861,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
             '/workspaces/12/store-catalog/products',
             'store-catalog-and-inventory',
         ],
+        ['/workspaces/12/store', 'store-purchasing-and-sales'],
         ['/workspaces/12/store/sales', 'store-purchasing-and-sales'],
         ['/workspaces/12/payroll?tab=people', 'payroll-and-workforce'],
         ['/workspaces/12/payroll/reports', 'payroll-and-workforce'],
@@ -1146,6 +1215,38 @@ void test('contextual help resolves Workspace vertical routes to published guide
             manufacturingOrderPage,
         ],
         [
+            '/workspaces/12/store',
+            ['store-overview', 'store-metrics', 'store-sections'],
+            storeOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/restaurant',
+            [
+                'restaurant-overview',
+                'restaurant-metrics',
+                'restaurant-workflows',
+            ],
+            restaurantOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/hospitality',
+            [
+                'hospitality-overview',
+                'hospitality-metrics',
+                'hospitality-navigation',
+            ],
+            hospitalityOverviewPage,
+        ],
+        [
+            '/workspaces/12/branches/4/gaming',
+            [
+                'gaming-overview',
+                'gaming-metrics',
+                'gaming-primary-workspace',
+            ],
+            gamingOverviewPage,
+        ],
+        [
             '/workspaces/12/financial-payables',
             ['financial-payables-overview', 'financial-payables-records'],
             financialPayablesPage,
@@ -1361,6 +1462,32 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Manufacturing action routes must not inherit the order-detail Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/store/products'),
+        null,
+        'Store detail routes must not inherit the store overview Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/restaurant/menu',
+        ),
+        null,
+        'Restaurant menu routes must not inherit the restaurant overview Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/hospitality/reservations',
+        ),
+        null,
+        'Hospitality reservation routes must not inherit the hospitality overview Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/gaming/sessions',
+        ),
+        null,
+        'Gaming session routes must not inherit the gaming overview Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/admin/growth/leads/42'),

@@ -940,7 +940,7 @@ export default function GamingLiveOperations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
+                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="gaming-overview">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold tracking-tight">
@@ -1044,7 +1044,11 @@ export default function GamingLiveOperations() {
                     </div>
                 )}
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    aria-label="خلاصه عملکرد گیمینگ"
+                    data-lenya-tour-target="gaming-metrics"
+                >
                     <Card>
                         <CardContent className="p-4">
                             <p className="text-sm text-muted-foreground">
@@ -1105,7 +1109,11 @@ export default function GamingLiveOperations() {
                 {(pageMode === 'all' ||
                     pageMode === 'stations' ||
                     pageMode === 'sessions') && (
-                    <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
+                    <section
+                        className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]"
+                        aria-label="فضای اصلی عملیاتی گیمینگ"
+                        data-lenya-tour-target="gaming-primary-workspace"
+                    >
                         <Card>
                             <CardHeader>
                                 <CardTitle>ایستگاه‌ها</CardTitle>
