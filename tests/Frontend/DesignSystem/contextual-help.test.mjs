@@ -97,7 +97,9 @@ const restaurantOverviewPage = readFileSync(
     'utf8',
 );
 const hospitalityOverviewPage = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/hospitality/live/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/hospitality/live/index.tsx',
+    ),
     'utf8',
 );
 const gamingOverviewPage = readFileSync(
@@ -1239,11 +1241,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
         [
             '/workspaces/12/branches/4/gaming',
-            [
-                'gaming-overview',
-                'gaming-metrics',
-                'gaming-primary-workspace',
-            ],
+            ['gaming-overview', 'gaming-metrics', 'gaming-primary-workspace'],
             gamingOverviewPage,
         ],
         [
