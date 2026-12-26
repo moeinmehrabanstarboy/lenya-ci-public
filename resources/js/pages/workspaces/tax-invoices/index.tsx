@@ -190,7 +190,10 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                 dir="rtl"
                 className="financial-command-page financial-command-page--tax mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2" data-lenya-tour-target="financial-tax-invoices-overview">
+                <header
+                    className="space-y-2"
+                    data-lenya-tour-target="financial-tax-invoices-overview"
+                >
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
                         className="text-sm text-muted-foreground hover:underline"
@@ -225,7 +228,10 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                     </p>
                 )}
 
-                <section className="rounded-xl border p-4 text-sm leading-7" data-lenya-tour-target="financial-tax-invoices-connection">
+                <section
+                    className="rounded-xl border p-4 text-sm leading-7"
+                    data-lenya-tour-target="financial-tax-invoices-connection"
+                >
                     <h2 className="font-semibold">وضعیت اتصال</h2>
                     <p className="text-muted-foreground">
                         Provider هنوز پیکربندی و قرارداد فنی جاری آن تأیید نشده
@@ -1102,7 +1108,10 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                     </section>
                 ) : null}
 
-                <section className="space-y-3" data-lenya-tour-target="financial-tax-invoices-queue">
+                <section
+                    className="space-y-3"
+                    data-lenya-tour-target="financial-tax-invoices-queue"
+                >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-lg font-semibold">
                             صف صورتحساب‌ها و وضعیت پیگیری

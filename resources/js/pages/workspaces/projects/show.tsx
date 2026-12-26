@@ -1094,7 +1094,10 @@ export default function ProjectShow() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header data-lenya-tour-target="project-overview" className="space-y-2">
+                <header
+                    data-lenya-tour-target="project-overview"
+                    className="space-y-2"
+                >
                     <Link
                         href={base}
                         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"

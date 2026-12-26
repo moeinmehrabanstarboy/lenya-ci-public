@@ -269,7 +269,10 @@ export default function StorePurchasePayments() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--store-payments mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="purchase-payments-overview">
+                <header
+                    className="flex flex-wrap items-start justify-between gap-3"
+                    data-lenya-tour-target="purchase-payments-overview"
+                >
                     <div>
                         <Link
                             href={
@@ -322,11 +325,17 @@ export default function StorePurchasePayments() {
                 )}
 
                 {props.orders.length === 0 ? (
-                    <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground" data-lenya-tour-target="purchase-payments-orders">
+                    <div
+                        className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground"
+                        data-lenya-tour-target="purchase-payments-orders"
+                    >
                         سفارش خرید دریافت‌شده‌ای برای این محدوده وجود ندارد.
                     </div>
                 ) : (
-                    <section className="space-y-4" data-lenya-tour-target="purchase-payments-orders">
+                    <section
+                        className="space-y-4"
+                        data-lenya-tour-target="purchase-payments-orders"
+                    >
                         {props.orders.map((order) => {
                             const orderAccounts =
                                 props.financialAccounts.filter(

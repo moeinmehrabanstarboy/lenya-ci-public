@@ -889,7 +889,10 @@ export default function WorkspaceMembers({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--members workspace-members-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6"
             >
-                <header data-lenya-tour-target="workspace-overview" className="workspace-members-header">
+                <header
+                    data-lenya-tour-target="workspace-overview"
+                    className="workspace-members-header"
+                >
                     <Link
                         href="/dashboard"
                         className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
@@ -1534,7 +1537,10 @@ export default function WorkspaceMembers({
                     </section>
                 )}
 
-                <section data-lenya-tour-target="workspace-invitations" className="space-y-3">
+                <section
+                    data-lenya-tour-target="workspace-invitations"
+                    className="space-y-3"
+                >
                     <h2 className="font-semibold">
                         دعوت‌های در انتظار ({invitations.length})
                     </h2>
@@ -1789,7 +1795,10 @@ export default function WorkspaceMembers({
                         </section>
                     )}
 
-                <section data-lenya-tour-target="workspace-members" className="space-y-3">
+                <section
+                    data-lenya-tour-target="workspace-members"
+                    className="space-y-3"
+                >
                     <h2 className="font-semibold">
                         اعضای فضای کاری ({members.length})
                     </h2>

@@ -234,9 +234,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                     </div>
                 </header>
 
-                <Card
-                    data-lenya-tour-target={reportTourTarget('filters')}
-                >
+                <Card data-lenya-tour-target={reportTourTarget('filters')}>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
                             <CalendarRange className="size-4" /> بازه گزارش

@@ -2939,23 +2939,23 @@ export default function OperationsLivePage({
         primaryPanelSpotlightAssigned = true;
 
         return (
-        <Card
-            className="operations-panel"
-            data-lenya-tour-target={spotlightTarget}
-        >
-            <CardHeader className="operations-panel-header">
-                <span className="operations-panel-icon" aria-hidden="true">
-                    <Layers className="size-5" />
-                </span>
-                <div className="min-w-0 space-y-1">
-                    <CardTitle>{title}</CardTitle>
-                    <CardDescription>{description}</CardDescription>
-                </div>
-            </CardHeader>
-            <CardContent className="operations-panel-content">
-                {children}
-            </CardContent>
-        </Card>
+            <Card
+                className="operations-panel"
+                data-lenya-tour-target={spotlightTarget}
+            >
+                <CardHeader className="operations-panel-header">
+                    <span className="operations-panel-icon" aria-hidden="true">
+                        <Layers className="size-5" />
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                        <CardTitle>{title}</CardTitle>
+                        <CardDescription>{description}</CardDescription>
+                    </div>
+                </CardHeader>
+                <CardContent className="operations-panel-content">
+                    {children}
+                </CardContent>
+            </Card>
         );
     };
     const optionRows = (source: Row[]) => toOptions(source);

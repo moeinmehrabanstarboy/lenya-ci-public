@@ -523,7 +523,10 @@ export default function ProjectsIndex() {
                 dir={direction}
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header data-lenya-tour-target="project-directory-overview" className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                <header
+                    data-lenya-tour-target="project-directory-overview"
+                    className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start"
+                >
                     <div className="space-y-2">
                         <Link
                             href="/dashboard"
