@@ -9961,3 +9961,17 @@ Six tests were added for:
 - This guidance slice is committed in the same checkpoint bundle. Next verify formatter, full exact-head SQLite/frontend build, Browser/Axe, MySQL and Security results.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push. Local WAMP/mobile/keyboard/screen-reader checks remain pending.
 - NEXT_ACTION: validate this exact commit with all CI gates, then continue remaining operational-page guidance and final owner-side review.
+
+
+
+## Assistant 2 UX — Order draft header and line guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `aef73d7e415bc16982f41ee973b90ce631b770c7`.
+- Added five-locale header guidance for purchase/sales/POS order drafts: supplier/customer role, actual receipt/issue warehouse, ISO 4217 currency, POS price-list matching and explicitly entered unit prices when no price list is selected.
+- Added per-line five-locale guidance for active product/service, compatible/product-specific unit conversions, positive quantity, price per selected unit and document currency, price-list lock behavior, and g/kg server-side net-weight calculation.
+- Added unique note IDs for each dynamic line and associated 9 dynamic controls (product, unit, quantity, unit price, weight method/unit, gross, tare and net). Associated 4 header controls (party, warehouse, currency and POS price list). Added stable ID for the POS list selector and passed normalized workspace locale into Lines.
+- Added source contracts for 10 new localized strings across five locales, exact note rendering, and all 13 control-to-note relationships. No financial or operational business logic changed.
+- CI before this slice: SHA `cce9f4b` passed SQLite quality, frontend build/contracts, Browser/Axe, browser-to-Laravel API/action/form E2E and Security Audit; MySQL 8.4 suite also completed successfully. The follow-on unit/conversion commit `3aa82dc` passed PHP/SQLite integrity/workflow/migration tests but its static step failed only the locale Oxfmt check. Formatter-only commit `aef73d7` fixed locale formatting; its exact-head SQLite/Browser and MySQL runs were still active at the latest poll, and Security passed.
+- Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and this checkpoint.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push. Local WAMP/mobile/keyboard/screen-reader checks remain pending.
+- NEXT_ACTION: verify the new order-help commit through Oxfmt, SQLite/frontend/build, Browser/Axe, MySQL and Security before advancing to receipt/return and inventory transaction forms.

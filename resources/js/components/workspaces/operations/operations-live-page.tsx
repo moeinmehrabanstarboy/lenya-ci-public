@@ -592,6 +592,7 @@ function Lines({
     fieldError,
     validateField,
     clearFieldError,
+    locale,
 }: {
     value: DraftLine[];
     onChange: (next: DraftLine[]) => void;
@@ -606,7 +607,9 @@ function Lines({
     fieldError?: (field: string, serverKey: string) => string | undefined;
     validateField?: (field: string) => boolean;
     clearFieldError?: (field: string, serverKey: string) => void;
+    locale: string;
 }) {
+    const lineLocale = normalizeLocale(locale);
     const usesPriceList = priceMap !== null;
     const availableProducts = usesPriceList
         ? products.filter(
@@ -713,6 +716,13 @@ function Lines({
                         key={index}
                         className="operations-line-card space-y-3 rounded-xl border p-4"
                     >
+                        <p
+                            id={'order-' + index + '-line-guidance'}
+                            role="note"
+                            className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                        >
+                            {translate(lineLocale, 'operations.order.lineHint')}
+                        </p>
                         <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
                             <SelectField
                                 id={'order-' + index + '-product'}
@@ -756,6 +766,7 @@ function Lines({
                                 options={options}
                                 required
                                 onEmptyClick={onProductMissing}
+                                describedBy={'order-' + index + '-line-guidance'}
                             />
                             {!line.weight_method ? (
                                 <SelectField
@@ -780,6 +791,7 @@ function Lines({
                                     )}
                                     options={unitOptions}
                                     required
+                                    describedBy={'order-' + index + '-line-guidance'}
                                 />
                             ) : null}
                             <Field
@@ -816,6 +828,7 @@ function Lines({
                                         ? 'پس از ثبت وزن محاسبه می‌شود'
                                         : undefined
                                 }
+                                describedBy={'order-' + index + '-line-guidance'}
                             />
                             <Field
                                 id={'order-' + index + '-unit-price'}
@@ -847,6 +860,7 @@ function Lines({
                                 )}
                                 required
                                 readOnly={usesPriceList}
+                                describedBy={'order-' + index + '-line-guidance'}
                             />
                             <Button
                                 type="button"
@@ -947,6 +961,7 @@ function Lines({
                                             label: 'ورود مستقیم خالص',
                                         },
                                     ]}
+                                    describedBy={'order-' + index + '-line-guidance'}
                                 />
                                 {line.weight_method ? (
                                     <SelectField
@@ -981,6 +996,7 @@ function Lines({
                                         )}
                                         options={weightUnitOptions}
                                         required
+                                        describedBy={'order-' + index + '-line-guidance'}
                                     />
                                 ) : null}
                                 {line.weight_method === 'gross_tare' ? (
@@ -1025,6 +1041,7 @@ function Lines({
                                                     '.gross_weight',
                                             )}
                                             required
+                                            describedBy={'order-' + index + '-line-guidance'}
                                         />
                                         <Field
                                             id={
@@ -1066,6 +1083,7 @@ function Lines({
                                                     '.tare_weight',
                                             )}
                                             required
+                                            describedBy={'order-' + index + '-line-guidance'}
                                         />
                                     </>
                                 ) : null}
@@ -1104,6 +1122,7 @@ function Lines({
                                             'items.' + index + '.net_weight',
                                         )}
                                         required
+                                        describedBy={'order-' + index + '-line-guidance'}
                                     />
                                 ) : null}
                                 <p className="text-xs text-muted-foreground sm:col-span-4">
@@ -6693,6 +6712,16 @@ export default function OperationsLivePage({
                             )}
                             className="space-y-4"
                         >
+                            <p
+                                id="operations-order-header-guidance"
+                                role="note"
+                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                            >
+                                {translate(
+                                    locale,
+                                    'operations.order.headerHint',
+                                )}
+                            </p>
                             {purchase ? (
                                 <p
                                     role="note"
@@ -6737,6 +6766,7 @@ export default function OperationsLivePage({
                                     onEmptyClick={() =>
                                         openPrerequisiteGuide('party')
                                     }
+                                    describedBy="operations-order-header-guidance"
                                 />
                                 <SelectField
                                     id="operations-order-warehouse"
@@ -6776,6 +6806,7 @@ export default function OperationsLivePage({
                                     onEmptyClick={() =>
                                         openPrerequisiteGuide('warehouse')
                                     }
+                                    describedBy="operations-order-header-guidance"
                                 />
                                 <Field
                                     id="operations-order-currency"
@@ -6810,12 +6841,14 @@ export default function OperationsLivePage({
                                     )}
                                     placeholder="کد مورد توافق"
                                     required
+                                    describedBy="operations-order-header-guidance"
                                 />
                                 {null}
                             </div>
                             {section === 'pos' ? (
                                 <div className="space-y-2 rounded-lg border p-3">
                                     <SelectField
+                                        id="operations-order-price-list"
                                         label="قیمت‌نامه معتبر برای این انبار و ارز"
                                         value={selectedPosPriceList}
                                         onChange={(v) => {
@@ -6868,6 +6901,7 @@ export default function OperationsLivePage({
                                                         : ' · شعبه'),
                                             }),
                                         )}
+                                        describedBy="operations-order-header-guidance"
                                     />
                                     <p
                                         role="note"
@@ -6888,6 +6922,7 @@ export default function OperationsLivePage({
                                 </div>
                             ) : null}
                             <Lines
+                                locale={locale}
                                 value={lineItems}
                                 onChange={setLineItems}
                                 currency={val(

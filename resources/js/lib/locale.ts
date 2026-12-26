@@ -1094,6 +1094,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'فقط مقدار یا وزن واقعاً دریافت‌شده و باقی‌مانده را ثبت کن. دریافت جزئی، مقدار باقی‌مانده سفارش را برای مرحله بعد حفظ می‌کند.',
         'operations.purchasing.returnHint':
             'مرجوعی را فقط از مقدار قبلاً دریافت‌شده ثبت کن. دلیل و مقدار هر قلم را مشخص کن؛ بازپرداخت مالی نیازمند حساب و مجوز مجاز است.',
+        'operations.order.headerHint':
+            'در خرید، طرف تجاری باید تأمین‌کننده و در فروش/POS مشتری باشد. انبار را بر اساس محل واقعی دریافت یا خروج کالا انتخاب کن. ارز را با کد سه‌حرفی ISO 4217 وارد کن. در POS فقط قیمت‌نامه فعال منطبق با همین انبار و ارز معتبر است؛ انتخاب آن قیمت ردیف‌ها را قفل می‌کند و بدون قیمت‌نامه باید قیمت هر قلم را صریح وارد کنی.',
+        'operations.order.lineHint':
+            'برای هر ردیف یک کالا یا خدمت فعال انتخاب کن. واحد پایه یا جایگزین را فقط از گزینه‌های مجاز همان محصول بردار؛ تبدیل جایگزین به بُعد سازگار یا تبدیل اختصاصی همان کالا و کاربرد سند وابسته است. مقدار باید مثبت باشد و قیمت واحد برای همان واحد و ارز سند ثبت می‌شود. در POS قیمت‌نامهٔ معتبر قیمت را پر و قفل می‌کند. برای کالای وزنی g/kg می‌توان ناخالص منهای ظرف یا وزن خالص مستقیم را ثبت کرد؛ سرور مقدار خالص را محاسبه می‌کند و مقدار جداگانه قفل می‌شود.',
         'operations.catalog.unitFormHint':
             'برای واحد فیزیکی، دسته را مطابق بُعد واقعی انتخاب کن و ضریب را نسبت به واحد پایه همان بُعد وارد کن؛ مثلاً ۱ کیلوگرم برابر ۱۰۰۰ گرم است. برای بسته‌بندی یا واحد محلی، تبدیل عمومی فرض نکن و ضریب را به‌صورت اختصاصی برای هر کالا ثبت کن. کد UCUM اختیاری است و باید با بُعد واحد سازگار باشد.',
         'operations.catalog.conversionFormHint':
@@ -5078,6 +5082,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Record only the quantity or weight actually received and still outstanding. A partial receipt keeps the remaining order quantity available for the next receipt.',
         'operations.purchasing.returnHint':
             'Return only goods that have already been received. Enter a reason and quantity for each item; a financial refund requires an authorized account and permission.',
+        'operations.order.headerHint':
+            'For purchases, select a supplier; for sales and POS, select a customer. Choose the warehouse where goods will actually be received or issued. Enter the three-letter ISO 4217 currency code. POS accepts only an active price list matching this warehouse and currency; selecting it locks listed line prices. Otherwise, enter each unit price explicitly.',
+        'operations.order.lineHint':
+            'Choose one active product or service for each line. Select only the base or alternate units allowed for that product; alternate conversions depend on a compatible dimension or a product-specific conversion for the document purpose. Quantity must be positive, and unit price applies to the selected unit and document currency. In POS, a valid price list fills and locks the price. For g/kg items, use gross minus tare or direct net weight; the server calculates net quantity and locks the separate quantity field.',
         'operations.catalog.unitFormHint':
             "For a physical unit, choose the category matching its real dimension and enter the factor relative to that dimension's base unit; for example, 1 kilogram equals 1,000 grams. Do not assume a universal factor for packaging or local units; define the conversion per product. A UCUM code is optional and must match the unit dimension.",
         'operations.catalog.conversionFormHint':
@@ -9112,6 +9120,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '只登记实际收到且尚未登记的数量或重量。部分收货会保留订单剩余数量，供后续收货使用。',
         'operations.purchasing.returnHint':
             '退货数量不得超过已收货数量。请填写原因和每项商品的退货数量；财务退款需要获授权的账户和权限。',
+        'operations.order.headerHint':
+            '采购单请选择供应商；销售和 POS 请选择客户。请选择实际收货或发货的仓库。请输入三位 ISO 4217 货币代码。POS 只接受与当前仓库和币种匹配的有效价格表；选择后对应明细价格会被锁定。未选择价格表时，请明确填写每一项的单价。',
+        'operations.order.lineHint':
+            '每一行请选择一个有效商品或服务。只能选择该商品允许的基本单位或替代单位；替代换算必须符合相同量纲，或使用与单据用途匹配的该商品专属换算。数量必须为正数，单价对应所选单位和单据币种。在 POS 中，有效价格表会自动填充并锁定价格。对于 g/kg 商品，可选择毛重减皮重或直接输入净重；净数量由服务器计算，单独数量字段会被锁定。',
         'operations.catalog.unitFormHint':
             '对于物理单位，请选择与实际量纲相符的类别，并填写相对于该量纲基本单位的系数；例如 1 千克等于 1000 克。包装或本地单位不要假设存在通用系数，应按具体商品定义换算。UCUM 编码为可选项，且必须与单位量纲一致。',
         'operations.catalog.conversionFormHint':
@@ -12918,6 +12930,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Enregistrez uniquement la quantité ou le poids réellement reçu et restant à réceptionner. Une réception partielle conserve le reliquat de la commande pour la prochaine réception.',
         'operations.purchasing.returnHint':
             'Retournez uniquement les articles déjà réceptionnés. Indiquez un motif et une quantité pour chaque article ; un remboursement financier nécessite un compte et une autorisation valides.',
+        'operations.order.headerHint':
+            'Pour un achat, sélectionnez un fournisseur ; pour une vente ou un POS, sélectionnez un client. Choisissez l’entrepôt réel de réception ou de sortie des marchandises. Saisissez le code devise ISO 4217 à trois lettres. Le POS n’accepte qu’une liste de prix active correspondant à cet entrepôt et à cette devise ; sa sélection verrouille les prix des lignes. Sinon, saisissez explicitement chaque prix unitaire.',
+        'operations.order.lineHint':
+            'Choisissez un produit ou service actif pour chaque ligne. Utilisez uniquement l’unité de base ou les unités alternatives autorisées pour ce produit ; une conversion alternative doit respecter la dimension ou une conversion propre au produit pour l’usage du document. La quantité doit être positive et le prix unitaire correspond à l’unité et à la devise du document. Au POS, une liste valide renseigne et verrouille le prix. Pour les articles en g/kg, utilisez poids brut moins tare ou poids net direct ; le serveur calcule la quantité nette et verrouille le champ quantité séparé.',
         'operations.catalog.unitFormHint':
             'Pour une unité physique, choisissez la catégorie correspondant à sa dimension réelle et indiquez le coefficient par rapport à l’unité de base de cette dimension ; par exemple, 1 kilogramme = 1 000 grammes. Ne supposez pas de coefficient universel pour les emballages ou unités locales ; définissez la conversion par produit. Le code UCUM est facultatif et doit correspondre à la dimension.',
         'operations.catalog.conversionFormHint':
@@ -17210,6 +17226,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Указывайте только фактически полученное и ещё не принятое количество или вес. Частичная приёмка сохраняет остаток заказа для следующего этапа.',
         'operations.purchasing.returnHint':
             'Возвращайте только уже принятый товар. Укажите причину и количество по каждой позиции; финансовый возврат требует разрешённого счёта и соответствующего права.',
+        'operations.order.headerHint':
+            'Для закупки выберите поставщика; для продажи или POS выберите клиента. Укажите склад фактического получения или отгрузки товара. Введите трехбуквенный код валюты ISO 4217. POS принимает только активный прайс-лист, соответствующий этому складу и валюте; его выбор блокирует цены строк. Без прайс-листа укажите каждую цену за единицу явно.',
+        'operations.order.lineHint':
+            'Для каждой строки выберите активный товар или услугу. Используйте только базовую или разрешенную для этого товара дополнительную единицу; дополнительный пересчет должен соответствовать размерности или отдельному преобразованию товара для назначения документа. Количество должно быть положительным, а цена относится к выбранной единице и валюте документа. В POS действующий прайс-лист заполняет и блокирует цену. Для товаров в g/kg используйте брутто минус тару или прямой ввод нетто; сервер рассчитывает чистое количество и блокирует отдельное поле количества.',
         'operations.catalog.unitFormHint':
             'Для физической единицы выберите категорию по реальной размерности и укажите коэффициент относительно базовой единицы этой размерности; например, 1 килограмм = 1000 граммов. Не предполагайте универсальный коэффициент для упаковок и локальных единиц; задавайте преобразование отдельно для каждого товара. Код UCUM необязателен и должен соответствовать размерности.',
         'operations.catalog.conversionFormHint':

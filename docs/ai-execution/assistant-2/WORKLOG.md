@@ -335,3 +335,20 @@
 - Exact baseline SHA `cce9f4b93e9af0a17f1b2e90f9764d961b5295e9`: full SQLite PHPUnit, purchase receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI, frontend contracts, frontend build and SQLite loyalty regression all passed. Browser/Axe, browser-to-Laravel API and action/form E2E passed. Security Audit passed. MySQL 8.4 migrations passed; its complete Laravel suite was still in progress at the last verification and is not reported as passed.
 - Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
 - NEXT_ACTION: verify Oxfmt and exact-head SQLite/frontend/build, Browser/Axe, MySQL and Security for this slice; complete remaining contextual assistance and owner WAMP/mobile/keyboard/screen-reader acceptance.
+
+
+
+## Assistant 2 UX — Purchase, sales and POS order draft guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `aef73d7e415bc16982f41ee973b90ce631b770c7`.
+- Added two five-locale (fa/en/zh/fr/ru) notes for the shared purchase/sales/POS order draft:
+  - Header note: supplier vs customer by document direction, physical receipt/issue warehouse, three-letter ISO 4217 currency, and POS price-list validity tied to the same warehouse/currency; selecting a list locks line prices, otherwise each price is entered explicitly.
+  - Per-line note: active product/service, dimension-compatible or product-specific unit conversions for the document purpose, positive quantity, unit price per selected unit and document currency, price-list lock behavior, and server-side net-weight calculation for g/kg lines.
+- Added a unique guidance note to each dynamic line and linked product, unit, quantity, unit-price, weight method, weight unit, gross, tare and net inputs (9 controls). Linked order party, warehouse, currency and POS price-list controls (4 controls) to the shared header note. The POS price-list selector now has a stable DOM ID.
+- Passed current normalized workspace locale into the shared Lines editor; existing validation errors remain combined by the Field/SelectField helpers' `aria-describedby` behavior.
+- Added frontend source contracts for 10 locale entries (2 keys in each of 5 locales), note rendering, 4 header links, 9 line links and the price-list/locale wiring.
+- No order submission payload, idempotency key, stock reservation, price-list matching, currency conversion, unit conversion arithmetic, weight calculations, ledger, permissions, server validation or persistence behavior changed.
+- Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Current CI baseline on `aef73d7`: Security Audit passed; exact-head SQLite/frontend/Browser/Axe and MySQL workflows were in progress when this order-help slice was created. Previous pre-format SHA `3aa82dc` passed SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply but failed the locale changed-file Oxfmt check; Oxfmt corrected it in `aef73d7`. Do not count incomplete/superseded workflows as passes.
+- Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
+- NEXT_ACTION: verify formatter and full exact-head SQLite/frontend/build, Browser/Axe, MySQL and Security; continue remaining operational forms and owner-side WAMP/accessibility review.

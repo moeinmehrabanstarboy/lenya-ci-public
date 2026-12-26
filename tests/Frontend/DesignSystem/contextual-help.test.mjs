@@ -1062,6 +1062,57 @@ void test('every contextual guide and control is translated in all supported loc
     assert.doesNotMatch(guide, /[\u0600-\u06FF]/);
 });
 
+void test('Purchase, sales and POS order drafts provide localized accessible header and line guidance', () => {
+    const keys = [
+        'operations.order.headerHint',
+        'operations.order.lineHint',
+    ];
+
+    for (const key of keys) {
+        assert.equal(
+            localeMessages.split("'" + key + "':").length - 1,
+            supportedLocales.length,
+            key + ' must exist in every supported locale',
+        );
+        assert.equal(
+            operationsLivePage.split("'" + key + "'").length - 1,
+            1,
+            key + ' must be rendered exactly once in the shared order form',
+        );
+    }
+
+    assert.ok(
+        operationsLivePage.includes('id="operations-order-header-guidance"'),
+        'Expected the order header note',
+    );
+    assert.equal(
+        operationsLivePage.split(
+            'describedBy="operations-order-header-guidance"',
+        ).length - 1,
+        4,
+        'Party, warehouse, currency and POS price-list controls must announce the header note',
+    );
+    assert.ok(
+        operationsLivePage.includes('id="operations-order-price-list"'),
+        'The POS price-list selector must have a stable accessible ID',
+    );
+    assert.ok(
+        operationsLivePage.includes("id={'order-' + index + '-line-guidance'}"),
+        'Each dynamic line must render its own guidance note',
+    );
+    assert.equal(
+        operationsLivePage.split(
+            "describedBy={'order-' + index + '-line-guidance'}",
+        ).length - 1,
+        9,
+        'Product, unit, quantity, price and all weight controls must announce line guidance',
+    );
+    assert.ok(
+        operationsLivePage.includes('locale={locale}'),
+        'The shared line editor must receive the current workspace locale',
+    );
+});
+
 void test('Catalog unit and product-specific conversion forms expose localized accessible guidance', () => {
     const forms = [
         {
