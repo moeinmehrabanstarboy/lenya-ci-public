@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Services\Financial\WorkspaceCommerceSettlementService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,6 +20,13 @@ final class WorkspaceCommerceSettlementController extends Controller
     {
         return Inertia::render('workspaces/integrations/settlements', [
             ...$this->settlements->overview($workspace, $request->user()),
+        ]);
+    }
+
+    public function show(Request $request, int $workspace, int $batch): Response
+    {
+        return Inertia::render('workspaces/integrations/settlement-detail', [
+            ...$this->settlements->details($workspace, $batch, $request->user()),
         ]);
     }
 
@@ -64,7 +72,7 @@ final class WorkspaceCommerceSettlementController extends Controller
         return response()->json($result, $result['replayed'] ? 200 : 201);
     }
 
-    public function matchSaleLine(Request $request, int $workspace, int $batch, int $line): JsonResponse
+    public function matchSaleLine(Request $request, int $workspace, int $batch, int $line): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'sale_order_id' => ['required', 'integer', 'min:1'],
@@ -78,10 +86,10 @@ final class WorkspaceCommerceSettlementController extends Controller
             $request->user(),
         );
 
-        return response()->json(['match_id' => $matchId, 'status' => 'matched']);
+        return $this->matchResponse($request, $matchId, 'ریزخط فروش با سفارش محلی تطبیق شد.');
     }
 
-    public function matchCreditNoteRefundLine(Request $request, int $workspace, int $batch, int $line): JsonResponse
+    public function matchCreditNoteRefundLine(Request $request, int $workspace, int $batch, int $line): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'credit_note_id' => ['required', 'integer', 'min:1'],
@@ -95,10 +103,10 @@ final class WorkspaceCommerceSettlementController extends Controller
             $request->user(),
         );
 
-        return response()->json(['match_id' => $matchId, 'status' => 'matched']);
+        return $this->matchResponse($request, $matchId, 'بازپرداخت اعتبارنامه با ریزخط تسویه تطبیق شد.');
     }
 
-    public function matchRefundRecordLine(Request $request, int $workspace, int $batch, int $line): JsonResponse
+    public function matchRefundRecordLine(Request $request, int $workspace, int $batch, int $line): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'refund_record_id' => ['required', 'integer', 'min:1'],
@@ -112,10 +120,10 @@ final class WorkspaceCommerceSettlementController extends Controller
             $request->user(),
         );
 
-        return response()->json(['match_id' => $matchId, 'status' => 'matched']);
+        return $this->matchResponse($request, $matchId, 'سند بازپرداخت با ریزخط تسویه تطبیق شد.');
     }
 
-    public function linkBankPayout(Request $request, int $workspace, int $batch): JsonResponse
+    public function linkBankPayout(Request $request, int $workspace, int $batch): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'bank_transaction_id' => ['required', 'integer', 'min:1'],
@@ -127,6 +135,15 @@ final class WorkspaceCommerceSettlementController extends Controller
             (int) $data['bank_transaction_id'],
             $request->user(),
         );
+
+        return $this->matchResponse($request, $matchId, 'واریز بانکی با بسته تسویه لینک شد.');
+    }
+
+    private function matchResponse(Request $request, int $matchId, string $message): JsonResponse|RedirectResponse
+    {
+        if ($request->headers->has('X-Inertia')) {
+            return back()->with('success', $message);
+        }
 
         return response()->json(['match_id' => $matchId, 'status' => 'matched']);
     }
