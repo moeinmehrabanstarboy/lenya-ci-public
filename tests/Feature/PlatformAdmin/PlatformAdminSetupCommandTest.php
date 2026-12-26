@@ -105,6 +105,7 @@ class PlatformAdminSetupCommandTest extends TestCase
 
         $this->assertSame($contents, file_get_contents($path));
     }
+
     public function test_allowlist_writer_refuses_malformed_existing_ids_without_writing(): void
     {
         $path = $this->app->environmentFilePath();
