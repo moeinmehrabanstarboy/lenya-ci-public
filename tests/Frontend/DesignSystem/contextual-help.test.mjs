@@ -107,7 +107,9 @@ const storeReportsPage = readFileSync(
     'utf8',
 );
 const restaurantReportsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/restaurant/reports/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/restaurant/reports/index.tsx',
+    ),
     'utf8',
 );
 const gamingReportsPage = readFileSync(
@@ -115,7 +117,9 @@ const gamingReportsPage = readFileSync(
     'utf8',
 );
 const hospitalityReportsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/hospitality/reports/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/hospitality/reports/index.tsx',
+    ),
     'utf8',
 );
 const operationalReportsComponent = readFileSync(
@@ -1161,20 +1165,29 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ['/workspaces/12/restaurant', 'restaurant-operations'],
         ['/workspaces/12/restaurant/', 'restaurant-operations'],
         ['/workspaces/12/branches/3/restaurant', 'restaurant-operations'],
-        ['/workspaces/12/branches/3/restaurant/reports', 'restaurant-operations'],
+        [
+            '/workspaces/12/branches/3/restaurant/reports',
+            'restaurant-operations',
+        ],
         [
             '/workspaces/12/branches/3/restaurant/orders?status=open',
             'restaurant-operations',
         ],
         ['/workspaces/12/hospitality', 'hospitality-operations'],
         ['/workspaces/12/branches/3/hospitality', 'hospitality-operations'],
-        ['/workspaces/12/branches/3/hospitality/reports', 'hospitality-operations'],
+        [
+            '/workspaces/12/branches/3/hospitality/reports',
+            'hospitality-operations',
+        ],
         [
             '/workspaces/12/branches/3/hospitality/reservations',
             'hospitality-operations',
         ],
         ['/workspaces/12/gaming', 'gaming-center-operations'],
-        ['/workspaces/12/branches/3/gaming/reports', 'gaming-center-operations'],
+        [
+            '/workspaces/12/branches/3/gaming/reports',
+            'gaming-center-operations',
+        ],
         [
             '/workspaces/12/branches/3/gaming/sessions',
             'gaming-center-operations',
