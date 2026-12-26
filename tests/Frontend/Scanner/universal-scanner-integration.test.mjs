@@ -87,6 +87,13 @@ test('camera selector targets enumerated video inputs and the torch is capabilit
     assert.match(scannerDialog, /getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\)/);
 });
 
+test('camera disconnect and stale async startup release the active stream safely', () => {
+    assert.match(scannerDialog, /activeTrack\?\.addEventListener\('ended'/);
+    assert.match(scannerDialog, /اتصال دوربین قطع شد/);
+    assert.match(scannerDialog, /if \(generation !== cameraGenerationRef\.current\) return;\s*setCameraRunning\(true\)/);
+    assert.match(scannerDialog, /await videoRef\.current\.play\(\);\s*\}\s*if \(generation !== cameraGenerationRef\.current\) return;/);
+});
+
 test('camera WASM decoding is rate-limited independently of display refresh rate', () => {
     assert.match(scannerDialog, /CAMERA_DECODE_INTERVAL_MS = 120/);
     assert.match(scannerDialog, /timestamp - lastDecodeAtRef\.current >= CAMERA_DECODE_INTERVAL_MS/);
