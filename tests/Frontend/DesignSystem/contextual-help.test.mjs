@@ -336,6 +336,10 @@ const operationsRoutes = readFileSync(
     fromRoot('../../../routes/operations.php'),
     'utf8',
 );
+const sharedOperationsController = readFileSync(
+    fromRoot('../../../app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php'),
+    'utf8',
+);
 const restaurantRoutes = readFileSync(
     fromRoot('../../../routes/restaurant.php'),
     'utf8',
@@ -426,6 +430,40 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
             ),
         'Store overview Spotlight must match the workspace store entry route',
     );
+    assert.ok(
+        operationsRoutes.includes(
+            "->prefix('/workspaces/{workspace}/store')",
+        ) &&
+            operationsRoutes.includes(
+                "Route::get('/{page?}', [SharedOperationsController::class, 'storePage'])",
+            ) &&
+            operationsRoutes.includes(
+                "->where('page', 'overview|products|inventory|purchases|sales|returns|orders|customers|suppliers')",
+            ),
+        'Store index and section pages must match the workspace route and page whitelist',
+    );
+    for (const [page, component, section] of [
+        ['products', 'verticals/store/live/products/index', 'catalog'],
+        ['inventory', 'verticals/store/live/inventory/index', 'inventory'],
+        ['purchases', 'verticals/store/live/purchases/index', 'purchasing'],
+        ['sales', 'verticals/store/live/sales/index', 'pos'],
+        ['returns', 'verticals/store/live/sales/index', 'sales'],
+        ['orders', 'verticals/store/live/orders/index', 'sales'],
+        ['customers', 'verticals/store/live/customers/index', 'parties'],
+        ['suppliers', 'verticals/store/live/suppliers/index', 'parties'],
+    ]) {
+        assert.ok(
+            sharedOperationsController.includes(
+                "'" + page + "' => ['component' => '" +
+                    component +
+                    "', 'section' => '" +
+                    section +
+                    "']",
+            ),
+            'Store page ' + page + ' must resolve to its intended Operations section',
+        );
+    }
+
     assert.ok(
         restaurantRoutes.includes(
             "->prefix('/workspaces/{workspace}/branches/{branch}/restaurant')",
@@ -1245,6 +1283,86 @@ void test('contextual help resolves Workspace vertical routes to published guide
             storeOverviewPage,
         ],
         [
+            '/workspaces/12/store/products',
+            [
+                'operations-catalog-overview',
+                'operations-catalog-navigation',
+                'operations-catalog-primary-task',
+            ],
+            operationsLivePage,
+            'catalog',
+        ],
+        [
+            '/workspaces/12/store/inventory',
+            [
+                'operations-inventory-overview',
+                'operations-inventory-navigation',
+                'operations-inventory-primary-task',
+            ],
+            operationsLivePage,
+            'inventory',
+        ],
+        [
+            '/workspaces/12/store/purchases',
+            [
+                'operations-purchasing-overview',
+                'operations-purchasing-navigation',
+                'operations-purchasing-primary-task',
+            ],
+            operationsLivePage,
+            'purchasing',
+        ],
+        [
+            '/workspaces/12/store/sales',
+            [
+                'operations-pos-overview',
+                'operations-pos-navigation',
+                'operations-pos-primary-task',
+            ],
+            operationsLivePage,
+            'pos',
+        ],
+        [
+            '/workspaces/12/store/returns',
+            [
+                'operations-sales-overview',
+                'operations-sales-navigation',
+                'operations-sales-primary-task',
+            ],
+            operationsLivePage,
+            'sales',
+        ],
+        [
+            '/workspaces/12/store/orders',
+            [
+                'operations-sales-overview',
+                'operations-sales-navigation',
+                'operations-sales-primary-task',
+            ],
+            operationsLivePage,
+            'sales',
+        ],
+        [
+            '/workspaces/12/store/customers',
+            [
+                'operations-parties-overview',
+                'operations-parties-navigation',
+                'operations-parties-primary-task',
+            ],
+            operationsLivePage,
+            'parties',
+        ],
+        [
+            '/workspaces/12/store/suppliers',
+            [
+                'operations-parties-overview',
+                'operations-parties-navigation',
+                'operations-parties-primary-task',
+            ],
+            operationsLivePage,
+            'parties',
+        ],
+        [
             '/workspaces/12/branches/4/restaurant',
             [
                 'restaurant-overview',
@@ -1397,7 +1515,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
     ];
 
-    for (const [path, targets, pageSource] of spotlightCases) {
+    for (const [path, targets, pageSource, mappedOperationsSection] of spotlightCases) {
         assert.deepEqual(
             resolveContextualSpotlightTargets(path),
             targets,
@@ -1409,7 +1527,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
             const isOperationsDashboard = path.endsWith('/operations');
             const operationsSection = isOperationsDashboard
                 ? 'overview'
-                : (path.split('/').at(-1) ?? '');
+                : (mappedOperationsSection ?? (path.split('/').at(-1) ?? ''));
             const isOperationsTarget = target.startsWith(
                 'operations-' + operationsSection + '-',
             );
@@ -1653,6 +1771,16 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Project detail spotlights must respect numeric route binding',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/store/products/42'),
+        null,
+        'Store product detail paths must not inherit the products index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/store/orders/42'),
+        null,
+        'Store order detail paths must not inherit the orders index Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets(

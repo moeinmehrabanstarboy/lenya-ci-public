@@ -380,6 +380,70 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         targets: ['store-overview', 'store-metrics', 'store-sections'],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/store\/products$/,
+        targets: [
+            'operations-catalog-overview',
+            'operations-catalog-navigation',
+            'operations-catalog-primary-task',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store\/inventory$/,
+        targets: [
+            'operations-inventory-overview',
+            'operations-inventory-navigation',
+            'operations-inventory-primary-task',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store\/purchases$/,
+        targets: [
+            'operations-purchasing-overview',
+            'operations-purchasing-navigation',
+            'operations-purchasing-primary-task',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store\/sales$/,
+        targets: [
+            'operations-pos-overview',
+            'operations-pos-navigation',
+            'operations-pos-primary-task',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store\/returns$/,
+        targets: [
+            'operations-sales-overview',
+            'operations-sales-navigation',
+            'operations-sales-primary-task',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store\/orders$/,
+        targets: [
+            'operations-sales-overview',
+            'operations-sales-navigation',
+            'operations-sales-primary-task',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store\/customers$/,
+        targets: [
+            'operations-parties-overview',
+            'operations-parties-navigation',
+            'operations-parties-primary-task',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/store\/suppliers$/,
+        targets: [
+            'operations-parties-overview',
+            'operations-parties-navigation',
+            'operations-parties-primary-task',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant$/,
         targets: [
             'restaurant-overview',

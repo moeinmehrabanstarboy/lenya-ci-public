@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,store'])->prefix('/workspaces/{workspace}/store')->group(function (): void {
     Route::get('/{page?}', [SharedOperationsController::class, 'storePage'])
-        ->where('page', 'overview|products|inventory|purchases|sales|orders|customers|suppliers')
+        ->where('page', 'overview|products|inventory|purchases|sales|returns|orders|customers|suppliers')
         ->name('workspaces.store.vertical');
 });
 
