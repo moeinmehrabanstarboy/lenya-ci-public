@@ -225,3 +225,19 @@
 - MySQL 8.4 run `52013590853` was still running its full Laravel suite at this checkpoint; no MySQL pass is claimed. Frontend build was skipped because the contract command failed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push was performed.
 - NEXT_ACTION: synchronize this exact checkpoint, then verify the complete frontend contracts/build, SQLite and MySQL on the docs-synced HEAD; fix only reproducible regressions and continue non-duplicative operational UX coverage.
+
+
+
+## Assistant 2 UX — Localized cash-register form guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `93240d4d59fccfdc21061e2fdb53ca26bd5e609e`.
+- Added five-locale inline guidance for opening a cash shift, recording receipts/payments, and entering the closing cash count. The copy explains the operational distinction between the opening balance and later movement entries, warns that movements affect the ledger, and explains that closing preserves the recorded history and any count difference.
+- Added optional `describedBy` support to the reusable operations `Field` and `SelectField` helpers. Existing validation error IDs remain in `aria-describedby`; guidance IDs are appended rather than replacing them.
+- Connected all three opening-shift fields and all six movement fields to their respective notes. Closing-balance inputs announce the shared close note and preserve their dynamic validation error association.
+- Added frontend source contracts for five-locale key completeness, localized rendering, and the control-to-guidance ID relationships.
+- No cash-register API, posting, ledger, idempotency, confirmation, permission, database, or balance calculation behavior changed.
+- Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- The preceding corrected Wizard run `52014905986` and MySQL run `52014906102` were still in progress on code/test SHA `743d7a7` when this slice began; this implementation commit is tested independently. Do not treat unfinished jobs on the previous SHA as passes.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push was performed. No changes were made to the Industry Pack branch.
+- Local WAMP, real-browser, mobile, keyboard, screen-reader and Axe acceptance remain outstanding.
+- NEXT_ACTION: capture the new exact-head formatter, frontend contracts/build, SQLite, MySQL 8.4 and Security results; repair only evidence-backed failures, then continue remaining operational forms and final accessibility acceptance.

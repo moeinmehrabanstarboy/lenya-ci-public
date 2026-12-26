@@ -1059,6 +1059,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.purchase.result.saved': 'پرداخت در دفترکل ثبت شد.',
         'financialPayment.purchase.result.failed':
             'پرداخت ثبت نشد؛ مانده سفارش، دسترسی مالی و خطاهای سرور را بررسی کنید.',
+        'operations.cash.openShiftHint': 'موجودی واقعی صندوق را در لحظه آغاز شیفت وارد کنید. دریافت و پرداخت‌های بعدی را در فرم گردش صندوق ثبت کنید؛ مبلغ آغازین جایگزین ثبت گردش‌ها نیست.',
+        'operations.cash.movementHint': 'یک شیفت باز انتخاب کنید و نوع، مبلغ مثبت، ارز و دسته مالی را بررسی کنید. ثبت دریافت یا پرداخت اثر مالی دارد؛ پس از تأیید موفق، همان گردش را دوباره ارسال نکنید.',
+        'operations.cash.closingHint': 'موجودی پایان را بر اساس شمارش واقعی صندوق وارد کنید. اختلاف با مانده مورد انتظار در سابقه شیفت نگهداری می‌شود و بستن شیفت، گردش‌های قبلی را حذف نمی‌کند.',
         'operations.cash.confirm.openShift':
             'شیفت صندوق با موجودی آغازین {amount} {currency} باز شود؟',
         'operations.cash.confirm.movement.in':
@@ -5027,6 +5030,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Payment recorded in the ledger.',
         'financialPayment.purchase.result.failed':
             'Payment was not recorded. Check the order balance, financial permissions and server errors.',
+        'operations.cash.openShiftHint': 'Enter the cash physically present when the shift starts. Record later receipts and payments in the movement form; the opening balance does not replace those entries.',
+        'operations.cash.movementHint': 'Choose an open shift and verify the direction, positive amount, currency and finance category. A receipt or payment has a ledger effect; do not submit the same movement again after confirmation.',
+        'operations.cash.closingHint': 'Enter the physically counted closing balance. Any difference from the expected balance remains in the shift history; closing a shift does not remove earlier movements.',
         'operations.cash.confirm.openShift':
             'Open a cash shift with an opening balance of {amount} {currency}?',
         'operations.cash.confirm.movement.in':
@@ -9047,6 +9053,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'financialPayment.purchase.result.saved': '付款已记入总账。',
         'financialPayment.purchase.result.failed':
             '付款未能记录。请检查订单余额、财务权限和服务器错误。',
+        'operations.cash.openShiftHint': '请填写班次开始时实际清点的现金。后续收款和付款应在现金流水表单中单独记录；期初余额不能替代这些流水。',
+        'operations.cash.movementHint': '请选择一个未关闭的班次，并核对收支方向、正数金额、币种和财务类别。收款或付款会影响账本；确认成功后不要重复提交同一笔流水。',
+        'operations.cash.closingHint': '请根据实际盘点填写期末现金余额。与预期余额的差异会保留在班次历史中；关闭班次不会删除之前的流水。',
         'operations.cash.confirm.openShift':
             '以 {amount} {currency} 的期初余额开启现金班次吗？',
         'operations.cash.confirm.movement.in':
@@ -12835,6 +12844,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Le paiement a été enregistré dans le grand livre.',
         'financialPayment.purchase.result.failed':
             'Le paiement n’a pas été enregistré. Vérifiez le solde de la commande, les autorisations financières et les erreurs du serveur.',
+        'operations.cash.openShiftHint': 'Saisissez le montant réellement présent dans la caisse au début de la session. Enregistrez ensuite les encaissements et décaissements dans le formulaire des mouvements ; le solde initial ne les remplace pas.',
+        'operations.cash.movementHint': 'Choisissez une session ouverte et vérifiez le sens, le montant positif, la devise et la catégorie financière. Un encaissement ou un décaissement a un effet comptable ; ne soumettez pas à nouveau le même mouvement après confirmation.',
+        'operations.cash.closingHint': 'Saisissez le solde de clôture réellement compté. Tout écart avec le solde attendu est conservé dans l’historique de la session ; la clôture ne supprime pas les mouvements précédents.',
         'operations.cash.confirm.openShift':
             'Ouvrir une session de caisse avec un solde initial de {amount} {currency} ?',
         'operations.cash.confirm.movement.in':
@@ -17111,6 +17123,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Платёж записан в главную книгу.',
         'financialPayment.purchase.result.failed':
             'Платёж не записан. Проверьте остаток заказа, финансовые права и ошибки сервера.',
+        'operations.cash.openShiftHint': 'Укажите фактическую сумму наличных на момент открытия смены. Последующие поступления и выплаты регистрируйте отдельно в форме движений; начальный остаток не заменяет эти записи.',
+        'operations.cash.movementHint': 'Выберите открытую смену и проверьте направление, положительную сумму, валюту и финансовую категорию. Поступление или выплата влияет на главную книгу; после успешного подтверждения не отправляйте то же движение повторно.',
+        'operations.cash.closingHint': 'Укажите фактически пересчитанный остаток при закрытии. Любая разница с ожидаемым остатком сохраняется в истории смены; закрытие смены не удаляет предыдущие движения.',
         'operations.cash.confirm.openShift':
             'Открыть кассовую смену с начальным остатком {amount} {currency}?',
         'operations.cash.confirm.movement.in':

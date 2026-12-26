@@ -260,6 +260,7 @@ function Field({
     id,
     error,
     onBlur,
+    describedBy,
 }: {
     label: string;
     value: string;
@@ -276,7 +277,12 @@ function Field({
     id?: string;
     error?: string;
     onBlur?: () => void;
+    describedBy?: string;
 }) {
+    const describedByIds = [
+        describedBy,
+        error && id ? `${id}-error` : undefined,
+    ].filter(Boolean).join(' ') || undefined;
     return (
         <label
             htmlFor={id}
@@ -298,7 +304,7 @@ function Field({
                     onValueChange={onChange}
                     onBlur={onBlur}
                     aria-invalid={Boolean(error)}
-                    aria-describedby={error && id ? `${id}-error` : undefined}
+                    aria-describedby={describedByIds}
                     currency={currency}
                     min={min}
                     max={max}
@@ -330,7 +336,7 @@ function Field({
                     placeholder={placeholder ?? `ورود ${label}`}
                     readOnly={readOnly}
                     aria-invalid={Boolean(error)}
-                    aria-describedby={error && id ? `${id}-error` : undefined}
+                    aria-describedby={describedByIds}
                     onBlur={onBlur}
                     onChange={(event) => onChange(event.target.value)}
                 />
@@ -352,6 +358,7 @@ function SelectField({
     id,
     error,
     onBlur,
+    describedBy,
 }: {
     label: string;
     value: string;
@@ -363,7 +370,12 @@ function SelectField({
     id?: string;
     error?: string;
     onBlur?: () => void;
+    describedBy?: string;
 }) {
+    const describedByIds = [
+        describedBy,
+        error && id ? `${id}-error` : undefined,
+    ].filter(Boolean).join(' ') || undefined;
     return (
         <label
             htmlFor={id}
@@ -386,7 +398,7 @@ function SelectField({
                 onChange={(event) => onChange(event.target.value)}
                 onBlur={onBlur}
                 aria-invalid={Boolean(error)}
-                aria-describedby={error && id ? `${id}-error` : undefined}
+                aria-describedby={describedByIds}
                 onClick={() => {
                     if (!disabled && options.length === 0) onEmptyClick?.();
                 }}
@@ -9367,6 +9379,13 @@ export default function OperationsLivePage({
                             )}
                             className="grid gap-3 md:grid-cols-4"
                         >
+                            <p
+                                id="cash-open-shift-hint"
+                                role="note"
+                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-4"
+                            >
+                                {translate(locale, 'operations.cash.openShiftHint')}
+                            </p>
                             <SelectField
                                 id="cash-open-account"
                                 label="حساب صندوق"
@@ -9389,6 +9408,7 @@ export default function OperationsLivePage({
                                 )}
                                 options={optionRows(accounts)}
                                 required
+                                describedBy="cash-open-shift-hint"
                             />
                             <SelectField
                                 id="cash-open-branch"
@@ -9411,6 +9431,7 @@ export default function OperationsLivePage({
                                     'branch_id',
                                 )}
                                 options={optionRows(branches)}
+                                describedBy="cash-open-shift-hint"
                             />
                             <Field
                                 id="cash-opening-amount"
@@ -9437,6 +9458,7 @@ export default function OperationsLivePage({
                                 money
                                 currency={props.workspace.currency}
                                 required
+                                describedBy="cash-open-shift-hint"
                             />
                             <Button
                                 disabled={!canManageFinancials || processing}
@@ -9502,6 +9524,13 @@ export default function OperationsLivePage({
                             )}
                             className="grid gap-3 md:grid-cols-3"
                         >
+                            <p
+                                id="cash-movement-hint"
+                                role="note"
+                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground md:col-span-3"
+                            >
+                                {translate(locale, 'operations.cash.movementHint')}
+                            </p>
                             <SelectField
                                 id="cash-movement-shift"
                                 label="شیفت باز"
@@ -9526,6 +9555,7 @@ export default function OperationsLivePage({
                                     shifts.filter((s) => s.status === 'open'),
                                 )}
                                 required
+                                describedBy="cash-movement-hint"
                             />
                             <SelectField
                                 id="cash-movement-direction"
@@ -9551,6 +9581,7 @@ export default function OperationsLivePage({
                                     { value: 'in', label: 'دریافت' },
                                     { value: 'out', label: 'پرداخت' },
                                 ]}
+                                describedBy="cash-movement-hint"
                             />
                             <Field
                                 id="cash-movement-amount"
@@ -9580,6 +9611,7 @@ export default function OperationsLivePage({
                                     props.workspace.currency,
                                 )}
                                 required
+                                describedBy="cash-movement-hint"
                             />
                             <Field
                                 id="cash-movement-currency"
@@ -9608,6 +9640,7 @@ export default function OperationsLivePage({
                                     'currency',
                                 )}
                                 required
+                                describedBy="cash-movement-hint"
                             />
                             <SelectField
                                 id="cash-movement-category"
@@ -9635,6 +9668,7 @@ export default function OperationsLivePage({
                                         : expenseCategories,
                                 )}
                                 required
+                                describedBy="cash-movement-hint"
                             />
                             <Field
                                 id="cash-movement-reason"
@@ -9656,6 +9690,7 @@ export default function OperationsLivePage({
                                     'cash.movement.reason',
                                     'reason',
                                 )}
+                                describedBy="cash-movement-hint"
                             />
                             <Button
                                 disabled={!canManageFinancials || processing}
@@ -9669,6 +9704,13 @@ export default function OperationsLivePage({
                         'شیفت‌ها',
                         'بستن شیفت ثبت تاریخی ایجاد می‌کند و رکوردهای مالی را حذف نمی‌کند.',
                         <div data-lenya-tour-target="cash-register-shifts">
+                            <p
+                                id="cash-close-shift-hint"
+                                role="note"
+                                className="mb-3 rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                            >
+                                {translate(locale, 'operations.cash.closingHint')}
+                            </p>
                             <DataTable
                                 data={shifts}
                                 empty="شیفتی ثبت نشده است."
@@ -9718,14 +9760,15 @@ export default function OperationsLivePage({
                                                                     'closing_amount',
                                                                 ),
                                                             )}
-                                                            aria-describedby={
+                                                            aria-describedby={[
+                                                                'cash-close-shift-hint',
                                                                 cashFieldError(
                                                                     `cash.close.${row.id}.closing_amount`,
                                                                     'closing_amount',
                                                                 )
                                                                     ? `cash-close-${row.id}-closing_amount-error`
-                                                                    : undefined
-                                                            }
+                                                                    : undefined,
+                                                            ].filter(Boolean).join(' ')}
                                                             onBlur={() =>
                                                                 cashValidation.validateField(
                                                                     `cash.close.${row.id}.closing_amount`,

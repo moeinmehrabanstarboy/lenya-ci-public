@@ -9842,3 +9842,18 @@ Six tests were added for:
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR, merge, rebase or force-push was performed. No changes were made to the Industry Pack branch.
 - Browser/Axe, mobile, keyboard, screen-reader and local WAMP acceptance remain unperformed.
 - NEXT_ACTION: verify formatter and all exact-head tests/build/SQLite/MySQL/Security results on the docs-synced commit; fix only reproducible regressions, then continue remaining operational-page/form guidance and final accessibility acceptance.
+
+
+
+## Assistant 2 UX — Cash-register form guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `93240d4d59fccfdc21061e2fdb53ca26bd5e609e`.
+- Added localized fa/en/zh/fr/ru notes for opening a shift, recording a receipt/payment, and counting the closing balance. Notes are attached to the relevant controls using `aria-describedby`.
+- The shared operations `Field` and `SelectField` helpers now combine guidance IDs with their existing field-error IDs; validation announcements remain intact. Closing-balance inputs preserve their dynamic error IDs and reference the shared close note.
+- Added frontend contracts for all 15 localized keys (three keys in each of five locales), visible note rendering, and 3 opening / 6 movement control associations.
+- No cash-register posting, ledger, idempotency, confirmation, permission, route, database, or balance logic changed.
+- Changed files in this commit: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- The prior Hospitality wizard test correction is in commit `743d7a70c35ee1df9c6b5cf4d92351379691cf00`; its Security Audit and formatter passed, while its SQLite/frontend, MySQL and Browser/Axe checks were still running when this cash-register slice began and are not claimed as passed. This commit triggers a fresh exact-head CI run.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push. Industry Pack stays separate.
+- Local WAMP/browser/mobile/keyboard/screen-reader/Axe acceptance remains pending.
+- NEXT_ACTION: inspect exact-head CI and correct any reproduced test/build issue; continue remaining operation form guidance and final acceptance.

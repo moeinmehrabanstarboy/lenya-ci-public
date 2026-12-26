@@ -1062,6 +1062,45 @@ void test('every contextual guide and control is translated in all supported loc
     assert.doesNotMatch(guide, /[\u0600-\u06FF]/);
 });
 
+void test('Cash register guidance is localized and bound to its operational controls', () => {
+    const hintKeys = [
+        'operations.cash.openShiftHint',
+        'operations.cash.movementHint',
+        'operations.cash.closingHint',
+    ];
+
+    for (const key of hintKeys) {
+        assert.equal(
+            localeMessages.split("'" + key + "':").length - 1,
+            supportedLocales.length,
+            'Expected ' + key + ' in every supported locale',
+        );
+        assert.ok(
+            operationsLivePage.includes("'" + key + "'"),
+            key + ' must be rendered as localized inline guidance',
+        );
+    }
+
+    assert.equal(
+        operationsLivePage.split('describedBy="cash-open-shift-hint"').length - 1,
+        3,
+        'Opening guidance must describe the account, branch and amount fields',
+    );
+    assert.equal(
+        operationsLivePage.split('describedBy="cash-movement-hint"').length - 1,
+        6,
+        'Movement guidance must describe all six movement controls',
+    );
+    assert.ok(operationsLivePage.includes('id="cash-open-shift-hint"'));
+    assert.ok(operationsLivePage.includes('id="cash-movement-hint"'));
+    assert.ok(operationsLivePage.includes('id="cash-close-shift-hint"'));
+    assert.ok(operationsLivePage.includes('aria-describedby={describedByIds}'));
+    assert.ok(
+        operationsLivePage.includes("'cash-close-shift-hint',"),
+        'Closing amount must reference the shared note while retaining its dynamic error ID',
+    );
+});
+
 void test('Procurement request form gives localized, accessible inline guidance', () => {
     const hintKeys = [
         'operations.procurement.draftHint',
