@@ -31,6 +31,24 @@ class ContextualHelpPreferenceTest extends TestCase
             ->assertJsonPath('preferences.contextualHelpDismissed', []);
     }
 
+    public function test_a_user_can_dismiss_the_daily_operations_guide(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patchJson(route('settings.preferences.contextual-help.update'), [
+                'guide' => 'operations',
+                'dismissed' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('preferences.contextualHelpDismissed.0', 'operations');
+
+        $this->assertDatabaseHas('user_preferences', [
+            'user_id' => $user->getKey(),
+            'preference_key' => 'contextual_help_dismissed.operations',
+        ]);
+    }
+
     public function test_unknown_contextual_guides_are_rejected(): void
     {
         $user = User::factory()->create();

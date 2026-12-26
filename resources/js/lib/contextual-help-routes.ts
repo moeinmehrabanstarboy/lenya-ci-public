@@ -4,6 +4,7 @@ export type GuideId =
     | 'assistant'
     | 'account'
     | 'finance'
+    | 'operations'
     | 'workspace'
     | 'admin'
     | 'general'
@@ -56,6 +57,10 @@ export function resolveContextualHelpGuide(url: string): GuideId {
 
     if (isPathWithin(path, '/admin')) {
         return 'admin';
+    }
+
+    if (/^\/workspaces\/[^/]+\/operations(?:\/|$)/.test(path)) {
+        return 'operations';
     }
 
     const workspacePrefixes = [

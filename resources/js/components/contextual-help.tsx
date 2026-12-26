@@ -55,6 +55,11 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
         'account-profile-save',
     ],
     finance: ['finance-overview', 'finance-transactions', 'finance-reports'],
+    operations: [
+        'operations-overview-overview',
+        'operations-overview-metrics',
+        'operations-overview-primary-task',
+    ],
     workspace: [
         'workspace-overview',
         'workspace-list',

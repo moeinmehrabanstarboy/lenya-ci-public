@@ -299,7 +299,7 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         pattern: /^\/workspaces\/[^/]+\/operations$/,
         targets: [
             'operations-overview-overview',
-            'operations-overview-navigation',
+            'operations-overview-metrics',
             'operations-overview-primary-task',
         ],
     },
