@@ -1343,6 +1343,58 @@ class SharedOperationsServiceTest extends TestCase
             'product_id' => $productId,
             'quantity' => '0.3001',
         ]);
+
+        foreach ([
+            ['key' => 'partial-receipt-decimal-return-first-01', 'quantity' => '0.1000'],
+            ['key' => 'partial-receipt-decimal-return-second-1', 'quantity' => '0.2000'],
+            ['key' => 'partial-receipt-decimal-return-final-001', 'quantity' => '0.0001'],
+        ] as $index => $return) {
+            $operations->returnPurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => $return['key'],
+                'reason' => 'تطبیق مرجوعی با رسیدهای جزئی',
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => $return['quantity'],
+                ]],
+            ]);
+        }
+
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'id' => $itemId,
+            'returned_quantity' => '0.3001',
+        ]);
+        $this->assertSame(3, DB::table('operations_purchase_return_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_item_id', $itemId)
+            ->count());
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '0.0000',
+        ]);
+
+        try {
+            $operations->returnPurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => 'partial-receipt-decimal-return-excess',
+                'reason' => 'تلاش برای مرجوعی بیش از دریافت',
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => '0.0001',
+                ]],
+            ]);
+            $this->fail('A purchase return must not exceed the sum of immutable partial receipt quantities.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertSame(3, DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->count());
     }
 
     public function test_purchase_receipt_item_must_belong_to_its_receipt_purchase_order(): void
