@@ -349,6 +349,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'role' => 'manager',
             'status' => 'active',
         ]);
+        app(CurrentTenant::class)->set($tenant);
         app(ManageBranchMembers::class)->add(
             $mainBranch,
             $owner,
@@ -1154,6 +1155,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
             ->where('name', 'مدیر عملیات اجاره')
             ->firstOrFail();
 
+        app(CurrentTenant::class)->set($tenant);
         app(ManageBranchMembers::class)->add($branch, $owner, (int) $owner->getKey(), 'branch_manager');
 
         DB::table('workspace_user')
