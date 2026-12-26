@@ -5683,3 +5683,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI for `78706941`: Tests `51871935563` in progress (full SQLite PHPUnit suite running); MySQL 8.4 `51871935546` in progress (PHP dependencies installed; migrations pending); Security Audit `51871935579` success. No full test or MySQL pass claimed yet.
 - Previous candidate `343d65dd`: Security Audit succeeded; Tests and MySQL were cancelled/superseded by the follow-up source change.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+### Assistant 4 — exact procurement budget arithmetic and fractional commitments — 2026-12-26
+
+- Feature branch code/test HEAD: `ff901624c99b45c47634144e11b9063c4000d332`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`; observed `development`: `0bbae6a028b02eaad45393ea3878531fa3d6d595`.
+- Hardened `WorkspaceProcurementService::holdBudgetCommitment()`: expense debit lines and valid expense-reversal credit lines are read in ledger-line order and accumulated in bounded 500-row chunks using exact Decimal operations. Held, ordered and reconciled commitments are read in ID order and accumulated from stored decimal strings.
+- Budget available balance uses signed exact subtraction so negative availability is preserved and cleanly rejects an over-budget request instead of throwing on a negative intermediate. Both decision paths no longer use SQL `SUM()`.
+- Regression `test_budget_commitment_uses_net_ledger_expenses_after_reversals` verifies expense rows `0.1000 + 0.2000`, rejects a `0.3001` commitment against a `0.6000` budget before reversal, then after reversing `0.1000` accepts commitments `0.3001 + 0.0999` exactly and rejects an extra `0.0001`.
+- Implementation commits: `bf287c57c75a4ba10c1cf6b481d43290daf41b20`, `9a37c2ca3fa377ed121af6e620420ce345908431`; test commits: `c369e779abe498c2bc5dd04f3c05ba2e87a25c0f`, `ff901624c99b45c47634144e11b9063c4000d332`.
+- Changed files: `app/Services/Procurement/WorkspaceProcurementService.php`, `tests/Feature/Procurement/ProcurementPolicyTest.php`, and checkpoints. No migration or ledger-posting behavior was changed.
+- CI for exact code/test HEAD `ff901624`: initial workflows `51872472381` (MySQL), `51872472259` (Tests), `51872472210` (Security) were cancelled immediately by the follow-on push. Preceding code SHA `9a37c2c` has Tests `51872474404` pending, MySQL `51872474417` in progress (full Laravel suite running), and Security Audit `51872474352` success. This is not exact-test-HEAD validation.
+- A fresh CI run on checkpointed `ff901624` HEAD is required. No full SQLite or MySQL pass is claimed yet.
+- Branch comparison with `development`: diverged, ahead 1533 / behind 1370, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
