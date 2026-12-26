@@ -406,6 +406,10 @@ final class PlatformAdminCapacityMetrics
         $byPlan = [];
 
         foreach ($rows as $row) {
+            if ((int) ($row->active_subscription_count ?? 0) > 1) {
+                $totals['tenants_with_multiple_active_subscriptions']++;
+            }
+
             $used = (int) ($row->workspace_count ?? 0);
             if ($used < 1) {
                 continue;
@@ -413,10 +417,6 @@ final class PlatformAdminCapacityMetrics
 
             $totals['tenants_with_business_workspaces']++;
             $totals['total_business_workspaces'] += $used;
-
-            if ((int) ($row->active_subscription_count ?? 0) > 1) {
-                $totals['tenants_with_multiple_active_subscriptions']++;
-            }
 
             if ($row->plan_code === null) {
                 $totals['tenants_without_active_subscription']++;
