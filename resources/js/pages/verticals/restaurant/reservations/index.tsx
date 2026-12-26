@@ -418,7 +418,7 @@ export default function RestaurantReservations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
+                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="restaurant-reservations-overview">
                     <div>
                         <Link
                             href={base}
@@ -526,7 +526,7 @@ export default function RestaurantReservations() {
                 </div>
 
                 <section className="grid gap-4 xl:grid-cols-2">
-                    <Card>
+                    <Card data-lenya-tour-target="restaurant-reservations-create">
                         <CardHeader>
                             <CardTitle>
                                 <CalendarClock className="ml-2 inline size-5" />
@@ -752,7 +752,7 @@ export default function RestaurantReservations() {
                     </Card>
                 </section>
 
-                <Card>
+                <Card data-lenya-tour-target="restaurant-reservations-list">
                     <CardHeader>
                         <CardTitle>فهرست رزروها</CardTitle>
                         <CardDescription>
@@ -1097,7 +1097,7 @@ export default function RestaurantReservations() {
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card data-lenya-tour-target="restaurant-reservations-waitlist">
                     <CardHeader>
                         <CardTitle>صف انتظار و پیگیری نوبت‌ها</CardTitle>
                         <CardDescription>

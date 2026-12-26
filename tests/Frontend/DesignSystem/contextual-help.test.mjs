@@ -106,6 +106,26 @@ const gamingOverviewPage = readFileSync(
     fromRoot('../../../resources/js/pages/verticals/gaming/live/index.tsx'),
     'utf8',
 );
+const restaurantOrdersPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/restaurant/orders/index.tsx'),
+    'utf8',
+);
+const restaurantReservationsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/restaurant/reservations/index.tsx'),
+    'utf8',
+);
+const hospitalityReservationWizardPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx'),
+    'utf8',
+);
+const gamingReservationsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/gaming/reservations/index.tsx'),
+    'utf8',
+);
+const gamingWaitlistPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/gaming/waitlist/index.tsx'),
+    'utf8',
+);
 const loyaltyOverviewPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/loyalty/index.tsx'),
     'utf8',
@@ -465,6 +485,30 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
         'Gaming guide must map to the branch-scoped GET dashboard',
     );
     assert.ok(
+        restaurantRoutes.includes(
+            "Route::get('/orders', [RestaurantController::class, 'ordersPage'])",
+        ) &&
+            restaurantRoutes.includes(
+                "Route::get('/reservations', [RestaurantController::class, 'reservationsPage'])",
+            ),
+        'Restaurant order and reservation Spotlights must match dedicated GET routes',
+    );
+    assert.ok(
+        hospitalityRoutes.includes(
+            "Route::get('/reservations/new', [HospitalityController::class, 'reservationWizardPage'])",
+        ),
+        'Hospitality reservation wizard Spotlight must match its dedicated GET route',
+    );
+    assert.ok(
+        gamingRoutes.includes(
+            "Route::get('/reservations', [GamingCenterController::class, 'reservationsPage'])",
+        ) &&
+            gamingRoutes.includes(
+                "Route::get('/waitlist', [GamingCenterController::class, 'waitlistPage'])",
+            ),
+        'Gaming reservations and waitlist Spotlights must match dedicated GET routes',
+    );
+    assert.ok(
         operationsRoutes.includes(
             "->prefix('/workspaces/{workspace}/store')",
         ) &&
@@ -668,6 +712,16 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/branches/3/hospitality/reservations/new', 'workspace'],
         ['/workspaces/12/branches/3/gaming', 'gaming'],
         ['/workspaces/12/branches/3/gaming/sessions', 'gaming'],
+        ['/workspaces/12/branches/3/restaurant/orders', 'restaurant'],
+        ['/workspaces/12/branches/3/restaurant/reservations', 'restaurant'],
+        ['/workspaces/12/branches/3/hospitality/reservations/new', 'hospitality'],
+        ['/workspaces/12/branches/3/gaming/reservations', 'gaming'],
+        ['/workspaces/12/branches/3/gaming/waitlist', 'gaming'],
+        ['/workspaces/12/branches/3/restaurant/orders/42', 'workspace'],
+        ['/workspaces/12/branches/3/restaurant/reservations/42', 'workspace'],
+        ['/workspaces/12/branches/3/hospitality/reservations/new/step/2', 'workspace'],
+        ['/workspaces/12/branches/3/gaming/reservations/42', 'workspace'],
+        ['/workspaces/12/branches/3/gaming/waitlist/42', 'workspace'],
         ['/workspaces/12/branches/3/gaming/tariffs', 'gaming'],
         ['/workspaces/12/branches/3/gaming/stations', 'gaming'],
         ['/workspaces/12/branches/3/gaming/sessions/42', 'workspace'],
@@ -1566,6 +1620,52 @@ void test('contextual help resolves Workspace vertical routes to published guide
             gamingOverviewPage,
         ],
         [
+            '/workspaces/12/branches/4/restaurant/orders',
+            [
+                'restaurant-orders-overview',
+                'restaurant-orders-status',
+                'restaurant-orders-queue',
+            ],
+            restaurantOrdersPage,
+        ],
+        [
+            '/workspaces/12/branches/4/restaurant/reservations',
+            [
+                'restaurant-reservations-overview',
+                'restaurant-reservations-create',
+                'restaurant-reservations-list',
+                'restaurant-reservations-waitlist',
+            ],
+            restaurantReservationsPage,
+        ],
+        [
+            '/workspaces/12/branches/4/hospitality/reservations/new',
+            [
+                'hospitality-reservation-wizard-overview',
+                'hospitality-reservation-wizard-steps',
+                'hospitality-reservation-wizard-current-step',
+            ],
+            hospitalityReservationWizardPage,
+        ],
+        [
+            '/workspaces/12/branches/4/gaming/reservations',
+            [
+                'gaming-reservations-overview',
+                'gaming-reservations-create',
+                'gaming-reservations-list',
+            ],
+            gamingReservationsPage,
+        ],
+        [
+            '/workspaces/12/branches/4/gaming/waitlist',
+            [
+                'gaming-waitlist-overview',
+                'gaming-waitlist-create',
+                'gaming-waitlist-queue',
+            ],
+            gamingWaitlistPage,
+        ],
+        [
             '/workspaces/12/loyalty',
             ['loyalty-overview', 'loyalty-metrics', 'loyalty-members'],
             loyaltyOverviewPage,
@@ -1826,6 +1926,41 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Nested gaming session actions must not inherit the session-list Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/restaurant/orders/42',
+        ),
+        null,
+        'Individual restaurant order actions must not inherit the orders-page Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/restaurant/reservations/42',
+        ),
+        null,
+        'Individual restaurant reservation actions must not inherit the reservations-page Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/hospitality/reservations/new/step/2',
+        ),
+        null,
+        'Nested reservation wizard paths must not inherit the wizard Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/gaming/reservations/42',
+        ),
+        null,
+        'Individual gaming reservation actions must not inherit the reservations-page Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/gaming/waitlist/42',
+        ),
+        null,
+        'Individual waitlist actions must not inherit the waitlist-page Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets(

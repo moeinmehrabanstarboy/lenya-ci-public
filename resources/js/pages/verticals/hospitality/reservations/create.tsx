@@ -928,7 +928,7 @@ export default function HospitalityReservationWizard() {
                     </span>
                 </div>
 
-                <header className="overflow-hidden rounded-[1.8rem] border border-primary/10 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7">
+                <header className="overflow-hidden rounded-[1.8rem] border border-primary/10 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7" data-lenya-tour-target="hospitality-reservation-wizard-overview">
                     <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                         <div className="max-w-2xl">
                             <p className="mb-2 text-xs font-bold tracking-wide text-primary">
@@ -954,6 +954,7 @@ export default function HospitalityReservationWizard() {
 
                 <nav
                     aria-label="مراحل ثبت رزرو"
+                    data-lenya-tour-target="hospitality-reservation-wizard-steps"
                     className="rounded-2xl border border-border/70 bg-card p-3 shadow-sm sm:p-4"
                 >
                     <div className="mb-3 hidden h-1.5 overflow-hidden rounded-full bg-muted sm:block">
@@ -1048,6 +1049,7 @@ export default function HospitalityReservationWizard() {
                         ref={stepRegionRef}
                         tabIndex={-1}
                         aria-label="ثبت رزرو با موفقیت انجام شد"
+                        data-lenya-tour-target="hospitality-reservation-wizard-current-step"
                         className="hospitality-reservation-step mx-auto max-w-2xl rounded-[1.8rem] border border-emerald-500/20 bg-card p-6 text-center shadow-sm sm:p-10"
                     >
                         <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
@@ -1084,6 +1086,7 @@ export default function HospitalityReservationWizard() {
                             ref={stepRegionRef}
                             tabIndex={-1}
                             aria-label={'مرحله ' + stages[activeStep]?.title}
+                            data-lenya-tour-target="hospitality-reservation-wizard-current-step"
                             className="hospitality-reservation-step min-w-0 space-y-5"
                         >
                             {step === 0 && (

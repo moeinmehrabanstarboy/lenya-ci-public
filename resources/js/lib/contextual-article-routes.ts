@@ -469,6 +469,15 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     },
     {
         pattern:
+            /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/reservations\/new$/,
+        targets: [
+            'hospitality-reservation-wizard-overview',
+            'hospitality-reservation-wizard-steps',
+            'hospitality-reservation-wizard-current-step',
+        ],
+    },
+    {
+        pattern:
             /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/reservations$/,
         targets: [
             'hospitality-overview',
@@ -514,6 +523,23 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         targets: ['gaming-overview', 'gaming-metrics', 'gaming-sessions-list'],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/orders$/,
+        targets: [
+            'restaurant-orders-overview',
+            'restaurant-orders-status',
+            'restaurant-orders-queue',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/reservations$/,
+        targets: [
+            'restaurant-reservations-overview',
+            'restaurant-reservations-create',
+            'restaurant-reservations-list',
+            'restaurant-reservations-waitlist',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant$/,
         targets: [
             'restaurant-overview',
@@ -527,6 +553,22 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
             'hospitality-overview',
             'hospitality-metrics',
             'hospitality-navigation',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/reservations$/,
+        targets: [
+            'gaming-reservations-overview',
+            'gaming-reservations-create',
+            'gaming-reservations-list',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/waitlist$/,
+        targets: [
+            'gaming-waitlist-overview',
+            'gaming-waitlist-create',
+            'gaming-waitlist-queue',
         ],
     },
     {

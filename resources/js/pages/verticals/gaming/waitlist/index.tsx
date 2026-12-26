@@ -267,7 +267,7 @@ export default function GamingWaitlist() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
+                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="gaming-waitlist-overview">
                     <div>
                         <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
                         <div className="flex flex-wrap items-center gap-2">
@@ -353,7 +353,7 @@ export default function GamingWaitlist() {
                     </Card>
                 </section>
 
-                <Card>
+                <Card data-lenya-tour-target="gaming-waitlist-create">
                     <CardHeader>
                         <CardTitle>
                             <Plus className="ml-2 inline size-5" />
@@ -434,7 +434,7 @@ export default function GamingWaitlist() {
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card data-lenya-tour-target="gaming-waitlist-queue">
                     <CardHeader>
                         <CardTitle>
                             <ListOrdered className="ml-2 inline size-5" />
