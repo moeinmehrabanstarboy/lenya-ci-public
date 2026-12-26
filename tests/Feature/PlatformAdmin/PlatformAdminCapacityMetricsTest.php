@@ -477,6 +477,9 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
     public function test_platform_capacity_uses_configured_database_queue_and_failed_job_tables(): void
     {
+        config(['database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+
         Schema::connection('sqlite')->create('queue_metrics_jobs', function ($table): void {
             $table->id();
             $table->string('queue')->index();
