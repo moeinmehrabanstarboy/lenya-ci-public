@@ -5720,3 +5720,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Remaining exact-head failures to triage after this push: foreign-currency bank analytics (`5.4000` vs expected `6.0000`), customer credit refund analytics (`4.4000` vs `2.2000`), immediate sale-return refund analytics (`0.0000` vs `1.0000`), purchase-return cash analytics (`3.0000` vs `2.0000`), and credit-note reversal analytics (`6.6000` vs `6.5000`). These are not marked fixed.
 - No production credentials, live provider calls, destructive database operations, or financial-record rewrites were performed. `main` and `development` were not changed; no merge, rebase, cherry-pick or PR action.
 - Next: run fresh SQLite/MySQL/security CI for the new code/test HEAD, then trace each remaining bank-account movement against its immutable payment/refund row and journal leg. Operational readiness still needs evidence for backup restore RPO/RTO, legal retention policy, and support/SLA; these are not inferred complete.
+
+
+### Assistant 4 — test evidence instrumentation — 2026-12-26
+
+- Starting feature HEAD: `1e7b285e8b75eb0777225790e519cf58714d202d`.
+- Fresh SQLite suite completed: 2,126 tests, 25,383 assertions, 7 failures, 22 skipped. Cheque reconciliation assertions now pass. The CSV row assertion now passes, exposing a separate analytics assertion (expected 100.3000, actual 102.0000).
+- Security Audit on `1e7b285e` passed. MySQL 8.4 suite still running; migrations succeeded.
+- Added temporary, fixture-only stderr diagnostics to the failing bank analytics and procurement budget regressions to capture the exact ledger/payment source rows and scope filters. These diagnostics are temporary and will be removed after the source of the mismatches is identified.
+- Remaining SQLite failures include bank analytics, foreign-currency bank analytics, customer-credit refund analytics, sale-return analytics, supplier purchase-return analytics, credit-note reversal analytics, and procurement budget expense recognition.
+- Next: use the CI diagnostic rows to correct the source mapping/date/category logic, remove all temporary output, rerun SQLite and MySQL and update both checkpoints.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR.

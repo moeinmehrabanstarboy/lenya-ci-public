@@ -295,6 +295,29 @@ final class BankReconciliationPeriodCloseTest extends TestCase
             ->firstWhere('accountId', (int) $account->getKey());
 
         $this->assertNotNull($analyticsBalance);
+        $diagnosticLedgerLines = DB::table('ledger_lines as lines')
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.id', '=', 'lines.ledger_entry_id')
+                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->where('lines.financial_account_id', $account->getKey())
+            ->orderBy('lines.id')
+            ->get(['lines.id', 'lines.ledger_entry_id', 'lines.side', 'lines.amount', 'entries.type', 'entries.currency', 'entries.branch_id', 'entries.occurred_at']);
+        $diagnosticPayments = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->orderBy('id')
+            ->get(['id', 'journal_entry_id', 'amount', 'base_amount', 'currency', 'account_currency', 'reversal_journal_entry_id']);
+        fwrite(STDERR, "\\nFINANCE-ANALYTICS-DIAG ".json_encode([
+            'expected' => '100.3000',
+            'actual' => $analyticsBalance['balance'],
+            'ledger_lines' => $diagnosticLedgerLines,
+            'receivable_payments' => $diagnosticPayments,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\\n");
         $this->assertSame('100.3000', $analyticsBalance['balance']);
     }
 

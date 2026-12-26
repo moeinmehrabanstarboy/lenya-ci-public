@@ -3969,3 +3969,13 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Remaining analytics failures are explicitly open: FX bank balance 5.4000/6.0000; customer-credit refund balance 4.4000/2.2000; initial sale-return refund balance 0.0000/1.0000; supplier purchase-return refund balance 3.0000/2.0000; customer credit-note reversal balance 6.6000/6.5000. Do not mark the branch integration-ready until these are traced and cross-engine tests pass.
 - Current branch head before commit: `8169cab22ead2d89e23403dfdd409a7d63d09d6b`. `main` and `development` remain untouched; no merge/rebase/cherry-pick/PR.
 - Next: obtain exact-head CI for this patch, then correct the remaining account-currency movement evidence and re-run complete SQLite/MySQL suites, migration rollback/reapply, frontend build/contracts, and security audit.
+
+
+## Continuation — regression evidence diagnostics — 2026-12-26
+
+- Starting HEAD: `1e7b285e8b75eb0777225790e519cf58714d202d`.
+- SQLite CI on that HEAD: 2,126 tests / 25,383 assertions / 7 failures / 22 skipped. Cheque evidence tests pass; positive CSV import assertion passes, but the analytics balance assertion now fails (100.3000 expected, 102.0000 actual).
+- Security audit passed. MySQL full suite remains in progress; migrations succeeded.
+- Added temporary test-only stderr diagnostics for bank analytics source rows, foreign-currency payment mappings, customer credit refunds/reversals and procurement expense lines. These are fixture-only and will be removed after root-cause analysis; they are not production logging.
+- Do not interpret the branch as merge-ready. Five analytics mismatches and budget recognition still need exact source-row diagnosis and complete cross-engine verification.
+- `main` and `development` remain untouched; no merge/rebase/cherry-pick/PR.

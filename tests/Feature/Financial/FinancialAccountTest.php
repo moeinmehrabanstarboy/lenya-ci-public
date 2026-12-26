@@ -1258,6 +1258,33 @@ class FinancialAccountTest extends TestCase
         $balance = collect($report['bankBalances'])->firstWhere('accountId', $cashAccount->getKey());
 
         $this->assertNotNull($balance);
+        $diagnosticLedgerLines = DB::table('ledger_lines as lines')
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.id', '=', 'lines.ledger_entry_id')
+                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->where('lines.financial_account_id', $cashAccount->getKey())
+            ->orderBy('lines.id')
+            ->get(['lines.id', 'lines.ledger_entry_id', 'lines.side', 'lines.amount', 'entries.type', 'entries.currency', 'entries.branch_id', 'entries.occurred_at']);
+        $diagnosticReceipts = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $cashAccount->getKey())
+            ->get(['id', 'journal_entry_id', 'amount', 'base_amount', 'currency', 'account_currency']);
+        $diagnosticPayments = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $cashAccount->getKey())
+            ->get(['id', 'journal_entry_id', 'amount', 'base_amount', 'currency', 'account_currency']);
+        fwrite(STDERR, "\\nFX-BANK-DIAG ".json_encode([
+            'currency' => $balance['currency'],
+            'actual' => $balance['balance'],
+            'account' => DB::table('financial_accounts')->where('id', $cashAccount->getKey())->first(['id', 'currency', 'branch_id']),
+            'receipts' => $diagnosticReceipts,
+            'payments' => $diagnosticPayments,
+            'ledger_lines' => $diagnosticLedgerLines,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\\n");
         $this->assertSame('USD', $balance['currency']);
         $this->assertSame('6.0000', $balance['balance']);
     }

@@ -485,6 +485,28 @@ class ProcurementPolicyTest extends TestCase
             ]],
         ]);
 
+        $diagnosticExpenseRows = DB::table('ledger_lines as lines')
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id')
+                    ->on('entries.id', '=', 'lines.ledger_entry_id');
+            })
+            ->leftJoin('financial_categories as categories', function ($join): void {
+                $join->on('categories.tenant_id', '=', 'lines.tenant_id')
+                    ->on('categories.workspace_id', '=', 'lines.workspace_id')
+                    ->on('categories.id', '=', 'lines.category_id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->whereIn('entries.id', [$expense->getKey(), $secondExpense->getKey()])
+            ->orderBy('lines.id')
+            ->get(['lines.id', 'lines.ledger_entry_id', 'lines.category_id', 'categories.type as category_type', 'lines.side', 'lines.amount', 'entries.type as entry_type', 'entries.currency', 'entries.branch_id', 'entries.occurred_at']);
+        fwrite(STDERR, "\\nPROCUREMENT-BUDGET-DIAG ".json_encode([
+            'budget' => ['id' => $budget->getKey(), 'amount' => $budget->target_amount, 'currency' => $budget->currency, 'branch_id' => $budget->branch_id, 'starts_on' => $budget->starts_on, 'ends_on' => $budget->ends_on],
+            'expected_expense_entry_ids' => [$expense->getKey(), $secondExpense->getKey()],
+            'ledger_lines' => $diagnosticExpenseRows,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\\n");
+
         try {
             $procurement->submit($workspace, $requestId, $owner);
             $this->fail('An exact sum of 0.1000 + 0.2000 expenses plus a 0.3001 commitment must exceed a 0.6000 budget.');
