@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\WorkspaceCommerceSettlementService;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Procurement\WorkspaceProcurementService;
@@ -128,6 +129,13 @@ try {
             $actor,
             $payload['return'],
         ),
+        'settlement-sale-match' => app(WorkspaceCommerceSettlementService::class)->matchSaleLine(
+            (int) $workspaceId,
+            (int) $payload['batch_id'],
+            (int) $payload['line_id'],
+            (int) $payload['sale_order_id'],
+            $actor,
+        ),
         'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor) {
             app(ManufacturingService::class)->reserveMaterials(
                 (int) $workspaceId,
@@ -169,6 +177,21 @@ try {
     if ($scenario === 'procurement-submit') {
         if (array_key_exists('budget_id', $exception->errors())) {
             $diagnose('BUDGET_REJECTED');
+
+            exit(0);
+        }
+
+        $diagnose(
+            'UNEXPECTED_ERROR: '.get_class($exception).': '.$exception->getMessage().PHP_EOL.
+            json_encode($exception->errors(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        );
+
+        exit(1);
+    }
+
+    if ($scenario === 'settlement-sale-match') {
+        if (array_key_exists('line', $exception->errors())) {
+            $diagnose('EXPECTED_CONFLICT: line');
 
             exit(0);
         }
