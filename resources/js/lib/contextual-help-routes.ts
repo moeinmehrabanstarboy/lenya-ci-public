@@ -77,7 +77,7 @@ export function resolveContextualHelpGuide(url: string): GuideId {
     }
 
     if (
-        /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant(?:\/(?:menu|floor|billing|orders|reservations))?$/.test(
+        /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant(?:\/(?:menu|floor|billing|orders|reservations|reports))?$/.test(
             path,
         )
     ) {
@@ -85,7 +85,7 @@ export function resolveContextualHelpGuide(url: string): GuideId {
     }
 
     if (
-        /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality(?:\/(?:reservations(?:\/new)?|folio|housekeeping))?$/.test(
+        /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality(?:\/(?:reservations(?:\/new)?|folio|housekeeping|reports))?$/.test(
             path,
         )
     ) {
@@ -93,7 +93,7 @@ export function resolveContextualHelpGuide(url: string): GuideId {
     }
 
     if (
-        /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming(?:\/(?:tariffs|stations|sessions|reservations|waitlist))?$/.test(
+        /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming(?:\/(?:tariffs|stations|sessions|reservations|waitlist|reports))?$/.test(
             path,
         )
     ) {
