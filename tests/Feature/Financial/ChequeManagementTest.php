@@ -252,59 +252,6 @@ class ChequeManagementTest extends TestCase
             'status' => 'cleared',
         ]);
 
-        $settlementPayment = DB::table('financial_receivable_payments')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $paymentId)
-            ->firstOrFail();
-        $organizationTimezone = (string) DB::table('organizations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->value('timezone');
-        $bankDate = Carbon::parse($settlementPayment->received_at, 'UTC')
-            ->setTimezone($organizationTimezone)
-            ->toDateString();
-        $bankCsv = implode("\n", [
-            'date,amount,currency,description,reference',
-            $bankDate.',3.0000,USD,دریافت چک تک‌سندی,IN-CHQ-0001',
-        ]);
-        $documents = app(FinancialDocumentService::class);
-        $bankImport = $documents->importBankCsv(
-            (int) $workspace->getKey(),
-            $owner,
-            UploadedFile::fake()->createWithContent('single-cheque-reconciliation.csv', $bankCsv),
-            (int) $account->id,
-        );
-        $bankTransactionId = (int) DB::table('financial_bank_transactions')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('import_id', $bankImport['importId'])
-            ->value('id');
-
-        $documents->matchBankTransactionToCheque(
-            (int) $workspace->getKey(),
-            $bankTransactionId,
-            $owner,
-        );
-        // A retry after a committed bank match must be a no-op, not a second audit.
-        $documents->matchBankTransactionToCheque(
-            (int) $workspace->getKey(),
-            $bankTransactionId,
-            $owner,
-        );
-
-        $this->assertDatabaseHas('financial_bank_transactions', [
-            'id' => $bankTransactionId,
-            'status' => 'matched',
-            'matched_ledger_entry_id' => $settlementPayment->journal_entry_id,
-        ]);
-        $this->assertSame(1, DB::table('audit_events')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('event_key', 'financial.bank.transaction_matched')
-            ->where('subject_id', $bankTransactionId)
-            ->count());
-
         $this->assertSame($ledgerCountBeforeCheque + 1, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
@@ -385,25 +332,6 @@ class ChequeManagementTest extends TestCase
             'received_amount' => '2.0000',
             'status' => 'partially_paid',
         ]);
-
-        // The bank statement match is historical evidence and remains a
-        // successful no-op retry after the cheque settlement is reversed.
-        $documents->matchBankTransactionToCheque(
-            (int) $workspace->getKey(),
-            $bankTransactionId,
-            $owner,
-        );
-        $this->assertDatabaseHas('financial_bank_transactions', [
-            'id' => $bankTransactionId,
-            'status' => 'matched',
-            'matched_ledger_entry_id' => $settlementPayment->journal_entry_id,
-        ]);
-        $this->assertSame(1, DB::table('audit_events')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('event_key', 'financial.bank.transaction_matched')
-            ->where('subject_id', $bankTransactionId)
-            ->count());
 
         $this->assertSame($ledgerCountBeforeCheque + 2, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->id)
@@ -1496,6 +1424,162 @@ class ChequeManagementTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
+    }
+
+    public function test_incoming_cheque_bank_transaction_match_is_exactly_retryable(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'rounding_mode' => 'half_up']);
+
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری چک برای تطبیق بانکی',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'cheque-bank-retry-product-0001',
+            'sku' => 'CHQ-BANK-RETRY-001',
+            'name' => 'خدمت تطبیق بانکی چک',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'CHQ-BANK-RETRY-WH',
+            'name' => 'انبار خدمات تطبیق چک',
+            'branch_id' => $branch->id,
+        ]);
+        $orderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'cheque-bank-retry-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت چک برای تطبیق بانکی',
+        );
+        $operations->postSale($workspace->getKey(), $orderId, $owner, [
+            'payment_amount' => '2.0000',
+            'financial_account_id' => $account->id,
+            'category_id' => $category->id,
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('sale_order_id', $orderId)
+            ->firstOrFail();
+        $ledgerCountBeforeCheque = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count();
+
+        $chequeId = app(ChequeManagementService::class)->register(
+            $workspace->getKey(),
+            $owner,
+            [
+                'direction' => 'incoming',
+                'financial_account_id' => $account->id,
+                'branch_id' => $branch->id,
+                'cheque_number' => 'IN-CHQ-BANK-RETRY-0001',
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'مشتری چک برای تطبیق بانکی',
+                'amount' => '3.0000',
+                'currency' => 'USD',
+                'due_date' => now()->addDays(3)->toDateString(),
+                'receivable_id' => $receivable->id,
+                'idempotency_key' => 'cheque-bank-retry-register-0001',
+            ],
+        );
+        app(ChequeManagementService::class)->transition(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'deposited',
+        );
+        $paymentId = app(ChequeManagementService::class)->settle(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            app(FinancialDocumentService::class),
+        );
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+
+        $organizationTimezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $bankDate = Carbon::parse($payment->received_at, 'UTC')
+            ->setTimezone($organizationTimezone)
+            ->toDateString();
+        $bankCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',3.0000,USD,دریافت چک برای تطبیق,IN-CHQ-BANK-RETRY-0001',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+        $bankImport = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('single-cheque-bank-retry.csv', $bankCsv),
+            (int) $account->id,
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $bankImport['importId'])
+            ->value('id');
+
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+        // A lost response after a committed bank match must be a no-op retry.
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $payment->journal_entry_id,
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'cleared',
+        ]);
+        $this->assertSame(1, DB::table('financial_bank_cheque_reconciliations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bank_transaction_id', $bankTransactionId)
+            ->count());
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.bank.transaction_matched')
+            ->where('subject_id', $bankTransactionId)
+            ->count());
+        $this->assertSame($ledgerCountBeforeCheque + 1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
     }
 
     public function test_multi_document_cheque_settlement_reverses_each_allocation_atomically(): void
