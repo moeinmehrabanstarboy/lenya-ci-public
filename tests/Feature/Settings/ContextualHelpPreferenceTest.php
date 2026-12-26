@@ -49,6 +49,24 @@ class ContextualHelpPreferenceTest extends TestCase
         ]);
     }
 
+    public function test_a_user_can_dismiss_the_manufacturing_guide(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patchJson(route('settings.preferences.contextual-help.update'), [
+                'guide' => 'manufacturing',
+                'dismissed' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('preferences.contextualHelpDismissed.0', 'manufacturing');
+
+        $this->assertDatabaseHas('user_preferences', [
+            'user_id' => $user->getKey(),
+            'preference_key' => 'contextual_help_dismissed.manufacturing',
+        ]);
+    }
+
     public function test_unknown_contextual_guides_are_rejected(): void
     {
         $user = User::factory()->create();

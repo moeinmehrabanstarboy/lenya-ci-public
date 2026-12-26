@@ -28,6 +28,7 @@ final class UserPreferenceService
         'assistant',
         'account',
         'finance',
+        'manufacturing',
         'operations',
         'workspace',
         'admin',

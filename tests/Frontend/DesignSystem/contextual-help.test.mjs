@@ -294,6 +294,10 @@ const projectRoutes = readFileSync(
     fromRoot('../../../routes/projects.php'),
     'utf8',
 );
+const manufacturingRoutes = readFileSync(
+    fromRoot('../../../routes/manufacturing.php'),
+    'utf8',
+);
 
 const supportedLocales = ['fa', 'en', 'zh', 'fr', 'ru'];
 const guideIds = [
@@ -302,6 +306,7 @@ const guideIds = [
     'assistant',
     'account',
     'finance',
+    'manufacturing',
     'operations',
     'workspace',
     'admin',
@@ -344,6 +349,19 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
             ) &&
             projectRoutes.includes("->whereNumber('project')"),
         'Project directory/detail Spotlight must follow the numeric Laravel route binding',
+    );
+    assert.ok(
+        manufacturingRoutes.includes(
+            "->prefix('workspaces/{workspace}/manufacturing')",
+        ) &&
+            manufacturingRoutes.includes(
+                "Route::get('/', [ManufacturingController::class, 'index'])",
+            ) &&
+            manufacturingRoutes.includes(
+                "Route::get('/orders/{order}', [ManufacturingController::class, 'showOrder'])",
+            ) &&
+            manufacturingRoutes.includes("->whereNumber('order')"),
+        'Manufacturing index and order Spotlights must match real tenant-scoped GET routes',
     );
 });
 
@@ -408,6 +426,9 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspace/ownership', 'workspace'],
         ['/workspace-ownership-transfers/7', 'workspace'],
         ['/workspaces/12/projects', 'workspace'],
+        ['/workspaces/12/manufacturing', 'manufacturing'],
+        ['/workspaces/12/manufacturing/orders/42', 'manufacturing'],
+        ['/workspaces/12/manufacturing-archive', 'workspace'],
         ['/workspaces/12/operations', 'operations'],
         ['/workspaces/12/operations/purchasing', 'operations'],
         ['/workspaces/12/operations-archive', 'workspace'],
@@ -1099,6 +1120,24 @@ void test('contextual help resolves Workspace vertical routes to published guide
             operationsLivePage,
         ],
         [
+            '/workspaces/12/manufacturing',
+            [
+                'manufacturing-overview',
+                'manufacturing-schedule',
+                'manufacturing-navigation',
+            ],
+            manufacturingPage,
+        ],
+        [
+            '/workspaces/12/manufacturing/orders/42',
+            [
+                'manufacturing-order-overview',
+                'manufacturing-order-progress',
+                'manufacturing-order-schedule',
+            ],
+            manufacturingOrderPage,
+        ],
+        [
             '/workspaces/12/financial-payables',
             ['financial-payables-overview', 'financial-payables-records'],
             financialPayablesPage,
@@ -1286,6 +1325,13 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Nested sales returns must not inherit the sales index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/manufacturing/orders/42/operations/7',
+        ),
+        null,
+        'Manufacturing action routes must not inherit the order-detail Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/admin/growth/leads/42'),

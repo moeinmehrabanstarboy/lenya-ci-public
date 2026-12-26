@@ -1102,7 +1102,7 @@ export default function ManufacturingIndex() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--manufacturing mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start" data-lenya-tour-target="manufacturing-overview">
                     <div className="space-y-2">
                         <Link
                             href="/dashboard"
@@ -1527,6 +1527,7 @@ export default function ManufacturingIndex() {
 
                 <section
                     aria-label="خلاصه زمان‌بندی تولید"
+                    data-lenya-tour-target="manufacturing-schedule"
                     className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
                 >
                     {[
@@ -1653,7 +1654,7 @@ export default function ManufacturingIndex() {
                     </Card>
                 )}
 
-                <div className="flex flex-wrap gap-2 border-b pb-3">
+                <div className="flex flex-wrap gap-2 border-b pb-3" data-lenya-tour-target="manufacturing-navigation">
                     {(
                         [
                             ['orders', 'سفارش‌های تولید'],

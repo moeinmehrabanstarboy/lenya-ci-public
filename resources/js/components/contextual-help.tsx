@@ -55,6 +55,11 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
         'account-profile-save',
     ],
     finance: ['finance-overview', 'finance-transactions', 'finance-reports'],
+    manufacturing: [
+        'manufacturing-overview',
+        'manufacturing-schedule',
+        'manufacturing-navigation',
+    ],
     operations: [
         'operations-overview-overview',
         'operations-overview-metrics',

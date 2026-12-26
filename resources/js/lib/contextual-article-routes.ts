@@ -360,6 +360,14 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/manufacturing$/,
+        targets: ['manufacturing-overview', 'manufacturing-schedule', 'manufacturing-navigation'],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/manufacturing\/orders\/\d+$/,
+        targets: ['manufacturing-order-overview', 'manufacturing-order-progress', 'manufacturing-order-schedule'],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/financial-payables$/,
         targets: ['financial-payables-overview', 'financial-payables-records'],
     },
