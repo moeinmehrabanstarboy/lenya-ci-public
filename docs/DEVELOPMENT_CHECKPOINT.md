@@ -5541,3 +5541,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Test commits: `c803f4a1891d6f8a5b9b009320a1777044765c71`, `08a06a1d2d377ad130c1a8d446e71985d0a93263`.
 - Exact-head CI for code/test SHA `b674c577`: Security Audit `51868054966` **success**; Tests `51868054956` **pending**; MySQL 8.4 `51868054951` **in progress** (migrations running at latest poll). No SQLite/full-suite or MySQL suite pass is claimed yet.
 - No changes to `main` or `development`, and no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — exact cumulative commerce settlement decimals — 2026-12-26
+
+- Feature code/test HEAD: `399f2fee009ee607b654197291128d79671d5dd2`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Replaced SQL `SUM(matched_amount)` in cumulative sale-line settlement matching with an ordered fold of persisted decimal strings through `Decimal::add`. This avoids SQLite numeric-affinity / floating-point aggregation and keeps sale settlement caps identical across SQLite and MySQL.
+- Added a cross-batch partial sale settlement regression: USD 4.0000 and USD 6.0000 reconcile exactly to one posted USD 10.0000 sale; replay of each match returns the same immutable match ID; a further USD 0.0001 settlement is rejected. Exactly two match rows and two Audit events remain.
+- Implementation commit: `2787a108e16de8133a4cbba8b4c04518e845de38`; regression commit: `399f2fee009ee607b654197291128d79671d5dd2`.
+- Previous exact cheque retry HEAD `b674c57768850c0f3beedc6fffa3bc46e4a260b9`: Security Audit **success**; SQLite full suite was still running when superseded; MySQL 8.4 run was cancelled after the new code/test push. No full-suite or MySQL pass is claimed.
+- Current exact code/test HEAD `399f2fee`: Tests `51868478002` **pending**; MySQL 8.4 `51868477990` **queued**; Security Audit `51868478049` **in progress**.
+- Next: collect exact-head tests, MySQL and security results, then continue remaining commercial refund/channel settlement evidence and retry-safe ingestion.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
