@@ -81,48 +81,50 @@ class BuildFinancialReport
 
         $applyFilters($summaryQuery);
 
-        $summary = $summaryQuery
-            ->select('entries.currency')
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN entries.type = 'income' THEN entries.amount
-                        WHEN entries.type = 'reversal' AND original.type = 'income' THEN -entries.amount
-                        ELSE 0
-                    END
-                ) AS income_total
-            ")
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN entries.type = 'expense' THEN entries.amount
-                        WHEN entries.type = 'reversal' AND original.type = 'expense' THEN -entries.amount
-                        ELSE 0
-                    END
-                ) AS expense_total
-            ")
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN entries.type = 'income' THEN entries.amount
-                        WHEN entries.type = 'reversal' AND original.type = 'income' THEN -entries.amount
-                        WHEN entries.type = 'expense' THEN -entries.amount
-                        WHEN entries.type = 'reversal' AND original.type = 'expense' THEN entries.amount
-                        ELSE 0
-                    END
-                ) AS net_total
-            ")
-            ->groupBy('entries.currency')
-            ->orderBy('entries.currency')
-            ->get()
-            ->map(fn ($row): array => [
-                'currency' => $row->currency,
-                'incomeTotal' => Decimal::add('0.0000', (string) $row->income_total),
-                'expenseTotal' => Decimal::add('0.0000', (string) $row->expense_total),
-                'netTotal' => Decimal::add('0.0000', (string) $row->net_total),
+        // Fold raw DECIMAL strings in PHP instead of relying on driver-specific
+        // aggregate coercion (notably SQLite's numeric SUM behavior).
+        $summaryRows = $summaryQuery
+            ->select([
+                'entries.currency',
+                'entries.type',
+                'entries.amount',
+                'original.type as original_type',
             ])
-            ->values()
-            ->all();
+            ->orderBy('entries.currency')
+            ->orderBy('entries.id')
+            ->get();
+
+        $summaryByCurrency = [];
+        foreach ($summaryRows as $row) {
+            $currency = (string) $row->currency;
+            $summaryByCurrency[$currency] ??= [
+                'currency' => $currency,
+                'incomeTotal' => '0.0000',
+                'expenseTotal' => '0.0000',
+                'netTotal' => '0.0000',
+            ];
+
+            $amount = (string) $row->amount;
+            if ($row->type === 'income' || ($row->type === 'reversal' && $row->original_type === 'income')) {
+                $summaryByCurrency[$currency]['incomeTotal'] = $row->type === 'income'
+                    ? Decimal::add($summaryByCurrency[$currency]['incomeTotal'], $amount)
+                    : Decimal::subtractSigned($summaryByCurrency[$currency]['incomeTotal'], $amount);
+            } elseif ($row->type === 'expense' || ($row->type === 'reversal' && $row->original_type === 'expense')) {
+                $summaryByCurrency[$currency]['expenseTotal'] = $row->type === 'expense'
+                    ? Decimal::add($summaryByCurrency[$currency]['expenseTotal'], $amount)
+                    : Decimal::subtractSigned($summaryByCurrency[$currency]['expenseTotal'], $amount);
+            }
+        }
+
+        foreach ($summaryByCurrency as $currency => $row) {
+            $summaryByCurrency[$currency]['netTotal'] = Decimal::subtractSigned(
+                $row['incomeTotal'],
+                $row['expenseTotal'],
+            );
+        }
+
+        ksort($summaryByCurrency);
+        $summary = array_values($summaryByCurrency);
 
         // Advanced double-entry journals are stored as ledger_entries.type=journal,
         // not as legacy income/expense transactions. Aggregate their P&L lines
