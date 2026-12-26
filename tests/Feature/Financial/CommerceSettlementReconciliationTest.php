@@ -160,6 +160,112 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ->count());
     }
 
+    public function test_settlement_import_preserves_exact_chargeback_and_signed_adjustment_totals(): void
+    {
+        [$owner, $tenant, $workspace, , $account] = $this->createWorkspace();
+        $date = now('UTC')->toDateString();
+        $payload = $this->batchPayload(
+            (int) $account->id,
+            $date,
+            [
+                [
+                    'line_type' => 'sale',
+                    'line_reference' => 'MIXED-SALE-001',
+                    'external_order_reference' => 'EXT-MIXED-ORDER-001',
+                    'gross_amount' => '12.0000',
+                    'discount_amount' => '2.0000',
+                ],
+                [
+                    'line_type' => 'refund',
+                    'line_reference' => 'MIXED-REFUND-001',
+                    'external_order_reference' => 'EXT-MIXED-ORDER-001',
+                    'refund_amount' => '1.5000',
+                ],
+                [
+                    'line_type' => 'chargeback',
+                    'line_reference' => 'MIXED-CHARGEBACK-001',
+                    'external_order_reference' => 'EXT-MIXED-ORDER-001',
+                    'refund_amount' => '2.2500',
+                ],
+                [
+                    'line_type' => 'fee',
+                    'line_reference' => 'MIXED-FEE-001',
+                    'fee_amount' => '0.3000',
+                ],
+                [
+                    'line_type' => 'adjustment',
+                    'line_reference' => 'MIXED-ADJUSTMENT-CREDIT-001',
+                    'adjustment_amount' => '0.1000',
+                ],
+                [
+                    'line_type' => 'adjustment',
+                    'line_reference' => 'MIXED-ADJUSTMENT-DEBIT-001',
+                    'adjustment_amount' => '-0.2500',
+                ],
+            ],
+            [
+                'gross_total' => '12.0000',
+                'discount_total' => '2.0000',
+                'fee_total' => '0.3000',
+                'refund_total' => '3.7500',
+                'adjustment_total' => '-0.1500',
+                'net_payout' => '5.8000',
+            ],
+            'settlement-mixed-ledger-evidence-0001',
+        );
+
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $result = app(WorkspaceCommerceSettlementService::class)->ingest(
+            (int) $workspace->getKey(),
+            $owner,
+            $payload,
+        );
+
+        $this->assertSame(6, $result['line_count']);
+        $this->assertSame('5.8000', $result['net_payout']);
+        $this->assertDatabaseHas('financial_commerce_settlement_batches', [
+            'id' => $result['id'],
+            'gross_total' => '12.0000',
+            'discount_total' => '2.0000',
+            'fee_total' => '0.3000',
+            'refund_total' => '3.7500',
+            'adjustment_total' => '-0.1500',
+            'net_payout' => '5.8000',
+        ]);
+
+        $lines = DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $result['id'])
+            ->orderBy('line_number')
+            ->get();
+
+        $this->assertSame([
+            ['sale', '10.0000'],
+            ['refund', '-1.5000'],
+            ['chargeback', '-2.2500'],
+            ['fee', '-0.3000'],
+            ['adjustment', '0.1000'],
+            ['adjustment', '-0.2500'],
+        ], $lines->map(static fn (object $line): array => [
+            (string) $line->line_type,
+            Decimal::add('0.0000', (string) $line->net_amount),
+        ])->all());
+
+        $this->assertSame(
+            $ledgerCountBefore,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'Provider settlement evidence import must not post a second financial journal.',
+        );
+    }
+
     public function test_settlement_overview_requires_finance_view_for_active_workspace_members(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
