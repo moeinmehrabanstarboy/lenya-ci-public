@@ -89,6 +89,11 @@ class FixedAssetRegisterTest extends TestCase
             'asset_code' => 'LAP-SCAN-HIDDEN',
             'serial_number' => 'SERIAL-SCAN-HIDDEN',
         ]);
+        $hiddenGrai = $service->create($workspace, $owner, [
+            ...$this->assetData($otherBranch),
+            'asset_code' => 'GRAI-SCAN-HIDDEN',
+            'serial_number' => '00036000291452ASSET-RETURN-HIDDEN',
+        ]);
 
         $manager = User::factory()->create();
         $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
@@ -144,6 +149,14 @@ class FixedAssetRegisterTest extends TestCase
         $this->actingAs($manager)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => '(8003)00036000291452ASSET-RETURN-HIDDEN',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'unknown');
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
                 'value' => 'UNKNOWN-ASSET-QR',
             ])
             ->assertOk()
@@ -157,6 +170,11 @@ class FixedAssetRegisterTest extends TestCase
         $this->assertDatabaseHas('fixed_assets', [
             'id' => $hidden->getKey(),
             'asset_code' => 'LAP-SCAN-HIDDEN',
+        ]);
+        $this->assertDatabaseHas('fixed_assets', [
+            'id' => $hiddenGrai->getKey(),
+            'asset_code' => 'GRAI-SCAN-HIDDEN',
+            'serial_number' => '00036000291452ASSET-RETURN-HIDDEN',
         ]);
     }
 
