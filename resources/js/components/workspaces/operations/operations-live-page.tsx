@@ -7123,7 +7123,7 @@ export default function OperationsLivePage({
                                                             className="mt-3 space-y-3"
                                                         >
                                                             <p
-                                                                    id={`purchase-receipt-${row.id}-guidance`}
+                                                                id={`purchase-receipt-${row.id}-guidance`}
                                                                 role="note"
                                                                 className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
                                                             >
@@ -7221,7 +7221,7 @@ export default function OperationsLivePage({
                                                                             <div className="grid gap-2 sm:grid-cols-2">
                                                                                 <SelectField
                                                                                     id={`receipt-${line.id}-method`}
-                                                                                        describedBy={`purchase-receipt-${row.id}-guidance`}
+                                                                                    describedBy={`purchase-receipt-${row.id}-guidance`}
                                                                                     label="روش وزن‌کشی"
                                                                                     value={
                                                                                         weightMethod
@@ -7290,7 +7290,7 @@ export default function OperationsLivePage({
                                                                                 {weightMethod ? (
                                                                                     <SelectField
                                                                                         id={`receipt-${line.id}-unit`}
-                                                                                            describedBy={`purchase-receipt-${row.id}-guidance`}
+                                                                                        describedBy={`purchase-receipt-${row.id}-guidance`}
                                                                                         label="واحد وزن"
                                                                                         value={val(
                                                                                             prefix +
@@ -7337,7 +7337,7 @@ export default function OperationsLivePage({
                                                                                     <>
                                                                                         <Field
                                                                                             id={`receipt-${line.id}-gross`}
-                                                                                                describedBy={`purchase-receipt-${row.id}-guidance`}
+                                                                                            describedBy={`purchase-receipt-${row.id}-guidance`}
                                                                                             label="وزن ناخالص"
                                                                                             type="number"
                                                                                             min={
@@ -7381,7 +7381,7 @@ export default function OperationsLivePage({
                                                                                         />
                                                                                         <Field
                                                                                             id={`receipt-${line.id}-tare`}
-                                                                                                describedBy={`purchase-receipt-${row.id}-guidance`}
+                                                                                            describedBy={`purchase-receipt-${row.id}-guidance`}
                                                                                             label="وزن ظرف / بسته"
                                                                                             type="number"
                                                                                             min={
@@ -7429,7 +7429,7 @@ export default function OperationsLivePage({
                                                                                 'net' ? (
                                                                                     <Field
                                                                                         id={`receipt-${line.id}-net`}
-                                                                                            describedBy={`purchase-receipt-${row.id}-guidance`}
+                                                                                        describedBy={`purchase-receipt-${row.id}-guidance`}
                                                                                         label="وزن خالص"
                                                                                         type="number"
                                                                                         min={
@@ -7477,7 +7477,7 @@ export default function OperationsLivePage({
                                                                         {!weightMethod ? (
                                                                             <Field
                                                                                 id={`receipt-${line.id}-quantity`}
-                                                                                    describedBy={`purchase-receipt-${row.id}-guidance`}
+                                                                                describedBy={`purchase-receipt-${row.id}-guidance`}
                                                                                 label="مقدار دریافت"
                                                                                 type="number"
                                                                                 min={
@@ -8039,8 +8039,17 @@ export default function OperationsLivePage({
                                                                                 )}
                                                                                 aria-describedby={[
                                                                                     `purchase-return-${row.id}-guidance`,
-                                                                                    quantityError ? validationField + '-error' : undefined,
-                                                                                ].filter(Boolean).join(' ')}
+                                                                                    quantityError
+                                                                                        ? validationField +
+                                                                                          '-error'
+                                                                                        : undefined,
+                                                                                ]
+                                                                                    .filter(
+                                                                                        Boolean,
+                                                                                    )
+                                                                                    .join(
+                                                                                        ' ',
+                                                                                    )}
                                                                                 value={val(
                                                                                     field,
                                                                                     available,
@@ -8121,8 +8130,21 @@ export default function OperationsLivePage({
                                                                         )}
                                                                         aria-describedby={[
                                                                             `purchase-return-${row.id}-guidance`,
-                                                                            operationFieldError('operations.purchase-return.' + row.id + '.refund_amount', 'refund_amount') ? `purchase-return-${row.id}-refund-amount-error` : undefined,
-                                                                        ].filter(Boolean).join(' ')}
+                                                                            operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                                'refund_amount',
+                                                                            )
+                                                                                ? `purchase-return-${row.id}-refund-amount-error`
+                                                                                : undefined,
+                                                                        ]
+                                                                            .filter(
+                                                                                Boolean,
+                                                                            )
+                                                                            .join(
+                                                                                ' ',
+                                                                            )}
                                                                         onBlur={() =>
                                                                             operationsValidation.validateField(
                                                                                 'operations.purchase-return.' +
@@ -8190,8 +8212,21 @@ export default function OperationsLivePage({
                                                                         )}
                                                                         aria-describedby={[
                                                                             `purchase-return-${row.id}-guidance`,
-                                                                            operationFieldError('operations.purchase-return.' + row.id + '.financial_account_id', 'financial_account_id') ? `purchase-return-${row.id}-account-error` : undefined,
-                                                                        ].filter(Boolean).join(' ')}
+                                                                            operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            )
+                                                                                ? `purchase-return-${row.id}-account-error`
+                                                                                : undefined,
+                                                                        ]
+                                                                            .filter(
+                                                                                Boolean,
+                                                                            )
+                                                                            .join(
+                                                                                ' ',
+                                                                            )}
                                                                         onBlur={() =>
                                                                             operationsValidation.validateField(
                                                                                 'operations.purchase-return.' +
@@ -8292,8 +8327,21 @@ export default function OperationsLivePage({
                                                                         )}
                                                                         aria-describedby={[
                                                                             `purchase-return-${row.id}-guidance`,
-                                                                            operationFieldError('operations.purchase-return.' + row.id + '.category_id', 'category_id') ? `purchase-return-${row.id}-category-error` : undefined,
-                                                                        ].filter(Boolean).join(' ')}
+                                                                            operationFieldError(
+                                                                                'operations.purchase-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                                'category_id',
+                                                                            )
+                                                                                ? `purchase-return-${row.id}-category-error`
+                                                                                : undefined,
+                                                                        ]
+                                                                            .filter(
+                                                                                Boolean,
+                                                                            )
+                                                                            .join(
+                                                                                ' ',
+                                                                            )}
                                                                         onBlur={() =>
                                                                             operationsValidation.validateField(
                                                                                 'operations.purchase-return.' +
@@ -8369,7 +8417,7 @@ export default function OperationsLivePage({
                                                             </div>
                                                         ) : null}
                                                         <p
-                                                                id={`purchase-return-${row.id}-guidance`}
+                                                            id={`purchase-return-${row.id}-guidance`}
                                                             role="note"
                                                             className="mb-2 rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
                                                         >
@@ -8419,8 +8467,17 @@ export default function OperationsLivePage({
                                                             )}
                                                             aria-describedby={[
                                                                 `purchase-return-${row.id}-guidance`,
-                                                                operationFieldError('operations.purchase-return.' + row.id + '.reason', 'reason') ? `purchase-return-${row.id}-reason-error` : undefined,
-                                                            ].filter(Boolean).join(' ')}
+                                                                operationFieldError(
+                                                                    'operations.purchase-return.' +
+                                                                        row.id +
+                                                                        '.reason',
+                                                                    'reason',
+                                                                )
+                                                                    ? `purchase-return-${row.id}-reason-error`
+                                                                    : undefined,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' ')}
                                                         />
                                                         {operationFieldError(
                                                             'operations.purchase-return.' +
@@ -8713,7 +8770,7 @@ export default function OperationsLivePage({
                                                         className="flex min-w-[15rem] flex-col gap-2"
                                                     >
                                                         <p
-                                                                id={`sale-return-${row.id}-guidance`}
+                                                            id={`sale-return-${row.id}-guidance`}
                                                             role="note"
                                                             className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
                                                         >
@@ -8791,8 +8848,17 @@ export default function OperationsLivePage({
                                                                                 )}
                                                                                 aria-describedby={[
                                                                                     `sale-return-${row.id}-guidance`,
-                                                                                    quantityError ? validationField + '-error' : undefined,
-                                                                                ].filter(Boolean).join(' ')}
+                                                                                    quantityError
+                                                                                        ? validationField +
+                                                                                          '-error'
+                                                                                        : undefined,
+                                                                                ]
+                                                                                    .filter(
+                                                                                        Boolean,
+                                                                                    )
+                                                                                    .join(
+                                                                                        ' ',
+                                                                                    )}
                                                                                 value={val(
                                                                                     field,
                                                                                     available,
@@ -8873,8 +8939,21 @@ export default function OperationsLivePage({
                                                                         )}
                                                                         aria-describedby={[
                                                                             `sale-return-${row.id}-guidance`,
-                                                                            operationFieldError('operations.sale-return.' + row.id + '.refund_amount', 'refund_amount') ? `sale-return-${row.id}-refund-amount-error` : undefined,
-                                                                        ].filter(Boolean).join(' ')}
+                                                                            operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.refund_amount',
+                                                                                'refund_amount',
+                                                                            )
+                                                                                ? `sale-return-${row.id}-refund-amount-error`
+                                                                                : undefined,
+                                                                        ]
+                                                                            .filter(
+                                                                                Boolean,
+                                                                            )
+                                                                            .join(
+                                                                                ' ',
+                                                                            )}
                                                                         onBlur={() =>
                                                                             operationsValidation.validateField(
                                                                                 'operations.sale-return.' +
@@ -8942,8 +9021,21 @@ export default function OperationsLivePage({
                                                                         )}
                                                                         aria-describedby={[
                                                                             `sale-return-${row.id}-guidance`,
-                                                                            operationFieldError('operations.sale-return.' + row.id + '.financial_account_id', 'financial_account_id') ? `sale-return-${row.id}-account-error` : undefined,
-                                                                        ].filter(Boolean).join(' ')}
+                                                                            operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.financial_account_id',
+                                                                                'financial_account_id',
+                                                                            )
+                                                                                ? `sale-return-${row.id}-account-error`
+                                                                                : undefined,
+                                                                        ]
+                                                                            .filter(
+                                                                                Boolean,
+                                                                            )
+                                                                            .join(
+                                                                                ' ',
+                                                                            )}
                                                                         onBlur={() =>
                                                                             operationsValidation.validateField(
                                                                                 'operations.sale-return.' +
@@ -9044,8 +9136,21 @@ export default function OperationsLivePage({
                                                                         )}
                                                                         aria-describedby={[
                                                                             `sale-return-${row.id}-guidance`,
-                                                                            operationFieldError('operations.sale-return.' + row.id + '.category_id', 'category_id') ? `sale-return-${row.id}-category-error` : undefined,
-                                                                        ].filter(Boolean).join(' ')}
+                                                                            operationFieldError(
+                                                                                'operations.sale-return.' +
+                                                                                    row.id +
+                                                                                    '.category_id',
+                                                                                'category_id',
+                                                                            )
+                                                                                ? `sale-return-${row.id}-category-error`
+                                                                                : undefined,
+                                                                        ]
+                                                                            .filter(
+                                                                                Boolean,
+                                                                            )
+                                                                            .join(
+                                                                                ' ',
+                                                                            )}
                                                                         onBlur={() =>
                                                                             operationsValidation.validateField(
                                                                                 'operations.sale-return.' +
@@ -9161,8 +9266,17 @@ export default function OperationsLivePage({
                                                             )}
                                                             aria-describedby={[
                                                                 `sale-return-${row.id}-guidance`,
-                                                                operationFieldError('operations.sale-return.' + row.id + '.reason', 'reason') ? `sale-return-${row.id}-reason-error` : undefined,
-                                                            ].filter(Boolean).join(' ')}
+                                                                operationFieldError(
+                                                                    'operations.sale-return.' +
+                                                                        row.id +
+                                                                        '.reason',
+                                                                    'reason',
+                                                                )
+                                                                    ? `sale-return-${row.id}-reason-error`
+                                                                    : undefined,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' ')}
                                                         />
                                                         {operationFieldError(
                                                             'operations.sale-return.' +

@@ -1132,9 +1132,15 @@ void test('Purchase receipt and purchase/sales returns expose accessible localiz
         );
     }
 
-    assert.ok(operationsLivePage.includes('id={`purchase-receipt-${row.id}-guidance`}'));
+    assert.ok(
+        operationsLivePage.includes(
+            'id={`purchase-receipt-${row.id}-guidance`}',
+        ),
+    );
     assert.equal(
-        operationsLivePage.split('describedBy={`purchase-receipt-${row.id}-guidance`}').length - 1,
+        operationsLivePage.split(
+            'describedBy={`purchase-receipt-${row.id}-guidance`}',
+        ).length - 1,
         6,
         'All six receipt weight and quantity controls must announce the receipt note',
     );
@@ -1144,11 +1150,14 @@ void test('Purchase receipt and purchase/sales returns expose accessible localiz
         ['sale-return', 5],
     ]) {
         assert.ok(
-            operationsLivePage.includes('id={`' + kind + '-${row.id}-guidance`}'),
+            operationsLivePage.includes(
+                'id={`' + kind + '-${row.id}-guidance`}',
+            ),
             'Expected the row-scoped ' + kind + ' guidance note',
         );
         assert.equal(
-            operationsLivePage.split('`' + kind + '-${row.id}-guidance`').length - 1,
+            operationsLivePage.split('`' + kind + '-${row.id}-guidance`')
+                .length - 1,
             fieldCount + 1,
             'The note must be referenced by each quantity/refund/account/category/reason field',
         );
