@@ -193,7 +193,7 @@ const branchTransferPage = readFileSync(
 
 test('branch transfer scans populate only product and quantity draft fields', () => {
     const start = branchTransferPage.indexOf('function applyScannedTransferItems');
-    const end = branchTransferPage.indexOf('function performAction', start);
+    const end = branchTransferPage.indexOf('function itemFieldError', start);
     const applyBody = branchTransferPage.slice(start, end);
 
     assert.ok(start >= 0 && end > start);
