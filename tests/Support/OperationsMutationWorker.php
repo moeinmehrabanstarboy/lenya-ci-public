@@ -123,6 +123,13 @@ try {
             $actor,
             $payload['return'],
         ),
+        'commerce-settlement-match' => app(WorkspaceCommerceSettlementService::class)->matchSaleLine(
+            (int) $workspaceId,
+            (int) $payload['batch_id'],
+            (int) $payload['line_id'],
+            (int) $payload['sale_order_id'],
+            $actor,
+        ),
         'purchase-return' => app(SharedOperationsService::class)->returnPurchase(
             (int) $workspaceId,
             (int) $payload['order_id'],
