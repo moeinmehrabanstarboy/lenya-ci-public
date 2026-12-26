@@ -453,15 +453,17 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                                     آمار فقط از توقف‌های همین شعبه و پیوندهای معتبر به سفارش‌های نهایی‌شده محاسبه می‌شود؛ اطلاعات مشتری، شماره سفارش و مبالغ نمایش داده نمی‌شوند.
                                 </p>
                             </div>
-                            <a
+                            <Link
                                 href={branchBase + '/reports/distribution-fulfilment.csv'}
+                                download
                                 className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted"
                             >
                                 خروجی تطبیق ارسال (CSV)
                             </Link>
                             {distributionFulfilment.canViewStoreOrders && (
-                                <a
+                                <Link
                                     href={branchBase + '/reports/distribution-delivery-lines.csv'}
+                                    download
                                     className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted"
                                 >
                                     خروجی اقلام تحویل (CSV)
