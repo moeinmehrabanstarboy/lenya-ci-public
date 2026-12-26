@@ -5564,3 +5564,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Implementation commit: 3b20a8d1170249cab59649ff47f6c8c9c38e4d8e; regression/test commit: 27c93a4262694601918058820708f1a588ab1548.
 - Exact-head CI for 27c93a42: Security Audit 51869214809 **success**; Tests 51869214815 **in progress** (full SQLite PHPUnit suite running); MySQL 8.4 51869214731 **in progress** (MySQL migrations succeeded; complete Laravel suite running). No full-suite pass is claimed yet.
 - development remains separate and unchanged by this mission; no changes to main, no merge/rebase/cherry-pick or PR action.
+
+
+### Assistant 4 — single-allocation cheque reconciliation retry — 2026-12-26
+
+- Exact code/test HEAD: af69bad0ca7a51f547d1efc84d788c751c99c2ad; protected main remains 0339f608ea3055254128e7008210a1311838a14d.
+- The previous single-cheque retry regression revealed that cheque reconciliation uses the allocation evidence path even when a settlement has exactly one allocation. The bank row therefore has matched_ledger_entry_id = null, a reconciliation header with allocation_count = 1, and the financial.bank.cheque_reconciled Audit event. The previous direct-match Audit expectation was incorrect.
+- Updated the exact replay guard to accept a complete reconciliation containing one or more allocations (it still verifies every allocation/payment/journal/FX/date/branch value, and fails closed on empty or incomplete evidence).
+- Updated the standalone single-cheque test to assert the immutable reconciliation header and the one cheque-reconciled Audit event. The independent cheque reversal test remains separate, preserving the general matched-ledger reversal guard.
+- Implementation commit: 863e39a7b41e9cd9ac19095abec5bea330c56bc3; test commit: af69bad0ca7a51f547d1efc84d788c751c99c2ad.
+- Exact-head CI for af69bad0: Tests 51870004951 pending; MySQL 8.4 51870005008 pending; Security Audit 51870004854 pending at latest poll. No pass is claimed yet.
+- main unchanged. development has advanced separately during parallel work; this mission has not edited or merged it. No PR, merge, rebase or cherry-pick.
