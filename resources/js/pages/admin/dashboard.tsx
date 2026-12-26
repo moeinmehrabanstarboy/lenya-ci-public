@@ -132,6 +132,7 @@ type Overview = {
     workspace_capacity: {
         basis: 'base_plan_entitlement';
         tenants_with_business_workspaces: number;
+        tenants_with_multiple_active_subscriptions: number;
         tenants_without_active_subscription: number;
         configured_tenants: number;
         unconfigured_tenants: number;
@@ -498,6 +499,16 @@ export default function PlatformAdminDashboard({
                             detail="مجموع عضویت‌های فعال در Workspaceها"
                             icon={<UsersRound aria-hidden="true" />}
                             tone="mint"
+                        />
+                        <MetricCard
+                            label="سازمان‌های دارای اشتراک فعال تکراری"
+                            value={
+                                overview.workspace_capacity
+                                    .tenants_with_multiple_active_subscriptions
+                            }
+                            detail="نیازمند بازبینی وضعیت اشتراک؛ در ظرفیت فقط یک‌بار محاسبه می‌شوند"
+                            icon={<CreditCard aria-hidden="true" />}
+                            tone="amber"
                         />
                         <MetricCard
                             label="فضاهای بالاتر از سهمیه پایه"
