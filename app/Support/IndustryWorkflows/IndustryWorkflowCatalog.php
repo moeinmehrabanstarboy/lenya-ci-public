@@ -1180,17 +1180,17 @@ final class IndustryWorkflowCatalog
             'title' => (
                 $domain === 'medical_practice'
                 || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
-                || ($domain === 'auto_service' && $recordType === 'part_request')
+                || ($domain === 'auto_service' && in_array($recordType, ['part_request', 'labor_entry'], true))
             ) ? ['prohibited'] : ['required', 'string', 'max:180'],
             'contact_name' => (
                 $domain === 'medical_practice'
                 || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
-                || ($domain === 'auto_service' && $recordType === 'part_request')
+                || ($domain === 'auto_service' && in_array($recordType, ['part_request', 'labor_entry'], true))
             ) ? ['prohibited'] : ['nullable', 'string', 'max:180'],
             'contact_phone' => (
                 $domain === 'medical_practice'
                 || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
-                || ($domain === 'auto_service' && $recordType === 'part_request')
+                || ($domain === 'auto_service' && in_array($recordType, ['part_request', 'labor_entry'], true))
             ) ? ['prohibited'] : ['nullable', 'string', 'max:40'],
             'scheduled_at' => ['nullable', 'date'],
             'due_on' => ['nullable', 'date'],
