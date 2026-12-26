@@ -853,6 +853,18 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ->where('batch_id', $batch['id'])
             ->value('id');
 
+        $detailsBeforeMatch = $service->details(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $owner,
+        );
+        $refundLine = collect($detailsBeforeMatch['lines'])->firstWhere('id', $lineId);
+        $this->assertNotNull($refundLine);
+        $this->assertFalse($refundLine['matched']);
+        $this->assertCount(1, $refundLine['credit_note_candidates']);
+        $this->assertSame((int) $creditNote->id, $refundLine['credit_note_candidates'][0]['id']);
+        $this->assertCount(0, $refundLine['refund_record_candidates']);
+
         $matchId = $service->matchCreditNoteRefundLine(
             (int) $workspace->getKey(),
             $batch['id'],
@@ -1050,6 +1062,18 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('batch_id', $batch['id'])
             ->value('id');
+
+        $detailsBeforeMatch = $service->details(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $owner,
+        );
+        $refundLine = collect($detailsBeforeMatch['lines'])->firstWhere('id', $lineId);
+        $this->assertNotNull($refundLine);
+        $this->assertFalse($refundLine['matched']);
+        $this->assertCount(1, $refundLine['refund_record_candidates']);
+        $this->assertSame($refundId, $refundLine['refund_record_candidates'][0]['id']);
+        $this->assertCount(0, $refundLine['credit_note_candidates']);
 
         $matchId = $service->matchRefundRecordLine(
             (int) $workspace->getKey(),

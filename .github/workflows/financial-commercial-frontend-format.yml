@@ -18,7 +18,8 @@ on:
       - 'resources/js/pages/workspaces/financial-legacy-fx/index.tsx'
       - 'resources/js/pages/workspaces/financial-periods/index.tsx'
       - 'resources/js/pages/workspaces/integrations/credentials.tsx'
-      - 'resources/js/pages/workspaces/integrations/settlements.tsx'
+      - 'resources/js/pages/workspaces/integrations/settlements.tsx
+resources/js/pages/workspaces/integrations/settlement-detail.tsx'
       - 'resources/js/pages/workspaces/projects/index.tsx'
       - 'resources/js/pages/workspaces/sms/index.tsx'
       - 'resources/js/pages/workspaces/bank-reconciliation/index.tsx'
@@ -71,6 +72,7 @@ jobs:
             resources/js/pages/workspaces/financial-periods/index.tsx
             resources/js/pages/workspaces/integrations/credentials.tsx
             resources/js/pages/workspaces/integrations/settlements.tsx
+resources/js/pages/workspaces/integrations/settlement-detail.tsx
             resources/js/pages/workspaces/projects/index.tsx
             resources/js/pages/workspaces/sms/index.tsx
             resources/js/pages/workspaces/bank-reconciliation/index.tsx
@@ -108,6 +110,7 @@ jobs:
             resources/js/pages/workspaces/financial-periods/index.tsx
             resources/js/pages/workspaces/integrations/credentials.tsx
             resources/js/pages/workspaces/integrations/settlements.tsx
+resources/js/pages/workspaces/integrations/settlement-detail.tsx
             resources/js/pages/workspaces/projects/index.tsx
             resources/js/pages/workspaces/sms/index.tsx
             resources/js/pages/workspaces/bank-reconciliation/index.tsx
