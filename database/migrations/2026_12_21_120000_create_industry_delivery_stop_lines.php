@@ -105,6 +105,22 @@ return new class extends Migration
             $table->dropUnique('industry_workflow_items_branch_scope_id_uq');
         });
 
+        $remainingOrderItemForeignKeys = DB::select(
+            "SELECT TABLE_NAME AS table_name, CONSTRAINT_NAME AS constraint_name, "
+            ."GROUP_CONCAT(REFERENCED_COLUMN_NAME ORDER BY ORDINAL_POSITION SEPARATOR ',') AS referenced_columns "
+            ."FROM information_schema.KEY_COLUMN_USAGE "
+            ."WHERE TABLE_SCHEMA = DATABASE() "
+            ."AND REFERENCED_TABLE_NAME = 'operations_sales_order_items' "
+            ."GROUP BY TABLE_NAME, CONSTRAINT_NAME",
+        );
+
+        if ($remainingOrderItemForeignKeys !== []) {
+            throw new RuntimeException(
+                'Unexpected foreign keys still reference operations_sales_order_items after delivery line rollback: '
+                .json_encode($remainingOrderItemForeignKeys, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+            );
+        }
+
         Schema::table('operations_sales_order_items', function (Blueprint $table): void {
             $table->dropUnique('ops_soi_order_scope_id_uq');
         });
