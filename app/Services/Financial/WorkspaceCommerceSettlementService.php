@@ -536,7 +536,11 @@ final class WorkspaceCommerceSettlementService
             $creditNoteCandidates = collect();
             $refundRecordCandidates = collect();
 
-            if ($line->line_type === 'sale' && $line->external_order_reference !== null) {
+            if (
+                $line->line_type === 'sale'
+                && $line->external_order_reference !== null
+                && Decimal::compare($saleTarget, '0') > 0
+            ) {
                 $saleCandidates = $saleRows
                     ->filter(function (object $sale) use ($line, $saleTarget, $saleMatchedAmounts): bool {
                         if (! hash_equals((string) $line->external_order_reference, (string) $sale->source_reference)) {
@@ -544,7 +548,7 @@ final class WorkspaceCommerceSettlementService
                         }
 
                         $matched = $saleMatchedAmounts[(int) $sale->id] ?? '0.0000';
-                        $remaining = Decimal::subtract((string) $sale->total_amount, $matched);
+                        $remaining = Decimal::subtractSigned((string) $sale->total_amount, $matched);
 
                         return Decimal::compare($remaining, $saleTarget) >= 0;
                     })
@@ -556,7 +560,7 @@ final class WorkspaceCommerceSettlementService
                             'source_reference' => (string) $sale->source_reference,
                             'total_amount' => Decimal::add('0.0000', (string) $sale->total_amount),
                             'matched_amount' => $matched,
-                            'remaining_amount' => Decimal::subtract((string) $sale->total_amount, $matched),
+                            'remaining_amount' => Decimal::subtractSigned((string) $sale->total_amount, $matched),
                             'branch_id' => $sale->branch_id === null ? null : (int) $sale->branch_id,
                         ];
                     })
