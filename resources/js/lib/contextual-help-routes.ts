@@ -68,6 +68,10 @@ export function resolveContextualHelpGuide(url: string): GuideId {
         return 'manufacturing';
     }
 
+    if (/^\/workspaces\/[^/]+\/operations\/procurement$/.test(path)) {
+        return 'procurement';
+    }
+
     if (/^\/workspaces\/[^/]+\/operations(?:\/|$)/.test(path)) {
         return 'operations';
     }
