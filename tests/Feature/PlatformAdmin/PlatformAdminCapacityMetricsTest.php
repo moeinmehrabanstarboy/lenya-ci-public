@@ -715,8 +715,12 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $originalDefault = config('database.default');
         DB::setDefaultConnection($connection);
         config(['database.default' => $connection]);
+        Schema::clearResolvedInstance('db.schema');
 
         try {
+            $this->assertTrue(Schema::hasTable('subscriptions'));
+            $this->assertTrue(Schema::hasTable('plan_entitlements'));
+
             $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
 
             $this->assertSame(4, $metrics['subscriptions']['active']);
@@ -732,6 +736,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         } finally {
             DB::setDefaultConnection($originalDefault);
             config(['database.default' => $originalDefault]);
+            Schema::clearResolvedInstance('db.schema');
             DB::disconnect($connection);
         }
     }
