@@ -297,19 +297,19 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     },
     {
         pattern: /^\/workspaces\/[^/]+\/financial-payables$/,
-        targets: ['financial-payables-overview'],
+        targets: ['financial-payables-overview', 'financial-payables-records'],
     },
     {
         pattern: /^\/workspaces\/[^/]+\/financial-receivables$/,
-        targets: ['financial-receivables-overview'],
+        targets: ['financial-receivables-overview', 'financial-receivables-records'],
     },
     {
         pattern: /^\/workspaces\/[^/]+\/cheques$/,
-        targets: ['financial-cheques-overview'],
+        targets: ['financial-cheques-overview', 'financial-cheques-filters', 'financial-cheques-register'],
     },
     {
         pattern: /^\/workspaces\/[^/]+\/tax-invoices$/,
-        targets: ['financial-tax-invoices-overview'],
+        targets: ['financial-tax-invoices-overview', 'financial-tax-invoices-connection', 'financial-tax-invoices-queue'],
     },
     {
         pattern: /^\/workspaces\/[^/]+\/financial-accounts$/,
