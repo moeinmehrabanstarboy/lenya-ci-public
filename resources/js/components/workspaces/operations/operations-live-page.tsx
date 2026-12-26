@@ -42,7 +42,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
-import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';
+import { compareDecimalAmounts, remainingDecimalAmount, sumDecimalAmounts } from '@/lib/finance';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Section =
@@ -1598,24 +1598,30 @@ export default function OperationsLivePage({
                     scalarString(orderLine.quantity),
                     scalarString(orderLine.received_quantity ?? '0'),
                 ) ?? '0.0000';
-                const remainingAmount = Number(remaining);
-                if (!Number.isFinite(remainingAmount) || remainingAmount <= 0) {
+                if (compareDecimalAmounts(remaining, '0') !== 1) {
                     ignoredLines += 1;
                     continue;
                 }
 
                 const draftKey = prefix + '_quantity';
                 const entered = Object.prototype.hasOwnProperty.call(values, draftKey)
-                    ? Number(values[draftKey])
-                    : 0;
-                const scannedQuantity = Number(item.quantity) > 0
-                    ? Number(item.quantity)
-                    : 1;
-                const requested = (Number.isFinite(entered) ? entered : 0) + scannedQuantity;
-                const accepted = Math.min(remainingAmount, requested);
+                    ? values[draftKey]
+                    : '0';
+                const scannedQuantity = compareDecimalAmounts(item.quantity, '0') === 1
+                    ? item.quantity
+                    : '1';
+                const requested = sumDecimalAmounts([entered, scannedQuantity]);
+                const remainingComparison = requested === null
+                    ? null
+                    : compareDecimalAmounts(requested, remaining);
+                if (requested === null || remainingComparison === null) {
+                    ignoredLines += 1;
+                    continue;
+                }
+                const accepted = remainingComparison > 0 ? remaining : requested;
 
-                if (accepted < requested) cappedLines += 1;
-                set(draftKey, accepted.toFixed(4));
+                if (remainingComparison > 0) cappedLines += 1;
+                set(draftKey, accepted);
                 clearOperationFieldError(
                     'operations.receipt.' + scannerReceiptOrderId + '.' + orderLine.id + '.quantity',
                     'receipt_' + orderLine.id + '_quantity',
@@ -1644,19 +1650,22 @@ export default function OperationsLivePage({
                 const next = current.map((line) => ({ ...line }));
                 for (const scannedItem of matched) {
                     const productId = String(scannedItem.productId);
-                    const quantity = Number(scannedItem.quantity) > 0
-                        ? String(scannedItem.quantity)
-                        : '1';
+                    const scannedQuantity = String(scannedItem.quantity ?? '');
+                    const quantity = compareDecimalAmounts(scannedQuantity, '0') === 1
+                        ? scannedQuantity
+                        : '1.0000';
                     const index = next.findIndex(
                         (line) => line.product_id === productId,
                     );
                     if (index >= 0) {
+                        const combinedQuantity = sumDecimalAmounts([
+                            next[index].quantity,
+                            quantity,
+                        ]);
+                        if (combinedQuantity === null) continue;
                         next[index] = {
                             ...next[index],
-                            quantity: String(
-                                (Number(next[index].quantity) || 0) +
-                                (Number(quantity) || 1),
-                            ),
+                            quantity: combinedQuantity,
                         };
                         continue;
                     }
@@ -1703,9 +1712,10 @@ export default function OperationsLivePage({
                 const next = current.map((line) => ({ ...line }));
                 for (const scannedItem of matched) {
                     const productId = String(scannedItem.productId);
-                    const quantity = Number(scannedItem.quantity) > 0
-                        ? String(scannedItem.quantity)
-                        : '1';
+                    const scannedQuantity = String(scannedItem.quantity ?? '');
+                    const quantity = compareDecimalAmounts(scannedQuantity, '0') === 1
+                        ? scannedQuantity
+                        : '1.0000';
                     const product = products.find(
                         (item) => String(item.id) === productId,
                     );
@@ -1713,12 +1723,14 @@ export default function OperationsLivePage({
                         (line) => line.product_id === productId,
                     );
                     if (index >= 0) {
+                        const combinedQuantity = sumDecimalAmounts([
+                            next[index].counted_quantity,
+                            quantity,
+                        ]);
+                        if (combinedQuantity === null) continue;
                         next[index] = {
                             ...next[index],
-                            counted_quantity: String(
-                                (Number(next[index].counted_quantity) || 0) +
-                                (Number(quantity) || 1),
-                            ),
+                            counted_quantity: combinedQuantity,
                         };
                         continue;
                     }
