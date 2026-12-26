@@ -6877,19 +6877,6 @@ class FinancialDocumentService
             ),
         );
 
-        $traceBankAnalytics = getenv('LENYA_FINANCIAL_ANALYTICS_TRACE') === '1';
-        if ($traceBankAnalytics) {
-            fwrite(STDERR, "FINANCIAL-ANALYTICS-MAPS ".json_encode([
-                'tenant_id' => $tenantId,
-                'workspace_id' => $workspaceId,
-                'payable' => $payableMovements,
-                'receivable' => $receivableMovements,
-                'credit_refunds' => $creditRefundMovements,
-                'immediate_credit_refunds' => $immediateCreditNoteRefundMovements,
-                'purchase_refunds' => $purchaseReturnRefundMovements,
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE).PHP_EOL);
-        }
-
         $ledgerLines = DB::table('ledger_lines as lines')
             ->join('financial_accounts as accounts', function ($join): void {
                 $join->on('accounts.id', '=', 'lines.financial_account_id')
@@ -6928,7 +6915,6 @@ class FinancialDocumentService
                 $creditRefundMovements,
                 $immediateCreditNoteRefundMovements,
                 $purchaseReturnRefundMovements,
-                $traceBankAnalytics,
             ): array {
                 $account = $entries->first();
                 $balance = '0.0000';
@@ -6960,17 +6946,6 @@ class FinancialDocumentService
                             ? '-'.$sourceAmount
                             : $sourceAmount
                     );
-                    if ($traceBankAnalytics) {
-                        fwrite(STDERR, "FINANCIAL-ANALYTICS-FOLD ".json_encode([
-                            'account_id' => (int) $account->id,
-                            'journal_key' => $key,
-                            'line_count' => $journalLines->count(),
-                            'ledger_movement' => $ledgerMovement,
-                            'source_movement' => $sourceAmount,
-                            'applied_movement' => $movement,
-                            'balance_before' => $balance,
-                        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE).PHP_EOL);
-                    }
                     $balance = Decimal::add($balance, $movement);
                 }
 
@@ -7015,6 +6990,19 @@ class FinancialDocumentService
                 $branchScope !== null,
                 fn ($query) => $query->whereIn('movement_entries.branch_id', $branchScope),
             )
+            // ledger_entries has overlapping names such as amount and currency.
+            // Keep only the immutable source payload so the join cannot shadow
+            // the payment/refund amount or account-currency metadata.
+            ->select([
+                'movement_rows.tenant_id',
+                'movement_rows.workspace_id',
+                'movement_rows.journal_entry_id',
+                'movement_rows.financial_account_id',
+                'movement_rows.currency',
+                'movement_rows.account_currency',
+                'movement_rows.amount',
+                'movement_rows.base_amount',
+            ])
             ->orderBy('movement_rows.journal_entry_id')
             ->orderBy('movement_rows.financial_account_id')
             ->cursor();

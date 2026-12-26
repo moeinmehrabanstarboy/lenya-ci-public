@@ -2524,41 +2524,9 @@ class SharedOperationsServiceTest extends TestCase
             'matched_ledger_entry_id' => $refundReversalJournalId,
         ]);
 
-        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $analytics = $documents->analytics((int) $workspace->getKey(), $owner);
-        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($bankBalance);
-        $diagnosticLedgerLines = DB::table('ledger_lines as lines')
-            ->join('ledger_entries as entries', function ($join): void {
-                $join->on('entries.id', '=', 'lines.ledger_entry_id')
-                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
-                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
-            })
-            ->where('lines.tenant_id', $tenant->getKey())
-            ->where('lines.workspace_id', $workspace->getKey())
-            ->where('lines.financial_account_id', $cashAccount->getKey())
-            ->orderBy('lines.id')
-            ->get(['lines.id', 'lines.ledger_entry_id', 'lines.side', 'lines.amount', 'entries.type', 'entries.currency', 'entries.branch_id', 'entries.occurred_at']);
-        $diagnosticRefunds = DB::table('financial_receivable_credit_note_refunds')
-            ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-            ->where('financial_account_id', $cashAccount->getKey())
-            ->get(['id', 'credit_note_id', 'journal_entry_id', 'amount', 'source_base_amount', 'refund_base_amount', 'currency', 'account_currency']);
-        $diagnosticReversals = DB::table('financial_receivable_credit_note_refund_reversals')
-            ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-            ->get(['id', 'refund_id', 'original_journal_entry_id', 'reversal_journal_entry_id']);
-        $diagnosticPayments = DB::table('financial_receivable_payments')
-            ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-            ->where('financial_account_id', $cashAccount->getKey())
-            ->get(['id', 'journal_entry_id', 'amount', 'base_amount', 'currency', 'account_currency']);
-        fwrite(STDERR, "\\nCUSTOMER-CREDIT-BANK-DIAG ".json_encode([
-            'expected' => '2.2000',
-            'actual' => $bankBalance['balance'],
-            'receivable_payments' => $diagnosticPayments,
-            'refunds' => $diagnosticRefunds,
-            'refund_reversals' => $diagnosticReversals,
-            'ledger_lines' => $diagnosticLedgerLines,
-        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\\n");
         $this->assertSame('2.2000', Decimal::add('0.0000', (string) $bankBalance['balance']));
 
         $reconciliationRunId = $documents->createBankReconciliationRun(
@@ -3248,12 +3216,10 @@ class SharedOperationsServiceTest extends TestCase
             'matched_ledger_entry_id' => $creditNote->journal_entry_id,
         ]);
 
-        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $bankAnalytics = app(FinancialDocumentService::class)->analytics(
             (int) $workspace->getKey(),
             $owner,
         );
-        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $accountBalance = collect($bankAnalytics['bankBalances'])
             ->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($accountBalance);
@@ -4053,12 +4019,10 @@ class SharedOperationsServiceTest extends TestCase
             'matched_ledger_entry_id' => $refundEvidence->journal_entry_id,
         ]);
 
-        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $analytics = app(FinancialDocumentService::class)->analytics(
             (int) $workspace->getKey(),
             $owner,
         );
-        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $bankBalance = collect($analytics['bankBalances'])
             ->firstWhere('accountId', (int) $account->getKey());
         $this->assertNotNull($bankBalance);
@@ -7439,12 +7403,10 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('0.5500', Decimal::add('0.0000', (string) $creditNote->refund_base_amount));
         $this->assertSame('EUR', strtoupper((string) $creditNote->refund_account_currency));
 
-        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE=1');
         $bankAnalyticsBeforeReversal = app(FinancialDocumentService::class)->analytics(
             (int) $workspace->getKey(),
             $owner,
         );
-        putenv('LENYA_FINANCIAL_ANALYTICS_TRACE');
         $bankAccountBeforeReversal = collect($bankAnalyticsBeforeReversal['bankBalances'])
             ->firstWhere('accountId', (int) $cashAccount->id);
         $this->assertNotNull($bankAccountBeforeReversal);

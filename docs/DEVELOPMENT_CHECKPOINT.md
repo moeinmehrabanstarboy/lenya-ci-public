@@ -5742,3 +5742,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Open analytics failures before this trace: multi-row payment analytics 100.3000/102.0000; foreign-currency bank 6.0000/5.4000; customer-credit refund 2.2000/4.4000; sale-return refund 1.0000/0.0000; purchase-return refund 2.0000/3.0000; customer-credit-note reversal 6.5000/6.6000.
 - Next: use the per-journal map trace to fix the balance fold; remove debug instrumentation and rerun full SQLite/MySQL suites, migration rollback/reapply, frontend contracts/build and security audit.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR.
+
+
+### Assistant 4 — bank movement join collision fix — 2026-12-26
+
+- Starting HEAD: `d543a07abfd43921aa4562252a8552e5ece45f73`. SQLite CI completed with 2,126 tests / 25,390 assertions / 6 failures; all six failures were bank/cash balance analytics cases. The procurement budget regression no longer failed after its fixture was changed from IRR precision 0 to USD precision 2.
+- Root cause confirmed from CI trace and schema: `ledger_entries` contains columns named `amount` and `currency`, while `scopedWorkspaceBankAccountMovementRows` joined that table to the source payment/refund subquery and returned an unqualified `SELECT *`. The journal columns shadowed source payment/refund fields, causing account-currency logic to substitute journal totals/base values for immutable source amounts.
+- Fixed the workspace movement reader to select only the exact `movement_rows` source fields (tenant/workspace, journal/account keys, document/account currency, amount and base amount). The account-specific movement reader already used explicit source columns and is unchanged.
+- Removed all temporary diagnostic logging and test-only environment toggles. Existing regression assertions remain in place for multi-payment journals, FX bank-currency movement, customer credit refunds, sale-return refunds, supplier purchase-return refunds and customer-credit reversal.
+- The MySQL 8.4 run for the previous HEAD was still running after migration success; it is not treated as a completed validation. The new fix requires a fresh SQLite/MySQL/security CI run.
+- Next: verify this exact commit's SQLite/MySQL suites, migration rollback/reapply, frontend contracts/build and audit; inspect any remaining failure before changing business logic. `main` and `development` remain untouched; no merge/rebase/cherry-pick/PR.

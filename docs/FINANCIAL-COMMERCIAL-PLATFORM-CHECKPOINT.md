@@ -3989,3 +3989,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Security audit passed; MySQL 8.4 full suite is still in progress.
 - Outstanding balance mismatches at prior HEAD: 100.3000/102.0000, 6.0000/5.4000, 2.2000/4.4000, 1.0000/0.0000, 2.0000/3.0000, and 6.5000/6.6000.
 - No integration readiness claim. `main` and `development` untouched; no merge/rebase/cherry-pick/PR.
+
+
+## Continuation — bank movement join collision fix — 2026-12-26
+
+- Starting HEAD: `d543a07abfd43921aa4562252a8552e5ece45f73`. SQLite suite: 2,126 tests / 25,390 assertions / 6 failures, all six in bank/cash balance analytics. The procurement budget test was cleared by setting its fixture currency to USD precision 2 (its fractional expense scenario had previously been rounded to zero by IRR precision 0).
+- Root cause: `ledger_entries` has `amount` and `currency` columns. The workspace-scoped source movement reader joined it to payment/refund source rows but returned default `SELECT *`; duplicate field names shadowed the original source amount/currency. That caused incorrect FX conversion and substituted journal aggregate amounts for the immutable payment/refund values.
+- Fixed by explicitly selecting only `movement_rows.*` field equivalents needed by the movement map: tenant/workspace, journal/account IDs, document/account currency, source amount and base amount. Removed temporary tracing from the service and tests; existing end-to-end regression assertions are retained.
+- Prior MySQL 8.4 full suite was still in progress at last observation after successful migrations; no completed MySQL result is claimed. This commit requires a fresh full SQLite/MySQL/security run and migration rollback/reapply validation.
+- Not integration-ready. No merge, rebase, cherry-pick or PR. `main` and `development` remain untouched.
