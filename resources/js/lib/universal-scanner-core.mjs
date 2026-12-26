@@ -765,8 +765,17 @@ export class KeyboardWedgeAdapter {
         maxInterKeyDelayMs = 100,
         terminators = ['Enter', 'Tab'],
     } = {}) {
-        this.minLength = Math.max(1, Number(minLength) || 1);
-        this.maxLength = Math.max(this.minLength, Math.min(Number(maxLength) || MAX_SCAN_LENGTH, MAX_SCAN_LENGTH));
+        // Keep both bounds inside the global payload limit, even when a
+        // caller supplies an oversized minimum length.
+        this.minLength = Math.min(
+            MAX_SCAN_LENGTH,
+            Math.max(1, Math.floor(Number(minLength) || 1)),
+        );
+        const requestedMaxLength = Math.floor(Number(maxLength) || MAX_SCAN_LENGTH);
+        this.maxLength = Math.max(
+            this.minLength,
+            Math.min(requestedMaxLength, MAX_SCAN_LENGTH),
+        );
         this.maxInterKeyDelayMs = Math.max(20, Number(maxInterKeyDelayMs) || 100);
         this.terminators = new Set(terminators);
         this.buffer = '';
