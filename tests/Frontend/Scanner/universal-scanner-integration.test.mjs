@@ -66,3 +66,35 @@ test('scan quantity validation matches the four-decimal operation contract', () 
     assert.match(scannerDialog, /step="0\\.0001"/);
     assert.match(scannerDialog, /حداکثر با چهار رقم اعشار/);
 });
+
+
+const fixedAssetsPage = readFileSync(
+    new URL(
+        '../../../resources/js/pages/workspaces/fixed-assets/index.tsx',
+        import.meta.url,
+    ),
+    'utf8',
+);
+
+const fixedAssetController = readFileSync(
+    new URL(
+        '../../../app/Http/Controllers/Workspaces/WorkspaceFixedAssetController.php',
+        import.meta.url,
+    ),
+    'utf8',
+);
+
+test('fixed-asset QR scans resolve within workspace and branch visibility', () => {
+    assert.match(fixedAssetController, /fixed_assets/);
+    assert.match(fixedAssetController, /branchScope/);
+    assert.match(fixedAssetController, /LENYA-ASSET:/);
+    assert.match(fixedAssetController, /'status' => 'ambiguous'/);
+    assert.match(fixedAssetController, /'status' => 'unknown'/);
+    assert.match(fixedAssetController, /'type' => 'fixed_asset'/);
+    assert.match(fixedAssetsPage, /fixed-assets\/scanner\/resolve/);
+    assert.match(fixedAssetsPage, /setCreateField\('asset_code', code\)/);
+    assert.match(fixedAssetsPage, /openAssetScanner\('lookup'\)/);
+    assert.match(fixedAssetsPage, /openAssetScanner\('register'\)/);
+    assert.match(fixedAssetsPage, /duplicatePolicy="ignore"/);
+    assert.match(fixedAssetsPage, /quantityEnabled=\{false\}/);
+});
