@@ -1822,7 +1822,7 @@ export default function WorkspaceProcurement({
                 dir="rtl"
                 className="workspace-command-page mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
+                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950" data-lenya-tour-target="procurement-overview">
                     <div className="absolute -top-16 -left-12 size-56 rounded-full bg-primary/5 blur-3xl" />
                     <div className="relative flex flex-wrap items-start justify-between gap-5">
                         <div className="max-w-3xl">
@@ -1876,7 +1876,7 @@ export default function WorkspaceProcurement({
                             </div>
                         </div>
                     </div>
-                    <div className="relative mt-5 flex flex-wrap items-center gap-2">
+                    <div className="relative mt-5 flex flex-wrap items-center gap-2" data-lenya-tour-target="procurement-actions">
                         {permissions.canRequest && (
                             <Button
                                 onClick={() =>
@@ -2472,6 +2472,7 @@ export default function WorkspaceProcurement({
                     title="فهرست درخواست‌ها"
                     description="درخواست‌های محدودهٔ دسترسی شما به همراه تأییدها، پیشنهادها و تاریخچه نمایش داده می‌شود."
                 >
+                    <div data-lenya-tour-target="procurement-requests">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap gap-2">
                             {[
@@ -2536,6 +2537,7 @@ export default function WorkspaceProcurement({
                             ))}
                         </div>
                     )}
+                    </div>
                 </BusinessTaskSection>
 
                 <footer className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4">
