@@ -155,3 +155,16 @@
 - **Main safety:** `main` remains at `e8a458e96ed9d49595469aaa0a87c5961a044729`; no merge, rebase or force-push to main and no branch/PR deletion.
 - **Checkpoint:** `STATUS.md` refreshed for this phase in commit `fbd272004aae7c0baa72dec5467ee66b08752f7f`. Historical entries in this WORKLOG are retained; this entry is append-only.
 - **NEXT_ACTION:** retry the cancelled Qwen Persian, Browser/Axe, Piper/Whisper, MySQL 8.4 and Security jobs on the tested code SHA; inspect MySQL rollback/reapply; then continue only with additional non-duplicative, permission-backed Tool/Form paths.
+
+
+## Assistant 2 UX — operational payment and report tours — 2026-12-26
+
+- Code/test SHA: `a4f5f5606c93c4de485569af64d9908b5b9112a5`.
+- The existing Store purchase payment page now has three route-specific contextual targets: overview, eligible order list (including an empty-state target), and payment entry form.
+- The shared OperationalReportsPage now uses an opt-in vertical context. Store, Restaurant, Gaming and Hospitality report wrappers opt into distinct overview/filter/results targets; other uses of the shared report component remain unaffected.
+- Contextual guide resolution now recognizes the report subroutes for Restaurant, Gaming and Hospitality rather than falling back to the generic workspace guide.
+- Frontend contract coverage validates the real Laravel GET/POST payment endpoints, four branch/workspace report GET endpoints, article and guide resolution, wrapper-specific live target wiring, and negative nested export/payment routes.
+- No payment ledger, business operations, database, permissions or persistence logic was changed.
+- Formatter, frontend contracts/build, SQLite, MySQL 8.4, migration rollback/reapply, Security Audit and browser/Axe are still pending on the final code/test SHA; results from superseded/cancelled SHAs are not claimed.
+- Changed code/test files are recorded in `COMPREHENSIVE-UX-ROADMAP.md`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge/rebase/force-push.
+- NEXT_ACTION: verify exact-head CI, then continue UX coverage for remaining operation subpages and permission-backed in-form guidance.
