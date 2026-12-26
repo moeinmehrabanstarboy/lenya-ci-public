@@ -123,6 +123,7 @@ type Overview = {
             last_run_eligible_count: number;
             last_run_affected_count: number;
             last_run_failure_type: string | null;
+            is_stale: boolean;
             last_success_at: string | null;
             last_success_affected_count: number | null;
             last_failure_at: string | null;
