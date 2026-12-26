@@ -286,6 +286,16 @@ final class BankReconciliationPeriodCloseTest extends TestCase
             'amount' => '-0.3000',
             'status' => 'unmatched',
         ]);
+
+        $analytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+        $analyticsBalance = collect($analytics['bankBalances'])
+            ->firstWhere('accountId', (int) $account->getKey());
+
+        $this->assertNotNull($analyticsBalance);
+        $this->assertSame('99.7000', $analyticsBalance['balance']);
     }
 
     public function test_period_with_statement_or_ledger_difference_requires_a_reason_and_is_idempotent(): void
