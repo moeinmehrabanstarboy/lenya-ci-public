@@ -1090,11 +1090,15 @@ final class WorkspaceIndustryWorkflowService
                         array_values(array_filter(
                             IndustryWorkflowCatalog::allowedTransitions($definition['key'], $item->record_type, $item->status),
                             static function (string $status) use ($definition, $item, $canManageOperations): bool {
-                                if (
-                                    $definition['key'] !== 'auto_service'
-                                    || $item->record_type !== 'part_request'
-                                    || $canManageOperations
-                                ) {
+                                if ($definition['key'] !== 'auto_service') {
+                                    return true;
+                                }
+
+                                if ($item->record_type === 'labor_entry') {
+                                    return $canManageOperations || ! in_array($status, ['approved', 'rejected'], true);
+                                }
+
+                                if ($item->record_type !== 'part_request' || $canManageOperations) {
                                     return true;
                                 }
 
@@ -3621,6 +3625,7 @@ final class WorkspaceIndustryWorkflowService
                     $definition['key'] === 'medical_practice' => 'نوبت اداری',
                     $definition['key'] === 'sports_facility' && $recordType === 'attendance_entry' => 'ثبت حضور ورزشی',
                     $definition['key'] === 'auto_service' && $recordType === 'part_request' => 'درخواست قطعه خودرو',
+                    $definition['key'] === 'auto_service' && $recordType === 'labor_entry' => 'ثبت زمان نیروی کار خودرو',
                     default => trim((string) ($data['title'] ?? '')),
                 },
                 'contact_name' => isset($data['contact_name']) ? trim((string) $data['contact_name']) : null,
@@ -4030,7 +4035,7 @@ final class WorkspaceIndustryWorkflowService
             $idempotencyKey,
             $reason,
         ): IndustryWorkflowItem {
-            [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile, $role] = $this->context($workspace, $branch, $actor, true);
             $definition = IndustryWorkflowCatalog::forProfile($profile);
 
             if ($definition['key'] === 'medical_practice') {
@@ -4109,6 +4114,28 @@ final class WorkspaceIndustryWorkflowService
                 // Legacy stops created before the relation migration are linked
                 // on their first valid transition, without an extra revision.
                 $resolvedSalesOrderId = $currentSalesOrderId;
+            }
+
+            if ($definition['key'] === 'auto_service' && $lockedItem->record_type === 'labor_entry') {
+                if (in_array($toStatus, ['approved', 'rejected'], true)) {
+                    $this->permissions->assert($role, 'operations.manage', (int) $lockedWorkspace->getKey());
+                }
+
+                if (in_array($toStatus, ['submitted', 'approved'], true)) {
+                    $this->assertAutoServiceLaborEntryReferences(
+                        $tenant,
+                        $lockedWorkspace,
+                        $lockedBranch,
+                        is_array($lockedItem->details) ? $lockedItem->details : [],
+                        true,
+                    );
+                    $this->assertAutoServiceLaborEntryNoOverlap(
+                        $tenant,
+                        $lockedWorkspace,
+                        $lockedBranch,
+                        $lockedItem,
+                    );
+                }
             }
 
             $this->assertOccupationalTransition($lockedItem, $toStatus);
@@ -4368,6 +4395,16 @@ final class WorkspaceIndustryWorkflowService
         bool $allowInactiveReferences = false,
     ): ?int {
         $linkedSalesOrderId = null;
+
+        if ($domain === 'auto_service' && $recordType === 'labor_entry') {
+            $this->assertAutoServiceLaborEntryReferences(
+                $tenant,
+                $workspace,
+                $branch,
+                $details,
+                $allowInactiveReferences,
+            );
+        }
 
         if ($domain === 'auto_service' && $recordType === 'part_request') {
             $serviceOrderReference = Str::upper(trim((string) ($details['service_order_reference'] ?? '')));
@@ -5158,6 +5195,119 @@ final class WorkspaceIndustryWorkflowService
         return $reservationId;
     }
 
+    /**
+     * Validate technician time against its parent Service Order and bounded time window.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function assertAutoServiceLaborEntryReferences(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        array $details,
+        bool $allowInactiveReferences,
+    ): void {
+        $serviceOrderReference = Str::upper(trim((string) ($details['service_order_reference'] ?? '')));
+        $serviceOrder = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('domain_key', 'auto_service')
+            ->where('record_type', 'service_order')
+            ->whereRaw('UPPER(reference) = ?', [$serviceOrderReference])
+            ->lockForUpdate()
+            ->first(['id', 'reference', 'status']);
+
+        $allowedStatuses = $allowInactiveReferences
+            ? ['in_service', 'quality_check', 'ready', 'delivered']
+            : ['in_service', 'quality_check'];
+
+        if (! $serviceOrder || ! in_array($serviceOrder->status, $allowedStatuses, true)) {
+            throw ValidationException::withMessages([
+                'details.service_order_reference' => 'ثبت زمان کار باید به سفارش سرویس فعال همین شعبه متصل باشد.',
+            ]);
+        }
+
+        $technician = trim((string) ($details['technician'] ?? ''));
+        if ($technician === '') {
+            throw ValidationException::withMessages([
+                'details.technician' => 'تعیین تکنسین برای ثبت زمان کار الزامی است.',
+            ]);
+        }
+
+        try {
+            $startedAt = CarbonImmutable::parse((string) ($details['started_at'] ?? ''));
+            $endedAt = CarbonImmutable::parse((string) ($details['ended_at'] ?? ''));
+        } catch (\\Throwable) {
+            throw ValidationException::withMessages([
+                'details.started_at' => 'زمان شروع و پایان کار باید معتبر باشد.',
+                'details.ended_at' => 'زمان شروع و پایان کار باید معتبر باشد.',
+            ]);
+        }
+
+        $elapsedSeconds = $endedAt->getTimestamp() - $startedAt->getTimestamp();
+        $breakMinutes = (int) ($details['break_minutes'] ?? 0);
+
+        if (
+            $elapsedSeconds < 60
+            || $elapsedSeconds > 86400
+            || $endedAt->greaterThan(now())
+            || $breakMinutes < 0
+            || ($breakMinutes * 60) >= $elapsedSeconds
+        ) {
+            throw ValidationException::withMessages([
+                'details.ended_at' => 'بازه ثبت‌شده باید مثبت، حداکثر ۲۴ ساعت و پایان‌یافته باشد؛ وقفه نیز باید از مدت کار کمتر باشد.',
+                'details.break_minutes' => 'مدت وقفه باید نامنفی و کمتر از بازه ثبت‌شده باشد.',
+            ]);
+        }
+    }
+
+    /**
+     * Prevents simultaneous overlapping submitted/approved entries for one technician.
+     */
+    private function assertAutoServiceLaborEntryNoOverlap(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+    ): void {
+        $details = is_array($item->details) ? $item->details : [];
+        $technician = Str::lower(trim((string) ($details['technician'] ?? '')));
+        $startedAt = CarbonImmutable::parse((string) ($details['started_at'] ?? ''));
+        $endedAt = CarbonImmutable::parse((string) ($details['ended_at'] ?? ''));
+
+        $existingEntries = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('domain_key', 'auto_service')
+            ->where('record_type', 'labor_entry')
+            ->whereIn('status', ['submitted', 'approved'])
+            ->where('id', '<>', $item->getKey())
+            ->lockForUpdate()
+            ->get(['id', 'details']);
+
+        foreach ($existingEntries as $existing) {
+            $existingDetails = is_array($existing->details) ? $existing->details : [];
+            if (Str::lower(trim((string) ($existingDetails['technician'] ?? ''))) !== $technician) {
+                continue;
+            }
+
+            try {
+                $existingStart = CarbonImmutable::parse((string) ($existingDetails['started_at'] ?? ''));
+                $existingEnd = CarbonImmutable::parse((string) ($existingDetails['ended_at'] ?? ''));
+            } catch (\\Throwable) {
+                continue;
+            }
+
+            if ($startedAt->lt($existingEnd) && $existingStart->lt($endedAt)) {
+                throw ValidationException::withMessages([
+                    'details.started_at' => 'زمان ثبت‌شده با کار تأییدشده یا در انتظار تأیید همین تکنسین هم‌پوشانی دارد.',
+                ]);
+            }
+        }
+    }
+
     private function resolveLinkedStoreProductId(
         Tenant $tenant,
         Workspace $workspace,
@@ -5601,6 +5751,24 @@ final class WorkspaceIndustryWorkflowService
             if (! $run || ! in_array($run->status, ['draft', 'planned'], true)) {
                 throw ValidationException::withMessages([
                     'details' => 'جزئیات توقف فقط پیش از اعزام سری ارسال قابل ویرایش است.',
+                ]);
+            }
+        }
+
+        if ($item->domain_key === 'auto_service' && $item->record_type === 'labor_entry') {
+            $currentDetails = is_array($item->details) ? $item->details : [];
+            $currentOrderReference = Str::upper(trim((string) ($currentDetails['service_order_reference'] ?? '')));
+            $nextOrderReference = Str::upper(trim((string) ($details['service_order_reference'] ?? '')));
+
+            if ($currentOrderReference !== $nextOrderReference) {
+                throw ValidationException::withMessages([
+                    'details.service_order_reference' => 'ثبت زمان کار پس از ایجاد به سفارش سرویس دیگری منتقل نمی‌شود.',
+                ]);
+            }
+
+            if (! in_array($item->status, ['draft', 'rejected'], true)) {
+                throw ValidationException::withMessages([
+                    'details' => 'زمان کار پس از ارسال برای تأیید قابل ویرایش نیست.',
                 ]);
             }
         }
