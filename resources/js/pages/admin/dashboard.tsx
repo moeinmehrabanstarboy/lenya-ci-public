@@ -675,6 +675,16 @@ export default function PlatformAdminDashboard({
                             tone="amber"
                         />
                     </div>
+                    {!overview.queue.database_queue_available && (
+                        <p className="admin-console-muted" role="status">
+                            پایش صف در دسترس نیست؛ درایور فعلی «{overview.queue.driver}» است یا اتصال/جدول صف قابل خواندن نیست. مقدار صفر به‌عنوان سلامت صف تفسیر نشود.
+                        </p>
+                    )}
+                    {!overview.queue.failed_jobs_available && (
+                        <p className="admin-console-muted" role="status">
+                            شمارنده کارهای ناموفق صف در دسترس نیست؛ جدول یا درایور ثبت شکست‌ها قابل خواندن نیست.
+                        </p>
+                    )}
                 </section>
 
                 {overview.payments.by_provider_currency_status.length > 0 && (
