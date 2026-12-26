@@ -117,6 +117,14 @@ void test('all color variants provide light and dark semantic tokens', () => {
 void test('settings palette controls are keyboard-operable and announce the selected color', () => {
     assert.match(appearance, /<AppearancePalette \/>/);
     assert.match(paletteComponent, /role="group"/);
+    assert.match(
+        paletteCss,
+        /\.lenya-palette-option\s*\{[^}]*min-height:\s*4\.25rem;/s,
+    );
+    assert.match(
+        paletteCss,
+        /\.lenya-palette-option:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--lenya-color-interactive\)/s,
+    );
     assert.match(paletteComponent, /aria-pressed=\{selected\}/);
     assert.match(paletteComponent, /type="button"/);
     assert.match(paletteComponent, /updatePalette\(value\)/);
@@ -192,6 +200,126 @@ void test('account-scoped dashboard density is accessible, localized and spacing
             assert.ok(
                 dictionary.includes("'" + key + "':"),
                 language + ' is missing ' + key,
+            );
+        }
+    }
+});
+
+function readOklchDeclaration(source, selector, property) {
+    const selectorStart = source.indexOf(selector);
+    assert.notEqual(selectorStart, -1, `Missing CSS selector: ${selector}`);
+
+    const blockStart = source.indexOf('{', selectorStart);
+    const blockEnd = source.indexOf('}', blockStart);
+    assert.ok(blockStart >= 0 && blockEnd > blockStart);
+
+    const block = source.slice(blockStart + 1, blockEnd);
+    const declarationStart = block.indexOf(`--${property}:`);
+    assert.notEqual(
+        declarationStart,
+        -1,
+        `Missing --${property} in ${selector}`,
+    );
+
+    const colorStart = block.indexOf('oklch(', declarationStart);
+    const colorEnd = block.indexOf(')', colorStart);
+    assert.ok(colorStart >= 0 && colorEnd > colorStart);
+
+    const components = block
+        .slice(colorStart + 'oklch('.length, colorEnd)
+        .trim()
+        .split(' ')
+        .filter((component) => component.length > 0)
+        .slice(0, 3)
+        .map(Number);
+
+    assert.equal(components.length, 3);
+    assert.ok(components.every(Number.isFinite));
+
+    return components;
+}
+
+function oklchToLinearSrgb([lightness, chroma, hue]) {
+    const angle = (hue * Math.PI) / 180;
+    const a = chroma * Math.cos(angle);
+    const b = chroma * Math.sin(angle);
+
+    const l = Math.pow(
+        lightness + 0.3963377774 * a + 0.2158037573 * b,
+        3,
+    );
+    const m = Math.pow(
+        lightness - 0.1055613458 * a - 0.0638541728 * b,
+        3,
+    );
+    const s = Math.pow(
+        lightness - 0.0894841775 * a - 1.291485548 * b,
+        3,
+    );
+
+    const linear = [
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+    ];
+
+    // The browser gamut-maps tiny out-of-sRGB OKLCH excursions.
+    return linear.map((channel) => Math.min(1, Math.max(0, channel)));
+}
+
+function relativeLuminance(rgb) {
+    return (
+        0.2126 * rgb[0] +
+        0.7152 * rgb[1] +
+        0.0722 * rgb[2]
+    );
+}
+
+function contrastRatio(first, second) {
+    const firstLuminance = relativeLuminance(oklchToLinearSrgb(first));
+    const secondLuminance = relativeLuminance(oklchToLinearSrgb(second));
+    const lighter = Math.max(firstLuminance, secondLuminance);
+    const darker = Math.min(firstLuminance, secondLuminance);
+
+    return (lighter + 0.05) / (darker + 0.05);
+}
+
+void test('accent palettes meet WCAG contrast for primary text and keyboard focus in light and dark modes', () => {
+    for (const palette of ['orange', 'blue', 'green', 'red']) {
+        for (const mode of ['light', 'dark']) {
+            const paletteSelector =
+                mode === 'dark'
+                    ? `:root.dark[data-lenya-palette='${palette}']`
+                    : `:root[data-lenya-palette='${palette}']`;
+            const baseSelector = mode === 'dark' ? '.dark {' : ':root {';
+            const primary = readOklchDeclaration(
+                paletteCss,
+                paletteSelector,
+                'primary',
+            );
+            const foreground = readOklchDeclaration(
+                paletteCss,
+                paletteSelector,
+                'primary-foreground',
+            );
+            const background = readOklchDeclaration(
+                appCss,
+                baseSelector,
+                'background',
+            );
+
+            const textContrast = contrastRatio(primary, foreground);
+            // The real focus outline uses --lenya-color-interactive,
+            // which resolves to --primary for each accent palette.
+            const focusContrast = contrastRatio(primary, background);
+
+            assert.ok(
+                textContrast >= 4.5,
+                `${palette} ${mode} primary text contrast is ${textContrast.toFixed(2)}:1`,
+            );
+            assert.ok(
+                focusContrast >= 3,
+                `${palette} ${mode} focus indicator contrast is ${focusContrast.toFixed(2)}:1`,
             );
         }
     }

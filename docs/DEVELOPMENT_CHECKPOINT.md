@@ -9652,3 +9652,29 @@ Six tests were added for:
 - Changed files: `app/Services/Financial/ReverseFinancialTransaction.php` and this checkpoint.
 - Exact-head retest pending: SQLite full suite, MySQL 8.4 full suite and migration lifecycle, browser/axe validation, live speech round-trip, security audit. Security Audit on `31c55ff8` passed; browser/axe passed; live Qwen tool-call suite passed.
 - No changes to `main`, Industry Pack branch or PR state; no merge, rebase or force-push.
+
+## Assistant 2 UX — Theme palette WCAG contrast regression — 2026-12-26
+
+- Active branch: `development`. Base HEAD: `fe5e8f0c5e6f46d89d6f31820a0d5a6e0b4328c5`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added an executable contrast contract for all five appearance palette choices (default, orange, blue, green, red) in both light and dark modes.
+- The contract parses the actual OKLCH CSS tokens, converts OKLCH to linear sRGB and calculates WCAG relative luminance/contrast. It enforces:
+  - Primary text against its foreground: at least 4.5:1.
+  - The actual visible focus outline (the palette's `--lenya-color-interactive`, resolving to `--primary`) against the page background: at least 3:1.
+- The existing palette keyboard contract now also asserts the real picker target's 4.25rem minimum height and its focus-visible outline. No theme color tokens, palette behavior, persistence, or UI appearance were changed.
+- Independent local calculation of the current CSS values found all four accent palettes exceed both thresholds in both modes; the default grayscale theme also exceeds them. This is a calculation of current tokens, not execution of the newly added Node test.
+- Changed files:
+  - `tests/Frontend/DesignSystem/theme-palette.test.mjs`
+  - `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`
+  - This checkpoint.
+- CI context on base `fe5e8f0c`:
+  - Security Audit: **success**.
+  - Android APK build: **success**.
+  - Browser/Axe plus real browser action/form E2E: **success**.
+  - Live Qwen3.5 Persian generation/tool-call suite: **success**.
+  - Live Persian Piper/Faster-Whisper round-trip: **success**.
+  - SQLite full suite: 2,003 tests / 24,319 assertions / 13 skipped, with one failure in Assistant 4's financial outgoing cheque reversal (`Decimal.php:122`, negative decimal). No UX test or application behavior failed in that run; static quality/OpenAPI/frontend contracts/build were skipped after PHPUnit failed.
+  - MySQL 8.4 run `51955603558`: migrations succeeded; the full Laravel suite was still running when this UX-only test commit superseded the branch head. Its full-suite result is not claimed.
+  - Composer/npm Security Audit did not report vulnerabilities on this HEAD.
+- The new palette contrast test has not yet been executed by CI. Formatter, frontend contracts, build, and the next exact-head PHP/MySQL checks remain pending.
+- No changes to `main`, financial services, dependencies, data schema, AI services or application business behavior. No PR, merge, rebase or force-push.
+- Next: collect the exact-head formatter/contract/build results for this test; repair only reproducible UX-owned failures, then continue remaining WCAG zoom/reflow, keyboard and screen-reader acceptance.
