@@ -9827,3 +9827,18 @@ Six tests were added for:
 - No changes to procurement backend routes, request posting/approval lifecycle, database schema, permissions, financial ledger, AI services, `main`, Industry Pack or PR state. No merge, rebase or force-push.
 - NEXT_ACTION: verify formatter, frontend contracts/build, SQLite and MySQL CI for this change; fix only reproduced failures, then continue remaining non-report operational subpages and in-form guidance.
 
+
+
+
+## Assistant 2 UX — Hospitality reservation wizard contract correction — 2026-12-26
+
+- Active branch: `development`.
+- Latest implementation/test commit: `743d7a70c35ee1df9c6b5cf4d92351379691cf00` (`test(ux): correct hospitality wizard spotlight contract`), parent `ad7812c58b59c91a4d35795c45c5bfb611867ff0`.
+- Verified CI on parent `ad7812c5`: full SQLite PHPUnit, purchase-receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint passed. Frontend contracts returned 736 passed / 1 failed. The only failure was a contradictory Hospitality wizard assertion: a positive route case and exact route registry both expected the three wizard targets, while a later negative assertion expected `null`. Security Audit passed. Frontend build was skipped because contracts failed.
+- Corrected only the stale negative assertion to assert the exact wizard targets; the nested wizard step route continues to expect no inherited Spotlight. No runtime page, route, reservation flow, pricing, availability, finance or persistence behavior changed.
+- Roadmap row 3 and row 33 and Assistant 2 Worklog were synchronized in commit `743d7a7`.
+- Exact-HEAD CI triggered on `743d7a7`: tests run `52014905986` queued; Security Audit `52014905981` queued; formatter `52014906029` queued; MySQL 8.4 `52014906102` pending. No new-head CI result is claimed yet. Prior MySQL run `52013590853` was still running the full Laravel suite; it is not counted as passed.
+- Files changed in the implementation/test commit: `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`. This checkpoint synchronization is a separate documentation-only update.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR, merge, rebase or force-push was performed. No changes were made to the Industry Pack branch.
+- Browser/Axe, mobile, keyboard, screen-reader and local WAMP acceptance remain unperformed.
+- NEXT_ACTION: verify formatter and all exact-head tests/build/SQLite/MySQL/Security results on the docs-synced commit; fix only reproducible regressions, then continue remaining operational-page/form guidance and final accessibility acceptance.
