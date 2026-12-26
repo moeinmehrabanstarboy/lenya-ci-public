@@ -9196,6 +9196,7 @@ export default function OperationsLivePage({
                     <p
                         role="status"
                         className="rounded-lg border bg-muted/40 p-3 text-sm"
+                        data-lenya-tour-target="cash-register-permission-notice"
                     >
                         برای مشاهده شیفت‌ها و گردش صندوق، مجوز مشاهده امور مالی
                         لازم است.
@@ -9207,6 +9208,7 @@ export default function OperationsLivePage({
                         'حساب مالی و شعبه باید متعلق به همین Workspace باشند.',
                         <form
                             id="cash-open-shift-form"
+                            data-lenya-tour-target="cash-register-open-shift"
                             noValidate
                             onSubmit={submitCashConfirmed(
                                 'cash-open-shift-form',
@@ -9327,6 +9329,7 @@ export default function OperationsLivePage({
                         'اثر مالی از سرویس دفترکل موجود عبور می‌کند؛ ثبت تکراری با کلید یکتا رد می‌شود.',
                         <form
                             id="cash-movement-form"
+                            data-lenya-tour-target="cash-register-movement"
                             noValidate
                             onSubmit={submitCashConfirmed(
                                 'cash-movement-form',
@@ -9543,26 +9546,28 @@ export default function OperationsLivePage({
                     panel(
                         'شیفت‌ها',
                         'بستن شیفت ثبت تاریخی ایجاد می‌کند و رکوردهای مالی را حذف نمی‌کند.',
-                        <DataTable
-                            data={shifts}
-                            empty="شیفتی ثبت نشده است."
-                            columns={[
-                                { key: 'id', label: 'شناسه' },
-                                {
-                                    key: 'financial_account_id',
-                                    label: 'حساب مالی',
-                                },
-                                { key: 'status', label: 'وضعیت' },
-                                {
-                                    key: 'elapsed_seconds',
-                                    label: 'مدت شیفت',
-                                    render: (row) => (
-                                        <LiveElapsedTime
-                                            initialSeconds={Number(
-                                                row.elapsed_seconds ?? 0,
-                                            )}
-                                            running={row.status === 'open'}
-                                        />
+                        <div data-lenya-tour-target="cash-register-shifts">
+                            <DataTable
+                                data={shifts}
+                                empty="شیفتی ثبت نشده است."
+                                columns={[
+                                    { key: 'id', label: 'شناسه' },
+                                    {
+                                        key: 'financial_account_id',
+                                        label: 'حساب مالی',
+                                    },
+                                    { key: 'status', label: 'وضعیت' },
+                                    {
+                                        key: 'elapsed_seconds',
+                                        label: 'مدت شیفت',
+                                        render: (row) => (
+                                            <LiveElapsedTime
+                                                initialSeconds={Number(
+                                                    row.elapsed_seconds ?? 0,
+                                                )}
+                                                running={row.status === 'open'}
+                                            />
+                        </div>
                                     ),
                                 },
                                 {
