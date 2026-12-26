@@ -8053,8 +8053,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
-
-
     public function test_supplier_payable_partial_payment_preserves_document_fx_and_uses_payment_fx(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تطبیق نرخ تاریخی سند خرید و نرخ پرداخت تأمین‌کننده');
@@ -8238,8 +8236,6 @@ class SharedOperationsServiceTest extends TestCase
             ->where('idempotency_key', 'supplier-fx-payment-0001')
             ->count());
     }
-
-
 
     public function test_receivable_payment_replay_keeps_original_fx_rate_after_new_revision(): void
     {

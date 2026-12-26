@@ -4022,3 +4022,11 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Added the Clock3 icon import required by the database queue metrics cards.
 - Fresh CI on the resulting HEAD is required for SQLite/MySQL, static quality, frontend contracts/build and security audit. No passing result is carried forward from an earlier HEAD.
 - main and development remain untouched; no merge/rebase/cherry-pick/PR.
+
+
+## Continuation — whitespace-only PHP format follow-up — 2026-12-26
+
+- Starting HEAD: `f6186d584ae227a3472fde50906b13f5f7271069`. Symfony HttpException imports/catches were corrected in the preceding commit; the remaining formatter diff was limited to two extra blank-line gaps between tests.
+- Removed the two triple-blank gaps in `tests/Feature/Operations/SharedOperationsServiceTest.php`; no behavior or assertions changed.
+- Parent HEAD's frontend-format and Security Audit jobs succeeded, but SQLite and MySQL jobs were cancelled after another concurrent commit. The resulting latest HEAD must receive fresh complete SQLite/MySQL/static/frontend/security validation.
+- Not integration-ready. No merge/rebase/cherry-pick/PR; `main` and `development` untouched.
