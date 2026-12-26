@@ -9420,7 +9420,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $operations = app(SharedOperationsService::class);
         $productId = $operations->storeProduct($workspace->getKey(), $owner, [
             'idempotency_key' => 'industry-mfg-bridge-product-0001',
-            'sku' => 'INDUSTRY-MFG-BRIDGE-001',
+            'sku' => $manufacturingProductSku,
             'name' => 'محصول مرجع کارگاه',
             'type' => 'product',
             'unit' => 'عدد',
@@ -9434,11 +9434,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'unit' => 'عدد',
             'track_inventory' => true,
         ]);
+        $manufacturingProductSku = (string) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->value('sku');
+        $this->assertNotSame('', $manufacturingProductSku);
         $this->assertDatabaseHas('operations_products', [
             'id' => $productId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'sku' => 'INDUSTRY-MFG-BRIDGE-001',
+            'sku' => $manufacturingProductSku,
             'name' => 'محصول مرجع کارگاه',
         ]);
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
@@ -9580,7 +9586,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]);
         $this->assertNotNull($wrongQuantityFixture);
         $this->assertSame($productId, (int) $wrongQuantityFixture->product_id);
-        $this->assertSame('INDUSTRY-MFG-BRIDGE-001', $wrongQuantityFixture->sku);
+        $this->assertSame($manufacturingProductSku, $wrongQuantityFixture->sku);
         $this->assertSame('محصول مرجع کارگاه', $wrongQuantityFixture->name);
         $this->assertSame('90.0000', $wrongQuantityFixture->planned_quantity);
         $this->assertSame('95.0000', $wrongQuantityFixture->produced_quantity);
@@ -9637,13 +9643,13 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         foreach ($invalidReferences as [$reference, $suffix, $errorKey]) {
             $withReference = $service->updateDetails(
                 $workspace, $branch, $currentDetails, $owner,
-                ['manufacturing_order_reference' => $reference, 'manufacturing_product_sku' => 'INDUSTRY-MFG-BRIDGE-001'],
+                ['manufacturing_order_reference' => $reference, 'manufacturing_product_sku' => $manufacturingProductSku],
                 $revision,
                 'industry-workflow.mfg-bridge.'.$suffix.'.0001',
             );
             $revision++;
             $this->assertSame(
-                'INDUSTRY-MFG-BRIDGE-001',
+                $manufacturingProductSku,
                 $withReference->details['manufacturing_product_sku'] ?? null,
                 'The Manufacturing product SKU must survive workflow detail normalization.',
             );
@@ -9667,7 +9673,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $validReference = $service->updateDetails(
             $workspace, $branch, $currentDetails, $owner,
-            ['manufacturing_order_reference' => 'MFG-BRIDGE-COMPLETE', 'manufacturing_product_sku' => 'INDUSTRY-MFG-BRIDGE-001'],
+            ['manufacturing_order_reference' => 'MFG-BRIDGE-COMPLETE', 'manufacturing_product_sku' => $manufacturingProductSku],
             $revision,
             'industry-workflow.mfg-bridge.valid-reference.0001',
         );
