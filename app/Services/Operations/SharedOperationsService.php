@@ -6092,74 +6092,84 @@ class SharedOperationsService
             fn (string $candidate): bool => $candidate !== '',
         )));
 
-        $valueHash = hash('sha256', $value);
-        $barcode = DB::table('operations_product_barcodes')
+        $candidateHashes = array_map(
+            fn (string $candidate): string => hash('sha256', $candidate),
+            $lookupValues,
+        );
+        $candidateBarcodes = DB::table('operations_product_barcodes')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('value_hash', $valueHash)
-            ->first();
+            ->whereIn('value_hash', $candidateHashes)
+            ->orderBy('id')
+            ->get(['id', 'product_id', 'value', 'value_hash', 'format', 'status']);
+
+        // Always inspect all equivalent identifiers, not only aliases when the
+        // exact value is absent. Otherwise an exact inactive row can mask an
+        // active GTIN-equivalent alias, and a direct match can hide a second
+        // product that owns another representation of the same GTIN.
+        // Compare exact strings in PHP because MySQL collations may otherwise
+        // treat case variants as the same identifier.
+        $legacyMatches = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNotNull('barcode')
+            ->whereIn('barcode', $lookupValues)
+            ->get(['id', 'tenant_id', 'workspace_id', 'sku', 'name', 'type', 'unit', 'barcode', 'status'])
+            ->filter(fn (object $row): bool => in_array((string) $row->barcode, $lookupValues, true))
+            ->values();
+
+        $candidateProductIds = $candidateBarcodes->pluck('product_id')
+            ->merge($legacyMatches->pluck('id'))
+            ->unique();
+        if ($candidateProductIds->count() > 1) {
+            return ['status' => 'ambiguous'];
+        }
+
+        $barcode = $candidateBarcodes->first(
+            fn (object $row): bool => $row->status === 'active' && (string) $row->value === $value,
+        ) ?? $candidateBarcodes->firstWhere('status', 'active');
+
+        $inactiveValues = $candidateBarcodes
+            ->where('status', '!=', 'active')
+            ->pluck('value')
+            ->map(static fn ($candidate): string => (string) $candidate)
+            ->all();
+        $activeLegacyMatches = $legacyMatches
+            ->reject(fn (object $row): bool => in_array((string) $row->barcode, $inactiveValues, true))
+            ->values();
 
         $matchedBy = 'barcode';
-        if (! $barcode && count($lookupValues) > 1) {
-            $candidateHashes = array_map(
-                fn (string $candidate): string => hash('sha256', $candidate),
-                array_slice($lookupValues, 1),
-            );
-            $candidateBarcodes = DB::table('operations_product_barcodes')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->whereIn('value_hash', $candidateHashes)
-                ->orderBy('id')
-                ->get(['id', 'product_id', 'value', 'value_hash', 'format', 'status']);
+        $product = null;
 
-            $candidateProductIds = $candidateBarcodes->pluck('product_id')->unique();
-            if ($candidateProductIds->count() > 1) {
-                return ['status' => 'ambiguous'];
-            }
-
-            if ($candidateBarcodes->isNotEmpty()) {
-                // A product can retain inactive historical aliases while an
-                // active GTIN-equivalent alias remains usable. Prefer an
-                // active row for the same product; if all are inactive, keep
-                // the inactive result rather than treating the code as unknown.
-                $barcode = $candidateBarcodes->firstWhere('status', 'active')
-                    ?? $candidateBarcodes->first();
-                $matchedBy = 'gs1_gtin';
-            }
-        }
-
-        if ($barcode && $barcode->status !== 'active') {
-            return ['status' => 'inactive'];
-        }
-
-        $product = $barcode
-            ? DB::table('operations_products')
+        if ($barcode) {
+            $matchedBy = (string) $barcode->value === $value ? 'barcode' : 'gs1_gtin';
+            $product = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $barcode->product_id)
-                ->first()
-            : null;
-
-        // During migration/backfill, duplicate legacy values are intentionally
-        // not guessed. Compare exact strings in PHP because MySQL collations may
-        // otherwise treat case variants as the same identifier.
-        if (! $barcode) {
-            $legacyMatches = DB::table('operations_products')
+                ->first();
+        } elseif ($activeLegacyMatches->isNotEmpty()) {
+            $product = $activeLegacyMatches->first();
+            if ((string) $product->barcode !== $value || count($lookupValues) > 1) {
+                $matchedBy = 'gs1_gtin';
+            }
+        } elseif ($candidateBarcodes->isNotEmpty()) {
+            // Preserve a precise inactive result when no active equivalent
+            // identifier exists for this same product.
+            $inactiveBarcode = $candidateBarcodes->firstWhere('value', $value)
+                ?? $candidateBarcodes->first();
+            if ($inactiveBarcode->status !== 'active') {
+                return ['status' => 'inactive'];
+            }
+            $product = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->whereNotNull('barcode')
-                ->whereIn('barcode', $lookupValues)
-                ->get(['id', 'tenant_id', 'workspace_id', 'sku', 'name', 'type', 'unit', 'barcode', 'status'])
-                ->filter(fn (object $row): bool => in_array((string) $row->barcode, $lookupValues, true))
-                ->values();
-
-            $legacyProductIds = $legacyMatches->pluck('id')->unique();
-            if ($legacyProductIds->count() > 1) {
-                return ['status' => 'ambiguous'];
-            }
-
+                ->where('id', $inactiveBarcode->product_id)
+                ->first();
+            $matchedBy = (string) $inactiveBarcode->value === $value ? 'barcode' : 'gs1_gtin';
+        } else {
             $product = $legacyMatches->first();
-            if ($product && count($lookupValues) > 1) {
+            if ($product && ((string) $product->barcode !== $value || count($lookupValues) > 1)) {
                 $matchedBy = 'gs1_gtin';
             }
         }
