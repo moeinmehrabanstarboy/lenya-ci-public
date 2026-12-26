@@ -133,6 +133,7 @@ final class WorkspaceIndustryWorkflowService
         $canViewStoreOrders = $definition['key'] === 'distribution'
             && $this->canViewStoreOrderRecords($tenant, $lockedWorkspace, $actor);
         $canViewOperations = $this->permissions->allows($role, 'operations.view', (int) $lockedWorkspace->getKey());
+        $canManageOperations = $this->permissions->allows($role, 'operations.manage', (int) $lockedWorkspace->getKey());
         $canViewDistributionCollections = $canViewStoreOrders
             && $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey());
         if ($definition['key'] === 'distribution' && ! $canViewStoreOrders) {
@@ -924,6 +925,7 @@ final class WorkspaceIndustryWorkflowService
             $sportsAttendanceSummaries,
             $sportsAttendanceSummaryLimited,
             $canViewOperations,
+            $canManageOperations,
             $linkedProductsById,
             $linkedSuppliersById,
             $linkedInventoryLotsByItemId,
@@ -1079,7 +1081,26 @@ final class WorkspaceIndustryWorkflowService
                             'key' => $status,
                             'label' => $statusLabels[$status] ?? $status,
                         ],
-                        IndustryWorkflowCatalog::allowedTransitions($definition['key'], $item->record_type, $item->status),
+                        array_values(array_filter(
+                            IndustryWorkflowCatalog::allowedTransitions($definition['key'], $item->record_type, $item->status),
+                            static function (string $status) use ($definition, $item, $canManageOperations): bool {
+                                if (
+                                    $definition['key'] !== 'auto_service'
+                                    || $item->record_type !== 'part_request'
+                                    || $canManageOperations
+                                ) {
+                                    return true;
+                                }
+
+                                // Reservation, consumption and release mutate the
+                                // canonical Store stock ledger and require operations.manage.
+                                if ($item->status === 'reserved') {
+                                    return false;
+                                }
+
+                                return $status !== 'reserved';
+                            },
+                        )),
                     )
                     : [],
             ];
