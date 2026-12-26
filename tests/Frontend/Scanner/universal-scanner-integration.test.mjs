@@ -87,6 +87,13 @@ test('camera selector targets enumerated video inputs and the torch is capabilit
     assert.match(scannerDialog, /getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\)/);
 });
 
+test('camera WASM decoding is rate-limited independently of display refresh rate', () => {
+    assert.match(scannerDialog, /CAMERA_DECODE_INTERVAL_MS = 120/);
+    assert.match(scannerDialog, /timestamp - lastDecodeAtRef\.current >= CAMERA_DECODE_INTERVAL_MS/);
+    assert.match(scannerDialog, /lastDecodeAtRef\.current = timestamp/);
+    assert.match(scannerDialog, /requestAnimationFrame\(scanFrame\)/);
+});
+
 test('scan quantity validation matches the four-decimal operation contract', () => {
     assert.ok(scannerDialog.includes('!/^\\d+(?:\\.\\d{1,4})?$/u'));
     assert.ok(scannerDialog.includes('min="0.0001"'));
