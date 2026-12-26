@@ -817,15 +817,15 @@ class StagedStocktakeTest extends TestCase
             '5.0000',
             ['lot_number' => 'LOT-STOCKTAKE-001', 'expires_on' => '2027-12-31'],
         );
-        $this->receiveOpeningStock(
-            $service,
-            $workspace,
-            $owner,
-            $productId,
-            $warehouseId,
-            '3.0000',
-            ['lot_number' => 'LOT-STOCKTAKE-002', 'expires_on' => '2028-12-31'],
-        );
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '3.0000',
+            'lot_number' => 'LOT-STOCKTAKE-002',
+            'expires_on' => '2028-12-31',
+            'idempotency_key' => 'staged-stocktake-opening-lot-second-001',
+        ]);
 
         try {
             $service->recordStocktake($workspace->getKey(), $owner, [
@@ -840,7 +840,7 @@ class StagedStocktakeTest extends TestCase
             ]);
             $this->fail('Quick stocktake must not adjust a traceable product without lot identity.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('items', $exception->errors());
+            $this->assertArrayHasKey('lot_number', $exception->errors());
         }
 
         $this->assertSame(
