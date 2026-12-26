@@ -641,12 +641,21 @@ final class WorkspaceCommerceSettlementService
                 return $existingMatchId;
             }
 
-            $previous = (string) DB::table('financial_commerce_settlement_line_matches')
+            // SQLite may coerce DECIMAL SUM to a floating-point number.
+            // Fold persisted decimal strings through Decimal so partial
+            // settlements stay exact on every supported database engine.
+            $previous = '0.0000';
+            $previousMatches = DB::table('financial_commerce_settlement_line_matches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('source_type', 'sale')
                 ->where('sale_order_id', $saleOrderId)
-                ->sum('matched_amount');
+                ->orderBy('id')
+                ->pluck('matched_amount');
+
+            foreach ($previousMatches as $previousMatchAmount) {
+                $previous = Decimal::add($previous, (string) $previousMatchAmount);
+            }
 
             if (Decimal::compare(Decimal::add($previous, $matchedRevenue), (string) $sale->total_amount) > 0) {
                 throw ValidationException::withMessages([
