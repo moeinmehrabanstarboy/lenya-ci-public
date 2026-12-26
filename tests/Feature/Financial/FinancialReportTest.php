@@ -122,6 +122,10 @@ class FinancialReportTest extends TestCase
         $this->assertSame('0.3000', $summary['incomeTotal']);
         $this->assertSame('0.0000', $summary['expenseTotal']);
         $this->assertSame('0.3000', $summary['netTotal']);
+
+        $category = collect($report['categories'])->firstWhere('id', $category->getKey());
+        $this->assertNotNull($category);
+        $this->assertSame('0.3000', $category['total']);
     }
 
     public function test_base_report_distinguishes_legacy_base_entries_from_unconvertible_foreign_entries(): void
