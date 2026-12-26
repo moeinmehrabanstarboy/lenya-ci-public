@@ -11,6 +11,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -351,6 +352,147 @@ final class CommerceSettlementReconciliationTest extends TestCase
             $ledgerCountBeforePayoutLink,
             DB::table('ledger_entries')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
         );
+    }
+
+    public function test_partial_sale_settlement_matches_accumulate_exactly_across_batches(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account, $warehouse, $product, $customer] = $this->createWorkspace();
+        $saleId = $this->createPostedSale(
+            $owner,
+            $workspace,
+            $warehouse,
+            $product,
+            $customer,
+            'EXT-ORDER-PARTIAL-SETTLEMENT-0001',
+            'commerce-partial-settlement-sale-0001',
+        );
+
+        $service = app(WorkspaceCommerceSettlementService::class);
+        $date = now('UTC')->toDateString();
+        $matchIds = [];
+
+        foreach ([
+            ['gross' => '4.0000', 'key' => 'partial-sale-settlement-batch-0001', 'reference' => 'PARTIAL-SETTLEMENT-0001'],
+            ['gross' => '6.0000', 'key' => 'partial-sale-settlement-batch-0002', 'reference' => 'PARTIAL-SETTLEMENT-0002'],
+        ] as $index => $part) {
+            $payload = $this->batchPayload(
+                (int) $account->id,
+                $date,
+                [[
+                    'line_type' => 'sale',
+                    'line_reference' => 'PARTIAL-SALE-LINE-'.($index + 1),
+                    'external_order_reference' => 'EXT-ORDER-PARTIAL-SETTLEMENT-0001',
+                    'gross_amount' => $part['gross'],
+                    'discount_amount' => '0.0000',
+                ]],
+                [
+                    'gross_total' => $part['gross'],
+                    'discount_total' => '0.0000',
+                    'fee_total' => '0.0000',
+                    'refund_total' => '0.0000',
+                    'adjustment_total' => '0.0000',
+                    'net_payout' => $part['gross'],
+                ],
+                $part['key'],
+            );
+            $payload['settlement_reference'] = $part['reference'];
+
+            $batch = $service->ingest((int) $workspace->getKey(), $owner, $payload);
+            $lineId = (int) DB::table('financial_commerce_settlement_lines')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('batch_id', $batch['id'])
+                ->where('line_reference', 'PARTIAL-SALE-LINE-'.($index + 1))
+                ->value('id');
+
+            $matchIds[] = $service->matchSaleLine(
+                (int) $workspace->getKey(),
+                (int) $batch['id'],
+                $lineId,
+                $saleId,
+                $owner,
+            );
+
+            $this->assertSame(
+                $matchIds[$index],
+                $service->matchSaleLine(
+                    (int) $workspace->getKey(),
+                    (int) $batch['id'],
+                    $lineId,
+                    $saleId,
+                    $owner,
+                ),
+            );
+        }
+
+        $matchedTotal = '0.0000';
+        $saleMatches = DB::table('financial_commerce_settlement_line_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'sale')
+            ->where('sale_order_id', $saleId)
+            ->orderBy('id')
+            ->get(['matched_amount']);
+
+        foreach ($saleMatches as $match) {
+            $matchedTotal = Decimal::add($matchedTotal, (string) $match->matched_amount);
+        }
+
+        $this->assertSame('10.0000', $matchedTotal);
+        $this->assertSame(2, $saleMatches->count());
+        $this->assertSame(2, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.commerce.settlement.sale_line_matched')
+            ->count());
+
+        $overSettlement = $this->batchPayload(
+            (int) $account->id,
+            $date,
+            [[
+                'line_type' => 'sale',
+                'line_reference' => 'PARTIAL-SALE-LINE-003',
+                'external_order_reference' => 'EXT-ORDER-PARTIAL-SETTLEMENT-0001',
+                'gross_amount' => '0.0001',
+                'discount_amount' => '0.0000',
+            ]],
+            [
+                'gross_total' => '0.0001',
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '0.0001',
+            ],
+            'partial-sale-settlement-batch-0003',
+        );
+        $overSettlement['settlement_reference'] = 'PARTIAL-SETTLEMENT-0003';
+        $thirdBatch = $service->ingest((int) $workspace->getKey(), $owner, $overSettlement);
+        $thirdLineId = (int) DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $thirdBatch['id'])
+            ->value('id');
+
+        try {
+            $service->matchSaleLine(
+                (int) $workspace->getKey(),
+                (int) $thirdBatch['id'],
+                $thirdLineId,
+                $saleId,
+                $owner,
+            );
+            $this->fail('Cumulative partial settlements must not exceed the posted sale total.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('line', $exception->errors());
+        }
+
+        $this->assertSame(2, DB::table('financial_commerce_settlement_line_matches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'sale')
+            ->where('sale_order_id', $saleId)
+            ->count());
     }
 
     public function test_refund_settlement_line_matches_the_exact_immutable_credit_note(): void
