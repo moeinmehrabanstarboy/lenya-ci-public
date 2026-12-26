@@ -3689,3 +3689,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact code/test CI: Security Audit `51868054966` **success**; Tests `51868054956` **pending**; MySQL 8.4 `51868054951` **in progress** (migrations running at latest inspection). No SQLite/full-suite or MySQL suite pass is claimed yet.
 - Next: inspect exact-head CI and repair only reproduced failures, then continue remaining supplier/customer refund settlement and channel/branch reconciliation cases. Live provider delivery, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain owner-gated.
 - No changes to `main` or `development`; no history integration.
+
+
+
+## Continuation — exact cumulative sale settlement arithmetic — 2026-12-26
+
+- In `WorkspaceCommerceSettlementService::matchSaleLine()`, replaced database `SUM(matched_amount)` with a deterministic ordered fold through `Decimal::add`. This prevents SQLite numeric-affinity/floating-point aggregation from changing a cumulative cap decision relative to MySQL.
+- Added `test_partial_sale_settlement_matches_accumulate_exactly_across_batches`: a posted USD 10.0000 sale is matched across two immutable provider batches (USD 4.0000 + USD 6.0000), both exact retries return their original match IDs, and a further USD 0.0001 is rejected. It also checks exactly two match rows and two Audit events.
+- Implementation commit: `2787a108e16de8133a4cbba8b4c04518e845de38`; test commit: `399f2fee009ee607b654197291128d79671d5dd2`.
+- Exact code/test HEAD `399f2fee`: Tests `51868478002` pending; MySQL 8.4 `51868477990` queued; Security Audit `51868478049` in progress. No pass is claimed yet.
+- Previous cheque bank retry HEAD `b674c577`: Security Audit succeeded; SQLite suite still running; MySQL suite was cancelled by this newer push.
+- Next: inspect the exact-head CI results, then continue provider settlement import retry/concurrency and cross-branch/channel settlement coverage. Live provider connectivity, retention/legal policy, production restore RPO/RTO and support/SLA remain owner-gated.
+- No changes to `main` or `development`; no history integration.
