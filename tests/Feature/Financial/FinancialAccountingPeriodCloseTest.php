@@ -16,6 +16,7 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
@@ -155,6 +156,13 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
             'درآمد چندارزی دوره',
         );
         $period = $this->completedPeriod($workspace);
+
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.0800',
+            'effective_on' => $period['start'],
+            'source' => 'manual',
+        ]);
 
         app(RecordFinancialTransaction::class)->execute(
             $workspace,
