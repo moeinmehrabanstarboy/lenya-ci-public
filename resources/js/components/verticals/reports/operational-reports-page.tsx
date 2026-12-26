@@ -34,6 +34,7 @@ export type ReportTotal = { currency: string; amount: string; count: number };
 export type OperationalReportProps = {
     title: string;
     subtitle: string;
+    contextualTour?: 'store-reports';
     workspace: { id: number; name: string };
     branch: { id: number; name: string } | null;
     filters: { from: string; to: string; session_limit?: string };
@@ -91,6 +92,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
     const sessionHistoryCount = props.sessionHistoryCount ?? 0;
     const stationEvents = props.stationEvents ?? [];
     const sessionEvents = props.sessionEvents ?? [];
+    const isStoreReportGuide = props.contextualTour === 'store-reports';
     const displayTimezone =
         Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const formatEventDateTime = (value: string) =>
@@ -183,7 +185,12 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                 <p className="sr-only" aria-live="polite" aria-atomic="true">
                     {announcement}
                 </p>
-                <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <header
+                    className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"
+                    data-lenya-tour-target={
+                        isStoreReportGuide ? 'store-reports-overview' : undefined
+                    }
+                >
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold">
@@ -224,7 +231,11 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                     </div>
                 </header>
 
-                <Card>
+                <Card
+                    data-lenya-tour-target={
+                        isStoreReportGuide ? 'store-reports-filters' : undefined
+                    }
+                >
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
                             <CalendarRange className="size-4" /> بازه گزارش
@@ -640,7 +651,12 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                     </Card>
                 )}
 
-                <section className="grid min-w-0 gap-4 xl:grid-cols-[1.4fr_1fr]">
+                <section
+                    className="grid min-w-0 gap-4 xl:grid-cols-[1.4fr_1fr]"
+                    data-lenya-tour-target={
+                        isStoreReportGuide ? 'store-reports-results' : undefined
+                    }
+                >
                     <Card className="min-w-0">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base">
