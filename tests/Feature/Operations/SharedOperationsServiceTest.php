@@ -3761,7 +3761,7 @@ class SharedOperationsServiceTest extends TestCase
         $date = now('UTC')->toDateString();
         $file = UploadedFile::fake()->createWithContent(
             'third-currency-bank.csv',
-            "date,amount,currency\\n".$date.",440,JPY\\n",
+            "date,amount,currency\n".$date.",440,JPY\n",
         );
         $import = app(FinancialDocumentService::class)->importBankCsv(
             $workspace->getKey(),

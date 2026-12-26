@@ -376,3 +376,24 @@ void test('payment reversal retries keep an idempotency key across reloads witho
     assert.match(helper, /sessionStorage\.removeItem\(storageKey\)/);
     assert.doesNotMatch(helper, /JSON\.stringify\(\{[^}]*reason\s*:/s);
 });
+
+void test('payable and receivable settlement expose explicit third-currency account values', () => {
+    const payables = read('resources/js/pages/workspaces/financial-payables/index.tsx');
+    const receivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
+    const service = read('app/Services/Financial/FinancialDocumentService.php');
+
+    for (const source of [payables, receivables]) {
+        assert.match(source, /account_amount/);
+        assert.match(source, /account_exchange_rate/);
+        assert.match(source, /accountAmounts/);
+        assert.match(source, /accountExchangeRates/);
+        assert.match(source, /financialPayment\.field\.accountAmount/);
+        assert.match(source, /financialPayment\.field\.accountExchangeRate/);
+        assert.match(source, /financialPayment\.payment\.accountAmount/);
+    }
+
+    assert.match(service, /resolvePaymentAccountAmounts\(/);
+    assert.match(service, /account_amount/);
+    assert.match(service, /account_exchange_rate/);
+    assert.match(service, /payment->account_amount !== null/);
+});

@@ -43,6 +43,9 @@ type Payment = {
     reversalJournalEntryId: number | null;
     reversalReason: string | null;
     chequeLinked: boolean;
+    accountAmount: string | null;
+    accountCurrency: string | null;
+    accountExchangeRate: string | null;
 };
 type Payable = {
     id: number;
@@ -96,6 +99,8 @@ export default function FinancialPayablesPage() {
     const [paymentRates, setPaymentRates] = useState<Record<number, string>>(
         {},
     );
+    const [accountAmounts, setAccountAmounts] = useState<Record<number, string>>({});
+    const [accountExchangeRates, setAccountExchangeRates] = useState<Record<number, string>>({});
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
     const paymentAttempts = useRef<PaymentAttemptMap>({});
@@ -120,6 +125,21 @@ export default function FinancialPayablesPage() {
         Record<number, Record<string, string>>
     >({});
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
+
+    function selectedAccountFor(item: Payable): Account | undefined {
+        const accountId = Number(accounts[item.id] ?? 0);
+        return props.accounts.find((account) => account.id === accountId);
+    }
+
+    function needsAccountConversion(item: Payable): boolean {
+        const account = selectedAccountFor(item);
+        return Boolean(
+            account &&
+            account.currency !== item.currency &&
+            account.currency !== props.policy.currency,
+        );
+    }
+
     const validationValues = useMemo(() => {
         const values: Record<string, unknown> = {};
         props.payables.forEach((item) => {
@@ -132,6 +152,10 @@ export default function FinancialPayablesPage() {
                 accounts[item.id] ?? '';
             values[`payment.${item.id}.exchange_rate`] =
                 paymentRates[item.id] ?? '';
+            values[`payment.${item.id}.account_amount`] =
+                accountAmounts[item.id] ?? '';
+            values[`payment.${item.id}.account_exchange_rate`] =
+                accountExchangeRates[item.id] ?? '';
             values[`payment.${item.id}.note`] = notes[item.id] ?? '';
         });
         return values;
@@ -142,6 +166,8 @@ export default function FinancialPayablesPage() {
         amounts,
         accounts,
         paymentRates,
+        accountAmounts,
+        accountExchangeRates,
         notes,
     ]);
     const validationSchema = useMemo(() => {
@@ -176,13 +202,27 @@ export default function FinancialPayablesPage() {
                 min: 0.0001,
                 decimalPlaces: 4,
             };
+            schema[`payment.${item.id}.account_amount`] = {
+                label: translate(locale, 'financialPayment.field.accountAmount'),
+                type: 'number',
+                required: needsAccountConversion(item),
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+            schema[`payment.${item.id}.account_exchange_rate`] = {
+                label: translate(locale, 'financialPayment.field.accountExchangeRate'),
+                type: 'number',
+                required: needsAccountConversion(item),
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
             schema[`payment.${item.id}.note`] = {
                 label: translate(locale, 'financialPayment.field.note'),
                 maxLength: 255,
             };
         });
         return schema;
-    }, [props.payables, props.policy.currency, locale]);
+    }, [props.payables, props.policy.currency, props.accounts, accounts, locale]);
     const validation = useSmartFormValidation(
         validationValues,
         validationSchema,
@@ -340,6 +380,9 @@ export default function FinancialPayablesPage() {
         const accountId = accounts[item.id] ?? '';
         const amount = amounts[item.id] ?? item.remaining;
         const exchangeRate = paymentRates[item.id] ?? '';
+        const accountAmount = accountAmounts[item.id] ?? '';
+        const accountExchangeRate = accountExchangeRates[item.id] ?? '';
+        const needsAccountFx = needsAccountConversion(item);
         const note = notes[item.id] ?? '';
         if (busy !== null) return;
 
@@ -347,6 +390,8 @@ export default function FinancialPayablesPage() {
             'amount',
             'financial_account_id',
             'exchange_rate',
+            'account_amount',
+            'account_exchange_rate',
             'note',
         ];
         const isValid = fields
@@ -384,6 +429,8 @@ export default function FinancialPayablesPage() {
             amount,
             financialAccountId: Number(accountId),
             exchangeRate,
+            accountAmount: needsAccountFx ? accountAmount : '',
+            accountExchangeRate: needsAccountFx ? accountExchangeRate : '',
             note,
         });
         const signatureHash = await paymentPayloadFingerprint(payloadSignature);
@@ -454,6 +501,8 @@ export default function FinancialPayablesPage() {
                 amount,
                 financial_account_id: Number(accountId),
                 exchange_rate: exchangeRate,
+                account_amount: needsAccountFx ? accountAmount : null,
+                account_exchange_rate: needsAccountFx ? accountExchangeRate : null,
                 note,
                 idempotency_key: idempotencyKey,
             },
@@ -794,11 +843,7 @@ export default function FinancialPayablesPage() {
                     </Card>
                 ) : (
                     props.payables.map((item) => {
-                        const selectableAccounts = props.accounts.filter(
-                            (account) =>
-                                account.currency === item.currency ||
-                                account.currency === props.policy.currency,
-                        );
+                        const selectableAccounts = props.accounts;
                         return (
                             <Card key={item.id} data-lenya-tour-target="financial-payables-records">
                                 <CardHeader>
@@ -1037,7 +1082,13 @@ export default function FinancialPayablesPage() {
                                                             {money(
                                                                 payment.amount,
                                                                 payment.currency,
-                                                            )}{' '}
+                                                            )}
+                                                            {payment.accountAmount && payment.accountCurrency && payment.accountCurrency !== payment.currency
+                                                                ? ' · ' + translate(locale, 'financialPayment.payment.accountAmount', {
+                                                                      amount: payment.accountAmount,
+                                                                      currency: payment.accountCurrency,
+                                                                  })
+                                                                : ''}{' '}
                                                             · سند #
                                                             {
                                                                 payment.journalEntryId
@@ -1333,6 +1384,18 @@ export default function FinancialPayablesPage() {
                                                                 item,
                                                                 'financial_account_id',
                                                             );
+                                                            setAccountAmounts((current) => {
+                                                                const next = { ...current };
+                                                                delete next[item.id];
+                                                                return next;
+                                                            });
+                                                            setAccountExchangeRates((current) => {
+                                                                const next = { ...current };
+                                                                delete next[item.id];
+                                                                return next;
+                                                            });
+                                                            clearPaymentFieldError(item, 'account_amount');
+                                                            clearPaymentFieldError(item, 'account_exchange_rate');
                                                         }}
                                                         className="h-10 rounded-md border bg-background px-3"
                                                     >
@@ -1369,6 +1432,54 @@ export default function FinancialPayablesPage() {
                                                         )}
                                                     />
                                                 </label>
+                                                {needsAccountConversion(item) && selectedAccountFor(item) && (
+                                                    <>
+                                                        <label className="grid gap-1 text-sm">
+                                                            <span>{translate(locale, 'financialPayment.field.accountAmount')}</span>
+                                                            <MoneyInput
+                                                                id={`payable-${item.id}-payment-account_amount`}
+                                                                required
+                                                                value={accountAmounts[item.id] ?? ''}
+                                                                onValueChange={(value) => {
+                                                                    setAccountAmounts((current) => ({ ...current, [item.id]: value }));
+                                                                    clearPaymentFieldError(item, 'account_amount');
+                                                                }}
+                                                                currency={selectedAccountFor(item)?.currency ?? item.currency}
+                                                                min="0.0001"
+                                                                density="compact"
+                                                            />
+                                                            <InputError
+                                                                id={`payable-${item.id}-payment-account_amount-error`}
+                                                                role="alert"
+                                                                message={paymentFieldError(item, 'account_amount')}
+                                                            />
+                                                        </label>
+                                                        <label className="grid gap-1 text-sm">
+                                                            <span>
+                                                                {translate(locale, 'financialPayment.field.accountExchangeRate')} · {props.policy.currency}
+                                                            </span>
+                                                            <input
+                                                                id={`payable-${item.id}-payment-account_exchange_rate`}
+                                                                required
+                                                                inputMode="decimal"
+                                                                value={accountExchangeRates[item.id] ?? ''}
+                                                                onChange={(event) => {
+                                                                    setAccountExchangeRates((current) => ({ ...current, [item.id]: event.target.value }));
+                                                                    clearPaymentFieldError(item, 'account_exchange_rate');
+                                                                }}
+                                                                onBlur={() => validation.validateField(validationKey(item, 'payment', 'account_exchange_rate'))}
+                                                                aria-invalid={Boolean(paymentFieldError(item, 'account_exchange_rate'))}
+                                                                aria-describedby={paymentFieldError(item, 'account_exchange_rate') ? `payable-${item.id}-payment-account_exchange_rate-error` : undefined}
+                                                                className="h-10 rounded-md border bg-background px-3"
+                                                            />
+                                                            <InputError
+                                                                id={`payable-${item.id}-payment-account_exchange_rate-error`}
+                                                                role="alert"
+                                                                message={paymentFieldError(item, 'account_exchange_rate')}
+                                                            />
+                                                        </label>
+                                                    </>
+                                                )}
                                                 <label className="grid gap-1 text-sm">
                                                     <span>
                                                         نرخ تبدیل پرداخت به ارز
