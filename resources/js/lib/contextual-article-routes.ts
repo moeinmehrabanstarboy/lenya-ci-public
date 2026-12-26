@@ -36,7 +36,7 @@ const CONTEXTUAL_GUIDE_ARTICLES: readonly {
     },
     {
         pattern:
-            /^\/workspaces\/[^/]+(?:\/branches\/[^/]+)?\/hospitality(?:\/|$)/,
+            /^\/workspaces\/[^/]+(?:\/branches\/[^/]+)?\/hospitality(?:\/(?!reservations\/new(?:\/|$))|$)/,
         slug: 'hospitality-operations',
     },
     {

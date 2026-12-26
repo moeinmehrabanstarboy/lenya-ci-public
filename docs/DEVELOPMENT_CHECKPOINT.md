@@ -9766,3 +9766,14 @@ Six tests were added for:
 - Local WAMP deployment and real browser/mobile/keyboard/screen-reader/Axe acceptance are not complete.
 - Protected `main` SHA remains `0339f608ea3055254128e7008210a1311838a14d`. No PR, merge, rebase, force-push or branch deletion.
 - NEXT_ACTION: collect exact-head tests/MySQL results, fix only evidenced failures, then continue remaining operational subpages and permission-aware in-form help.
+
+
+## Assistant 4 — frontend contract CI repairs — 2026-12-26
+
+- Active branch: `development`; base HEAD: `7afbe548b7a334da3656e74c33e969d4cf385331`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact SQLite/frontend quality run on code-equivalent `71413e88`: backend PHPUnit and workflow tests passed; the frontend contract stage reported 5 failures (731 passed / 736 total).
+- Updated Oxfmt-sensitive tests without weakening behavior: the payable card assertion accepts the multi-line `<Card key={item.id}` opening; reversal length checks tolerate multi-line JSX props; the SPA test verifies equivalent `router.visit` calls across whitespace changes.
+- Fixed the Hospitality guide route so the reservation-creation wizard remains in the workspace guide rather than inheriting the generic Hospitality article. Report-wrapper assertions now apply only where a shared wrapper exists; the personal-finance report page's own DOM target is checked directly.
+- No payment, bank, cheque or ledger production logic changed in this slice. Third-currency settlement and the signed cheque reversal fix remain in the branch history.
+- Next: run exact-head SQLite/frontend contracts and build, MySQL 8.4 full suite and migration rollback/reapply, Security Audit and browser/axe acceptance.
+- No changes to `main`, Industry Pack feature branch or PR state; no merge, rebase or force-push.

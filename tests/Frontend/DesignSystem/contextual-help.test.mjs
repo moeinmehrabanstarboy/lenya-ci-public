@@ -2050,7 +2050,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
                     pageSource.includes(
                         "section === '" + operationsSection + "'",
                     );
-            } else if (target.includes('-reports-')) {
+            } else if (target.includes('-reports-') && reportWrapperSource) {
                 const reportVertical = target.slice(
                     0,
                     target.indexOf('-reports-'),

@@ -501,11 +501,13 @@ void test('secondary workspace and assistant navigation stay inside the Inertia 
     assert.ok(operationsLive.includes('href={link.url}'));
     assert.ok(operationsLive.includes('workspaceId'));
 
-    assert.ok(
-        reservationWizard.includes("router.visit(base + '/reservations/new')"),
+    assert.match(
+        reservationWizard,
+        /router\.visit\(\s*base \+ '\/reservations\/new'\s*,?\s*\)/,
     );
-    assert.ok(
-        reservationWizard.includes("router.visit(base + '/reservations')"),
+    assert.match(
+        reservationWizard,
+        /router\.visit\(\s*base \+ '\/reservations'\s*,?\s*\)/,
     );
     assert.doesNotMatch(
         reservationWizard,

@@ -290,8 +290,8 @@ void test('payable and receivable payment reversal forms are accessible, idempot
             source,
             /aria-invalid=\{Boolean\(\s*reversalErrors\[\s*payment\s*\.id\s*\],?\s*\)\}/,
         );
-        assert.match(source, /maxLength=\{500\}/);
-        assert.match(source, /minLength=\{5\}/);
+        assert.match(source, /maxLength=\{\s*500\s*\}/);
+        assert.match(source, /minLength=\{\s*5\s*\}/);
         assert.match(source, /getFinancialPaymentReversalAttempt\(/);
     }
 

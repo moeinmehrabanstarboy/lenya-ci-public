@@ -1706,7 +1706,7 @@ void test('payables payment form remains inside the shared disclosure-aware Card
     const page = readRaw(
         'resources/js/pages/workspaces/financial-payables/index.tsx',
     );
-    const cardOpening = page.match(/<Card key=\{item\.id\}[^>]*>/);
+    const cardOpening = page.match(/<Card\s+key=\{item\.id\}[^>]*>/);
     const cardStart = cardOpening?.index ?? -1;
     const formStart = page.indexOf('<form', cardStart);
     const cardEnd = page.indexOf('</Card>', formStart);
