@@ -8717,7 +8717,7 @@ class FinancialDocumentService
                         || (int) $allocation->journal_entry_id !== (int) $item->journal_entry_id
                         || ! $payment
                         || (int) $payment->journal_entry_id !== (int) $allocation->journal_entry_id
-                        || strtoupper((string) $allocation->direction) !== $expectedDirection
+                        || strtolower((string) $allocation->direction) !== $expectedDirection
                         || strtoupper((string) $allocation->currency) !== strtoupper((string) $cheque->currency)
                         || Decimal::compare((string) $allocation->amount, '0') <= 0
                         || strtoupper((string) $payment->currency) !== strtoupper((string) $allocation->currency)
