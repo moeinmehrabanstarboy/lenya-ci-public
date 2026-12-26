@@ -371,13 +371,23 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
         DB::table('platform_retention_status')
             ->where('id', $staleRun->id)
-            ->update(['last_run_started_at' => now()->subMinutes(31)]);
+            ->update([
+                'last_run_started_at' => now()->subMinutes(31),
+                'updated_at' => now()->subMinutes(31),
+            ]);
 
         $freshRunToken = $recorder->start('growth_media_assets', true, null, 100);
         $freshRun = DB::table('platform_retention_status')
             ->where('job_key', 'growth_media_assets')
             ->firstOrFail();
         $this->assertSame($freshRunToken, $freshRun->run_token);
+
+        // A long-running process with an old start time but a recent heartbeat
+        // is healthy and must not be reported as stale.
+        DB::table('platform_retention_status')
+            ->where('id', $freshRun->id)
+            ->update(['last_run_started_at' => now()->subMinutes(45)]);
+        $recorder->heartbeat($freshRunToken);
 
         $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
         $this->assertSame('running', $metrics['retention_runs']['tracking']['last_run_status']);
