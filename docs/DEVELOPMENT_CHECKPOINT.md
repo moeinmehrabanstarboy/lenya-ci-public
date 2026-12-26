@@ -5695,3 +5695,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - CI for exact code/test HEAD `ff901624`: initial workflows `51872472381` (MySQL), `51872472259` (Tests), `51872472210` (Security) were cancelled immediately by the follow-on push. Preceding code SHA `9a37c2c` has Tests `51872474404` pending, MySQL `51872474417` in progress (full Laravel suite running), and Security Audit `51872474352` success. This is not exact-test-HEAD validation.
 - A fresh CI run on checkpointed `ff901624` HEAD is required. No full SQLite or MySQL pass is claimed yet.
 - Branch comparison with `development`: diverged, ahead 1533 / behind 1370, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — exact account-currency bank balance from grouped payment rows — 2026-12-26
+
+- Feature branch code/test HEAD: `38ecd4e7be4a16541e14155a9b46232813f07a66`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; observed `development` is `7e4b72dd090801d8df2e88c49d9ba313e9206112`.
+- Refactored `FinancialDocumentService::bankLedgerBalanceAsOf()` so payable, receivable, customer credit-note refunds (including reversals), immediate credit-note refunds (including reversals), and supplier purchase-return refunds (including reversals) retain their raw decimal snapshots and are folded per journal-entry/account in PHP with `Decimal::add`.
+- The source rows are filtered by the same Tenant, Workspace, account, cutoff date, account branch and user's branch scope as the ledger query. The original source precedence for a journal/account is preserved; document-currency amounts are used when they equal account currency, otherwise the stored base/account-currency amount is used.
+- The final ledger-line scan remains chunked; debit adds and credit subtracts with signed Decimal arithmetic. The bank-ledger-balance method contains no SQL `SUM()` decision aggregate. The larger `FinancialDocumentService` still has unrelated aggregation queries outside this method.
+- Added `test_bank_ledger_balance_sums_multiple_payment_rows_for_one_journal_with_exact_decimals`: two receivable-payment source rows of USD `0.1000` and `0.2000` share one journal-entry/account; a bank statement withdrawal of USD `0.3000` yields an exact account ledger balance of USD `99.7000` from USD `100.0000` opening and zero ledger difference.
+- Implementation commits: `ae0d38ebae8cfe9d76ee810e664186b5d882aec4`, `cb0a1d76d41b41f16f0187393f61e7fbd2b5d652`, `70f916ed47727ceae79476488882d7b57c445781`. Test commit: `38ecd4e7be4a16541e14155a9b46232813f07a66`.
+- Changed files: `app/Services/Financial/FinancialDocumentService.php` and `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`, plus checkpoints. No migration or ledger-posting behavior was changed.
+- Exact-head CI for `38ecd4e`: Tests `51873787342` **in progress** (PHP dependencies installing at latest poll); MySQL 8.4 `51873787365` **in progress** (migrations running); Security Audit `51873787312` **success**. No full SQLite or MySQL suite pass is claimed yet.
+- Previous source-only/format candidates were superseded by the test commit. `main` and `development` were not changed; no merge, rebase, cherry-pick or PR action.
