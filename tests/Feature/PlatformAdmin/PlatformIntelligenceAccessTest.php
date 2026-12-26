@@ -735,6 +735,11 @@ final class PlatformIntelligenceAccessTest extends TestCase
 
         $this->assertSame("'=1+1", $sanitizer->invoke($controller, '=1+1'));
         $this->assertSame("'  @SUM(A1:A2)", $sanitizer->invoke($controller, '  @SUM(A1:A2)'));
+        $this->assertSame("'\t=1+1", $sanitizer->invoke($controller, "\t=1+1"));
+        $this->assertSame("'\n=1+1", $sanitizer->invoke($controller, "\n=1+1"));
+        $this->assertSame("'\r@SUM(A1:A2)", $sanitizer->invoke($controller, "\r@SUM(A1:A2)"));
+        $this->assertSame("'\u{00A0}=1+1", $sanitizer->invoke($controller, "\u{00A0}=1+1"));
+        $this->assertSame("'\u{FEFF}=1+1", $sanitizer->invoke($controller, "\u{FEFF}=1+1"));
         $this->assertSame("'+cmd", $sanitizer->invoke($controller, '+cmd'));
         $this->assertSame("'-1+2", $sanitizer->invoke($controller, '-1+2'));
         $this->assertSame('ordinary text', $sanitizer->invoke($controller, 'ordinary text'));
