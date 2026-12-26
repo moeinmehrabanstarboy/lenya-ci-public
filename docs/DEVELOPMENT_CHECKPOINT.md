@@ -6072,3 +6072,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current branch head before this checkpoint update: `bcefc6c16c2664ab4f719ab2e47cb6063df73e61`. Compare to `development`: `diverged`, 1,680 ahead / 1,501 behind. PR #180 remains open, unmerged, and targets `main`; no target or history operation was performed.
 - CI: exact test commit `bcefc6c...` has Security Audit run `52023387020` pending under the PR event. No exact-head PHPUnit/quality or MySQL run was returned for this test-only commit. The previous three workflow runs belong to code commit `82583b6...`, not this latest test commit; their pending/in-progress states are not a completed validation. No local PHP/Composer/PHPUnit/MySQL/Node/browser runtime is available.
 - Next: collect the PR Security Audit and determine whether quality/MySQL jobs trigger for this commit; rerun through supported workflow paths if available. Continue review only on this feature branch. `main` and `development` remain untouched; no merge or PR retarget is authorized.
+
+
+### Platform admin setup command environment guard regression — 2026-12-26
+
+- Added a regression test proving `lenya:setup-platform-admin` refuses to run when the Laravel environment is `production`, does not create `admin@lenya.test`, and leaves the environment file byte-for-byte unchanged.
+- Commit: `d7d56c27739fd627f132b0196cd37b89603991ba`.
+- This is test-only. It follows the route-guard test commit `bcefc6c16c2664ab4f719ab2e47cb6063df73e61`; the latest code changes remain those recorded above.
+- Current branch head before this checkpoint update: `d7d56c27739fd627f132b0196cd37b89603991ba`. Development has advanced to `acbf2732d2b538f5523a5535aba1cad533783a1e` at the last confirmed read; latest comparison is `diverged`, 1,683 ahead / 1,503 behind. PR #180 remains open against `main` and unmerged. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head CI lookup for `d7d56c2...` had not returned any workflow runs at checkpoint time. Security Audit `52023245276` succeeded for prior code SHA `82583b6...`; SQLite quality `52023245250` and MySQL run `52023245254` also target that prior SHA, with MySQL cancelled and SQLite still in progress at the last poll. Security Audit `52023387020` targets `bcefc6c...` and was pending at the last poll. None of these validate the latest test-only commit.
+- No local runtime is available; no local tests are claimed. Next: poll exact-head workflows, inspect quality-suite result and any route/test failures, then continue hardening only reproducible issues. Preserve protected branches and do not retarget/merge PR #180.
