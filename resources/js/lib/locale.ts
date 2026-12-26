@@ -1086,6 +1086,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'فقط مقدار یا وزن واقعاً دریافت‌شده و باقی‌مانده را ثبت کن. دریافت جزئی، مقدار باقی‌مانده سفارش را برای مرحله بعد حفظ می‌کند.',
         'operations.purchasing.returnHint':
             'مرجوعی را فقط از مقدار قبلاً دریافت‌شده ثبت کن. دلیل و مقدار هر قلم را مشخص کن؛ بازپرداخت مالی نیازمند حساب و مجوز مجاز است.',
+        'operations.inventory.adjustmentHint':
+            'کالا، انبار و جهت گردش را دقیق انتخاب کن. برای تعدیل مقداری، واحد و مقدار واقعی را وارد کن؛ روش ارزش‌گذاری فقط برای ثبت بهای موجودی موجود است و مقدار را دوباره تغییر نمی‌دهد. دلیل تعدیل الزامی است.',
+        'operations.inventory.transferHint':
+            'مبدأ و مقصد باید دو انبار متفاوت از یک شعبه باشند. مقدار قابل انتقال را با واحد صحیح وارد کن؛ خروج از مبدأ و ورود به مقصد در یک تراکنش ثبت می‌شوند.',
+        'operations.inventory.stocktakeHint':
+            'مقدار واقعی شمارش‌شده را وارد کن، نه اختلاف با دفتر. مقدار شمارش جایگزین مانده فعلی می‌شود و اختلاف به‌عنوان نتیجه موجودی‌گیری ثبت خواهد شد.',
+        'operations.sales.draftHint':
+            'پیش‌نویس با نهایی‌سازی فروش متفاوت است. پیش از ثبت، مشتری، انبار، ارز و مقدار و قیمت هر قلم را بازبینی کن؛ سند فقط با اقدام نهایی‌سازی ثبت فروش می‌شود.',
+        'operations.sales.postHint':
+            'پیش از نهایی‌سازی، جمع سند و ارز را کنترل کن. اگر ارز سند با ارز فضای کاری متفاوت است، نرخ تبدیل معتبر لازم است؛ اصلاح سند ثبت‌شده از مسیر برگشت انجام می‌شود.',
+        'operations.sales.returnHint':
+            'فقط فروش ثبت‌شده قابل برگشت است و مقدار هر قلم به مانده قابل برگشت محدود می‌شود. بازپرداخت مالی اختیاری است؛ مبلغ باید با ارزش اقلام برگشتی تطبیق داشته باشد و حساب مجاز انتخاب شود.',
         'operations.result.processing': 'در حال ثبت عملیات...',
         'operations.result.saved': 'عملیات با موفقیت ثبت شد.',
         'operations.result.validationFailed': 'اعتبارسنجی انجام نشد.',
@@ -5034,6 +5046,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Record only the quantity or weight actually received and still outstanding. A partial receipt keeps the remaining order quantity available for the next receipt.',
         'operations.purchasing.returnHint':
             'Return only goods that have already been received. Enter a reason and quantity for each item; a financial refund requires an authorized account and permission.',
+        'operations.inventory.adjustmentHint':
+            'Select the product, warehouse and movement direction carefully. For a quantity adjustment, enter the actual amount and unit; the valuation-only method records the value of existing stock without changing its quantity. A reason is required.',
+        'operations.inventory.transferHint':
+            'The source and destination must be two different warehouses in the same branch. Enter the transferable quantity in the correct unit; the source decrease and destination increase are recorded atomically.',
+        'operations.inventory.stocktakeHint':
+            'Enter the actual counted quantity, not the difference from the ledger. The count replaces the current balance and the variance is recorded as the stocktake result.',
+        'operations.sales.draftHint':
+            'A draft is different from a finalized sale. Review the customer, warehouse, currency and every item quantity and price; the sale is posted only by the finalization action.',
+        'operations.sales.postHint':
+            'Review the document total and currency before finalizing. When the document currency differs from the workspace currency, a valid exchange rate is required; a posted document is corrected through the return workflow.',
+        'operations.sales.returnHint':
+            'Only posted sales can be returned, and each item is limited to its remaining returnable quantity. A financial refund is optional; when used, its amount must match the value of returned items and use an authorized account.',
         'operations.result.processing': 'Saving operation…',
         'operations.result.saved': 'Operation completed successfully.',
         'operations.result.validationFailed': 'Validation failed.',
@@ -9032,6 +9056,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '只登记实际收到且尚未登记的数量或重量。部分收货会保留订单剩余数量，供后续收货使用。',
         'operations.purchasing.returnHint':
             '退货数量不得超过已收货数量。请填写原因和每项商品的退货数量；财务退款需要获授权的账户和权限。',
+        'operations.inventory.adjustmentHint':
+            '请仔细选择商品、仓库和流水方向。数量调整时输入实际数量及单位；仅估值方式用于记录现有库存价值，不会再次改变数量。必须填写原因。',
+        'operations.inventory.transferHint':
+            '调出和调入必须是同一分支内两个不同的仓库。请使用正确单位填写可调拨数量；调出和调入会在同一事务中原子完成。',
+        'operations.inventory.stocktakeHint':
+            '请输入实际盘点数量，而不是与账面数量的差额。盘点数量会替换当前库存余额，差异将作为盘点结果记录。',
+        'operations.sales.draftHint':
+            '销售草稿不同于已完成销售。保存前请核对客户、仓库、币种以及每项商品的数量和价格；只有执行最终确认操作后才会记账销售。',
+        'operations.sales.postHint':
+            '最终确认前请检查单据总额和币种。如果单据币种与工作空间币种不同，则需要有效汇率；已入账单据应通过退货流程更正。',
+        'operations.sales.returnHint':
+            '只有已入账销售可以退货，且每项商品的退货数量不得超过剩余可退数量。财务退款是可选的；如退款，金额必须与退回商品价值相符，并使用获授权的账户。',
         'operations.result.processing': '正在提交操作…',
         'operations.result.saved': '操作已成功完成。',
         'operations.result.validationFailed': '验证失败。',
@@ -12802,6 +12838,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Enregistrez uniquement la quantité ou le poids réellement reçu et restant à réceptionner. Une réception partielle conserve le reliquat de la commande pour la prochaine réception.',
         'operations.purchasing.returnHint':
             'Retournez uniquement les articles déjà réceptionnés. Indiquez un motif et une quantité pour chaque article ; un remboursement financier nécessite un compte et une autorisation valides.',
+        'operations.inventory.adjustmentHint':
+            'Sélectionnez soigneusement l’article, l’entrepôt et le sens du mouvement. Pour un ajustement quantitatif, saisissez la quantité réelle et son unité ; la méthode d’évaluation enregistre uniquement la valeur du stock existant sans modifier sa quantité. Un motif est obligatoire.',
+        'operations.inventory.transferHint':
+            'La source et la destination doivent être deux entrepôts différents de la même succursale. Saisissez la quantité transférable dans la bonne unité ; la sortie et l’entrée sont enregistrées dans une seule transaction atomique.',
+        'operations.inventory.stocktakeHint':
+            'Saisissez la quantité réellement comptée, et non l’écart par rapport au registre. Le comptage remplace le solde actuel et l’écart est enregistré comme résultat de l’inventaire.',
+        'operations.sales.draftHint':
+            'Un brouillon est différent d’une vente finalisée. Vérifiez le client, l’entrepôt, la devise et la quantité ainsi que le prix de chaque article ; la vente n’est comptabilisée qu’après l’action de finalisation.',
+        'operations.sales.postHint':
+            'Vérifiez le total et la devise du document avant la finalisation. Si la devise du document diffère de celle de l’espace de travail, un taux de change valide est requis ; une vente validée se corrige via le processus de retour.',
+        'operations.sales.returnHint':
+            'Seules les ventes validées peuvent être retournées, dans la limite de la quantité encore retournable pour chaque article. Le remboursement financier est facultatif ; s’il est utilisé, son montant doit correspondre à la valeur des articles retournés et utiliser un compte autorisé.',
         'operations.result.processing': 'Enregistrement de l’opération…',
         'operations.result.saved': 'L’opération a été effectuée avec succès.',
         'operations.result.validationFailed': 'La validation a échoué.',
@@ -17058,6 +17106,18 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Указывайте только фактически полученное и ещё не принятое количество или вес. Частичная приёмка сохраняет остаток заказа для следующего этапа.',
         'operations.purchasing.returnHint':
             'Возвращайте только уже принятый товар. Укажите причину и количество по каждой позиции; финансовый возврат требует разрешённого счёта и соответствующего права.',
+        'operations.inventory.adjustmentHint':
+            'Тщательно выберите товар, склад и направление движения. Для количественной корректировки укажите фактическое количество и единицу; режим оценки записывает только стоимость существующего запаса и не меняет его количество. Причина обязательна.',
+        'operations.inventory.transferHint':
+            'Склад отправления и склад назначения должны быть разными складами одного филиала. Укажите доступное количество в правильной единице; списание и поступление выполняются атомарно в одной транзакции.',
+        'operations.inventory.stocktakeHint':
+            'Введите фактически пересчитанное количество, а не разницу с учётом. Результат пересчёта заменяет текущий остаток, а расхождение сохраняется как результат инвентаризации.',
+        'operations.sales.draftHint':
+            'Черновик отличается от проведённой продажи. Перед сохранением проверьте клиента, склад, валюту, количество и цену каждой позиции; продажа отражается в учёте только после финального подтверждения.',
+        'operations.sales.postHint':
+            'Перед завершением проверьте итог документа и валюту. Если валюта документа отличается от валюты рабочего пространства, требуется корректный курс обмена; проведённая продажа исправляется через возврат.',
+        'operations.sales.returnHint':
+            'Возврат возможен только для проведённых продаж и ограничен оставшимся доступным количеством по каждой позиции. Финансовый возврат необязателен; при его использовании сумма должна соответствовать стоимости возвращённых товаров, а счёт должен быть разрешён.',
         'operations.result.processing': 'Операция выполняется…',
         'operations.result.saved': 'Операция успешно завершена.',
         'operations.result.validationFailed': 'Проверка данных не пройдена.',

@@ -1033,6 +1033,12 @@ void test('every contextual guide and control is translated in all supported loc
         'operations.purchasing.draftHint',
         'operations.purchasing.receiptHint',
         'operations.purchasing.returnHint',
+        'operations.inventory.adjustmentHint',
+        'operations.inventory.transferHint',
+        'operations.inventory.stocktakeHint',
+        'operations.sales.draftHint',
+        'operations.sales.postHint',
+        'operations.sales.returnHint',
     ]) {
         assert.equal(
             localeMessages.split("'" + key + "':").length - 1,

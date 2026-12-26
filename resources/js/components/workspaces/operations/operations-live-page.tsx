@@ -5264,6 +5264,12 @@ export default function OperationsLivePage({
                             )}
                             className="grid gap-3 md:grid-cols-3"
                         >
+                            <p
+                                role="note"
+                                className="md:col-span-3 rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                            >
+                                {translate(locale, 'operations.inventory.adjustmentHint')}
+                            </p>
                             <SelectField
                                 id="inventory-adjustment-product"
                                 label="کالا"
@@ -5596,6 +5602,12 @@ export default function OperationsLivePage({
                             )}
                             className="grid gap-3 md:grid-cols-3"
                         >
+                            <p
+                                role="note"
+                                className="md:col-span-3 rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                            >
+                                {translate(locale, 'operations.inventory.transferHint')}
+                            </p>
                             <SelectField
                                 id="inventory-transfer-product"
                                 label="کالا"
@@ -5874,6 +5886,12 @@ export default function OperationsLivePage({
                                 )}
                                 className="space-y-3"
                             >
+                                <p
+                                    role="note"
+                                    className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                                >
+                                    {translate(locale, 'operations.inventory.stocktakeHint')}
+                                </p>
                                 <div className="grid gap-3 md:grid-cols-2">
                                     <SelectField
                                         id="stocktake-warehouse"
@@ -6460,6 +6478,14 @@ export default function OperationsLivePage({
                             برای نهایی‌سازی فروش POS و دریافت وجه، مجوز مدیریت
                             مالی لازم است. امکان ایجاد پیش‌نویس فروش همچنان به
                             مجوز عملیات وابسته است.
+                        </p>
+                    ) : null}
+                    {section === 'sales' ? (
+                        <p
+                            role="note"
+                            className="mb-3 rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                        >
+                            {translate(locale, 'operations.sales.draftHint')}
                         </p>
                     ) : null}
                     {panel(
@@ -7525,6 +7551,14 @@ export default function OperationsLivePage({
                                                         id={`sale-post-${row.id}-settings`}
                                                         className="grid gap-2"
                                                     >
+                                                        {section === 'sales' ? (
+                                                            <p
+                                                                role="note"
+                                                                className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                                                            >
+                                                                {translate(locale, 'operations.sales.postHint')}
+                                                            </p>
+                                                        ) : null}
                                                         {scalarString(
                                                             row.currency,
                                                             props.workspace
@@ -8494,6 +8528,12 @@ export default function OperationsLivePage({
                                                         id={`sale-return-${row.id}`}
                                                         className="flex min-w-[15rem] flex-col gap-2"
                                                     >
+                                                        <p
+                                                            role="note"
+                                                            className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground"
+                                                        >
+                                                            {translate(locale, 'operations.sales.returnHint')}
+                                                        </p>
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                             {orderLines(
                                                                 row.id,
