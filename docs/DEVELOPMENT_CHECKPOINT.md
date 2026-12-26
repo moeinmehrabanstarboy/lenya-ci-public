@@ -5641,3 +5641,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI for `8e422a96`: Tests `51871290246` pending; MySQL 8.4 `51871290289` pending; Security Audit `51871290260` queued at last poll.
 - Prior candidate `15df2bf`: Security Audit `51871038374` succeeded; Tests `51871038439` were cancelled by the subsequent test-only push; MySQL `51871038359` remained in progress. No full-suite or MySQL pass is claimed.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+
+### Assistant 4 — cross-branch commerce settlement evidence guards — 2026-12-26
+
+- Feature code/test HEAD: `97b66bc1c04836cb02df471bdd67866764d4b068`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added a branch-finance-manager import regression: an active Workspace manager assigned only to branch A cannot import provider settlement evidence into branch B's bank account. The test checks the authorization failure and verifies no batch, line or import Audit event is persisted.
+- Added an owner-level cross-branch matching regression: a valid branch-A settlement line cannot be matched to a posted sale stored in branch B, and the batch payout cannot be linked to an exact-amount/reference bank row belonging to branch B. Both paths fail before inserting match evidence; the bank statement row remains unmatched and the ledger count remains unchanged.
+- Production guards were already present and are explicitly verified: branch-scoped bank-account access at ingestion, sale warehouse branch compatibility, and exact bank account ID matching for provider payouts.
+- Test commit: `97b66bc1c04836cb02df471bdd67866764d4b068`; test file content SHA: `a5a75e02917e36063389a7413b1b77e8e21781a7`.
+- Exact-head CI for `97b66bc`: Tests `51871380090` pending; MySQL 8.4 `51871380097` pending; Security Audit `51871380115` queued at last poll.
+- Previous candidate `8e422a96`: Security Audit `51871290260` succeeded; Tests `51871290246` cancelled by the subsequent test-only push; MySQL `51871290289` remained in progress. No full-suite or MySQL pass is claimed.
+- No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
