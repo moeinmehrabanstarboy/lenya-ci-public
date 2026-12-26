@@ -123,6 +123,34 @@ class PlatformAdminSetupCommandTest extends TestCase
     }
 
 
+    public function test_allowlist_writer_refuses_out_of_range_existing_and_configured_ids_without_writing(): void
+    {
+        $path = $this->app->environmentFilePath();
+        $contents = "APP_ENV=testing\nGROWTH_PLATFORM_ADMIN_IDS=999999999999999999999999999999\n";
+        file_put_contents($path, $contents);
+
+        try {
+            app(PlatformAdminAllowlistFile::class)->append(99, $path);
+            $this->fail('Out-of-range existing IDs must be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('out-of-range', $exception->getMessage());
+        }
+
+        $this->assertSame($contents, file_get_contents($path));
+
+        file_put_contents($path, "APP_ENV=testing\nGROWTH_PLATFORM_ADMIN_IDS=17\n");
+        $configuredContents = file_get_contents($path);
+
+        try {
+            app(PlatformAdminAllowlistFile::class)->append(99, $path, ['999999999999999999999999999999']);
+            $this->fail('Out-of-range configured IDs must be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('out-of-range', $exception->getMessage());
+        }
+
+        $this->assertSame($configuredContents, file_get_contents($path));
+    }
+
     public function test_growth_config_does_not_coerce_malformed_admin_ids_into_privileged_accounts(): void
     {
         $previousGetenv = getenv('GROWTH_PLATFORM_ADMIN_IDS');
