@@ -5553,3 +5553,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current exact code/test HEAD `399f2fee`: Tests `51868478002` **pending**; MySQL 8.4 `51868477990` **queued**; Security Audit `51868478049` **in progress**.
 - Next: collect exact-head tests, MySQL and security results, then continue remaining commercial refund/channel settlement evidence and retry-safe ingestion.
 - No changes to `main` or `development`; no merge, rebase, cherry-pick or PR action.
+
+### Assistant 4 — cheque retry regression fixes — 2026-12-26
+
+- Exact code/test HEAD: 27c93a4262694601918058820708f1a588ab1548; protected main remains 0339f608ea3055254128e7008210a1311838a14d.
+- Reviewed the completed SQLite run on the preceding cheque/commerce candidate: 2,119 tests, 25,366 assertions, 2 errors, 22 skipped. No other failure was reported in that run.
+- Error 1 came from combining two mutually exclusive operations in one test: a bank-matched cheque was subsequently passed to the cheque settlement reversal workflow. The bank match correctly protects its linked original journal from reversal. Split the exact bank-match retry into its own no-reversal test, leaving the cheque reversal test independent. No financial protection was weakened.
+- Error 2 came from comparing uppercased allocation direction to a lowercase incoming/outgoing value. Normalized the persisted direction to lowercase before comparison. Exact multi-cheque bank-retry evidence remains fully validated.
+- Added test_incoming_cheque_bank_transaction_match_is_exactly_retryable: imports a bank row for the settled cheque, matches it twice, and asserts the exact original journal link plus one reconciliation header, one Audit event and one ledger settlement.
+- Implementation commit: 3b20a8d1170249cab59649ff47f6c8c9c38e4d8e; regression/test commit: 27c93a4262694601918058820708f1a588ab1548.
+- Exact-head CI for 27c93a42: Tests 51869214815 pending; MySQL 8.4 51869214731 in progress (container initialization at latest poll). Security Audit for the immediately preceding implementation-only SHA was cancelled by this follow-up push; a fresh exact-head audit is required. No test or MySQL pass is claimed yet.
+- development remains separate and unchanged by this mission; no changes to main, no merge/rebase/cherry-pick or PR action.
