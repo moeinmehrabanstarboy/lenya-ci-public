@@ -455,11 +455,12 @@ final class WorkspaceIndustryWorkflowService
                     continue;
                 }
 
-                $pairKey = $productId.'|'.$serialNumber;
+                $normalizedSerialNumber = Str::lower(trim($serialNumber));
+                $pairKey = $productId.'|'.$normalizedSerialNumber;
                 $serialCandidatesByItem[(int) $workflowItem->getKey()] = ['pairKey' => $pairKey];
                 $serialPairs[$pairKey] = [
                     'productId' => $productId,
-                    'serialNumber' => $serialNumber,
+                    'serialNumber' => $normalizedSerialNumber,
                 ];
             }
 
@@ -476,28 +477,22 @@ final class WorkspaceIndustryWorkflowService
                     ->where('trace_units.tenant_id', $tenant->getKey())
                     ->where('trace_units.workspace_id', $lockedWorkspace->getKey())
                     ->where('trace_units.tracking_mode', 'serial')
-                    ->whereIn(
-                        'trace_units.product_id',
-                        array_values(array_unique(array_column($serialPairs, 'productId'))),
-                    )
-                    ->whereIn(
-                        'trace_units.serial_number',
-                        array_values(array_unique(array_column($serialPairs, 'serialNumber'))),
-                    )
                     ->where(function ($query) use ($serialPairs): void {
                         foreach ($serialPairs as $pair) {
                             $query->orWhere(function ($pairQuery) use ($pair): void {
                                 $pairQuery->where('trace_units.product_id', $pair['productId'])
-                                    ->where('trace_units.serial_number', $pair['serialNumber']);
+                                    ->whereRaw('LOWER(TRIM(trace_units.serial_number)) = ?', [$pair['serialNumber']]);
                             });
                         }
                     })
-                    ->select('trace_units.product_id', 'trace_units.serial_number')
+                    ->select('trace_units.product_id')
+                    ->selectRaw('LOWER(TRIM(trace_units.serial_number)) AS normalized_serial_number')
                     ->selectRaw('COUNT(*) AS trace_unit_count')
                     ->selectRaw("COALESCE(SUM(trace_units.remaining_quantity), '0.0000') AS physical_remaining")
-                    ->groupBy('trace_units.product_id', 'trace_units.serial_number')
+                    ->groupBy('trace_units.product_id')
+                    ->groupByRaw('LOWER(TRIM(trace_units.serial_number))')
                     ->get()
-                    ->keyBy(static fn ($row): string => (int) $row->product_id.'|'.(string) $row->serial_number
+                    ->keyBy(static fn ($row): string => (int) $row->product_id.'|'.Str::lower(trim((string) $row->normalized_serial_number))
                     );
 
                 foreach ($serialCandidatesByItem as $itemId => $candidate) {
