@@ -3918,3 +3918,43 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current observed \`development\` HEAD: \`ee725d29b6c7ec5c4555c88f5de0d0ab3bac111b\`; current observed \`main\` HEAD: \`0339f608ea3055254128e7008210a1311838a14d\`.
 - Feature-vs-development comparison: diverged, feature 1547 ahead / 1379 behind, merge base \`abdd55484c8502d63508554e6a93f324cce50d04\`, 300 changed files. No rebase, merge, cherry-pick or PR was performed. Neither \`development\` nor \`main\` was changed.
 - Next: collect the exact-head SQLite/MySQL/security results, fix only reproduced failures, then continue the remaining cross-module supplier/customer settlement and operational-readiness evidence. External provider connectivity, legal retention choices, production backup restore RPO/RTO and support/SLA remain evidence- or owner-gated.
+
+
+## Continuation — commerce settlement detail and financial reconciliation hardening — 2026-12-26
+
+- Active branch: feature/lenya-financial-commercial-platform.
+- Implementation HEAD before this checkpoint commit: 6c128888292eb96a0d73a7df9ba0ec7b68acfe2a.
+- Delivered a business-Workspace settlement detail screen and show route. The service now returns tenant/workspace/branch-scoped sale, customer credit-note/refund, and bank payout candidates. Candidate matching uses source references, currencies, exact Decimal amount/remaining balance, branch scope and current match evidence; the UI exposes the matching actions only to users with manage permission.
+- Added database uniqueness for settlement matching against immutable customer credit-note and separate refund-record sources. Migration refuses to proceed when historical duplicates exist; no existing financial evidence is rewritten or deleted.
+- Reworked analytics bank/cash balances to use exact Decimal folding on raw payment/refund rows. Journal/account movement source amounts are applied once per journal/account group, avoiding the prior repeated application when a journal contains multiple lines.
+- Added reversal source rows to analytics for immediate customer credit-note refunds. New EUR test evidence uses a USD-base Workspace at 1.1000 FX: balance is 6.5000 EUR after a 7.0000 receipt and 0.5000 immediate refund, then 7.0000 EUR after the credit-note reversal; this checks account-currency amounts rather than base-currency fallback.
+- Replaced signed cash-shift outflow arithmetic with subtractSigned so valid negative movement totals do not throw Negative decimal result. Procurement budget actual expense accumulation now streams exact ledger rows rather than relying on chunkById over the joined query.
+- Single-payment cheque settlement now persists the same immutable settlement allocation evidence as multi-document settlement. Bank matching and reversal accept a one-row allocation whose original event note is payment_id:N, while reversal retries return the existing reversal and do not duplicate compensation records.
+- Security dependency: composer.lock upgrades nesbot/carbon from 3.15.2 to 3.17.0, addressing the previously observed Carbon vulnerability warnings. Security Audit passed on implementation HEAD 6c128888292eb96a0d73a7df9ba0ec7b68acfe2a.
+- Settlement detail frontend route is included in the repository Oxfmt workflow; formatter completed successfully in the preceding workflow run. The detail page and list link remain part of the feature branch only.
+- Files changed since checkpoint baseline 2d0f787:
+  - .github/workflows/financial-commercial-frontend-format.yml
+  - app/Http/Controllers/Workspaces/WorkspaceCommerceSettlementController.php
+  - app/Services/Financial/ChequeManagementService.php
+  - app/Services/Financial/FinancialDocumentService.php
+  - app/Services/Financial/WorkspaceCommerceSettlementService.php
+  - app/Services/Operations/SharedOperationsService.php
+  - app/Services/Procurement/WorkspaceProcurementService.php
+  - composer.lock
+  - database/migrations/2026_12_26_000100_add_unique_commerce_settlement_refund_source_matches.php
+  - resources/js/pages/workspaces/integrations/settlement-detail.tsx (new)
+  - resources/js/pages/workspaces/integrations/settlements.tsx
+  - routes/integration-health.php
+  - tests/Feature/Financial/BankReconciliationPeriodCloseTest.php
+  - tests/Feature/Financial/ChequeManagementTest.php
+  - tests/Feature/Financial/CommerceSettlementReconciliationTest.php
+  - tests/Feature/Operations/SharedOperationsServiceTest.php
+- Exact-head GitHub Actions for implementation HEAD 6c128888292eb96a0d73a7df9ba0ec7b68acfe2a at latest poll:
+  - Security Audit run 51947956341: success.
+  - SQLite quality/tests run 51947956194: in progress; PHP dependency installation had completed and full PHPUnit was pending at the previous poll.
+  - MySQL 8.4 run 51947956220: in progress; PHP setup was underway at the previous poll.
+  No complete SQLite or MySQL suite pass is claimed.
+- Current observed development HEAD: aca8d4fd747254aec4c3be0e743e2958db087b67. Current observed main HEAD: 0339f608ea3055254128e7008210a1311838a14d. Neither branch was changed by this work.
+- Feature-vs-development comparison is diverged: feature 1,567 commits ahead and 1,385 behind, merge base abdd55484c8502d63508554e6a93f324cce50d04, API compare reports 300 changed files. No rebase, merge, cherry-pick or PR was performed. No promotion was attempted.
+- Mission progress estimate is approximately 78%, up from the previous documented 73%; this is a scope estimate, not a test pass rate or merge-readiness claim.
+- Next: collect the exact final SQLite/MySQL/rollback results for the latest checkpoint HEAD; fix only reproducible failures. Continue remaining supplier/customer settlement edge cases and platform operational-readiness evidence. External provider connectivity requires real credentials; legal retention decisions, production restore RPO/RTO and support/SLA remain owner/evidence-gated.
