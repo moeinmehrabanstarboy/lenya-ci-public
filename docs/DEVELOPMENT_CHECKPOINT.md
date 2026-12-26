@@ -5845,3 +5845,20 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added a feature regression covering negative opening rejection/no row creation, negative closing rejection/shift remains open, and successful zero-balance close.
 - The preceding exact-code CI for `ad2ee2e4` was still running when this fix was prepared: Security Audit succeeded; SQLite full PHPUnit and MySQL 8.4 full suite were active; MySQL initial migrations had succeeded. New full CI is triggered by this commit; no predecessor test pass is assumed.
 - No merge/rebase/cherry-pick/PR; protected branches untouched.
+
+### Financial-commercial platform continuation — 2026-12-26
+
+- Implementation HEAD verified before this checkpoint-only update: `20dda4e894f6f7d8880e279c7c7b432790d4b887` on `feature/lenya-financial-commercial-platform`.
+- Latest implementation commits in this continuation:
+  - `bdb0767f39a34abb72234c9629bd6dc4f9559df8`: removed the SQLite fixture's mid-test purge of the RefreshDatabase-managed connection after CI reproduced `cannot VACUUM from within a transaction`.
+  - `5e15e9a0a9ce5a31fd98001f66fa79a05ce8757c`: isolated custom queue-metrics fixture tables on a dedicated in-memory `queue_metrics_test` SQLite connection; this is the final fixture design and avoids mutating the shared test connection.
+  - `71c3409223454854a66272d8024b3a99c24c45bc`: PHPDoc/format cleanup in procurement budget commitment code.
+  - `20dda4e894f6f7d8880e279c7c7b432790d4b887`: added mixed commerce settlement arithmetic coverage for sale, refund, chargeback, fee, positive/negative adjustments, exact `5.8000` payout and the no-duplicate-ledger boundary.
+- Files changed in the implementation continuation: `tests/Feature/PlatformAdmin/PlatformAdminCapacityMetricsTest.php`, `app/Services/Procurement/WorkspaceProcurementService.php`, and `tests/Feature/Financial/CommerceSettlementReconciliationTest.php`.
+- Exact-head security audits for `20dda4e` succeeded (runs `52011787992` and `52011784428`). Exact-head tests run `52011784457` was pending without a runner/job at last poll. MySQL 8.4 run `52011784430` was in progress during disposable service initialization; no full suite or rollback/reapply result is claimed.
+- Earlier MySQL full-suite success at `ad8eb19` does not validate the later queue-fixture correction or the new mixed settlement test. Exact-head tests must complete before recording a pass. Local PHP/PHPUnit/MySQL/Node/browser runtime is unavailable in this session.
+- Conservative implementation estimates remain Financial **97%**, Commercial **68%**, Integrations **92%**, Platform **42%**, Overall **75%**. These are engineering estimates, not test coverage or merge readiness.
+- Fresh Git state at verification: feature branch `20dda4e...`; `development` `9ecb3524429eb27f8c1d07bc9c8f6eaaef0c6921`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Comparison to development: **1,616 ahead / 1,480 behind**, `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Comparison was measured before this documentation-only checkpoint commit.
+- PR `#180` remains open against `main`, not `development`; it was not retargeted, edited or merged. No rebase, merge, cherry-pick or force-push was performed. Protected branches remain unchanged.
+- Merge blockers: exact-head SQLite/MySQL suite and migration rollback/reapply are not yet green; the feature branch has substantial divergence from development; existing PR target is wrong for the intended development integration. Owner-gated work remains: approved statutory/tax/accounting policy, genuine provider sandbox credentials and live verification, legal retention policy, production restore evidence/RPO/RTO, HSM/KMS and support/SLA decisions.
+- Next: collect the exact-head checks, inspect every reproduced failure, finish only implementable cash/POS/supplier/channel reconciliation gaps, and repeat the branch/PR comparison. Keep `main` and `development` untouched; do not retarget or merge the PR without explicit authorization.
