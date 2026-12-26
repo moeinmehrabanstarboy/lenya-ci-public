@@ -92,6 +92,13 @@ return new class extends Migration
             );
         }
 
+        // MySQL requires every child FK to be released before its referenced
+        // parent index can be dropped. Explicitly remove this composite FK first,
+        // rather than relying on DROP TABLE side effects to release the index.
+        Schema::table('industry_delivery_stop_lines', function (Blueprint $table): void {
+            $table->dropForeign('industry_delivery_lines_order_item_fk');
+        });
+
         Schema::dropIfExists('industry_delivery_stop_lines');
 
         Schema::table('industry_workflow_items', function (Blueprint $table): void {
