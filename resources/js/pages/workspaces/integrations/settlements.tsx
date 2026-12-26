@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import WorkspaceIntegrationHealthController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationHealthController';
+import WorkspaceCommerceSettlementController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceCommerceSettlementController';
 import type { ReactNode } from 'react';
 import {
     ArrowLeft,
@@ -270,22 +271,33 @@ export default function CommerceSettlements({
                                             باقی‌مانده
                                         </span>
                                     </div>
-                                    <span
-                                        className={
-                                            batch.bank_payout_matched
-                                                ? 'inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-700 dark:text-emerald-300'
-                                                : 'inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 text-xs text-amber-700 dark:text-amber-300'
-                                        }
-                                    >
-                                        {batch.bank_payout_matched ? (
-                                            <CheckCircle2 className="size-3.5" />
-                                        ) : (
-                                            <Link2 className="size-3.5" />
-                                        )}
-                                        {batch.bank_payout_matched
-                                            ? 'واریز بانکی لینک شده'
-                                            : 'واریز بانکی لینک نشده'}
-                                    </span>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <Link
+                                            href={WorkspaceCommerceSettlementController.show.url({
+                                                workspace: workspace.id,
+                                                batch: batch.id,
+                                            })}
+                                            className="inline-flex h-9 items-center rounded-xl border px-3 text-xs font-medium transition hover:bg-muted"
+                                        >
+                                            جزئیات و تطبیق
+                                        </Link>
+                                        <span
+                                            className={
+                                                batch.bank_payout_matched
+                                                    ? 'inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-700 dark:text-emerald-300'
+                                                    : 'inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 text-xs text-amber-700 dark:text-amber-300'
+                                            }
+                                        >
+                                            {batch.bank_payout_matched ? (
+                                                <CheckCircle2 className="size-3.5" />
+                                            ) : (
+                                                <Link2 className="size-3.5" />
+                                            )}
+                                            {batch.bank_payout_matched
+                                                ? 'واریز بانکی لینک شده'
+                                                : 'واریز بانکی لینک نشده'}
+                                        </span>
+                                    </div>
                                 </div>
                             </article>
                         ))}
