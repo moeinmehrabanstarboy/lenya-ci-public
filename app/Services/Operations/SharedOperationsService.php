@@ -6117,7 +6117,12 @@ class SharedOperationsService
             }
 
             if ($candidateBarcodes->isNotEmpty()) {
-                $barcode = $candidateBarcodes->first();
+                // A product can retain inactive historical aliases while an
+                // active GTIN-equivalent alias remains usable. Prefer an
+                // active row for the same product; if all are inactive, keep
+                // the inactive result rather than treating the code as unknown.
+                $barcode = $candidateBarcodes->firstWhere('status', 'active')
+                    ?? $candidateBarcodes->first();
                 $matchedBy = 'gs1_gtin';
             }
         }
