@@ -558,7 +558,15 @@ class ProcurementPolicyTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'procurement_request_id' => $requestId,
             'budget_id' => $budget->getKey(),
-            'amount' => '50.0000',
+            'amount' => '0.3001',
+            'status' => 'held',
+        ]);
+        $this->assertDatabaseHas('procurement_budget_commitments', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'procurement_request_id' => $secondCommitmentRequestId,
+            'budget_id' => $budget->getKey(),
+            'amount' => '0.0999',
             'status' => 'held',
         ]);
     }
