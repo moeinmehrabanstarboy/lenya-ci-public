@@ -70,6 +70,10 @@ const financialTaxInvoicesPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/tax-invoices/index.tsx'),
     'utf8',
 );
+const operationsLivePage = readFileSync(
+    fromRoot('../../../resources/js/components/workspaces/operations/operations-live-page.tsx'),
+    'utf8',
+);
 const projectIndexPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/projects/index.tsx'),
     'utf8',
@@ -1013,6 +1017,46 @@ void test('contextual help resolves Workspace vertical routes to published guide
             financeCalendar,
         ],
         [
+            '/workspaces/12/operations',
+            ['operations-overview-overview', 'operations-overview-navigation', 'operations-overview-primary-task'],
+            operationsLivePage,
+        ],
+        [
+            '/workspaces/12/operations/parties',
+            ['operations-parties-overview', 'operations-parties-navigation', 'operations-parties-primary-task'],
+            operationsLivePage,
+        ],
+        [
+            '/workspaces/12/operations/catalog',
+            ['operations-catalog-overview', 'operations-catalog-navigation', 'operations-catalog-primary-task'],
+            operationsLivePage,
+        ],
+        [
+            '/workspaces/12/operations/inventory',
+            ['operations-inventory-overview', 'operations-inventory-navigation', 'operations-inventory-primary-task'],
+            operationsLivePage,
+        ],
+        [
+            '/workspaces/12/operations/purchasing',
+            ['operations-purchasing-overview', 'operations-purchasing-navigation', 'operations-purchasing-primary-task'],
+            operationsLivePage,
+        ],
+        [
+            '/workspaces/12/operations/sales',
+            ['operations-sales-overview', 'operations-sales-navigation', 'operations-sales-primary-task'],
+            operationsLivePage,
+        ],
+        [
+            '/workspaces/12/operations/cash-register',
+            ['operations-cash-register-overview', 'operations-cash-register-navigation', 'operations-cash-register-primary-task'],
+            operationsLivePage,
+        ],
+        [
+            '/workspaces/12/operations/pos',
+            ['operations-pos-overview', 'operations-pos-navigation', 'operations-pos-primary-task'],
+            operationsLivePage,
+        ],
+        [
             '/workspaces/12/financial-payables',
             ['financial-payables-overview', 'financial-payables-records'],
             financialPayablesPage,
@@ -1137,16 +1181,29 @@ void test('contextual help resolves Workspace vertical routes to published guide
         for (const target of targets) {
             const isPayrollTab =
                 target === 'payroll-people' || target === 'payroll-periods';
+            const operationsSection = path.split('/').at(-1) ?? '';
+            const isOperationsTarget = target.startsWith(
+                'operations-' + operationsSection + '-',
+            );
+            const operationsTargetSuffix = isOperationsTarget
+                ? target.slice(('operations-' + operationsSection + '-').length)
+                : '';
             const hasRenderedTarget = isPayrollTab
-                ? pageSource.includes(
-                      "data-lenya-tour-target={'payroll-' + key}",
+                ? pageSource.includes(                      "data-lenya-tour-target={'payroll-' + key}",
                   ) &&
                   pageSource.includes(
                       "['" + target.slice('payroll-'.length) + "'",
                   )
-                : pageSource.includes(
-                      'data-lenya-tour-target="' + target + '"',
-                  );
+                : isOperationsTarget
+                  ? pageSource.includes(
+                        "data-lenya-tour-target={`operations-${section}-" +
+                            operationsTargetSuffix +
+                            "`}",
+                    ) &&
+                    pageSource.includes("'" + operationsSection + "'")
+                  : pageSource.includes(
+                        'data-lenya-tour-target="' + target + '"',
+                    );
 
             assert.ok(
                 hasRenderedTarget,
@@ -1166,6 +1223,16 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Fiscal-memory management must not inherit the tax invoice index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/operations/purchasing/42'),
+        null,
+        'Operation document details must not inherit the operations index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/operations/sales/returns'),
+        null,
+        'Nested sales returns must not inherit the sales index Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/admin/growth/leads/42'),
