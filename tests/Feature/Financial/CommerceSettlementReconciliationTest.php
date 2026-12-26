@@ -11,6 +11,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -161,6 +162,88 @@ final class CommerceSettlementReconciliationTest extends TestCase
                 'status' => 'active',
             ]);
         }
+    }
+
+    public function test_branch_finance_manager_cannot_ingest_settlement_for_an_unassigned_bank_account(): void
+    {
+        [$owner, $tenant, $workspace, $assignedBranch] = $this->createWorkspace();
+        $unassignedBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از دسترسی تسویه',
+            'code' => 'SETTLEMENT-UNASSIGNED',
+            'is_main' => false,
+        ]);
+        $unassignedAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی شعبه خارج از دسترسی',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $unassignedBranch->getKey(),
+        ]);
+
+        $branchManager = User::factory()->create();
+        $tenant->users()->attach($branchManager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($branchManager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $assignedBranch,
+            $owner,
+            (int) $branchManager->getKey(),
+            'employee',
+        );
+
+        $date = now('UTC')->toDateString();
+        $payload = $this->batchPayload(
+            (int) $unassignedAccount->getKey(),
+            $date,
+            [[
+                'line_type' => 'fee',
+                'line_reference' => 'UNASSIGNED-BRANCH-FEE-001',
+                'fee_amount' => '1.0000',
+            ]],
+            [
+                'gross_total' => '0.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '1.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '-1.0000',
+            ],
+            'settlement-branch-scope-idem-0001',
+        );
+        $payload['settlement_reference'] = 'SETTLEMENT-UNASSIGNED-BRANCH-001';
+
+        try {
+            app(WorkspaceCommerceSettlementService::class)->ingest(
+                (int) $workspace->getKey(),
+                $branchManager,
+                $payload,
+            );
+            $this->fail('A branch finance manager must not import settlement evidence for another branch bank account.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('branch_memberships', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $assignedBranch->getKey(),
+                'user_id' => $branchManager->getKey(),
+                'status' => 'active',
+            ]);
+        }
+
+        $this->assertSame(0, DB::table('financial_commerce_settlement_batches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(0, DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(0, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.commerce.settlement.imported')
+            ->count());
     }
 
     public function test_sale_line_matches_by_source_reference_and_bank_payout_requires_exact_account_currency_amount(): void
