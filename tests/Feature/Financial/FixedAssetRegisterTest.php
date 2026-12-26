@@ -68,6 +68,98 @@ class FixedAssetRegisterTest extends TestCase
         ]);
     }
 
+    public function test_fixed_asset_scanner_resolves_qr_codes_and_respects_branch_scope(): void
+    {
+        [$owner, $tenant, $workspace, $mainBranch] = $this->createFixedAssetWorkspace();
+        $otherBranch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            ['name' => 'شعبه اسکن محدود', 'code' => 'ASSET-SCAN-OTHER', 'is_main' => false],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+        $visible = $service->create($workspace, $owner, [
+            ...$this->assetData($mainBranch),
+            'asset_code' => 'LAP-SCAN-001',
+            'serial_number' => 'SERIAL-SCAN-001',
+        ]);
+        $hidden = $service->create($workspace, $owner, [
+            ...$this->assetData($otherBranch),
+            'asset_code' => 'LAP-SCAN-HIDDEN',
+            'serial_number' => 'SERIAL-SCAN-HIDDEN',
+        ]);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $eventCount = DB::table('fixed_asset_events')
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'LENYA-ASSET:LAP-SCAN-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $visible->getKey())
+            ->assertJsonPath('product.asset_code', 'LAP-SCAN-001')
+            ->assertJsonPath('product.type', 'fixed_asset')
+            ->assertJsonMissingPath('product.acquisition_cost');
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'SERIAL-SCAN-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $visible->getKey());
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'LAP-SCAN-HIDDEN',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'unknown');
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'UNKNOWN-ASSET-QR',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'unknown');
+
+        $this->assertSame(
+            $eventCount,
+            DB::table('fixed_asset_events')->where('workspace_id', $workspace->getKey())->count(),
+            'Asset lookup is read-only and must not append lifecycle events.',
+        );
+        $this->assertDatabaseHas('fixed_assets', [
+            'id' => $hidden->getKey(),
+            'asset_code' => 'LAP-SCAN-HIDDEN',
+        ]);
+    }
+
     public function test_negative_acquisition_cost_and_duplicate_asset_codes_are_rejected(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
