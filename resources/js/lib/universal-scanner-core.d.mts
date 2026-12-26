@@ -14,11 +14,13 @@ export type ScanProduct = {
     unit?: string;
     barcode?: string;
     remaining_quantity?: string | null;
+    gs1?: Record<string, string> | null;
 };
 
 export type ScanMatch = {
     status?: 'matched' | 'unknown' | 'inactive' | 'ambiguous' | 'error' | string;
     product?: ScanProduct;
+    matched_by?: string;
     message?: string;
 };
 
@@ -33,6 +35,8 @@ export type ScanQueueLine = {
     scannedValues: string[];
     scannedCodes: { value: string; format: string | null }[];
     remainingQuantity: string | null;
+    gs1: Record<string, string> | null;
+    matchedBy: string | null;
     format: string | null;
     source: ScanSource;
     status: 'matched' | 'unknown' | 'error';

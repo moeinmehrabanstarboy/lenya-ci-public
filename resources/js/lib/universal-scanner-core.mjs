@@ -515,6 +515,12 @@ export class MultiScanSession {
             if (matchedProduct?.remaining_quantity !== undefined) {
                 existing.remainingQuantity = matchedProduct.remaining_quantity;
             }
+            if (matchedProduct?.gs1 && typeof matchedProduct.gs1 === 'object') {
+                existing.gs1 = { ...matchedProduct.gs1 };
+            }
+            if (match?.matched_by) {
+                existing.matchedBy = match.matched_by;
+            }
             existing.scannedValues ??= [existing.barcode];
             if (!existing.scannedValues.includes(normalized.value)) {
                 existing.scannedValues.push(normalized.value);
@@ -544,6 +550,10 @@ export class MultiScanSession {
             scannedValues: [normalized.value],
             scannedCodes: [{ value: normalized.value, format: normalized.format }],
             remainingQuantity: matchedProduct?.remaining_quantity ?? null,
+            gs1: matchedProduct?.gs1 && typeof matchedProduct.gs1 === 'object'
+                ? { ...matchedProduct.gs1 }
+                : null,
+            matchedBy: match?.matched_by ?? null,
             format: normalized.format,
             source,
             status: lineStatus,

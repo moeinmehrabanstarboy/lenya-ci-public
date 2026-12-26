@@ -23,6 +23,8 @@ export type ScanQueueItem = {
     scannedValues: string[];
     scannedCodes: { value: string; format: string | null }[];
     remainingQuantity: string | null;
+    gs1: Record<string, string> | null;
+    matchedBy: string | null;
     format: string | null;
     source: string;
     status: 'matched' | 'unknown' | 'error';
@@ -650,6 +652,16 @@ export default function UniversalScannerDialog({
                                 <p className="text-xs text-muted-foreground" dir="ltr">
                                     {(item.sku ? item.sku + ' · ' : '') + item.barcode}
                                 </p>
+                                {item.gs1 ? (
+                                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                        {item.gs1['01'] || item.gs1['02'] ? (
+                                            <span dir="ltr">GTIN: {item.gs1['01'] ?? item.gs1['02']}</span>
+                                        ) : null}
+                                        {item.gs1['10'] ? <span>بچ: <bdi dir="ltr">{item.gs1['10']}</bdi></span> : null}
+                                        {item.gs1['17'] ? <span>انقضا (YYMMDD): <bdi dir="ltr">{item.gs1['17']}</bdi></span> : null}
+                                        {item.gs1['21'] ? <span>سریال: <bdi dir="ltr">{item.gs1['21']}</bdi></span> : null}
+                                    </div>
+                                ) : null}
                                 {item.error ? <p className="text-xs text-destructive">{item.error}</p> : null}
                             </div>
                             {quantityEnabled ? (

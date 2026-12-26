@@ -265,3 +265,48 @@ test('ZXing reader formats are accepted and retain canonical names', () => {
     assert.equal(validateScanValue('PDF417-ITEM-01', 'PDF417').kind, 'opaque-payload');
     assert.equal(validateScanValue('CODE93-ITEM-01', 'Code 93').kind, 'product-code');
 });
+
+
+test('GS1 lot, expiry, serial and GTIN metadata survives in the scan queue', () => {
+    const session = new MultiScanSession();
+    const raw = ']C1010003600029145210LOT-42\\x1d17251231\\x1d21SERIAL-001';
+    const metadata = {
+        '01': '00036000291452',
+        '10': 'LOT-42',
+        '17': '251231',
+        '21': 'SERIAL-001',
+    };
+    const first = session.add(
+        { value: raw, format: 'GS1-128', source: 'camera' },
+        {
+            status: 'matched',
+            matched_by: 'gs1_gtin',
+            product: {
+                id: 501,
+                sku: 'SKU-501',
+                name: 'Traceable item',
+                gs1: metadata,
+            },
+        },
+        100,
+    );
+    assert.deepEqual(first.line.gs1, metadata);
+    assert.equal(first.line.matchedBy, 'gs1_gtin');
+
+    const second = session.add(
+        { value: raw, format: 'GS1-128', source: 'hid' },
+        {
+            status: 'matched',
+            matched_by: 'gs1_gtin',
+            product: {
+                id: 501,
+                sku: 'SKU-501',
+                name: 'Traceable item',
+                gs1: { ...metadata, '10': 'LOT-43' },
+            },
+        },
+        200,
+    );
+    assert.equal(second.line.gs1['10'], 'LOT-43');
+    assert.equal(second.line.quantity, '2');
+});
