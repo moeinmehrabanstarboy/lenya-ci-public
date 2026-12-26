@@ -1470,16 +1470,23 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': 'ثبت یا پیگیری را انجام بده',
         'contextualHelp.operations.step.3.description':
             'فرم اصلی همان بخش را تکمیل کن و پیش از ثبت، جزئیات و مجوزها را دوباره بررسی کن.',
-                'contextualHelp.manufacturing.title': 'راهنمای تولید و سفارش‌ها',
-        'contextualHelp.manufacturing.description': 'فرایند تولید را از نسخه معتبر فرمول تا زمان‌بندی، اجرای عملیات و ثبت خروجی سفارش دنبال کن.',
-        'contextualHelp.manufacturing.tips': 'پیش از ایجاد سفارش، محصول، BOM تأییدشده و انبار را بررسی کن.\nمواد را رزرو و ظرفیت مرکز کاری را پیش از شروع واقعی برنامه‌ریزی کن.\nمصرف مواد، زمان عملیات، خروجی و ضایعات را با عملکرد واقعی تطبیق بده.',
-        'contextualHelp.manufacturing.step.1.title': 'وضعیت تولید و پیش‌نیازها را ببین',
-        'contextualHelp.manufacturing.step.1.description': 'شاخص‌های سفارش و زمان‌بندی، نسخه فرمول و دسترسی‌های فعال را بررسی کن.',
-        'contextualHelp.manufacturing.step.2.title': 'فرمول و ظرفیت را آماده کن',
-        'contextualHelp.manufacturing.step.2.description': 'برای سفارش از BOM تأییدشده و معتبر، انبار مناسب و ظرفیت مرکز و ایستگاه استفاده کن.',
+        'contextualHelp.manufacturing.title': 'راهنمای تولید و سفارش‌ها',
+        'contextualHelp.manufacturing.description':
+            'فرایند تولید را از نسخه معتبر فرمول تا زمان‌بندی، اجرای عملیات و ثبت خروجی سفارش دنبال کن.',
+        'contextualHelp.manufacturing.tips':
+            'پیش از ایجاد سفارش، محصول، BOM تأییدشده و انبار را بررسی کن.\nمواد را رزرو و ظرفیت مرکز کاری را پیش از شروع واقعی برنامه‌ریزی کن.\nمصرف مواد، زمان عملیات، خروجی و ضایعات را با عملکرد واقعی تطبیق بده.',
+        'contextualHelp.manufacturing.step.1.title':
+            'وضعیت تولید و پیش‌نیازها را ببین',
+        'contextualHelp.manufacturing.step.1.description':
+            'شاخص‌های سفارش و زمان‌بندی، نسخه فرمول و دسترسی‌های فعال را بررسی کن.',
+        'contextualHelp.manufacturing.step.2.title':
+            'فرمول و ظرفیت را آماده کن',
+        'contextualHelp.manufacturing.step.2.description':
+            'برای سفارش از BOM تأییدشده و معتبر، انبار مناسب و ظرفیت مرکز و ایستگاه استفاده کن.',
         'contextualHelp.manufacturing.step.3.title': 'اجرای سفارش را ثبت کن',
-        'contextualHelp.manufacturing.step.3.description': 'رزرو، مصرف مواد، عملیات، خروجی و ضایعات را در صفحه سفارش تکمیل و بازبینی کن.',
-'contextualHelp.admin.title': 'مرکز مدیریت',
+        'contextualHelp.manufacturing.step.3.description':
+            'رزرو، مصرف مواد، عملیات، خروجی و ضایعات را در صفحه سفارش تکمیل و بازبینی کن.',
+        'contextualHelp.admin.title': 'مرکز مدیریت',
         'contextualHelp.admin.description':
             'گزارش‌ها و ابزارهای مدیریتی را در محدوده مجوز و دامنه انتخاب‌شده بررسی کن.',
         'contextualHelp.admin.tips':
@@ -5265,16 +5272,24 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': 'Complete or track a task',
         'contextualHelp.operations.step.3.description':
             'Use the main form in that section and review the details and permissions before submitting.',
-                'contextualHelp.manufacturing.title': 'Manufacturing and orders guide',
-        'contextualHelp.manufacturing.description': 'Follow production from an approved bill of materials through capacity planning, execution and recorded output.',
-        'contextualHelp.manufacturing.tips': 'Verify the finished product, approved BOM validity and warehouse before creating an order.\nReserve materials and plan work-center capacity before starting production.\nReconcile actual material consumption, operation time, output and scrap before completion.',
-        'contextualHelp.manufacturing.step.1.title': 'Review production status and prerequisites',
-        'contextualHelp.manufacturing.step.1.description': 'Check order and schedule metrics, the BOM version and the permissions available to you.',
-        'contextualHelp.manufacturing.step.2.title': 'Prepare the BOM and capacity',
-        'contextualHelp.manufacturing.step.2.description': 'Use an approved, valid BOM, the correct warehouse and available work-center and station capacity.',
-        'contextualHelp.manufacturing.step.3.title': 'Record the production run',
-        'contextualHelp.manufacturing.step.3.description': 'Complete and review reservation, material consumption, operations, output and scrap on the order page.',
-'contextualHelp.admin.title': 'Administration center',
+        'contextualHelp.manufacturing.title': 'Manufacturing and orders guide',
+        'contextualHelp.manufacturing.description':
+            'Follow production from an approved bill of materials through capacity planning, execution and recorded output.',
+        'contextualHelp.manufacturing.tips':
+            'Verify the finished product, approved BOM validity and warehouse before creating an order.\nReserve materials and plan work-center capacity before starting production.\nReconcile actual material consumption, operation time, output and scrap before completion.',
+        'contextualHelp.manufacturing.step.1.title':
+            'Review production status and prerequisites',
+        'contextualHelp.manufacturing.step.1.description':
+            'Check order and schedule metrics, the BOM version and the permissions available to you.',
+        'contextualHelp.manufacturing.step.2.title':
+            'Prepare the BOM and capacity',
+        'contextualHelp.manufacturing.step.2.description':
+            'Use an approved, valid BOM, the correct warehouse and available work-center and station capacity.',
+        'contextualHelp.manufacturing.step.3.title':
+            'Record the production run',
+        'contextualHelp.manufacturing.step.3.description':
+            'Complete and review reservation, material consumption, operations, output and scrap on the order page.',
+        'contextualHelp.admin.title': 'Administration center',
         'contextualHelp.admin.description':
             'Review administrative tools and reports within your authorized scope.',
         'contextualHelp.admin.tips':
@@ -9073,16 +9088,21 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.operations.step.3.title': '完成或跟进任务',
         'contextualHelp.operations.step.3.description':
             '填写对应模块的主要表单，并在提交前检查信息和权限。',
-                'contextualHelp.manufacturing.title': '生产与订单指南',
-        'contextualHelp.manufacturing.description': '从已批准的物料清单到产能排程、生产执行和产出记录，跟进完整生产流程。',
-        'contextualHelp.manufacturing.tips': '创建订单前，确认成品、有效且已批准的物料清单以及仓库。\n开始生产前先预留物料并安排工作中心产能。\n完工前核对实际物料消耗、工序时间、产出和损耗。',
+        'contextualHelp.manufacturing.title': '生产与订单指南',
+        'contextualHelp.manufacturing.description':
+            '从已批准的物料清单到产能排程、生产执行和产出记录，跟进完整生产流程。',
+        'contextualHelp.manufacturing.tips':
+            '创建订单前，确认成品、有效且已批准的物料清单以及仓库。\n开始生产前先预留物料并安排工作中心产能。\n完工前核对实际物料消耗、工序时间、产出和损耗。',
         'contextualHelp.manufacturing.step.1.title': '查看生产状态和前置条件',
-        'contextualHelp.manufacturing.step.1.description': '检查订单和排程指标、物料清单版本以及当前可用权限。',
+        'contextualHelp.manufacturing.step.1.description':
+            '检查订单和排程指标、物料清单版本以及当前可用权限。',
         'contextualHelp.manufacturing.step.2.title': '准备物料清单和产能',
-        'contextualHelp.manufacturing.step.2.description': '使用已批准且有效的物料清单、正确的仓库以及工作中心和工位的可用产能。',
+        'contextualHelp.manufacturing.step.2.description':
+            '使用已批准且有效的物料清单、正确的仓库以及工作中心和工位的可用产能。',
         'contextualHelp.manufacturing.step.3.title': '记录生产执行情况',
-        'contextualHelp.manufacturing.step.3.description': '在订单页面完成并核对物料预留、消耗、工序、产出和损耗。',
-'contextualHelp.admin.title': '管理中心',
+        'contextualHelp.manufacturing.step.3.description':
+            '在订单页面完成并核对物料预留、消耗、工序、产出和损耗。',
+        'contextualHelp.admin.title': '管理中心',
         'contextualHelp.admin.description':
             '在授权范围内查看管理工具和平台报告。',
         'contextualHelp.admin.tips':
@@ -12745,16 +12765,25 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Effectuer ou suivre une tâche',
         'contextualHelp.operations.step.3.description':
             'Remplissez le formulaire principal de la section et vérifiez les données et autorisations avant l’envoi.',
-                'contextualHelp.manufacturing.title': 'Guide de production et des ordres',
-        'contextualHelp.manufacturing.description': 'Suivez la production depuis la nomenclature approuvée jusqu’à la planification de capacité, l’exécution et l’enregistrement des sorties.',
-        'contextualHelp.manufacturing.tips': 'Avant de créer un ordre, vérifiez le produit fini, la nomenclature approuvée et sa période de validité ainsi que l’entrepôt.\nRéservez les matières et planifiez la capacité du centre de travail avant le démarrage.\nAvant la clôture, rapprochez les consommations réelles, les temps opératoires, les sorties et les rebuts.',
-        'contextualHelp.manufacturing.step.1.title': 'Vérifier l’état de la production',
-        'contextualHelp.manufacturing.step.1.description': 'Consultez les indicateurs des ordres et du planning, la version de nomenclature et vos autorisations.',
-        'contextualHelp.manufacturing.step.2.title': 'Préparer la nomenclature et la capacité',
-        'contextualHelp.manufacturing.step.2.description': 'Utilisez une nomenclature approuvée et valide, le bon entrepôt et la capacité disponible des centres et postes.',
-        'contextualHelp.manufacturing.step.3.title': 'Enregistrer l’exécution de l’ordre',
-        'contextualHelp.manufacturing.step.3.description': 'Complétez et vérifiez la réservation, la consommation, les opérations, les sorties et les rebuts sur la page de l’ordre.',
-'contextualHelp.admin.title': 'Centre d’administration',
+        'contextualHelp.manufacturing.title':
+            'Guide de production et des ordres',
+        'contextualHelp.manufacturing.description':
+            'Suivez la production depuis la nomenclature approuvée jusqu’à la planification de capacité, l’exécution et l’enregistrement des sorties.',
+        'contextualHelp.manufacturing.tips':
+            'Avant de créer un ordre, vérifiez le produit fini, la nomenclature approuvée et sa période de validité ainsi que l’entrepôt.\nRéservez les matières et planifiez la capacité du centre de travail avant le démarrage.\nAvant la clôture, rapprochez les consommations réelles, les temps opératoires, les sorties et les rebuts.',
+        'contextualHelp.manufacturing.step.1.title':
+            'Vérifier l’état de la production',
+        'contextualHelp.manufacturing.step.1.description':
+            'Consultez les indicateurs des ordres et du planning, la version de nomenclature et vos autorisations.',
+        'contextualHelp.manufacturing.step.2.title':
+            'Préparer la nomenclature et la capacité',
+        'contextualHelp.manufacturing.step.2.description':
+            'Utilisez une nomenclature approuvée et valide, le bon entrepôt et la capacité disponible des centres et postes.',
+        'contextualHelp.manufacturing.step.3.title':
+            'Enregistrer l’exécution de l’ordre',
+        'contextualHelp.manufacturing.step.3.description':
+            'Complétez et vérifiez la réservation, la consommation, les opérations, les sorties et les rebuts sur la page de l’ordre.',
+        'contextualHelp.admin.title': 'Centre d’administration',
         'contextualHelp.admin.description':
             'Consultez les outils et rapports administratifs dans le périmètre autorisé.',
         'contextualHelp.admin.tips':
@@ -16821,16 +16850,25 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Выполните задачу или проверьте статус',
         'contextualHelp.operations.step.3.description':
             'Заполните основную форму раздела и проверьте данные и разрешения перед отправкой.',
-                'contextualHelp.manufacturing.title': 'Руководство по производству и заказам',
-        'contextualHelp.manufacturing.description': 'Отслеживайте производство от утверждённой спецификации и планирования мощностей до выполнения операций и учёта выпуска.',
-        'contextualHelp.manufacturing.tips': 'Перед созданием заказа проверьте готовое изделие, утверждённую спецификацию и срок её действия, а также склад.\nЗарезервируйте материалы и спланируйте мощность рабочего центра до начала производства.\nПеред завершением сверьте фактический расход материалов, время операций, выпуск и брак.',
-        'contextualHelp.manufacturing.step.1.title': 'Проверьте состояние производства',
-        'contextualHelp.manufacturing.step.1.description': 'Просмотрите показатели заказов и графика, версию спецификации и доступные вам разрешения.',
-        'contextualHelp.manufacturing.step.2.title': 'Подготовьте спецификацию и мощности',
-        'contextualHelp.manufacturing.step.2.description': 'Используйте утверждённую действующую спецификацию, нужный склад и доступные мощности центра и рабочих мест.',
-        'contextualHelp.manufacturing.step.3.title': 'Зафиксируйте выполнение заказа',
-        'contextualHelp.manufacturing.step.3.description': 'На странице заказа выполните и проверьте резервирование, расход материалов, операции, выпуск и брак.',
-'contextualHelp.admin.title': 'Центр администрирования',
+        'contextualHelp.manufacturing.title':
+            'Руководство по производству и заказам',
+        'contextualHelp.manufacturing.description':
+            'Отслеживайте производство от утверждённой спецификации и планирования мощностей до выполнения операций и учёта выпуска.',
+        'contextualHelp.manufacturing.tips':
+            'Перед созданием заказа проверьте готовое изделие, утверждённую спецификацию и срок её действия, а также склад.\nЗарезервируйте материалы и спланируйте мощность рабочего центра до начала производства.\nПеред завершением сверьте фактический расход материалов, время операций, выпуск и брак.',
+        'contextualHelp.manufacturing.step.1.title':
+            'Проверьте состояние производства',
+        'contextualHelp.manufacturing.step.1.description':
+            'Просмотрите показатели заказов и графика, версию спецификации и доступные вам разрешения.',
+        'contextualHelp.manufacturing.step.2.title':
+            'Подготовьте спецификацию и мощности',
+        'contextualHelp.manufacturing.step.2.description':
+            'Используйте утверждённую действующую спецификацию, нужный склад и доступные мощности центра и рабочих мест.',
+        'contextualHelp.manufacturing.step.3.title':
+            'Зафиксируйте выполнение заказа',
+        'contextualHelp.manufacturing.step.3.description':
+            'На странице заказа выполните и проверьте резервирование, расход материалов, операции, выпуск и брак.',
+        'contextualHelp.admin.title': 'Центр администрирования',
         'contextualHelp.admin.description':
             'Просматривайте административные инструменты и отчёты в пределах своих полномочий.',
         'contextualHelp.admin.tips':

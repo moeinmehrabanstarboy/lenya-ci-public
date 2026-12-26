@@ -635,7 +635,10 @@ export default function ManufacturingOrderPage() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--manufacturing mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header className="space-y-2" data-lenya-tour-target="manufacturing-order-overview">
+                <header
+                    className="space-y-2"
+                    data-lenya-tour-target="manufacturing-order-overview"
+                >
                     <Link
                         href={base}
                         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -673,7 +676,10 @@ export default function ManufacturingOrderPage() {
                     </p>
                 )}
 
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-lenya-tour-target="manufacturing-order-progress">
+                <div
+                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                    data-lenya-tour-target="manufacturing-order-progress"
+                >
                     <Card>
                         <CardContent className="p-4">
                             <p className="text-sm text-muted-foreground">
