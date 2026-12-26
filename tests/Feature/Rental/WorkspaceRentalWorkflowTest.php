@@ -1347,7 +1347,10 @@ class WorkspaceRentalWorkflowTest extends TestCase
             ]));
 
         $response->assertOk();
-        $this->assertSame('private, no-store', $response->headers->get('Cache-Control'));
+        $this->assertEqualsCanonicalizing(
+            ['private', 'no-store'],
+            array_map('trim', explode(',', (string) $response->headers->get('Cache-Control'))),
+        );
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         $csv = $response->streamedContent();
 
@@ -1459,7 +1462,10 @@ class WorkspaceRentalWorkflowTest extends TestCase
             ]));
 
         $response->assertOk();
-        $this->assertSame('private, no-store', $response->headers->get('Cache-Control'));
+        $this->assertEqualsCanonicalizing(
+            ['private', 'no-store'],
+            array_map('trim', explode(',', (string) $response->headers->get('Cache-Control'))),
+        );
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         $csv = $response->streamedContent();
 
@@ -1610,7 +1616,10 @@ class WorkspaceRentalWorkflowTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString('text/csv', (string) $response->headers->get('Content-Type'));
-        $this->assertSame('private, no-store', $response->headers->get('Cache-Control'));
+        $this->assertEqualsCanonicalizing(
+            ['private', 'no-store'],
+            array_map('trim', explode(',', (string) $response->headers->get('Cache-Control'))),
+        );
     }
 
 
