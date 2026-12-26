@@ -9,12 +9,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('operations_sales_order_items', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'sale_order_id', 'id'],
-                'ops_soi_order_scope_id_uq',
-            );
-        });
+        $deliveryOrderItemIndex = DB::selectOne(
+            'SELECT 1 FROM information_schema.STATISTICS '
+            .'WHERE TABLE_SCHEMA = DATABASE() '
+            .'AND TABLE_NAME = ? '
+            .'AND INDEX_NAME = ? LIMIT 1',
+            ['operations_sales_order_items', 'ops_soi_order_scope_id_uq'],
+        );
+
+        if ($deliveryOrderItemIndex === null) {
+            Schema::table('operations_sales_order_items', function (Blueprint $table): void {
+                $table->unique(
+                    ['tenant_id', 'workspace_id', 'sale_order_id', 'id'],
+                    'ops_soi_order_scope_id_uq',
+                );
+            });
+        }
 
         Schema::table('industry_workflow_items', function (Blueprint $table): void {
             $table->unique(
@@ -106,39 +116,22 @@ return new class extends Migration
             $table->dropUnique('industry_workflow_items_branch_scope_id_uq');
         });
 
-        $returnsScopeIndex = DB::selectOne(
-            'SELECT 1 FROM information_schema.STATISTICS '
-            .'WHERE TABLE_SCHEMA = DATABASE() '
-            .'AND TABLE_NAME = ? '
-            .'AND INDEX_NAME = ? LIMIT 1',
-            ['operations_sales_order_items', 'operations_sales_order_items_scope_id_unique'],
+        $indexForeignKeys = DB::select(
+            'SELECT TABLE_NAME AS table_name, CONSTRAINT_NAME AS constraint_name '
+            .'FROM information_schema.REFERENTIAL_CONSTRAINTS '
+            .'WHERE CONSTRAINT_SCHEMA = DATABASE() '
+            .'AND REFERENCED_TABLE_NAME = ? '
+            .'AND UNIQUE_CONSTRAINT_NAME = ?',
+            ['operations_sales_order_items', 'ops_soi_order_scope_id_uq'],
         );
 
-        if ($returnsScopeIndex === null) {
-            throw new RuntimeException(
-                'The original Operations Sales Order Item scope/id unique index is required to safely rebind the returns FK.',
-            );
-        }
-
-        if (Schema::hasTable('operations_sales_return_items')) {
-            Schema::table('operations_sales_return_items', function (Blueprint $table): void {
-                $table->dropForeign('operations_sales_return_items_order_item_fk');
-            });
-        }
-
-        Schema::table('operations_sales_order_items', function (Blueprint $table): void {
-            $table->dropUnique('ops_soi_order_scope_id_uq');
-        });
-
-        if (Schema::hasTable('operations_sales_return_items')) {
-            Schema::table('operations_sales_return_items', function (Blueprint $table): void {
-                $table->foreign(
-                    ['tenant_id', 'workspace_id', 'sale_order_item_id'],
-                    'operations_sales_return_items_order_item_fk',
-                )
-                    ->references(['tenant_id', 'workspace_id', 'id'])
-                    ->on('operations_sales_order_items')
-                    ->restrictOnDelete();
+        // Some MySQL versions can reuse this index for an older foreign key.
+        // Never break that relationship just to make rollback remove an index:
+        // retain it temporarily and let the parent table's owning migration
+        // remove it later. The up() guard above makes a subsequent reapply safe.
+        if ($indexForeignKeys === []) {
+            Schema::table('operations_sales_order_items', function (Blueprint $table): void {
+                $table->dropUnique('ops_soi_order_scope_id_uq');
             });
         }
     }
