@@ -9398,3 +9398,15 @@ Six tests were added for:
 - Validation: source edits and test contracts are committed; the frontend contract suite, formatter, TypeScript, build, SQLite/MySQL suites, security audit and browser/mobile/keyboard review have not yet been run on the resulting exact HEAD. No pass is claimed.
 - No changes to financial business logic, persistence, authorization or provider integrations. No AI/Flame changes. No merge, rebase or PR. `main` remains untouched.
 - Next: verify current `development` HEAD and exact-HEAD CI; fix only reproducible failures, then continue the remaining workspace UX coverage and acceptance checks.
+
+### Finance Spotlight depth follow-up — 2026-12-25
+
+- Extended the four finance index tours from a single page anchor to task-level targets:
+  - Payables: overview and document/payment cards.
+  - Receivables: overview and receivables register.
+  - Cheques: overview, filter form and cheque register.
+  - Tax invoices: overview, provider connection status and submission queue.
+- Updated the exact route target contracts to require every live anchor. Nested cheque aging and fiscal-memory routes remain excluded from index tours.
+- No financial workflows, calculations, permissions, persistence or integrations changed.
+- Follow-up commits: `5d254d0b`, `4a5ab0cf`, `aa4b584c`, `b4702020`, `736f53d2`, `73314d60` on `development`.
+- Exact-head test execution remains pending; do not treat source-contract additions as a passing test result.
