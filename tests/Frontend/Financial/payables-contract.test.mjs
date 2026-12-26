@@ -272,7 +272,7 @@ void test('payable and receivable payment reversal forms are accessible, idempot
     const routes = read('routes/advanced-finance.php');
     const locale = read('resources/js/lib/locale.ts');
 
-    for (const [source, kind] of [
+    for (const [source] of [
         [payables, 'payable'],
         [receivables, 'receivable'],
     ]) {

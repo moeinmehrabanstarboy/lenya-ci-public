@@ -9372,3 +9372,10 @@ Six tests were added for:
 - Added visible focus styling and a 44px summary target; added a frontend regression assertion that all three UTM inputs remain optional and live inside the disclosure.
 - No campaign API, validation, authorization, attribution model or storage behavior changed.
 - Exact-head formatting/static quality/frontend contracts/build, SQLite/MySQL, security and browser acceptance remain outstanding.
+
+
+## Frontend lint follow-up — 2026-12-26
+
+- Growth validation's frontend build and TypeScript phase completed; its subsequent repository lint check reported zero errors and one warning: unused `kind` destructuring in the payment reversal contract test after removing the obsolete generic budget assertion.
+- Changed only the first loop (the reversal UI contract) to destructure the used `source` value. The later loop retains `kind` because it builds a per-kind idempotency regex.
+- Test semantics and application code are unchanged. Exact-head formatting, full frontend contracts/build, SQLite/MySQL and dependency audit must be rerun before handoff.
