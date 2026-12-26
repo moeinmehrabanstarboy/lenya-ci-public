@@ -2316,6 +2316,89 @@ class OperationsConcurrencyTest extends TestCase
             ->count());
     }
 
+    public function test_concurrent_settlement_ingest_replays_same_idempotency_key_without_duplicate_evidence(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , , , $currency] = $this->createScenario();
+        $bankAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'Concurrent settlement ingest bank account',
+            'type' => 'bank',
+            'currency' => $currency,
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $date = now('UTC')->toDateString();
+        $payload = [
+            'provider' => 'test_marketplace',
+            'provider_account_reference' => 'TEST-ACCOUNT-CONCURRENT-INGEST-01',
+            'settlement_reference' => 'CONCURRENT-SETTLEMENT-INGEST-0001',
+            'payout_reference' => null,
+            'financial_account_id' => (int) $bankAccount->getKey(),
+            'period_start' => $date,
+            'period_end' => $date,
+            'currency' => $currency,
+            'gross_total' => '10.0000',
+            'discount_total' => '0.0000',
+            'fee_total' => '0.0000',
+            'refund_total' => '0.0000',
+            'adjustment_total' => '0.0000',
+            'net_payout' => '10.0000',
+            'idempotency_key' => 'concurrent-settlement-ingest-idem-0001',
+            'lines' => [[
+                'line_type' => 'sale',
+                'line_reference' => 'CONCURRENT-SETTLEMENT-INGEST-LINE-0001',
+                'external_order_reference' => 'EXT-CONCURRENT-SETTLEMENT-INGEST-0001',
+                'gross_amount' => '10.0000',
+                'discount_amount' => '0.0000',
+            ]],
+        ];
+
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $logs = $this->runWorkers(
+            'settlement-ingest',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [$payload, $payload],
+        );
+
+        $this->assertCount(
+            2,
+            array_filter($logs, static fn (string $log): bool => $log === 'SUCCESS'),
+            'Concurrent identical settlement imports must both resolve successfully: '.implode(' | ', $logs),
+        );
+
+        $batches = DB::table('financial_commerce_settlement_batches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('provider', $payload['provider'])
+            ->where('settlement_reference', $payload['settlement_reference'])
+            ->get(['id', 'idempotency_key', 'payload_hash', 'line_count', 'net_payout']);
+
+        $this->assertCount(1, $batches);
+        $batch = $batches->first();
+        $this->assertSame($payload['idempotency_key'], (string) $batch->idempotency_key);
+        $this->assertSame(1, (int) $batch->line_count);
+        $this->assertSame('10.0000', (string) $batch->net_payout);
+        $this->assertSame(1, DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch->id)
+            ->count());
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.commerce.settlement.imported')
+            ->count());
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
     /**
      * Build two independent Provider batches that both target the same immutable
      * customer refund evidence. The race itself is executed by separate workers.

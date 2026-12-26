@@ -129,6 +129,11 @@ try {
             $actor,
             $payload['return'],
         ),
+        'settlement-ingest' => app(WorkspaceCommerceSettlementService::class)->ingest(
+            (int) $workspaceId,
+            $actor,
+            $payload,
+        ),
         'settlement-sale-match' => app(WorkspaceCommerceSettlementService::class)->matchSaleLine(
             (int) $workspaceId,
             (int) $payload['batch_id'],
