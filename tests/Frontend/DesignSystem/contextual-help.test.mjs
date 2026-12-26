@@ -1024,12 +1024,20 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
         [
             '/workspaces/12/cheques',
-            ['financial-cheques-overview', 'financial-cheques-filters', 'financial-cheques-register'],
+            [
+                'financial-cheques-overview',
+                'financial-cheques-filters',
+                'financial-cheques-register',
+            ],
             financialChequesPage,
         ],
         [
             '/workspaces/12/tax-invoices',
-            ['financial-tax-invoices-overview', 'financial-tax-invoices-connection', 'financial-tax-invoices-queue'],
+            [
+                'financial-tax-invoices-overview',
+                'financial-tax-invoices-connection',
+                'financial-tax-invoices-queue',
+            ],
             financialTaxInvoicesPage,
         ],
         [
