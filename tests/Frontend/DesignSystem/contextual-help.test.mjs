@@ -985,7 +985,8 @@ void test('every contextual guide and control is translated in all supported loc
     for (const id of ['procurement', 'cash-register', 'pos']) {
         for (const suffix of ['title', 'description']) {
             const key = 'contextualHelp.' + id + '.step.4.' + suffix;
-            const occurrences = localeMessages.split("'" + key + "':").length - 1;
+            const occurrences =
+                localeMessages.split("'" + key + "':").length - 1;
             assert.equal(
                 occurrences,
                 supportedLocales.length,
@@ -2080,7 +2081,9 @@ void test('contextual help resolves Workspace vertical routes to published guide
             } else if (target.startsWith('pos-')) {
                 hasRenderedTarget =
                     target === 'pos-sale-draft'
-                        ? pageSource.includes("section === 'pos' ? 'pos-sale-draft'")
+                        ? pageSource.includes(
+                              "section === 'pos' ? 'pos-sale-draft'",
+                          )
                         : target === 'pos-finalization-account'
                           ? pageSource.includes(
                                 'data-lenya-tour-target="pos-finalization-account"',
@@ -2459,8 +2462,12 @@ void test('contextual help resolves Workspace vertical routes to published guide
     );
     assert.ok(
         guide.includes("const isPosPage = guideId === 'pos';") &&
-            guide.includes("const canManagePosOperations = props.canManage === true;") &&
-            guide.includes("const canManagePosFinancials = props.canManageFinancials === true;"),
+            guide.includes(
+                'const canManagePosOperations = props.canManage === true;',
+            ) &&
+            guide.includes(
+                'const canManagePosFinancials = props.canManageFinancials === true;',
+            ),
         'POS guide must read the live operations and financial permissions',
     );
     assert.match(

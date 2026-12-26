@@ -174,10 +174,7 @@ export default function ContextualHelp() {
                             'pos-finalization-account',
                             'pos-finalization',
                         ]
-                      : [
-                            'operations-pos-overview',
-                            'pos-sale-draft',
-                        ]
+                      : ['operations-pos-overview', 'pos-sale-draft']
                 : null;
     const spotlightTargets =
         guideId === 'account'
@@ -199,12 +196,12 @@ export default function ContextualHelp() {
                   ? [1, 2, 3, 4]
                   : [1, 4]
             : isPosPage
-                ? !canManagePosOperations
-                    ? [1]
-                    : canManagePosFinancials
-                      ? [1, 2, 3, 4]
-                      : [1, 2]
-                : [1, 2, 3].slice(0, spotlightTargets.length);
+              ? !canManagePosOperations
+                  ? [1]
+                  : canManagePosFinancials
+                    ? [1, 2, 3, 4]
+                    : [1, 2]
+              : [1, 2, 3].slice(0, spotlightTargets.length);
     const steps = stepNumbers.map((step) => ({
         title: guideText('step.' + step + '.title'),
         description: guideText('step.' + step + '.description'),

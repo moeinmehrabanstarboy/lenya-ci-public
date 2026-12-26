@@ -5409,7 +5409,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.pos.step.1.title': 'Check POS prerequisites',
         'contextualHelp.pos.step.1.description':
             'Verify the workspace, active customer, warehouse, agreed currency and your operations access.',
-        'contextualHelp.pos.step.2.title': 'Create the sales draft and add items',
+        'contextualHelp.pos.step.2.title':
+            'Create the sales draft and add items',
         'contextualHelp.pos.step.2.description':
             'Choose the customer, warehouse and currency; apply an active matching price list when available, then review products and quantities. This step creates a draft only.',
         'contextualHelp.pos.step.3.title': 'Choose the receiving account',
@@ -13138,13 +13139,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.pos.step.1.title': 'Vérifier les prérequis du POS',
         'contextualHelp.pos.step.1.description':
             'Vérifiez l’espace de travail, le client actif, l’entrepôt, la devise convenue et vos droits opérationnels.',
-        'contextualHelp.pos.step.2.title': 'Créer le brouillon et ajouter les articles',
+        'contextualHelp.pos.step.2.title':
+            'Créer le brouillon et ajouter les articles',
         'contextualHelp.pos.step.2.description':
             'Choisissez le client, l’entrepôt et la devise ; appliquez un tarif actif compatible s’il existe, puis vérifiez les articles et quantités. Cette étape crée uniquement un brouillon.',
         'contextualHelp.pos.step.3.title': 'Choisir le compte d’encaissement',
         'contextualHelp.pos.step.3.description':
             'Sélectionnez un compte financier actif autorisé pour les encaissements POS. Si aucun compte n’apparaît, un responsable financier doit en configurer un pour la succursale.',
-        'contextualHelp.pos.step.4.title': 'Finaliser la vente et l’encaissement',
+        'contextualHelp.pos.step.4.title':
+            'Finaliser la vente et l’encaissement',
         'contextualHelp.pos.step.4.description':
             'Vérifiez le total final et le taux de change requis, puis confirmez la vente et l’encaissement. Une pièce validée se corrige via le processus de retour.',
         'contextualHelp.cash-register.title':
@@ -17355,7 +17358,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.pos.step.1.title': 'Проверьте условия для POS',
         'contextualHelp.pos.step.1.description':
             'Проверьте рабочее пространство, активного клиента, склад, согласованную валюту и права на операции.',
-        'contextualHelp.pos.step.2.title': 'Создайте черновик и добавьте товары',
+        'contextualHelp.pos.step.2.title':
+            'Создайте черновик и добавьте товары',
         'contextualHelp.pos.step.2.description':
             'Выберите клиента, склад и валюту; при наличии примените активный подходящий прайс-лист, затем проверьте товары и количество. На этом шаге создаётся только черновик.',
         'contextualHelp.pos.step.3.title': 'Выберите счёт для поступления',

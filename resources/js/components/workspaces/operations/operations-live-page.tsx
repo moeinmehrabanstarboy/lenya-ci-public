@@ -9578,102 +9578,102 @@ export default function OperationsLivePage({
                                                 )}
                                                 running={row.status === 'open'}
                                             />
-                                    ),
-                                },
-                                {
-                                    key: 'opening_amount',
-                                    label: 'موجودی آغازین',
-                                },
-                                {
-                                    key: 'closing_amount',
-                                    label: 'موجودی پایان',
-                                },
-                                {
-                                    key: 'actions',
-                                    label: 'عملیات',
-                                    render: (row) =>
-                                        row.status === 'open' ? (
-                                            <div className="flex items-center gap-2">
-                                                <div
-                                                    id={`cash-close-shift-${row.id}`}
-                                                    className="min-w-0 space-y-1"
-                                                >
-                                                    <MoneyInput
-                                                        id={`cash-close-${row.id}-closing_amount`}
-                                                        aria-label="موجودی پایان شیفت"
-                                                        aria-invalid={Boolean(
-                                                            cashFieldError(
-                                                                `cash.close.${row.id}.closing_amount`,
-                                                                'closing_amount',
-                                                            ),
-                                                        )}
-                                                        aria-describedby={
-                                                            cashFieldError(
-                                                                `cash.close.${row.id}.closing_amount`,
-                                                                'closing_amount',
-                                                            )
-                                                                ? `cash-close-${row.id}-closing_amount-error`
-                                                                : undefined
-                                                        }
-                                                        onBlur={() =>
-                                                            cashValidation.validateField(
-                                                                `cash.close.${row.id}.closing_amount`,
-                                                            )
-                                                        }
-                                                        value={val(
-                                                            `close_${row.id}`,
-                                                        )}
-                                                        onValueChange={(
-                                                            value,
-                                                        ) => {
-                                                            set(
-                                                                `close_${row.id}`,
-                                                                value,
-                                                            );
-                                                            clearCashFieldError(
-                                                                `cash.close.${row.id}.closing_amount`,
-                                                                'closing_amount',
-                                                            );
-                                                        }}
-                                                        currency={
-                                                            props.workspace
-                                                                .currency
-                                                        }
-                                                        min="0"
-                                                        density="compact"
-                                                        placeholder="موجودی پایان"
-                                                    />
-                                                    <InputError
-                                                        id={`cash-close-${row.id}-closing_amount-error`}
-                                                        role="alert"
-                                                        message={cashFieldError(
-                                                            `cash.close.${row.id}.closing_amount`,
-                                                            'closing_amount',
-                                                        )}
-                                                    />
-                                                </div>
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={
-                                                        !canManageFinancials ||
-                                                        processing
-                                                    }
-                                                    onClick={() =>
-                                                        closeCashShift(
-                                                            Number(row.id),
-                                                        )
-                                                    }
-                                                >
-                                                    بستن شیفت
-                                                </Button>
-                                            </div>
-                                        ) : (
-                                            '—'
                                         ),
-                                },
-                            ]}
-                        />
+                                    },
+                                    {
+                                        key: 'opening_amount',
+                                        label: 'موجودی آغازین',
+                                    },
+                                    {
+                                        key: 'closing_amount',
+                                        label: 'موجودی پایان',
+                                    },
+                                    {
+                                        key: 'actions',
+                                        label: 'عملیات',
+                                        render: (row) =>
+                                            row.status === 'open' ? (
+                                                <div className="flex items-center gap-2">
+                                                    <div
+                                                        id={`cash-close-shift-${row.id}`}
+                                                        className="min-w-0 space-y-1"
+                                                    >
+                                                        <MoneyInput
+                                                            id={`cash-close-${row.id}-closing_amount`}
+                                                            aria-label="موجودی پایان شیفت"
+                                                            aria-invalid={Boolean(
+                                                                cashFieldError(
+                                                                    `cash.close.${row.id}.closing_amount`,
+                                                                    'closing_amount',
+                                                                ),
+                                                            )}
+                                                            aria-describedby={
+                                                                cashFieldError(
+                                                                    `cash.close.${row.id}.closing_amount`,
+                                                                    'closing_amount',
+                                                                )
+                                                                    ? `cash-close-${row.id}-closing_amount-error`
+                                                                    : undefined
+                                                            }
+                                                            onBlur={() =>
+                                                                cashValidation.validateField(
+                                                                    `cash.close.${row.id}.closing_amount`,
+                                                                )
+                                                            }
+                                                            value={val(
+                                                                `close_${row.id}`,
+                                                            )}
+                                                            onValueChange={(
+                                                                value,
+                                                            ) => {
+                                                                set(
+                                                                    `close_${row.id}`,
+                                                                    value,
+                                                                );
+                                                                clearCashFieldError(
+                                                                    `cash.close.${row.id}.closing_amount`,
+                                                                    'closing_amount',
+                                                                );
+                                                            }}
+                                                            currency={
+                                                                props.workspace
+                                                                    .currency
+                                                            }
+                                                            min="0"
+                                                            density="compact"
+                                                            placeholder="موجودی پایان"
+                                                        />
+                                                        <InputError
+                                                            id={`cash-close-${row.id}-closing_amount-error`}
+                                                            role="alert"
+                                                            message={cashFieldError(
+                                                                `cash.close.${row.id}.closing_amount`,
+                                                                'closing_amount',
+                                                            )}
+                                                        />
+                                                    </div>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            !canManageFinancials ||
+                                                            processing
+                                                        }
+                                                        onClick={() =>
+                                                            closeCashShift(
+                                                                Number(row.id),
+                                                            )
+                                                        }
+                                                    >
+                                                        بستن شیفت
+                                                    </Button>
+                                                </div>
+                                            ) : (
+                                                '—'
+                                            ),
+                                    },
+                                ]}
+                            />
                         </div>,
                     )}
             </>
