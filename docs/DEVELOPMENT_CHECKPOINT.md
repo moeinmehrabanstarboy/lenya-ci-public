@@ -9890,3 +9890,15 @@ Six tests were added for:
 - Mission remains approximately 75% complete, not merge-ready. Structured lot/serial/expiry traceability movements linked to official stock movements and physical camera/HID/WAMP/browser/Axe/screen-reader acceptance remain outstanding.
 - Next: check exact-head CI when available, then implement the additive traceability ledger only after mapping all official stock movement callers and preserving existing valuation/idempotency/confirmation contracts.
 - Continue only on this feature branch; `main` unchanged; no merge/rebase/cherry-pick/PR merge/force-push.
+
+## Assistant Matin — Universal Scanner GS1 GTIN resolution hardening — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; implementation fix `bad4181676fa270ba4533349678e3b32c8f2042b`; regression tests `3d71f4be98b0eb59d47fb81baa8d9a4e63cea112`; assistant checkpoint sync `ff890635aebccfde473db2607c5bf60dee9a25d7`.
+- GS1 resolver now evaluates exact GTIN and normalized equivalent representations in one workspace-scoped candidate set, detects cross-product ambiguity across registry and legacy primary values, prefers an active equivalent alias, and preserves inactive status when there is no active same-product equivalent.
+- Added feature coverage for inactive exact GTIN with active same-product UPC primary, and exact GTIN vs UPC alias owned by different products.
+- Exact-head CI on test SHA `3d71f4be98b0eb59d47fb81baa8d9a4e63cea112`: Tests run `52027790088` pending; Security Audit `52027790127` in progress; Operations MySQL `52027790071` in progress. No suite pass claimed.
+- Live branch comparison: 80 commits ahead / 26 behind current `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch is diverged; do not merge/rebase/cherry-pick without explicit authorization. Continue only on the scanner branch with self-contained fixes until reconciliation is authorized.
+- Protected `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; no write to `main` was made.
+- Read-only review of newer development history shows stock movements/stocktake documents have DB-level immutability protections. Any future lot/serial traceability implementation must use immutable allocation rows linked to official movement IDs and preserve the existing valuation/posting transaction.
+- Next: collect exact-head CI outcomes; continue scanner correctness and accessibility; defer deep lot-ledger integration until branch divergence is reconciled through an owner-approved strategy. Physical camera/HID/WAMP/browser/mobile/Axe/screen-reader acceptance remains outstanding.
+- No PR merge, branch merge, rebase, cherry-pick, force-push or history rewrite.
