@@ -3026,6 +3026,7 @@ class FinancialDocumentService
             ->values()
             ->all();
         $paymentReferencesByCheque = [];
+        $settlementBankAmountsByCheque = [];
 
         if ($settledChequeIds !== []) {
             $allocationReferences = DB::table('financial_cheque_settlement_allocations as allocations')
@@ -3120,7 +3121,6 @@ class FinancialDocumentService
                 }
             }
 
-            $settlementBankAmountsByCheque = [];
             foreach ($paymentReferencesByCheque as $chequeId => $referencesForCheque) {
                 $bankCurrency = null;
                 $totalBankAmount = '0.0000';
