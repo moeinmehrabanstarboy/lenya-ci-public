@@ -3742,3 +3742,19 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The previous exact code/test candidate `af69bad0` had Security Audit success; full SQLite and MySQL runs remained in progress and were superseded by this test-only push.
 - Next: collect exact-head tests/MySQL/security evidence; then continue provider ingestion retry/concurrency and cross-branch settlement coverage. Live provider connectivity, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain externally gated.
 - No changes to `main` or `development`; no history integration.
+
+
+
+## Continuation — exact decimal aggregation across purchasing, returns and cash shifts — 2026-12-26
+
+- Replaced purchase receipt quantity `SUM()` decision paths (partial-receipt overrun and received-order status) with an ordered `Decimal::add` fold.
+- Replaced purchase-return received-quantity aggregation with the same exact fold.
+- Replaced cumulative sales-return order-discount and returned-item discount aggregations with exact decimal folds.
+- Replaced cash-shift ledger movement SQL `SUM(CASE ...)` with ordered ledger-line retrieval and exact debit-add / credit-subtract Decimal accumulation.
+- Replaced cumulative sale-return COGS SQL `SUM(amount)` with exact accumulation of stored journal-link amount strings.
+- Tests: fractional partial purchase receipts `0.1000 + 0.2000 + 0.0001 = 0.3001` and fractional cash ledger movements resulting in expected shift balance `13.3000` / difference `-1.3000`.
+- Implementation: `475c492b55fec2b1cdd5d18e4f8a53040b4dcb1c` (operations), `32d774ebafbf4daf9ef4694298821928530318f2` (finance COGS). Test: `33ec4cbbfc770738cd4e90f802551c8b3dded19d`.
+- Exact-head CI: Tests `51870801112`, MySQL 8.4 `51870801100`, Security Audit `51870801105` pending at latest inspection. No pass claimed.
+- Next: inspect the exact-head suite for precision, formatting, migration or provider regressions; then continue remaining sales-return COGS, purchase supplier credit/refund and cross-branch settlement edge cases.
+- External provider connectivity, legal retention choices, production backup restore RPO/RTO and support/SLA remain owner/evidence-gated.
+- No changes to `main` or `development`; no history integration.
