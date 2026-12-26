@@ -3802,3 +3802,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Previous candidate `15df2bf`: Security Audit passed; Tests were cancelled by the follow-up commit; MySQL remained in progress, therefore no full-suite/MySQL pass is claimed.
 - Next: collect exact-head tests/MySQL/security, then continue bank payout cross-account/reuse and settlement-line cross-branch negative coverage.
 - No changes to `main` or `development`; no history integration.
+
+
+
+## Continuation — cross-branch commerce settlement matching and payout rejection — 2026-12-26
+
+- Added `test_branch_finance_manager_cannot_ingest_settlement_for_an_unassigned_bank_account`: a user with Workspace `manager`/finance.manage access, assigned only to branch A, cannot ingest a settlement for a branch B bank account. The request creates no batch, lines or import Audit event.
+- Added `test_settlement_line_and_bank_payout_cannot_cross_account_branches`: an owner attempts to reconcile a branch-A provider batch to a sale in branch B and to a matching amount/reference bank row from branch B. Sale mapping is rejected by source warehouse branch and payout linking is rejected by exact financial-account identity. No line/bank match evidence or duplicate ledger posting is created; bank transaction remains unmatched.
+- Production service already enforces these boundaries; these regressions make the cross-branch refusal contract explicit.
+- Test commit: `97b66bc1c04836cb02df471bdd67866764d4b068`.
+- Exact-head CI: Tests `51871380090` pending; MySQL 8.4 `51871380097` pending; Security Audit `51871380115` queued at latest inspection. No result claimed.
+- Previous candidate `8e422a96`: Security Audit passed; Tests were cancelled and MySQL was still running when superseded.
+- Next: collect exact-head tests/MySQL/security, then audit concurrent import idempotency and duplicate payout references without weakening immutable evidence or branch checks.
+- No changes to `main` or `development`; no history integration.
