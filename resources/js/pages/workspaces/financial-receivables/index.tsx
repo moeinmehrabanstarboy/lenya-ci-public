@@ -518,7 +518,7 @@ export default function FinancialReceivablesPage() {
                 dir="rtl"
                 className="financial-command-page financial-command-page--receivables mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2">
+                <header className="space-y-2" data-lenya-tour-target="financial-receivables-overview">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/ledger'}
                         className="text-sm text-muted-foreground hover:underline"
