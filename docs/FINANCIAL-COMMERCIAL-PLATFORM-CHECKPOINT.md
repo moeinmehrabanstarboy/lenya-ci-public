@@ -3896,3 +3896,25 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Current feature-vs-development comparison is still heavily diverged (feature 1541 ahead / 1379 behind; merge base \`abdd55484c8502d63508554e6a93f324cce50d04\`). No rebase, merge, cherry-pick or PR was performed. Neither \`development\` nor \`main\` was changed.
 - Overall mission estimate remains at the last documented 73%; it is not recomputed from this single tranche and is not a test/readiness percentage.
 - Next: collect exact-head SQLite/MySQL/security results, repair only reproduced failures, then continue remaining customer/supplier settlement cross-module cases and platform-readiness evidence. Live provider connectivity, legal retention policy, production restore RPO/RTO and support/SLA remain evidence- or owner-gated.
+
+
+## Continuation — database-level uniqueness for settlement refund sources — 2026-12-26
+
+- Active branch: \`feature/lenya-financial-commercial-platform\`.
+- Latest implementation/test HEAD at this checkpoint: \`2d0f787f9502e8420a2abbe52a92365dd8bb3286\`.
+- Hardened immutable settlement matching against cross-batch races. Added migration \`2026_12_26_000100_add_unique_commerce_settlement_refund_source_matches.php\` with Workspace-scoped unique indexes for \`credit_note_id\` and \`credit_note_refund_id\` on \`financial_commerce_settlement_line_matches\`.
+- Migration checks for pre-existing duplicate source evidence before adding indexes and fails safely with an explicit reconciliation message; it does not delete or rewrite historical evidence. Nullable source columns preserve multiple unrelated/sale matches.
+- Extended both whole-credit-note and separate-refund-record settlement tests to attempt a raw second insert from a different batch/line and assert that the database rejects it, in addition to the service-level validation checks.
+- Changed files:
+  - \`database/migrations/2026_12_26_000100_add_unique_commerce_settlement_refund_source_matches.php\` (new)
+  - \`tests/Feature/Financial/CommerceSettlementReconciliationTest.php\`
+  - This checkpoint.
+- Commits: migration \`67c570b579ed4b147abbcfe0c9d2eb9993d10b97\`; duplicate-source regressions \`c58ef3fbad4c2701d4bd236db99256aed560d51f\`; correction to fully qualified QueryException catches \`2d0f787f9502e8420a2abbe52a92365dd8bb3286\`.
+- Exact-head GitHub Actions for \`2d0f787f9502e8420a2abbe52a92365dd8bb3286\` at latest poll:
+  - Tests run \`51944070750\`: pending.
+  - MySQL 8.4 run \`51944070752\`: in progress.
+  - Security audit run \`51944070766\`: in progress.
+  No passing result is claimed yet; the previous code/test candidate's workflows were superseded by these commits.
+- Current observed \`development\` HEAD: \`ee725d29b6c7ec5c4555c88f5de0d0ab3bac111b\`; current observed \`main\` HEAD: \`0339f608ea3055254128e7008210a1311838a14d\`.
+- Feature-vs-development comparison: diverged, feature 1547 ahead / 1379 behind, merge base \`abdd55484c8502d63508554e6a93f324cce50d04\`, 300 changed files. No rebase, merge, cherry-pick or PR was performed. Neither \`development\` nor \`main\` was changed.
+- Next: collect the exact-head SQLite/MySQL/security results, fix only reproduced failures, then continue the remaining cross-module supplier/customer settlement and operational-readiness evidence. External provider connectivity, legal retention choices, production backup restore RPO/RTO and support/SLA remain evidence- or owner-gated.
