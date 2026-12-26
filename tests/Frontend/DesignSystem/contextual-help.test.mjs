@@ -74,6 +74,10 @@ const operationsLivePage = readFileSync(
     fromRoot('../../../resources/js/components/workspaces/operations/operations-live-page.tsx'),
     'utf8',
 );
+const operationsDashboardPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/operations/index.tsx'),
+    'utf8',
+);
 const projectIndexPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/projects/index.tsx'),
     'utf8',
@@ -1018,8 +1022,8 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
         [
             '/workspaces/12/operations',
-            ['operations-overview-overview', 'operations-overview-navigation', 'operations-overview-primary-task'],
-            operationsLivePage,
+            ['operations-overview-overview', 'operations-overview-metrics', 'operations-overview-primary-task'],
+            operationsDashboardPage,
         ],
         [
             '/workspaces/12/operations/parties',
@@ -1181,7 +1185,10 @@ void test('contextual help resolves Workspace vertical routes to published guide
         for (const target of targets) {
             const isPayrollTab =
                 target === 'payroll-people' || target === 'payroll-periods';
-            const operationsSection = path.split('/').at(-1) ?? '';
+            const isOperationsDashboard = path.endsWith('/operations');
+            const operationsSection = isOperationsDashboard
+                ? 'overview'
+                : (path.split('/').at(-1) ?? '');
             const isOperationsTarget = target.startsWith(
                 'operations-' + operationsSection + '-',
             );
@@ -1194,14 +1201,16 @@ void test('contextual help resolves Workspace vertical routes to published guide
                   pageSource.includes(
                       "['" + target.slice('payroll-'.length) + "'",
                   )
-                : isOperationsTarget
-                  ? pageSource.includes(
-                        "data-lenya-tour-target={`operations-${section}-" +
-                            operationsTargetSuffix +
-                            "`}",
-                    ) &&
-                    pageSource.includes("'" + operationsSection + "'")
-                  : pageSource.includes(
+                : isOperationsTarget && isOperationsDashboard
+                  ? pageSource.includes('data-lenya-tour-target="' + target + '"')
+                  : isOperationsTarget
+                    ? pageSource.includes(
+                          "data-lenya-tour-target={`operations-${section}-" +
+                              operationsTargetSuffix +
+                              "`}",
+                      ) &&
+                      pageSource.includes("'" + operationsSection + "'")
+                    : pageSource.includes(
                         'data-lenya-tour-target="' + target + '"',
                     );
 
