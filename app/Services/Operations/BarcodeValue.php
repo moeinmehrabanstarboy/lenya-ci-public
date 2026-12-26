@@ -9,26 +9,64 @@ final class BarcodeValue
     private const MAX_LENGTH = 512;
 
     private const GS1_FIXED_LENGTHS = [
-        '00' => 18,
-        '01' => 14,
-        '02' => 14,
-        '11' => 6,
-        '12' => 6,
-        '13' => 6,
-        '15' => 6,
-        '16' => 6,
-        '17' => 6,
-        '20' => 2,
+        '00' => 18, '01' => 14, '02' => 14, '03' => 14,
+        '11' => 6, '12' => 6, '13' => 6, '15' => 6, '16' => 6, '17' => 6,
+        '20' => 2, '402' => 17,
+        '410' => 13, '411' => 13, '412' => 13, '413' => 13,
+        '414' => 13, '415' => 13, '416' => 13, '417' => 13,
+        '422' => 3, '424' => 3, '425' => 3, '426' => 3,
     ];
 
-    private const GS1_VARIABLE_MAX_LENGTHS = [
-        '10' => 20,
-        '21' => 20,
-        '30' => 8,
-        '37' => 8,
-        '240' => 30,
-        '241' => 30,
+    private const GS1_VARIABLE_RULES = [
+        '10' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
+        '21' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
+        '22' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
+        '30' => ['min' => 1, 'max' => 8, 'numeric' => true],
+        '37' => ['min' => 1, 'max' => 8, 'numeric' => true],
+        '90' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '91' => ['min' => 1, 'max' => 90, 'character_set' => 'x'],
+        '92' => ['min' => 1, 'max' => 90, 'character_set' => 'x'],
+        '93' => ['min' => 1, 'max' => 90, 'character_set' => 'x'],
+        '94' => ['min' => 1, 'max' => 90, 'character_set' => 'x'],
+        '95' => ['min' => 1, 'max' => 90, 'character_set' => 'x'],
+        '96' => ['min' => 1, 'max' => 90, 'character_set' => 'x'],
+        '97' => ['min' => 1, 'max' => 90, 'character_set' => 'x'],
+        '98' => ['min' => 1, 'max' => 90, 'character_set' => 'x'],
+        '99' => ['min' => 1, 'max' => 90, 'character_set' => 'x'],
+        '235' => ['min' => 1, 'max' => 28, 'character_set' => 'x'],
+        '240' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '241' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '242' => ['min' => 1, 'max' => 6, 'numeric' => true],
+        '243' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
+        '250' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '251' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '253' => ['min' => 13, 'max' => 30, 'numeric_prefix' => 13, 'suffix_character_set' => 'x', 'check_digit_length' => 13],
+        '254' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
+        '255' => ['min' => 13, 'max' => 25, 'numeric' => true, 'check_digit_length' => 13],
+        '400' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '401' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '403' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '420' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
+        '421' => ['min' => 4, 'max' => 12, 'numeric_prefix' => 3, 'suffix_character_set' => 'x'],
+        '423' => ['min' => 4, 'max' => 15, 'numeric' => true],
+        '427' => ['min' => 1, 'max' => 3, 'character_set' => 'x'],
     ];
+
+    private const GS1_MEASURE_AI_PREFIXES = [
+        '310', '311', '312', '313', '314', '315', '316',
+        '320', '321', '322', '323', '324', '325', '326', '327',
+        '330', '331', '332', '333', '334', '335', '336', '337',
+        '340', '341', '342', '343', '344', '345', '346', '347',
+        '350', '351', '352', '353', '354', '355', '356', '357',
+        '360', '361', '362', '363', '364', '365', '366', '367',
+    ];
+
+    private const GS1_CHECK_DIGIT_AIS = [
+        '00', '01', '02', '03', '402',
+        '410', '411', '412', '413', '414', '415', '416', '417',
+    ];
+
+    private const GS1_DATE_AIS = ['11', '12', '13', '15', '16', '17'];
 
     private const SUPPORTED_FORMATS = [
         'EAN13', 'EAN8', 'UPCA', 'UPCE', 'CODE128', 'CODE39',
@@ -189,40 +227,47 @@ final class BarcodeValue
     }
 
     /**
-     * Parse the supported, commonly used GS1 application identifiers.
+     * Parse the supported GS1 application identifiers.
      *
-     * The raw decoded value is kept by the caller; this method returns only
-     * a structured interpretation and never rewrites the stored identifier.
+     * Raw decoded content remains unchanged; this method exposes structured
+     * attributes for supported, explicitly defined AI families only.
      *
      * @return array<string, string>
      */
     public static function parseGs1(string $value): array
     {
         $value = self::normalize($value);
-
         if (str_starts_with($value, ']C1')) {
             $value = substr($value, 3);
         }
+        if ($value === '') {
+            throw ValidationException::withMessages(['value' => 'داده GS1 خالی است.']);
+        }
 
         $parsed = [];
+        $addElement = static function (string $ai, string $data) use (&$parsed): void {
+            if (array_key_exists($ai, $parsed)) {
+                throw ValidationException::withMessages(['value' => 'شناسه کاربردی تکراری در داده GS1 مجاز نیست.']);
+            }
+
+            self::validateGs1AiData($ai, $data, self::gs1AiMetadata($ai));
+            $parsed[$ai] = $data;
+        };
 
         if (str_starts_with($value, '(')) {
             $offset = 0;
             while ($offset < strlen($value)) {
-                if (preg_match('/^\((\d{2,4})\)/', substr($value, $offset), $match) !== 1) {
+                if (preg_match('/^\\((\\d{2,4})\\)/', substr($value, $offset), $match) !== 1) {
                     throw ValidationException::withMessages(['value' => 'ساختار AI در داده GS1 معتبر نیست.']);
                 }
 
                 $ai = $match[1];
                 $offset += strlen($match[0]);
-                $meta = self::gs1AiMetadata($ai);
                 $next = strpos($value, '(', $offset);
-                $length = ($next === false ? strlen($value) : $next) - $offset;
-                $data = substr($value, $offset, $length);
-
-                self::validateGs1AiData($ai, $data, $meta);
-                $parsed[$ai] = $data;
-                $offset += $length;
+                $end = $next === false ? strlen($value) : $next;
+                $data = substr($value, $offset, $end - $offset);
+                $addElement($ai, $data);
+                $offset = $end;
             }
 
             return $parsed;
@@ -230,21 +275,21 @@ final class BarcodeValue
 
         $offset = 0;
         $length = strlen($value);
-        $knownAis = array_merge(
-            array_keys(self::GS1_FIXED_LENGTHS),
-            array_keys(self::GS1_VARIABLE_MAX_LENGTHS),
-        );
-        usort($knownAis, fn (string $left, string $right): int => strlen($right) <=> strlen($left));
+        $knownAis = self::gs1KnownAis();
 
         while ($offset < $length) {
             if ($value[$offset] === "\x1D") {
+                if ($offset === 0 || $offset === $length - 1 || $value[$offset + 1] === "\x1D") {
+                    throw ValidationException::withMessages(['value' => 'جداکننده GS1 در محل نامعتبر قرار گرفته است.']);
+                }
+
                 $offset++;
+
                 continue;
             }
 
             $ai = null;
             foreach ($knownAis as $candidate) {
-                $candidate = (string) $candidate;
                 if (substr($value, $offset, strlen($candidate)) === $candidate) {
                     $ai = $candidate;
                     break;
@@ -271,42 +316,189 @@ final class BarcodeValue
                 $offset = $end;
             }
 
-            self::validateGs1AiData($ai, $data, $meta);
-            $parsed[$ai] = $data;
+            $addElement($ai, $data);
         }
 
         return $parsed;
     }
 
     /**
-     * @return array{fixed: int|null, max: int, numeric: bool}
+     * @return list<string>
+     */
+    private static function gs1KnownAis(): array
+    {
+        $known = array_merge(
+            array_keys(self::GS1_FIXED_LENGTHS),
+            array_keys(self::GS1_VARIABLE_RULES),
+        );
+
+        foreach (self::GS1_MEASURE_AI_PREFIXES as $prefix) {
+            for ($decimal = 0; $decimal <= 5; $decimal++) {
+                $known[] = $prefix.$decimal;
+            }
+        }
+
+        foreach (['390', '391', '392', '393'] as $prefix) {
+            for ($decimal = 0; $decimal <= 9; $decimal++) {
+                $known[] = $prefix.$decimal;
+            }
+        }
+
+        $known = array_values(array_unique($known));
+        usort($known, fn (string $left, string $right): int => strlen($right) <=> strlen($left));
+
+        return $known;
+    }
+
+    /**
+     * @return array{
+     *   fixed: int|null,
+     *   min: int,
+     *   max: int,
+     *   numeric: bool,
+     *   numeric_prefix: int,
+     *   suffix_character_set: string|null,
+     *   character_set: string|null,
+     *   check_digit_length: int,
+     *   date: bool
+     * }
      */
     private static function gs1AiMetadata(string $ai): array
     {
-        if (isset(self::GS1_FIXED_LENGTHS[$ai])) {
-            return ['fixed' => self::GS1_FIXED_LENGTHS[$ai], 'max' => self::GS1_FIXED_LENGTHS[$ai], 'numeric' => true];
+        $fixed = self::GS1_FIXED_LENGTHS[$ai] ?? null;
+        if ($fixed !== null) {
+            return [
+                'fixed' => $fixed,
+                'min' => $fixed,
+                'max' => $fixed,
+                'numeric' => true,
+                'numeric_prefix' => 0,
+                'suffix_character_set' => null,
+                'character_set' => null,
+                'check_digit_length' => in_array($ai, self::GS1_CHECK_DIGIT_AIS, true) ? $fixed : 0,
+                'date' => in_array($ai, self::GS1_DATE_AIS, true),
+            ];
         }
 
-        if (isset(self::GS1_VARIABLE_MAX_LENGTHS[$ai])) {
-            return ['fixed' => null, 'max' => self::GS1_VARIABLE_MAX_LENGTHS[$ai], 'numeric' => in_array($ai, ['30', '37'], true)];
+        $rule = self::GS1_VARIABLE_RULES[$ai] ?? null;
+        if ($rule !== null) {
+            return [
+                'fixed' => null,
+                'min' => (int) $rule['min'],
+                'max' => (int) $rule['max'],
+                'numeric' => ($rule['numeric'] ?? false) === true,
+                'numeric_prefix' => (int) ($rule['numeric_prefix'] ?? 0),
+                'suffix_character_set' => $rule['suffix_character_set'] ?? null,
+                'character_set' => $rule['character_set'] ?? null,
+                'check_digit_length' => (int) ($rule['check_digit_length'] ?? 0),
+                'date' => false,
+            ];
+        }
+
+        foreach (self::GS1_MEASURE_AI_PREFIXES as $prefix) {
+            if (str_starts_with($ai, $prefix) && preg_match('/^[0-5]$/', substr($ai, strlen($prefix))) === 1) {
+                return [
+                    'fixed' => 6,
+                    'min' => 6,
+                    'max' => 6,
+                    'numeric' => true,
+                    'numeric_prefix' => 0,
+                    'suffix_character_set' => null,
+                    'character_set' => null,
+                    'check_digit_length' => 0,
+                    'date' => false,
+                ];
+            }
+        }
+
+        if (preg_match('/^39[02]\\d$/', $ai) === 1) {
+            return [
+                'fixed' => null, 'min' => 1, 'max' => 15, 'numeric' => true,
+                'numeric_prefix' => 0, 'suffix_character_set' => null, 'character_set' => null,
+                'check_digit_length' => 0, 'date' => false,
+            ];
+        }
+
+        if (preg_match('/^39[13]\\d$/', $ai) === 1) {
+            return [
+                'fixed' => null, 'min' => 4, 'max' => 18, 'numeric' => true,
+                'numeric_prefix' => 3, 'suffix_character_set' => null, 'character_set' => null,
+                'check_digit_length' => 0, 'date' => false,
+            ];
         }
 
         throw ValidationException::withMessages(['value' => 'شناسه کاربردی GS1 پشتیبانی نمی‌شود.']);
     }
 
     /**
-     * @param array{fixed: int|null, max: int, numeric: bool} $meta
+     * @param array{
+     *   fixed: int|null,
+     *   min: int,
+     *   max: int,
+     *   numeric: bool,
+     *   numeric_prefix: int,
+     *   suffix_character_set: string|null,
+     *   character_set: string|null,
+     *   check_digit_length: int,
+     *   date: bool
+     * } $meta
      */
     private static function validateGs1AiData(string $ai, string $data, array $meta): void
     {
         $length = strlen($data);
-
-        if ($length < 1 || $length > $meta['max']
-            || ($meta['fixed'] !== null && $length !== $meta['fixed'])
-            || ($meta['numeric'] && preg_match('/^\d+$/', $data) !== 1)) {
+        if ($length < $meta['min'] || $length > $meta['max']
+            || ($meta['fixed'] !== null && $length !== $meta['fixed'])) {
             throw ValidationException::withMessages([
-                'value' => 'داده شناسه کاربردی GS1 از نظر طول یا ساختار معتبر نیست.',
+                'value' => 'طول داده شناسه کاربردی GS1 معتبر نیست.',
             ]);
         }
+
+        if ($meta['numeric'] && preg_match('/^\\d+$/', $data) !== 1) {
+            throw ValidationException::withMessages([
+                'value' => 'داده عددی شناسه کاربردی GS1 فقط باید رقم داشته باشد.',
+            ]);
+        }
+
+        if ($meta['numeric_prefix'] > 0) {
+            $prefix = substr($data, 0, $meta['numeric_prefix']);
+            if (preg_match('/^\\d{'.$meta['numeric_prefix'].'}$/', $prefix) !== 1) {
+                throw ValidationException::withMessages(['value' => 'پیشوند عددی GS1 معتبر نیست.']);
+            }
+
+            $suffix = substr($data, $meta['numeric_prefix']);
+            if ($meta['suffix_character_set'] === 'x' && $suffix !== ''
+                && preg_match('/^[!%-?A-Z_a-z"]+$/', $suffix) !== 1) {
+                throw ValidationException::withMessages(['value' => 'پسوند متنی GS1 معتبر نیست.']);
+            }
+        } elseif ($meta['character_set'] === 'x'
+            && preg_match('/^[!%-?A-Z_a-z"]+$/', $data) !== 1) {
+            throw ValidationException::withMessages(['value' => 'داده متنی GS1 دارای نویسه غیرمجاز است.']);
+        }
+
+        if ($meta['check_digit_length'] > 0
+            && ! self::hasValidMod10CheckDigit(substr($data, 0, $meta['check_digit_length']))) {
+            throw ValidationException::withMessages(['value' => 'رقم کنترلی شناسه کاربردی GS1 معتبر نیست.']);
+        }
+
+        if ($meta['date'] && ! self::isValidGs1Date($data)) {
+            throw ValidationException::withMessages(['value' => 'تاریخ شناسه کاربردی GS1 معتبر نیست.']);
+        }
+    }
+
+    private static function isValidGs1Date(string $value): bool
+    {
+        if (preg_match('/^\\d{6}$/', $value) !== 1) {
+            return false;
+        }
+
+        $year = 2000 + (int) substr($value, 0, 2);
+        $month = (int) substr($value, 2, 2);
+        $day = (int) substr($value, 4, 2);
+
+        if ($month < 1 || $month > 12 || $day > 31) {
+            return false;
+        }
+
+        return $day === 0 || checkdate($month, $day, $year);
     }
 }

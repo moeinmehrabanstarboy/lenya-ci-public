@@ -23,12 +23,87 @@ const FORMAT_ALIASES = new Map([
 ]);
 
 const GS1_FIXED_LENGTHS = Object.freeze({
-    '00': 18, '01': 14, '02': 14, '11': 6, '12': 6,
-    '13': 6, '15': 6, '16': 6, '17': 6, '20': 2,
+    '00': 18, '01': 14, '02': 14, '03': 14,
+    '11': 6, '12': 6, '13': 6, '15': 6, '16': 6, '17': 6,
+    '20': 2, '402': 17,
+    '410': 13, '411': 13, '412': 13, '413': 13,
+    '414': 13, '415': 13, '416': 13, '417': 13,
+    '422': 3, '424': 3, '425': 3, '426': 3,
 });
-const GS1_VARIABLE_MAX_LENGTHS = Object.freeze({
-    '10': 20, '21': 20, '30': 8, '37': 8, '240': 30, '241': 30,
+
+const GS1_VARIABLE_RULES = Object.freeze({
+    '10': { min: 1, max: 20, characterSet: 'x' },
+    '21': { min: 1, max: 20, characterSet: 'x' },
+    '22': { min: 1, max: 20, characterSet: 'x' },
+    '30': { min: 1, max: 8, numeric: true },
+    '37': { min: 1, max: 8, numeric: true },
+    '90': { min: 1, max: 30, characterSet: 'x' },
+    '91': { min: 1, max: 90, characterSet: 'x' },
+    '92': { min: 1, max: 90, characterSet: 'x' },
+    '93': { min: 1, max: 90, characterSet: 'x' },
+    '94': { min: 1, max: 90, characterSet: 'x' },
+    '95': { min: 1, max: 90, characterSet: 'x' },
+    '96': { min: 1, max: 90, characterSet: 'x' },
+    '97': { min: 1, max: 90, characterSet: 'x' },
+    '98': { min: 1, max: 90, characterSet: 'x' },
+    '99': { min: 1, max: 90, characterSet: 'x' },
+    '235': { min: 1, max: 28, characterSet: 'x' },
+    '240': { min: 1, max: 30, characterSet: 'x' },
+    '241': { min: 1, max: 30, characterSet: 'x' },
+    '242': { min: 1, max: 6, numeric: true },
+    '243': { min: 1, max: 20, characterSet: 'x' },
+    '250': { min: 1, max: 30, characterSet: 'x' },
+    '251': { min: 1, max: 30, characterSet: 'x' },
+    '253': { min: 13, max: 30, numericPrefix: 13, suffixCharacterSet: 'x', checkDigitLength: 13 },
+    '254': { min: 1, max: 20, characterSet: 'x' },
+    '255': { min: 13, max: 25, numeric: true, checkDigitLength: 13 },
+    '400': { min: 1, max: 30, characterSet: 'x' },
+    '401': { min: 1, max: 30, characterSet: 'x' },
+    '403': { min: 1, max: 30, characterSet: 'x' },
+    '420': { min: 1, max: 20, characterSet: 'x' },
+    '421': { min: 4, max: 12, numericPrefix: 3, suffixCharacterSet: 'x' },
+    '423': { min: 4, max: 15, numeric: true },
+    '427': { min: 1, max: 3, characterSet: 'x' },
 });
+
+const GS1_MEASURE_AI_PREFIXES = Object.freeze([
+    '310', '311', '312', '313', '314', '315', '316',
+    '320', '321', '322', '323', '324', '325', '326', '327',
+    '330', '331', '332', '333', '334', '335', '336', '337',
+    '340', '341', '342', '343', '344', '345', '346', '347',
+    '350', '351', '352', '353', '354', '355', '356', '357',
+    '360', '361', '362', '363', '364', '365', '366', '367',
+]);
+
+const GS1_X82_REGEX = /^[!%-?A-Z_a-z"]+$/u;
+const GS1_DATE_AIS = new Set(['11', '12', '13', '15', '16', '17']);
+const GS1_CHECK_DIGIT_AIS = new Set([
+    '00', '01', '02', '03', '402',
+    '410', '411', '412', '413', '414', '415', '416', '417',
+]);
+
+function gs1KnownAis() {
+    const values = [
+        ...Object.keys(GS1_FIXED_LENGTHS),
+        ...Object.keys(GS1_VARIABLE_RULES),
+    ];
+
+    for (const prefix of GS1_MEASURE_AI_PREFIXES) {
+        for (let decimal = 0; decimal <= 5; decimal += 1) {
+            values.push(prefix + decimal);
+        }
+    }
+
+    for (const prefix of ['390', '391', '392', '393']) {
+        for (let decimal = 0; decimal <= 9; decimal += 1) {
+            values.push(prefix + decimal);
+        }
+    }
+
+    return [...new Set(values)].sort((left, right) => right.length - left.length);
+}
+
+const GS1_KNOWN_AIS = Object.freeze(gs1KnownAis());
 
 export function normalizeScanValue(input) {
     if (typeof input !== 'string') throw new TypeError('Barcode values must be strings.');
@@ -71,52 +146,54 @@ function isValidUpcE(value) {
 
 function gs1Metadata(ai) {
     if (Object.hasOwn(GS1_FIXED_LENGTHS, ai)) {
-        return { fixed: GS1_FIXED_LENGTHS[ai], max: GS1_FIXED_LENGTHS[ai], numeric: true };
-    }
-    if (Object.hasOwn(GS1_VARIABLE_MAX_LENGTHS, ai)) {
+        const fixed = GS1_FIXED_LENGTHS[ai];
         return {
-            fixed: null,
-            max: GS1_VARIABLE_MAX_LENGTHS[ai],
-            numeric: ai === '30' || ai === '37',
+            fixed,
+            min: fixed,
+            max: fixed,
+            numeric: true,
+            numericPrefix: 0,
+            characterSet: null,
+            suffixCharacterSet: null,
+            checkDigitLength: GS1_CHECK_DIGIT_AIS.has(ai) ? fixed : 0,
+            date: GS1_DATE_AIS.has(ai),
         };
     }
-    throw new Error('Unsupported GS1 application identifier: ' + ai);
-}
 
-function validateGs1Data(ai, value, metadata) {
-    const length = value.length;
-    if (
-        length < 1 ||
-        length > metadata.max ||
-        (metadata.fixed !== null && length !== metadata.fixed) ||
-        (metadata.numeric && !/^\d+$/u.test(value))
-    ) {
-        throw new Error('Invalid GS1 data for application identifier: ' + ai);
-    }
-}
-
-export function parseGs1ElementString(input) {
+    const rule = GS1_VARIABLE_RULES[ai];
+    if (rule) {
+        return {
+            fixed: null,
+            min: rule.min,
+            max: rule.max,
+            numeric: rule.numeric === true,
+            numericPrefix: rule.numericPrefix ?? 0,
+            characterSet: rule.characterSet ?? null,
+            suffixCharacterSet: rule.suffixCharacterSexport function parseGs1ElementString(input) {
     let value = normalizeScanValue(input);
     if (value.startsWith(']C1')) value = value.slice(3);
+    if (value.length === 0) throw new Error('Empty GS1 element string.');
+
     const result = {};
-    const knownAis = [
-        ...Object.keys(GS1_FIXED_LENGTHS),
-        ...Object.keys(GS1_VARIABLE_MAX_LENGTHS),
-    ].sort((left, right) => right.length - left.length);
+    const addElement = (ai, data) => {
+        if (Object.hasOwn(result, ai)) {
+            throw new Error('Duplicate GS1 application identifier: ' + ai);
+        }
+        validateGs1Data(ai, data, gs1Metadata(ai));
+        result[ai] = data;
+    };
 
     if (value.startsWith('(')) {
         let offset = 0;
         while (offset < value.length) {
-            const match = /^\((\d{2,4})\)/u.exec(value.slice(offset));
+            const match = /^\\((\\d{2,4})\\)/u.exec(value.slice(offset));
             if (!match) throw new Error('Malformed parenthesized GS1 element string.');
             const ai = match[1];
             offset += match[0].length;
-            const metadata = gs1Metadata(ai);
             const next = value.indexOf('(', offset);
             const end = next === -1 ? value.length : next;
             const data = value.slice(offset, end);
-            validateGs1Data(ai, data, metadata);
-            result[ai] = data;
+            addElement(ai, data);
             offset = end;
         }
         return result;
@@ -124,12 +201,17 @@ export function parseGs1ElementString(input) {
 
     let offset = 0;
     while (offset < value.length) {
-        if (value[offset] === '\x1d') {
+        if (value[offset] === '\\x1d') {
+            if (offset === 0 || offset === value.length - 1 || value[offset + 1] === '\\x1d') {
+                throw new Error('Unexpected GS1 group separator.');
+            }
             offset += 1;
             continue;
         }
-        const ai = knownAis.find((candidate) => value.startsWith(candidate, offset));
+
+        const ai = GS1_KNOWN_AIS.find((candidate) => value.startsWith(candidate, offset));
         if (!ai) throw new Error('Unsupported GS1 application identifier.');
+
         offset += ai.length;
         const metadata = gs1Metadata(ai);
         let data;
@@ -140,13 +222,13 @@ export function parseGs1ElementString(input) {
             }
             offset += metadata.fixed;
         } else {
-            const separator = value.indexOf('\x1d', offset);
+            const separator = value.indexOf('\\x1d', offset);
             const end = separator === -1 ? value.length : separator;
             data = value.slice(offset, end);
             offset = end;
         }
-        validateGs1Data(ai, data, metadata);
-        result[ai] = data;
+
+        addElement(ai, data);
     }
     return result;
 }

@@ -67,6 +67,63 @@ class BarcodeValueTest extends TestCase
         ], BarcodeValue::parseGs1($raw));
     }
 
+    public function test_gs1_parser_supports_traceability_manufacturing_and_logistics_ai_families(): void
+    {
+        $raw = '(00)123456789012345675(01)09506000134352(03)09506000134352'
+            .'(10)LOT-42(11)250101(12)250201(13)250301(15)251231(16)251130(17)251231'
+            .'(20)01(21)SERIAL-01(22)RED(30)12(37)24(90)PARTNER-REF(99)INTERNAL-REF'
+            .'(235)TPX-REF(240)MFG-42(241)CUSTOMER-42(242)12345(243)PACK-01'
+            .'(250)COMPONENT-01(251)SOURCE-01(253)1234567890128DOC-01'
+            .'(254)WAREHOUSE-A(255)12345678901280001(400)PO-2026-001'
+            .'(401)CONSIGNMENT-01(402)12345678901234560(403)ROUTE-A'
+            .'(410)1234567890128(411)1234567890128(412)1234567890128'
+            .'(413)1234567890128(414)1234567890128(415)1234567890128'
+            .'(416)1234567890128(417)1234567890128(420)POST-001'
+            .'(421)27680314(422)840(423)840276(424)840(425)840(426)840(427)BAY'
+            .'(3103)001234(3202)000125(3902)12345(3912)84012345(3921)999(3931)840123';
+
+        $parsed = BarcodeValue::parseGs1($raw);
+
+        self::assertSame('123456789012345675', $parsed['00']);
+        self::assertSame('09506000134352', $parsed['01']);
+        self::assertSame('LOT-42', $parsed['10']);
+        self::assertSame('SERIAL-01', $parsed['21']);
+        self::assertSame('TPX-REF', $parsed['235']);
+        self::assertSame('1234567890128DOC-01', $parsed['253']);
+        self::assertSame('12345678901280001', $parsed['255']);
+        self::assertSame('12345678901234560', $parsed['402']);
+        self::assertSame('27680314', $parsed['421']);
+        self::assertSame('001234', $parsed['3103']);
+        self::assertSame('84012345', $parsed['3912']);
+    }
+
+    public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
+    {
+        $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
+
+        self::assertSame([
+            '01' => '09506000134352',
+            '10' => 'LOT-42',
+            '21' => 'SERIAL-01',
+            '400' => 'PO-2026-001',
+        ], BarcodeValue::parseGs1($raw));
+
+        foreach ([
+            '(01)09506000134352(01)09506000134352',
+            $raw . "\x1D",
+            "\x1D" . $raw,
+            '(17)251332',
+            '(17)251231(17)260101',
+        ] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid);
+                self::fail('Malformed GS1 data must be rejected.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_unknown_gs1_application_identifier_is_not_silently_accepted(): void
     {
         $this->expectException(ValidationException::class);
