@@ -5539,5 +5539,5 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Regression tests extend both single and multi-document cheque bank reconciliation: exact retries before and after settlement reversal must be no-ops; single/multi Audit counts remain one.
 - Implementation commits: `39273caae42d8db6dea7ef5a8e47290502c20e76`, `80f1b3cee06512241b552f55d623b78bc2a04802`, `b295e456fa216fa79d31f040aeee63de66ee580e`, `b674c57768850c0f3beedc6fffa3bc46e4a260b9`.
 - Test commits: `c803f4a1891d6f8a5b9b009320a1777044765c71`, `08a06a1d2d377ad130c1a8d446e71985d0a93263`.
-- Exact-head CI for code/test SHA `b674c577`: Tests `51868054956` pending; MySQL 8.4 `51868054951` pending at the latest poll. The Security Audit started on the immediately prior test SHA and no exact-head success is claimed here.
+- Exact-head CI for code/test SHA `b674c577`: Security Audit `51868054966` **success**; Tests `51868054956` **pending**; MySQL 8.4 `51868054951` **in progress** (migrations running at latest poll). No SQLite/full-suite or MySQL suite pass is claimed yet.
 - No changes to `main` or `development`, and no merge, rebase, cherry-pick or PR action.
