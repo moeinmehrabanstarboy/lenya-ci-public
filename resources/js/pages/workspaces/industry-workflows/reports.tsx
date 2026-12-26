@@ -384,55 +384,55 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         <p className="mt-1 text-sm text-muted-foreground">{workspace.name} · {branch.name}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <a href={branchBase + '/reports.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                        <Link href={branchBase + '/reports.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                             خروجی گزارش (CSV)
-                        </a>
+                        </Link>
                         {bakeryAnalytics && (
-                            <a href={branchBase + '/reports/bakery-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <Link href={branchBase + '/reports/bakery-evidence.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی بچ و ضایعات نانوایی (CSV)
-                            </a>
+                            </Link>
                         )}
                         {woodMdfAnalytics && (
-                            <a href={branchBase + '/reports/wood-mdf-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <Link href={branchBase + '/reports/wood-mdf-evidence.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی سفارش‌های MDF (CSV)
-                            </a>
+                            </Link>
                         )}
                         {medicalAnalytics && (
-                            <a href={branchBase + '/reports/medical-administration.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <Link href={branchBase + '/reports/medical-administration.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی نوبت‌های اداری مطب (CSV)
-                            </a>
+                            </Link>
                         )}
                         {beautyAnalytics && (
-                            <a href={branchBase + '/reports/beauty-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <Link href={branchBase + '/reports/beauty-evidence.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی رزرو و بسته خدمات (CSV)
-                            </a>
+                            </Link>
                         )}
                         {insuranceAnalytics && (
-                            <a href={branchBase + '/reports/insurance-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <Link href={branchBase + '/reports/insurance-evidence.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی شاخص‌های بیمه (CSV)
-                            </a>
+                            </Link>
                         )}
                         {sportsAnalytics && (
-                            <a href={branchBase + '/reports/sports-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <Link href={branchBase + '/reports/sports-evidence.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی شاخص‌های مجموعه ورزشی (CSV)
-                            </a>
+                            </Link>
                         )}
                         {autoServiceAnalytics && (
-                            <a href={branchBase + '/reports/auto-service-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <Link href={branchBase + '/reports/auto-service-evidence.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی شاخص‌های مرکز خدمات خودرو (CSV)
-                            </a>
+                            </Link>
                         )}
                         {recyclingAnalytics && (
-                            <a href={branchBase + '/reports/recycling-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <Link href={branchBase + '/reports/recycling-evidence.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی وزن و مدارک بازیافت (CSV)
-                            </a>
+                            </Link>
                         )}
                         {afterSalesAnalytics && (
-                            <a href={branchBase + '/reports/after-sales-evidence.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <Link href={branchBase + '/reports/after-sales-evidence.csv'} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                                 خروجی شاخص‌های خدمات پس از فروش (CSV)
-                            </a>
+                            </Link>
                         )}
-                        <Link href={branchBase} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                        <Link href={branchBase} download className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                             <ArrowRight className="ml-2 size-4" />بازگشت به گردش‌کار
                         </Link>
                     </div>
@@ -458,14 +458,14 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                                 className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted"
                             >
                                 خروجی تطبیق ارسال (CSV)
-                            </a>
+                            </Link>
                             {distributionFulfilment.canViewStoreOrders && (
                                 <a
                                     href={branchBase + '/reports/distribution-delivery-lines.csv'}
                                     className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted"
                                 >
                                     خروجی اقلام تحویل (CSV)
-                                </a>
+                                </Link>
                             )}
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
