@@ -4,6 +4,7 @@ import {
     formatPersianDate,
     formatPersianDateTime,
 } from '@/lib/persian-calendar';
+import { Badge } from '@/components/ui/badge';
 import { MoneyInput } from '@/components/ui/money-input';
 import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';

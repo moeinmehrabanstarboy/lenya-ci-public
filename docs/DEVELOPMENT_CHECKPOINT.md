@@ -9356,3 +9356,10 @@ Six tests were added for:
 - No Growth business logic, publication, billing, campaign spend, media privacy, AI invocation, APIs or permission behavior was changed.
 - Exact-head formatting/static quality/frontend contracts/build, SQLite/MySQL, security and browser acceptance remain required before test handoff.
 
+
+
+## Growth CI frontend type follow-up — 2026-12-26
+
+- The dedicated Growth validation on prior development HEAD reported one TypeScript error in the receivables payment-history UI: the page rendered the shared `Badge` component for reversal/recorded payment states but had not imported it. The payable page already imports the same component.
+- Added the missing `Badge` import to `resources/js/pages/workspaces/financial-receivables/index.tsx`. This is a compile-only correction; no payment reversal logic, API, authorization or state handling changed.
+- Growth backend tests and Growth dependency security audit passed on the parent slice; its frontend type check surfaced this missing import. Re-run the exact-head type check/build and full test/security/MySQL workflows before claiming a pass.
