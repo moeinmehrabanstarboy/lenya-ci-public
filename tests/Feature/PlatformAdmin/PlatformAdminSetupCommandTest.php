@@ -105,4 +105,21 @@ class PlatformAdminSetupCommandTest extends TestCase
 
         $this->assertSame($contents, file_get_contents($path));
     }
+    public function test_allowlist_writer_refuses_malformed_existing_ids_without_writing(): void
+    {
+        $path = $this->app->environmentFilePath();
+        $contents = "APP_ENV=testing\nGROWTH_PLATFORM_ADMIN_IDS=17,not-a-user-id\n";
+        file_put_contents($path, $contents);
+
+        try {
+            app(PlatformAdminAllowlistFile::class)->append(99, $path, [17, 23]);
+            $this->fail('Malformed allowlist values must be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('non-numeric', $exception->getMessage());
+        }
+
+        $this->assertSame($contents, file_get_contents($path));
+    }
+
+
 }
