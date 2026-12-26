@@ -4094,3 +4094,15 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Added feature coverage for negative opening/no row creation, negative closing/shift remains open, and zero-balance close success.
 - Prior exact-code HEAD `ad2ee2e4`: Security Audit successful; SQLite PHPUnit was running; MySQL 8.4 initial migrations succeeded and its full Laravel suite was running. Those in-flight runs are superseded by this code commit; fresh CI on this exact HEAD is required.
 - No changes to `main` or `development`; no merge/rebase/cherry-pick/PR.
+
+## Continuation — exact decimal financial report aggregation — 2026-12-26
+
+- Starting implementation HEAD verified from the branch checkpoint: `ad2ee2e4e94b43c26bf18d3f285815ca79dd3461`.
+- Updated `app/Services/Financial/BuildFinancialReport.php`: the legacy income/expense summary now reads raw DECIMAL amount strings and folds them with the shared `Decimal` helper instead of depending on SQL `SUM()` coercion. Currency grouping, tenant/workspace scope, branch/date filters and reversal semantics are preserved; net totals are calculated with signed Decimal subtraction.
+- Added `test_report_folds_fractional_amounts_without_driver_float_drift` in `tests/Feature/Financial/FinancialReportTest.php`, asserting exact `0.1000 + 0.2000 = 0.3000`.
+- Commits: `7ebb52e2b112d94911cb095e67ee2933fe2e4ab8` (implementation), `76bdbd93660d598f51bfbef834457da5d0c9ecc5` (regression test).
+- No local PHP runtime is available in this GitHub-only execution environment; the new test has not been run locally. Exact-HEAD SQLite/MySQL CI must be checked after this commit. No test pass is claimed.
+- Current observed development HEAD at the preceding compare: `44f4e5497835ca1988d66edef4dbea1db6753432`; current main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- The preceding exact-HEAD Security Audit passed, but SQLite and MySQL jobs were cancelled; MySQL initial migrations passed and rollback/reapply step failed after cancellation. Re-run all checks on the latest HEAD.
+- Branch remains heavily diverged from development; do not merge/rebase/cherry-pick or create a PR without explicit approval. `main` and `development` remain untouched.
+- Next: extend raw-row Decimal folding to base-currency summary and category/journal account reports, add fractional regression coverage, then proceed to personal monthly and period-close snapshots. After implementation, run full cross-engine tests and review divergence.
