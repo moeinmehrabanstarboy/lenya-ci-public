@@ -5968,3 +5968,17 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Existing tests cover financial ledger, cash/POS, sales/purchases/returns, supplier/customer credit notes, bank payout and settlement concurrency. Remaining gaps are chiefly provider-backed commerce/OTA delivery, authoritative tax/fiscal conformance, owner-approved retention/key custody/restore/RPO-RTO/SLA and local WAMP/browser acceptance.
 - Conservative progress remains Financial 97%, Commercial 68%, Integrations 92%, Platform 42%, Overall 75%; these are engineering estimates, not test coverage or merge readiness.
 - Next: obtain fresh current-head SQLite quality (including Pint, OpenAPI, frontend contracts and production build), MySQL 8.4 rollback/reapply and Security Audit; continue only reproducible code/test gaps. Provider, legal, key-custody, production recovery and support decisions require owner inputs. Prepare an owner-approved plan for the 1,638/1,498 divergence and PR #180's incorrect base. `main` and `development` remain untouched; no merge or PR retarget without explicit permission.
+
+
+## Platform administration continuation — duplicate subscription integrity — 2026-12-26
+
+- Implemented on `feature/lenya-financial-commercial-platform`; implementation HEAD before checkpoint-only updates: `46d024e1aa956700526f8171dfe01556e0e48e0e`.
+- Fixed `PlatformAdminCapacityMetrics::workspaceCapacityOverview()`: effective active subscriptions are collapsed to one deterministic row per tenant before joining workspace usage. This prevents duplicate active subscription records from multiplying tenant/workspace counts.
+- Added the aggregate `tenants_with_multiple_active_subscriptions` signal and exposed it as an amber integrity-warning metric on the Platform Admin dashboard. The dashboard explicitly states that capacity is counted once while duplicate subscription data needs review.
+- Added `PlatformAdminCapacityMetricsTest::test_workspace_capacity_counts_a_tenant_once_and_surfaces_duplicate_active_subscriptions` to cover legacy/schema-drift duplicate active rows and assert that tenant, workspace and plan totals are not duplicated.
+- Changed files: `app/Services/PlatformAdmin/PlatformAdminCapacityMetrics.php`, `tests/Feature/PlatformAdmin/PlatformAdminCapacityMetricsTest.php`, `resources/js/pages/admin/dashboard.tsx`.
+- Commits: `643baa78d4f51ce38da79a574539509eff058372` (metrics fix), `ad985a98863ff48b29829d5fc4228396fd10124a` (regression test), `46d024e1aa956700526f8171dfe01556e0e48e0e` (admin UI signal).
+- Validation: no local PHP/Composer/PHPUnit/MySQL/Node/browser runtime is available in this session; the new regression test and frontend build have **not** been executed. Combined status for implementation HEAD returned no status contexts; a PR-event Security Audit run `52021772852` was queued at the last poll. No CI pass is claimed.
+- Current compare to `development`: **1,643 ahead / 1,498 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Comparison is capped at 300 files. No synchronization was attempted.
+- `main` and `development` remain untouched. PR #180 remains open; no retarget, rebase, merge, cherry-pick or force-push was performed.
+- Next: collect the queued Security Audit, obtain exact-head SQLite/Pint/OpenAPI/frontend/build and MySQL 8.4 validation, then continue the remaining Platform Admin audit for access control, operational health and data-integrity gaps. Do not mark the platform section or branch merge-ready until tests and integration topology are resolved.
