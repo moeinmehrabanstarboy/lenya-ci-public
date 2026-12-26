@@ -1031,6 +1031,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'role' => 'member',
             'status' => 'active',
         ]);
+        app(CurrentTenant::class)->set($tenant);
         app(ManageBranchMembers::class)->add($branch, $owner, (int) $reader->getKey(), 'viewer');
 
         $this->actingAs($reader)
@@ -1106,7 +1107,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
 
         try {
             $service->transferAsset($workspace, $source, $committedAsset, $owner, [
-                'revision' => (int) $committedAsset->revision,
+                'revision' => (int) $committedAsset->fresh()->revision,
                 'destination_branch_id' => $destination->getKey(),
                 'reason' => 'تلاش انتقال دارایی رزروشده',
                 'idempotency_key' => 'rental.asset.transfer.booked.0001',
