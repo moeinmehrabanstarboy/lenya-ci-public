@@ -400,6 +400,30 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/reports$/,
+        targets: [
+            'restaurant-reports-overview',
+            'restaurant-reports-filters',
+            'restaurant-reports-results',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/reports$/,
+        targets: [
+            'hospitality-reports-overview',
+            'hospitality-reports-filters',
+            'hospitality-reports-results',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/reports$/,
+        targets: [
+            'gaming-reports-overview',
+            'gaming-reports-filters',
+            'gaming-reports-results',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/store$/,
         targets: ['store-overview', 'store-metrics', 'store-sections'],
     },
