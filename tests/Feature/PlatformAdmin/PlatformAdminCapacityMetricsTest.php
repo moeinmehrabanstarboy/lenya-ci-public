@@ -589,6 +589,21 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
         $tenant->subscription()->firstOrFail()->update([
             'plan_id' => $growth->getKey(),
+            'status' => 'active',
+            'starts_at' => now()->subDay(),
+            'ends_at' => null,
+        ]);
+
+        // Simulate duplicate active data with a different plan. The newest
+        // persisted row is the deterministic selected entitlement for storage.
+        $business = Plan::query()->where('code', 'business')->firstOrFail();
+        Subscription::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $business->getKey(),
+            'status' => 'active',
+            'starts_at' => now()->subHours(2),
+            'ends_at' => null,
+            'cancel_at_period_end' => false,
         ]);
 
         $workspace = $tenant->personalWorkspace()->firstOrFail();
@@ -623,7 +638,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertSame(1, $metrics['workspace_memberships']);
         $this->assertSame(600000000, $metrics['storage']['total_used_bytes']);
         $this->assertSame(600000000, $metrics['storage']['metered_used_bytes']);
-        $this->assertSame(524288000, $metrics['storage']['configured_quota_bytes']);
+        $this->assertSame(314572800, $metrics['storage']['configured_quota_bytes']);
         $this->assertSame(1, $metrics['storage']['over_quota_tenants']);
         $this->assertSame(1, $metrics['storage']['tenants_with_usage']);
         $this->assertGreaterThan(100, $metrics['storage']['percent_used']);
