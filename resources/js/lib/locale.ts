@@ -1094,11 +1094,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'فقط مقدار یا وزن واقعاً دریافت‌شده و باقی‌مانده را ثبت کن. دریافت جزئی، مقدار باقی‌مانده سفارش را برای مرحله بعد حفظ می‌کند.',
         'operations.purchasing.returnHint':
             'مرجوعی را فقط از مقدار قبلاً دریافت‌شده ثبت کن. دلیل و مقدار هر قلم را مشخص کن؛ بازپرداخت مالی نیازمند حساب و مجوز مجاز است.',
-                'operations.catalog.unitFormHint':
+        'operations.catalog.unitFormHint':
             'برای واحد فیزیکی، دسته را مطابق بُعد واقعی انتخاب کن و ضریب را نسبت به واحد پایه همان بُعد وارد کن؛ مثلاً ۱ کیلوگرم برابر ۱۰۰۰ گرم است. برای بسته‌بندی یا واحد محلی، تبدیل عمومی فرض نکن و ضریب را به‌صورت اختصاصی برای هر کالا ثبت کن. کد UCUM اختیاری است و باید با بُعد واحد سازگار باشد.',
         'operations.catalog.conversionFormHint':
             'کالای فعال، واحد مبدأ و کاربرد واقعی تبدیل را انتخاب کن. ضریب یعنی تعداد واحد پایه موجودی در هر یک واحد مبدأ؛ مثلاً اگر هر کارتن از همین کالا ۲۴ عدد دارد، ضریب ۲۴ است. کاربرد خرید، فروش، مصرف یا موجودی را درست انتخاب کن و واحدهای نامرتبط را تبدیل نکن.',
-'operations.catalog.productFormHint':
+        'operations.catalog.productFormHint':
             'نوع قلم را دقیق انتخاب کن: با انتخاب «خدمت»، کنترل موجودی خودکار خاموش می‌شود. برای کالای انبارگردانی، کنترل موجودی را روشن و واحد پایه را مشخص کن. بارکد اختیاری است. ویژگی‌ها را هرکدام در یک خط و به شکل نام=مقدار بنویس. قیمت و ارز پیش‌فرض در کاتالوگ ذخیره نمی‌شود و باید در سند یا قیمت‌نامه صریحاً تعیین شود.',
         'operations.inventory.warehouseHint':
             'نام انبار را به‌گونه‌ای انتخاب کنید که در عملیات به‌راحتی قابل تشخیص باشد. اگر انبار را به شعبه‌ای متصل می‌کنید، شعبه فعال و مجاز همین فضای کاری را انتخاب کنید؛ پس از ثبت سابقه عملیاتی، محل انبار قابل تغییر نیست.',
@@ -5078,11 +5078,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Record only the quantity or weight actually received and still outstanding. A partial receipt keeps the remaining order quantity available for the next receipt.',
         'operations.purchasing.returnHint':
             'Return only goods that have already been received. Enter a reason and quantity for each item; a financial refund requires an authorized account and permission.',
-                'operations.catalog.unitFormHint':
-            'For a physical unit, choose the category matching its real dimension and enter the factor relative to that dimension\'s base unit; for example, 1 kilogram equals 1,000 grams. Do not assume a universal factor for packaging or local units; define the conversion per product. A UCUM code is optional and must match the unit dimension.',
+        'operations.catalog.unitFormHint':
+            "For a physical unit, choose the category matching its real dimension and enter the factor relative to that dimension's base unit; for example, 1 kilogram equals 1,000 grams. Do not assume a universal factor for packaging or local units; define the conversion per product. A UCUM code is optional and must match the unit dimension.",
         'operations.catalog.conversionFormHint':
             'Choose the active product, source unit and actual conversion purpose. The factor is the number of base inventory units in one source unit; for example, if one carton of this same product contains 24 pieces, the factor is 24. Select purchase, sales, consumption or inventory correctly and do not convert unrelated dimensions.',
-'operations.catalog.productFormHint':
+        'operations.catalog.productFormHint':
             'Choose the item type deliberately: selecting Service turns inventory tracking off. For stocked products, enable tracking and set the base unit. Barcode is optional. Enter each attribute on its own line as name=value. The catalog does not save a default price or currency; specify them explicitly in an order or price list.',
         'operations.inventory.warehouseHint':
             'Choose a warehouse name that is easy to recognize during daily operations. When assigning it to a branch, select an active branch available in this workspace; after operational history is recorded, the warehouse location can no longer be changed.',
@@ -9112,11 +9112,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '只登记实际收到且尚未登记的数量或重量。部分收货会保留订单剩余数量，供后续收货使用。',
         'operations.purchasing.returnHint':
             '退货数量不得超过已收货数量。请填写原因和每项商品的退货数量；财务退款需要获授权的账户和权限。',
-                'operations.catalog.unitFormHint':
+        'operations.catalog.unitFormHint':
             '对于物理单位，请选择与实际量纲相符的类别，并填写相对于该量纲基本单位的系数；例如 1 千克等于 1000 克。包装或本地单位不要假设存在通用系数，应按具体商品定义换算。UCUM 编码为可选项，且必须与单位量纲一致。',
         'operations.catalog.conversionFormHint':
             '请选择有效商品、来源单位和实际换算用途。系数表示每一个来源单位包含多少库存基本单位；例如同一商品每箱有 24 件，则系数为 24。请正确选择采购、销售、消耗或库存用途，不要换算量纲不相关的单位。',
-'operations.catalog.productFormHint':
+        'operations.catalog.productFormHint':
             '请谨慎选择条目类型：选择“服务”会自动关闭库存跟踪。对于需要库存管理的商品，请开启库存跟踪并设置基本单位。条形码为可选项。每项属性请单独一行填写，格式为“名称=值”。目录不会保存默认价格或币种；请在单据或价格表中明确填写。',
         'operations.inventory.warehouseHint':
             '请为仓库填写便于日常操作识别的名称。如需关联分支，请选择此工作区中可用的有效分支；仓库产生业务记录后，其所属位置将无法更改。',
@@ -12918,11 +12918,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Enregistrez uniquement la quantité ou le poids réellement reçu et restant à réceptionner. Une réception partielle conserve le reliquat de la commande pour la prochaine réception.',
         'operations.purchasing.returnHint':
             'Retournez uniquement les articles déjà réceptionnés. Indiquez un motif et une quantité pour chaque article ; un remboursement financier nécessite un compte et une autorisation valides.',
-                'operations.catalog.unitFormHint':
+        'operations.catalog.unitFormHint':
             'Pour une unité physique, choisissez la catégorie correspondant à sa dimension réelle et indiquez le coefficient par rapport à l’unité de base de cette dimension ; par exemple, 1 kilogramme = 1 000 grammes. Ne supposez pas de coefficient universel pour les emballages ou unités locales ; définissez la conversion par produit. Le code UCUM est facultatif et doit correspondre à la dimension.',
         'operations.catalog.conversionFormHint':
             'Choisissez le produit actif, l’unité source et l’usage réel de la conversion. Le coefficient représente le nombre d’unités de stock de base dans une unité source ; par exemple, si un carton de ce même produit contient 24 pièces, le coefficient est 24. Sélectionnez correctement achat, vente, consommation ou stock et ne convertissez pas des dimensions incompatibles.',
-'operations.catalog.productFormHint':
+        'operations.catalog.productFormHint':
             'Choisissez soigneusement le type d’article : le choix « Service » désactive automatiquement le suivi du stock. Pour un produit suivi en stock, activez le suivi et définissez l’unité de base. Le code-barres est facultatif. Saisissez chaque attribut sur une ligne au format nom=valeur. Le catalogue n’enregistre aucun prix ni devise par défaut ; précisez-les dans un document ou une liste de prix.',
         'operations.inventory.warehouseHint':
             'Choisissez un nom d’entrepôt facile à reconnaître dans les opérations quotidiennes. Pour le rattacher à une succursale, sélectionnez une succursale active disponible dans cet espace de travail ; après l’enregistrement d’un historique opérationnel, l’emplacement de l’entrepôt ne peut plus être modifié.',
@@ -17210,11 +17210,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Указывайте только фактически полученное и ещё не принятое количество или вес. Частичная приёмка сохраняет остаток заказа для следующего этапа.',
         'operations.purchasing.returnHint':
             'Возвращайте только уже принятый товар. Укажите причину и количество по каждой позиции; финансовый возврат требует разрешённого счёта и соответствующего права.',
-                'operations.catalog.unitFormHint':
+        'operations.catalog.unitFormHint':
             'Для физической единицы выберите категорию по реальной размерности и укажите коэффициент относительно базовой единицы этой размерности; например, 1 килограмм = 1000 граммов. Не предполагайте универсальный коэффициент для упаковок и локальных единиц; задавайте преобразование отдельно для каждого товара. Код UCUM необязателен и должен соответствовать размерности.',
         'operations.catalog.conversionFormHint':
             'Выберите активный товар, исходную единицу и фактическое назначение преобразования. Коэффициент показывает количество базовых единиц складского учета в одной исходной единице; например, если в коробке этого товара 24 штуки, коэффициент равен 24. Верно укажите назначение: закупка, продажа, потребление или склад; не преобразуйте несвязанные размерности.',
-'operations.catalog.productFormHint':
+        'operations.catalog.productFormHint':
             'Внимательно выберите тип позиции: при выборе «Услуга» отслеживание запасов автоматически отключается. Для товаров с учетом остатков включите отслеживание и укажите базовую единицу. Штрихкод необязателен. Каждый атрибут вводите с новой строки в формате имя=значение. Каталог не хранит цену или валюту по умолчанию; указывайте их явно в документе или прайс-листе.',
         'operations.inventory.warehouseHint':
             'Выберите название склада, которое легко распознать в повседневной работе. При привязке к филиалу выберите активный филиал, доступный в этой рабочей области; после появления операционной истории расположение склада изменить нельзя.',
