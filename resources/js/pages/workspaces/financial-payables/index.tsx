@@ -1063,7 +1063,7 @@ export default function FinancialPayablesPage() {
                                                                     event,
                                                                 ) => {
                                                                     event.preventDefault();
-                                                                    reversePayment(
+                                                                    void reversePayment(
                                                                         item,
                                                                         payment,
                                                                     );

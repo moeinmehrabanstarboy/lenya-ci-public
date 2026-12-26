@@ -975,7 +975,7 @@ export default function FinancialReceivablesPage() {
                                                                 event,
                                                             ) => {
                                                                 event.preventDefault();
-                                                                reversePayment(
+                                                                void reversePayment(
                                                                     item,
                                                                     payment,
                                                                 );

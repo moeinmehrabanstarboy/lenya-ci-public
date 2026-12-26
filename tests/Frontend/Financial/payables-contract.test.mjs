@@ -292,7 +292,7 @@ void test('payable and receivable payment reversal forms are accessible, idempot
         );
         assert.match(source, /maxLength=\{500\}/);
         assert.match(source, /minLength=\{5\}/);
-        assert.match(source, /getFinancialPaymentReversalAttempt\\(/);
+        assert.match(source, /getFinancialPaymentReversalAttempt\(/);
     }
 
     assert.match(payables, /\/financial-payables\/['\s\S]*?\/reverse/);

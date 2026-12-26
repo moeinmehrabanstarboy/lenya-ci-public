@@ -9337,3 +9337,12 @@ Six tests were added for:
 - The two alternative CRM result targets share the same target ID; only one is rendered at a time according to the existing view state.
 - Added exact route resolver and live-target contracts plus negative nested-route cases. No lead, campaign, subscription, plan, billing or authorization behavior changed.
 - Exact-head formatting, frontend contracts, PHP/SQLite/MySQL, browser and security validation remain required. This is a focused contextual-help slice, not final UX mission acceptance.
+
+
+## Exact-head Static Quality follow-up — 2026-12-26
+
+- Validation evidence for development HEAD `f6523ba9268e089db2eceb91b0a2b972405ec826`: all 1,996 SQLite PHPUnit tests passed (13 skipped); workflow regression and purchase receipt integrity tests passed; the SQLite migration rollback/reapply step passed after the driver-specific FK migration correction; MySQL 8.4 workflow and dependency security audit passed.
+- The same run failed only in `composer ci:check:static`: one malformed source-contract regex in `tests/Frontend/Financial/payables-contract.test.mjs` and two `typescript(no-floating-promises)` warnings on the payable/receivable reversal form handlers. Corrected the regex to match the literal function-call opening parenthesis and explicitly marked the already async/error-handled reversal calls as intentionally fire-and-forget with `void`.
+- No payment, accounting, API, authorization, idempotency, or persisted-data behavior was changed. These isolated fixes unblock the subsequent frontend contract and build steps for exact-head verification.
+- Changed files: `tests/Frontend/Financial/payables-contract.test.mjs`, `resources/js/pages/workspaces/financial-receivables/index.tsx`, `resources/js/pages/workspaces/financial-payables/index.tsx`, and this checkpoint.
+- Next: require Oxfmt, static quality, frontend contracts, frontend build, SQLite/MySQL and dependency audit to complete on the resulting exact HEAD; do not claim readiness until all required checks are green.
