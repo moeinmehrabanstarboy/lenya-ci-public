@@ -427,71 +427,68 @@ class BuildFinancialReport
 
         $applyFilters($categoryQuery);
 
-        $categories = $categoryQuery
+        $categoryRows = $categoryQuery
             ->select([
                 'categories.id',
                 'categories.name',
                 'categories.type',
                 'entries.currency',
+                'entries.type as entry_type',
+                'original.type as original_type',
+                'lines.side',
+                'lines.amount',
             ])
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN entries.type = 'income'
-                            AND categories.type = 'income'
-                            AND lines.side = 'credit' THEN lines.amount
-                        WHEN entries.type = 'expense'
-                            AND categories.type = 'expense'
-                            AND lines.side = 'debit' THEN lines.amount
-                        WHEN entries.type = 'reversal'
-                            AND original.type = 'income'
-                            AND categories.type = 'income'
-                            AND lines.side = 'debit' THEN -lines.amount
-                        WHEN entries.type = 'reversal'
-                            AND original.type = 'expense'
-                            AND categories.type = 'expense'
-                            AND lines.side = 'credit' THEN -lines.amount
-                        WHEN (
-                            entries.type = 'journal'
-                            OR (entries.type = 'reversal' AND original.type = 'journal')
-                        )
-                            AND categories.type = 'income'
-                            AND lines.side = 'credit' THEN lines.amount
-                        WHEN (
-                            entries.type = 'journal'
-                            OR (entries.type = 'reversal' AND original.type = 'journal')
-                        )
-                            AND categories.type = 'income'
-                            AND lines.side = 'debit' THEN -lines.amount
-                        WHEN (
-                            entries.type = 'journal'
-                            OR (entries.type = 'reversal' AND original.type = 'journal')
-                        )
-                            AND categories.type = 'expense'
-                            AND lines.side = 'debit' THEN lines.amount
-                        WHEN (
-                            entries.type = 'journal'
-                            OR (entries.type = 'reversal' AND original.type = 'journal')
-                        )
-                            AND categories.type = 'expense'
-                            AND lines.side = 'credit' THEN -lines.amount
-                        ELSE 0
-                    END
-                ) AS total
-            ")
-            ->groupBy('categories.id', 'categories.name', 'categories.type', 'entries.currency')
             ->orderBy('categories.type')
             ->orderBy('categories.name')
-            ->get()
-            ->map(fn ($row): array => [
+            ->orderBy('entries.currency')
+            ->orderBy('entries.id')
+            ->get();
+
+        $categoryTotals = [];
+        foreach ($categoryRows as $row) {
+            $key = (int) $row->id.'|'.(string) $row->currency;
+            $categoryTotals[$key] ??= [
                 'id' => (int) $row->id,
                 'name' => $row->name,
                 'type' => $row->type,
-                'currency' => $row->currency,
-                'total' => Decimal::add('0.0000', (string) $row->total),
-            ])
-            ->values()
-            ->all();
+                'currency' => (string) $row->currency,
+                'total' => '0.0000',
+            ];
+
+            $positive = false;
+            $negative = false;
+            if ($row->entry_type === 'income' && $row->type === 'income' && $row->side === 'credit') {
+                $positive = true;
+            } elseif ($row->entry_type === 'expense' && $row->type === 'expense' && $row->side === 'debit') {
+                $positive = true;
+            } elseif ($row->entry_type === 'reversal' && $row->original_type === 'income'
+                && $row->type === 'income' && $row->side === 'debit') {
+                $negative = true;
+            } elseif ($row->entry_type === 'reversal' && $row->original_type === 'expense'
+                && $row->type === 'expense' && $row->side === 'credit') {
+                $negative = true;
+            } elseif ($row->entry_type === 'journal'
+                || ($row->entry_type === 'reversal' && $row->original_type === 'journal')) {
+                $positive = ($row->type === 'income' && $row->side === 'credit')
+                    || ($row->type === 'expense' && $row->side === 'debit');
+                $negative = ($row->type === 'income' && $row->side === 'debit')
+                    || ($row->type === 'expense' && $row->side === 'credit');
+            }
+
+            if ($positive) {
+                $categoryTotals[$key]['total'] = Decimal::add(
+                    $categoryTotals[$key]['total'],
+                    (string) $row->amount,
+                );
+            } elseif ($negative) {
+                $categoryTotals[$key]['total'] = Decimal::subtractSigned(
+                    $categoryTotals[$key]['total'],
+                    (string) $row->amount,
+                );
+            }
+        }
+
+        $categories = array_values($categoryTotals);
 
         return [
             'summary' => $summary,
