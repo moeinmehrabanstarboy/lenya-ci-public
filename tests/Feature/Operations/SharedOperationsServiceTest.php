@@ -4329,7 +4329,7 @@ class SharedOperationsServiceTest extends TestCase
         try {
             (require database_path('migrations/2026_12_26_000200_enforce_cash_shift_immutable_evidence.php'))->down();
             $this->fail('An open cash shift must retain the cash-shift history guard.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('retained operational history', $exception->getMessage());
         }
 
@@ -4437,7 +4437,7 @@ class SharedOperationsServiceTest extends TestCase
         try {
             (require database_path('migrations/2026_12_26_000200_enforce_cash_shift_immutable_evidence.php'))->down();
             $this->fail('Cash shift evidence must prevent rollback of its immutability guard.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('retained operational history', $exception->getMessage());
         }
     }
