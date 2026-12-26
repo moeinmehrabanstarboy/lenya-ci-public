@@ -21,8 +21,13 @@ return new class extends Migration
                 $table->string('reversal_idempotency_key', 100)->nullable();
                 $table->char('reversal_payload_hash', 64)->nullable();
 
-                $table->foreign('reversed_by', 'fin_'.$prefix.'_payment_reversed_by_fk')
-                    ->references('id')->on('users')->restrictOnDelete();
+                // SQLite's schema grammar cannot remove a named foreign key by name.
+                // Keep the production FK on MySQL while allowing the CI rollback/reapply
+                // cycle to exercise the added audit columns and indexes on SQLite.
+                if (DB::getDriverName() !== 'sqlite') {
+                    $table->foreign('reversed_by', 'fin_'.$prefix.'_payment_reversed_by_fk')
+                        ->references('id')->on('users')->restrictOnDelete();
+                }
                 $table->unique(
                     ['tenant_id', 'workspace_id', 'reversal_idempotency_key'],
                     'fin_'.$prefix.'_payment_reversal_idem_unique',
@@ -58,7 +63,11 @@ return new class extends Migration
             Schema::table($tableName, function (Blueprint $table) use ($prefix): void {
                 $table->dropUnique('fin_'.$prefix.'_payment_reversal_idem_unique');
                 $table->dropIndex('fin_'.$prefix.'_payment_reversal_date_index');
-                $table->dropForeign('fin_'.$prefix.'_payment_reversed_by_fk');
+
+                if (DB::getDriverName() !== 'sqlite') {
+                    $table->dropForeign('fin_'.$prefix.'_payment_reversed_by_fk');
+                }
+
                 $table->dropColumn([
                     'reversed_by',
                     'reversal_reason',

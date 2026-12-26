@@ -9320,3 +9320,11 @@ Six tests were added for:
 - This slice is prepared for exact-head CI; local WAMP/browser, full keyboard/screen-reader, mobile, contrast and Light/Dark acceptance remain outstanding.
 - Next: verify current ref before commit, run full exact-head CI, repair only evidence-backed failures, then continue remaining UX task domains. No PR or merge.
 
+
+
+## Cross-database migration rollback compatibility — 2026-12-25
+
+- CI on exact application HEAD `a86a62c` proved all SQLite PHPUnit, receipt-integrity and workflow-regression steps passed, but the migration rollback stage failed because Laravel's SQLite schema grammar does not support dropping a named foreign key.
+- The failure was isolated to the newly-added payment-reversal audit migration; production MySQL already supports and retains the `reversed_by -> users.id` foreign key.
+- Adjusted the migration so the named FK is created/dropped on MySQL, while SQLite still exercises the added audit columns, unique constraint, index, rollback and reapply. This avoids changing the audit model or production database guarantees; SQLite remains a test-only schema approximation for this one FK.
+- Exact-head tests and MySQL verification are required after this correction. The change is isolated to the migration's driver-specific DDL; no payment rows or audit data are modified.
