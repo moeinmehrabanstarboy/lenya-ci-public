@@ -57,7 +57,7 @@ type TorchTrackCapabilities = MediaTrackCapabilities & {
 };
 
 const detectorFormat = (format: string, value: string): string | null => {
-    if (value.startsWith(']C1') || value.includes('\\x1d')) return 'GS1-128';
+    if (value.startsWith(']C1') || value.includes('\x1d')) return 'GS1-128';
     const key = format.toLowerCase().replace(/[^a-z0-9]/gu, '');
     const formats: Record<string, string> = {
         ean13: 'EAN-13',

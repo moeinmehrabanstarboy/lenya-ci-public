@@ -177,7 +177,7 @@ export function validateScanValue(input, format = null) {
             valid = /^[0-9A-Z .\/+\-$%]{1,80}$/u.test(value);
             break;
         case 'Code 93':
-            valid = /^[\\x20-\\x7e]{1,128}$/u.test(value);
+            valid = /^[\x20-\x7e]{1,128}$/u.test(value);
             break;
         case 'ITF':
             valid = /^\d{2,80}$/u.test(value) && value.length % 2 === 0;
