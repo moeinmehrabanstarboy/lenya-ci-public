@@ -84,6 +84,12 @@ const procurementPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/procurement/index.tsx'),
     'utf8',
 );
+const storePurchasePaymentsPage = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
+    ),
+    'utf8',
+);
 const manufacturingPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/manufacturing/index.tsx'),
     'utf8',
@@ -368,6 +374,10 @@ const operationsRoutes = readFileSync(
     fromRoot('../../../routes/operations.php'),
     'utf8',
 );
+const businessFinanceRoutes = readFileSync(
+    fromRoot('../../../routes/business-finance.php'),
+    'utf8',
+);
 const sharedOperationsController = readFileSync(
     fromRoot(
         '../../../app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
@@ -469,6 +479,18 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
                 "Route::get('/', [WorkspaceProcurementController::class, 'index'])",
             ),
         'Procurement Spotlight must match the existing operations module GET page',
+    );
+    assert.ok(
+        businessFinanceRoutes.includes(
+            "->prefix('/workspaces/{workspace}/store')",
+        ) &&
+            businessFinanceRoutes.includes(
+                "Route::get('/purchase-payments', [BusinessFinancialIntegrationController::class, 'purchasePayments'])",
+            ) &&
+            businessFinanceRoutes.includes(
+                "Route::post('/purchases/{order}/payments', [BusinessFinancialIntegrationController::class, 'recordPurchasePayment'])",
+            ),
+        'Store purchase payments Spotlight must match the existing GET page and POST payment action',
     );
     assert.ok(
         operationsRoutes.includes(
@@ -716,6 +738,7 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/store', 'store'],
         ['/workspaces/12/store/products', 'store'],
         ['/workspaces/12/store/inventory', 'store'],
+        ['/workspaces/12/store/purchase-payments', 'store'],
         ['/workspaces/12/storefront', 'workspace'],
         ['/workspaces/12/branches/3/restaurant', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant?tab=floor', 'restaurant'],
@@ -1503,6 +1526,15 @@ void test('contextual help resolves Workspace vertical routes to published guide
             'inventory',
         ],
         [
+            '/workspaces/12/store/purchase-payments',
+            [
+                'purchase-payments-overview',
+                'purchase-payments-orders',
+                'purchase-payments-entry',
+            ],
+            storePurchasePaymentsPage,
+        ],
+        [
             '/workspaces/12/store/purchases',
             [
                 'operations-purchasing-overview',
@@ -2147,6 +2179,13 @@ void test('contextual help resolves Workspace vertical routes to published guide
         resolveContextualSpotlightTargets('/workspaces/12/store/orders/42'),
         null,
         'Store order detail paths must not inherit the orders index Spotlight',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/store/purchase-payments/42',
+        ),
+        null,
+        'Nested purchase payment actions must not inherit the purchase payments index Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets(
