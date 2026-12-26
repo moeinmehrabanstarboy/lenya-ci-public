@@ -280,286 +280,286 @@ final class WorkspaceCommerceSettlementService
                 $data,
                 &$attemptedPayloadHash,
             ): array {
-            $accountId = (int) ($data['financial_account_id'] ?? 0);
-            $account = DB::table('financial_accounts')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $accountId)
-                ->where('type', 'bank')
-                ->where('is_active', true)
-                ->lockForUpdate()
-                ->first(['id', 'branch_id', 'currency']);
+                $accountId = (int) ($data['financial_account_id'] ?? 0);
+                $account = DB::table('financial_accounts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $accountId)
+                    ->where('type', 'bank')
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first(['id', 'branch_id', 'currency']);
 
-            if (! $account) {
-                throw ValidationException::withMessages([
-                    'financial_account_id' => 'حساب بانکی فعال و متعلق به همین Workspace انتخاب کنید.',
-                ]);
-            }
-
-            $this->authorization->assertCanAccessBranch(
-                $workspace,
-                $tenant,
-                $actor,
-                $account->branch_id === null ? null : (int) $account->branch_id,
-            );
-
-            $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
-            if ($currency !== strtoupper((string) $account->currency)) {
-                throw ValidationException::withMessages([
-                    'currency' => 'ارز تسویه باید با ارز حساب بانکی مقصد یکسان باشد.',
-                ]);
-            }
-
-            $providerAccountReference = $this->optionalReference(
-                $data['provider_account_reference'] ?? null,
-                120,
-                'provider_account_reference',
-            );
-            $payoutReference = $this->optionalReference(
-                $data['payout_reference'] ?? null,
-                160,
-                'payout_reference',
-            );
-
-            $normalizedLines = [];
-            $seenLineReferences = [];
-            $totals = [
-                'gross_total' => '0.0000',
-                'discount_total' => '0.0000',
-                'fee_total' => '0.0000',
-                'refund_total' => '0.0000',
-                'adjustment_total' => '0.0000',
-                'net_payout' => '0.0000',
-            ];
-
-            foreach ($linesInput as $index => $line) {
-                if (! is_array($line)) {
+                if (! $account) {
                     throw ValidationException::withMessages([
-                        "lines.{$index}" => 'ساختار ریزخط تسویه معتبر نیست.',
+                        'financial_account_id' => 'حساب بانکی فعال و متعلق به همین Workspace انتخاب کنید.',
                     ]);
                 }
 
-                $lineType = trim((string) ($line['line_type'] ?? ''));
-                if (! in_array($lineType, ['sale', 'refund', 'chargeback', 'fee', 'adjustment'], true)) {
+                $this->authorization->assertCanAccessBranch(
+                    $workspace,
+                    $tenant,
+                    $actor,
+                    $account->branch_id === null ? null : (int) $account->branch_id,
+                );
+
+                $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
+                if ($currency !== strtoupper((string) $account->currency)) {
                     throw ValidationException::withMessages([
-                        "lines.{$index}.line_type" => 'نوع ریزخط تسویه پشتیبانی نمی‌شود.',
+                        'currency' => 'ارز تسویه باید با ارز حساب بانکی مقصد یکسان باشد.',
                     ]);
                 }
 
-                $lineReference = $this->optionalReference($line['line_reference'] ?? null, 160, "lines.{$index}.line_reference");
-                if ($lineReference !== null) {
-                    if (isset($seenLineReferences[$lineReference])) {
+                $providerAccountReference = $this->optionalReference(
+                    $data['provider_account_reference'] ?? null,
+                    120,
+                    'provider_account_reference',
+                );
+                $payoutReference = $this->optionalReference(
+                    $data['payout_reference'] ?? null,
+                    160,
+                    'payout_reference',
+                );
+
+                $normalizedLines = [];
+                $seenLineReferences = [];
+                $totals = [
+                    'gross_total' => '0.0000',
+                    'discount_total' => '0.0000',
+                    'fee_total' => '0.0000',
+                    'refund_total' => '0.0000',
+                    'adjustment_total' => '0.0000',
+                    'net_payout' => '0.0000',
+                ];
+
+                foreach ($linesInput as $index => $line) {
+                    if (! is_array($line)) {
                         throw ValidationException::withMessages([
-                            "lines.{$index}.line_reference" => 'مرجع ریزخط در یک تسویه نباید تکراری باشد.',
+                            "lines.{$index}" => 'ساختار ریزخط تسویه معتبر نیست.',
                         ]);
                     }
-                    $seenLineReferences[$lineReference] = true;
-                }
 
-                $externalOrderReference = $this->optionalReference(
-                    $line['external_order_reference'] ?? null,
-                    100,
-                    "lines.{$index}.external_order_reference",
-                );
+                    $lineType = trim((string) ($line['line_type'] ?? ''));
+                    if (! in_array($lineType, ['sale', 'refund', 'chargeback', 'fee', 'adjustment'], true)) {
+                        throw ValidationException::withMessages([
+                            "lines.{$index}.line_type" => 'نوع ریزخط تسویه پشتیبانی نمی‌شود.',
+                        ]);
+                    }
 
-                $gross = $this->amount($line['gross_amount'] ?? '0', false, "lines.{$index}.gross_amount");
-                $discount = $this->amount($line['discount_amount'] ?? '0', false, "lines.{$index}.discount_amount");
-                $fee = $this->amount($line['fee_amount'] ?? '0', false, "lines.{$index}.fee_amount");
-                $refund = $this->amount($line['refund_amount'] ?? '0', false, "lines.{$index}.refund_amount");
-                $adjustment = $this->amount($line['adjustment_amount'] ?? '0', true, "lines.{$index}.adjustment_amount");
+                    $lineReference = $this->optionalReference($line['line_reference'] ?? null, 160, "lines.{$index}.line_reference");
+                    if ($lineReference !== null) {
+                        if (isset($seenLineReferences[$lineReference])) {
+                            throw ValidationException::withMessages([
+                                "lines.{$index}.line_reference" => 'مرجع ریزخط در یک تسویه نباید تکراری باشد.',
+                            ]);
+                        }
+                        $seenLineReferences[$lineReference] = true;
+                    }
 
-                if (Decimal::compare($discount, $gross) > 0) {
-                    throw ValidationException::withMessages([
-                        "lines.{$index}.discount_amount" => 'تخفیف ریزخط نمی‌تواند از فروش ناخالص بیشتر باشد.',
-                    ]);
-                }
+                    $externalOrderReference = $this->optionalReference(
+                        $line['external_order_reference'] ?? null,
+                        100,
+                        "lines.{$index}.external_order_reference",
+                    );
 
-                $this->validateLineShape(
-                    $lineType,
-                    $externalOrderReference,
-                    $gross,
-                    $discount,
-                    $fee,
-                    $refund,
-                    $adjustment,
-                    $index,
-                );
+                    $gross = $this->amount($line['gross_amount'] ?? '0', false, "lines.{$index}.gross_amount");
+                    $discount = $this->amount($line['discount_amount'] ?? '0', false, "lines.{$index}.discount_amount");
+                    $fee = $this->amount($line['fee_amount'] ?? '0', false, "lines.{$index}.fee_amount");
+                    $refund = $this->amount($line['refund_amount'] ?? '0', false, "lines.{$index}.refund_amount");
+                    $adjustment = $this->amount($line['adjustment_amount'] ?? '0', true, "lines.{$index}.adjustment_amount");
 
-                // Fees and refunds can produce a legitimate negative payout movement.
-                // Keep the entire calculation exact without the non-negative subtract guard.
-                $net = Decimal::add(
-                    Decimal::subtractSigned(
-                        Decimal::subtractSigned(
-                            Decimal::subtractSigned($gross, $discount),
-                            $fee,
-                        ),
+                    if (Decimal::compare($discount, $gross) > 0) {
+                        throw ValidationException::withMessages([
+                            "lines.{$index}.discount_amount" => 'تخفیف ریزخط نمی‌تواند از فروش ناخالص بیشتر باشد.',
+                        ]);
+                    }
+
+                    $this->validateLineShape(
+                        $lineType,
+                        $externalOrderReference,
+                        $gross,
+                        $discount,
+                        $fee,
                         $refund,
-                    ),
-                    $adjustment,
-                );
+                        $adjustment,
+                        $index,
+                    );
 
-                $fingerprint = hash('sha256', json_encode([
-                    'line_number' => $index + 1,
-                    'line_type' => $lineType,
-                    'line_reference' => $lineReference,
-                    'external_order_reference' => $externalOrderReference,
-                    'gross_amount' => $gross,
-                    'discount_amount' => $discount,
-                    'fee_amount' => $fee,
-                    'refund_amount' => $refund,
-                    'adjustment_amount' => $adjustment,
-                    'net_amount' => $net,
-                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                    // Fees and refunds can produce a legitimate negative payout movement.
+                    // Keep the entire calculation exact without the non-negative subtract guard.
+                    $net = Decimal::add(
+                        Decimal::subtractSigned(
+                            Decimal::subtractSigned(
+                                Decimal::subtractSigned($gross, $discount),
+                                $fee,
+                            ),
+                            $refund,
+                        ),
+                        $adjustment,
+                    );
 
-                $normalizedLines[] = [
-                    'line_number' => $index + 1,
-                    'line_type' => $lineType,
-                    'line_reference' => $lineReference,
-                    'external_order_reference' => $externalOrderReference,
-                    'gross_amount' => $gross,
-                    'discount_amount' => $discount,
-                    'fee_amount' => $fee,
-                    'refund_amount' => $refund,
-                    'adjustment_amount' => $adjustment,
-                    'net_amount' => $net,
-                    'fingerprint' => $fingerprint,
-                ];
+                    $fingerprint = hash('sha256', json_encode([
+                        'line_number' => $index + 1,
+                        'line_type' => $lineType,
+                        'line_reference' => $lineReference,
+                        'external_order_reference' => $externalOrderReference,
+                        'gross_amount' => $gross,
+                        'discount_amount' => $discount,
+                        'fee_amount' => $fee,
+                        'refund_amount' => $refund,
+                        'adjustment_amount' => $adjustment,
+                        'net_amount' => $net,
+                    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
-                $totals['gross_total'] = Decimal::add($totals['gross_total'], $gross);
-                $totals['discount_total'] = Decimal::add($totals['discount_total'], $discount);
-                $totals['fee_total'] = Decimal::add($totals['fee_total'], $fee);
-                $totals['refund_total'] = Decimal::add($totals['refund_total'], $refund);
-                $totals['adjustment_total'] = Decimal::add($totals['adjustment_total'], $adjustment);
-                $totals['net_payout'] = Decimal::add($totals['net_payout'], $net);
-            }
+                    $normalizedLines[] = [
+                        'line_number' => $index + 1,
+                        'line_type' => $lineType,
+                        'line_reference' => $lineReference,
+                        'external_order_reference' => $externalOrderReference,
+                        'gross_amount' => $gross,
+                        'discount_amount' => $discount,
+                        'fee_amount' => $fee,
+                        'refund_amount' => $refund,
+                        'adjustment_amount' => $adjustment,
+                        'net_amount' => $net,
+                        'fingerprint' => $fingerprint,
+                    ];
 
-            foreach ([
-                'gross_total',
-                'discount_total',
-                'fee_total',
-                'refund_total',
-                'adjustment_total',
-                'net_payout',
-            ] as $field) {
-                $provided = $this->amount($data[$field] ?? null, $field === 'adjustment_total' || $field === 'net_payout', $field);
-                if (Decimal::compare($provided, $totals[$field]) !== 0) {
-                    throw ValidationException::withMessages([
-                        $field => 'جمع اعلام‌شده با مجموع دقیق ریزخط‌های تسویه سازگار نیست.',
-                    ]);
-                }
-            }
-
-            $payload = [
-                'provider' => $provider,
-                'provider_account_reference' => $providerAccountReference,
-                'settlement_reference' => $reference,
-                'payout_reference' => $payoutReference,
-                'financial_account_id' => $accountId,
-                'branch_id' => $account->branch_id === null ? null : (int) $account->branch_id,
-                'period_start' => $periodStart->toDateString(),
-                'period_end' => $periodEnd->toDateString(),
-                'currency' => $currency,
-                ...$totals,
-                'lines' => $normalizedLines,
-            ];
-            $payloadHash = hash('sha256', json_encode(
-                $payload,
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-            ));
-            $attemptedPayloadHash = $payloadHash;
-
-            $existing = DB::table('financial_commerce_settlement_batches')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first(['id', 'payload_hash', 'line_count', 'net_payout']);
-
-            if ($existing) {
-                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
-                    throw ValidationException::withMessages([
-                        'idempotency_key' => 'کلید تکراری تسویه با اطلاعات متفاوت استفاده شده است.',
-                    ]);
+                    $totals['gross_total'] = Decimal::add($totals['gross_total'], $gross);
+                    $totals['discount_total'] = Decimal::add($totals['discount_total'], $discount);
+                    $totals['fee_total'] = Decimal::add($totals['fee_total'], $fee);
+                    $totals['refund_total'] = Decimal::add($totals['refund_total'], $refund);
+                    $totals['adjustment_total'] = Decimal::add($totals['adjustment_total'], $adjustment);
+                    $totals['net_payout'] = Decimal::add($totals['net_payout'], $net);
                 }
 
-                return [
-                    'id' => (int) $existing->id,
-                    'line_count' => (int) $existing->line_count,
-                    'net_payout' => Decimal::add('0.0000', (string) $existing->net_payout),
-                    'payload_hash' => (string) $existing->payload_hash,
-                    'replayed' => true,
+                foreach ([
+                    'gross_total',
+                    'discount_total',
+                    'fee_total',
+                    'refund_total',
+                    'adjustment_total',
+                    'net_payout',
+                ] as $field) {
+                    $provided = $this->amount($data[$field] ?? null, $field === 'adjustment_total' || $field === 'net_payout', $field);
+                    if (Decimal::compare($provided, $totals[$field]) !== 0) {
+                        throw ValidationException::withMessages([
+                            $field => 'جمع اعلام‌شده با مجموع دقیق ریزخط‌های تسویه سازگار نیست.',
+                        ]);
+                    }
+                }
+
+                $payload = [
+                    'provider' => $provider,
+                    'provider_account_reference' => $providerAccountReference,
+                    'settlement_reference' => $reference,
+                    'payout_reference' => $payoutReference,
+                    'financial_account_id' => $accountId,
+                    'branch_id' => $account->branch_id === null ? null : (int) $account->branch_id,
+                    'period_start' => $periodStart->toDateString(),
+                    'period_end' => $periodEnd->toDateString(),
+                    'currency' => $currency,
+                    ...$totals,
+                    'lines' => $normalizedLines,
                 ];
-            }
+                $payloadHash = hash('sha256', json_encode(
+                    $payload,
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+                ));
+                $attemptedPayloadHash = $payloadHash;
 
-            $duplicateReference = DB::table('financial_commerce_settlement_batches')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('provider', $provider)
-                ->where('settlement_reference', $reference)
-                ->exists();
+                $existing = DB::table('financial_commerce_settlement_batches')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first(['id', 'payload_hash', 'line_count', 'net_payout']);
 
-            if ($duplicateReference) {
-                throw ValidationException::withMessages([
-                    'settlement_reference' => 'این مرجع تسویه قبلاً برای همین Provider در Workspace ثبت شده است.',
-                ]);
-            }
+                if ($existing) {
+                    if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                        throw ValidationException::withMessages([
+                            'idempotency_key' => 'کلید تکراری تسویه با اطلاعات متفاوت استفاده شده است.',
+                        ]);
+                    }
 
-            $batchId = (int) DB::table('financial_commerce_settlement_batches')->insertGetId([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'branch_id' => $payload['branch_id'],
-                'financial_account_id' => $accountId,
-                'provider' => $provider,
-                'provider_account_reference' => $providerAccountReference,
-                'settlement_reference' => $reference,
-                'payout_reference' => $payoutReference,
-                'period_start' => $payload['period_start'],
-                'period_end' => $payload['period_end'],
-                'currency' => $currency,
-                ...$totals,
-                'line_count' => count($normalizedLines),
-                'payload_hash' => $payloadHash,
-                'idempotency_key' => $idempotencyKey,
-                'created_by' => $actor->getKey(),
-                'imported_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                    return [
+                        'id' => (int) $existing->id,
+                        'line_count' => (int) $existing->line_count,
+                        'net_payout' => Decimal::add('0.0000', (string) $existing->net_payout),
+                        'payload_hash' => (string) $existing->payload_hash,
+                        'replayed' => true,
+                    ];
+                }
 
-            foreach ($normalizedLines as $line) {
-                DB::table('financial_commerce_settlement_lines')->insert([
+                $duplicateReference = DB::table('financial_commerce_settlement_batches')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('provider', $provider)
+                    ->where('settlement_reference', $reference)
+                    ->exists();
+
+                if ($duplicateReference) {
+                    throw ValidationException::withMessages([
+                        'settlement_reference' => 'این مرجع تسویه قبلاً برای همین Provider در Workspace ثبت شده است.',
+                    ]);
+                }
+
+                $batchId = (int) DB::table('financial_commerce_settlement_batches')->insertGetId([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
-                    'batch_id' => $batchId,
-                    ...$line,
+                    'branch_id' => $payload['branch_id'],
+                    'financial_account_id' => $accountId,
+                    'provider' => $provider,
+                    'provider_account_reference' => $providerAccountReference,
+                    'settlement_reference' => $reference,
+                    'payout_reference' => $payoutReference,
+                    'period_start' => $payload['period_start'],
+                    'period_end' => $payload['period_end'],
+                    'currency' => $currency,
+                    ...$totals,
+                    'line_count' => count($normalizedLines),
+                    'payload_hash' => $payloadHash,
+                    'idempotency_key' => $idempotencyKey,
+                    'created_by' => $actor->getKey(),
+                    'imported_at' => now(),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
-            }
 
-            $this->audit(
-                (int) $tenant->getKey(),
-                (int) $workspace->getKey(),
-                (int) $actor->getKey(),
-                'financial.commerce.settlement.imported',
-                'financial_commerce_settlement_batch',
-                $batchId,
-                [
-                    'provider' => $provider,
-                    'settlement_reference' => $reference,
+                foreach ($normalizedLines as $line) {
+                    DB::table('financial_commerce_settlement_lines')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'batch_id' => $batchId,
+                        ...$line,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                $this->audit(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    'financial.commerce.settlement.imported',
+                    'financial_commerce_settlement_batch',
+                    $batchId,
+                    [
+                        'provider' => $provider,
+                        'settlement_reference' => $reference,
+                        'line_count' => count($normalizedLines),
+                        'currency' => $currency,
+                        'net_payout' => $totals['net_payout'],
+                        'payload_hash' => $payloadHash,
+                    ],
+                );
+
+                return [
+                    'id' => $batchId,
                     'line_count' => count($normalizedLines),
-                    'currency' => $currency,
                     'net_payout' => $totals['net_payout'],
                     'payload_hash' => $payloadHash,
-                ],
-            );
-
-            return [
-                'id' => $batchId,
-                'line_count' => count($normalizedLines),
-                'net_payout' => $totals['net_payout'],
-                'payload_hash' => $payloadHash,
-                'replayed' => false,
-            ];
+                    'replayed' => false,
+                ];
             }, 3);
         } catch (QueryException $exception) {
             if ($attemptedPayloadHash === null) {
