@@ -11686,6 +11686,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->update(['role' => $roleKey, 'updated_at' => now()]);
         $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
 
+        $restrictedDefinition = $service->definition($workspace, $branch, $owner);
+        foreach (['store_sku', 'store_warehouse_id', 'store_lot_number', 'store_serial_numbers'] as $storeField) {
+            $this->assertArrayNotHasKey(
+                $storeField,
+                $restrictedDefinition['record_types']['part_request']['fields'],
+            );
+        }
+
         $restrictedPage = $service->pageData($workspace, $branch, $owner);
         $partRequestDefinition = collect($restrictedPage['definition']['recordTypes'])
             ->firstWhere('key', 'part_request');
