@@ -6,6 +6,7 @@ import {
     Factory,
     PackageCheck,
     ReceiptText,
+    ScanLine,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -32,6 +33,9 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import ManufacturingPrerequisiteGuideDialog, {
     type ManufacturingGuideStep,
 } from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
+import UniversalScannerDialog, {
+    type ScanQueueItem,
+} from '@/components/workspaces/operations/universal-scanner-dialog';
 
 type Order = {
     id: number;
@@ -361,6 +365,8 @@ export default function ManufacturingOrderPage() {
     const [selectedWipEntryId, setSelectedWipEntryId] = useState<number | null>(
         null,
     );
+    const [materialScannerOpen, setMaterialScannerOpen] = useState(false);
+    const [materialScanFeedback, setMaterialScanFeedback] = useState('');
     const base = '/workspaces/' + props.workspaceId + '/manufacturing';
     const orderUrl = base + '/orders/' + order.id;
 
@@ -623,6 +629,68 @@ export default function ManufacturingOrderPage() {
 
     const remaining = (material: Material) =>
         material.remaining_consumption_allowance;
+
+    const quantityUnits = (value: string): number => {
+        const normalized = value.trim();
+        if (!/^\d+(?:\.\d{1,4})?$/u.test(normalized)) return 0;
+        const [whole, fraction = ''] = normalized.split('.');
+        return Number(whole) * 10000 + Number((fraction + '0000').slice(0, 4));
+    };
+
+    const formatQuantityUnits = (value: number): string => {
+        const safe = Math.max(0, Math.floor(value));
+        return Math.floor(safe / 10000) + '.' + String(safe % 10000).padStart(4, '0');
+    };
+
+    function applyScannedMaterials(items: ScanQueueItem[]): void {
+        const matches = new Map<number, ScanQueueItem>();
+        for (const item of items) {
+            if (item.status !== 'matched' || !item.productId) continue;
+            const materialId = Number(item.productId);
+            if (Number.isSafeInteger(materialId) && materialId > 0) {
+                matches.set(materialId, item);
+            }
+        }
+
+        if (matches.size !== 1) {
+            setMaterialScanFeedback(
+                matches.size > 1
+                    ? 'فرم مصرف هر بار یک ماده را ثبت می‌کند. مواد متفاوت را جداگانه اسکن و ثبت کنید.'
+                    : 'هیچ ماده قابل‌مصرفی در همین سفارش شناسایی نشد.',
+            );
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        const [materialId, scanned] = [...matches.entries()][0];
+        const material = props.materials.find((row) => row.id === materialId);
+        if (!material || material.supply_mode !== 'stock') {
+            setMaterialScanFeedback('این ماده از نوع تأمین انباریِ قابل برداشت در این سفارش نیست.');
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        const remainingAllowance = quantityUnits(material.remaining_consumption_allowance);
+        const remainingReserved = quantityUnits(material.reserved_quantity);
+        const available = Math.min(remainingAllowance, remainingReserved);
+        const requested = quantityUnits(scanned.quantity) || 10000;
+        const accepted = Math.min(requested, available);
+
+        if (accepted <= 0) {
+            setMaterialScanFeedback('برای این ماده رزرو قابل‌مصرفی باقی نمانده است.');
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        materialForm.setData('material_id', String(material.id));
+        materialForm.setData('quantity', formatQuantityUnits(accepted));
+        setMaterialScanFeedback(
+            'ماده «' + material.product_name + '» به فرم مصرف منتقل شد. مقدار از مانده رزرو و سقف مصوب بیشتر نمی‌شود؛ ضایعات و یادداشت را بازبینی و مصرف را جداگانه ثبت کنید.' +
+                (accepted < requested ? ' مقدار اسکن‌شده به سقف مجاز محدود شد.' : ''),
+        );
+        setMaterialScannerOpen(false);
+    }
+
     const totalProduced = Number(order.produced_quantity);
     const planned = Number(order.planned_quantity);
     const progress =
@@ -1344,11 +1412,29 @@ export default function ManufacturingOrderPage() {
                                 </table>
                             </div>
                         )}
+                        {materialScanFeedback ? (
+                            <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">
+                                {materialScanFeedback}
+                            </p>
+                        ) : null}
                         {props.canManage && order.status === 'in_progress' && (
                             <form
                                 onSubmit={consume}
                                 className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-5"
                             >
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="sm:col-span-2 lg:col-span-5"
+                                    disabled={materialForm.processing || props.materials.length === 0}
+                                    onClick={() => {
+                                        setMaterialScanFeedback('');
+                                        setMaterialScannerOpen(true);
+                                    }}
+                                >
+                                    <ScanLine aria-hidden="true" />
+                                    انتخاب ماده و مقدار با اسکن پیوسته
+                                </Button>
                                 <SelectField
                                     label="ماده مصرف‌شده"
                                     required
@@ -2362,6 +2448,17 @@ export default function ManufacturingOrderPage() {
                         </div>
                     </CardContent>
                 </Card>
+                <UniversalScannerDialog
+                    open={materialScannerOpen}
+                    onOpenChange={setMaterialScannerOpen}
+                    workspaceId={props.workspaceId}
+                    title="اسکن ماده اولیه برای مصرف سفارش"
+                    entityLabel="ماده اولیه"
+                    resolveEndpoint={orderUrl + '/scanner/resolve'}
+                    duplicatePolicy="increment"
+                    quantityEnabled
+                    onApply={applyScannedMaterials}
+                />
                 <ManufacturingPrerequisiteGuideDialog
                     open={stockGuideOpen}
                     onOpenChange={setStockGuideOpen}
