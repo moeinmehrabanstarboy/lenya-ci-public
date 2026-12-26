@@ -1453,18 +1453,31 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $withoutJournalStop = collect($withoutJournal['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertNull($withoutJournalStop['collectionSummary']);
 
-        DB::table('financial_receivables')->where('id', $receivableId)->update([
-            'journal_entry_id' => $receivableJournalId,
-        ]);
-        DB::table('ledger_entries')->where('id', $receivableJournalId)->update([
+        $wrongBranchJournalId = (int) DB::table('ledger_entries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'branch_id' => null,
+            'type' => 'journal',
+            'amount' => '1000.0000',
+            'currency' => 'EUR',
+            'description' => 'سند دفترکل بدون شعبه برای آزمون تطبیق',
+            'occurred_at' => now(),
+            'created_by' => $owner->getKey(),
+            'reversal_of_id' => null,
+            'idempotency_key' => 'distribution-collection-journal-workspace-wide-0001',
+            'idempotency_hash' => hash('sha256', 'distribution-collection-workspace-wide-fixture'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('financial_receivables')->where('id', $receivableId)->update([
+            'journal_entry_id' => $wrongBranchJournalId,
         ]);
         $wrongBranchJournal = $service->pageData($workspace, $branch, $owner);
         $wrongBranchJournalStop = collect($wrongBranchJournal['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertNull($wrongBranchJournalStop['collectionSummary']);
 
-        DB::table('ledger_entries')->where('id', $receivableJournalId)->update([
-            'branch_id' => $branch->getKey(),
+        DB::table('financial_receivables')->where('id', $receivableId)->update([
+            'journal_entry_id' => $receivableJournalId,
         ]);
         DB::table('financial_receivables')->where('id', $receivableId)->update([
             'received_amount' => '1001.0000',
@@ -1564,6 +1577,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ]],
             ])
             ->assertForbidden();
+        app(CurrentTenant::class)->set($tenant);
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
@@ -1572,6 +1586,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]))
             ->assertForbidden();
+        app(CurrentTenant::class)->set($tenant);
 
         $export = $service->reportExportData($workspace, $branch, $owner);
         $this->assertArrayNotHasKey(
@@ -1597,6 +1612,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $restrictedWorkflowCsvResponse->assertOk();
         $restrictedWorkflowCsvResponse->assertHeader('X-Content-Type-Options', 'nosniff');
         $restrictedWorkflowCsv = $restrictedWorkflowCsvResponse->streamedContent();
+        app(CurrentTenant::class)->set($tenant);
         $this->assertStringNotContainsString('ORDER-STORE-PERMISSION-001', $restrictedWorkflowCsv);
 
         $restrictedCsvResponse = $this->actingAs($owner)
@@ -1607,6 +1623,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]));
         $restrictedCsvResponse->assertOk();
         $restrictedCsv = $restrictedCsvResponse->streamedContent();
+        app(CurrentTenant::class)->set($tenant);
         $this->assertStringNotContainsString('ORDER-STORE-PERMISSION-001', $restrictedCsv);
         $csvLines = preg_split('/\\r\\n|\\n|\\r/', trim($restrictedCsv)) ?: [];
         $csvDataRow = str_getcsv((string) end($csvLines));
