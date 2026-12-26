@@ -4402,6 +4402,13 @@ class SharedOperationsServiceTest extends TestCase
                 'status' => 'closed',
             ]);
         }
+
+        try {
+            (require database_path('migrations/2026_12_26_000200_enforce_cash_shift_immutable_evidence.php'))->down();
+            $this->fail('Cash shift evidence must prevent rollback of its immutability guard.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('retained operational history', $exception->getMessage());
+        }
     }
 
     public function test_cash_shift_close_reconciles_direct_movements_and_advanced_journals(): void
