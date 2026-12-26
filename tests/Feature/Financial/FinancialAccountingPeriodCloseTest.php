@@ -139,6 +139,62 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
         }
     }
 
+    public function test_period_snapshot_keeps_currency_totals_separate_instead_of_combining_them(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $usdAccount] = $this->createFinancialWorkspace();
+        $eurAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق یورو برای بستن دوره',
+            'type' => 'cash',
+            'currency' => 'EUR',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد چندارزی دوره',
+        );
+        $period = $this->completedPeriod($workspace);
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $usdAccount, $category, $branch, '12.3400'),
+                'occurred_at' => $period['occurred_at'],
+            ],
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $eurAccount, $category, $branch, '56.7800'),
+                'occurred_at' => $period['occurred_at'],
+            ],
+        );
+
+        $closureId = app(CloseFinancialAccountingPeriod::class)->execute($workspace, $owner, [
+            'period_start' => $period['start'],
+            'period_end' => $period['end'],
+            'idempotency_key' => 'accounting-close-multi-currency-0001',
+        ]);
+        $closure = DB::table('financial_accounting_period_closures')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $closureId)
+            ->firstOrFail();
+
+        $currencyTotals = json_decode((string) $closure->currency_totals, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame(2, (int) $closure->entry_count);
+        $this->assertSame(4, (int) $closure->line_count);
+        $this->assertSame(['EUR', 'USD'], array_column($currencyTotals, 'currency'));
+        $this->assertSame('56.7800', $currencyTotals[0]['debit_total']);
+        $this->assertSame('56.7800', $currencyTotals[0]['credit_total']);
+        $this->assertSame('12.3400', $currencyTotals[1]['debit_total']);
+        $this->assertSame('12.3400', $currencyTotals[1]['credit_total']);
+    }
+
     public function test_closed_period_rejects_backdated_transactions_journals_and_reversals(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
