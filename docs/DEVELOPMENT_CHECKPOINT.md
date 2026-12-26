@@ -9988,3 +9988,16 @@ Six tests were added for:
 - No stock quantity/valuation, transfer atomicity, stocktake calculation, ledger, permissions, idempotency or persistence behavior changed.
 - Files changed in this slice: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and checkpoint.
 - NEXT_ACTION: validate this combined commit through formatter, SQLite/frontend/build/loyalty, Browser/Axe, MySQL and Security; continue purchase receipt/return UI accessibility and owner local acceptance.
+
+
+
+## Assistant 2 UX — Purchase receipt and return form accessibility — 2026-12-26
+
+- Active branch: `development`; base HEAD: `5f5f452eb25434d29f4f2005b3646638491d910a`.
+- Added row-scoped IDs to the existing five-locale receipt, purchase-return and sales-return guidance notes. Connected all six receipt weight/quantity controls via shared `describedBy`; connected the five purchase-return and five sales-return controls (line quantity, refund amount, account, category, reason) via merged `aria-describedby` arrays.
+- Preserved existing dynamic validation-error IDs for quantity, refund, account, category and reason. No receipt quantities/weights, conversions, refunds, finance posting, idempotency, permissions or persistence logic changed.
+- Added frontend contracts for five-locale completeness, row-scoped note rendering, 6+5+5 links and validation-error ID preservation.
+- Baseline CI on `5f5f452` passed complete SQLite quality/build/loyalty, Browser/Axe/API/action-form E2E, MySQL 8.4 full Laravel plus rollback/reapply and Security Audit. Live Piper/Qwen were skipped in that manual run; both succeeded on preceding push SHA `8deaa7c` before the formatter-only successor.
+- This guidance slice requires fresh exact-head formatter, SQLite/frontend/build, Browser/Axe, MySQL and Security verification.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push. Local WAMP/mobile/keyboard/screen-reader acceptance remains pending.
+- NEXT_ACTION: validate this exact commit with all CI gates, then continue remaining operational forms and owner-side acceptance.

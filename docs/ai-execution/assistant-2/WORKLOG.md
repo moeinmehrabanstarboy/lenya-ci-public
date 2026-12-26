@@ -369,3 +369,17 @@
 - No inventory quantity, stock ledger, valuation, transfer atomicity, stocktake calculation, idempotency, permissions or persistence logic changed.
 - Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and checkpoint.
 - NEXT_ACTION: verify formatter and full exact-head SQLite/frontend contracts/build/loyalty, Browser/Axe, MySQL and Security; continue receipt/return form accessibility and owner WAMP/mobile/keyboard/screen-reader acceptance.
+
+
+
+## Assistant 2 UX — Purchase receipt and purchase/sales return guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `5f5f452eb25434d29f4f2005b3646638491d910a`.
+- Reused the existing fa/en/zh/fr/ru receipt, purchase-return and sales-return notes; added row-scoped note IDs.
+- Purchase receipt: all six dynamic line controls (weight method, weight unit, gross, tare, net and ordinary quantity) now reference the row's note through the shared `describedBy` helper path; shared Field/SelectField helpers continue preserving validation messages.
+- Purchase return and sales return: line quantity, refund amount, financial account, category and reason controls now reference their row's localized guidance note via merged `aria-describedby` arrays. Existing conditional validation-error IDs are retained.
+- Added frontend source contracts for all three keys in five locales, one row-scoped note each, six receipt associations, five purchase-return associations, five sales-return associations and eight validation-error ID checks.
+- No receipt quantity/weight conversion, remaining quantity, refund calculation, financial account/category rules, idempotency, ledger posting, authorization or persistence logic changed.
+- Exact baseline `5f5f452` passed SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI, frontend contracts, production build, loyalty regression, Browser/Axe, unmocked browser-to-Laravel API/action/form E2E, full MySQL 8.4 Laravel suite plus rollback/reapply, and Security Audit. Manual run skipped live Piper/Qwen; the preceding push run on `8deaa7c` passed real Persian Piper/Whisper and Qwen3.5 before the formatter-only successor.
+- Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and checkpoint.
+- NEXT_ACTION: verify exact-head formatter, SQLite/frontend/build, Browser/Axe, MySQL and Security; continue remaining contextual form coverage and owner WAMP/mobile/keyboard/screen-reader acceptance.

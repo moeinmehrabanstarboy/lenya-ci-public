@@ -1112,6 +1112,65 @@ void test('Purchase, sales and POS order drafts provide localized accessible hea
     );
 });
 
+void test('Purchase receipt and purchase/sales returns expose accessible localized guidance', () => {
+    const keys = [
+        'operations.purchasing.receiptHint',
+        'operations.purchasing.returnHint',
+        'operations.sales.returnHint',
+    ];
+
+    for (const key of keys) {
+        assert.equal(
+            localeMessages.split("'" + key + "':").length - 1,
+            supportedLocales.length,
+            key + ' must exist in every supported locale',
+        );
+        assert.equal(
+            operationsLivePage.split("'" + key + "'").length - 1,
+            1,
+            key + ' must render once in its related form',
+        );
+    }
+
+    assert.ok(operationsLivePage.includes('id={`purchase-receipt-${row.id}-guidance`}'));
+    assert.equal(
+        operationsLivePage.split('describedBy={`purchase-receipt-${row.id}-guidance`}').length - 1,
+        6,
+        'All six receipt weight and quantity controls must announce the receipt note',
+    );
+
+    for (const [kind, fieldCount] of [
+        ['purchase-return', 5],
+        ['sale-return', 5],
+    ]) {
+        assert.ok(
+            operationsLivePage.includes('id={`' + kind + '-${row.id}-guidance`}'),
+            'Expected the row-scoped ' + kind + ' guidance note',
+        );
+        assert.equal(
+            operationsLivePage.split('`' + kind + '-${row.id}-guidance`').length - 1,
+            fieldCount + 1,
+            'The note must be referenced by each quantity/refund/account/category/reason field',
+        );
+    }
+
+    for (const errorId of [
+        'purchase-return-${row.id}-refund-amount-error',
+        'purchase-return-${row.id}-account-error',
+        'purchase-return-${row.id}-category-error',
+        'purchase-return-${row.id}-reason-error',
+        'sale-return-${row.id}-refund-amount-error',
+        'sale-return-${row.id}-account-error',
+        'sale-return-${row.id}-category-error',
+        'sale-return-${row.id}-reason-error',
+    ]) {
+        assert.ok(
+            operationsLivePage.includes(errorId),
+            'Existing validation error ID must be preserved: ' + errorId,
+        );
+    }
+});
+
 void test('Inventory adjustment, transfer and stocktake guidance is accessible on every control', () => {
     const forms = [
         {
