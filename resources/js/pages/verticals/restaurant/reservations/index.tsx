@@ -418,7 +418,10 @@ export default function RestaurantReservations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="restaurant-reservations-overview">
+                <header
+                    className="flex flex-wrap items-start justify-between gap-3"
+                    data-lenya-tour-target="restaurant-reservations-overview"
+                >
                     <div>
                         <Link
                             href={base}

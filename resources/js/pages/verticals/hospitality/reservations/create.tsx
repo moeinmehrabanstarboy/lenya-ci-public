@@ -928,7 +928,10 @@ export default function HospitalityReservationWizard() {
                     </span>
                 </div>
 
-                <header className="overflow-hidden rounded-[1.8rem] border border-primary/10 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7" data-lenya-tour-target="hospitality-reservation-wizard-overview">
+                <header
+                    className="overflow-hidden rounded-[1.8rem] border border-primary/10 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7"
+                    data-lenya-tour-target="hospitality-reservation-wizard-overview"
+                >
                     <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                         <div className="max-w-2xl">
                             <p className="mb-2 text-xs font-bold tracking-wide text-primary">
@@ -1912,7 +1915,9 @@ export default function HospitalityReservationWizard() {
                                     variant="outline"
                                     onClick={() =>
                                         step === 0
-                                            ? router.visit(base + '/reservations')
+                                            ? router.visit(
+                                                  base + '/reservations',
+                                              )
                                             : setStep(step - 1)
                                     }
                                     disabled={

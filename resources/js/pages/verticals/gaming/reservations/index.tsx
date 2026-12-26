@@ -310,7 +310,10 @@ export default function GamingReservations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="gaming-reservations-overview">
+                <header
+                    className="flex flex-wrap items-start justify-between gap-3"
+                    data-lenya-tour-target="gaming-reservations-overview"
+                >
                     <div>
                         <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
                         <div className="flex flex-wrap items-center gap-2">

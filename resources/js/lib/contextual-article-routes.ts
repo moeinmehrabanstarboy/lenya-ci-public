@@ -531,7 +531,8 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
-        pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/reservations$/,
+        pattern:
+            /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/reservations$/,
         targets: [
             'restaurant-reservations-overview',
             'restaurant-reservations-create',

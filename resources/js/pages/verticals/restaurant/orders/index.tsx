@@ -188,7 +188,10 @@ export default function RestaurantOrders() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3" data-lenya-tour-target="restaurant-orders-overview">
+                <header
+                    className="flex flex-wrap items-start justify-between gap-3"
+                    data-lenya-tour-target="restaurant-orders-overview"
+                >
                     <div>
                         <Link
                             href={base}
@@ -280,7 +283,10 @@ export default function RestaurantOrders() {
                     ))}
                 </div>
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-lenya-tour-target="restaurant-orders-status">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    data-lenya-tour-target="restaurant-orders-status"
+                >
                     {['submitted', 'confirmed', 'preparing', 'ready'].map(
                         (status) => (
                             <Card key={status}>

@@ -107,19 +107,27 @@ const gamingOverviewPage = readFileSync(
     'utf8',
 );
 const restaurantOrdersPage = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/restaurant/orders/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/restaurant/orders/index.tsx',
+    ),
     'utf8',
 );
 const restaurantReservationsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/restaurant/reservations/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/restaurant/reservations/index.tsx',
+    ),
     'utf8',
 );
 const hospitalityReservationWizardPage = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/hospitality/reservations/create.tsx',
+    ),
     'utf8',
 );
 const gamingReservationsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/verticals/gaming/reservations/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/verticals/gaming/reservations/index.tsx',
+    ),
     'utf8',
 );
 const gamingWaitlistPage = readFileSync(
@@ -714,12 +722,18 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/branches/3/gaming/sessions', 'gaming'],
         ['/workspaces/12/branches/3/restaurant/orders', 'restaurant'],
         ['/workspaces/12/branches/3/restaurant/reservations', 'restaurant'],
-        ['/workspaces/12/branches/3/hospitality/reservations/new', 'hospitality'],
+        [
+            '/workspaces/12/branches/3/hospitality/reservations/new',
+            'hospitality',
+        ],
         ['/workspaces/12/branches/3/gaming/reservations', 'gaming'],
         ['/workspaces/12/branches/3/gaming/waitlist', 'gaming'],
         ['/workspaces/12/branches/3/restaurant/orders/42', 'workspace'],
         ['/workspaces/12/branches/3/restaurant/reservations/42', 'workspace'],
-        ['/workspaces/12/branches/3/hospitality/reservations/new/step/2', 'workspace'],
+        [
+            '/workspaces/12/branches/3/hospitality/reservations/new/step/2',
+            'workspace',
+        ],
         ['/workspaces/12/branches/3/gaming/reservations/42', 'workspace'],
         ['/workspaces/12/branches/3/gaming/waitlist/42', 'workspace'],
         ['/workspaces/12/branches/3/gaming/tariffs', 'gaming'],
