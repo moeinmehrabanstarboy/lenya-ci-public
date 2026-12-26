@@ -1469,7 +1469,8 @@ export default function OperationsLivePage({
         { product_id: '', counted_quantity: '', note: '' },
     ]);
     const [scannerOpen, setScannerOpen] = useState(false);
-    const [scannerTarget, setScannerTarget] = useState<'catalog' | 'order' | 'stocktake'>('order');
+    const [scannerTarget, setScannerTarget] = useState<'catalog' | 'order' | 'stocktake' | 'adjustment' | 'transfer' | 'receipt'>('order');
+    const [scannerReceiptOrderId, setScannerReceiptOrderId] = useState<number | null>(null);
     const [barcodeManagerProductId, setBarcodeManagerProductId] = useState<number | null>(null);
     const [barcodeManagerProductName, setBarcodeManagerProductName] = useState('');
     const [editingProductId, setEditingProductId] = useState<number | null>(
@@ -1513,6 +1514,130 @@ export default function OperationsLivePage({
             (item) => item.status === 'matched' && item.productId,
         );
         const skipped = scanned.length - matched.length;
+
+        if (scannerTarget === 'adjustment' || scannerTarget === 'transfer') {
+            const eligible = matched.filter((item) => {
+                const product = products.find(
+                    (record) => Number(record.id) === Number(item.productId),
+                );
+                return product?.status === 'active' && product.track_inventory === true;
+            });
+
+            if (eligible.length !== 1) {
+                setFeedbackType('alert');
+                setFeedback(
+                    eligible.length > 1
+                        ? 'این سند فقط یک کالا می‌پذیرد؛ برای تعدیل یا انتقال، هر بار یک کالا اسکن کنید.'
+                        : 'کالای قابل‌کنترل موجودی شناسایی نشد.',
+                );
+                setScannerOpen(false);
+                return;
+            }
+
+            const item = eligible[0];
+            const productId = String(item.productId);
+            const product = products.find((record) => Number(record.id) === Number(productId));
+            const quantity = Number(item.quantity) > 0 ? item.quantity : '1';
+
+            if (scannerTarget === 'adjustment') {
+                set('product_id', productId);
+                set('adjustment_unit_id', scalarString(product?.unit_id));
+                if (val('opening_valuation', '0') !== '1') {
+                    set('quantity', quantity);
+                    clearOperationFieldError('inventory.adjustment.quantity', 'quantity');
+                }
+                clearOperationFieldError('inventory.adjustment.product_id', 'product_id');
+                setFeedback('کالای اسکن‌شده به فرم تعدیل موجودی منتقل شد؛ جهت، انبار و مقدار را بازبینی کنید.');
+            } else {
+                set('transfer_product_id', productId);
+                set('transfer_unit_id', scalarString(product?.unit_id));
+                set('transfer_quantity', quantity);
+                clearOperationFieldError('inventory.transfer.product_id', 'product_id');
+                clearOperationFieldError('inventory.transfer.quantity', 'quantity');
+                setFeedback('کالای اسکن‌شده به فرم انتقال بین انبارها منتقل شد؛ مبدأ، مقصد و مقدار را بازبینی کنید.');
+            }
+
+            setFeedbackType('status');
+            if (skipped) {
+                setFeedback((message) => message + ' کدهای ناشناخته یا غیرفعال وارد نشدند.');
+            }
+            setScannerOpen(false);
+            return;
+        }
+
+        if (scannerTarget === 'receipt') {
+            if (scannerReceiptOrderId === null) {
+                setFeedbackType('alert');
+                setFeedback('سفارش دریافت برای این جلسهٔ اسکن مشخص نیست.');
+                setScannerOpen(false);
+                return;
+            }
+
+            const receiptLines = orderLines(scannerReceiptOrderId);
+            let updatedLines = 0;
+            let ignoredLines = skipped;
+            let cappedLines = 0;
+            let weightLines = 0;
+
+            for (const item of matched) {
+                const orderLine = receiptLines.find(
+                    (line) => Number(line.product_id) === Number(item.productId),
+                );
+                if (!orderLine) {
+                    ignoredLines += 1;
+                    continue;
+                }
+
+                const prefix = 'receipt_' + scannerReceiptOrderId + '_' + orderLine.id;
+                if (val(prefix + '_method')) {
+                    weightLines += 1;
+                    continue;
+                }
+
+                const remaining = remainingDecimalAmount(
+                    scalarString(orderLine.quantity),
+                    scalarString(orderLine.received_quantity ?? '0'),
+                ) ?? '0.0000';
+                const remainingAmount = Number(remaining);
+                if (!Number.isFinite(remainingAmount) || remainingAmount <= 0) {
+                    ignoredLines += 1;
+                    continue;
+                }
+
+                const draftKey = prefix + '_quantity';
+                const entered = Object.prototype.hasOwnProperty.call(values, draftKey)
+                    ? Number(values[draftKey])
+                    : 0;
+                const scannedQuantity = Number(item.quantity) > 0
+                    ? Number(item.quantity)
+                    : 1;
+                const requested = (Number.isFinite(entered) ? entered : 0) + scannedQuantity;
+                const accepted = Math.min(remainingAmount, requested);
+
+                if (accepted < requested) cappedLines += 1;
+                set(draftKey, accepted.toFixed(4));
+                clearOperationFieldError(
+                    'operations.receipt.' + scannerReceiptOrderId + '.' + orderLine.id + '.quantity',
+                    'receipt_' + orderLine.id + '_quantity',
+                );
+                updatedLines += 1;
+            }
+
+            setFeedbackType(updatedLines ? 'status' : 'alert');
+            setFeedback(
+                updatedLines
+                    ? updatedLines.toLocaleString('fa-IR') +
+                          ' ردیف دریافت از روی اسکن تکمیل شد؛ مقادیر را بازبینی و دریافت را جداگانه تأیید کنید.' +
+                          (cappedLines ? ' مقدار اسکن‌شده به سقف باقیمانده محدود شد.' : '') +
+                          (ignoredLines ? ' برخی کدها با اقلام این سفارش تطبیق نداشتند.' : '') +
+                          (weightLines ? ' برای اقلام وزنی، وزن را دستی وارد کنید.' : '')
+                    : 'هیچ قلم قابل‌دریافتی با اسکن‌ها تطبیق داده نشد.' +
+                          (weightLines ? ' اقلام وزنی نیازمند ورود دستی وزن هستند.' : ''),
+            );
+            setScannerOpen(false);
+            setScannerReceiptOrderId(null);
+            return;
+        }
 
         if (scannerTarget === 'order') {
             setLineItems((current) => {
@@ -5440,6 +5565,19 @@ export default function OperationsLivePage({
                                     'operations.inventory.adjustmentHint',
                                 )}
                             </p>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={!canManageInventory || processing}
+                                onClick={() => {
+                                    setScannerTarget('adjustment');
+                                    setScannerReceiptOrderId(null);
+                                    setScannerOpen(true);
+                                }}
+                            >
+                                <ScanLine aria-hidden="true" />
+                                اسکن کالا
+                            </Button>
                             <SelectField
                                 id="inventory-adjustment-product"
                                 label="کالا"
@@ -5781,6 +5919,19 @@ export default function OperationsLivePage({
                                     'operations.inventory.transferHint',
                                 )}
                             </p>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={!canManageInventory || processing}
+                                onClick={() => {
+                                    setScannerTarget('transfer');
+                                    setScannerReceiptOrderId(null);
+                                    setScannerOpen(true);
+                                }}
+                            >
+                                <ScanLine aria-hidden="true" />
+                                اسکن کالا
+                            </Button>
                             <SelectField
                                 id="inventory-transfer-product"
                                 label="کالا"
@@ -7138,6 +7289,24 @@ export default function OperationsLivePage({
                                                                     'operations.purchasing.receiptHint',
                                                                 )}
                                                             </p>
+                                                            {canManage ? (
+                                                                <div className="flex justify-start">
+                                                                    <Button
+                                                                        type="button"
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        disabled={processing}
+                                                                        onClick={() => {
+                                                                            setScannerReceiptOrderId(Number(row.id));
+                                                                            setScannerTarget('receipt');
+                                                                            setScannerOpen(true);
+                                                                        }}
+                                                                    >
+                                                                        <ScanLine aria-hidden="true" />
+                                                                        تکمیل مقدار دریافت با اسکن
+                                                                    </Button>
+                                                                </div>
+                                                            ) : null}
                                                             {orderLines(
                                                                 row.id,
                                                             ).map((line) => {
@@ -10158,7 +10327,13 @@ export default function OperationsLivePage({
                             ? 'اسکن بارکد اصلی کالا'
                             : scannerTarget === 'stocktake'
                               ? 'شمارش پیوسته موجودی'
-                              : 'افزودن اقلام به پیش‌نویس'
+                              : scannerTarget === 'adjustment'
+                                ? 'انتخاب کالا برای تعدیل موجودی'
+                                : scannerTarget === 'transfer'
+                                  ? 'انتخاب کالا برای انتقال بین انبارها'
+                                  : scannerTarget === 'receipt'
+                                    ? 'اسکن اقلام دریافت سفارش خرید'
+                                    : 'افزودن اقلام به پیش‌نویس'
                     }
                     onApply={applyScannedLines}
                 />
