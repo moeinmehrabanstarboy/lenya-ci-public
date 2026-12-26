@@ -27,6 +27,7 @@ export type ScanMatch = {
 export type ScanQueueLine = {
     id: string;
     identity: string;
+    dedupeIdentity: string;
     productId: string | null;
     sku: string | null;
     name: string | null;
@@ -36,6 +37,7 @@ export type ScanQueueLine = {
     scannedCodes: { value: string; format: string | null }[];
     remainingQuantity: string | null;
     gs1: Record<string, string> | null;
+    serialized: boolean;
     matchedBy: string | null;
     format: string | null;
     source: ScanSource;

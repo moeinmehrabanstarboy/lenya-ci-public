@@ -15,6 +15,7 @@ import { KeyboardWedgeAdapter, MultiScanSession } from '@/lib/universal-scanner-
 export type ScanQueueItem = {
     id: string;
     identity: string;
+    dedupeIdentity: string;
     productId: string | null;
     sku: string | null;
     name: string | null;
@@ -24,6 +25,7 @@ export type ScanQueueItem = {
     scannedCodes: { value: string; format: string | null }[];
     remainingQuantity: string | null;
     gs1: Record<string, string> | null;
+    serialized: boolean;
     matchedBy: string | null;
     format: string | null;
     source: string;
@@ -224,6 +226,12 @@ export default function UniversalScannerDialog({
                 setMessage('این شناسه در فهرست ' + entityLabel + ' این فضای کاری پیدا نشد؛ می‌توانید آن را برای ثبت بررسی کنید.');
             } else if (result?.status === 'error') {
                 setMessage('این شناسه به ' + entityLabel + ' قابل استفاده‌ای متصل نیست.');
+            } else if (result?.status === 'duplicate-ignored') {
+                setMessage(
+                    result.line?.serialized
+                        ? 'این شماره سریال قبلاً در صف ثبت شده است؛ تعداد آن افزایش نیافت.'
+                        : 'این شناسه قبلاً در صف ثبت شده است.',
+                );
             } else if (result?.status === 'queue-limit') {
                 setMessage('ظرفیت صف اسکن پر شده است؛ ابتدا اقلام را اعمال یا حذف کنید.');
             }
@@ -660,6 +668,7 @@ export default function UniversalScannerDialog({
                                         {item.gs1['10'] ? <span>بچ: <bdi dir="ltr">{item.gs1['10']}</bdi></span> : null}
                                         {item.gs1['17'] ? <span>انقضا (YYMMDD): <bdi dir="ltr">{item.gs1['17']}</bdi></span> : null}
                                         {item.gs1['21'] ? <span>سریال: <bdi dir="ltr">{item.gs1['21']}</bdi></span> : null}
+                                {item.serialized ? <span>مقدار این ردیف به‌دلیل شناسه سریالی روی ۱ ثابت است.</span> : null}
                                     </div>
                                 ) : null}
                                 {item.error ? <p className="text-xs text-destructive">{item.error}</p> : null}
@@ -673,7 +682,7 @@ export default function UniversalScannerDialog({
                                 value={quantityDrafts[item.id] ?? item.quantity}
                                 onChange={(event) => updateQuantityDraft(item, event.target.value)}
                                 onBlur={() => commitQuantity(item)}
-                                disabled={item.status !== 'matched'}
+                                disabled={item.status !== 'matched' || item.serialized}
                                 className="text-left tabular-nums"
                             />
                             ) : null}

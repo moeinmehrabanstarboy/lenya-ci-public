@@ -77,6 +77,12 @@ const GS1_MEASURE_AI_PREFIXES = Object.freeze([
 
 const GS1_X82_REGEX = /^[!%-?A-Z_a-z"]+$/u;
 const GS1_DATE_AIS = new Set(['11', '12', '13', '15', '16', '17']);
+const GS1_TRACEABILITY_AIS = Object.freeze([
+    '00', '10', '11', '13', '15', '16', '17', '20', '21', '22', '250',
+]);
+
+const GS1_SERIAL_AIS = new Set(['21', '250']);
+
 const GS1_CHECK_DIGIT_AIS = new Set([
     '00', '01', '02', '03', '402',
     '410', '411', '412', '413', '414', '415', '416', '417',
@@ -470,12 +476,12 @@ export class MultiScanSession {
         const source = result.source ?? 'camera';
 
         if (source === 'camera' && this.dedupeWindowMs > 0) {
-            const identity = normalized.format + '\u0000' + normalized.value;
-            const previous = this.recentCameraValues.get(identity);
+            const cameraIdentity = normalized.format + '\u0000' + normalized.value;
+            const previous = this.recentCameraValues.get(cameraIdentity);
             if (previous !== undefined && now >= previous && now - previous < this.dedupeWindowMs) {
                 return { status: 'duplicate-frame' };
             }
-            this.recentCameraValues.set(identity, now);
+            this.recentCameraValues.set(cameraIdentity, now);
             if (this.recentCameraValues.size > 256) {
                 for (const [key, timestamp] of this.recentCameraValues) {
                     if (now - timestamp > this.dedupeWindowMs * 2) {
@@ -493,11 +499,44 @@ export class MultiScanSession {
             : match && match.status !== 'unknown'
               ? 'error'
               : 'unknown';
-        const identity = matchedProduct
-            ? 'product:' + matchedProduct.id
-            : 'unknown:' + normalized.value;
-        const existing = this.lines.find((line) => line.identity === identity);
 
+        let gs1 = matchedProduct?.gs1 && typeof matchedProduct.gs1 === 'object'
+            ? { ...matchedProduct.gs1 }
+            : null;
+        const looksLikeGs1 = normalized.format === 'GS1-128' ||
+            normalized.value.startsWith(']C1') ||
+            /^\(\d{2,4}\)/u.test(normalized.value);
+        if ((!gs1 || Object.keys(gs1).length === 0) && looksLikeGs1) {
+            try {
+                gs1 = parseGs1ElementString(normalized.value);
+            } catch {
+                gs1 = null;
+            }
+        }
+
+        const traceability = gs1
+            ? GS1_TRACEABILITY_AIS.flatMap((ai) =>
+                typeof gs1[ai] === 'string' && gs1[ai] !== ''
+                    ? [ai, gs1[ai]]
+                    : []
+            )
+            : [];
+        const serialized = Boolean(gs1 && [...GS1_SERIAL_AIS].some((ai) =>
+            typeof gs1[ai] === 'string' && gs1[ai] !== ''
+        ));
+        const baseIdentity = matchedProduct
+            ? 'product:' + matchedProduct.id +
+                (traceability.length ? ':gs1:' + JSON.stringify(traceability) : '')
+            : 'unknown:' + normalized.value;
+        const existing = this.lines.find((line) =>
+            (line.dedupeIdentity ?? line.identity) === baseIdentity
+        );
+
+        // A serial-numbered trade item is a unique unit, not an incrementable
+        // quantity. Keep the first scan and report repeats without changing it.
+        if (existing && (serialized || existing.serialized)) {
+            return { status: 'duplicate-ignored', line: cloneLine(existing) };
+        }
         if (existing && this.duplicatePolicy === 'ignore') {
             return { status: 'duplicate-ignored', line: cloneLine(existing) };
         }
@@ -515,12 +554,8 @@ export class MultiScanSession {
             if (matchedProduct?.remaining_quantity !== undefined) {
                 existing.remainingQuantity = matchedProduct.remaining_quantity;
             }
-            if (matchedProduct?.gs1 && typeof matchedProduct.gs1 === 'object') {
-                existing.gs1 = { ...matchedProduct.gs1 };
-            }
-            if (match?.matched_by) {
-                existing.matchedBy = match.matched_by;
-            }
+            if (gs1) existing.gs1 = { ...gs1 };
+            if (match?.matched_by) existing.matchedBy = match.matched_by;
             existing.scannedValues ??= [existing.barcode];
             if (!existing.scannedValues.includes(normalized.value)) {
                 existing.scannedValues.push(normalized.value);
@@ -540,8 +575,9 @@ export class MultiScanSession {
         const line = {
             id: 'scan-' + this.sequence,
             identity: this.duplicatePolicy === 'separate'
-                ? identity + ':' + this.sequence
-                : identity,
+                ? baseIdentity + ':' + this.sequence
+                : baseIdentity,
+            dedupeIdentity: baseIdentity,
             productId: matchedProduct ? String(matchedProduct.id) : null,
             sku: matchedProduct?.sku ?? null,
             name: matchedProduct?.name ?? null,
@@ -550,9 +586,8 @@ export class MultiScanSession {
             scannedValues: [normalized.value],
             scannedCodes: [{ value: normalized.value, format: normalized.format }],
             remainingQuantity: matchedProduct?.remaining_quantity ?? null,
-            gs1: matchedProduct?.gs1 && typeof matchedProduct.gs1 === 'object'
-                ? { ...matchedProduct.gs1 }
-                : null,
+            gs1: gs1 ? { ...gs1 } : null,
+            serialized,
             matchedBy: match?.matched_by ?? null,
             format: normalized.format,
             source,
@@ -572,6 +607,11 @@ export class MultiScanSession {
     }
 
     setQuantity(lineId, quantity) {
+        const line = this.lines.find((item) => item.id === lineId);
+        if (!line) return false;
+        if (line.serialized && String(quantity) !== '1') {
+            throw new RangeError('Serialized items must keep a quantity of one.');
+        }
         const numeric = Number(quantity);
         if (!Number.isFinite(numeric) || numeric <= 0 || numeric > 1000000000) {
             throw new RangeError('Quantity must be a positive finite number.');
@@ -579,8 +619,6 @@ export class MultiScanSession {
         if (!/^\d+(?:\.\d{1,4})?$/u.test(String(quantity))) {
             throw new RangeError('Quantity supports at most four decimal places.');
         }
-        const line = this.lines.find((item) => item.id === lineId);
-        if (!line) return false;
         this.snapshot();
         line.quantity = String(quantity);
         return true;

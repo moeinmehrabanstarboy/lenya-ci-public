@@ -313,3 +313,62 @@ test('GS1 lot, expiry, serial and GTIN metadata survives in the scan queue', () 
     assert.equal(second.line.gs1['10'], 'LOT-43');
     assert.equal(second.line.quantity, '2');
 });
+
+
+test('GS1 lot and expiry attributes keep separate product batches in the scan queue', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 501, sku: 'RAW-501', name: 'Raw material' },
+    };
+    const lotA = '(01)09506000134352(10)LOT-A(17)260101';
+    const lotB = '(01)09506000134352(10)LOT-B(17)260201';
+
+    const first = session.add({ value: lotA, format: 'GS1-128', source: 'usb' }, product, 100);
+    const second = session.add({ value: lotB, format: 'GS1-128', source: 'usb' }, product, 200);
+    const repeated = session.add({ value: lotA, format: 'GS1-128', source: 'usb' }, product, 300);
+
+    assert.equal(first.status, 'added');
+    assert.equal(second.status, 'added');
+    assert.equal(repeated.status, 'incremented');
+    assert.equal(session.uniqueCount, 2);
+    assert.deepEqual(session.queue.map((line) => line.gs1['10']), ['LOT-A', 'LOT-B']);
+    assert.equal(session.queue[0].quantity, '2');
+});
+
+test('GS1 serial numbers stay as individual units and repeated serial scans never increment quantity', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 502, sku: 'SERIAL-502', name: 'Serialized item' },
+    };
+    const serialOne = '(01)09506000134352(21)SERIAL-0001';
+    const serialTwo = '(01)09506000134352(21)SERIAL-0002';
+
+    const first = session.add({ value: serialOne, format: 'GS1-128', source: 'usb' }, product, 100);
+    const repeated = session.add({ value: serialOne, format: 'GS1-128', source: 'usb' }, product, 200);
+    const second = session.add({ value: serialTwo, format: 'GS1-128', source: 'usb' }, product, 300);
+
+    assert.equal(first.status, 'added');
+    assert.equal(repeated.status, 'duplicate-ignored');
+    assert.equal(second.status, 'added');
+    assert.equal(session.uniqueCount, 2);
+    assert.equal(session.queue[0].serialized, true);
+    assert.equal(session.queue[0].quantity, '1');
+    assert.equal(session.queue[1].gs1['21'], 'SERIAL-0002');
+    assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
+});
+
+test('unknown GS1 scans retain their parsed traceability attributes for review', () => {
+    const session = new MultiScanSession();
+    const raw = '(01)09506000134352(10)UNMATCHED-LOT(17)260301';
+    const result = session.add(
+        { value: raw, format: 'GS1-128', source: 'usb' },
+        { status: 'unknown' },
+        100,
+    );
+
+    assert.equal(result.status, 'unknown');
+    assert.equal(result.line.gs1['10'], 'UNMATCHED-LOT');
+    assert.equal(result.line.gs1['17'], '260301');
+});
