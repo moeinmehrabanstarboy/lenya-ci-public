@@ -536,9 +536,9 @@ final class WorkspaceIndustryWorkflowService
                     continue;
                 }
 
-                $normalizedSerialNumber = Str::lower(trim($serialNumber));
+                $normalizedSerialNumber = Str::lower($serialNumber);
                 $pairKey = $productId.'|'.$normalizedSerialNumber;
-                $serialCandidatesByItem[(int) $workflowItem->getKey()] = ['pairKey' => $pairKey];
+                $serialCandidatesByItem[$itemId] = ['pairKey' => $pairKey];
                 $serialPairs[$pairKey] = [
                     'productId' => $productId,
                     'serialNumber' => $normalizedSerialNumber,
@@ -546,6 +546,9 @@ final class WorkspaceIndustryWorkflowService
             }
 
             if ($serialPairs !== []) {
+                // Keep the database predicate branch-scoped, but aggregate in PHP.
+                // This avoids MySQL/SQLite differences around grouped expressions and
+                // aliased LOWER(TRIM(...)) columns while retaining bounded pair lookup.
                 $serialTraceRows = DB::table('operations_inventory_traceability_units as trace_units')
                     ->join('operations_warehouses as trace_warehouses', function ($join) use (
                         $lockedBranch,
@@ -566,25 +569,33 @@ final class WorkspaceIndustryWorkflowService
                             });
                         }
                     })
-                    ->select('trace_units.product_id')
-                    ->selectRaw('LOWER(TRIM(trace_units.serial_number)) AS normalized_serial_number')
-                    ->selectRaw('COUNT(*) AS trace_unit_count')
-                    ->selectRaw("COALESCE(SUM(trace_units.remaining_quantity), '0.0000') AS physical_remaining")
-                    ->groupBy('trace_units.product_id')
-                    ->groupByRaw('LOWER(TRIM(trace_units.serial_number))')
-                    ->get()
-                    ->keyBy(static fn ($row): string => (int) $row->product_id.'|'.Str::lower(trim((string) $row->normalized_serial_number))
+                    ->get([
+                        'trace_units.product_id',
+                        'trace_units.serial_number',
+                        'trace_units.remaining_quantity',
+                    ]);
+
+                $serialTraceByPair = [];
+                foreach ($serialTraceRows as $traceRow) {
+                    $pairKey = (int) $traceRow->product_id.'|'.Str::lower(trim((string) $traceRow->serial_number));
+                    $summary = $serialTraceByPair[$pairKey] ?? [
+                        'traceUnitCount' => 0,
+                        'physicalRemaining' => '0.0000',
+                    ];
+                    $summary['traceUnitCount']++;
+                    $summary['physicalRemaining'] = Decimal::add(
+                        $summary['physicalRemaining'],
+                        (string) $traceRow->remaining_quantity,
                     );
+                    $serialTraceByPair[$pairKey] = $summary;
+                }
 
                 foreach ($serialCandidatesByItem as $itemId => $candidate) {
-                    $traceRow = $serialTraceRows->get($candidate['pairKey']);
+                    $traceRow = $serialTraceByPair[$candidate['pairKey']] ?? null;
                     $linkedInventorySerialByItemId[$itemId] = [
                         'matched' => $traceRow !== null,
-                        'traceUnitCount' => $traceRow ? (int) $traceRow->trace_unit_count : 0,
-                        'physicalRemaining' => Decimal::add(
-                            (string) ($traceRow->physical_remaining ?? '0.0000'),
-                            '0',
-                        ),
+                        'traceUnitCount' => $traceRow['traceUnitCount'] ?? 0,
+                        'physicalRemaining' => $traceRow['physicalRemaining'] ?? '0.0000',
                     ];
                 }
             }
@@ -5506,9 +5517,13 @@ final class WorkspaceIndustryWorkflowService
         ));
 
         if ($missing !== []) {
-            throw ValidationException::withMessages([
-                'details' => 'برای عبور پرونده از این مرحله، ابتدا مدارک و شواهد عملیاتی الزامی را ثبت کنید.',
-            ]);
+            $message = 'برای عبور پرونده از این مرحله، ابتدا مدارک و شواهد عملیاتی الزامی را ثبت کنید.';
+            $errors = ['details' => $message];
+            foreach ($missing as $field) {
+                $errors['details.'.$field] = $message;
+            }
+
+            throw ValidationException::withMessages($errors);
         }
     }
 
