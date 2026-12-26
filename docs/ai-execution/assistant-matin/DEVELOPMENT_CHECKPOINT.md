@@ -281,3 +281,16 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted mission estimate remains approximately **75%**; not merge-ready. Structured lot/serial/expiry genealogy persistence and physical device/WAMP/browser/Axe/screen-reader acceptance remain outstanding.
 - Next: verify CI for this exact HEAD; fix only reproduced failures; then design the additive traceability ledger against the actual inventory posting contracts before claiming end-to-end genealogy.
 - Git invariants: continue only on `feature/lenya-universal-scanner`; keep `main` unchanged; no merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+## GS1 equivalent-alias resolution hardening — 2026-12-26
+
+- Code/test HEAD: `d6142b4b717889b0e00798e5a27674b7d4205609`.
+- Found and fixed a resolver edge case: a product may have an inactive historical EAN alias and a still-active UPC alias representing the same GTIN-14. The old unordered candidate selection could return `inactive` based on whichever row the database returned first, despite a valid active alias for that same product.
+- Resolver now rejects cross-product ambiguity as before, prefers an active alias when all candidates belong to one product, and returns inactive only when no active equivalent remains. Candidate retrieval is ordered by ID for deterministic behavior.
+- Added feature regression covering a legacy primary EAN deactivation followed by GS1 DataBar/GTIN-14 resolution through the active UPC alias.
+- Relevant commits: `98b569ad94e9a0ccfef7ba28df01e85ad5f34ebe` (resolver fix), `697ceba70f52ccc624e699406d73e0e65617ede8` (regression test), `d6142b4b717889b0e00798e5a27674b7d4205609` (deterministic candidate ordering).
+- Combined status and workflow lookup for exact code/test SHA `d6142b4b717889b0e00798e5a27674b7d4205609` returned no rows/runs. No CI pass is claimed; local PHPUnit remains unavailable.
+- Previous HID hard-bound fix remains in branch: both scanner input bounds clamp to 512 characters with a frontend regression test.
+- Mission estimate remains approximately **75%**. Main remaining engineering gap: persisted lot/serial/expiry movements linked to official stock movements, with no change to valuation or posting controls. Physical device and owner WAMP/browser/Axe acceptance also remain.
+- Next: verify CI as available; audit stock movement callers and design/implement the additive lot-traceability ledger with idempotent per-movement allocations and branch/workspace scope.
+- Git invariants: work only on `feature/lenya-universal-scanner`; `main` unchanged; no merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
