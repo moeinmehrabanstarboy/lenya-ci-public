@@ -9434,6 +9434,13 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'unit' => 'عدد',
             'track_inventory' => true,
         ]);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sku' => 'INDUSTRY-MFG-BRIDGE-001',
+            'name' => 'محصول مرجع کارگاه',
+        ]);
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دوم تولید',
             'code' => 'MFG-BRIDGE-02',
@@ -9554,6 +9561,29 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-UNDER-PLAN', 'completed', '95.0000', '96.0000');
         $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-NO-OUTPUT', 'completed', '96.0000', '96.0000', false);
         $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-COMPLETE', 'completed', '96.0000');
+        $wrongQuantityFixture = DB::table('manufacturing_production_orders as orders')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'orders.product_id')
+                    ->on('products.tenant_id', '=', 'orders.tenant_id')
+                    ->on('products.workspace_id', '=', 'orders.workspace_id');
+            })
+            ->where('orders.tenant_id', $tenant->getKey())
+            ->where('orders.workspace_id', $workspace->getKey())
+            ->where('orders.branch_id', $branch->getKey())
+            ->where('orders.order_number', 'MFG-BRIDGE-WRONG-QUANTITY')
+            ->first([
+                'orders.product_id',
+                'orders.planned_quantity',
+                'orders.produced_quantity',
+                'products.sku',
+                'products.name',
+            ]);
+        $this->assertNotNull($wrongQuantityFixture);
+        $this->assertSame($productId, (int) $wrongQuantityFixture->product_id);
+        $this->assertSame('INDUSTRY-MFG-BRIDGE-001', $wrongQuantityFixture->sku);
+        $this->assertSame('محصول مرجع کارگاه', $wrongQuantityFixture->name);
+        $this->assertSame('90.0000', $wrongQuantityFixture->planned_quantity);
+        $this->assertSame('95.0000', $wrongQuantityFixture->produced_quantity);
 
         $service = app(WorkspaceIndustryWorkflowService::class);
         $job = $service->create($workspace, $branch, $owner, [
@@ -9612,6 +9642,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'industry-workflow.mfg-bridge.'.$suffix.'.0001',
             );
             $revision++;
+            $this->assertSame(
+                'INDUSTRY-MFG-BRIDGE-001',
+                $withReference->details['manufacturing_product_sku'] ?? null,
+                'The Manufacturing product SKU must survive workflow detail normalization.',
+            );
 
             try {
                 $service->transition(
@@ -9939,6 +9974,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ['documentation_reference' => 'CLAIM-DOCUMENTS-001'],
             2, 'industry-workflow.insurance-settings.claim-documents.0001',
         );
+        $this->assertSame(
+            'CLAIM-DOCUMENTS-001',
+            $withDocuments->fresh()->details['documentation_reference'] ?? null,
+            'Claim documentation evidence must persist before insurer submission.',
+        );
         $submitted = $service->transition(
             $workspace, $branch, $withDocuments, $owner, 'submitted_to_insurer', 3,
             'industry-workflow.insurance-settings.submitted.0001',
@@ -9958,6 +9998,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $workspace, $branch, $submitted, $owner,
             ['insurer_case_reference' => 'INSURER-CASE-001'],
             4, 'industry-workflow.insurance-settings.insurer-case.0001',
+        );
+        $this->assertSame(
+            'INSURER-CASE-001',
+            $withInsurerCase->fresh()->details['insurer_case_reference'] ?? null,
+            'The insurer case reference must persist before review.',
         );
         $underReview = $service->transition(
             $workspace, $branch, $withInsurerCase, $owner, 'under_review', 5,
@@ -9979,10 +10024,22 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ['insurer_decision_reference' => 'INSURER-DECISION-001'],
             6, 'industry-workflow.insurance-settings.insurer-decision.0001',
         );
-        $decisionRecorded = $service->transition(
-            $workspace, $branch, $withDecision, $owner, 'decision_recorded', 7,
-            'industry-workflow.insurance-settings.decision-recorded.0001',
+        $this->assertSame(
+            'INSURER-DECISION-001',
+            $withDecision->fresh()->details['insurer_decision_reference'] ?? null,
+            'The insurer decision reference must persist before the decision transition.',
         );
+        try {
+            $decisionRecorded = $service->transition(
+                $workspace, $branch, $withDecision, $owner, 'decision_recorded', 7,
+                'industry-workflow.insurance-settings.decision-recorded.0001',
+            );
+        } catch (ValidationException $exception) {
+            $this->fail(
+                'Insurance decision transition rejected persisted evidence. Missing keys: '
+                .implode(', ', array_keys($exception->errors())),
+            );
+        }
 
         $this->assertSame('decision_recorded', $decisionRecorded->status);
         $this->assertSame('active', $activePolicy->status);
