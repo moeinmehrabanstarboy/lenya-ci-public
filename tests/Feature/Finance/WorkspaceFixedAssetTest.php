@@ -684,7 +684,10 @@ class WorkspaceFixedAssetTest extends TestCase
             ]));
 
         $export->assertOk();
-        $this->assertSame('private, no-store', $export->headers->get('Cache-Control'));
+        $this->assertEqualsCanonicalizing(
+            ['private', 'no-store'],
+            array_map('trim', explode(',', (string) $export->headers->get('Cache-Control'))),
+        );
         $this->assertStringContainsString('text/csv', (string) $export->headers->get('Content-Type'));
         $csv = $export->streamedContent();
         $this->assertStringContainsString("'=2+2", $csv);
@@ -696,6 +699,7 @@ class WorkspaceFixedAssetTest extends TestCase
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
         $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
 
         $tenant->subscription()->firstOrFail()->update([
