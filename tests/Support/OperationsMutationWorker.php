@@ -10,6 +10,7 @@ use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Procurement\WorkspaceProcurementService;
 use App\Services\Projects\ProjectAccountingService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Contracts\Console\Kernel;
@@ -147,6 +148,13 @@ try {
                 'idempotency_key' => (string) $payload['idempotency_key'],
             ],
         ),
+        'procurement-submit' => (static function () use ($workspace, $payload, $actor) {
+            app(WorkspaceProcurementService::class)->submit(
+                $workspace,
+                (int) $payload['request_id'],
+                $actor,
+            );
+        })(),
         'wbs-revision' => app(ProjectAccountingService::class)->createWbsRevision(
             (int) $workspaceId,
             (int) $payload['project_id'],
@@ -158,6 +166,21 @@ try {
 
     $diagnose('SUCCESS');
 } catch (ValidationException $exception) {
+    if ($scenario === 'procurement-submit') {
+        if (array_key_exists('budget_id', $exception->errors())) {
+            $diagnose('BUDGET_REJECTED');
+
+            exit(0);
+        }
+
+        $diagnose(
+            'UNEXPECTED_ERROR: '.get_class($exception).': '.$exception->getMessage().PHP_EOL.
+            json_encode($exception->errors(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        );
+
+        exit(1);
+    }
+
     $diagnose('EXPECTED_CONFLICT: '.get_class($exception).' '.$exception->getMessage());
 } catch (Throwable $exception) {
     $diagnose(

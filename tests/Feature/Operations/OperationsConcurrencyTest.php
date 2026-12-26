@@ -9,11 +9,13 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CloseFinancialAccountingPeriod;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Procurement\WorkspaceProcurementService;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -1587,6 +1589,123 @@ class OperationsConcurrencyTest extends TestCase
             'status' => 'draft',
             'idempotency_key' => $revisionData['idempotency_key'],
         ]);
+    }
+
+    public function test_concurrent_procurement_submissions_cannot_overcommit_a_shared_budget(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, , , $currency] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+        $unitId = (int) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->value('unit_id');
+        $this->assertGreaterThan(0, $unitId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'unit_cost' => '5.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'procurement-budget-race-stock-01',
+        ]);
+
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'Concurrent procurement budget expense',
+        );
+        $budget = app(CreateFinancialBudget::class)->execute($workspace, $owner, [
+            'name' => 'Concurrent procurement budget',
+            'category_id' => $expenseCategory->getKey(),
+            'target_amount' => '100.0000',
+            'currency' => $currency,
+            'starts_on' => now()->subDay()->toDateString(),
+            'ends_on' => now()->addDays(30)->toDateString(),
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $procurement->configurePolicy($workspace, $owner, [
+            'approval_steps' => [['role' => 'manager']],
+            'require_budget' => true,
+        ]);
+
+        $makeDraft = static fn (string $key, string $purpose): int => $procurement->createDraft(
+            $workspace,
+            $owner,
+            [
+                'idempotency_key' => $key,
+                'warehouse_id' => $warehouseId,
+                'budget_id' => $budget->getKey(),
+                'required_by' => now()->addWeek()->toDateString(),
+                'purpose' => $purpose,
+                'justification' => 'هم‌زمانی نباید باعث عبور تعهدها از سقف بودجه شود.',
+                'items' => [[
+                    'product_id' => $productId,
+                    'unit_id' => $unitId,
+                    'quantity' => '1.0000',
+                    'estimated_unit_price' => '60.0000',
+                ]],
+            ],
+        );
+
+        $firstRequestId = $makeDraft(
+            'procurement-budget-race-request-0001',
+            'First concurrent procurement commitment',
+        );
+        $secondRequestId = $makeDraft(
+            'procurement-budget-race-request-0002',
+            'Second concurrent procurement commitment',
+        );
+
+        $logs = $this->runWorkers(
+            'procurement-submit',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['request_id' => $firstRequestId],
+                ['request_id' => $secondRequestId],
+            ],
+        );
+
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'SUCCESS'),
+            'Exactly one request must reserve the remaining shared budget: '.implode(' | ', $logs),
+        );
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => $log === 'BUDGET_REJECTED'),
+            'The competing request must be rejected by the locked budget balance: '.implode(' | ', $logs),
+        );
+
+        $requests = DB::table('procurement_requests')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', [$firstRequestId, $secondRequestId])
+            ->get(['id', 'status']);
+        $this->assertSame(1, $requests->where('status', 'awaiting_approval')->count());
+        $this->assertSame(1, $requests->where('status', 'draft')->count());
+
+        $commitments = DB::table('procurement_budget_commitments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('budget_id', $budget->getKey())
+            ->whereIn('procurement_request_id', [$firstRequestId, $secondRequestId])
+            ->get();
+        $this->assertCount(1, $commitments);
+        $commitment = $commitments->first();
+        $this->assertSame('60.0000', Decimal::add('0.0000', (string) $commitment->amount));
+        $this->assertSame('held', $commitment->status);
+        $this->assertSame(
+            'awaiting_approval',
+            $requests->firstWhere('id', (int) $commitment->procurement_request_id)->status,
+        );
     }
 
     /**

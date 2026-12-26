@@ -5784,3 +5784,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Removed only those extra blank lines in `tests/Feature/Operations/SharedOperationsServiceTest.php`. Assertions and production behavior are unchanged.
 - The parent workflow's frontend-format and Security Audit jobs succeeded, but SQLite and MySQL jobs were cancelled after another concurrent commit; fresh full exact-head validation is required.
 - Next: verify current-head SQLite/MySQL/static/frontend/security runs. No merge/rebase/cherry-pick/PR; protected branches remain untouched.
+
+
+### Assistant 4 — procurement budget concurrency regression — 2026-12-26
+
+- Starting HEAD: `dea8f3928c805f75234b991fc0ca650f20bc949e`. Prior SQLite full suite on `9054d92d` passed (2,126 tests / 25,485 assertions); the PHP changed-file formatter issue has been corrected across the subsequent branch commits, but exact-head CI remains pending.
+- Added a MySQL-only independent-worker regression that submits two distinct procurement drafts concurrently against one 100-unit budget, each requesting 60. The expected contract is exactly one successful held commitment and one explicit `budget_id` rejection; both request states and the immutable held amount are asserted.
+- Extended `OperationsMutationWorker` with a dedicated `procurement-submit` scenario. Unexpected validation errors fail the worker instead of being mistaken for the expected budget conflict.
+- This exercises the Workspace/budget row-lock serialization already present in submission and commitment calculation; it does not change financial amounts or perform external actions.
+- Validation must run on the next exact HEAD across SQLite, MySQL 8.4, migrations rollback/reapply, format/static checks, frontend contracts/build and security audit. No merge/rebase/cherry-pick/PR; protected branches untouched.

@@ -4030,3 +4030,12 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Removed the two triple-blank gaps in `tests/Feature/Operations/SharedOperationsServiceTest.php`; no behavior or assertions changed.
 - Parent HEAD's frontend-format and Security Audit jobs succeeded, but SQLite and MySQL jobs were cancelled after another concurrent commit. The resulting latest HEAD must receive fresh complete SQLite/MySQL/static/frontend/security validation.
 - Not integration-ready. No merge/rebase/cherry-pick/PR; `main` and `development` untouched.
+
+
+## Continuation — procurement budget concurrency regression — 2026-12-26
+
+- Starting HEAD: `dea8f3928c805f75234b991fc0ca650f20bc949e`. The branch already serializes procurement submission through the locked Workspace row and locks the shared budget while computing held commitments. Added an independent-process MySQL regression to prove the invariant under contention.
+- Two distinct drafts are submitted simultaneously against a shared 100-unit budget, each requesting 60. Exactly one worker should succeed and hold one 60-unit commitment; the other must receive the explicit `budget_id` rejection and stay in draft. Test also checks the held total and request states.
+- Added a dedicated `procurement-submit` scenario to `tests/Support/OperationsMutationWorker.php`; unexpected validation errors are treated as failures, not expected conflicts.
+- This is test-only coverage; no production budget/ledger behavior changed. Exact-head full SQLite/MySQL 8.4 and all other CI checks are pending.
+- Not integration-ready. Protected branches untouched; no merge/rebase/cherry-pick/PR.
