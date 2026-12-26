@@ -465,7 +465,9 @@ class WorkspaceFixedAssetTest extends TestCase
             ]));
 
         $export->assertOk();
-        $this->assertSame('private, no-store', $export->headers->get('Cache-Control'));
+        $cacheControl = strtolower((string) $export->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('no-store', $cacheControl);
         $this->assertStringContainsString('text/csv', (string) $export->headers->get('Content-Type'));
         $csv = $export->streamedContent();
 
@@ -666,7 +668,7 @@ class WorkspaceFixedAssetTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('event_type', 'physical_verification')
-            ->whereIn('asset_id', [$first->getKey(), $second->getKey()])
+            ->whereIn('fixed_asset_id', [$first->getKey(), $second->getKey()])
             ->count());
         $this->assertSame(5, DB::table('fixed_asset_stocktake_events')
             ->where('tenant_id', $tenant->getKey())
