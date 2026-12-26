@@ -669,4 +669,20 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
     }
 
 
+
+    public function test_platform_queue_metrics_report_external_drivers_as_unavailable_not_empty(): void
+    {
+        config(['queue.default' => 'sync']);
+
+        $queue = app(PlatformAdminCapacityMetrics::class)->overview()['queue'];
+
+        $this->assertSame('sync', $queue['driver']);
+        $this->assertFalse($queue['database_queue_available']);
+        $this->assertNull($queue['pending_jobs']);
+        $this->assertNull($queue['pending_older_than_15m']);
+        $this->assertNull($queue['reserved_jobs']);
+        $this->assertNull($queue['delayed_jobs']);
+    }
+
+
 }
