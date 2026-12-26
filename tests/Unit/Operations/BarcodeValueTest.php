@@ -85,6 +85,9 @@ class BarcodeValueTest extends TestCase
             ['DataBar Expanded', '09506000134352'],
             ['GS1 DataBar Limited', '09506000134352'],
             ['DataBar Limited', '09506000134352'],
+            ['DataBar', '09506000134352'],
+            ['DataBarExp', '09506000134352'],
+            ['DataBarLtd', '09506000134352'],
         ];
 
         foreach ($cases as [$format, $value]) {

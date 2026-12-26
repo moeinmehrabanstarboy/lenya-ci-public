@@ -10,10 +10,15 @@ const FORMAT_ALIASES = new Map([
     ['PDF417', 'PDF417'],
     ['AZTEC', 'Aztec'],
     ['DATABAR', 'GS1 DataBar'],
+    ['GS1DATABAR', 'GS1 DataBar'],
     ['DATABAREXP', 'GS1 DataBar Expanded'],
     ['DATABAREXPANDED', 'GS1 DataBar Expanded'],
+    ['GS1DATABAREXP', 'GS1 DataBar Expanded'],
+    ['GS1DATABAREXPANDED', 'GS1 DataBar Expanded'],
     ['DATABARLTD', 'GS1 DataBar Limited'],
     ['DATABARLIMITED', 'GS1 DataBar Limited'],
+    ['GS1DATABARLTD', 'GS1 DataBar Limited'],
+    ['GS1DATABARLIMITED', 'GS1 DataBar Limited'],
     ['QRCODE', 'QR Code'], ['DATAMATRIX', 'Data Matrix'],
 ]);
 

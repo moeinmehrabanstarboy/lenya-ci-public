@@ -33,8 +33,10 @@ final class BarcodeValue
     private const SUPPORTED_FORMATS = [
         'EAN13', 'EAN8', 'UPCA', 'UPCE', 'CODE128', 'CODE39',
         'ITF', 'ITF14', 'GS1128', 'CODE93', 'MICROQRCODE',
-        'PDF417', 'AZTEC', 'DATABAR', 'DATABAREXP', 'DATABAREXPANDED',
-        'DATABARLTD', 'DATABARLIMITED', 'QRCODE', 'DATAMATRIX',
+        'PDF417', 'AZTEC', 'DATABAR', 'GS1DATABAR',
+        'DATABAREXP', 'DATABAREXPANDED', 'GS1DATABAREXP', 'GS1DATABAREXPANDED',
+        'DATABARLTD', 'DATABARLIMITED', 'GS1DATABARLTD', 'GS1DATABARLIMITED',
+        'QRCODE', 'DATAMATRIX',
     ];
 
     public static function normalize(string $value): string
@@ -63,10 +65,15 @@ final class BarcodeValue
             'PDF417' => 'PDF417',
             'AZTEC' => 'Aztec',
             'DATABAR' => 'GS1 DataBar',
+            'GS1DATABAR' => 'GS1 DataBar',
             'DATABAREXP' => 'GS1 DataBar Expanded',
             'DATABAREXPANDED' => 'GS1 DataBar Expanded',
+            'GS1DATABAREXP' => 'GS1 DataBar Expanded',
+            'GS1DATABAREXPANDED' => 'GS1 DataBar Expanded',
             'DATABARLTD' => 'GS1 DataBar Limited',
             'DATABARLIMITED' => 'GS1 DataBar Limited',
+            'GS1DATABARLTD' => 'GS1 DataBar Limited',
+            'GS1DATABARLIMITED' => 'GS1 DataBar Limited',
             'ITF' => 'ITF',
             'ITF14' => 'ITF-14',
             'GS1128' => 'GS1-128',
