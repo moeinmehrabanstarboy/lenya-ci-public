@@ -53,11 +53,13 @@ final class PlatformAdminAllowlistFile
             foreach ($configuredIds as $configuredId) {
                 $candidate = trim((string) $configuredId);
 
-                if ($candidate === '' || preg_match('/\A[1-9][0-9]*\z/', $candidate) !== 1) {
-                    throw new RuntimeException('The configured platform administrator allowlist contains an invalid ID.');
+                $validatedId = filter_var($candidate, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+                if ($candidate === '' || preg_match('/\A[1-9][0-9]*\z/', $candidate) !== 1 || $validatedId === false) {
+                    throw new RuntimeException('The configured platform administrator allowlist contains an invalid or out-of-range ID.');
                 }
 
-                $ids[] = (int) $candidate;
+                $ids[] = $validatedId;
             }
 
             if ($matchCount === 1) {
@@ -75,7 +77,13 @@ final class PlatformAdminAllowlistFile
                             throw new RuntimeException('GROWTH_PLATFORM_ADMIN_IDS contains a non-numeric entry; no changes were written.');
                         }
 
-                        $ids[] = (int) $candidate;
+                        $validatedId = filter_var($candidate, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+                        if ($validatedId === false) {
+                            throw new RuntimeException('GROWTH_PLATFORM_ADMIN_IDS contains an out-of-range ID; no changes were written.');
+                        }
+
+                        $ids[] = $validatedId;
                     }
                 }
             }
