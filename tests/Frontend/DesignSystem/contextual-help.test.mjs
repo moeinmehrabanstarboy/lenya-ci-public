@@ -728,6 +728,8 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
 
     assert.match(guide, /resolveContextualHelpGuide/);
     assert.match(guide, /normalizeContextualHelpPath/);
+    assert.match(guide, /permissions\?: \{\s*canRequest\?: boolean;/);
+    assert.match(guide, /props\.permissions\?\.canRequest/);
     assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
     assert.ok(
         contextualHelpRoutes.includes(
@@ -2405,7 +2407,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
     );
     assert.match(
         guide,
-        /const stepNumbers = isTenantMembersPage \|\| isProcurementPage\s*\?\s*\[\s*1,\s*2,\s*3,\s*4\s*\]\s*:\s*\[\s*1,\s*2,\s*3\s*\]\.slice\(\s*0,\s*spotlightTargets\.length\s*\);/,
+        /const stepNumbers = isTenantMembersPage\s*\?\s*\[\s*1,\s*2,\s*3,\s*4\s*\]\s*:\s*isProcurementPage\s*\?\s*canCreateProcurementRequest\s*\?\s*\[\s*1,\s*2,\s*3,\s*4\s*\]\s*:\s*\[\s*1,\s*4\s*\]\s*:\s*\[\s*1,\s*2,\s*3\s*\]\.slice\(\s*0,\s*spotlightTargets\.length\s*\);/,
     );
     assert.match(guide, /\}, \[guideId, dismissed, currentPath\]\);/);
     assert.match(guide, /\^\\\/tenant\\\/members\(\?:\\\/\|\$\)/);
