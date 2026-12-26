@@ -1049,9 +1049,7 @@ void test('every contextual guide and control is translated in all supported loc
         assert.match(
             operationsLivePage,
             new RegExp(
-                "translate\\(\\s*locale,\\s*'" +
-                    escapedKey +
-                    "',?\\s*\\)",
+                "translate\\(\\s*locale,\\s*'" + escapedKey + "',?\\s*\\)",
             ),
             key + ' must be rendered as localized inline operations guidance',
         );
