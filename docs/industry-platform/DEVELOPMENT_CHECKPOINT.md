@@ -2700,3 +2700,19 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - PR #174 remains Draft/open.
 - Next: refresh Git refs and CI for the commit produced by this checkpoint update; resolve verified failures only. WAMP/browser RTL/mobile/accessibility plus official product manual/edition/kit checks remain owner-side review gates.
 - No merge, rebase, cherry-pick or force update.
+
+
+## Resume checkpoint — report download contracts and fixed-asset MySQL assertion repair — 2026-12-26
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`; working branch: `feature/lenya-industry-pack-platform`.
+- Implementation HEAD at checkpoint: `af3e01e52a49d865166726435307ad9414db164b`.
+- Latest observed `development`: `71413e88d681dd2269bd88557d25e42b409fea3e`; latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified.
+- Compare against `development`: 1,755 commits ahead / 3,751 behind; common base remains `5025b7206f11cd52b054680de421aea2e1bd0200`. This branch is intentionally separate; no rebase, merge, cherry-pick or force update.
+- PR #174 remains Draft, open and unmerged.
+- CI evidence on prior head `b628d344d3425b6c5fc66440d254d88b4840ebfd`: dependency security audit passed; focused Industry SQLite passed; focused Industry MySQL failed with 19 Feature failures; frontend contract job failed because report export links were native anchors; full MySQL suite failed with 39 failures and 2 skips. Do not treat those suites as green.
+- Corrective commits in this tranche: `89eb8075626097c65d8e3c90636561c7c7a18251` converts all report CSV anchors to download-aware Inertia Links; `af3e01e52a49d865166726435307ad9414db164b` corrects a fixed-asset stocktake test to query the schema's `fixed_asset_id` and makes Cache-Control assertions directive-order independent.
+- Exact-head push workflows on `af3e01e52a49d865166726435307ad9414db164b` were pending/in progress at checkpoint: tests pending, operations-mysql in progress, security-audit in progress. No result is claimed yet.
+- Remaining confirmed issues to investigate from prior logs: multiple Industry Feature failures involving branch-scope authorization/test fixtures, dispatch stop-state preconditions, CSV expectations for sports attendance, and mismatched report metrics/field validation; the full MySQL suite also reports missing active-tenant context in some tests and a query using `asset_id` instead of `fixed_asset_id` in the fixed-asset stocktake assertion (now corrected in test source). Preserve actual authorization boundaries; do not weaken branch isolation to make tests pass.
+- Changed files in this tranche: `resources/js/pages/workspaces/industry-workflows/reports.tsx`; `tests/Feature/Finance/WorkspaceFixedAssetTest.php`; this checkpoint.
+- Next: poll exact-head workflows; inspect the full failure names/log context; repair only confirmed source/test defects; rerun focused Industry MySQL and frontend contracts, then full MySQL. Keep medical/beauty workflows administrative-only and privacy-gated. Owner WAMP/browser RTL/mobile/accessibility and official vendor manual/kit verification remain acceptance gates.
+- No merge, rebase, cherry-pick or force update. Request explicit owner approval only after validation is complete.
