@@ -3675,3 +3675,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Exact code/test HEAD `de0dd0c603ee9a438438ef2e97fa18495104fd38`: Tests `51867470076`, MySQL 8.4 `51867470056`, Security Audit `51867470081` are pending at the latest check. No validation pass is claimed.
 - Next: collect exact-head tests and MySQL evidence, then continue remaining refund/bank/branch reconciliation cases. Live provider delivery, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain owner-gated.
 - No changes to `main` or `development`; no history integration.
+
+
+
+## Continuation — historical bank-cheque reconciliation retries — 2026-12-26
+
+- Exact code/test HEAD: `b674c57768850c0f3beedc6fffa3bc46e4a260b9`.
+- Single-payment bank/cheque match retries now resolve only the same cheque via the immutable settlement event and original payment row, then verify the exact original journal, account currency, amount or base amount, Workspace-local payment date and branch.
+- Multi-document retries require the existing immutable bank-cheque reconciliation header and exact settlement sequence, allocation IDs, journal entries, original payment values, FX/base amounts, timestamps, branch IDs, and the complete bank-currency amount total.
+- Both paths allow a valid historical retry after later settlement reversal without changing the original bank statement or audit/reconciliation evidence. A missing, changed, ambiguous or incomplete source record is rejected.
+- Tests cover exact retry before and after single/multi settlement reversal and assert the single matching Audit record and stable immutable reconciliation/item counts.
+- Implementation commits: `39273caae42d8db6dea7ef5a8e47290502c20e76`, `80f1b3cee06512241b552f55d623b78bc2a04802`, `b295e456fa216fa79d31f040aeee63de66ee580e`, `b674c57768850c0f3beedc6fffa3bc46e4a260b9`. Test commits: `c803f4a1891d6f8a5b9b009320a1777044765c71`, `08a06a1d2d377ad130c1a8d446e71985d0a93263`.
+- Exact code/test CI: Tests `51868054956` and MySQL 8.4 `51868054951` pending at latest inspection. Security Audit on the immediately prior test SHA was still running; no exact-head pass is claimed.
+- Next: inspect exact-head CI and repair only reproduced failures, then continue remaining supplier/customer refund settlement and channel/branch reconciliation cases. Live provider delivery, retention/legal decisions, isolated restore RPO/RTO and support/SLA remain owner-gated.
+- No changes to `main` or `development`; no history integration.
