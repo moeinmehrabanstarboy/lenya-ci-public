@@ -262,7 +262,9 @@ class BranchOperationTransferTest extends TestCase
             'id' => $transitWarehouseId,
             'status' => 'inactive',
         ]);
-        $this->assertSame(6, (clone $transferEvents)->count());
+        // Each lot/serial identity produces outbound and inbound events for both legs:
+        // source -> transit and transit -> destination.
+        $this->assertSame(12, (clone $transferEvents)->count());
     }
 
     public function test_workspace_member_without_branch_membership_cannot_view_transfer_history(): void
