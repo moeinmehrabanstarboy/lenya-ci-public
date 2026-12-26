@@ -3871,3 +3871,28 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Next: inspect the full SQLite and MySQL results, fix only reproduced failures, then resume the remaining customer/supplier settlement and platform operational-readiness evidence.
 - Backup/restore RPO/RTO, legal retention choices and support/SLA remain owner/evidence-gated. No production restore or destructive cleanup was run.
 - No changes to `main` or `development`; no history integration.
+
+
+## Continuation — exact decimal analytics cash/bank balances — 2026-12-26
+
+- Active branch: \`feature/lenya-financial-commercial-platform\`.
+- Latest implementation/test HEAD: \`3e267f421e387d307072c2a5a1261e190bcc73d3\`.
+- This tranche identified that the workspace financial analytics endpoint still had five SQL \`SUM(account_amount)\` source subqueries, even though the bank-period close path had already moved to exact Decimal folding. This could reintroduce SQLite floating-point residue in the dashboard balance.
+- Replaced the analytics SQL aggregation joins with tenant/workspace/date/branch-scoped source-row reads and a shared exact Decimal fold keyed by journal entry + financial account. The implementation preserves source precedence (AP, AR, customer credit refunds, immediate credit-note refunds, supplier purchase-return refunds, then ledger-line fallback), reads original decimal columns, accounts for recorded reversal journals, and applies the same account-currency selection rule.
+- The scoped raw movement reader uses a correlated ledger-line existence check to avoid materializing source rows unrelated to an actual cash/bank ledger line; it streams rows with a LazyCollection before folding the per-key decimal map.
+- Extended \`test_bank_ledger_balance_sums_multiple_payment_rows_for_one_journal_with_exact_decimals\`: in addition to the closed bank reconciliation snapshot asserting \`99.7000\`, it now calls financial analytics and asserts that \`bankBalances\` reports the same exact \`99.7000\` account balance from the two source payment rows (\`0.1000 + 0.2000\`).
+- Changed files in this tranche:
+  - \`app/Services/Financial/FinancialDocumentService.php\`
+  - \`tests/Feature/Financial/BankReconciliationPeriodCloseTest.php\`
+  - This checkpoint.
+- Commits: analytics exact-decimal implementation \`f473ca4fa1ff1c67ba2e9388b3d42448b07f4dfd\`; regression extension \`3e267f421e387d307072c2a5a1261e190bcc73d3\`.
+- Static source review confirms no SQL \`SUM(\` remains in the \`analytics()\` method's bank-balance calculation. The change has not yet been executed locally; this runtime has no checked-out working tree or PHP/MySQL/SQLite toolchain.
+- Exact-head GitHub Actions for \`3e267f421e387d307072c2a5a1261e190bcc73d3\` at latest poll:
+  - Tests run \`51943838543\`: pending.
+  - MySQL 8.4 run \`51943838519\`: in progress.
+  - Security audit run \`51943838573\`: queued.
+  No passing result is claimed.
+- Current observed \`development\` HEAD: \`ee725d29b6c7ec5c4555c88f5de0d0ab3bac111b\`; current observed \`main\` HEAD: \`0339f608ea3055254128e7008210a1311838a14d\`.
+- Current feature-vs-development comparison is still heavily diverged (feature 1541 ahead / 1379 behind; merge base \`abdd55484c8502d63508554e6a93f324cce50d04\`). No rebase, merge, cherry-pick or PR was performed. Neither \`development\` nor \`main\` was changed.
+- Overall mission estimate remains at the last documented 73%; it is not recomputed from this single tranche and is not a test/readiness percentage.
+- Next: collect exact-head SQLite/MySQL/security results, repair only reproduced failures, then continue remaining customer/supplier settlement cross-module cases and platform-readiness evidence. Live provider connectivity, legal retention policy, production restore RPO/RTO and support/SLA remain evidence- or owner-gated.
