@@ -8,15 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $stageChangeIndex = DB::selectOne(
-            'SELECT 1 FROM information_schema.STATISTICS '
-            .'WHERE TABLE_SCHEMA = DATABASE() '
-            .'AND TABLE_NAME = ? '
-            .'AND INDEX_NAME = ? LIMIT 1',
-            ['project_accounting_wbs_stage_changes', 'proj_wbs_changes_stage_revision_index'],
-        );
+        $sqlite = Schema::getConnection()->getDriverName() === 'sqlite';
+        $stageChangeIndexExists = $sqlite
+            ? DB::table('sqlite_master')
+                ->where('type', 'index')
+                ->where('name', 'proj_wbs_changes_stage_revision_index')
+                ->exists()
+            : DB::table('information_schema.STATISTICS')
+                ->whereRaw('TABLE_SCHEMA = DATABASE()')
+                ->where('TABLE_NAME', 'project_accounting_wbs_stage_changes')
+                ->where('INDEX_NAME', 'proj_wbs_changes_stage_revision_index')
+                ->exists();
 
-        if ($stageChangeIndex === null) {
+        if (! $stageChangeIndexExists) {
             Schema::table('project_accounting_wbs_stage_changes', function (Blueprint $table): void {
                 $table->index(
                     ['tenant_id', 'workspace_id', 'project_id', 'wbs_revision_id', 'stage_id'],
