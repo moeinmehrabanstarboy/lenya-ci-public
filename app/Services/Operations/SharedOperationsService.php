@@ -6056,13 +6056,74 @@ class SharedOperationsService
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $value = BarcodeValue::assertValid($value, $format);
-        $valueHash = hash('sha256', $value);
+        $canonicalFormat = BarcodeValue::canonicalFormat($format);
+        $gs1 = [];
 
+        if (
+            $canonicalFormat === 'GS1-128'
+            || str_starts_with((string) $canonicalFormat, 'GS1 DataBar')
+        ) {
+            try {
+                $gs1 = BarcodeValue::parseGs1($value);
+            } catch (ValidationException) {
+                // Some DataBar readers return the GTIN alone without AI
+                // framing. Keep exact barcode resolution available and only
+                // synthesize AI 01 for a structurally valid GTIN-14.
+                if (preg_match('/^\d{14}$/', $value) === 1
+                    && BarcodeValue::hasValidMod10CheckDigit($value)) {
+                    $gs1 = ['01' => $value];
+                }
+            }
+        }
+
+        $lookupValues = [$value];
+        $gtin = $gs1['01'] ?? $gs1['02'] ?? null;
+        if (is_string($gtin) && preg_match('/^\d{14}$/', $gtin) === 1) {
+            // A GTIN-14 with a zero packaging indicator can be stored in an
+            // existing catalogue as EAN-13 or UPC-A. Keep all candidates as
+            // strings and prefer the most specific, 14-digit representation.
+            $lookupValues[] = $gtin;
+            if ($gtin[0] === '0') {
+                $lookupValues[] = substr($gtin, 1);
+            }
+            if (str_starts_with($gtin, '00')) {
+                $lookupValues[] = substr($gtin, 2);
+            }
+        }
+        $lookupValues = array_values(array_unique(array_filter(
+            $lookupValues,
+            fn (string $candidate): bool => $candidate !== '',
+        )));
+
+        $valueHash = hash('sha256', $value);
         $barcode = DB::table('operations_product_barcodes')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('value_hash', $valueHash)
             ->first();
+
+        $matchedBy = 'barcode';
+        if (! $barcode && count($lookupValues) > 1) {
+            $candidateHashes = array_map(
+                fn (string $candidate): string => hash('sha256', $candidate),
+                array_slice($lookupValues, 1),
+            );
+            $candidateBarcodes = DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('value_hash', $candidateHashes)
+                ->get(['id', 'product_id', 'value', 'value_hash', 'format', 'status']);
+
+            $candidateProductIds = $candidateBarcodes->pluck('product_id')->unique();
+            if ($candidateProductIds->count() > 1) {
+                return ['status' => 'ambiguous'];
+            }
+
+            if ($candidateBarcodes->isNotEmpty()) {
+                $barcode = $candidateBarcodes->first();
+                $matchedBy = 'gs1_gtin';
+            }
+        }
 
         if ($barcode && $barcode->status !== 'active') {
             return ['status' => 'inactive'];
@@ -6077,23 +6138,27 @@ class SharedOperationsService
             : null;
 
         // During migration/backfill, duplicate legacy values are intentionally
-        // not guessed. Keep an exact-string fallback for values that were not
-        // backfilled (including case variants on case-insensitive MySQL tables).
+        // not guessed. Compare exact strings in PHP because MySQL collations may
+        // otherwise treat case variants as the same identifier.
         if (! $barcode) {
             $legacyMatches = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->whereNotNull('barcode')
-                ->where('barcode', $value)
+                ->whereIn('barcode', $lookupValues)
                 ->get(['id', 'tenant_id', 'workspace_id', 'sku', 'name', 'type', 'unit', 'barcode', 'status'])
-                ->filter(fn (object $row): bool => (string) $row->barcode === $value)
+                ->filter(fn (object $row): bool => in_array((string) $row->barcode, $lookupValues, true))
                 ->values();
 
-            if ($legacyMatches->count() > 1) {
+            $legacyProductIds = $legacyMatches->pluck('id')->unique();
+            if ($legacyProductIds->count() > 1) {
                 return ['status' => 'ambiguous'];
             }
 
             $product = $legacyMatches->first();
+            if ($product && count($lookupValues) > 1) {
+                $matchedBy = 'gs1_gtin';
+            }
         }
 
         if (! $product) {
@@ -6106,6 +6171,7 @@ class SharedOperationsService
 
         return [
             'status' => 'matched',
+            'matched_by' => $matchedBy,
             'product' => [
                 'id' => (int) $product->id,
                 'name' => (string) $product->name,
@@ -6114,7 +6180,8 @@ class SharedOperationsService
                 'unit' => (string) $product->unit,
                 'barcode' => (string) ($product->barcode ?? ''),
                 'scanned_value' => $value,
-                'format' => $barcode?->format ?? BarcodeValue::canonicalFormat($format),
+                'format' => $barcode?->format ?? $canonicalFormat,
+                'gs1' => $gs1,
             ],
         ];
     }

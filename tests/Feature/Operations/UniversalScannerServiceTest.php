@@ -94,6 +94,50 @@ class UniversalScannerServiceTest extends TestCase
         );
     }
 
+    public function test_gs1_gtin_resolves_a_catalogue_barcode_and_preserves_lot_expiry_and_serial_data(): void
+    {
+        [$owner, , $workspace] = $this->business('شناسایی GTIN در GS1');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-GS1-001', '036000291452');
+
+        $raw = ']C1010003600029145210LOT-42'."\x1D".'17251231'."\x1D".'21SERIAL-001';
+        $result = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            $raw,
+            'GS1-128',
+        );
+
+        self::assertSame('matched', $result['status']);
+        self::assertSame('gs1_gtin', $result['matched_by']);
+        self::assertSame($productId, $result['product']['id']);
+        self::assertSame('036000291452', $result['product']['barcode']);
+        self::assertSame('00036000291452', $result['product']['gs1']['01']);
+        self::assertSame('LOT-42', $result['product']['gs1']['10']);
+        self::assertSame('251231', $result['product']['gs1']['17']);
+        self::assertSame('SERIAL-001', $result['product']['gs1']['21']);
+        self::assertSame($raw, $result['product']['scanned_value']);
+    }
+
+    public function test_gs1_databar_gtin_only_payload_resolves_existing_upc_alias(): void
+    {
+        [$owner, , $workspace] = $this->business('شناسایی GS1 DataBar');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-GS1-002', '036000291452');
+
+        $result = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            '00036000291452',
+            'GS1 DataBar',
+        );
+
+        self::assertSame('matched', $result['status']);
+        self::assertSame('gs1_gtin', $result['matched_by']);
+        self::assertSame($productId, $result['product']['id']);
+        self::assertSame('00036000291452', $result['product']['gs1']['01']);
+    }
+
     public function test_a_workspace_barcode_cannot_be_assigned_to_a_second_product(): void
     {
         [$owner, , $workspace] = $this->business('یکتایی بارکد');
