@@ -2568,6 +2568,45 @@ final class ChequeManagementService
                 );
             }
 
+            $paymentTable = $isOutgoing ? 'financial_payable_payments' : 'financial_receivable_payments';
+            $payment = DB::table($paymentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $paymentId)
+                ->where('financial_account_id', $cheque->financial_account_id)
+                ->first(['id', 'journal_entry_id', 'amount', 'currency']);
+
+            if (! $payment || $payment->journal_entry_id === null
+                || Decimal::compare((string) $payment->amount, (string) $cheque->amount) !== 0
+                || strtoupper((string) $payment->currency) !== strtoupper((string) $cheque->currency)) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'پرداخت ثبت‌شده برای تسویه چک با مبلغ، ارز یا حساب بانکی چک یکسان نیست.',
+                ]);
+            }
+
+            // Even a single-payment cheque gets one immutable allocation. This
+            // gives bank matching the same durable evidence shape as split
+            // settlements without changing the existing payment_id event note.
+            DB::table('financial_cheque_settlement_allocations')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $cheque->branch_id,
+                'cheque_id' => $chequeId,
+                'settlement_sequence' => $settlementSequence,
+                'direction' => (string) $cheque->direction,
+                'document_type' => $isOutgoing ? 'payable' : 'receivable',
+                'payable_id' => $isOutgoing ? $documentId : null,
+                'receivable_id' => $isOutgoing ? null : $documentId,
+                'payment_id' => $paymentId,
+                'journal_entry_id' => $payment->journal_entry_id,
+                'amount' => (string) $cheque->amount,
+                'currency' => (string) $cheque->currency,
+                'created_by' => $actor->getKey(),
+                'settled_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
