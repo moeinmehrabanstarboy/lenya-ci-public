@@ -2186,6 +2186,20 @@ class ChequeManagementTest extends TestCase
             'برگشت چک دریافتی با حفظ بستانکاری مشتری',
         );
 
+        $replayedReversalId = $cheques->reverseSettlement(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'برگشت چک دریافتی با حفظ بستانکاری مشتری',
+        );
+        $this->assertSame($reversalId, $replayedReversalId);
+        $this->assertSame(1, DB::table('financial_cheque_settlement_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('cheque_id', $chequeId)
+            ->where('settlement_sequence', 1)
+            ->count());
+
         $reversedReceivable = DB::table('financial_receivables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())

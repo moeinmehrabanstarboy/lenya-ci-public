@@ -2787,10 +2787,18 @@ final class ChequeManagementService
                     ->orderByDesc('id')
                     ->first(['note']);
 
-                if (! $settlementEvent
-                    || ! is_string($settlementEvent->note)
-                    || preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) !== 1
-                    || (int) $allocationMatches[1] !== $allocations->count()) {
+                $settlementEventMatches = false;
+                if ($settlementEvent && is_string($settlementEvent->note)) {
+                    if ($allocations->count() === 1) {
+                        $singleAllocation = $allocations->first();
+                        $settlementEventMatches = $settlementEvent->note === 'payment_id:'.(int) $singleAllocation->payment_id
+                            || $settlementEvent->note === 'allocation_count:1';
+                    } elseif (preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) === 1) {
+                        $settlementEventMatches = (int) $allocationMatches[1] === $allocations->count();
+                    }
+                }
+
+                if (! $settlementEventMatches) {
                     throw ValidationException::withMessages([
                         'cheque' => 'تعداد تخصیص‌های ثبت‌شده با رویداد تسویه سازگار نیست؛ برگشت برای حفظ یکپارچگی متوقف شد.',
                     ]);
