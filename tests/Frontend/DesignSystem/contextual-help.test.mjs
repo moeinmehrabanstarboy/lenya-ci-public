@@ -429,7 +429,9 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
     );
 
     assert.ok(
-        operationsRoutes.includes("->prefix('/workspaces/{workspace}/store')") &&
+        operationsRoutes.includes(
+            "->prefix('/workspaces/{workspace}/store')",
+        ) &&
             operationsRoutes.includes(
                 "Route::get('/{page?}', [SharedOperationsController::class, 'storePage'])",
             ),
@@ -438,25 +440,28 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
     assert.ok(
         restaurantRoutes.includes(
             "->prefix('/workspaces/{workspace}/branches/{branch}/restaurant')",
-        ) && restaurantRoutes.includes(
-            "Route::get('/', [RestaurantController::class, 'show'])",
-        ),
+        ) &&
+            restaurantRoutes.includes(
+                "Route::get('/', [RestaurantController::class, 'show'])",
+            ),
         'Restaurant guide must map to the branch-scoped GET dashboard',
     );
     assert.ok(
         hospitalityRoutes.includes(
             "->prefix('/workspaces/{workspace}/branches/{branch}/hospitality')",
-        ) && hospitalityRoutes.includes(
-            "Route::get('/', [HospitalityController::class, 'show'])",
-        ),
+        ) &&
+            hospitalityRoutes.includes(
+                "Route::get('/', [HospitalityController::class, 'show'])",
+            ),
         'Hospitality guide must map to the branch-scoped GET dashboard',
     );
     assert.ok(
         gamingRoutes.includes(
             "->prefix('/workspaces/{workspace}/branches/{branch}/gaming')",
-        ) && gamingRoutes.includes(
-            "Route::get('/', [GamingCenterController::class, 'show'])",
-        ),
+        ) &&
+            gamingRoutes.includes(
+                "Route::get('/', [GamingCenterController::class, 'show'])",
+            ),
         'Gaming guide must map to the branch-scoped GET dashboard',
     );
     assert.ok(
