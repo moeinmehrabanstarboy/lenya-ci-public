@@ -9,6 +9,9 @@ final class PlatformAdminAllowlistFile
     /**
      * Append a platform administrator ID while preserving existing IDs.
      *
+     * The file lock covers both the read and write so simultaneous setup
+     * processes cannot overwrite each other's allowlist changes.
+     *
      * @param  list<int|string>  $configuredIds
      */
     public function append(int $userId, string $environmentFilePath, array $configuredIds = []): void
@@ -21,66 +24,104 @@ final class PlatformAdminAllowlistFile
             throw new RuntimeException('The application environment file is missing or not writable.');
         }
 
-        $contents = file_get_contents($environmentFilePath);
+        $file = fopen($environmentFilePath, 'r+');
 
-        if (! is_string($contents)) {
-            throw new RuntimeException('The application environment file could not be read.');
+        if ($file === false) {
+            throw new RuntimeException('The application environment file could not be opened for update.');
         }
 
-        $pattern = '/^GROWTH_PLATFORM_ADMIN_IDS[ \t]*=[ \t]*(.*)$/m';
-        $matchCount = preg_match_all($pattern, $contents, $matches);
+        try {
+            if (! flock($file, LOCK_EX)) {
+                throw new RuntimeException('The application environment file could not be locked for update.');
+            }
 
-        if ($matchCount === false || $matchCount > 1) {
-            throw new RuntimeException('The GROWTH_PLATFORM_ADMIN_IDS setting is ambiguous; resolve duplicate entries before continuing.');
-        }
+            $contents = stream_get_contents($file);
 
-        $ids = [];
+            if (! is_string($contents)) {
+                throw new RuntimeException('The application environment file could not be read.');
+            }
 
-        foreach ($configuredIds as $configuredId) {
-            $candidate = trim((string) $configuredId);
+            $pattern = '/^GROWTH_PLATFORM_ADMIN_IDS[ \t]*=[ \t]*(.*)$/m';
+            $matchCount = preg_match_all($pattern, $contents, $matches);
 
-            if ($candidate !== '' && preg_match('/\A[1-9][0-9]*\z/', $candidate) === 1) {
+            if ($matchCount === false || $matchCount > 1) {
+                throw new RuntimeException('The GROWTH_PLATFORM_ADMIN_IDS setting is ambiguous; resolve duplicate entries before continuing.');
+            }
+
+            $ids = [];
+
+            foreach ($configuredIds as $configuredId) {
+                $candidate = trim((string) $configuredId);
+
+                if ($candidate === '' || preg_match('/\A[1-9][0-9]*\z/', $candidate) !== 1) {
+                    throw new RuntimeException('The configured platform administrator allowlist contains an invalid ID.');
+                }
+
                 $ids[] = (int) $candidate;
             }
-        }
 
-        if ($matchCount === 1) {
-            $rawValue = trim($matches[1][0], " \t\n\r\0\x0B\"'");
+            if ($matchCount === 1) {
+                $rawValue = trim($matches[1][0], " \t\n\r\0\x0B\"'");
 
-            if ($rawValue !== '') {
-                foreach (explode(',', $rawValue) as $candidate) {
-                    $candidate = trim($candidate);
+                if ($rawValue !== '') {
+                    foreach (explode(',', $rawValue) as $candidate) {
+                        $candidate = trim($candidate);
 
-                    if ($candidate === '') {
-                        continue;
+                        if ($candidate === '') {
+                            throw new RuntimeException('GROWTH_PLATFORM_ADMIN_IDS contains an empty entry; no changes were written.');
+                        }
+
+                        if (preg_match('/\A[1-9][0-9]*\z/', $candidate) !== 1) {
+                            throw new RuntimeException('GROWTH_PLATFORM_ADMIN_IDS contains a non-numeric entry; no changes were written.');
+                        }
+
+                        $ids[] = (int) $candidate;
                     }
-
-                    if (preg_match('/\A[1-9][0-9]*\z/', $candidate) !== 1) {
-                        throw new RuntimeException('GROWTH_PLATFORM_ADMIN_IDS contains a non-numeric entry; no changes were written.');
-                    }
-
-                    $ids[] = (int) $candidate;
                 }
             }
-        }
 
-        $ids[] = $userId;
-        $ids = array_values(array_unique($ids));
-        $replacement = 'GROWTH_PLATFORM_ADMIN_IDS="' . implode(',', $ids) . '"';
+            $ids[] = $userId;
+            $ids = array_values(array_unique($ids));
+            $replacement = 'GROWTH_PLATFORM_ADMIN_IDS="' . implode(',', $ids) . '"';
 
-        if ($matchCount === 1) {
-            $updated = preg_replace($pattern, $replacement, $contents, 1, $replacements);
+            if ($matchCount === 1) {
+                $updated = preg_replace($pattern, $replacement, $contents, 1, $replacements);
 
-            if (! is_string($updated) || $replacements !== 1) {
-                throw new RuntimeException('The platform administrator allowlist could not be updated.');
+                if (! is_string($updated) || $replacements !== 1) {
+                    throw new RuntimeException('The platform administrator allowlist could not be updated.');
+                }
+            } else {
+                $updated = ($contents === '' ? '' : rtrim($contents) . PHP_EOL)
+                    . $replacement . PHP_EOL;
             }
-        } else {
-            $updated = ($contents === '' ? '' : rtrim($contents) . PHP_EOL)
-                . $replacement . PHP_EOL;
-        }
 
-        if (file_put_contents($environmentFilePath, $updated, LOCK_EX) !== strlen($updated)) {
-            throw new RuntimeException('The platform administrator allowlist could not be saved.');
+            if (! rewind($file) || ! ftruncate($file, 0)) {
+                throw new RuntimeException('The platform administrator allowlist could not be prepared for writing.');
+            }
+
+            $written = 0;
+            $length = strlen($updated);
+
+            while ($written < $length) {
+                $result = fwrite($file, substr($updated, $written));
+
+                if ($result === false || $result === 0) {
+                    ftruncate($file, 0);
+                    rewind($file);
+                    fwrite($file, $contents);
+
+                    throw new RuntimeException('The platform administrator allowlist could not be saved.');
+                }
+
+                $written += $result;
+            }
+
+            if (! fflush($file)) {
+                throw new RuntimeException('The platform administrator allowlist could not be flushed to disk.');
+            }
+        } finally {
+            flock($file, LOCK_UN);
+            fclose($file);
         }
     }
 }
