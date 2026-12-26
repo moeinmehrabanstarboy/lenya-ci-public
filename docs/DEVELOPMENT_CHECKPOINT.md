@@ -9869,3 +9869,13 @@ Six tests were added for:
 - Exact implementation HEAD checks: Security Audit `52023874156` succeeded; SQLite Tests `52023874278` in progress; MySQL 8.4 `52023874205` in progress. No full test pass claimed yet.
 - Physical device, WAMP/browser matrix, screen-reader and Axe tests remain outstanding.
 - Continue on `feature/lenya-universal-scanner`; `main` untouched; no merge/rebase/cherry-pick/PR merge.
+
+## Assistant Matin — Universal Scanner HID input hardening — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`; latest code/test commits: `e9b7088deea3cb97cbb17a7823a5c81e526248d3` and `e3c4f5ca461200defc6881139c36fd74cd95c31c`; checkpoint sync commit: `74890722fba7bd4f3a01f6172126c61d03955ef1`.
+- Fixed a defensive boundary bug in `KeyboardWedgeAdapter`: caller-supplied `minLength` previously could exceed the global maximum and consequently lift the effective maximum. Both limits are now clamped to 512 characters.
+- Added regression coverage for oversized minimum/maximum values and rejection of the 513th character.
+- Changed scanner implementation/test files and assistant-specific checkpoint. Mission progress remains approximately 75%; structured stock lot/serial/expiry genealogy and physical device/WAMP/browser/Axe/screen-reader acceptance remain outstanding.
+- Exact-head CI lookup for code/test SHA `e3c4f5ca461200defc6881139c36fd74cd95c31c` returned no workflow runs and no combined status rows; no test pass is claimed. Local Node tests were not run in this environment.
+- Next: verify CI when it becomes available, then audit inventory posting contracts and design the additive traceability ledger without bypassing official inventory workflows.
+- Work only on this feature branch; `main` unchanged; no merge/rebase/cherry-pick/PR merge/force-push.
