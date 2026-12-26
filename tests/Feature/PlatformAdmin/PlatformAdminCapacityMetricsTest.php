@@ -658,10 +658,30 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             'cancel_at_period_end' => false,
         ]);
 
+        // A tenant without any business workspace must still appear in the
+        // subscription-integrity signal; the metric is platform-wide.
+        $secondOwner = User::factory()->create();
+        $secondTenant = app(ProvisionPersonalTenant::class)->execute($secondOwner);
+        $secondTenant->subscription()->firstOrFail()->update([
+            'plan_id' => $plan->getKey(),
+            'status' => 'active',
+            'starts_at' => now()->subDay(),
+            'ends_at' => null,
+        ]);
+        app(CurrentTenant::class)->set($secondTenant);
+        Subscription::query()->create([
+            'tenant_id' => $secondTenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'status' => 'active',
+            'starts_at' => now()->subHours(2),
+            'ends_at' => null,
+            'cancel_at_period_end' => false,
+        ]);
+
         $capacity = app(PlatformAdminCapacityMetrics::class)->overview()['workspace_capacity'];
 
         $this->assertSame(1, $capacity['tenants_with_business_workspaces']);
-        $this->assertSame(1, $capacity['tenants_with_multiple_active_subscriptions']);
+        $this->assertSame(2, $capacity['tenants_with_multiple_active_subscriptions']);
         $this->assertSame(1, $capacity['total_business_workspaces']);
         $this->assertSame(1, $capacity['configured_tenants']);
         $this->assertSame(1, $capacity['by_plan']['growth']['tenants']);
