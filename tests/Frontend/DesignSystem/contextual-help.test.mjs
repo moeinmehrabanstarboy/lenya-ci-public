@@ -102,6 +102,16 @@ const storeOverviewPage = readFileSync(
     fromRoot('../../../resources/js/pages/verticals/store/live/index.tsx'),
     'utf8',
 );
+const storeReportsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/verticals/store/reports/index.tsx'),
+    'utf8',
+);
+const operationalReportsComponent = readFileSync(
+    fromRoot(
+        '../../../resources/js/components/verticals/reports/operational-reports-page.tsx',
+    ),
+    'utf8',
+);
 const restaurantOverviewPage = readFileSync(
     fromRoot('../../../resources/js/pages/verticals/restaurant/live/index.tsx'),
     'utf8',
@@ -378,6 +388,10 @@ const businessFinanceRoutes = readFileSync(
     fromRoot('../../../routes/business-finance.php'),
     'utf8',
 );
+const verticalReportsRoutes = readFileSync(
+    fromRoot('../../../routes/vertical-reports.php'),
+    'utf8',
+);
 const sharedOperationsController = readFileSync(
     fromRoot(
         '../../../app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
@@ -479,6 +493,12 @@ void test('guided Spotlight URLs correspond to Laravel GET index and detail rout
                 "Route::get('/', [WorkspaceProcurementController::class, 'index'])",
             ),
         'Procurement Spotlight must match the existing operations module GET page',
+    );
+    assert.ok(
+        verticalReportsRoutes.includes(
+            "->get('/workspaces/{workspace}/store/reports', [VerticalOperationalReportController::class, 'store'])",
+        ),
+        'Store reports Spotlight must match the existing tenant-scoped GET route',
     );
     assert.ok(
         businessFinanceRoutes.includes(
@@ -738,6 +758,7 @@ void test('contextual-help guides match complete route segments and isolate acco
         ['/workspaces/12/store', 'store'],
         ['/workspaces/12/store/products', 'store'],
         ['/workspaces/12/store/inventory', 'store'],
+        ['/workspaces/12/store/reports', 'store'],
         ['/workspaces/12/store/purchase-payments', 'store'],
         ['/workspaces/12/storefront', 'workspace'],
         ['/workspaces/12/branches/3/restaurant', 'restaurant'],
@@ -1137,6 +1158,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
             'store-catalog-and-inventory',
         ],
         ['/workspaces/12/store', 'store-purchasing-and-sales'],
+        ['/workspaces/12/store/reports', 'store-purchasing-and-sales'],
         ['/workspaces/12/loyalty', 'loyalty-and-growth'],
         ['/workspaces/12/store/sales', 'store-purchasing-and-sales'],
         ['/workspaces/12/payroll?tab=people', 'payroll-and-workforce'],
@@ -1524,6 +1546,15 @@ void test('contextual help resolves Workspace vertical routes to published guide
             ],
             operationsLivePage,
             'inventory',
+        ],
+        [
+            '/workspaces/12/store/reports',
+            [
+                'store-reports-overview',
+                'store-reports-filters',
+                'store-reports-results',
+            ],
+            operationalReportsComponent,
         ],
         [
             '/workspaces/12/store/purchase-payments',
@@ -1926,6 +1957,12 @@ void test('contextual help resolves Workspace vertical routes to published guide
                     pageSource.includes(
                         "section === '" + operationsSection + "'",
                     );
+            } else if (target.startsWith('store-reports-')) {
+                hasRenderedTarget =
+                    pageSource.includes(
+                        "isStoreReportGuide ? '" + target + "' : undefined",
+                    ) &&
+                    storeReportsPage.includes('contextualTour="store-reports"');
             } else {
                 hasRenderedTarget = pageSource.includes(
                     'data-lenya-tour-target="' + target + '"',
@@ -2169,6 +2206,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ),
         null,
         'Project detail spotlights must respect numeric route binding',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets('/workspaces/12/store/reports/export'),
+        null,
+        'Store report export actions must not inherit the report index Spotlight',
     );
     assert.equal(
         resolveContextualSpotlightTargets('/workspaces/12/store/products/42'),
