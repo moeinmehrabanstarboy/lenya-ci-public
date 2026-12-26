@@ -241,3 +241,14 @@
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push was performed. No changes were made to the Industry Pack branch.
 - Local WAMP, real-browser, mobile, keyboard, screen-reader and Axe acceptance remain outstanding.
 - NEXT_ACTION: capture the new exact-head formatter, frontend contracts/build, SQLite, MySQL 8.4 and Security results; repair only evidence-backed failures, then continue remaining operational forms and final accessibility acceptance.
+
+
+
+## Assistant 2 UX — CI outcomes and formatter race — 2026-12-26
+
+- Current code/test SHA: `8cc1be70d6d062aab02dc04e8b00b1aa509fae72`; current branch checkpoint base: `02d8772280b6825b792ca8f49bfca4f65269249e`.
+- The corrected Hospitality-wizard run `52014905986` quality job completed successfully, including full SQLite PHPUnit, receipt-integrity, workflow-regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build and SQLite loyalty regression. Live Qwen3.5 inference/tool-call and Piper/Faster-Whisper round-trip jobs also passed. The overall workflow was canceled when a later commit superseded it; Assistant 4 browser/Axe and MySQL jobs were canceled, so neither is claimed as passed on that SHA.
+- On `8cc1be7`, Security Audit `52015548208` passed. MySQL 8.4 run `52015545976` completed migration execution successfully and was running the full Laravel suite at the latest check. Tests run `52015543016` started its full SQLite PHPUnit suite; exact-head frontend contracts/build are still pending.
+- Primary frontend formatter validation `52015477370` succeeded and all matched files passed formatting. The separate `ai-context-panel-format` workflow `52015477294` formatted its checkout, but its formatter commit push was rejected because another workflow had already advanced `development` to `8cc1be7` (non-fast-forward). The rejected commit was not applied; there was no force-push or branch reset. This is a concurrent formatter race, not a reported application/test failure.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was performed.
+- NEXT_ACTION: complete exact-head tests and MySQL, then decide whether the stale formatting workflow needs a safe rerun/rebase via a fresh development-triggered change; do not force-push. Preserve final browser/keyboard/mobile/screen-reader acceptance as pending until actually run.

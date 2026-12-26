@@ -9869,3 +9869,14 @@ Six tests were added for:
 - Feature behavior: five-locale opening/movement/closing notes are associated with 3 opening and 6 movement fields; the close input includes both shared guidance and its dynamic validation-error ID. Existing financial posting, ledger, idempotency, confirmation and permission flows remain unchanged.
 - Main ref is verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was performed.
 - NEXT_ACTION: verify exact-head Security, SQLite/frontend/build, MySQL and browser/Axe outcomes; if formatter changes again, inspect and resync this checkpoint before further work.
+
+
+
+## Assistant 2 UX — Exact-head CI results and formatter race — 2026-12-26
+
+- Active branch: `development`; latest code/test SHA: `8cc1be70d6d062aab02dc04e8b00b1aa509fae72`; checkpoint base before this append: `02d8772280b6825b792ca8f49bfca4f65269249e`.
+- On corrected Wizard commit `743d7a7`, the complete quality job passed SQLite PHPUnit, purchase-receipt integrity, workflow regression, migration rollback/reapply, static checks, OpenAPI, frontend contracts, frontend build and SQLite loyalty regression. Live Qwen3.5 and Piper/Faster-Whisper jobs passed. The enclosing workflow was canceled after later formatter work superseded that SHA; Assistant 4 browser/Axe and MySQL did not pass on that run.
+- On `8cc1be7`, formatter validation run `52015477370` and Security Audit `52015548208` passed. MySQL 8.4 migrations passed; the full Laravel suite is running in `52015545976`. Full tests run `52015543016` is running the SQLite suite; frontend contracts/build remain pending.
+- Secondary formatter workflow `52015477294` was marked failed because a commit created from stale checkout `4bfb417` could not push after the primary formatter had already advanced `development` to `8cc1be7`. Git rejected the non-fast-forward push; no change from that rejected commit entered the remote branch. No force-push, reset, merge or PR was performed.
+- Main verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- NEXT_ACTION: finish the exact-head tests and MySQL suite, inspect browser/Axe availability and final frontend build; resolve any formatting race only with a fresh fast-forward-safe workflow. Local WAMP/owner accessibility acceptance remains pending.
