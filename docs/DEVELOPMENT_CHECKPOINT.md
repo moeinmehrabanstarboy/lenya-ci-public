@@ -5982,3 +5982,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current compare to `development`: **1,643 ahead / 1,498 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Comparison is capped at 300 files. No synchronization was attempted.
 - `main` and `development` remain untouched. PR #180 remains open; no retarget, rebase, merge, cherry-pick or force-push was performed.
 - Next: collect the queued Security Audit, obtain exact-head SQLite/Pint/OpenAPI/frontend/build and MySQL 8.4 validation, then continue the remaining Platform Admin audit for access control, operational health and data-integrity gaps. Do not mark the platform section or branch merge-ready until tests and integration topology are resolved.
+
+
+### Platform administration continuation — queue observability fail-closed state — 2026-12-26
+
+- Added an explicit dashboard warning when database queue metrics are unavailable (including external queue drivers or inaccessible/missing queue tables). The UI no longer silently omits queue cards in a way that could be mistaken for an empty/healthy queue.
+- Added a separate warning when failed-job storage metrics are unavailable.
+- Added `PlatformAdminCapacityMetricsTest::test_platform_queue_metrics_report_external_drivers_as_unavailable_not_empty`, asserting that a `sync` queue driver is reported as unavailable and its queue counts remain `null`, not zero.
+- Additional commits: `076f448399fc6f15131e03ddda11de2d8c01a033` (queue metrics regression test), `75d19bd21f589afb2346d7619204251faec1b921` (dashboard unavailable-state warnings).
+- Latest implementation/UI HEAD: `75d19bd21f589afb2346d7619204251faec1b921`. No workflow run or combined status context was returned for this exact SHA at the latest poll; tests/build remain unverified.
+- Latest observed compare to `development`: **1,647 ahead / 1,499 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No integration operation was performed.
+- Next: continue auditing Platform Admin operational metrics and authorization coverage; run exact-head CI when a supported workflow trigger becomes available. Preserve `main` and `development`; no PR retarget or merge without explicit approval.
