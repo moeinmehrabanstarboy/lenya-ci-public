@@ -245,7 +245,7 @@ Do not mark Rental Goods V1 Passed or merge-ready until exact-head SQLite/PHPUni
 
 ## Industry Pack 1.16.0–1.25.0 — added acceptance
 
-- Car wash: optional bay assignment, wash-staff and service-price evidence are checked at their respective workflow boundaries.
+- Car wash: optional bay assignment, wash-staff and service-price evidence are checked at their respective workflow boundaries; the optional `require_schedule_before_service` policy (default off) requires a parseable scheduled start and positive integer duration before `in_service`. Same-branch bay/staff conflicts are checked on create and reschedule; cancellation releases the slot, and back-to-back boundaries remain valid. Aggregate report/CSV projections exclude plates, staff identifiers, free-form titles and other-branch records.
 - After-sales: warranty, inspection and resolution references can be required before the relevant support-case stages.
 - Stone processing: dimensions or recorded area can be required before quotation, and a quality-check reference before ready status; no machine settings are collected.
 - Print/HVAC: print file and promised delivery references before approval, finishing selection before finishing; HVAC site, equipment and technician references at scheduling/inspection/service stages.
