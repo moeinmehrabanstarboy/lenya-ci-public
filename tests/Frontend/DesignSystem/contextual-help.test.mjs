@@ -3439,18 +3439,26 @@ void test('Gaming station creation guidance is translated and associated with it
     );
 });
 
-
 void test('Gaming station forms meet the 44px control target minimum', () => {
     const statusCardStart = gamingOverviewPage.indexOf(
         'data-lenya-tour-target="gaming-stations-control"',
     );
-    const statusFormStart = gamingOverviewPage.indexOf('<form', statusCardStart);
-    const statusFormEnd = gamingOverviewPage.indexOf('</form>', statusFormStart);
+    const statusFormStart = gamingOverviewPage.indexOf(
+        '<form',
+        statusCardStart,
+    );
+    const statusFormEnd = gamingOverviewPage.indexOf(
+        '</form>',
+        statusFormStart,
+    );
     const statusForm = gamingOverviewPage.slice(statusFormStart, statusFormEnd);
 
     assert.equal(
-        [...statusForm.matchAll(/h-11 rounded-md border bg-background px-3 text-sm/g)]
-            .length,
+        [
+            ...statusForm.matchAll(
+                /h-11 rounded-md border bg-background px-3 text-sm/g,
+            ),
+        ].length,
         3,
         'Station, destination status and reason controls must be 44px high',
     );
@@ -3459,8 +3467,14 @@ void test('Gaming station forms meet the 44px control target minimum', () => {
     const createCardStart = gamingOverviewPage.indexOf(
         '<CardTitle>ثبت ایستگاه جدید</CardTitle>',
     );
-    const createFormStart = gamingOverviewPage.indexOf('<form', createCardStart);
-    const createFormEnd = gamingOverviewPage.indexOf('</form>', createFormStart);
+    const createFormStart = gamingOverviewPage.indexOf(
+        '<form',
+        createCardStart,
+    );
+    const createFormEnd = gamingOverviewPage.indexOf(
+        '</form>',
+        createFormStart,
+    );
     const createForm = gamingOverviewPage.slice(createFormStart, createFormEnd);
 
     assert.equal(
