@@ -4892,3 +4892,18 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Latest observed refs before this checkpoint update: feature code/test `88dbd994424553d4db9949dc00508ec13d2a5451`; development `9f68d816429f2f4a9a3c22eb231129befa314e3e`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature vs development remains `diverged`: **1,792 ahead / 1,709 behind**, common merge base `abdd55484c8502d63508554e6a93f324cce50d04`; 300 changed files. PR #180 remains open/unmerged and points to `main`. No protected-branch writes or integration actions occurred.
 - Next: require exact-`88dbd99` SQLite and MySQL completion before any further feature commit; then re-evaluate frontend formatting and update this checkpoint with final results.
+
+### Payment-status UX labels and successful canonical frontend formatting — 2026-12-27
+
+- Latest code/test commit: `7d8c8951339ea75f4f953f40d5a87b9360e0daef`; formatter-only commit: `103c2e0e14b96c088562ce0b64de0d4f6b9dc850` (`style(finance-commercial): apply canonical Oxfmt [skip ci]`).
+- Platform payment health groups now map `gateway_unknown`, `canceled`, `refunded` and `expired` to Persian labels rather than exposing raw provider status strings. Added Frontend contract assertions for the mapping and retained the existing amber ambiguous-outcome card.
+- Frontend formatter run `52167288004` on `7d8c895`: **success**. Canonical Oxfmt write/check completed and the automation committed only `resources/js/pages/admin/dashboard.tsx` formatting as `103c2e0`; compare confirms that formatter commit changed only that one file (7 additions, 2 deletions). No stale-HEAD error this time.
+- Exact code test results still pending:
+  - SQLite Tests run `52166703833` on `88dbd99`: in progress in the full SQLite PHPUnit suite; includes the direct timestamp fixture correction but predates the new Persian status label contract test.
+  - Exact `103c2e0` Tests run `52167344613`: pending behind the previous SQLite run; includes the dashboard status contract test.
+  - Exact `103c2e0` Operations MySQL 8.4 run `52167347663`: in progress; migrations had not yet completed at the most recent poll.
+  - Exact `103c2e0` Security Audit run `52167350510`: **success**.
+  - Previous MySQL run `52166703904` on `88dbd99` was cancelled when the formatter commit moved the branch; no pass is claimed for it.
+- Latest observed refs before this checkpoint update: feature `103c2e0e14b96c088562ce0b64de0d4f6b9dc850`; development `9f68d816429f2f4a9a3c22eb231129befa314e3e`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development remains severely `diverged`: **1,795 ahead / 1,709 behind**, common merge base `abdd55484c8502d63508554e6a93f324cce50d04`; 300 changed files. PR #180 remains open, unmerged, and still targets `main`; no PR retarget, rebase or merge was performed.
+- No writes were made to `development` or `main`. Keep the overall implementation estimate at **75%** until exact-head SQLite/MySQL and POS reconciliation coverage finish; merge readiness is still blocked by divergence and the wrong PR base, in addition to owner-gated production/provider decisions.
