@@ -4945,3 +4945,19 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - No writes were made to `development` or `main`. No PR target change, rebase, merge or force-push was performed. The branch is not merge-ready until exact-head CI passes and an owner-approved integration plan resolves the severe history divergence and incorrect PR base.
 - Overall implementation estimate remains conservatively **75%**. Provider sandbox credentials/adapters, statutory/tax approval, production recovery/RPO/RTO, key custody, legal retention and operational ownership remain owner-gated.
 - Next: collect the exact-`30857bd` frontend formatter, SQLite, MySQL 8.4 and Security Audit results. Fix only reproduced failures and append their real outcomes here.
+
+### Exact-head validation complete for financial/commercial platform increments — 2026-12-27
+
+- Code/test commit validated: `30857bd0793ddca78ffc6c57180c026f3ca7802c`.
+- Checkpoint-only branch HEAD after this work: `ef125a14a622e34adbfc4840d143e40c181e5067`. The checkpoint commit does not alter application or test code.
+- Exact `30857bd` SQLite Tests run `52169639168`: **success**. Completed full PHPUnit, purchase-receipt integrity tests, workflow regression tests, SQLite migration rollback/reapply, Wayfinder generation, static quality, OpenAPI lint, frontend contract tests, frontend build and the separate SQLite loyalty regression job.
+- Exact `30857bd` Operations MySQL 8.4 run `52169641578`: **success**. Completed the full Laravel suite and MySQL migration rollback/reapply.
+- Frontend formatter run `52169569699` on `30857bd`: **success** (Oxfmt).
+- Security Audit run `52169701320` on the latest checkpoint HEAD `ef125a14`: **success**.
+- Validated implementation increments include the supplier-credit/payable-payment concurrency guard test, POS settlement and payout reconciliation without duplicate ledger posting, platform payment-health counters, unresolved Vandar cancellation backlog with finalized-cancellation exclusion, and Persian payment status labels.
+- Vandar backlog uses the durable `tax_snapshot.vandar_cancel_requested` marker for unresolved cancellation-requested states and counts canceled rows only while that marker remains true. Tests include both a marker-positive unresolved cancellation and a terminal canceled payment without the marker.
+- All code changes remain on `feature/lenya-financial-commercial-platform`. Latest protected refs: development `9f68d816429f2f4a9a3c22eb231129befa314e3e`; main `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified.
+- Feature vs development remains severely `diverged`: **1,801 ahead / 1,709 behind**, common merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub reports 300 changed files.
+- PR #180 remains **open and unmerged**, with base `main` and head `ef125a14`; GitHub reports 1,136 changed files. No target change, rebase, merge or force-push was performed.
+- Overall implementation estimate remains conservatively **75%**. The branch is technically validated for the implemented slice but is **not merge-ready** until its integration topology/history divergence and incorrect PR base are resolved with explicit owner authorization. Live third-party provider onboarding, statutory/tax approval, production recovery/RPO/RTO, key custody, legal retention and operational ownership remain evidence/owner-gated.
+- Next: continue the remaining commercial and platform scope without touching `main` or `development`; prepare a separate, owner-approved integration plan for the diverged branch and PR #180 before any merge-readiness claim.
