@@ -959,3 +959,15 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Updated the integration contract to assert that `onChange` does not reset the adapter and `onPaste` prevents clipboard input. Frontend integration contract count: 33.
 - Static code review only; no local Node, browser, physical HID or screen-reader run was performed. Exact-head CI is required.
 - Branch remains diverged from development; no merge/rebase/cherry-pick. Main untouched.
+
+
+## Universal Scanner — guards against loss of supplemental GS1 data — 2026-12-26
+
+- Starting HEAD: `704f4367c2b3e58653c458985fb4c62fe6e21b34`; active branch: `feature/lenya-universal-scanner`.
+- Added `hasGs1SupplementalMetadata()` to the shared scanner core and TypeScript declarations. Plain product GTIN AIs 01/02/03 remain eligible for existing product-only workflows; any other parsed GS1 attribute is treated as supplemental data.
+- Manufacturing material consumption, branch-transfer drafts, and operations catalog/order/receipt/stocktake/adjustment/transfer adapters now stop before mutating their drafts when supplemental GS1 data is present. The UI explains that the form cannot persist lot, serial, expiry, measurement, logistics, or organization-private fields. This replaces silent loss with an explicit safe outcome.
+- Added a scanner-core regression for GTIN-only versus lot/expiry/serial/private/measurement data and an integration contract covering all three adapter families.
+- This is a safe validation gate, not persistent lot/serial genealogy. Writing traceability to immutable inventory movements must be designed against the newer inventory contracts on `development`; no merge, rebase or cherry-pick was performed.
+- Static source test declarations after this change: 56 scanner-core unit tests and 34 scanner integration contracts. These are counts from source, not executed runtime results.
+- Previous exact-head test and MySQL Actions were cancelled as the branch advanced concurrently; the security-audit passed on an ancestor SHA only. No full-suite pass is claimed for this patch.
+- Development observed while preparing this patch: `c762519e4c57cd521731a87fe73b1428476557d1`; main: `0339f608ea3055254128e7008210a1311838a14d` (unchanged). Continue only on this feature branch; exact-head Actions and hardware/browser/accessibility acceptance remain required.

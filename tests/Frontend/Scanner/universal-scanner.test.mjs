@@ -6,6 +6,7 @@ import {
     MultiScanSession,
     hasValidMod10CheckDigit,
     isGs1InternalAi,
+    hasGs1SupplementalMetadata,
     looksLikeGs1,
     normalizeScanValue,
     parseGs1ElementString,
@@ -1156,4 +1157,31 @@ test('keyboard wedge adapter reset abandons incomplete scans before the next foc
     assert.equal(adapter.push('C', 115).buffer, 'C');
     assert.equal(adapter.push('D', 125).buffer, 'CD');
     assert.equal(adapter.push('Enter', 135).scan, 'CD');
+});
+
+
+test('GS1 supplemental metadata is detected before product-only draft adapters can discard it', () => {
+    assert.equal(hasGs1SupplementalMetadata(null), false);
+    assert.equal(hasGs1SupplementalMetadata({}), false);
+    assert.equal(hasGs1SupplementalMetadata({ '01': '00036000291452' }), false);
+    assert.equal(
+        hasGs1SupplementalMetadata({ '01': '00036000291452', '10': 'LOT-42' }),
+        true,
+    );
+    assert.equal(
+        hasGs1SupplementalMetadata({ '01': '00036000291452', '17': '270630' }),
+        true,
+    );
+    assert.equal(
+        hasGs1SupplementalMetadata({ '01': '00036000291452', '21': 'SERIAL-7' }),
+        true,
+    );
+    assert.equal(
+        hasGs1SupplementalMetadata({ '91': 'ORGANIZATION-PRIVATE' }),
+        true,
+    );
+    assert.equal(
+        hasGs1SupplementalMetadata({ '01': '00036000291452', '3103': '001250' }),
+        true,
+    );
 });

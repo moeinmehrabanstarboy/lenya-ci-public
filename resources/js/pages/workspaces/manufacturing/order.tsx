@@ -9,6 +9,7 @@ import {
     ScanLine,
 } from 'lucide-react';
 import { useState } from 'react';
+import { hasGs1SupplementalMetadata } from '@/lib/universal-scanner-core.mjs';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 import type { FormEvent } from 'react';
@@ -643,6 +644,14 @@ export default function ManufacturingOrderPage() {
     };
 
     function applyScannedMaterials(items: ScanQueueItem[]): void {
+        if (items.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
+            setMaterialScanFeedback(
+                'این اسکن داده تکمیلی GS1 مانند بچ، سریال یا تاریخ انقضا دارد؛ فرم مصرف فعلی آن را ذخیره نمی‌کند و هیچ مقداری اعمال نشد.',
+            );
+            setMaterialScannerOpen(false);
+            return;
+        }
+
         const matches = new Map<number, ScanQueueItem>();
         for (const item of items) {
             if (item.status !== 'matched' || !item.productId) continue;

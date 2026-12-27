@@ -44,6 +44,7 @@ import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
 import { compareDecimalAmounts, remainingDecimalAmount, sumDecimalAmounts } from '@/lib/finance';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
+import { hasGs1SupplementalMetadata } from '@/lib/universal-scanner-core.mjs';
 
 type Section =
     | 'parties'
@@ -1498,6 +1499,16 @@ export default function OperationsLivePage({
         setValues((old) => ({ ...old, [name]: value }));
 
     const applyScannedLines = (scanned: ScanQueueItem[]): void => {
+        if (scanned.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
+            setFeedbackType('alert');
+            setFeedback(
+                'این شناسه GS1 داده تکمیلی مانند بچ، سریال، انقضا یا وزن دارد؛ فرم فعلی آن را ذخیره نمی‌کند و هیچ مقداری اعمال نشد.',
+            );
+            setScannerOpen(false);
+            setScannerReceiptOrderId(null);
+            return;
+        }
+
         if (scannerTarget === 'catalog') {
             const first = scanned.find((item) => item.barcode);
             if (first) {

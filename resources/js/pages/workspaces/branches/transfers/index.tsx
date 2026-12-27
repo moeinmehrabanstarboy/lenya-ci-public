@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { hasGs1SupplementalMetadata } from '@/lib/universal-scanner-core.mjs';
 import {
     ArrowRight,
     ArrowLeftRight,
@@ -259,6 +260,14 @@ export default function BranchTransfersPage({
     };
 
     function applyScannedTransferItems(scanned: ScanQueueItem[]): void {
+        if (scanned.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
+            setNotice(
+                'این اسکن داده تکمیلی GS1 مانند بچ، سریال یا تاریخ انقضا دارد؛ پیش‌نویس انتقال فعلی آن را ذخیره نمی‌کند و هیچ مقداری اعمال نشد.',
+            );
+            setScannerOpen(false);
+            return;
+        }
+
         const grouped = new Map<number, number>();
         let skipped = 0;
 

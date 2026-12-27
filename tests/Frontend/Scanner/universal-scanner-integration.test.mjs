@@ -450,3 +450,36 @@ test('HID partial buffers reset on blur, rejected paste and scan-source lifecycl
     assert.doesNotMatch(scannerDialog, /onChange=\{\(\) => \{\s*adapterRef\.current\.reset\(\);/);
     assert.match(scannerDialog, /useEffect\(\(\) => \{\s*adapterRef\.current\.reset\(\);\s*setHidPreview\(''\);/);
 });
+
+
+test('domain draft adapters reject unmapped GS1 metadata instead of silently dropping traceability', () => {
+    const manufacturingStart = manufacturingPage.indexOf('function applyScannedMaterials');
+    const manufacturingEnd = manufacturingPage.indexOf('const totalProduced', manufacturingStart);
+    const manufacturingApply = manufacturingPage.slice(manufacturingStart, manufacturingEnd);
+    assert.ok(manufacturingStart >= 0 && manufacturingEnd > manufacturingStart);
+    assert.match(manufacturingApply, /hasGs1SupplementalMetadata\(item\.gs1\)/);
+    assert.ok(
+        manufacturingApply.indexOf('hasGs1SupplementalMetadata') <
+        manufacturingApply.indexOf("materialForm.setData('quantity'"),
+    );
+
+    const transferStart = branchTransferPage.indexOf('function applyScannedTransferItems');
+    const transferEnd = branchTransferPage.indexOf('function itemFieldError', transferStart);
+    const transferApply = branchTransferPage.slice(transferStart, transferEnd);
+    assert.ok(transferStart >= 0 && transferEnd > transferStart);
+    assert.match(transferApply, /hasGs1SupplementalMetadata\(item\.gs1\)/);
+    assert.ok(
+        transferApply.indexOf('hasGs1SupplementalMetadata') <
+        transferApply.indexOf('grouped.set(productId'),
+    );
+
+    assert.match(scannerApply, /hasGs1SupplementalMetadata\(item\.gs1\)/);
+    assert.ok(
+        scannerApply.indexOf('hasGs1SupplementalMetadata') <
+        scannerApply.indexOf("if (scannerTarget === 'catalog')"),
+    );
+    assert.ok(
+        scannerApply.indexOf('hasGs1SupplementalMetadata') <
+        scannerApply.indexOf("set(draftKey, accepted)"),
+    );
+});

@@ -196,6 +196,23 @@ export function isGs1InternalAi(ai) {
     return GS1_INTERNAL_AIS.has(String(ai));
 }
 
+/**
+ * Returns true when a GS1 scan carries data beyond the product GTIN.
+ * Product/quantity-only draft adapters must not silently discard supplemental
+ * lot, expiry, serial, logistics, measurement, or organization-private fields.
+ */
+const GS1_PRIMARY_IDENTIFIER_AIS = new Set(['01', '02', '03']);
+
+export function hasGs1SupplementalMetadata(gs1) {
+    if (!gs1 || typeof gs1 !== 'object' || Array.isArray(gs1)) return false;
+
+    return Object.entries(gs1).some(([ai, value]) =>
+        !GS1_PRIMARY_IDENTIFIER_AIS.has(ai) &&
+        typeof value === 'string' &&
+        value.length > 0
+    );
+}
+
 export function canonicalBarcodeFormat(format) {
     if (typeof format !== 'string' || format.trim() === '') return null;
     const key = format.toUpperCase().replace(/[^A-Z0-9]/gu, '');

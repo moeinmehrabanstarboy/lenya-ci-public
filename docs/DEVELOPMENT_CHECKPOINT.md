@@ -10295,3 +10295,11 @@ Six tests were added for:
 - Updated the integration contract to assert that `onChange` does not reset the adapter and `onPaste` prevents clipboard input. Frontend integration contract count: 33.
 - Static code review only; no local Node, browser, physical HID or screen-reader run was performed. Exact-head CI is required.
 - Branch remains diverged from development; no merge/rebase/cherry-pick. Main untouched.
+
+
+## Universal Scanner — supplemental GS1 draft safety — 2026-12-26
+
+- On `feature/lenya-universal-scanner`, added a shared check for GS1 fields beyond primary GTIN AIs 01/02/03. Manufacturing consumption, branch transfer and operations draft adapters now refuse to apply those scans until the corresponding workflow can persist their lot/serial/expiry/measurement/other metadata. This prevents silent loss; it does not yet deliver persistent lot genealogy.
+- Added core and integration regressions. Source counts: 56 scanner-core unit declarations and 34 scanner integration contracts; not runtime test results.
+- Development at patch preparation: `c762519e4c57cd521731a87fe73b1428476557d1`. Feature branch remains separate and divergent; no history reconciliation or merge. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head CI, physical camera/USB/Bluetooth, WAMP/browser/mobile and accessibility acceptance remain outstanding.

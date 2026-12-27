@@ -63,6 +63,15 @@ export type PreparedGs1ResolverValue = {
 export function isGs1InternalAi(ai: string): boolean;
 
 /**
+ * Returns true when a parsed GS1 object contains any non-GTIN identifier or
+ * supplemental field that must not be discarded by a product/quantity-only
+ * draft adapter.
+ */
+export function hasGs1SupplementalMetadata(
+    gs1?: Record<string, string> | null,
+): boolean;
+
+/**
  * Parses a GS1 element string and excludes organization-specific AIs 90–99
  * from the value intended for the server-side barcode resolver.
  */
