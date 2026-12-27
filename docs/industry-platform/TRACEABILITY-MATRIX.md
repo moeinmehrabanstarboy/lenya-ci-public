@@ -49,6 +49,10 @@ The earlier verified platform baseline at `ce79ce7bf32f9736745bf76d6a0ef27a96d25
 
 The current Rental dashboard summary fix and expanded 201-asset / 101-booking / 101-contract regression were added after those runs. There is no confirmed exact-head CI result for the latest changes. Do not mark the mission merge-ready until full SQLite/PHPUnit, static quality, frontend contract/build, MySQL 8.4 migration/full-suite/rollback-reapply and Composer/npm audit are all green on the exact candidate SHA.
 
+
+
+Vendor-published Spad material also describes incoming/outgoing consignment, returns and settlement. Lenya currently has no dedicated consignment-custody ledger contract; do not infer one from ordinary procurement, delivery or inventory records. This remains a separate research/implementation gate pending detailed owner policy for legal ownership, custody, movements, returns, shortages/damage, valuation, tax, settlement and journal mappings.
+
 ## Integration safety
 
 - Target branch: `development`; keep `main` unchanged.
