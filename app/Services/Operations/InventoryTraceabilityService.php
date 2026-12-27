@@ -56,24 +56,26 @@ class InventoryTraceabilityService
         $seenKinds = [];
 
         foreach ($scans as $scan) {
-            if (! is_array($scan)) {
+            if (! is_array($scan)
+                || ! is_string($scan['raw_value'] ?? null)
+                || ! is_scalar($scan['quantity'] ?? null)
+                || (isset($scan['format']) && ! is_string($scan['format']))) {
                 $this->invalid('ساختار شناسه ردیابی معتبر نیست.');
             }
 
-            $rawValue = trim((string) ($scan['raw_value'] ?? ''));
-            $format = isset($scan['format']) && is_string($scan['format'])
-                ? trim($scan['format'])
-                : null;
+            $rawValue = trim($scan['raw_value']);
+            $format = isset($scan['format']) ? trim($scan['format']) : null;
 
             try {
                 $rawValue = BarcodeValue::assertValid($rawValue, $format);
                 $attributes = BarcodeValue::parseGs1($rawValue);
-                $quantity = Decimal::add(trim((string) ($scan['quantity'] ?? '')), '0');
-            } catch (\Throwable $exception) {
-                if ($exception instanceof ValidationException) {
-                    throw $exception;
-                }
+            } catch (ValidationException) {
+                $this->invalid('ساختار شناسه GS1 برای ثبت ردیابی معتبر نیست.');
+            }
 
+            try {
+                $quantity = Decimal::add(trim((string) $scan['quantity']), '0');
+            } catch (\\InvalidArgumentException) {
                 $this->invalid('مقدار ردیابی باید یک عدد معتبر با حداکثر چهار رقم اعشار باشد.');
             }
 
