@@ -733,7 +733,13 @@ test('manufacturing output scans persist finished-good lot and serial metadata i
     assert.match(manufacturingOrderPage, /setScannerMode\('output'\)/);
     assert.match(manufacturingOrderPage, /اسکن بچ و سریال محصول نهایی/);
     assert.match(manufacturingOrderPage, /onApply=\{scannerMode === 'output' \? applyScannedOutputTraceability : applyScannedMaterials\}/);
+    assert.match(manufacturingOrderPage, /resolveEndpoint=\{orderUrl \+ \(scannerMode === 'output' \? '\/output-scanner\/resolve' : '\/scanner\/resolve'\)\}/);
     assert.match(manufacturingOrderPage, /outputForm\.setData\('traceability', combined\)/);
+    assert.match(manufacturingService, /public function resolveOrderOutputScan/);
+    assert.match(manufacturingService, /resolveOrderScan\(\$workspaceId, \$orderId, \$actor, \$rawValue, \$format, true\)/);
+    assert.match(manufacturingService, /if \(\$outputOnly\)/);
+    assert.match(manufacturingController, /resolveOutputScan/);
+    assert.match(manufacturingRoutes, /Route::post\('\/orders\/\{order\}\/output-scanner\/resolve'[\s\S]*?->middleware\('throttle:120,1'\)/);
     assert.match(manufacturingOrderPage, /kinds\.size !== 1/);
     assert.match(manufacturingController, /traceability\.\*\.raw_value/);
     assert.match(manufacturingController, /traceability\.\*\.quantity/);
