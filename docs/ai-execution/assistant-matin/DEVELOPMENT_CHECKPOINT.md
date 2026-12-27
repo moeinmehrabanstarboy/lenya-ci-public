@@ -1086,3 +1086,16 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Development observed at `0139988e699a88ae8761c08e6b737bb18c1ac305`; comparison remains diverged (285 ahead / 203 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - PR #181 remains open and currently targets `main`; it was not retargeted, modified, or merged. No rebase, merge, cherry-pick or force push was performed.
 - NEXT: verify exact-head quality, frontend scanner contracts, build, SQLite/MySQL and security. Continue the documented remaining device/browser/Axe/manual scanner acceptance after CI. Keep lot/serial genealogy separate until its persistence contract is designed against immutable inventory movements.
+
+
+## Universal Scanner — non-blocking camera resolution — 2026-12-27
+
+- Implementation commit: `1b4706c0887978701adae487228aa01c43a371be` on `feature/lenya-universal-scanner`; previous HEAD: `f4952809ec0712983568c734913f79b8fc8d63f7`.
+- Camera frame decoding no longer waits for each HTTP resolver response. Each detection now starts its bounded resolver task without blocking the next animation-frame cycle; the existing 16-request in-flight ceiling, duplicate suppression, session-generation checks, timeout, cancellation and error feedback remain in force.
+- Added an integration contract proving the camera frame loop does not await `handleValue`, uses the capped resolver concurrency, and continues scheduling animation frames.
+- Files: `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx` and `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`.
+- Exact-head Actions for this implementation SHA: `tests` run `52100457329` pending, `operations-mysql` run `52100457357` pending, security runs `52100463277` and `52100457349` in progress at the last poll. No passing result is claimed for this SHA yet.
+- The prior static-quality repair at `f4952809ec0712983568c734913f79b8fc8d63f7` removed the duplicate test import and duplicate top-level binding and narrowed the declaration-only status union. Its latest exact-head Actions were still running when inspected; its security run had succeeded.
+- Current `development`: `e025071d4314072b4c82543da1e23b8dd1733779`. Compare remains diverged: 287 ahead / 205 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`. Reconciliation is deliberately deferred; do not merge, rebase or cherry-pick.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #181 remains open against `main`, untouched and unmerged.
+- NEXT: inspect exact-head CI results, run frontend scanner contracts and build, complete route-to-domain coverage review, then perform browser/camera/HID/Axe and physical-device acceptance. Do not claim end-to-end completeness until these acceptance gates pass. Persistent lot/serial genealogy remains outside this tranche until it can be attached safely to the immutable inventory movement/stocktake model.
