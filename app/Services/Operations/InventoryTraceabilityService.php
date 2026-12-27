@@ -546,16 +546,10 @@ class InventoryTraceabilityService
             $this->invalid('ردیابی این انتقال قبلاً ثبت شده است.');
         }
 
-        $hasTraceabilityHistoryBeforeTransfer = $this->hasTraceabilityHistory(
+        $hasTraceabilityHistoryBeforeTransfer = $this->hasProductTraceabilityHistory(
             $tenantId,
             $workspaceId,
             $productId,
-            $fromWarehouseId,
-        ) || $this->hasTraceabilityHistory(
-            $tenantId,
-            $workspaceId,
-            $productId,
-            $toWarehouseId,
         );
 
         if ($hasTraceabilityHistoryBeforeTransfer) {
@@ -607,16 +601,10 @@ class InventoryTraceabilityService
                 ->orderBy('id')
                 ->get(['traceability_unit_id', 'quantity']);
 
-            $hasTraceabilityHistory = $this->hasTraceabilityHistory(
+            $hasTraceabilityHistory = $this->hasProductTraceabilityHistory(
                 $tenantId,
                 $workspaceId,
                 $productId,
-                $fromWarehouseId,
-            ) || $this->hasTraceabilityHistory(
-                $tenantId,
-                $workspaceId,
-                $productId,
-                $toWarehouseId,
             );
             $shippedQuantity = '0.0000';
             foreach ($shippedAllocations as $allocation) {
@@ -752,16 +740,10 @@ class InventoryTraceabilityService
             $remaining = Decimal::subtract($remaining, $allocationQuantity);
         }
 
-        $hasTraceabilityHistory = $this->hasTraceabilityHistory(
+        $hasTraceabilityHistory = $this->hasProductTraceabilityHistory(
             $tenantId,
             $workspaceId,
             $productId,
-            $fromWarehouseId,
-        ) || $this->hasTraceabilityHistory(
-            $tenantId,
-            $workspaceId,
-            $productId,
-            $toWarehouseId,
         );
         if ($hasTraceabilityHistory && Decimal::compare($remaining, '0') !== 0) {
             $this->invalid('انتقال بخشی از موجودی ردیابی‌شده یا ورود موجودی بدون بچ/سریال به انبار ردیابی‌شده مجاز نیست.');
@@ -916,6 +898,19 @@ class InventoryTraceabilityService
     }
 
     /**
+     * Whether this product has any immutable lot/serial history in its workspace,
+     * regardless of warehouse. The product cannot silently fall back to
+     * untracked inventory in a second warehouse once traceability is enabled.
+     */
+    public function hasProductTraceabilityHistory(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+    ): bool {
+        return $this->traceabilityHistoryKinds($tenantId, $workspaceId, $productId) !== [];
+    }
+
+    /**
      * Attach FEFO lot/serial allocations to an already-created outbound movement.
      *
      * The caller must pass the movement produced inside its current stock
@@ -971,7 +966,7 @@ class InventoryTraceabilityService
         );
 
         if ($availableUnits === []) {
-            if ($this->hasTraceabilityHistory($tenantId, $workspaceId, $productId, $warehouseId)) {
+            if ($this->hasProductTraceabilityHistory($tenantId, $workspaceId, $productId)) {
                 $this->invalid('این انبار سابقه بچ/سریال دارد اما موجودی ردیابی‌شده آزاد ندارد؛ خروج از موجودی بدون ردیابی مجاز نیست.');
             }
 
@@ -1010,7 +1005,7 @@ class InventoryTraceabilityService
         ));
 
         if ($availableUnits === []) {
-            if ($this->hasTraceabilityHistory($tenantId, $workspaceId, $productId, $warehouseId)) {
+            if ($this->hasProductTraceabilityHistory($tenantId, $workspaceId, $productId)) {
                 $this->invalid(
                     $expectedType === 'sale'
                         ? 'موجودی قابل فروش فقط شامل بچ‌های منقضی یا گذشته از تاریخ Sell-By است.'
@@ -1191,11 +1186,10 @@ class InventoryTraceabilityService
             if ($existingCurrent->isNotEmpty()) {
                 $this->invalid('برگشت تولید دارای ردیابی است اما رسید اصلی شناسه ردیابی ندارد.');
             }
-            if ($this->hasTraceabilityHistory(
+            if ($this->hasProductTraceabilityHistory(
                 $tenantId,
                 $workspaceId,
                 (int) $output->product_id,
-                (int) $output->warehouse_id,
             )) {
                 $this->invalid('رسید تولید بدون بچ/سریال در انباری با سابقه ردیابی است؛ برگشت خودکار مجاز نیست.');
             }
@@ -1464,7 +1458,7 @@ class InventoryTraceabilityService
             ->get(['traceability_unit_id', 'quantity']);
 
         if ($originalAllocations->isEmpty()) {
-            if ($this->hasTraceabilityHistory($tenantId, $workspaceId, $productId, $warehouseId)) {
+            if ($this->hasProductTraceabilityHistory($tenantId, $workspaceId, $productId)) {
                 $this->invalid('مصرف اصلی بدون ردیابی در انباری با سابقه بچ/سریال ثبت شده است؛ برگشت خودکار مجاز نیست.');
             }
 
@@ -1585,7 +1579,7 @@ class InventoryTraceabilityService
         // traceability for this product. Never add an unlabelled return to a
         // warehouse with an established lot/serial history.
         if ($soldAllocations->isEmpty()) {
-            if ($this->hasTraceabilityHistory($tenantId, $workspaceId, $productId, $warehouseId)) {
+            if ($this->hasProductTraceabilityHistory($tenantId, $workspaceId, $productId)) {
                 $this->invalid('فروش اصلی بدون ردیابی ثبت شده اما انبار سابقه بچ/سریال دارد؛ مرجوعی خودکار مجاز نیست.');
             }
 
