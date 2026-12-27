@@ -514,6 +514,9 @@ test('unknown GS1 scans retain their parsed traceability attributes for review',
     assert.equal(result.status, 'unknown');
     assert.equal(result.line.gs1['10'], 'UNMATCHED-LOT');
     assert.equal(result.line.gs1['17'], '260301');
+
+    result.line.gs1['10'] = 'EXTERNAL-MUTATION';
+    assert.equal(session.queue[0].gs1['10'], 'UNMATCHED-LOT');
 });
 
 
