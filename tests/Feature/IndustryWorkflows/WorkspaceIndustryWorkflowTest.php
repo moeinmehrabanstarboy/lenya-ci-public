@@ -7183,11 +7183,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame($ledgerCount, DB::table('ledger_entries')->count());
         $this->assertSame($movementCount, DB::table('operations_inventory_movements')->count());
-        $this->assertSame(
-            [],
-            IndustryWorkflowCatalog::reportExportFields('auto_service', 'labor_entry'),
-            'Technician, timestamps and work summaries must not enter the generic CSV allowlist.',
-        );
+        $laborExportFields = IndustryWorkflowCatalog::reportExportFields('auto_service', 'labor_entry');
+        $this->assertSame(['service_order_reference'], array_keys($laborExportFields));
+        foreach (['technician', 'work_type', 'started_at', 'ended_at', 'break_minutes', 'work_summary'] as $privateField) {
+            $this->assertArrayNotHasKey($privateField, $laborExportFields);
+        }
     }
 
     public function test_auto_service_pack_settings_gate_promises_parts_and_vehicle_mileage(): void
