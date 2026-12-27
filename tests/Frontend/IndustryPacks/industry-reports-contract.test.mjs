@@ -25,6 +25,22 @@ const workflowService = read(
     'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php',
 );
 
+
+await test(
+    'generic Industry CSV exports only allow-listed fields and omits free-form titles',
+    () => {
+        const exportProjection = reportService.match(
+            /public function reportExportData\\([\\s\\S]*?public function create\\(/,
+        );
+        assert.ok(exportProjection, 'Expected the generic report projection.');
+        assert.doesNotMatch(exportProjection[0], /'title'/);
+        assert.doesNotMatch(reportController, /'عنوان'/);
+        assert.doesNotMatch(reportController, /\\$safe\\(\\$item->title\\)/);
+        assert.match(reportController, /'جزئیات تخصصی مجاز'/);
+        assert.match(reportController, /Cache-Control' => 'private, no-store'/);
+    },
+);
+
 await test(
     'Insurance report renders branch-scoped aggregate policy and claim metrics',
     () => {
