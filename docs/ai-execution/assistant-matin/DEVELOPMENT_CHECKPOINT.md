@@ -1046,3 +1046,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Static declarations: 31 ManufacturingWorkflowTest methods and 39 scanner frontend integration tests. These are counts from source, not execution results.
 - Last exact HEAD `bb7f85a`: security audit passed; SQLite full suite and MySQL full suite were still in progress at last poll. This commit requires fresh exact-head CI. No local execution claimed.
 - Development observed while preparing: `16dec1c5974c89e0157cee49624592ce995e6c23`; main unchanged: `0339f608ea3055254128e7008210a1311838a14d`. No rebase, merge or cherry-pick.
+
+
+## Universal Scanner — align GS1 helper names and regression fixtures — 2026-12-27
+
+- Starting HEAD: `39a7f96ad243c2a7aa5a33c1adf31861f20388ce`; branch: `feature/lenya-universal-scanner`.
+- Fixed the PHP helper call sites to use the actual `BarcodeValue::hasSupplementalGs1Metadata()` method in both Operations and Manufacturing. This resolves the 12 related undefined-method PHPUnit errors seen on the parent run.
+- Added direct unit coverage for GTIN-only versus lot/expiry/serial/measurement metadata; imported the DB facade required by the legacy barcode migration feature test.
+- Corrected PHP parser fixture to keep company-private AIs out of server parsing tests (the dedicated resolver-boundary test continues to assert AIs 90/91/99 are rejected). Corrected the AI 7022 negative case: attribute order is not itself invalid; the negative sample now genuinely omits its required trade-item association. Mirrored the AI 7022 fixture correction in JS tests.
+- The previous run also showed 13 errors and 1 failure, including the three issues above; no claim of passing tests. Exact-head tests and MySQL are still required.
+- Static declarations: 29 BarcodeValue unit methods, 16 universal scanner service feature methods, 56 scanner-core JS tests. Counts only.
+- Development observed while preparing: `ecee76bc316c7e136a622e4d7f0f3cfb83bd568d`; main unchanged: `0339f608ea3055254128e7008210a1311838a14d`. No history synchronization or merge.

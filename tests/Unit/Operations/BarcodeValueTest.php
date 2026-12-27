@@ -107,7 +107,7 @@ class BarcodeValueTest extends TestCase
     {
         $raw = '(00)123456789012995672(01)09506000134352(03)09506000134352'
             .'(10)LOT-42(11)250101(12)250201(13)250301(15)251231(16)251130(17)251231'
-            .'(20)01(21)SERIAL-01(22)RED(30)12(37)24(90)PARTNER-REF(99)INTERNAL-REF'
+            .'(20)01(21)SERIAL-01(22)RED(30)12(37)24'
             .'(235)TPX-REF(240)MFG-42(241)CUSTOMER-42(242)12345(243)PACK-01'
             .'(250)COMPONENT-01(251)SOURCE-01(253)1234567890128DOC-01'
             .'(254)WAREHOUSE-A(255)12345678901280001(400)PO-2026-001'
@@ -306,7 +306,7 @@ class BarcodeValueTest extends TestCase
             '(7020)REFURB-LOT-26(01)00036000291452',
             '(7021)FUNCTIONAL-A',
             '(7022)REVISION-02(01)00036000291452',
-            '(7022)REVISION-02(7021)FUNCTIONAL-A(01)00036000291452',
+            '(7022)REVISION-02(7021)FUNCTIONAL-A',
             '(7021)STATUS|INVALID',
             '(7022)123456789012995678901',
         ] as $invalid) {
@@ -741,6 +741,34 @@ class BarcodeValueTest extends TestCase
                 self::assertArrayHasKey('barcode', $exception->errors());
             }
         }
+    }
+
+
+    public function test_supplemental_gs1_metadata_detects_non_gtin_values(): void
+    {
+        self::assertFalse(BarcodeValue::hasSupplementalGs1Metadata([]));
+        self::assertFalse(BarcodeValue::hasSupplementalGs1Metadata([
+            '01' => '00036000291452',
+        ]));
+        self::assertFalse(BarcodeValue::hasSupplementalGs1Metadata([
+            '02' => '00036000291452',
+        ]));
+        self::assertTrue(BarcodeValue::hasSupplementalGs1Metadata([
+            '01' => '00036000291452',
+            '10' => 'LOT-42',
+        ]));
+        self::assertTrue(BarcodeValue::hasSupplementalGs1Metadata([
+            '01' => '00036000291452',
+            '17' => '251231',
+        ]));
+        self::assertTrue(BarcodeValue::hasSupplementalGs1Metadata([
+            '01' => '00036000291452',
+            '21' => 'SERIAL-001',
+        ]));
+        self::assertTrue(BarcodeValue::hasSupplementalGs1Metadata([
+            '01' => '00036000291452',
+            '3103' => '001250',
+        ]));
     }
 
 }

@@ -3992,7 +3992,7 @@ final class ManufacturingService
             $lookupValues,
             static fn (string $candidate): bool => $candidate !== '',
         )));
-        $hasSupplementalGs1Metadata = BarcodeValue::hasGs1SupplementalMetadata($gs1);
+        $hasSupplementalGs1Metadata = BarcodeValue::hasSupplementalGs1Metadata($gs1);
 
         $order = DB::table('manufacturing_production_orders')
             ->where('tenant_id', $tenant->getKey())

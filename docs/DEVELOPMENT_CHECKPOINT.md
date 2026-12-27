@@ -10356,3 +10356,11 @@ Six tests were added for:
 - Manufacturing material resolution now invokes the shared PHP GS1 resolver sanitizer before any barcode/SKU DB lookup. Direct AI 90–99 or malformed GS1 requests are rejected and cannot be echoed through resolver results; DataBar GTIN-only normalization remains supported.
 - Added PHP regression and frontend source contract. Static count: 31 manufacturing feature test methods; 39 scanner frontend integration tests; not runtime results.
 - Previous exact-head: security-audit passed, SQLite/MySQL suites were running. New exact-head CI still required. No merge or history sync; main unchanged.
+
+
+## Universal Scanner — GS1 helper and fixture corrections — 2026-12-27
+
+- Corrected Operations/Manufacturing PHP helper calls to the existing `hasSupplementalGs1Metadata()`; added PHP unit coverage and DB facade import for scanner legacy-backfill feature tests.
+- Removed server-private AIs from a broad server parser fixture while retaining dedicated rejection coverage; fixed invalid AI7022 negative fixtures in PHP and JS to test missing association rather than arbitrary AI order.
+- Prior CI showed 13 errors and 1 failure; these fixes target the reported causes. No green test result yet.
+- Branch remains separate/diverged, main untouched, no rebase/merge.

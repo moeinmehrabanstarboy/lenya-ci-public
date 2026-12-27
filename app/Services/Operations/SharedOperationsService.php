@@ -6103,7 +6103,7 @@ class SharedOperationsService
             $lookupValues,
             fn (string $candidate): bool => $candidate !== '',
         )));
-        $hasSupplementalGs1Metadata = BarcodeValue::hasGs1SupplementalMetadata($gs1);
+        $hasSupplementalGs1Metadata = BarcodeValue::hasSupplementalGs1Metadata($gs1);
 
         $candidateHashes = array_map(
             fn (string $candidate): string => hash('sha256', $candidate),
