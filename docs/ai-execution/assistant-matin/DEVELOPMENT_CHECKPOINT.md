@@ -369,3 +369,23 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted progress estimate: approximately **77%**. Remaining: structured lot/serial/expiry stock allocation domain and end-to-end genealogy; expanded GS1 fixtures/application identifiers; exact-head CI completion; physical camera/HID device and WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: collect current exact-head CI, fix actual failures; continue camera source lifecycle, keyboard input reliability, scan queue safety and accessibility. Do not merge/rebase/cherry-pick while the branch is diverged without explicit owner approval.
 - Git invariants: only `feature/lenya-universal-scanner`; no `main` changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Camera lifecycle and stale-startup hardening — 2026-12-26
+
+- Code commit `2a06f90b54065ad05a113ba87c717e9fbd57bcc9`: listen for the active media track's `ended` event, stop/release the camera and show a useful recovery message if the physical camera disconnects. Add generation guards after awaited device enumeration and after `video.play()` so a closed/switched session cannot revive stale camera state.
+- Code commit `be70dafe80843587bc351dd2c51513173e17913d`: after lazy decoder initialization, check the camera generation before calling `getUserMedia`. If the dialog was closed or the source changed while WASM initialized, dispose the decoder and do not request camera permission.
+- Regression commits `48a84ee0c060c69bf71140cb0df51f930c39a666` and `cc94a1cbdf46cd3457a69733a836ea4c68aed340`: assert track-ended handling, stale enumeration/play guards, and cancellation between decoder initialization and camera permission request.
+- Earlier work carried forward: receipt/order/stocktake scanner quantities use BigInt-backed finance helpers; camera decode cadence is throttled to 120ms; keyboard HID payload limit is 512; GS1 resolver checks all direct/equivalent owners for ambiguity.
+
+### Exact-head CI
+- Latest test SHA: `cc94a1cbdf46cd3457a69733a836ea4c68aed340`.
+- Tests run `52028449153`: pending.
+- Security Audit `52028449149`: pending.
+- Operations MySQL `52028449092`: queued.
+- No suite pass claimed; no local Node/PHPUnit/type/build execution is available in this GitHub connector-only environment.
+
+### Branch / next actions
+- Live comparison: feature branch is 96 commits ahead / 26 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. Keep working only on this branch and do not merge/rebase/cherry-pick without explicit authorization. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Weighted mission estimate approximately **78%**. Remaining: structured lot/serial/expiry allocation persistence in the immutable stock ledger; complete GS1 accepted fixtures; exact-head CI; physical camera/HID device, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: inspect the latest Actions; continue independent scanner lifecycle, device recovery, queue integrity and accessibility hardening. Defer deep lot-ledger schema until the diverged branch is reconciled with owner authorization.
+- Git invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
