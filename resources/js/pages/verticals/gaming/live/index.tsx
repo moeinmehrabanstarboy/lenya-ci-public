@@ -1506,7 +1506,10 @@ export default function GamingLiveOperations() {
                                             role="note"
                                             className="text-sm leading-6 text-muted-foreground"
                                         >
-                                            {translate(locale, 'gaming.stationCreateHint')}
+                                            {translate(
+                                                locale,
+                                                'gaming.stationCreateHint',
+                                            )}
                                         </p>
                                         <label className="grid gap-1 text-sm">
                                             نام ایستگاه

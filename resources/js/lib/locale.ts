@@ -3949,7 +3949,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.gaming.view': 'مشاهده مرکز بازی',
         'gaming.stationStatusHint':
             'برای هر تغییر وضعیت، دلیل کوتاه و مشخص وارد کنید. وضعیت‌های مقصد با وضعیت فعلی ایستگاه محدود می‌شوند و سرور نسخه و اعتبار گذار را دوباره بررسی می‌کند.',
-        'gaming.stationCreateHint': "نامی قابل‌تشخیص برای ایستگاه انتخاب کنید، نوع دستگاه را مطابق تجهیز واقعی مشخص کنید و ظرفیت را بین ۱ تا ۵۰ وارد کنید؛ ثبت نهایی در سرور اعتبارسنجی می‌شود.",
+        'gaming.stationCreateHint':
+            'نامی قابل‌تشخیص برای ایستگاه انتخاب کنید، نوع دستگاه را مطابق تجهیز واقعی مشخص کنید و ظرفیت را بین ۱ تا ۵۰ وارد کنید؛ ثبت نهایی در سرور اعتبارسنجی می‌شود.',
         'workspace.rbac.permission.gaming.manage': 'مدیریت عملیات روزانه گیم‌نت',
         'workspace.rbac.permission.gaming.configuration.manage':
             'مدیریت تعرفه‌ها، بسته‌ها و تنظیمات گیم‌نت',
@@ -8077,7 +8078,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.gaming.view': 'View gaming center',
         'gaming.stationStatusHint':
             'Enter a clear reason for every status change. Available destination states depend on the station’s current state, and the server rechecks the revision and transition.',
-        'gaming.stationCreateHint': "Choose a recognizable station name, select the actual device type, and set a capacity from 1 to 50. The server validates the registration.",
+        'gaming.stationCreateHint':
+            'Choose a recognizable station name, select the actual device type, and set a capacity from 1 to 50. The server validates the registration.',
         'workspace.rbac.permission.gaming.manage':
             'Manage daily gaming operations',
         'workspace.rbac.permission.gaming.configuration.manage':
@@ -11764,7 +11766,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.gaming.view': '查看游戏中心',
         'gaming.stationStatusHint':
             '每次更改状态都请填写清晰原因。可选目标状态取决于设备当前状态，服务器会再次校验版本和状态转换。',
-        'gaming.stationCreateHint': "请为设备选择易于识别的名称，准确选择设备类型，并将容量设为 1 至 50；注册信息会由服务器校验。",
+        'gaming.stationCreateHint':
+            '请为设备选择易于识别的名称，准确选择设备类型，并将容量设为 1 至 50；注册信息会由服务器校验。',
         'workspace.rbac.permission.gaming.manage': '管理游戏中心日常运营',
         'workspace.rbac.permission.gaming.configuration.manage':
             '管理费率、套餐和游戏设置',
@@ -16087,7 +16090,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.gaming.view': 'Afficher le centre de jeux',
         'gaming.stationStatusHint':
             'Indiquez un motif clair pour chaque changement d’état. Les états proposés dépendent de l’état actuel de la station ; le serveur revérifie la version et la transition.',
-        'gaming.stationCreateHint': "Choisissez un nom de station facile à reconnaître, sélectionnez le type d’appareil réel et définissez une capacité de 1 à 50. Le serveur valide l’enregistrement.",
+        'gaming.stationCreateHint':
+            'Choisissez un nom de station facile à reconnaître, sélectionnez le type d’appareil réel et définissez une capacité de 1 à 50. Le serveur valide l’enregistrement.',
         'workspace.rbac.permission.gaming.manage':
             'Gérer les opérations quotidiennes du centre de jeux',
         'workspace.rbac.permission.gaming.configuration.manage':
@@ -20303,7 +20307,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.gaming.view': 'Просмотр игрового центра',
         'gaming.stationStatusHint':
             'Укажите понятную причину для каждого изменения состояния. Доступные целевые состояния зависят от текущего состояния станции; сервер повторно проверяет версию и допустимость перехода.',
-        'gaming.stationCreateHint': "Выберите понятное название станции, укажите фактический тип устройства и задайте вместимость от 1 до 50. Сервер проверит регистрацию.",
+        'gaming.stationCreateHint':
+            'Выберите понятное название станции, укажите фактический тип устройства и задайте вместимость от 1 до 50. Сервер проверит регистрацию.',
         'workspace.rbac.permission.gaming.manage':
             'Управление ежедневной работой игрового центра',
         'workspace.rbac.permission.gaming.configuration.manage':

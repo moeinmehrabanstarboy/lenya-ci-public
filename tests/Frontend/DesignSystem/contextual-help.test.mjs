@@ -3409,7 +3409,6 @@ void test('Gaming station status guidance is translated and associated with ever
     );
 });
 
-
 void test('Gaming station creation guidance is translated and associated with its fields', () => {
     const key = 'gaming.stationCreateHint';
     assert.equal(
@@ -3422,7 +3421,9 @@ void test('Gaming station creation guidance is translated and associated with it
         /translate\(\s*locale,\s*'gaming\.stationCreateHint',?\s*\)/,
     );
 
-    const titleIndex = gamingOverviewPage.indexOf('<CardTitle>ثبت ایستگاه جدید</CardTitle>');
+    const titleIndex = gamingOverviewPage.indexOf(
+        '<CardTitle>ثبت ایستگاه جدید</CardTitle>',
+    );
     const formStart = gamingOverviewPage.indexOf('<form', titleIndex);
     const formEnd = gamingOverviewPage.indexOf('</form>', formStart);
     assert.ok(titleIndex >= 0 && formStart > titleIndex && formEnd > formStart);
@@ -3431,7 +3432,8 @@ void test('Gaming station creation guidance is translated and associated with it
     assert.match(form, /id="gaming-station-create-guidance"/);
     assert.match(form, /role="note"/);
     assert.equal(
-        [...form.matchAll(/aria-describedby="gaming-station-create-guidance"/g)].length,
+        [...form.matchAll(/aria-describedby="gaming-station-create-guidance"/g)]
+            .length,
         3,
         'Station name, device type and capacity must announce the creation guidance',
     );
