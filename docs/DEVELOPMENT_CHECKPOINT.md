@@ -10029,3 +10029,15 @@ Six tests were added for:
 - Live comparison at implementation time: 160 ahead / 36 behind development; common base 750458485f80ac9a5798574208905e6bccbc0843. development observed at 6706a85bc2f6bd7095e5687a796df487a44424ff. main unchanged at 0339f608ea3055254128e7008210a1311838a14d.
 - Remaining acceptance: exact-head CI green; divergence reconciliation with explicit authorization; real camera and USB/Bluetooth HID tests on desktop/mobile browsers; accessibility/keyboard/screen-reader review; no physical device acceptance claimed.
 - Work only on feature/lenya-universal-scanner; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Assistant Matin — Universal Scanner GS1 asset and refurbishment status coverage — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test commit `a18c6281d4b07a2765c82e13b7a7795ad01a0f80`; assistant checkpoint sync `98fa2913393951c433781128e760928a25edff17`.
+- Added PHP/JavaScript parsing parity for GS1 AI 7020 Refurbishment lot ID, AI 7021 Functional status and AI 7022 Revision status (X82, 1–20 chars, FNC1-delimited); values are included in scan traceability review. Added JS/PHP regressions for valid values, invalid symbols/lengths and FNC1 boundaries.
+- Added UI display for 7020/7021/7022. Previously added date/sector AIs 7003, 7006, 7007 and 7011 remain supported; AI7007 range ordering still rejects equal/reversed ranges using GS1 century logic.
+- Static inspection: 40 JS unit test declarations and 19 PHP test methods, no duplicate names; integration contract 321 lines. Static only, not runtime passes.
+- GS1 references: `https://ref.gs1.org/ai/7020`, `/7021`, `/7022`. Parser validates formats but does not yet enforce all mandatory AI associations or sector applicability.
+- Exact-head CI for `a18c6281d4b07a2765c82e13b7a7795ad01a0f80`: Tests `52030484636` pending; Operations MySQL `52030484589` in progress; Security Audit `52030484550` in progress. No suite pass claimed; no local Node/PHPUnit/type/build/browser/device suite executed in this session.
+- Live feature comparison: 170 ahead / 36 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Estimate approximately 84%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; broader GS1 mandatory association/applicability validation and more verified AI coverage; exact-head CI completion; physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer deep stock genealogy schema until owner-authorized reconciliation with current development inventory contracts.
