@@ -800,6 +800,8 @@ export default function UniversalScannerDialog({
                                         {item.gs1['8017'] ? <span>شناسه خدمت ارائه‌دهنده GSRN: <bdi dir="ltr">{item.gs1['8017']}</bdi></span> : null}
                                         {item.gs1['8018'] ? <span>شناسه خدمت دریافت‌کننده GSRN: <bdi dir="ltr">{item.gs1['8018']}</bdi></span> : null}
                                         {item.gs1['8019'] ? <span>شناسه نمونه خدمت (AI 8019): <bdi dir="ltr">{item.gs1['8019']}</bdi></span> : null}
+                                        {item.gs1['8026'] ? <span>محتوای قطعات ITIP (AI 8026): <bdi dir="ltr">{item.gs1['8026']}</bdi></span> : null}
+                                        {item.gs1['8030'] ? <span>امضای دیجیتال GS1 (AI 8030، بدون اعتبارسنجی رمزنگارانه): <bdi dir="ltr">{item.gs1['8030']}</bdi></span> : null}
 
                                 {item.serialized ? <span>مقدار این ردیف به‌دلیل شناسه سریالی روی ۱ ثابت است.</span> : null}
                                     </div>
