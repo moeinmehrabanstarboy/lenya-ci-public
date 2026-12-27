@@ -956,7 +956,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -969,7 +969,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 >
                                     <option value="draft">پیش‌نویس</option>
                                     <option value="published">
@@ -988,7 +988,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                         )
                                     }
                                     maxLength={180}
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -1087,7 +1087,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
+                                                className="h-11 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
                                             >
                                                 <option value="">
                                                     بدون تصویر
