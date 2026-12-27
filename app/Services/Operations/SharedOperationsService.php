@@ -4323,7 +4323,8 @@ class SharedOperationsService
         if (! $product->track_inventory) {
             throw ValidationException::withMessages(['product_id' => 'برای خدمت بدون موجودی امکان گردش انبار وجود ندارد.']);
         }
-        if (Decimal::compare($delta, '0') < 0 && $type !== 'transfer_out') {
+        if (Decimal::compare($delta, '0') < 0
+            && ! in_array($type, ['transfer_out', 'branch_transfer_out', 'branch_transfer_out_transit'], true)) {
             $traceableOnHand = DB::table('operations_inventory_movement_traceability as allocations')
                 ->join('operations_inventory_movements as tracked_movements', function ($join): void {
                     $join->on('tracked_movements.id', '=', 'allocations.movement_id')
@@ -5014,13 +5015,15 @@ class SharedOperationsService
                         ? (string) $sourceBalance->valuation_currency
                         : null;
 
+                    $sourceMovementKey = $baseKey.'-source-out';
+                    $transitMovementKey = $baseKey.'-transit-in';
                     $this->applyStock(
                         $tenantId,
                         $workspaceId,
                         $productId,
                         (int) $item['source_warehouse_id'],
                         '-'.$quantity,
-                        $baseKey.'-source-out',
+                        $sourceMovementKey,
                         (int) $actor->getKey(),
                         'branch_transfer_out',
                         'branch_operation_transfer',
@@ -5033,7 +5036,7 @@ class SharedOperationsService
                         $productId,
                         $transitWarehouseId,
                         $quantity,
-                        $baseKey.'-transit-in',
+                        $transitMovementKey,
                         (int) $actor->getKey(),
                         'branch_transfer_in_transit',
                         'branch_operation_transfer',
@@ -5041,6 +5044,35 @@ class SharedOperationsService
                         null,
                         $transferUnitCost,
                         $transferCurrency,
+                    );
+
+                    $sourceMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('idempotency_key', $sourceMovementKey)
+                        ->value('id');
+                    $transitMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('idempotency_key', $transitMovementKey)
+                        ->value('id');
+
+                    if ($sourceMovementId < 1 || $transitMovementId < 1) {
+                        throw ValidationException::withMessages([
+                            'quantity' => 'گردش‌های ارسال بین‌شعبه‌ای برای ثبت ردیابی پیدا نشدند.',
+                        ]);
+                    }
+
+                    app(InventoryTraceabilityService::class)->mirrorBranchTransfer(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        (int) $item['source_warehouse_id'],
+                        $transitWarehouseId,
+                        $sourceMovementId,
+                        $transitMovementId,
+                        $actor,
+                        'ship',
                     );
                 } else {
                     $transitBalance = DB::table('operations_stock_balances')
@@ -5054,13 +5086,15 @@ class SharedOperationsService
                         ? (string) $transitBalance->valuation_currency
                         : null;
 
+                    $transitOutMovementKey = $baseKey.'-transit-out';
+                    $destinationMovementKey = $baseKey.'-destination-in';
                     $this->applyStock(
                         $tenantId,
                         $workspaceId,
                         $productId,
                         $transitWarehouseId,
                         '-'.$quantity,
-                        $baseKey.'-transit-out',
+                        $transitOutMovementKey,
                         (int) $actor->getKey(),
                         'branch_transfer_out_transit',
                         'branch_operation_transfer',
@@ -5073,7 +5107,7 @@ class SharedOperationsService
                         $productId,
                         (int) $item['destination_warehouse_id'],
                         $quantity,
-                        $baseKey.'-destination-in',
+                        $destinationMovementKey,
                         (int) $actor->getKey(),
                         'branch_transfer_received',
                         'branch_operation_transfer',
@@ -5081,6 +5115,35 @@ class SharedOperationsService
                         null,
                         $transferUnitCost,
                         $transferCurrency,
+                    );
+
+                    $transitOutMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('idempotency_key', $transitOutMovementKey)
+                        ->value('id');
+                    $destinationMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('idempotency_key', $destinationMovementKey)
+                        ->value('id');
+
+                    if ($transitOutMovementId < 1 || $destinationMovementId < 1) {
+                        throw ValidationException::withMessages([
+                            'quantity' => 'گردش‌های دریافت بین‌شعبه‌ای برای ثبت ردیابی پیدا نشدند.',
+                        ]);
+                    }
+
+                    app(InventoryTraceabilityService::class)->mirrorBranchTransfer(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        $transitWarehouseId,
+                        (int) $item['destination_warehouse_id'],
+                        $transitOutMovementId,
+                        $destinationMovementId,
+                        $actor,
+                        'receive',
                     );
                 }
             }
