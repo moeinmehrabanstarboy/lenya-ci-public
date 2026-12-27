@@ -1433,7 +1433,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
         try {
             (require database_path('migrations/2026_12_24_001100_create_financial_commerce_settlement_evidence.php'))->down();
             $this->fail('Settlement evidence must prevent rollback of its immutable storage migration.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable financial data', $exception->getMessage());
         }
 
