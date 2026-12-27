@@ -150,6 +150,54 @@ test('GS1 two-digit dates use the current-century rolling window', () => {
     );
 });
 
+test('GS1 sector date AIs parse optional dates and validate date-time fields', () => {
+    const currentYear = 2026;
+
+    assert.deepEqual(
+        parseGs1ElementString('(7003)2603011430', { currentYear }),
+        { '7003': '2603011430' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(7006)260301', { currentYear }),
+        { '7006': '260301' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(7007)260301260331', { currentYear }),
+        { '7007': '260301260331' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(7007)260301', { currentYear }),
+        { '7007': '260301' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(7011)2603011430', { currentYear }),
+        { '7011': '2603011430' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(7011)260301', { currentYear }),
+        { '7011': '260301' },
+    );
+
+    assert.deepEqual(
+        parseGs1ElementString('7007260301260331\x1d10LOT-7007', { currentYear }),
+        { '10': 'LOT-7007', '7007': '260301260331' },
+    );
+
+    for (const invalid of [
+        '(7003)2603012460',
+        '(7006)260229',
+        '(7007)260301260229',
+        '(7007)26030126033',
+        '(7011)2603012460',
+        '(7011)260301123',
+    ]) {
+        assert.throws(
+            () => parseGs1ElementString(invalid, { currentYear }),
+            'Malformed sector-specific GS1 date values must be rejected: ' + invalid,
+        );
+    }
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
