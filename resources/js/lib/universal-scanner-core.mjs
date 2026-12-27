@@ -97,8 +97,13 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '423': { min: 4, max: 15, numeric: true },
     '427': { min: 1, max: 3, characterSet: 'x' },
     '7003': { min: 10, max: 10, numeric: true, validLengths: [10], dateTime: true },
+    '7004': { min: 0, max: 4, numeric: true },
+    '7005': { min: 1, max: 12, characterSet: 'x' },
     '7006': { min: 6, max: 6, numeric: true, validLengths: [6], date: true },
     '7007': { min: 6, max: 12, numeric: true, validLengths: [6, 12], datePair: true },
+    '7008': { min: 1, max: 3, characterSet: 'x' },
+    '7009': { min: 1, max: 10, characterSet: 'x' },
+    '7010': { min: 1, max: 2, characterSet: 'x' },
     '7011': { min: 6, max: 10, numeric: true, validLengths: [6, 10], dateTime: true },
     '7020': { min: 1, max: 20, characterSet: 'x' },
     '7021': { min: 1, max: 20, characterSet: 'x' },
@@ -122,7 +127,7 @@ const GS1_X82_REGEX = /^[!%-?A-Z_a-z"]+$/u;
 const GS1_DATE_AIS = new Set(['11', '12', '13', '15', '16', '17']);
 const GS1_TRACEABILITY_AIS = Object.freeze([
     '00', '10', '11', '13', '15', '16', '17', '20', '21', '22', '250',
-    '7003', '7006', '7007', '7011', '7020', '7021', '7022',
+    '7003', '7004', '7005', '7006', '7007', '7008', '7009', '7010', '7011', '7020', '7021', '7022',
     '8002', '8003', '8004', '8006', '8008', '8017', '8018',
 ]);
 
@@ -360,7 +365,7 @@ function validateGs1Data(ai, value, metadata, currentYear) {
         throw new Error('Invalid GS1 data length for application identifier: ' + ai);
     }
 
-    if (metadata.numeric && !/^\d+$/u.test(value)) {
+    if (metadata.numeric && value !== '' && !/^\d+$/u.test(value)) {
         throw new Error('GS1 numeric data contains non-digits: ' + ai);
     }
 
