@@ -481,7 +481,7 @@ final class BarcodeValue
                 'fixed' => null, 'min' => 4, 'max' => 18, 'numeric' => true,
                 'numeric_prefix' => 3, 'suffix_character_set' => null, 'character_set' => null,
                 'check_digit_length' => 0, 'date' => false,
-                'prefix_starts_with' => null, 'valid_lengths' => null, 'date_time' => false,
+                'prefix_starts_with' => null, 'valid_lengths' => null, 'date_time' => false, 'date_pair' => false,
             ];
         }
 
@@ -498,7 +498,8 @@ final class BarcodeValue
      *   suffix_character_set: string|null,
      *   character_set: string|null,
      *   check_digit_length: int,
-     *   date: bool
+     *   date: bool,
+     *   date_pair: bool
      * } $meta
      */
     private static function validateGs1AiData(string $ai, string $data, array $meta, int $currentYear): void
