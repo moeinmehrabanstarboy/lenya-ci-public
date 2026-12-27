@@ -46,6 +46,7 @@ type Overview = {
     payments: {
         pending_older_than_30m: number;
         gateway_unknown_older_than_30m: number;
+        vandar_withdrawals_awaiting_reconciliation: number;
         failed_last_30d: number;
         refund_review: number;
         last_paid_at: string | null;
@@ -396,6 +397,13 @@ export default function PlatformAdminDashboard({
                             value={overview.payments.gateway_unknown_older_than_30m}
                             detail="درخواست‌هایی که پاسخ نهایی درگاه برای آن‌ها تأیید نشده است"
                             icon={<Activity aria-hidden="true" />}
+                            tone="amber"
+                        />
+                        <MetricCard
+                            label="برداشت وندار در انتظار تطبیق"
+                            value={overview.payments.vandar_withdrawals_awaiting_reconciliation}
+                            detail="برداشت‌های دارای شناسه Provider با وضعیت نهایی‌نشده"
+                            icon={<CreditCard aria-hidden="true" />}
                             tone="amber"
                         />
                         <MetricCard
