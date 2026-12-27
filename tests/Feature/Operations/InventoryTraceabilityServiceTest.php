@@ -184,6 +184,14 @@ class InventoryTraceabilityServiceTest extends TestCase
             ['2.0000', '3.0000'],
             collect($movementInHistory->traceability)->pluck('quantity')->all(),
         );
+        $visibleTraceabilityBalances = collect($pageData['records']['traceabilityBalances']->items())
+            ->where('warehouse_id', $warehouseId)
+            ->sortBy('identifier')
+            ->values();
+        self::assertSame(['LOT-ALPHA', 'LOT-BETA'], $visibleTraceabilityBalances->pluck('identifier')->all());
+        self::assertSame(['2.0000', '3.0000'], $visibleTraceabilityBalances->pluck('on_hand_quantity')->map(
+            static fn ($value): string => (string) $value,
+        )->all());
 
         self::assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
@@ -352,6 +360,22 @@ class InventoryTraceabilityServiceTest extends TestCase
         ];
         self::assertSame($expectedSecondTransfer, $readAllocations($secondOutId));
         self::assertSame($expectedSecondTransfer, $readAllocations($secondInId));
+
+        $pageData = $operations->pageData($workspace->getKey(), $owner, 'inventory');
+        $destinationTraceability = collect($pageData['records']['traceabilityBalances']->items())
+            ->where('warehouse_id', $destinationWarehouseId)
+            ->sortBy('identifier')
+            ->values();
+        self::assertSame(['LOT-EARLY', 'LOT-LATE'], $destinationTraceability->pluck('identifier')->all());
+        self::assertSame(['2.0000', '3.0000'], $destinationTraceability->pluck('on_hand_quantity')->map(
+            static fn ($value): string => (string) $value,
+        )->all());
+        self::assertSame(
+            0,
+            collect($pageData['records']['traceabilityBalances']->items())
+                ->where('warehouse_id', $sourceWarehouseId)
+                ->count(),
+        );
     }
 
     public function test_untraced_outbound_workflows_cannot_silently_consume_lot_tracked_stock(): void
