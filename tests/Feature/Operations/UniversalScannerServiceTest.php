@@ -782,7 +782,7 @@ class UniversalScannerServiceTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business('بارکد GS1 قدیمی دارای بچ');
         $service = app(SharedOperationsService::class);
-        $productId = $this->product($owner, $workspace, 'SCANNER-LEGACY-GS1-001', '036000291452');
+        $productId = $this->product($owner, $workspace, 'SCANNER-LEGACY-GS1-001');
         $legacyValue = '(01)00036000291452(10)LOT-LEGACY-42';
 
         DB::table('operations_products')
