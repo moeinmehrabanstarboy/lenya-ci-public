@@ -1099,6 +1099,60 @@ class SharedOperationsService
             ->orderByDesc('operations_inventory_movements.id')
             ->paginate(20)
             ->withQueryString();
+
+        $movementIds = $movements->getCollection()
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $traceabilityByMovement = [];
+        if ($movementIds !== []) {
+            $traceabilityByMovement = DB::table('operations_inventory_movement_traceability as allocation')
+                ->join('operations_inventory_traceability_units as traceability_units', function ($join): void {
+                    $join->on('traceability_units.id', '=', 'allocation.traceability_unit_id')
+                        ->on('traceability_units.tenant_id', '=', 'allocation.tenant_id')
+                        ->on('traceability_units.workspace_id', '=', 'allocation.workspace_id')
+                        ->on('traceability_units.product_id', '=', 'allocation.product_id');
+                })
+                ->where('allocation.tenant_id', $tenant->getKey())
+                ->where('allocation.workspace_id', $workspace->getKey())
+                ->whereIn('allocation.movement_id', $movementIds)
+                ->orderBy('allocation.movement_id')
+                ->orderBy('allocation.id')
+                ->get([
+                    'allocation.movement_id',
+                    'allocation.product_id',
+                    'allocation.quantity',
+                    'traceability_units.kind',
+                    'traceability_units.identifier',
+                    'traceability_units.lot_code',
+                    'traceability_units.expiry_ai',
+                    'traceability_units.production_ai',
+                    'traceability_units.packaging_ai',
+                    'traceability_units.best_before_ai',
+                    'traceability_units.sell_by_ai',
+                ])
+                ->groupBy('movement_id')
+                ->map(static fn ($rows): array => $rows->map(static fn ($row): array => [
+                    'product_id' => (int) $row->product_id,
+                    'kind' => (string) $row->kind,
+                    'identifier' => (string) $row->identifier,
+                    'lot_code' => $row->lot_code !== null ? (string) $row->lot_code : null,
+                    'quantity' => (string) $row->quantity,
+                    'expiry_ai' => $row->expiry_ai !== null ? (string) $row->expiry_ai : null,
+                    'production_ai' => $row->production_ai !== null ? (string) $row->production_ai : null,
+                    'packaging_ai' => $row->packaging_ai !== null ? (string) $row->packaging_ai : null,
+                    'best_before_ai' => $row->best_before_ai !== null ? (string) $row->best_before_ai : null,
+                    'sell_by_ai' => $row->sell_by_ai !== null ? (string) $row->sell_by_ai : null,
+                ])->values()->all())
+                ->all();
+        }
+
+        $movements->getCollection()->transform(static function ($movement) use ($traceabilityByMovement) {
+            $movement->traceability = $traceabilityByMovement[(string) $movement->id] ?? [];
+
+            return $movement;
+        });
+
         $purchaseOrdersQuery = DB::table('operations_purchase_orders')
             ->where('operations_purchase_orders.tenant_id', $tenant->id)
             ->where('operations_purchase_orders.workspace_id', $workspace->id)
