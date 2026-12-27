@@ -406,3 +406,12 @@
 - Previous completed baseline `07e89484` passed the recorded SQLite/frontend/build/Browser-Axe/MySQL/Security suites, but is not treated as validation of the current HEAD.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push. Local WAMP and owner-side mobile/keyboard/screen-reader review remain pending.
 - NEXT: poll exact-HEAD tests/MySQL, inspect and fix only evidence-backed failures, then continue remaining operational contextual guidance and browser/accessibility acceptance.
+
+
+## Assistant 2 UX — POS receiving-account guidance association — 2026-12-26
+
+- On `development`, added a stable note ID to the localized POS receiving-account hint and connected the account selector through the existing `SelectField.describedBy` API. Existing validation-error descriptions continue to be merged by the shared field component.
+- Added a frontend source contract asserting the note ID and selector association. The receiving-account hint is already present in all five supported locales; no new copy or locale changes were required.
+- No POS pricing, amount calculation, posting, account eligibility, permission or persistence behavior changed.
+- Implementation commit: `5e09b517ca42d3899ad2766e5d64bee93afad622`; contract test commit: `8f8a5cfafd46e60076cea710f470228fb23d017f`.
+- Tests have not yet been executed for these exact commits in this environment. NEXT: verify formatter, frontend contract, build, Browser/Axe, MySQL and security workflows for the new head; then continue audit of remaining operational forms.
