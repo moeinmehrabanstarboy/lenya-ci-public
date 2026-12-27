@@ -778,3 +778,27 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Static verification: validator rule present in both PHP and JS; 49 JS test declarations and 24 PHPUnit test methods. No local runtime test suite was executed.
 - Exact-head CI after this change is required; no passing result claimed. Branch remains diverged from development; no merge/rebase/cherry-pick.
 - Work only on `feature/lenya-universal-scanner`; main untouched.
+
+## GS1 internal-company AI local-only handling — 2026-12-26
+
+### Privacy boundary
+- Core commit `1c1eaa8efe9e3d98bc94f8a3ef95fde73f8d6241` adds GS1 internal AI 90–99 recognition, traceability identity retention, and exported `prepareGs1ResolverValue()`.
+- `prepareGs1ResolverValue()` parses GS1 locally. If no internal AI is present, it leaves the value unchanged. If internal AI 90–99 exists, it reconstructs a parenthesized GS1 element string containing only public AIs for resolver use and returns only the internal AI numbers for local classification. If the barcode contains only internal AIs, resolverValue is null; malformed GS1 is rejected locally.
+- Dialog change `ab9af72ee4ee007988d7c45b78bde50e7d200341` uses the sanitized `resolverValue` in the network body. The original scan value is passed only to the local MultiScanSession. An internal-only scan becomes a local unknown queue item and makes no resolver request.
+- UI commit `d26845e4003bdd112ace42a785ac3c3b0e0fd261` displays internal AIs as organization-only/local data and explicitly says fields 90–99 are not sent for server resolution.
+- Local-only queue outcome fix `afbd1862d269917ed3a92b5b575242805c72a271` avoids false success messages when queue is full, session is inactive, or a duplicate is seen.
+- Unit tests commit `54eadfa9e282d62c8cc370b73b6efc109ef28b58` cover mixed public+internal redaction, internal-only no resolver value, invalid private fields, and retention in the local queue after the resolver returns only public metadata. Integration contract `d2f9069f4a1e96a9e688dfb6ef14b8ded61ca449` verifies sanitized request body, internal-only no-network branch, local-only UI, and accurate queue-limit/duplicate feedback.
+
+### Exact-head review / CI
+- Current code/test SHA: `d2f9069f4a1e96a9e688dfb6ef14b8ded61ca449`.
+- Tests run `52033318503`: pending, no job rows surfaced yet.
+- Operations MySQL `52033318486`: in progress (container initialization).
+- Security Audit `52033318490`: in progress (checkout/PHP setup stage).
+- Static inspection: 51 JS unit test declarations and 24 PHP test methods, no duplicate names; integration contract 370 lines / 25 declarations. Static only; no local Node/PHPUnit/TypeScript/build/browser/hardware suite was executed.
+- No passing CI result claimed. Await exact-head Actions results before claiming verification.
+
+### Branch / next work
+- Current live compare: feature branch **244 commits ahead / 59 behind** `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged; no merge/rebase/cherry-pick is authorized. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Weighted mission estimate approximately **90%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: verify current Actions; continue independent scanner correctness, local-data privacy, hardware recovery and accessibility. Do not implement persistent inventory genealogy against the stale, diverged inventory contracts; that requires owner-approved reconciliation with current development.
+- Git invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
