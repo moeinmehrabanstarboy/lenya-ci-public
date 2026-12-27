@@ -39,7 +39,9 @@ const contextualHelpRoutes = readFileSync(
     'utf8',
 );
 const bankReconciliationPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/bank-reconciliation/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/bank-reconciliation/index.tsx',
+    ),
     'utf8',
 );
 const financialAccountsPage = readFileSync(
