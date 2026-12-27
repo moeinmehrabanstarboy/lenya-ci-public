@@ -661,8 +661,10 @@ test('purchase receipt preserves GS1 lot and serial metadata as immutable moveme
 
 test('warehouse transfers carry FEFO lot and serial allocations while unsupported outflows stay blocked', () => {
     assert.match(inventoryTraceabilityService, /public function mirrorWarehouseTransfer/);
-    assert.match(inventoryTraceabilityService, /units\.expiry_ai IS NULL THEN 1 ELSE 0 END/);
+    assert.match(inventoryTraceabilityService, /BarcodeValue::gs1DateSortKey\(\$encoded, \$currentYear\)/);
+    assert.match(inventoryTraceabilityService, /\['expiry_ai', 'best_before_ai', 'sell_by_ai'\]/);
     assert.match(inventoryTraceabilityService, /operations_inventory_movement_traceability/);
+    assert.match(operationsService, /public static function gs1DateSortKey/);
     assert.match(operationsService, /app\(InventoryTraceabilityService::class\)->mirrorWarehouseTransfer/);
     assert.match(operationsService, /Decimal::compare\(\$delta, '0'\) < 0 && \$type !== 'transfer_out'/);
     assert.match(operationsService, /این انبار موجودی دارای بچ یا سریال دارد/);
