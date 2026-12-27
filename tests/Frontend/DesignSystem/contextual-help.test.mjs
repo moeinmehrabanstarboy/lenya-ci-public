@@ -465,6 +465,14 @@ const branchIndexPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/branches/index.tsx'),
     'utf8',
 );
+const workspaceBrandingPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/branding/edit.tsx'),
+    'utf8',
+);
+const workspaceIndustryPacksPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/industry-packs/index.tsx'),
+    'utf8',
+);
 const branchMembersPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/branches/members/index.tsx',
@@ -3469,6 +3477,8 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['AI assistant composer', assistantComposer],
         ['Store purchase payments', storePurchasePaymentsPage],
         ['Payroll reports', payrollReportsPage],
+        ['Workspace branding', workspaceBrandingPage],
+        ['Workspace industry packs', workspaceIndustryPacksPage],
         ['Budgets', budgetsPage],
         ['Data exchange import', dataExchangeImportPage],
         ['Data exchange', dataExchangePage],
