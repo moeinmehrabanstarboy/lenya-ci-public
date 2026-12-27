@@ -1028,6 +1028,7 @@ final class IndustryPackRegistryTest extends TestCase
         $defaults = IndustryPackSettingsSchemaRegistry::defaults('car_wash.operations');
         $this->assertSame('month', $defaults['default_period']);
         $this->assertFalse($defaults['require_bay_before_assignment']);
+        $this->assertFalse($defaults['require_schedule_before_service']);
         $this->assertFalse($defaults['require_wash_staff_before_service']);
         $this->assertFalse($defaults['require_service_price_reference_before_service']);
     }
