@@ -1860,4 +1860,175 @@ class InventoryTraceabilityServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_traced_receipt_cannot_be_added_on_top_of_preexisting_untraced_physical_stock(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مغایرت موجودی قدیمی با بچ جدید');
+        $productId = $this->product($owner, $workspace, 'TRACE-LEGACY-PHYSICAL-POOL-001');
+        $operations = app(SharedOperationsService::class);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-LEGACY-PHYSICAL-POOL-WH',
+            'name' => 'انبار موجودی قدیمی بدون بچ',
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'trace-legacy-physical-opening-01',
+        ]);
+
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده بچ جدید',
+            'type' => 'supplier',
+        ]);
+        $orderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'trace-legacy-physical-order-001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        try {
+            $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => 'trace-legacy-physical-receipt-01',
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => '1.0000',
+                    'traceability' => [[
+                        'raw_value' => '(01)00036000291452(10)LOT-NEW-OVER-OLD-STOCK',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ]],
+                ]],
+            ]);
+            self::fail('A new lot cannot be attached while the previous physical stock has no matching lot ledger.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+        self::assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'purchase_receipt')
+            ->where('reference_id', $itemId)
+            ->count());
+        self::assertSame(0, DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'trace-legacy-physical-receipt-01')
+            ->count());
+    }
+
+    public function test_untraced_warehouse_transfer_cannot_enter_a_traceability_managed_destination(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('انتقال موجودی بدون بچ به انبار بچ‌دار');
+        $productId = $this->product($owner, $workspace, 'TRACE-TRANSFER-UNLABELLED-001');
+        $operations = app(SharedOperationsService::class);
+        $sourceWarehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-TRANSFER-UNLABELLED-SOURCE',
+            'name' => 'انبار مبدأ بدون ردیابی',
+        ]);
+        $destinationWarehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-TRANSFER-UNLABELLED-DEST',
+            'name' => 'انبار مقصد دارای بچ',
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $sourceWarehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'trace-transfer-unlabelled-source-01',
+        ]);
+
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده موجودی مقصد',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $destinationWarehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'trace-transfer-destination-order-01',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $purchaseItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'trace-transfer-destination-receipt-01',
+            'items' => [[
+                'order_item_id' => $purchaseItemId,
+                'quantity' => '2.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-TRANSFER-DESTINATION',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        try {
+            $operations->transferInventory($workspace->getKey(), $owner, [
+                'product_id' => $productId,
+                'from_warehouse_id' => $sourceWarehouseId,
+                'to_warehouse_id' => $destinationWarehouseId,
+                'quantity' => '1.0000',
+                'idempotency_key' => 'trace-transfer-unlabelled-attempt-01',
+            ]);
+            self::fail('An untraced source movement must not create mixed inventory in a traceability-managed destination.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $sourceWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $destinationWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+        self::assertSame(0, DB::table('operations_inventory_transfers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'trace-transfer-unlabelled-attempt-01')
+            ->count());
+    }
+
 }
