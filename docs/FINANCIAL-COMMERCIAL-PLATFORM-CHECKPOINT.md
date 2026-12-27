@@ -4907,3 +4907,19 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Latest observed refs before this checkpoint update: feature `103c2e0e14b96c088562ce0b64de0d4f6b9dc850`; development `9f68d816429f2f4a9a3c22eb231129befa314e3e`; main `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature vs development remains severely `diverged`: **1,795 ahead / 1,709 behind**, common merge base `abdd55484c8502d63508554e6a93f324cce50d04`; 300 changed files. PR #180 remains open, unmerged, and still targets `main`; no PR retarget, rebase or merge was performed.
 - No writes were made to `development` or `main`. Keep the overall implementation estimate at **75%** until exact-head SQLite/MySQL and POS reconciliation coverage finish; merge readiness is still blocked by divergence and the wrong PR base, in addition to owner-gated production/provider decisions.
+
+### POS SQLite numeric normalization repair and exact-head validation — 2026-12-27
+
+- Latest code/test commit: `ee7535f38b0bda437b58e4fcf751fdccb812900d`.
+- SQLite Tests run `52166703833` on `88dbd99` completed with **2,166 tests, 25,717 assertions, 1 failure, 33 skipped**. The only failure was the new POS reconciliation test reading SQLite DECIMAL `financial_receivables.received_amount` as `10` while the assertion expected `10.0000`; it was a storage-format comparison, not a financial arithmetic or reconciliation failure.
+- Corrective test-only change in `ee7535f`: normalize `received_amount` with `Decimal::add('0.0000', ...)` before comparing. No production service logic was changed for this SQLite representation difference.
+- Exact-head validation on `ee7535f`:
+  - Tests run `52168028349`: **in progress** in the full SQLite PHPUnit suite.
+  - Operations MySQL 8.4 run `52168028386`: **in progress** in the complete Laravel suite; migration stage had passed and the full suite had started.
+  - Security Audit run `52168032622`: **success**.
+  - Previous Tests run `52167344613` on `103c2e0` and MySQL run `52167347663` were cancelled when the POS decimal assertion fix was pushed; do not claim a pass for those older runs.
+- The POS regression continues to verify an exact provider order reference, candidate match, payout matching, idempotent retries and no duplicate ledger posting. The only observed failure so far was the SQLite DECIMAL string representation noted above.
+- Latest observed refs: feature `ee7535f38b0bda437b58e4fcf751fdccb812900d`; development `9f68d816429f2f4a9a3c22eb231129befa314e3e`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development remains severely `diverged`: **1,798 ahead / 1,709 behind**, common merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub reports 300 changed files. PR #180 remains open/unmerged and still targets `main`, not `development`.
+- No writes were made to `development` or `main`. No PR retarget, rebase, merge or force-push was performed. Keep merge readiness blocked until the user authorizes an integration plan for the severe divergence and the incorrect PR target.
+- Overall implementation estimate remains conservatively **75%** until exact-head CI and remaining Platform Admin billing/reconciliation coverage are verified. Next implementation candidate: include Vandar cancellation-requested attempts still awaiting provider reconciliation in the aggregate backlog metric, while excluding finalized canceled payments; verify with both SQLite and MySQL JSON-column tests.
