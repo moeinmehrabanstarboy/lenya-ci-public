@@ -6768,6 +6768,25 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
             }
 
+            $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data, false);
+            $existingReturn = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first(['id', 'request_payload_hash']);
+
+            if ($existingReturn) {
+                if ($existingReturn->request_payload_hash !== null
+                    && hash_equals((string) $existingReturn->request_payload_hash, $requestPayloadHash)) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید قبلاً برای مرجوعی با اطلاعات متفاوت استفاده شده است؛ برای درخواست جدید کلید تازه بسازید.',
+                ]);
+            }
+
             $supplierCreditReceiptId = null;
             $supplierCreditReceiptCount = 0;
             if ($hasSupplierCreditNote) {
@@ -6807,25 +6826,6 @@ class SharedOperationsService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('purchase_order_id', $orderId)
                     ->count();
-            }
-
-            $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data, false);
-            $existingReturn = DB::table('operations_purchase_returns')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->lockForUpdate()
-                ->first(['id', 'request_payload_hash']);
-
-            if ($existingReturn) {
-                if ($existingReturn->request_payload_hash !== null
-                    && hash_equals((string) $existingReturn->request_payload_hash, $requestPayloadHash)) {
-                    return;
-                }
-
-                throw ValidationException::withMessages([
-                    'idempotency_key' => 'این کلید قبلاً برای مرجوعی با اطلاعات متفاوت استفاده شده است؛ برای درخواست جدید کلید تازه بسازید.',
-                ]);
             }
 
             $returnId = DB::table('operations_purchase_returns')->insertGetId([
