@@ -324,6 +324,11 @@ class InventoryTraceabilityService
             $this->invalid('در یک ردیف رسید، ثبت هم‌زمان شناسه بچ و سریال مستقل مجاز نیست؛ واحدها را در ردیف‌های جداگانه دریافت کنید.');
         }
 
+        $historyKinds = $this->traceabilityHistoryKinds($tenantId, $workspaceId, $productId);
+        if (count($historyKinds + $seenKinds) > 1) {
+            $this->invalid('نوع ردیابی این کالا در تاریخچه لات/سریال مشخص شده است؛ تغییر آن یا ترکیب دو نوع در انبارهای مختلف مجاز نیست.');
+        }
+
         if (Decimal::compare($totalQuantity, (string) $movement->quantity) !== 0) {
             $this->invalid('جمع مقدار بچ‌ها یا سریال‌های اسکن‌شده باید دقیقاً با مقدار دریافتی برابر باشد.');
         }
@@ -880,6 +885,34 @@ class InventoryTraceabilityService
             ->where('allocations.product_id', $productId)
             ->where('movements.warehouse_id', $warehouseId)
             ->exists();
+    }
+
+    /**
+     * A product keeps one traceability identity model across its workspace
+     * warehouses. Mixing lot and serial history between warehouses would make
+     * transfers and reconciliations ambiguous.
+     *
+     * @return array<string, true>
+     */
+    private function traceabilityHistoryKinds(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+    ): array {
+        return DB::table('operations_inventory_traceability_units as units')
+            ->join('operations_inventory_movement_traceability as allocations', function ($join): void {
+                $join->on('allocations.traceability_unit_id', '=', 'units.id')
+                    ->on('allocations.tenant_id', '=', 'units.tenant_id')
+                    ->on('allocations.workspace_id', '=', 'units.workspace_id')
+                    ->on('allocations.product_id', '=', 'units.product_id');
+            })
+            ->where('units.tenant_id', $tenantId)
+            ->where('units.workspace_id', $workspaceId)
+            ->where('units.product_id', $productId)
+            ->distinct()
+            ->pluck('units.kind')
+            ->mapWithKeys(static fn (string $kind): array => [$kind => true])
+            ->all();
     }
 
     /**
@@ -1805,8 +1838,9 @@ class InventoryTraceabilityService
             $totalScannedQuantity = Decimal::add($totalScannedQuantity, $quantity);
         }
 
-        if (count($currentKinds + $countedKinds) > 1) {
-            $this->invalid('یک کالا نمی‌تواند در همان مانده هم‌زمان با روش بچ و سریال شمارش شود.');
+        $historyKinds = $this->traceabilityHistoryKinds($tenantId, $workspaceId, $productId);
+        if (count($historyKinds + $currentKinds + $countedKinds) > 1) {
+            $this->invalid('یک کالا در تمام انبارهای Workspace باید فقط با یک روش ثابت بچ یا سریال ردیابی شود.');
         }
 
         $tracked = $currentRows !== [] || $scans !== [];
