@@ -2494,4 +2494,64 @@ class InventoryTraceabilityServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_fefo_blocks_sale_of_a_lot_past_its_gs1_sell_by_date(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از فروش پس از تاریخ Sell-By');
+        $productId = $this->product($owner, $workspace, 'TRACE-SELL-BY-FEFO-001');
+        [$operations, $warehouseId, $purchaseOrderId, $purchaseItemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '1.0000',
+            'SELL-BY-FEFO-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'trace-sell-by-fefo-receipt-001',
+            'items' => [[
+                'order_item_id' => $purchaseItemId,
+                'quantity' => '1.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-PAST-SELL-BY(16)261226',
+                    'quantity' => '1.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'trace-sell-by-fefo-sale-001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '5.0000',
+            ]],
+        ]);
+
+        try {
+            $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+            self::fail('A sale must not allocate a lot that is past its GS1 sell-by date.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertDatabaseHas('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $saleOrderId,
+            'status' => 'draft',
+        ]);
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '1.0000',
+        ]);
+    }
+
 }
