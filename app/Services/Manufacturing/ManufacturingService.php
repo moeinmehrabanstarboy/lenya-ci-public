@@ -3992,6 +3992,7 @@ final class ManufacturingService
             $lookupValues,
             static fn (string $candidate): bool => $candidate !== '',
         )));
+        $hasSupplementalGs1Metadata = BarcodeValue::hasGs1SupplementalMetadata($gs1);
 
         $order = DB::table('manufacturing_production_orders')
             ->where('tenant_id', $tenant->getKey())
@@ -4015,11 +4016,13 @@ final class ManufacturingService
             return ['status' => 'inactive'];
         }
 
-        $registeredBarcode = DB::table('operations_product_barcodes')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('value_hash', hash('sha256', $value))
-            ->first(['product_id', 'status']);
+        $registeredBarcode = $hasSupplementalGs1Metadata
+            ? null
+            : DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('value_hash', hash('sha256', $value))
+                ->first(['product_id', 'status']);
 
         $matchedBy = 'barcode';
         if (! $registeredBarcode && count($lookupValues) > 1) {
@@ -4067,9 +4070,15 @@ final class ManufacturingService
                 })
                 ->limit(4)
                 ->get(['id', 'sku', 'barcode', 'status', 'type', 'track_inventory'])
-                ->filter(static fn (object $product): bool =>
-                    in_array((string) ($product->barcode ?? ''), $lookupValues, true)
-                    || (string) $product->sku === $value
+                ->filter(fn (object $product): bool =>
+                    (
+                        in_array((string) ($product->barcode ?? ''), $lookupValues, true)
+                        || (string) $product->sku === $value
+                    )
+                    && ! (
+                        $hasSupplementalGs1Metadata
+                        && (string) ($product->barcode ?? '') === $value
+                    )
                 )
                 ->values();
 

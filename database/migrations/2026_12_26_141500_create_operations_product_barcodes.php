@@ -5,6 +5,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 return new class extends Migration
 {
@@ -56,7 +57,13 @@ return new class extends Migration
                 continue;
             }
 
-            $value = BarcodeValue::normalize((string) $product->barcode);
+            try {
+                $value = BarcodeValue::assertProductIdentifier((string) $product->barcode);
+            } catch (ValidationException) {
+                // Legacy lot/serial payloads are not product-wide identifiers.
+                continue;
+            }
+
             if ($value === '' || mb_strlen($value, 'UTF-8') > 512) {
                 continue;
             }

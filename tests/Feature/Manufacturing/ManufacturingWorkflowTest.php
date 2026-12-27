@@ -4902,6 +4902,13 @@ class ManufacturingWorkflowTest extends TestCase
             'track_inventory' => true,
         ]);
         $unrelatedProductId = $this->product($owner, $workspace->getKey(), 'SCAN-UNRELATED-001');
+        $lotSpecificLegacyCode = '(01)00036000291452(10)LOT-RAW-001(17)260101';
+        DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $unrelatedProductId)
+            ->update(['barcode' => $lotSpecificLegacyCode]);
+
         $rawProduct = DB::table('operations_products')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -4981,7 +4988,7 @@ class ManufacturingWorkflowTest extends TestCase
             $workspace->getKey(),
             $orderId,
             $owner,
-            '(01)00036000291452(10)LOT-RAW-001(17)260101',
+            $lotSpecificLegacyCode,
             'GS1-128',
         );
         self::assertSame('matched', $gs1Result['status']);

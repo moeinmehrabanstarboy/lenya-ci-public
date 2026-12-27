@@ -97,6 +97,14 @@ const operationsService = readFileSync(
     new URL('../../../app/Services/Operations/SharedOperationsService.php', import.meta.url),
     'utf8',
 );
+const manufacturingService = readFileSync(
+    new URL('../../../app/Services/Manufacturing/ManufacturingService.php', import.meta.url),
+    'utf8',
+);
+const barcodeRegistryMigration = readFileSync(
+    new URL('../../../database/migrations/2026_12_26_141500_create_operations_product_barcodes.php', import.meta.url),
+    'utf8',
+);
 
 const scannerCoreTypes = readFileSync(
     new URL('../../../resources/js/lib/universal-scanner-core.d.mts', import.meta.url),
@@ -525,4 +533,15 @@ test('store catalog base products and variants share the server-side GTIN-only b
         assert.ok(replayGuard >= 0 && validation > replayGuard, 'Exact idempotent replay must remain stable: ' + methodName);
         assert.match(method, /BarcodeValue::assertProductIdentifier\(\$barcode, null, 'barcode'\)/);
     }
+});
+
+
+test('legacy supplemental GS1 values cannot bypass the product identifier registry', () => {
+    assert.match(operationsService, /\$hasSupplementalGs1Metadata = BarcodeValue::hasGs1SupplementalMetadata\(\$gs1\)/);
+    assert.match(operationsService, /\$hasSupplementalGs1Metadata && \(string\) \$row->value === \$value/);
+    assert.match(operationsService, /\$hasSupplementalGs1Metadata && \(string\) \$row->barcode === \$value/);
+    assert.match(manufacturingService, /\$hasSupplementalGs1Metadata = BarcodeValue::hasGs1SupplementalMetadata\(\$gs1\)/);
+    assert.match(manufacturingService, /\$hasSupplementalGs1Metadata &&\s*\(string\) \(\$product->barcode \?\? ''\) === \$value/);
+    assert.match(barcodeRegistryMigration, /BarcodeValue::assertProductIdentifier\(\(string\) \$product->barcode\)/);
+    assert.match(barcodeRegistryMigration, /catch \(ValidationException\)[\s\S]{0,180}continue;/);
 });

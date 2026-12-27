@@ -544,4 +544,57 @@ class UniversalScannerServiceTest extends TestCase
         self::assertCount(1, $service->productBarcodes($workspace->getKey(), $productId, $owner));
     }
 
+
+    public function test_legacy_supplemental_gs1_values_are_not_backfilled_or_resolved_as_product_barcodes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بارکد GS1 قدیمی دارای بچ');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-LEGACY-GS1-001', '036000291452');
+        $legacyValue = '(01)00036000291452(10)LOT-LEGACY-42';
+
+        DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->update(['barcode' => $legacyValue]);
+
+        $migration = require database_path('migrations/2026_12_26_141500_create_operations_product_barcodes.php');
+        $backfill = new \ReflectionMethod($migration, 'backfillLegacyBarcodes');
+        $backfill->setAccessible(true);
+        $backfill->invoke($migration);
+
+        self::assertDatabaseMissing('operations_product_barcodes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'value_hash' => hash('sha256', $legacyValue),
+        ]);
+
+        // Simulate an invalid row left by an earlier release. It remains visible
+        // for remediation but cannot resolve or be treated as an active alias.
+        DB::table('operations_product_barcodes')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'value' => $legacyValue,
+            'value_hash' => hash('sha256', $legacyValue),
+            'format' => 'GS1-128',
+            'is_primary' => true,
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $listed = collect($service->productBarcodes($workspace->getKey(), $productId, $owner))
+            ->firstWhere('value', $legacyValue);
+        self::assertNotNull($listed);
+        self::assertSame('inactive', $listed['status']);
+
+        self::assertSame(
+            'unknown',
+            $service->resolveProductBarcode($workspace->getKey(), $owner, $legacyValue, 'GS1-128')['status'],
+        );
+    }
+
 }

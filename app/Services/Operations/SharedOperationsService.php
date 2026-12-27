@@ -6103,6 +6103,7 @@ class SharedOperationsService
             $lookupValues,
             fn (string $candidate): bool => $candidate !== '',
         )));
+        $hasSupplementalGs1Metadata = BarcodeValue::hasGs1SupplementalMetadata($gs1);
 
         $candidateHashes = array_map(
             fn (string $candidate): string => hash('sha256', $candidate),
@@ -6113,7 +6114,11 @@ class SharedOperationsService
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('value_hash', $candidateHashes)
             ->orderBy('id')
-            ->get(['id', 'product_id', 'value', 'value_hash', 'format', 'status']);
+            ->get(['id', 'product_id', 'value', 'value_hash', 'format', 'status'])
+            ->reject(fn (object $row): bool =>
+                $hasSupplementalGs1Metadata && (string) $row->value === $value
+            )
+            ->values();
 
         // Always inspect all equivalent identifiers, not only aliases when the
         // exact value is absent. Otherwise an exact inactive row can mask an
@@ -6127,7 +6132,10 @@ class SharedOperationsService
             ->whereNotNull('barcode')
             ->whereIn('barcode', $lookupValues)
             ->get(['id', 'tenant_id', 'workspace_id', 'sku', 'name', 'type', 'unit', 'barcode', 'status'])
-            ->filter(fn (object $row): bool => in_array((string) $row->barcode, $lookupValues, true))
+            ->filter(fn (object $row): bool =>
+                in_array((string) $row->barcode, $lookupValues, true)
+                && ! ($hasSupplementalGs1Metadata && (string) $row->barcode === $value)
+            )
             ->values();
 
         $candidateProductIds = $candidateBarcodes->pluck('product_id')
@@ -6232,18 +6240,37 @@ class SharedOperationsService
             ->orderByDesc('is_primary')
             ->orderBy('id')
             ->get(['id', 'value', 'format', 'is_primary', 'status', 'created_at'])
-            ->map(fn (object $row): array => [
-                'id' => (int) $row->id,
-                'value' => (string) $row->value,
-                'format' => $row->format,
-                'is_primary' => (bool) $row->is_primary,
-                'status' => (string) $row->status,
-                'created_at' => (string) $row->created_at,
-                'is_legacy' => false,
-            ])->all();
+            ->map(function (object $row): array {
+                $status = (string) $row->status;
+                try {
+                    BarcodeValue::assertProductIdentifier((string) $row->value, $row->format);
+                } catch (ValidationException) {
+                    // Older releases may have stored lot/serial GS1 values as
+                    // product-wide aliases. Keep their history visible but inert.
+                    $status = 'inactive';
+                }
+
+                return [
+                    'id' => (int) $row->id,
+                    'value' => (string) $row->value,
+                    'format' => $row->format,
+                    'is_primary' => (bool) $row->is_primary,
+                    'status' => $status,
+                    'created_at' => (string) $row->created_at,
+                    'is_legacy' => false,
+                ];
+            })->all();
 
         $legacyValue = BarcodeValue::normalize((string) ($product->barcode ?? ''));
+        $legacyStatus = 'active';
         if ($legacyValue !== '') {
+            try {
+                $legacyValue = BarcodeValue::assertProductIdentifier($legacyValue);
+            } catch (ValidationException) {
+                // Keep invalid legacy values visible for remediation, but never active.
+                $legacyStatus = 'inactive';
+            }
+
             $legacyHash = hash('sha256', $legacyValue);
             $registered = collect($items)->contains(
                 fn (array $item): bool => hash_equals($legacyHash, hash('sha256', $item['value'])),
@@ -6255,7 +6282,7 @@ class SharedOperationsService
                     'value' => $legacyValue,
                     'format' => null,
                     'is_primary' => true,
-                    'status' => 'active',
+                    'status' => $legacyStatus,
                     'created_at' => null,
                     'is_legacy' => true,
                 ]);

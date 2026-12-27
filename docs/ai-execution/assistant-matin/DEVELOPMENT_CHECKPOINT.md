@@ -1023,3 +1023,15 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Added the required GTIN association to valid and invalid AI7007 date-pair samples so those tests reach date-range validation rather than failing earlier at the required association check.
 - These fixture changes address the 5 PHPUnit errors and 2 assertion failures reported by the parent run `52036540847` on `2a3c855`. No local PHP/Node tests have been executed in this session; exact-head Actions are the verification gate.
 - Development at preparation: `a2698014ed4d7526a1a4996b4cc75e2956358113`; main unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase/cherry-pick.
+
+
+## Universal Scanner — legacy supplemental-GS1 resolver and backfill boundary — 2026-12-27
+
+- Starting HEAD: `e18770d9e644e5c7231d108f2e6fb724008459c5`; branch: `feature/lenya-universal-scanner`.
+- Legacy resolver fallback no longer treats a full lot/expiry/serial GS1 payload stored in `operations_products.barcode` as a product-wide identifier. When a scan contains supplemental GS1 AIs, the exact supplemental payload is ignored in legacy and historical alias matching; the primary GTIN and its UPC/EAN equivalents can still resolve the correct product.
+- Manufacturing material resolution applies the same rule while preserving SKU fallback and selected-order reservation checks. Added a collision regression: an unrelated legacy product with the exact same lot-specific barcode cannot make the GTIN material scan ambiguous.
+- Historical registry rows that contain supplemental GS1 data are displayed as inactive, not as usable product aliases. The legacy product-barcode listing likewise marks invalid legacy payloads inactive.
+- Barcode-registry migration backfill now calls the shared product-identifier validator and skips lot/serial/expiry values instead of promoting them to product aliases.
+- Added PHP feature coverage for migration backfill, legacy resolver behavior, historical alias status and manufacturing collision, plus a frontend contract for both resolver boundaries and migration guard.
+- Static declarations: 16 universal scanner service feature tests and 38 scanner frontend integration tests; not execution results. No parser rules were relaxed.
+- Previous exact-head Actions are still running on `e18770d`; this new commit will require a fresh exact-head run. Development observed: `a2698014ed4d7526a1a4996b4cc75e2956358113`; main unchanged: `0339f608ea3055254128e7008210a1311838a14d`. No rebase, merge or cherry-pick.
