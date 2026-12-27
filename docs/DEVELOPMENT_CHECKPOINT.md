@@ -9989,3 +9989,12 @@ Six tests were added for:
 - Current branch comparison: 132 commits ahead / 28 behind `development` (merge base `750458485f80ac9a5798574208905e6bccbc0843`). Current `development`: `4bab722070b865a994a3d6d30b4acd6dfee16aa3`; `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - Progress estimate approximately 82%. Outstanding: persistent lot/serial/expiry allocation linked to immutable inventory movements (blocked on owner-approved reconciliation because of branch divergence), broader GS1 edge fixtures, exact-head CI, and physical camera/HID plus browser/accessibility acceptance.
 - Continue only on `feature/lenya-universal-scanner`; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## Universal Scanner — GS1 harvest range validation — 2026-12-26
+
+- Implementation/test head: 8565bbc3aaf32294098cc54f06ce8cecd5d57924; scanner checkpoint sync: 6fabc4f9f45ba2108d846da57ae477816cef5c09.
+- GS1 AI 7007 range parsing now rejects equal or reversed end dates and handles century rollover using the same GS1 date-window rule in JS and PHP. Added JS and PHPUnit regressions for a valid 2026→2027 range, reversed range, and equal endpoints.
+- Exact-head CI for implementation SHA 8565bbc3aaf32294098cc54f06ce8cecd5d57924: Tests pending, Security Audit pending, Operations MySQL queued. No green result claimed; local tests not run.
+- Current comparison at the time of implementation: scanner branch 146 ahead / 30 behind development; merge base 750458485f80ac9a5798574208905e6bccbc0843. development observed at 59e7d83ae509cc15cfb89cbdd5493b8b3b6c4f4d. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
+- Work only on feature/lenya-universal-scanner. No main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Persistent lot/serial/expiry ledger remains deferred until owner-approved reconciliation with newer inventory contracts.
