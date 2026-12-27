@@ -302,6 +302,8 @@ test('GS1 traceability fields are displayed and serial line quantity remains fix
     assert.match(scannerDialog, /item\.gs1\['8012'\]/);
     assert.match(scannerDialog, /item\.gs1\['8013'\]/);
     assert.match(scannerDialog, /item\.gs1\['8019'\]/);
+    assert.match(scannerDialog, /item\.gs1\['8026'\]/);
+    assert.match(scannerDialog, /item\.gs1\['8030'\]/);
     assert.match(scannerDialog, /item\.gs1\['8008'\]/);
     assert.match(scannerDialog, /item\.gs1\['7003'\]/);
     assert.match(scannerDialog, /item\.gs1\['7004'\]/);
@@ -319,7 +321,7 @@ test('GS1 traceability fields are displayed and serial line quantity remains fix
     assert.match(scannerDialog, /item\.serialized/);
     assert.match(scannerDialog, /item\.status !== 'matched' \|\| item\.serialized/);
     assert.match(scannerCore, /'8001', '8002', '8003', '8004', '8005', '8006', '8008'/);
-    assert.match(scannerCore, /'8010', '8011', '8012', '8013', '8017', '8018', '8019'/);
+    assert.match(scannerCore, /'8010', '8011', '8012', '8013', '8017', '8018', '8019', '8026', '8030'/);
     assert.match(scannerCore, /GS1_SERIAL_AIS = new Set\(\['21', '250', '8002', '8004', '8006', '8011'\]\)/);
     assert.match(scannerCore, /graiHasSerial = typeof gs1\?\.\['8003'\] === 'string' && gs1\['8003'\]\.length > 14/);
 });
