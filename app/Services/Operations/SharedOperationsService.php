@@ -3183,6 +3183,17 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
             }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
+            if ($traceability === [] && app(InventoryTraceabilityService::class)->hasTraceableStock(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+            )) {
+                throw ValidationException::withMessages([
+                    'traceability' => 'این انبار برای محصول تولیدی موجودی بچ/سریال دارد؛ رسید تولید جدید نیز باید شناسه‌های ردیابی کامل داشته باشد.',
+                ]);
+            }
+
             $this->applyStock(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -3358,6 +3369,15 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برگشت دیگری استفاده شده است.']);
                 }
 
+                app(InventoryTraceabilityService::class)->restoreManufacturingOutputReversal(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $outputId,
+                    (int) $movement->id,
+                    (int) $existingMovement->id,
+                    $actor,
+                );
+
                 return (int) $existingMovement->id;
             }
 
@@ -3429,28 +3449,6 @@ class SharedOperationsService
                 ]);
             }
 
-            $traceableOnHand = DB::table('operations_inventory_movement_traceability as allocations')
-                ->join('operations_inventory_movements as tracked_movements', function ($join): void {
-                    $join->on('tracked_movements.id', '=', 'allocations.movement_id')
-                        ->on('tracked_movements.tenant_id', '=', 'allocations.tenant_id')
-                        ->on('tracked_movements.workspace_id', '=', 'allocations.workspace_id')
-                        ->on('tracked_movements.product_id', '=', 'allocations.product_id');
-                })
-                ->where('allocations.tenant_id', $tenant->getKey())
-                ->where('allocations.workspace_id', $workspaceId)
-                ->where('allocations.product_id', $output->product_id)
-                ->where('tracked_movements.warehouse_id', $output->warehouse_id)
-                ->selectRaw(
-                    'COALESCE(SUM(CASE WHEN tracked_movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END), 0) as quantity',
-                )
-                ->value('quantity');
-
-            if (Decimal::compare((string) ($traceableOnHand ?? '0'), '0') > 0) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'برگشت خروجی تولید تا اتصال تخصیص بچ و سریال پشتیبانی نمی‌شود.',
-                ]);
-            }
-
             $currentValue = Decimal::multiply((string) $balance->quantity, (string) $balance->average_unit_cost);
             if (Decimal::compare($reversalAmount, $currentValue) > 0) {
                 throw ValidationException::withMessages([
@@ -3491,7 +3489,7 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
 
-            return (int) DB::table('operations_inventory_movements')->insertGetId([
+            $reversalMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'warehouse_id' => $output->warehouse_id,
@@ -3509,6 +3507,17 @@ class SharedOperationsService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            app(InventoryTraceabilityService::class)->restoreManufacturingOutputReversal(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $outputId,
+                (int) $movement->id,
+                $reversalMovementId,
+                $actor,
+            );
+
+            return $reversalMovementId;
         });
     }
 
