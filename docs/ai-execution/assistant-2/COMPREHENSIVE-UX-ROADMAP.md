@@ -874,3 +874,12 @@ This section records work performed after the original isolated-branch implement
 - The resolver uses the existing page capability and existing DOM target IDs. No project authorization, stage, WBS, progress approval or persistence behavior changed.
 - Added a route/role regression contract to the shared contextual-help frontend test.
 - Exact-head formatting, frontend tests/build, Browser/Axe, MySQL and Security checks remain required.
+
+
+## Assistant 2 UX — Permission-aware Branch Members guidance — 2026-12-26
+
+- Branch Members Spotlight now suppresses the add-member action target when the page explicitly reports `canManage=false`; the member list remains the read-only destination.
+- Managers and pages with unspecified permission retain the original route target set.
+- Added a route/role regression contract against the real `/branches/{branch}/members` route and verifies the manager-only form and read-only list target IDs exist.
+- This changes only contextual navigation. Branch membership authorization, role assignment, elevated-role restrictions and persistence remain unchanged.
+- Exact-head formatting, frontend tests/build, Browser/Axe, MySQL and Security checks remain required.
