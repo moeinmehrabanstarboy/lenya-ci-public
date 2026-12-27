@@ -1309,6 +1309,13 @@ function WeightEditCard({
                     onSubmit={submit}
                     className="mt-3 grid gap-3 sm:grid-cols-2"
                 >
+                    <p
+                        id={`weight-edit-${item.id}-guidance`}
+                        role="note"
+                        className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs leading-5 text-muted-foreground sm:col-span-2"
+                    >
+                        {translate(locale, 'operations.order.weightEditHint')}
+                    </p>
                     <SelectField
                         id={`weight-edit-${item.id}-method`}
                         label="روش ثبت وزن"
@@ -1329,6 +1336,7 @@ function WeightEditCard({
                             { value: 'net', label: 'ورود مستقیم خالص' },
                         ]}
                         required
+                        describedBy={`weight-edit-${item.id}-guidance`}
                     />
                     <SelectField
                         id={`weight-edit-${item.id}-unit`}
@@ -1344,6 +1352,7 @@ function WeightEditCard({
                         error={weightValidation.errors.weight_unit}
                         options={unitOptions}
                         required
+                        describedBy={`weight-edit-${item.id}-guidance`}
                     />
                     {form.data.weight_method === 'gross_tare' ? (
                         <>
@@ -1367,6 +1376,7 @@ function WeightEditCard({
                                 }
                                 error={weightValidation.errors.gross_weight}
                                 required
+                                describedBy={`weight-edit-${item.id}-guidance`}
                             />
                             <Field
                                 id={`weight-edit-${item.id}-tare`}
@@ -1388,6 +1398,7 @@ function WeightEditCard({
                                 }
                                 error={weightValidation.errors.tare_weight}
                                 required
+                                describedBy={`weight-edit-${item.id}-guidance`}
                             />
                         </>
                     ) : (
@@ -1407,6 +1418,7 @@ function WeightEditCard({
                             }
                             error={weightValidation.errors.net_weight}
                             required
+                            describedBy={`weight-edit-${item.id}-guidance`}
                         />
                     )}
                     {Object.values(form.errors).length ? (

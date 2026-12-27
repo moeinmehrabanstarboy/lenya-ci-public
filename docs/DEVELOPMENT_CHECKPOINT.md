@@ -10001,3 +10001,17 @@ Six tests were added for:
 - This guidance slice requires fresh exact-head formatter, SQLite/frontend/build, Browser/Axe, MySQL and Security verification.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push. Local WAMP/mobile/keyboard/screen-reader acceptance remains pending.
 - NEXT_ACTION: validate this exact commit with all CI gates, then continue remaining operational forms and owner-side acceptance.
+
+
+
+## Assistant 2 UX — Standalone weight-edit guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `07e89484a684d850fa73a7e59e179b8856b37f52`.
+- Added fa/en/zh/fr/ru guidance to the standalone `WeightEditCard`: gross-minus-tare versus direct-net, same-unit requirement, tare not exceeding gross, and server-calculated net/document quantity.
+- Added row-scoped note ID and linked all five dynamic controls (method, unit, gross, tare, net) using `describedBy`. Existing validation/error behavior remains intact.
+- Added contracts for five locales, one localized note, five dynamic associations, stable field IDs and validation references.
+- No weight arithmetic, financial posting, server calculation, persistence, authorization or other operational business logic changed.
+- Baseline exact-head CI on `07e8948` passed SQLite full quality/build/loyalty, Browser/Axe/API/action-form E2E, MySQL 8.4 full suite and rollback/reapply, plus Security Audit. Live Piper/Qwen jobs were skipped in that manual run.
+- New weight guidance slice requires exact-head formatter, SQLite/frontend/build, Browser/Axe, MySQL and Security verification.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push. Local WAMP/mobile/keyboard/screen-reader acceptance remains pending.
+- NEXT_ACTION: validate this exact commit with all CI gates and continue remaining operations UX.

@@ -383,3 +383,17 @@
 - Exact baseline `5f5f452` passed SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI, frontend contracts, production build, loyalty regression, Browser/Axe, unmocked browser-to-Laravel API/action/form E2E, full MySQL 8.4 Laravel suite plus rollback/reapply, and Security Audit. Manual run skipped live Piper/Qwen; the preceding push run on `8deaa7c` passed real Persian Piper/Whisper and Qwen3.5 before the formatter-only successor.
 - Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and checkpoint.
 - NEXT_ACTION: verify exact-head formatter, SQLite/frontend/build, Browser/Axe, MySQL and Security; continue remaining contextual form coverage and owner WAMP/mobile/keyboard/screen-reader acceptance.
+
+
+
+## Assistant 2 UX — Standalone weight-edit form guidance — 2026-12-26
+
+- Active branch: `development`; base HEAD: `07e89484a684d850fa73a7e59e179b8856b37f52`.
+- Added a five-locale (fa/en/zh/fr/ru) note to the reusable purchase/sales `WeightEditCard`. It distinguishes gross-minus-tare from direct-net entry, states that gross and tare use the same unit and tare cannot exceed gross, and clarifies that the server calculates the net/document quantity.
+- Connected all five row-scoped controls (method, unit, gross, tare, net) to a unique `weight-edit-${item.id}-guidance` note using the existing `describedBy` helper path. Existing client validation and field errors remain intact.
+- Added frontend source contracts for locale coverage, one note, five dynamic control associations, stable row-scoped field IDs and continued validation references.
+- No weight arithmetic, request payload, server-side calculation, persistence, ledger, permissions or receipt/sales order logic changed.
+- Exact baseline SHA `07e8948` passed full SQLite quality/build/loyalty, Browser/Axe, unmocked browser-to-Laravel API and action/form lifecycle E2E, full MySQL 8.4 suite plus migration rollback/reapply, and Security Audit. Piper/Qwen were skipped in the manual validation run; preceding push SHA `8deaa7c` passed live Persian Piper/Whisper and Qwen3.5 inference/tool-call tests.
+- Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and this checkpoint.
+- Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
+- NEXT_ACTION: verify exact-head formatter, SQLite/frontend/build, Browser/Axe, MySQL and Security; continue remaining operational subpages and owner-side WAMP/accessibility review.

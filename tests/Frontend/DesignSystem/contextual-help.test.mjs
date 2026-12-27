@@ -1062,6 +1062,63 @@ void test('every contextual guide and control is translated in all supported loc
     assert.doesNotMatch(guide, /[\u0600-\u06FF]/);
 });
 
+void test('Standalone weight edit forms expose localized row-scoped accessible guidance', () => {
+    const key = 'operations.order.weightEditHint';
+
+    assert.equal(
+        localeMessages.split("'" + key + "':").length - 1,
+        supportedLocales.length,
+        key + ' must exist in every supported locale',
+    );
+    assert.equal(
+        operationsLivePage.split("'" + key + "'").length - 1,
+        1,
+        key + ' must render exactly once in the reusable weight edit form',
+    );
+    assert.ok(
+        operationsLivePage.includes(
+            'id={`weight-edit-${item.id}-guidance`}',
+        ),
+        'Every weight edit card must have a row-scoped guidance note',
+    );
+
+    const references = operationsLivePage.match(
+        /describedBy=\{\s*`weight-edit-\$\{item\.id\}-guidance`\s*\}/g,
+    ) ?? [];
+    assert.equal(
+        references.length,
+        5,
+        'Method, unit, gross, tare and net controls must announce weight guidance',
+    );
+
+    for (const suffix of ['method', 'unit', 'gross', 'tare', 'net']) {
+        assert.ok(
+            operationsLivePage.includes(
+                'id={`weight-edit-${item.id}-' + suffix + '`}',
+            ),
+            'Expected the row-scoped weight ' + suffix + ' control ID',
+        );
+    }
+
+    for (const field of [
+        'weight_method',
+        'weight_unit',
+        'gross_weight',
+        'tare_weight',
+        'net_weight',
+    ]) {
+        assert.ok(
+            operationsLivePage.includes('weightValidation.errors.' + field),
+            'Existing validation feedback must remain available for ' + field,
+        );
+    }
+
+    assert.ok(
+        operationsLivePage.includes('weightValidation.validate()'),
+        'Weight edits must continue validating before submission',
+    );
+});
+
 void test('Purchase, sales and POS order drafts provide localized accessible header and line guidance', () => {
     const keys = ['operations.order.headerHint', 'operations.order.lineHint'];
 

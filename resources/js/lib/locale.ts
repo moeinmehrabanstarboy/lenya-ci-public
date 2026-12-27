@@ -1094,6 +1094,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'فقط مقدار یا وزن واقعاً دریافت‌شده و باقی‌مانده را ثبت کن. دریافت جزئی، مقدار باقی‌مانده سفارش را برای مرحله بعد حفظ می‌کند.',
         'operations.purchasing.returnHint':
             'مرجوعی را فقط از مقدار قبلاً دریافت‌شده ثبت کن. دلیل و مقدار هر قلم را مشخص کن؛ بازپرداخت مالی نیازمند حساب و مجوز مجاز است.',
+        'operations.order.weightEditHint':
+            'برای اصلاح وزن، یکی از دو روش را انتخاب کن: «ناخالص منهای ظرف» یا «ورود مستقیم خالص». در روش اول، وزن ناخالص و وزن ظرف باید با یک واحد باشند و وزن ظرف نمی‌تواند از وزن ناخالص بیشتر باشد؛ در روش دوم فقط وزن خالص را وارد کن. واحد g یا kg باید با واحد محصول سازگار باشد. سرور مقدار خالص و مقدار سند را محاسبه و ثبت می‌کند.',
         'operations.order.headerHint':
             'در خرید، طرف تجاری باید تأمین‌کننده و در فروش/POS مشتری باشد. انبار را بر اساس محل واقعی دریافت یا خروج کالا انتخاب کن. ارز را با کد سه‌حرفی ISO 4217 وارد کن. در POS فقط قیمت‌نامه فعال منطبق با همین انبار و ارز معتبر است؛ انتخاب آن قیمت ردیف‌ها را قفل می‌کند و بدون قیمت‌نامه باید قیمت هر قلم را صریح وارد کنی.',
         'operations.order.lineHint':
@@ -5082,6 +5084,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Record only the quantity or weight actually received and still outstanding. A partial receipt keeps the remaining order quantity available for the next receipt.',
         'operations.purchasing.returnHint':
             'Return only goods that have already been received. Enter a reason and quantity for each item; a financial refund requires an authorized account and permission.',
+        'operations.order.weightEditHint':
+            'For a weight correction, choose either gross minus tare or direct net weight. In the first method, gross and tare must use the same unit and tare cannot exceed gross; in the second, enter only the net weight. The g/kg unit must match the product\'s weight unit. The server calculates and saves the net quantity and document quantity.',
         'operations.order.headerHint':
             'For purchases, select a supplier; for sales and POS, select a customer. Choose the warehouse where goods will actually be received or issued. Enter the three-letter ISO 4217 currency code. POS accepts only an active price list matching this warehouse and currency; selecting it locks listed line prices. Otherwise, enter each unit price explicitly.',
         'operations.order.lineHint':
@@ -9120,6 +9124,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '只登记实际收到且尚未登记的数量或重量。部分收货会保留订单剩余数量，供后续收货使用。',
         'operations.purchasing.returnHint':
             '退货数量不得超过已收货数量。请填写原因和每项商品的退货数量；财务退款需要获授权的账户和权限。',
+        'operations.order.weightEditHint':
+            '修正重量时请选择“毛重减皮重”或“直接输入净重”。第一种方式中毛重和皮重必须使用相同单位，皮重不能大于毛重；第二种方式只输入净重。g/kg 单位必须与商品重量单位一致。净重量和单据数量由服务器计算并保存。',
         'operations.order.headerHint':
             '采购单请选择供应商；销售和 POS 请选择客户。请选择实际收货或发货的仓库。请输入三位 ISO 4217 货币代码。POS 只接受与当前仓库和币种匹配的有效价格表；选择后对应明细价格会被锁定。未选择价格表时，请明确填写每一项的单价。',
         'operations.order.lineHint':
@@ -12930,6 +12936,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Enregistrez uniquement la quantité ou le poids réellement reçu et restant à réceptionner. Une réception partielle conserve le reliquat de la commande pour la prochaine réception.',
         'operations.purchasing.returnHint':
             'Retournez uniquement les articles déjà réceptionnés. Indiquez un motif et une quantité pour chaque article ; un remboursement financier nécessite un compte et une autorisation valides.',
+        'operations.order.weightEditHint':
+            'Pour corriger le poids, choisissez « brut moins tare » ou « poids net direct ». Dans la première méthode, le brut et la tare doivent utiliser la même unité et la tare ne peut pas dépasser le brut ; dans la seconde, saisissez uniquement le poids net. L’unité g/kg doit correspondre à celle du produit. Le serveur calcule et enregistre la quantité nette et la quantité du document.',
         'operations.order.headerHint':
             'Pour un achat, sélectionnez un fournisseur ; pour une vente ou un POS, sélectionnez un client. Choisissez l’entrepôt réel de réception ou de sortie des marchandises. Saisissez le code devise ISO 4217 à trois lettres. Le POS n’accepte qu’une liste de prix active correspondant à cet entrepôt et à cette devise ; sa sélection verrouille les prix des lignes. Sinon, saisissez explicitement chaque prix unitaire.',
         'operations.order.lineHint':
@@ -17226,6 +17234,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Указывайте только фактически полученное и ещё не принятое количество или вес. Частичная приёмка сохраняет остаток заказа для следующего этапа.',
         'operations.purchasing.returnHint':
             'Возвращайте только уже принятый товар. Укажите причину и количество по каждой позиции; финансовый возврат требует разрешённого счёта и соответствующего права.',
+        'operations.order.weightEditHint':
+            'При корректировке веса выберите «брутто минус тара» или «прямой ввод нетто». В первом режиме брутто и тара должны быть в одной единице, а тара не может превышать брутто; во втором укажите только вес нетто. Единица g/kg должна соответствовать единице веса товара. Сервер рассчитывает и сохраняет чистое количество и количество в документе.',
         'operations.order.headerHint':
             'Для закупки выберите поставщика; для продажи или POS выберите клиента. Укажите склад фактического получения или отгрузки товара. Введите трехбуквенный код валюты ISO 4217. POS принимает только активный прайс-лист, соответствующий этому складу и валюте; его выбор блокирует цены строк. Без прайс-листа укажите каждую цену за единицу явно.',
         'operations.order.lineHint':
