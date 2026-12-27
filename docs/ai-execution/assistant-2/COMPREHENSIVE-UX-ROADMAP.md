@@ -745,3 +745,13 @@ This section records work performed after the original isolated-branch implement
 - The frontend contract now checks both exact target sets and asserts that nested product routes do not inherit the directory tour. This fixes a contradictory test expectation only; no runtime behavior was changed.
 - Exact corrected-HEAD CI is pending; do not mark the broader contextual-assistance workstream complete from this contract alone.
 
+
+
+## Assistant 2 UX — POS finalization account accessibility — 2026-12-26
+
+- Added a stable `pos-finalization-account-hint` note ID and connected the POS receiving-account selector to it through the shared `SelectField.describedBy` API. The shared field helper continues to combine hint and validation-error IDs.
+- Added a frontend source contract for the selector/note association. The existing localized hint is present in all five supported locales.
+- No POS financial/accounting behavior changed.
+- Implementation: `5e09b517ca42d3899ad2766e5d64bee93afad622`; contract test: `8f8a5cfafd46e60076cea710f470228fb23d017f`; checkpoint sync: `efdfbb62b4b479bbda50b841719279b5a3279ba6`.
+- CI for the code/test SHA: Security Audit succeeded. MySQL 8.4 was still running migrations; full suite and rollback/reapply had not started. Main tests and formatter were queued with no jobs yet. Documentation-only commits after that SHA do not count as exact-HEAD validation.
+- NEXT: wait for all exact-code checks, address only reproducible failures, and continue the outstanding 38-domain UX roadmap. Real WAMP/browser/mobile/keyboard/screen-reader acceptance remains mandatory before handoff.
