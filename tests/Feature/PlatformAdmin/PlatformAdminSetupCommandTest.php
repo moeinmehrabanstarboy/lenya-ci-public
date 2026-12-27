@@ -19,10 +19,10 @@ class PlatformAdminSetupCommandTest extends TestCase
     {
         parent::setUp();
 
-        $this->environmentDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'lenya-platform-admin-' . bin2hex(random_bytes(8));
+        $this->environmentDirectory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'lenya-platform-admin-' . bin2hex(random_bytes(8));
         mkdir($this->environmentDirectory, 0777, true);
         file_put_contents(
-            $this->environmentDirectory . DIRECTORY_SEPARATOR . '.env',
+            $this->environmentDirectory.DIRECTORY_SEPARATOR.'.env',
             "APP_ENV=testing\nGROWTH_PLATFORM_ADMIN_IDS=17,23\n",
         );
 
@@ -32,7 +32,7 @@ class PlatformAdminSetupCommandTest extends TestCase
 
     protected function tearDown(): void
     {
-        $environmentFile = $this->environmentDirectory . DIRECTORY_SEPARATOR . '.env';
+        $environmentFile = $this->environmentDirectory.DIRECTORY_SEPARATOR.'.env';
 
         if (is_file($environmentFile)) {
             unlink($environmentFile);
@@ -135,7 +135,6 @@ class PlatformAdminSetupCommandTest extends TestCase
         $this->assertSame($contents, file_get_contents($path));
     }
 
-
     public function test_allowlist_writer_refuses_out_of_range_existing_and_configured_ids_without_writing(): void
     {
         $path = $this->app->environmentFilePath();
@@ -181,7 +180,7 @@ class PlatformAdminSetupCommandTest extends TestCase
 
     public function test_allowlist_writer_refuses_a_missing_environment_file_without_creating_it(): void
     {
-        $path = $this->environmentDirectory . DIRECTORY_SEPARATOR . 'missing.env';
+        $path = $this->environmentDirectory.DIRECTORY_SEPARATOR.'missing.env';
 
         try {
             app(PlatformAdminAllowlistFile::class)->append(99, $path);
@@ -202,7 +201,7 @@ class PlatformAdminSetupCommandTest extends TestCase
         app(PlatformAdminAllowlistFile::class)->append(99, $path, [17, '23', 17]);
 
         $this->assertSame(
-            $contents . 'GROWTH_PLATFORM_ADMIN_IDS="17,23,99"' . PHP_EOL,
+            $contents.'GROWTH_PLATFORM_ADMIN_IDS="17,23,99"'.PHP_EOL,
             file_get_contents($path),
         );
     }
@@ -241,6 +240,5 @@ class PlatformAdminSetupCommandTest extends TestCase
             }
         }
     }
-
 
 }
