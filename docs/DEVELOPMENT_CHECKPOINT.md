@@ -10542,3 +10542,31 @@ Six tests were added for:
 - At review time, protected `main` remained `0339f608ea3055254128e7008210a1311838a14d`; `development` remained `9f68d816429f2f4a9a3c22eb231129befa314e3e`. Feature branch versus development is diverged: 410 ahead / 228 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Do not rebase, merge, cherry-pick or reconcile this divergence without a reviewed plan and explicit permission.
 - PR #181 remains open, head `feature/lenya-universal-scanner`, base `main`, and unmerged. No main/development writes, PR retargeting, merge, rebase, cherry-pick or force push were performed.
 - NEXT: inspect exact-head CI for `7ec0f84`; fix only reproduced failures. Then design the additive, auditable legacy opening-stock traceability reconciliation workflow and validate it on SQLite and MySQL before declaring the branch ready for review.
+
+
+## Universal Scanner — auditable legacy-stock traceability initialization — 2026-12-27
+
+- Current implementation branch and HEAD: `feature/lenya-universal-scanner` at `2bdcdcbe1fa2eab40d1604b91909e75ae240bd29` (`test(scanner): cover legacy stocktake initialization contract`).
+- This tranche resolves the legacy-stock remediation gap recorded in the previous checkpoint. A warehouse with physical inventory but no lot/serial history can now establish its opening traceability ledger through the existing authorized stocktake workflow, without rewriting or deleting historical movements.
+- Opening initialization is deliberately constrained:
+  - The warehouse/product must have no previous traceability movement history.
+  - The operator must scan the complete lot/serial set and the scan quantities must equal the current physical system quantity exactly.
+  - The counted quantity must equal the current physical quantity; a discrepancy is rejected and rolled back. Perform a regular aggregate stocktake first, then initialize traceability from a matching count.
+  - The service records one positive immutable opening movement with the scanned lot/serial allocations and one unallocated offset movement of the exact opposite quantity. Their net physical quantity is zero; when the current balance has a valid average unit cost/currency, both movements preserve that valuation.
+  - Immutable stocktake traceability snapshots record the reconciled opening quantities. Idempotent stocktake retries do not duplicate either movement. Later unlabelled inflows remain blocked.
+- Implementation: `InventoryTraceabilityService::attachStocktakeOpeningMovement` uses the scoped stocktake-opening contract; `prepareStocktakeCounts` flags a legacy baseline only when history is absent and the physical count is unchanged; `SharedOperationsService::recordStocktake` writes the opening/offset pair in the same transaction and records `traceability_initialized_count` in the audit metadata.
+- Regression tests added in `tests/Feature/Operations/InventoryTraceabilityServiceTest.php`:
+  - `test_stocktake_can_initialize_complete_lot_traceability_for_an_unchanged_legacy_balance` verifies two-lot initialization, movement pair, unchanged quantity and moving-average valuation, immutable snapshots, idempotency, and the post-initialization unlabelled-inflow guard.
+  - `test_legacy_traceability_initialization_requires_an_unchanged_physical_count` verifies that a mismatch creates no stocktake, no traceability units, and no stock adjustment.
+- Frontend contract coverage added in `tests/Frontend/Scanner/universal-scanner-integration.test.mjs` for opening movement, offset, strict physical-count equality, explicit inflow/reconciliation flags, and audit metadata. The stale warehouse guard text assertion was updated to the current fail-closed message.
+- Files changed in this tranche:
+  - `app/Services/Operations/InventoryTraceabilityService.php`
+  - `app/Services/Operations/SharedOperationsService.php`
+  - `tests/Feature/Operations/InventoryTraceabilityServiceTest.php`
+  - `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Exact-head CI for `2bdcdcbe` is running: PHPUnit/quality run `52168692977` in progress; MySQL run `52168692973` in progress; security audit runs `52168692984` and `52168698770` in progress. No exact-head green test-suite or MySQL result is available yet. Earlier exact-head security audits succeeded; these do not substitute for the current full suite.
+- Local PHP/PHPUnit, frontend Node/TypeScript/build, browser/Axe, camera/HID device, and WAMP acceptance were not run in this environment. Record the actual CI results before claiming completion.
+- Protected branch refs remained unchanged at inspection: `main` = `0339f608ea3055254128e7008210a1311838a14d`; `development` = `9f68d816429f2f4a9a3c22eb231129befa314e3e`. Feature branch versus development remains diverged: 416 ahead / 228 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Do not rebase, merge, cherry-pick or reconcile this divergence without a reviewed plan and explicit permission.
+- PR #181 remains open, head `feature/lenya-universal-scanner`, base `main`, and unmerged. No main/development writes, PR retargeting, merge, rebase, cherry-pick or force push were performed.
+- NEXT: inspect the exact-head PHPUnit, MySQL and security results for `2bdcdcbe`; fix only reproduced failures. Then continue remaining scanner device/browser acceptance, TypeScript/build checks and review the full branch diff before reporting readiness.
