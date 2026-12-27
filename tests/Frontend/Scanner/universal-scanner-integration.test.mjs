@@ -43,6 +43,11 @@ test('scanner order and stocktake drafts accumulate four-decimal quantities with
     assert.doesNotMatch(scannerApply, /Number\(next\[index\]\.(quantity|counted_quantity)\)/);
 });
 
+test('multi-scan session total quantity remains an exact decimal string', () => {
+    assert.match(scannerCore, /get totalQuantity\(\) \{[\s\S]*?return scanQuantityFromUnits\(totalUnits\)/);
+    assert.doesNotMatch(scannerCore, /return Number\(totalUnits\) \/ Number\(SCAN_QUANTITY_SCALE\)/);
+});
+
 test('scanner quantity totals and line caps use exact decimal values', () => {
     assert.match(scannerDialog, /sumDecimalAmounts\(items\.map\(\(item\) => item\.quantity\)\)/);
     assert.match(scannerDialog, /formatDecimalAmount\(totalQuantity\)/);
