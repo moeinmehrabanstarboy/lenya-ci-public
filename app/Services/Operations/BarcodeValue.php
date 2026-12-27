@@ -596,7 +596,7 @@ final class BarcodeValue
 
         $month = (int) substr($value, 2, 2);
         $day = (int) substr($value, 4, 2);
-        $date = new \\DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month));
+        $date = new \DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month));
         $date = $day === 0
             ? $date->modify('last day of this month')
             : $date->modify('+'.($day - 1).' days');
