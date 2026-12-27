@@ -152,44 +152,45 @@ test('GS1 two-digit dates use the current-century rolling window', () => {
 
 test('GS1 sector date AIs parse optional dates and validate date-time fields', () => {
     const currentYear = 2026;
+    const gtin = '00036000291452';
 
     assert.deepEqual(
-        parseGs1ElementString('(7003)2603011430', { currentYear }),
-        { '7003': '2603011430' },
+        parseGs1ElementString('(01)' + gtin + '(7003)2603011430', { currentYear }),
+        { '01': gtin, '7003': '2603011430' },
     );
     assert.deepEqual(
-        parseGs1ElementString('(7006)260301', { currentYear }),
-        { '7006': '260301' },
+        parseGs1ElementString('(01)' + gtin + '(7006)260301', { currentYear }),
+        { '01': gtin, '7006': '260301' },
     );
     assert.deepEqual(
-        parseGs1ElementString('(7007)260301260331', { currentYear }),
-        { '7007': '260301260331' },
+        parseGs1ElementString('(01)' + gtin + '(7007)260301260331', { currentYear }),
+        { '01': gtin, '7007': '260301260331' },
     );
     assert.deepEqual(
-        parseGs1ElementString('(7007)260301', { currentYear }),
-        { '7007': '260301' },
+        parseGs1ElementString('(01)' + gtin + '(7007)260301', { currentYear }),
+        { '01': gtin, '7007': '260301' },
     );
     assert.deepEqual(
-        parseGs1ElementString('(7011)2603011430', { currentYear }),
-        { '7011': '2603011430' },
+        parseGs1ElementString('(01)' + gtin + '(7011)2603011430', { currentYear }),
+        { '01': gtin, '7011': '2603011430' },
     );
     assert.deepEqual(
-        parseGs1ElementString('(7011)260301', { currentYear }),
-        { '7011': '260301' },
+        parseGs1ElementString('(01)' + gtin + '(7011)260301', { currentYear }),
+        { '01': gtin, '7011': '260301' },
     );
 
     assert.deepEqual(
-        parseGs1ElementString('7007260301260331\x1d10LOT-7007', { currentYear }),
-        { '10': 'LOT-7007', '7007': '260301260331' },
+        parseGs1ElementString('01000360002914527007260301260331\x1d10LOT-7007', { currentYear }),
+        { '01': gtin, '7007': '260301260331', '10': 'LOT-7007' },
     );
 
     for (const invalid of [
-        '(7003)2603012460',
-        '(7006)260229',
-        '(7007)260301260229',
-        '(7007)26030126033',
-        '(7011)2603012460',
-        '(7011)260301123',
+        '(01)00036000291452(7003)2603012460',
+        '(01)00036000291452(7006)260229',
+        '(01)00036000291452(7007)260301260229',
+        '(01)00036000291452(7007)26030126033',
+        '(01)00036000291452(7011)2603012460',
+        '(01)00036000291452(7011)260301123',
     ]) {
         assert.throws(() => parseGs1ElementString(invalid, { currentYear }));
     }
@@ -197,22 +198,23 @@ test('GS1 sector date AIs parse optional dates and validate date-time fields', (
 
 test('GS1 sector date AIs honor FNC1 termination between attributes', () => {
     const currentYear = 2026;
+    const gtin = '00036000291452';
 
     assert.deepEqual(
-        parseGs1ElementString('7006260301\x1d10LOT-FROZEN', { currentYear }),
-        { '10': 'LOT-FROZEN', '7006': '260301' },
+        parseGs1ElementString('01000360002914527006260301\x1d10LOT-FROZEN', { currentYear }),
+        { '01': gtin, '7006': '260301', '10': 'LOT-FROZEN' },
     );
     assert.deepEqual(
-        parseGs1ElementString('70032603011430\x1d10LOT-EXPIRY', { currentYear }),
-        { '10': 'LOT-EXPIRY', '7003': '2603011430' },
+        parseGs1ElementString('010003600029145270032603011430\x1d10LOT-EXPIRY', { currentYear }),
+        { '01': gtin, '7003': '2603011430', '10': 'LOT-EXPIRY' },
     );
     assert.deepEqual(
-        parseGs1ElementString('70112603011430\x1d10LOT-TEST', { currentYear }),
-        { '10': 'LOT-TEST', '7011': '2603011430' },
+        parseGs1ElementString('010003600029145270112603011430\x1d10LOT-TEST', { currentYear }),
+        { '01': gtin, '7011': '2603011430', '10': 'LOT-TEST' },
     );
 
     assert.throws(() =>
-        parseGs1ElementString('700626030110LOT-FROZEN', { currentYear }),
+        parseGs1ElementString('0100036000291452701126030110LOT-FROZEN', { currentYear }),
     );
 });
 
@@ -251,38 +253,62 @@ test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundari
 });
 
 test('GS1 seafood and production AIs validate numeric and X82 field bounds', () => {
-    assert.deepEqual(parseGs1ElementString('(7004)1234'), { '7004': '1234' });
-    assert.deepEqual(parseGs1ElementString('(7004)'), { '7004': '' });
-    assert.deepEqual(parseGs1ElementString('(7005)AREA-27'), { '7005': 'AREA-27' });
-    assert.deepEqual(parseGs1ElementString('(7008)COD'), { '7008': 'COD' });
-    assert.deepEqual(parseGs1ElementString('(7009)TRAWL-01'), { '7009': 'TRAWL-01' });
-    assert.deepEqual(parseGs1ElementString('(7010)03'), { '7010': '03' });
+    const gtin = '00036000291452';
+    assert.deepEqual(
+        parseGs1ElementString('(01)' + gtin + '(10)LOT-FOOD(7004)1234'),
+        { '01': gtin, '10': 'LOT-FOOD', '7004': '1234' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(01)' + gtin + '(10)LOT-FOOD(7004)'),
+        { '01': gtin, '10': 'LOT-FOOD', '7004': '' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(01)' + gtin + '(7005)AREA-27'),
+        { '01': gtin, '7005': 'AREA-27' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(01)' + gtin + '(7008)COD'),
+        { '01': gtin, '7008': 'COD' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(01)' + gtin + '(7009)TRAWL-01'),
+        { '01': gtin, '7009': 'TRAWL-01' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(01)' + gtin + '(7010)03'),
+        { '01': gtin, '7010': '03' },
+    );
 
     assert.deepEqual(
         parseGs1ElementString(
-            '7004\x1d7005AREA-27\x1d7008COD\x1d7009TRAWL-01\x1d701003\x1d10LOT-FOOD',
+            '010003600029145210LOT-FOOD\x1d7004\x1d7005AREA-27\x1d7008COD\x1d7009TRAWL-01\x1d701003',
         ),
         {
+            '01': gtin,
+            '10': 'LOT-FOOD',
             '7004': '',
             '7005': 'AREA-27',
             '7008': 'COD',
             '7009': 'TRAWL-01',
             '7010': '03',
-            '10': 'LOT-FOOD',
         },
     );
 
     for (const invalid of [
-        '(7004)12345',
-        '(7004)12A',
-        '(7005)AREA-TOO-LONG-123',
-        '(7005)AREA|INVALID',
-        '(7008)CODX',
-        '(7009)TOO-LONG-GEAR-01',
-        '(7010)ABC',
+        '(01)00036000291452(10)LOT-FOOD(7004)12345',
+        '(01)00036000291452(10)LOT-FOOD(7004)12A',
+        '(01)00036000291452(7005)AREA-TOO-LONG-123',
+        '(01)00036000291452(7005)AREA|INVALID',
+        '(01)00036000291452(7008)CODX',
+        '(01)00036000291452(7009)TOO-LONG-GEAR-01',
+        '(01)00036000291452(7010)ABC',
     ]) {
         assert.throws(() => parseGs1ElementString(invalid));
     }
+
+    assert.throws(() => parseGs1ElementString('(7004)1234(10)LOT-FOOD(01)00036000291452'));
+    assert.throws(() => parseGs1ElementString('(7005)AREA-27'));
+    assert.throws(() => parseGs1ElementString('(7008)COD'));
 });
 
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
