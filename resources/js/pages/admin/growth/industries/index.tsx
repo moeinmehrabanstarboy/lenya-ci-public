@@ -185,7 +185,7 @@ export default function GrowthIndustries({ industries }: Props) {
                                     onChange={(e) =>
                                         form.setData('name_fa', e.target.value)
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -195,7 +195,7 @@ export default function GrowthIndustries({ industries }: Props) {
                                     onChange={(e) =>
                                         form.setData('status', e.target.value)
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 >
                                     <option value="active">فعال</option>
                                     <option value="draft">پیش‌نویس</option>
