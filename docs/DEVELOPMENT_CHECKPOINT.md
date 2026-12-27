@@ -9967,3 +9967,15 @@ Six tests were added for:
 - Estimate approximately 81% complete. Outstanding: lot/serial/expiry allocation persistence tied to immutable stock movement rows; complete GS1 edge/application identifier fixtures; exact-head CI completion; physical camera/USB/Bluetooth; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: verify current Actions when available; continue isolated GS1/keyboard/session/accessibility work and repair demonstrated issues. Defer deep stock genealogy schema until the owner authorizes a branch reconciliation approach against current development.
 - No main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Assistant Matin — Universal Scanner GS1 year-window parity — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; JS century fix `976ad84ce023b3ceaf85e21daafa924c9d50ce94`; PHP parity fix `517bbce29e23c6deb70fbaeaf199fb6a0f1e4eb6`; JS tests `9ac6154065e82dd023d178a8a597e5b17ced4aa6`, `15b32ac0449f6b44cfaef68f7b23c13dd40b4a30`; PHP tests `2e2dc6c788922c3af4694084908fc597269e23cc`, `45748e833b46dff68918ec32914e8913ae6dc03c`; Checkpoint `0510568862b75c99079f8e10f1e47e6bb958631d`.
+- GS1 two-digit year interpretation now follows General Specifications §7.12 in both runtimes: relative to current UTC year, past-century rollover for +51..+99 difference and next-century rollover for -50..-99. The current-year rule limits encoded dates to 49 years prior / 50 years future. Fixed date AIs and date-time AIs share the same rule.
+- Deterministic parser test parameter `currentYear` added in JS and optional PHP `parseGs1` argument; production defaults to UTC current year. Regression tests verify `00-02-29` is valid for 2000 but invalid for 2100, `76-02-29` valid for 2076, and the same rollover affects date-time AI 8008.
+- Official rule reference: GS1 General Specifications Release 26.0, §7.12, ratified January 2026: `https://ref.gs1.org/standards/genspecs/`.
+- Static inspection: 15 PHP test methods and 35 JS test declarations, with no duplicate names; not a runtime test result.
+- Exact code/test SHA `45748e833b46dff68918ec32914e8913ae6dc03c`: Tests `52029512601` pending; Operations MySQL `52029512596` in progress; Security Audit `52029512668` pending. No suite pass claimed; no local tests/build/typecheck/browser/hardware execution.
+- Feature branch currently 127 ahead / 28 behind `development`, base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Estimate about 82%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movements; broaden GS1 accepted-AI fixtures; exact-head CI completion; physical camera/HID, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer deep lot-genealogy storage until the user authorizes reconciliation with newer inventory contracts on development.
