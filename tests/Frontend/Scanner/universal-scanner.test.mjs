@@ -611,6 +611,28 @@ test('GS1 internal AIs survive the local scan queue when the resolver only retur
     assert.equal(result.line.gs1['91'], 'PRIVATE-ORG-CODE');
 });
 
+test('internal GS1 AIs from resolver metadata are ignored unless present in the local scan', () => {
+    const session = new MultiScanSession();
+    const gtin = '00036000291452';
+    const result = session.add(
+        { value: '(01)' + gtin, format: 'GS1-128', source: 'usb' },
+        {
+            status: 'matched',
+            product: {
+                id: 910,
+                sku: 'GS1-910',
+                name: 'Resolver metadata isolation',
+                gs1: { '01': gtin, '91': 'STALE-SERVER-PRIVATE' },
+            },
+        },
+        100,
+    );
+
+    assert.equal(result.status, 'added');
+    assert.equal(result.line.gs1['01'], gtin);
+    assert.equal(Object.hasOwn(result.line.gs1, '91'), false);
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
