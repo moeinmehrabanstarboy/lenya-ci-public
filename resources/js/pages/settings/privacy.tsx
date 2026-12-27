@@ -341,7 +341,7 @@ export default function PrivacySettings({
                         </div>
                         <Link
                             href="/settings/security"
-                            className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                            className="inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                         >
                             {translate(locale, 'privacy.sessions.action')}
                         </Link>
@@ -369,7 +369,7 @@ export default function PrivacySettings({
                         </div>
                         <Link
                             href="/settings/profile"
-                            className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                            className="inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                         >
                             {translate(locale, 'privacy.account.action')}
                         </Link>
