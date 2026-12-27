@@ -4261,6 +4261,34 @@ class SharedOperationsServiceTest extends TestCase
         ]);
         $operations = app(SharedOperationsService::class);
 
+        $foreignCurrencyCashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق با ارز غیرمبنا',
+            'type' => 'cash',
+            'currency' => 'EUR',
+        ]);
+
+        try {
+            $operations->openShift($workspace->getKey(), $owner, [
+                'financial_account_id' => $foreignCurrencyCashAccount->getKey(),
+                'opening_amount' => '0.0000',
+            ]);
+            $this->fail('A cash shift must not mix a foreign-currency drawer into the base-currency ledger reconciliation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('financial_account_id', $exception->errors());
+        }
+
+        try {
+            $operations->openShift($workspace->getKey(), $owner, [
+                'financial_account_id' => $account->getKey(),
+                'opening_amount' => '1.0010',
+            ]);
+            $this->fail('A cash shift opening count must not silently round beyond the organization currency precision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('opening_amount', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_cash_shifts', 0);
+
         try {
             $operations->openShift($workspace->getKey(), $owner, [
                 'financial_account_id' => $account->getKey(),
@@ -4303,6 +4331,96 @@ class SharedOperationsServiceTest extends TestCase
             'opening_amount' => '0.0000',
             'expected_closing_amount' => '0.0000',
             'closing_amount' => '0.0000',
+            'closing_difference_amount' => '0.0000',
+            'closing_currency' => 'USD',
+        ]);
+    }
+
+    public function test_cash_movement_rejects_foreign_currency_and_excess_precision(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی ارز گردش صندوق');
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق کنترل دقت گردش',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد کنترل دقت',
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '0.0000',
+        ]);
+
+        foreach ([
+            [
+                'amount' => '1.0000',
+                'currency' => 'EUR',
+                'idempotency_key' => 'cash-foreign-currency-0001',
+                'expected_field' => 'currency',
+            ],
+            [
+                'amount' => '1.0010',
+                'currency' => 'USD',
+                'idempotency_key' => 'cash-excess-precision-0001',
+                'expected_field' => 'amount',
+            ],
+        ] as $invalidMovement) {
+            try {
+                $operations->cashMovement($workspace->getKey(), $shiftId, $owner, [
+                    'direction' => 'in',
+                    'amount' => $invalidMovement['amount'],
+                    'currency' => $invalidMovement['currency'],
+                    'category_id' => $income->getKey(),
+                    'reason' => 'آزمون عدم گردکردن خودکار صندوق',
+                    'idempotency_key' => $invalidMovement['idempotency_key'],
+                ]);
+                $this->fail('Cash movement must reject a foreign currency or a value beyond the configured currency precision.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey($invalidMovement['expected_field'], $exception->errors());
+            }
+        }
+
+        $this->assertDatabaseCount('operations_cash_movements', 0);
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'status' => 'open',
+            'opening_amount' => '0.0000',
+        ]);
+
+        $operations->cashMovement($workspace->getKey(), $shiftId, $owner, [
+            'direction' => 'in',
+            'amount' => '1.0000',
+            'currency' => 'USD',
+            'category_id' => $income->getKey(),
+            'reason' => 'دریافت معتبر صندوق',
+            'idempotency_key' => 'cash-valid-precision-0001',
+        ]);
+        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+            'closing_amount' => '1.0000',
+        ]);
+
+        $this->assertDatabaseCount('operations_cash_movements', 1);
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'status' => 'closed',
+            'expected_closing_amount' => '1.0000',
+            'closing_amount' => '1.0000',
             'closing_difference_amount' => '0.0000',
             'closing_currency' => 'USD',
         ]);

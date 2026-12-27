@@ -4569,3 +4569,12 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Corrected the case-sensitivity regression fixture so it temporarily changes the imported bank reference to a lowercase variant, proves a direct settlement-bank-match insert is rejected, restores the exact original reference, and then exercises the successful service link. The successful-link flow no longer receives the intentionally mismatched reference.
 - Hardened linked-bank update triggers to compare external references byte-for-byte on both SQLite and MySQL. Added a case-only mutation attempt after settlement linking so a case-insensitive MySQL collation cannot weaken immutable payout provenance.
 - Exact-head CI for the previous commit is superseded by this correction; all full-suite and migration rollback/reapply results must be collected again for the new head.
+
+
+### Cash shift currency and exact-precision regression coverage — 2026-12-26
+
+- Extended `test_cash_shift_rejects_negative_opening_and_closing_balances` to cover rejection of a foreign-currency drawer and opening balances beyond the Workspace currency precision, with no shift created for invalid input.
+- Added `test_cash_movement_rejects_foreign_currency_and_excess_precision` to verify that cash movement rejects a currency different from the Workspace base currency and rejects amounts that would require silent rounding. The same test records one valid movement, closes the shift at the exact ledger-backed balance, and asserts a zero discrepancy.
+- Validation at commit creation: static source review only. The previous exact-head run for `5a58294b9773a065f7094e48330ebf23ed4ace64` had Security Audit success; the complete SQLite and MySQL 8.4 PHPUnit suites were still in progress. This new test commit supersedes those runs; no PHPUnit, frontend, or migration rollback/reapply pass is claimed yet.
+- Files changed: `tests/Feature/Operations/SharedOperationsServiceTest.php`, this checkpoint.
+- Next: collect fresh exact-head SQLite/MySQL results, including the new cash precision test and migration rollback/reapply. Fix only reproduced failures.
