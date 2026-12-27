@@ -507,6 +507,21 @@ final class DataExchangeWorkflowTest extends TestCase
             'track_inventory' => true,
             'tracking_mode' => 'lot',
         ]);
+        // Product SKUs are intentionally generated server-side; compare the
+        // export against the persisted identifiers rather than ignored input.
+        $allowedProductSku = (string) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $lotProductId)
+            ->value('sku');
+        $otherProductSku = (string) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $foreignProductId)
+            ->value('sku');
+        $this->assertNotSame('', $allowedProductSku);
+        $this->assertNotSame('', $otherProductSku);
+        $this->assertNotSame($allowedProductSku, $otherProductSku);
 
         $insertTraceUnit = function (
             int $productId,
@@ -686,10 +701,10 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->assertSame('completed', $movementExport->status);
         $this->assertSame(1, (int) $movementExport->rows_exported);
         $movementCsv = Storage::disk('local')->get($movementExport->file_path);
-        $this->assertStringContainsString('TRACE-LOT-A', $movementCsv);
+        $this->assertStringContainsString($allowedProductSku, $movementCsv);
         $this->assertStringContainsString('-1.0000', $movementCsv);
         $this->assertStringContainsString('sale_order', $movementCsv);
-        $this->assertStringNotContainsString('TRACE-LOT-B', $movementCsv);
+        $this->assertStringNotContainsString($otherProductSku, $movementCsv);
         $this->assertStringNotContainsString('PRIVATE-MOVEMENT-REASON', $movementCsv);
         $this->assertStringNotContainsString('999999.0000', $movementCsv);
         $this->assertStringNotContainsString('IRR', $movementCsv);

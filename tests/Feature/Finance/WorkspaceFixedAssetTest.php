@@ -235,6 +235,9 @@ class WorkspaceFixedAssetTest extends TestCase
         $this->assertStringContainsString('ASSET-ALLOWED-EXPORT', $registerCsv);
         $this->assertStringNotContainsString($restrictedAsset->asset_code, $registerCsv);
 
+        // HTTP dispatch clears request-scoped services; re-establish the
+        // fixture tenant before continuing with direct domain-service calls.
+        app(CurrentTenant::class)->set($tenant);
         $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'فضای کاری دیگر در همان Tenant'],

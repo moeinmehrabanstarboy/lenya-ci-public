@@ -760,97 +760,111 @@ final class WorkspaceFixedAssetController extends Controller
         );
 
         return response()->streamDownload(function () use ($tenant, $workspace, $session): void {
-            $stream = fopen('php://output', 'wb');
-            if ($stream === false) {
-                return;
-            }
+            // Stream callbacks may run after the request-scoped tenant context
+            // has been cleared. Re-establish the already-authorized tenant for
+            // the cursor and relationship queries, then restore prior context.
+            $tenantContext = app(CurrentTenant::class);
+            $previousTenant = $tenantContext->get();
+            $tenantContext->set($tenant);
+            $stream = false;
 
-            $safe = static function (mixed $value): string|int {
-                $text = (string) ($value ?? '');
-                if (preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1) {
-                    $text = "'".$text;
+            try {
+                $stream = fopen('php://output', 'wb');
+                if ($stream === false) {
+                    return;
                 }
 
-                return $text;
-            };
-
-            fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, [
-                'عنوان جلسه',
-                'کد دارایی',
-                'نام دارایی در snapshot',
-                'وضعیت ثبت‌شده در ابتدای جلسه',
-                'نتیجه شمارش',
-                'وضعیت مشاهده‌شده',
-                'محل مشاهده‌شده',
-                'مسئول مشاهده‌شده',
-                'یادداشت',
-                'شمارش توسط',
-                'زمان شمارش',
-                'وضعیت تعیین تکلیف',
-                'اقدام تعیین تکلیف',
-                'مرجع تعیین تکلیف',
-                'شرح تعیین تکلیف',
-                'تعیین تکلیف توسط',
-                'زمان تعیین تکلیف',
-            ]);
-
-            foreach (FixedAssetStocktakeItem::query()
-                ->with(['counter:id,name', 'observedCustodian:id,name', 'resolver:id,name'])
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('stocktake_id', $session->getKey())
-                ->orderBy('asset_code_snapshot')
-                ->cursor() as $item) {
+                $safe = static function (mixed $value): string|int {
+                    $text = (string) ($value ?? '');
+                    if (preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1) {
+                        $text = "'".$text;
+                    }
+    
+                    return $text;
+                };
+    
+                fwrite($stream, "\xEF\xBB\xBF");
                 fputcsv($stream, [
-                    $safe($session->title),
-                    $safe($item->asset_code_snapshot),
-                    $safe($item->asset_name_snapshot),
-                    $safe(match ($item->recorded_status_snapshot) {
-                        'active' => 'فعال',
-                        'idle' => 'راکد',
-                        'maintenance' => 'در تعمیر',
-                        'disposed' => 'اسقاط‌شده',
-                        default => $item->recorded_status_snapshot,
-                    }),
-                    $safe(match ($item->result) {
-                        'found' => 'پیدا شد',
-                        'missing' => 'پیدا نشد',
-                        default => 'در انتظار شمارش',
-                    }),
-                    $safe(match ($item->observed_condition) {
-                        'good' => 'سالم',
-                        'fair' => 'کارکرده',
-                        'damaged' => 'آسیب‌دیده',
-                        'maintenance' => 'نیازمند تعمیر',
-                        default => '',
-                    }),
-                    $safe($item->observed_location),
-                    $safe($item->observedCustodian?->name),
-                    $safe($item->notes),
-                    $safe($item->counter?->name),
-                    $safe($item->counted_at?->toIso8601String()),
-                    $safe(match ($item->resolution_status) {
-                        'open' => 'باز',
-                        'resolved' => 'تعیین تکلیف‌شده',
-                        default => 'نیاز به بررسی ندارد',
-                    }),
-                    $safe(match ($item->resolution_action) {
-                        'asset_located' => 'دارایی پیدا شد',
-                        'transfer_reference_recorded' => 'مرجع انتقال ثبت شد',
-                        'maintenance_reference_recorded' => 'مرجع تعمیر ثبت شد',
-                        'disposal_documentation_recorded' => 'مدرک اسقاط ثبت شد',
-                        'no_change_required' => 'عدم نیاز به تغییر',
-                        default => '',
-                    }),
-                    $safe($item->resolution_reference),
-                    $safe($item->resolution_note),
-                    $safe($item->resolver?->name),
-                    $safe($item->resolved_at?->toIso8601String()),
+                    'عنوان جلسه',
+                    'کد دارایی',
+                    'نام دارایی در snapshot',
+                    'وضعیت ثبت‌شده در ابتدای جلسه',
+                    'نتیجه شمارش',
+                    'وضعیت مشاهده‌شده',
+                    'محل مشاهده‌شده',
+                    'مسئول مشاهده‌شده',
+                    'یادداشت',
+                    'شمارش توسط',
+                    'زمان شمارش',
+                    'وضعیت تعیین تکلیف',
+                    'اقدام تعیین تکلیف',
+                    'مرجع تعیین تکلیف',
+                    'شرح تعیین تکلیف',
+                    'تعیین تکلیف توسط',
+                    'زمان تعیین تکلیف',
                 ]);
-            }
+    
+                foreach (FixedAssetStocktakeItem::query()
+                    ->with(['counter:id,name', 'observedCustodian:id,name', 'resolver:id,name'])
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('stocktake_id', $session->getKey())
+                    ->orderBy('asset_code_snapshot')
+                    ->cursor() as $item) {
+                    fputcsv($stream, [
+                        $safe($session->title),
+                        $safe($item->asset_code_snapshot),
+                        $safe($item->asset_name_snapshot),
+                        $safe(match ($item->recorded_status_snapshot) {
+                            'active' => 'فعال',
+                            'idle' => 'راکد',
+                            'maintenance' => 'در تعمیر',
+                            'disposed' => 'اسقاط‌شده',
+                            default => $item->recorded_status_snapshot,
+                        }),
+                        $safe(match ($item->result) {
+                            'found' => 'پیدا شد',
+                            'missing' => 'پیدا نشد',
+                            default => 'در انتظار شمارش',
+                        }),
+                        $safe(match ($item->observed_condition) {
+                            'good' => 'سالم',
+                            'fair' => 'کارکرده',
+                            'damaged' => 'آسیب‌دیده',
+                            'maintenance' => 'نیازمند تعمیر',
+                            default => '',
+                        }),
+                        $safe($item->observed_location),
+                        $safe($item->observedCustodian?->name),
+                        $safe($item->notes),
+                        $safe($item->counter?->name),
+                        $safe($item->counted_at?->toIso8601String()),
+                        $safe(match ($item->resolution_status) {
+                            'open' => 'باز',
+                            'resolved' => 'تعیین تکلیف‌شده',
+                            default => 'نیاز به بررسی ندارد',
+                        }),
+                        $safe(match ($item->resolution_action) {
+                            'asset_located' => 'دارایی پیدا شد',
+                            'transfer_reference_recorded' => 'مرجع انتقال ثبت شد',
+                            'maintenance_reference_recorded' => 'مرجع تعمیر ثبت شد',
+                            'disposal_documentation_recorded' => 'مدرک اسقاط ثبت شد',
+                            'no_change_required' => 'عدم نیاز به تغییر',
+                            default => '',
+                        }),
+                        $safe($item->resolution_reference),
+                        $safe($item->resolution_note),
+                        $safe($item->resolver?->name),
+                        $safe($item->resolved_at?->toIso8601String()),
+                    ]);
+                    }
+            } finally {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
 
-            fclose($stream);
+                $tenantContext->set($previousTenant);
+            }
         }, 'fixed-asset-stocktake-'.$session->getKey().'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'private, no-store',

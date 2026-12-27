@@ -127,6 +127,13 @@ return new class extends Migration
 
         Schema::table('restaurant_order_settlements', function (Blueprint $table): void {
             $table->dropForeign('restaurant_settlements_bill_fk');
+
+            // Keep a dedicated child-side index for the original composite
+            // order foreign key before removing the wider reporting index.
+            $table->index(
+                ['tenant_id', 'workspace_id', 'branch_id', 'order_id'],
+                'restaurant_settlements_order_fk_index',
+            );
             $table->dropIndex('restaurant_settlements_order_date_index');
             $table->dropIndex('restaurant_settlements_bill_date_index');
             $table->dropColumn('bill_id');

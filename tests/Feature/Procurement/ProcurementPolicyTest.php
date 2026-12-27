@@ -1436,6 +1436,9 @@ class ProcurementPolicyTest extends TestCase
         $this->assertStringNotContainsString('11.7500', $inspectionCsv);
         $this->assertStringNotContainsString('12.5000', $inspectionCsv);
 
+        // Restore the scoped tenant after the streamed HTTP response before
+        // invoking the financial domain service directly.
+        app(CurrentTenant::class)->set($tenant);
         $this->assertDatabaseHas('operations_purchase_orders', [
             'id' => $purchaseOrderId,
             'status' => 'partially_received',

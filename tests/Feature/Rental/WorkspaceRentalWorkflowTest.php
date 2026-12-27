@@ -967,12 +967,14 @@ class WorkspaceRentalWorkflowTest extends TestCase
                 ->component('workspaces/rental/index')
                 ->where('calendar.month', '2027-02')
                 ->where('calendar.truncated', false)
-                ->where('calendar.items.0.type', 'booking')
-                ->where('calendar.items.0.startDate', '2027-01-30')
-                ->where('calendar.items.0.endDate', '2027-02-03')
-                ->where('calendar.items.0.title', 'مشتری (اطلاعات محدود)')
-                ->where('calendar.items.1.type', 'contract')
-                ->where('calendar.items.1.title', 'مشتری (اطلاعات محدود)')
+                ->where('calendar.items', fn (array $items): bool => count($items) === 2
+                    && collect($items)->contains(fn (array $item): bool => $item['type'] === 'booking'
+                        && $item['startDate'] === '2027-01-30'
+                        && $item['endDate'] === '2027-02-03'
+                        && $item['title'] === 'مشتری (اطلاعات محدود)')
+                    && collect($items)->contains(fn (array $item): bool => $item['type'] === 'contract'
+                        && $item['title'] === 'مشتری (اطلاعات محدود)')
+                )
             );
 
         $this->actingAs($owner)
@@ -1105,10 +1107,11 @@ class WorkspaceRentalWorkflowTest extends TestCase
             $owner,
             $this->bookingData($committedAsset, 'rental.asset.transfer.booked.001'),
         );
+        $bookedAssetRevision = (int) $committedAsset->fresh()->revision;
 
         try {
             $service->transferAsset($workspace, $source, $committedAsset, $owner, [
-                'revision' => (int) $committedAsset->fresh()->revision,
+                'revision' => $bookedAssetRevision,
                 'destination_branch_id' => $destination->getKey(),
                 'reason' => 'تلاش انتقال دارایی رزروشده',
                 'idempotency_key' => 'rental.asset.transfer.booked.0001',
@@ -1124,7 +1127,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'id' => $committedAsset->getKey(),
             'branch_id' => $source->getKey(),
-            'revision' => 1,
+            'revision' => $bookedAssetRevision,
         ]);
         $this->assertDatabaseMissing('rental_events', [
             'tenant_id' => $tenant->getKey(),

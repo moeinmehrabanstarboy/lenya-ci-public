@@ -10,6 +10,7 @@ use App\Models\RentalContract;
 use App\Models\RentalMaintenanceRecord;
 use App\Models\Workspace;
 use App\Services\Rental\WorkspaceRentalService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -462,13 +463,13 @@ final class WorkspaceRentalController extends Controller
             fwrite($stream, "\xEF\xBB\xBF");
             fputcsv($stream, array_column($report['columns'], 'label'));
 
-            $asOf = Carbon\CarbonImmutable::parse($report['asOf']);
+            $asOf = CarbonImmutable::parse($report['asOf']);
 
             foreach ($report['query']->cursor() as $record) {
                 $values = [];
                 foreach ($report['columns'] as $column) {
                     $value = match ($column['key']) {
-                        'days_overdue' => (int) Carbon\CarbonImmutable::parse(
+                        'days_overdue' => (int) CarbonImmutable::parse(
                             (string) $record->expected_return_date,
                         )->diffInDays($asOf),
                         'status' => match ((string) $record->status) {
@@ -517,14 +518,14 @@ final class WorkspaceRentalController extends Controller
             fwrite($stream, "\xEF\xBB\xBF");
             fputcsv($stream, array_column($report['columns'], 'label'));
 
-            $asOf = Carbon\CarbonImmutable::parse($report['asOf']);
+            $asOf = CarbonImmutable::parse($report['asOf']);
 
             foreach ($report['query']->cursor() as $record) {
                 $values = [];
                 foreach ($report['columns'] as $column) {
                     $value = match ($column['key']) {
                         'days_until_return' => (int) $asOf->diffInDays(
-                            Carbon\CarbonImmutable::parse((string) $record->expected_return_date),
+                            CarbonImmutable::parse((string) $record->expected_return_date),
                         ),
                         'status' => match ((string) $record->status) {
                             'active' => 'فعال',
@@ -562,8 +563,8 @@ final class WorkspaceRentalController extends Controller
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
 
-        if (Carbon\CarbonImmutable::parse($validated['from'])
-            ->diffInDays(Carbon\CarbonImmutable::parse($validated['to'])) > 366) {
+        if (CarbonImmutable::parse($validated['from'])
+            ->diffInDays(CarbonImmutable::parse($validated['to'])) > 366) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'to' => 'بازه گزارش نمی‌تواند بیشتر از ۳۶۶ روز باشد.',
             ]);

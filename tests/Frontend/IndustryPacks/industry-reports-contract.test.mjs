@@ -319,7 +319,10 @@ await test(
             distributionStart,
         );
         assert.ok(carWashReport, 'Expected the Car Wash analytics block.');
-        assert.ok(carWashReport.length > 0, 'Expected a non-empty Car Wash analytics block.');
+        assert.ok(
+            carWashReport.length > 0,
+            'Expected a non-empty Car Wash analytics block.',
+        );
         assert.match(carWashReport, /'status'/);
         assert.match(carWashReport, /'scheduled_at'/);
         assert.match(carWashReport, /details->duration_minutes/);
