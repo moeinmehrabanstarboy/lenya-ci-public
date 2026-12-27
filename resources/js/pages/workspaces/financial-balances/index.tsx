@@ -113,7 +113,7 @@ export default function FinancialBalancesPage() {
                             <label className="space-y-1 text-sm">
                                 نوع مانده
                                 <select
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.kind}
                                     onChange={(e) =>
                                         form.setData(
@@ -135,7 +135,7 @@ export default function FinancialBalancesPage() {
                                 <input
                                     required
                                     maxLength={180}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.name}
                                     onChange={(e) =>
                                         form.setData('name', e.target.value)
@@ -146,7 +146,7 @@ export default function FinancialBalancesPage() {
                                 حساب سرفصل
                                 <select
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.account_id}
                                     onChange={(e) =>
                                         form.setData(
@@ -173,7 +173,7 @@ export default function FinancialBalancesPage() {
                                 حساب مقابل افتتاحیه
                                 <select
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.counter_chart_account_id}
                                     onChange={(e) =>
                                         form.setData(
@@ -212,7 +212,7 @@ export default function FinancialBalancesPage() {
                                 <PersianDateInput
                                     required
                                     type="date"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.effective_date}
                                     onChange={(e) =>
                                         form.setData(
@@ -226,7 +226,7 @@ export default function FinancialBalancesPage() {
                                 مرجع
                                 <input
                                     maxLength={100}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.reference}
                                     onChange={(e) =>
                                         form.setData(

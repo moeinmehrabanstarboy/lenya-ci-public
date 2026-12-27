@@ -321,7 +321,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                     ? 'business_type-error'
                                     : undefined
                             }
-                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                         >
                             {!businessTypeOptions.some(
                                 (option) =>
@@ -520,7 +520,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                             ? 'currency-precision-error'
                                             : undefined
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 />
                                 <InputError
                                     id="currency-precision-error"
@@ -548,7 +548,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                     aria-invalid={Boolean(
                                         form.errors.rounding_mode,
                                     )}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="half_up">نیم به بالا</option>
                                     <option value="half_even">
@@ -581,7 +581,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                     form.setData('status', event.target.value)
                                 }
                                 aria-invalid={Boolean(form.errors.status)}
-                                className="h-10 w-full rounded-md border bg-background px-3"
+                                className="h-11 w-full rounded-md border bg-background px-3"
                             >
                                 <option value="active">فعال</option>
                                 <option value="inactive">غیرفعال</option>

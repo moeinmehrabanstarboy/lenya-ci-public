@@ -739,7 +739,7 @@ export default function WorkspaceLedger({
                                     </Label>
                                     <select
                                         id="type"
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         value={transaction.data.type}
                                         required
                                         aria-invalid={Boolean(
@@ -907,7 +907,7 @@ export default function WorkspaceLedger({
                                     </Label>
                                     <select
                                         id="financial_account_id"
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         value={
                                             transaction.data
                                                 .financial_account_id
@@ -1002,7 +1002,7 @@ export default function WorkspaceLedger({
                                         </Label>
                                         <select
                                             id="destination_account_id"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             value={
                                                 transaction.data
                                                     .destination_account_id
@@ -1129,7 +1129,7 @@ export default function WorkspaceLedger({
                                     </Label>
                                     <select
                                         id="branch_id"
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         value={transaction.data.branch_id}
                                         aria-invalid={Boolean(
                                             transaction.errors.branch_id ??
@@ -1228,7 +1228,7 @@ export default function WorkspaceLedger({
                                         </Label>
                                         <select
                                             id="cost_center_id"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             value={
                                                 transaction.data.cost_center_id
                                             }
@@ -1436,7 +1436,7 @@ export default function WorkspaceLedger({
                                             </Label>
                                             <select
                                                 id="category_type"
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={categoryType}
                                                 aria-invalid={Boolean(
                                                     category.errors.type ??
@@ -1676,7 +1676,7 @@ export default function WorkspaceLedger({
                                         </Label>
                                         <select
                                             id="cost_branch"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             value={costCenter.data.branch_id}
                                             aria-invalid={Boolean(
                                                 costCenter.errors.branch_id ??
@@ -1866,7 +1866,7 @@ export default function WorkspaceLedger({
                             <Label htmlFor="ledger-type">نوع تراکنش</Label>
                             <select
                                 id="ledger-type"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 value={ledgerFilters.type}
                                 onChange={(event) =>
                                     setLedgerFilters((current) => ({
@@ -1889,7 +1889,7 @@ export default function WorkspaceLedger({
                             <Label htmlFor="ledger-account">حساب مالی</Label>
                             <select
                                 id="ledger-account"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 value={ledgerFilters.account_id}
                                 onChange={(event) =>
                                     setLedgerFilters((current) => ({
@@ -1910,7 +1910,7 @@ export default function WorkspaceLedger({
                             <Label htmlFor="ledger-branch">شعبه</Label>
                             <select
                                 id="ledger-branch"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 value={ledgerFilters.branch_id}
                                 onChange={(event) =>
                                     setLedgerFilters((current) => ({

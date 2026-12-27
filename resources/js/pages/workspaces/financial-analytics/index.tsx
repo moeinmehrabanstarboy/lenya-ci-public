@@ -166,7 +166,7 @@ export default function FinancialAnalyticsPage() {
                             از تاریخ
                             <PersianDateInput
                                 type="date"
-                                className="block h-10 rounded-md border bg-background px-3"
+                                className="block h-11 rounded-md border bg-background px-3"
                                 value={form.data.from}
                                 onChange={(e) =>
                                     form.setData('from', e.target.value)
@@ -177,7 +177,7 @@ export default function FinancialAnalyticsPage() {
                             تا تاریخ
                             <PersianDateInput
                                 type="date"
-                                className="block h-10 rounded-md border bg-background px-3"
+                                className="block h-11 rounded-md border bg-background px-3"
                                 value={form.data.to}
                                 onChange={(e) =>
                                     form.setData('to', e.target.value)
@@ -186,7 +186,7 @@ export default function FinancialAnalyticsPage() {
                         </label>
                         <button
                             disabled={form.processing}
-                            className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+                            className="h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
                         >
                             اعمال بازه
                         </button>

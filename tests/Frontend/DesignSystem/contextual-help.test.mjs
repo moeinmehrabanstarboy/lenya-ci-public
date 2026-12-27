@@ -56,6 +56,22 @@ const dataExchangePage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/data-exchange/index.tsx'),
     'utf8',
 );
+const financialAnalyticsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/financial-analytics/index.tsx'),
+    'utf8',
+);
+const financialBalancesPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/financial-balances/index.tsx'),
+    'utf8',
+);
+const ledgerPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/ledger/index.tsx'),
+    'utf8',
+);
+const organizationEditPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/organization/edit.tsx'),
+    'utf8',
+);
 const financialAccountsPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/financial-accounts/index.tsx',
@@ -3379,6 +3395,10 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['Budgets', budgetsPage],
         ['Data exchange import', dataExchangeImportPage],
         ['Data exchange', dataExchangePage],
+        ['Financial analytics', financialAnalyticsPage],
+        ['Financial balances', financialBalancesPage],
+        ['Ledger', ledgerPage],
+        ['Organization settings', organizationEditPage],
     ];
     const interactiveTags = new Set([
         'input',
