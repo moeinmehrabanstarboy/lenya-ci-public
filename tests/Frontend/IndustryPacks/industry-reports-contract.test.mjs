@@ -335,6 +335,18 @@ await test(
             assert.doesNotMatch(carWashReport, new RegExp(privateField));
         }
 
+        const exportAllowlist = workflowCatalog.match(
+            /private const REPORT_EXPORT_FIELD_ALLOWLISTS = \\[([\\s\\S]*?)\\n    \\];/,
+        );
+        assert.ok(exportAllowlist, 'Expected the server-owned CSV export allowlist.');
+        const carWashExportFields = exportAllowlist[1].match(
+            /'car_wash' => \\[\\s*'service_order' => \\[([\\s\\S]*?)\\],\\s*'wash_membership'/,
+        );
+        assert.ok(carWashExportFields, 'Expected the Car Wash service-order CSV allowlist.');
+        for (const privateField of ['vehicle_plate', 'bay_name', 'wash_staff_reference']) {
+            assert.doesNotMatch(carWashExportFields[1], new RegExp(privateField));
+        }
+
         const aggregateDomains = reportService.match(
             /\$aggregateOnlyReportDomains = \[([\s\S]*?)\];/,
         );

@@ -172,7 +172,7 @@ final class IndustryWorkflowCatalog
         ],
         'car_wash' => [
             'service_order' => [
-                'vehicle_type', 'service_name', 'bay_name', 'visit_sequence',
+                'vehicle_type', 'service_name', 'visit_sequence',
                 'service_price_reference', 'duration_minutes',
             ],
             'wash_membership' => ['plan_name', 'visits_included', 'valid_until'],

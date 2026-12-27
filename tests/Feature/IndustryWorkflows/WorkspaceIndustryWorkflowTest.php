@@ -8418,6 +8418,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             IndustryWorkflowCatalog::reportExportFields('car_wash', 'service_order'),
         );
         $this->assertArrayNotHasKey(
+            'bay_name',
+            IndustryWorkflowCatalog::reportExportFields('car_wash', 'service_order'),
+        );
+        $this->assertArrayNotHasKey(
             'wash_staff_reference',
             IndustryWorkflowCatalog::reportExportFields('car_wash', 'service_order'),
         );
