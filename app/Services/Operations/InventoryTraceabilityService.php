@@ -324,23 +324,54 @@ class InventoryTraceabilityService
                 'units.kind',
                 'units.identifier',
                 'units.expiry_ai',
+                'units.best_before_ai',
+                'units.sell_by_ai',
             )
             ->havingRaw(
                 'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) > 0',
             )
-            ->orderByRaw('CASE WHEN units.expiry_ai IS NULL THEN 1 ELSE 0 END')
-            ->orderBy('units.expiry_ai')
             ->orderBy('units.id')
             ->select([
                 'units.id as traceability_unit_id',
                 'units.kind',
                 'units.identifier',
                 'units.expiry_ai',
+                'units.best_before_ai',
+                'units.sell_by_ai',
             ])
             ->selectRaw(
                 'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as available_quantity',
             )
             ->get();
+
+        $currentYear = (int) gmdate('Y');
+        $availableUnits = $availableUnits->sort(
+            static function (object $left, object $right) use ($currentYear): int {
+                $dateKey = static function (object $unit) use ($currentYear): string {
+                    $keys = [];
+                    foreach (['expiry_ai', 'best_before_ai', 'sell_by_ai'] as $field) {
+                        $encoded = $unit->{$field};
+                        if (! is_string($encoded) || $encoded === '') {
+                            continue;
+                        }
+
+                        try {
+                            $keys[] = BarcodeValue::gs1DateSortKey($encoded, $currentYear);
+                        } catch (\Throwable) {
+                            // Invalid historical metadata sorts after valid dates;
+                            // it must not change the order of valid traceable stock.
+                        }
+                    }
+
+                    return $keys === [] ? '99999999' : min($keys);
+                };
+
+                $dateComparison = strcmp($dateKey($left), $dateKey($right));
+                return $dateComparison !== 0
+                    ? $dateComparison
+                    : ((int) $left->traceability_unit_id <=> (int) $right->traceability_unit_id);
+            },
+        )->values();
 
         $remaining = (string) $destinationMovement->quantity;
         $allocations = [];
