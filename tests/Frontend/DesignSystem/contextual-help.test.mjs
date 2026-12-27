@@ -3865,3 +3865,46 @@ void test('Project detail Spotlights hide WBS editing from read-only users', asy
         );
     }
 });
+
+
+void test('Branch member Spotlights hide member management from read-only users', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets } = await import(moduleUrl);
+    const path = '/branches/4/members';
+    const allTargets = [
+        'workspace-overview',
+        'workspace-actions',
+        'workspace-members',
+    ];
+
+    assert.deepEqual(resolveContextualSpotlightTargets(path), allTargets);
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canManage: true }),
+        allTargets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canManage: false }),
+        ['workspace-members'],
+    );
+
+    assert.ok(
+        branchMembersPage.includes(
+            'data-lenya-tour-target="workspace-actions"',
+        ),
+        'The manager-only member-add form must remain a real Spotlight target',
+    );
+    assert.ok(
+        branchMembersPage.includes(
+            'data-lenya-tour-target="workspace-members"',
+        ),
+        'The read-only member list must remain a real Spotlight target',
+    );
+});
