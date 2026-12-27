@@ -1439,6 +1439,7 @@ export default function OperationsLivePage({
             ? partyPagination.total
             : parties.length;
     const balances = rows(records.balances),
+        traceabilityBalances = rows(records.traceabilityBalances),
         movements = rows(records.movements),
         orders = rows(records.orders),
         orderItems = rows(records.orderItems);
@@ -6781,6 +6782,31 @@ export default function OperationsLivePage({
                                 ]}
                             />
                             <Pager value={records.balances} />
+                        </>,
+                    )}
+                    {panel(
+                        'موجودی ردیابی‌شده به تفکیک بچ و سریال',
+                        'مانده فقط برای واحدهایی نمایش داده می‌شود که شناسه GS1 آن‌ها در گردش‌های ورود و انتقال ثبت شده است؛ این جدول جایگزین ماندهٔ عمومی کالا نیست.',
+                        <>
+                            <DataTable
+                                data={traceabilityBalances}
+                                empty="هنوز بچ یا سریال قابل ردیابی ثبت نشده است."
+                                columns={[
+                                    { key: 'product_name', label: 'کالا' },
+                                    { key: 'sku', label: 'کد کالا' },
+                                    { key: 'warehouse_name', label: 'انبار' },
+                                    {
+                                        key: 'kind',
+                                        label: 'نوع شناسه',
+                                        render: (row) => row.kind === 'serial' ? 'سریال' : 'بچ',
+                                    },
+                                    { key: 'identifier', label: 'شناسه' },
+                                    { key: 'on_hand_quantity', label: 'مانده ردیابی‌شده' },
+                                    { key: 'expiry_ai', label: 'تاریخ انقضا (GS1)' },
+                                    { key: 'best_before_ai', label: 'بهترین زمان مصرف (GS1)' },
+                                ]}
+                            />
+                            <Pager value={records.traceabilityBalances} />
                         </>,
                     )}
                     {panel(
