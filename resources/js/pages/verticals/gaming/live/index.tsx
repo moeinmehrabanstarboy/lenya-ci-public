@@ -1521,7 +1521,7 @@ export default function GamingLiveOperations() {
                                                 onChange={(event) =>
                                                     setName(event.target.value)
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -1534,7 +1534,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             >
                                                 <option value="pc">
                                                     کامپیوتر
@@ -1567,12 +1567,12 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <Button
                                             type="submit"
-                                            className="w-full"
+                                            className="min-h-11 w-full"
                                             disabled={
                                                 submitting ||
                                                 !props.canManageConfiguration
@@ -2161,7 +2161,7 @@ export default function GamingLiveOperations() {
                                         setSelectedStation(id);
                                         setNextStatus(targets[0] ?? '');
                                     }}
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">انتخاب ایستگاه</option>
                                     {stations
@@ -2187,7 +2187,7 @@ export default function GamingLiveOperations() {
                                     onChange={(event) =>
                                         setNextStatus(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     {allowedTargets.map((status) => (
                                         <option key={status} value={status}>
@@ -2205,10 +2205,11 @@ export default function GamingLiveOperations() {
                                         setReason(event.target.value)
                                     }
                                     placeholder="دلیل تغییر وضعیت"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <Button
                                     type="submit"
+                                    className="min-h-11"
                                     disabled={
                                         submitting ||
                                         !props.canManage ||

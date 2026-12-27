@@ -3438,3 +3438,36 @@ void test('Gaming station creation guidance is translated and associated with it
         'Station name, device type and capacity must announce the creation guidance',
     );
 });
+
+
+void test('Gaming station forms meet the 44px control target minimum', () => {
+    const statusCardStart = gamingOverviewPage.indexOf(
+        'data-lenya-tour-target="gaming-stations-control"',
+    );
+    const statusFormStart = gamingOverviewPage.indexOf('<form', statusCardStart);
+    const statusFormEnd = gamingOverviewPage.indexOf('</form>', statusFormStart);
+    const statusForm = gamingOverviewPage.slice(statusFormStart, statusFormEnd);
+
+    assert.equal(
+        [...statusForm.matchAll(/h-11 rounded-md border bg-background px-3 text-sm/g)]
+            .length,
+        3,
+        'Station, destination status and reason controls must be 44px high',
+    );
+    assert.match(statusForm, /className="min-h-11"/);
+
+    const createCardStart = gamingOverviewPage.indexOf(
+        '<CardTitle>ثبت ایستگاه جدید</CardTitle>',
+    );
+    const createFormStart = gamingOverviewPage.indexOf('<form', createCardStart);
+    const createFormEnd = gamingOverviewPage.indexOf('</form>', createFormStart);
+    const createForm = gamingOverviewPage.slice(createFormStart, createFormEnd);
+
+    assert.equal(
+        [...createForm.matchAll(/h-11 rounded-md border bg-background px-3/g)]
+            .length,
+        3,
+        'Station name, device type and capacity controls must be 44px high',
+    );
+    assert.match(createForm, /className="min-h-11 w-full"/);
+});
