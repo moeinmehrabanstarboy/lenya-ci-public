@@ -320,20 +320,51 @@ void test('accent palettes meet WCAG contrast for primary text and keyboard focu
     }
 });
 
-
 void test('destructive alerts and buttons meet WCAG AA contrast on their actual surfaces', () => {
     assert.doesNotMatch(alertComponent, /text-destructive-foreground\/80/);
-    assert.match(alertComponent, /\*:data-\[slot=alert-description\]:text-destructive-foreground(?!\/)/);
+    assert.match(
+        alertComponent,
+        /\*:data-\[slot=alert-description\]:text-destructive-foreground(?!\/)/,
+    );
     assert.match(buttonComponent, /bg-destructive text-white/);
-    for (const [mode, baseSelector] of [['light', ':root {'], ['dark', '.dark {']]) {
-        const foreground = readOklchDeclaration(appCss, baseSelector, 'destructive-foreground');
-        const destructive = readOklchDeclaration(appCss, baseSelector, 'destructive');
+    for (const [mode, baseSelector] of [
+        ['light', ':root {'],
+        ['dark', '.dark {'],
+    ]) {
+        const foreground = readOklchDeclaration(
+            appCss,
+            baseSelector,
+            'destructive-foreground',
+        );
+        const destructive = readOklchDeclaration(
+            appCss,
+            baseSelector,
+            'destructive',
+        );
         for (const surface of ['background', 'card', 'popover', 'sidebar']) {
-            const surfaceColor = readOklchDeclaration(appCss, baseSelector, surface);
+            const surfaceColor = readOklchDeclaration(
+                appCss,
+                baseSelector,
+                surface,
+            );
             const textContrast = contrastRatio(foreground, surfaceColor);
-            assert.ok(textContrast >= 4.5, mode + ' destructive alert text on ' + surface + ' is ' + textContrast.toFixed(2) + ':1');
+            assert.ok(
+                textContrast >= 4.5,
+                mode +
+                    ' destructive alert text on ' +
+                    surface +
+                    ' is ' +
+                    textContrast.toFixed(2) +
+                    ':1',
+            );
         }
         const buttonContrast = contrastRatio([1, 0, 0], destructive);
-        assert.ok(buttonContrast >= 4.5, mode + ' destructive button label is ' + buttonContrast.toFixed(2) + ':1');
+        assert.ok(
+            buttonContrast >= 4.5,
+            mode +
+                ' destructive button label is ' +
+                buttonContrast.toFixed(2) +
+                ':1',
+        );
     }
 });
