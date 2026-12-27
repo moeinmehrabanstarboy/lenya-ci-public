@@ -420,10 +420,27 @@ final class WorkspaceIndustryWorkflowController extends Controller
                 'overduePromisedOrders' => 'موعد تحویل گذشته',
                 'missingPromisedDate' => 'بدون تاریخ وعده تحویل',
                 'invalidPromisedDate' => 'تاریخ وعده تحویل نامعتبر',
+                'submittedLaborEntries' => 'ثبت زمان در انتظار تأیید',
+                'approvedLaborEntries' => 'ثبت زمان تأییدشده',
+                'invalidApprovedLaborEntries' => 'ثبت تأییدشده با زمان نامعتبر',
+                'approvedLaborMinutes' => 'کل دقایق کار تأییدشده',
             ];
 
             foreach ($metrics as $key => $label) {
                 fputcsv($stream, ['خلاصه', $label, (int) ($analytics[$key] ?? 0)]);
+            }
+
+            foreach (($analytics['approvedLaborByWorkType'] ?? []) as $workType) {
+                fputcsv($stream, [
+                    'نیروی کار',
+                    (string) ($workType['label'] ?? 'فعالیت نامشخص').' — ثبت تأییدشده',
+                    (int) ($workType['approvedEntries'] ?? 0),
+                ]);
+                fputcsv($stream, [
+                    'نیروی کار',
+                    (string) ($workType['label'] ?? 'فعالیت نامشخص').' — دقایق تأییدشده',
+                    (int) ($workType['approvedMinutes'] ?? 0),
+                ]);
             }
 
             fclose($stream);
