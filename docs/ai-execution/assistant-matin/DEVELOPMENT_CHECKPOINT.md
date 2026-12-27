@@ -621,3 +621,43 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted mission estimate approximately **85%**. Remaining: structured lot/serial/expiry allocations linked to immutable stock movement IDs; broader mandatory association/applicability validation and more verified AI support; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: collect exact-head CI outcomes; continue GS1 accepted-AI/applicability review and camera/HID/accessibility hardening. Do not create a parallel stock lot ledger while this feature branch is 41 commits behind current development. Persistent genealogy must wait for an owner-approved reconciliation approach that respects newer immutable stock movement contracts.
 - Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## GS1 roll, price, component/part and model identifiers — 2026-12-26
+
+### Implementation
+- JavaScript parser commit `01ab5d7ce4a97696ba856d87c76ca726ab97fd7e` adds:
+  - AI 8001 Roll product dimensions: 14 numeric digits, FNC1 required, mandatory GTIN AI01.
+  - AI 8005 Price per unit of measure: six numeric digits, FNC1 required, mandatory AI01 or AI02. The scanner only preserves/displays this raw encoded value; it does not apply or post a price.
+  - AI 8010 Component/Part Identifier (CPID): GS1 Y set, 5–30 chars (`A-Z`, digits, `/`, `#`, `-`), FNC1 required.
+  - AI 8011 CPID serial: numeric 1–12, FNC1 required, may start with zero only when the entire value is `0`, and requires AI8010.
+  - AI 8012 Software version: X82 1–20 chars, FNC1 required, needs AI01 or AI8006.
+  - AI 8013 Global Model Number (GMN): X82 1–25 chars, FNC1 required.
+- PHP parity commit `650183c787ff703e5dfc2c4baae9e99719d39d8f`; PHP metadata-default correction `fcafbb95660e3a8a32a9f7e0796e79754a1b7cea` ensures all AI metadata includes `no_leading_zero` default.
+- Scanner review UI commit `240bfb4a4d7b4135fbe927f25e6104db81d3da95` displays AI8001/8005/8010/8011/8012/8013. AI8005 is shown as raw source data only; no automatic price update.
+- AI8011 is now in `GS1_SERIAL_AIS`; component/part serials therefore form unique queue lines, duplicate serial scans are ignored, and quantity remains fixed at one.
+- Mandatory associations implemented in PHP and JS: AI8001 -> AI01; AI8005 -> oneOf(AI01, AI02); AI8011 -> AI8010; AI8012 -> oneOf(AI01, AI8006).
+
+### Regression tests
+- JS regression `eebb2ab4353a2352f5b998293eb6eebc3e13b563` validates valid AI8001/8005/8010/8011/8012/8013, the Y character set, CPID serial leading-zero rule, mandatory associations, and combined FNC1-delimited parsing. It also checks CPID serials are unique, non-incrementable scan units.
+- PHP regression `bfb5a0394bac427aa469b0dd6d3e553eb2f99931` mirrors the format, association, leading-zero and FNC1 cases.
+- Frontend contract `8ce608fd61a5a023554937ba445a1990022c9933` checks the UI and traceability allow-list include the new fields and that 8011 participates in serialized identity.
+- Static inspection: 44 JS unit test declarations and 21 PHP test methods, no duplicate names; integration contract 333 lines. Static only, not runtime test execution.
+
+### Official GS1 references
+- AI8001 Roll products, N4+N14, FNC1 and mandatory AI01: `https://ref.gs1.org/ai/8001`.
+- AI8005 Price per unit, N4+N6, FNC1, mandatory AI01 or AI02: `https://ref.gs1.org/ai/8005`.
+- AI8010 CPID Y..30: `https://ref.gs1.org/ai/8010`.
+- AI8011 CPID serial N..12, FNC1 and mandatory AI8010: `https://ref.gs1.org/ai/8011`.
+- AI8012 Software version X..20 and mandatory AI01 or AI8006: `https://ref.gs1.org/ai/8012`.
+- AI8013 GMN X..25: `https://ref.gs1.org/ai/8013`.
+
+### Exact-head CI and branch state
+- Exact current code/test SHA: `8ce608fd61a5a023554937ba445a1990022c9933`.
+- Tests run `52031347783`: pending; no job rows surfaced yet.
+- Security Audit `52031347744`: in progress (Composer dependency audit).
+- Operations MySQL `52031347739`: in progress at container initialization; checkout/migration/full Laravel suite/rollback-reapply remain pending.
+- No combined commit status rows. No suite pass claimed; no local Node/PHPUnit/TypeScript/build/browser/device acceptance was executed in the connector-only environment.
+- Current compare: feature branch **203 commits ahead / 45 behind** `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged; no merge/rebase/cherry-pick is authorized. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Weighted mission estimate approximately **86%**. Remaining: structured lot/serial/expiry allocations linked to immutable stock movement IDs; wider GS1 mandatory association/applicability and remaining useful AI support; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: collect exact-head CI, continue standards-backed scanner formats and harden real-world camera/HID flows. Persistent inventory genealogy remains deferred until owner-authorized branch reconciliation with current immutable inventory contracts.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
