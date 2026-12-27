@@ -772,6 +772,11 @@ export function resolveContextualSpotlightTargets(
                     /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/waitlist$/,
                 targets: ['gaming-waitlist-overview', 'gaming-waitlist-queue'],
             },
+            {
+                pattern:
+                    /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/stations$/,
+                targets: ['gaming-overview', 'gaming-metrics'],
+            },
         ];
         const scopedTargets = readOnlyTargets.find(({ pattern }) =>
             pattern.test(path),

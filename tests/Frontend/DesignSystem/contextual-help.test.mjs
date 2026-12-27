@@ -1994,6 +1994,10 @@ void test('contextual help resolves Workspace vertical routes to published guide
             '/workspaces/12/branches/4/gaming/waitlist',
             ['gaming-waitlist-overview', 'gaming-waitlist-queue'],
         ],
+        [
+            '/workspaces/12/branches/4/gaming/stations',
+            ['gaming-overview', 'gaming-metrics'],
+        ],
     ];
 
     for (const [path, expectedTargets] of readOnlySpotlightCases) {
