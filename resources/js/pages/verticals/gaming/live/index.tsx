@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { compareDecimalAmounts, formatCurrencyAmount } from '@/lib/finance';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { estimateLiveGamingCharge } from '@/lib/gaming-billing-preview';
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
@@ -161,6 +162,7 @@ type PaymentConfigurationGuide = {
 };
 
 type PageProps = {
+    locale?: string;
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
     branches: {
@@ -230,6 +232,7 @@ const durationLabel = (seconds: number) => {
 
 export default function GamingLiveOperations() {
     const props = usePage().props as unknown as PageProps;
+    const locale = normalizeLocale(props.locale);
     const {
         workspace,
         branch,
@@ -2104,7 +2107,14 @@ export default function GamingLiveOperations() {
                                 می‌شوند.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="space-y-3">
+                            <p
+                                id="gaming-station-status-guidance"
+                                role="note"
+                                className="text-sm leading-6 text-muted-foreground"
+                            >
+                                {translate(locale, 'gaming.stationStatusHint')}
+                            </p>
                             <form
                                 onSubmit={updateStation}
                                 className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
@@ -2112,6 +2122,7 @@ export default function GamingLiveOperations() {
                                 <select
                                     required
                                     aria-label="ایستگاه"
+                                    aria-describedby="gaming-station-status-guidance"
                                     value={selectedStation}
                                     onChange={(event) => {
                                         const id = event.target.value;
@@ -2157,6 +2168,7 @@ export default function GamingLiveOperations() {
                                 </select>
                                 <select
                                     aria-label="وضعیت مقصد"
+                                    aria-describedby="gaming-station-status-guidance"
                                     required
                                     value={nextStatus}
                                     onChange={(event) =>
@@ -2174,6 +2186,7 @@ export default function GamingLiveOperations() {
                                     required
                                     minLength={2}
                                     maxLength={500}
+                                    aria-describedby="gaming-station-status-guidance"
                                     value={reason}
                                     onChange={(event) =>
                                         setReason(event.target.value)

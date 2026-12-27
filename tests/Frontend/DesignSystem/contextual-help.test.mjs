@@ -3377,3 +3377,34 @@ void test('Hospitality shared-page aliases resolve the hospitality guide and liv
         'Unknown nested Hospitality actions must not inherit page Spotlights',
     );
 });
+
+
+void test('Gaming station status guidance is translated and associated with every control', () => {
+    const key = 'gaming.stationStatusHint';
+    assert.equal(
+        localeMessages.split("'" + key + "':").length - 1,
+        supportedLocales.length,
+        'Gaming station status guidance must be available in all supported locales',
+    );
+    assert.match(
+        gamingOverviewPage,
+        /translate\(\s*locale,\s*'gaming\.stationStatusHint',?\s*\)/,
+    );
+
+    const cardStart = gamingOverviewPage.indexOf(
+        'data-lenya-tour-target="gaming-stations-control"',
+    );
+    const formStart = gamingOverviewPage.indexOf('<form', cardStart);
+    const formEnd = gamingOverviewPage.indexOf('</form>', formStart);
+    assert.ok(cardStart >= 0 && formStart > cardStart && formEnd > formStart);
+
+    const cardGuidance = gamingOverviewPage.slice(cardStart, formStart);
+    const form = gamingOverviewPage.slice(formStart, formEnd);
+    assert.match(cardGuidance, /id="gaming-station-status-guidance"/);
+    assert.match(cardGuidance, /role="note"/);
+    assert.equal(
+        [...form.matchAll(/aria-describedby="gaming-station-status-guidance"/g)].length,
+        3,
+        'Station, destination status and reason must all announce the guidance',
+    );
+});
