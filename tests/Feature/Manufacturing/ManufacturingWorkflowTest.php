@@ -3547,6 +3547,19 @@ class ManufacturingWorkflowTest extends TestCase
         $operations = app(SharedOperationsService::class);
 
         $finishedProductId = $this->product($owner, $workspace->getKey(), 'REVERSAL-FINISHED');
+        DB::table('operations_product_barcodes')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $finishedProductId,
+            'value' => '036000291452',
+            'value_hash' => hash('sha256', '036000291452'),
+            'format' => 'UPC-A',
+            'is_primary' => true,
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $rawMaterialId = $this->product($owner, $workspace->getKey(), 'REVERSAL-RAW');
         $rawProduct = DB::table('operations_products')
             ->where('tenant_id', $tenant->getKey())
@@ -3611,8 +3624,32 @@ class ManufacturingWorkflowTest extends TestCase
         $outputId = $manufacturing->recordOutput($workspace->getKey(), $orderId, $owner, [
             'quantity' => '1.0000',
             'scrap_quantity' => '0.0000',
+            'traceability' => [[
+                'raw_value' => '(01)00036000291452(10)LOT-WIP-OUTPUT-REVERSAL(17)271231',
+                'quantity' => '1.0000',
+                'format' => 'GS1-128',
+            ]],
             'idempotency_key' => 'mfg-reversal-output-00001',
         ]);
+        $originalOutputMovementId = (int) DB::table('manufacturing_production_outputs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $outputId)
+            ->value('inventory_movement_id');
+        $originalTraceability = DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_traceability_units as units', function ($join): void {
+                $join->on('units.id', '=', 'allocations.traceability_unit_id')
+                    ->on('units.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('units.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('units.product_id', '=', 'allocations.product_id');
+            })
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->where('allocations.movement_id', $originalOutputMovementId)
+            ->first(['allocations.traceability_unit_id', 'allocations.quantity', 'units.identifier']);
+        self::assertNotNull($originalTraceability);
+        self::assertSame('LOT-WIP-OUTPUT-REVERSAL', $originalTraceability->identifier);
+        self::assertSame('1.0000', Decimal::add((string) $originalTraceability->quantity, '0'));
 
         $originalWip = DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
@@ -3697,6 +3734,22 @@ class ManufacturingWorkflowTest extends TestCase
             'total_cost' => '2.0000',
             'valuation_currency' => 'IRR',
         ]);
+        $this->assertDatabaseHas('operations_inventory_movement_traceability', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $finishedProductId,
+            'movement_id' => $reversal->reversal_inventory_movement_id,
+            'traceability_unit_id' => $originalTraceability->traceability_unit_id,
+            'quantity' => '1.0000',
+        ]);
+        $this->assertSame(
+            1,
+            DB::table('operations_inventory_movement_traceability')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('movement_id', $reversal->reversal_inventory_movement_id)
+                ->count(),
+        );
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
