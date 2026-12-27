@@ -4755,12 +4755,22 @@ class SharedOperationsService
 
             try {
                 $items = collect($data['items'])
-                    ->map(static fn (array $item): array => [
-                        'product_id' => (int) $item['product_id'],
-                        'unit_id' => isset($item['unit_id']) ? (int) $item['unit_id'] : null,
-                        'counted_quantity' => Decimal::add(trim((string) $item['counted_quantity']), '0'),
-                        'note' => filled($item['note'] ?? null) ? trim((string) $item['note']) : null,
-                    ])
+                    ->map(static function (array $item): array {
+                        if (array_key_exists('traceability', $item) && ! is_array($item['traceability'])) {
+                            throw ValidationException::withMessages([
+                                'items' => 'ساختار ردیابی بچ و سریال برای موجودی‌گیری معتبر نیست.',
+                            ]);
+                        }
+
+                        return [
+                            'product_id' => (int) $item['product_id'],
+                            'unit_id' => isset($item['unit_id']) ? (int) $item['unit_id'] : null,
+                            'counted_quantity' => Decimal::add(trim((string) $item['counted_quantity']), '0'),
+                            'note' => filled($item['note'] ?? null) ? trim((string) $item['note']) : null,
+                            'traceability_supplied' => array_key_exists('traceability', $item),
+                            'traceability' => $item['traceability'] ?? [],
+                        ];
+                    })
                     ->sortBy('product_id')
                     ->values();
             } catch (\InvalidArgumentException) {
@@ -4770,9 +4780,10 @@ class SharedOperationsService
             }
             foreach ($items as $item) {
                 if (Decimal::compare($item['counted_quantity'], '0') < 0
-                    || ($item['note'] !== null && mb_strlen($item['note']) > 255)) {
+                    || ($item['note'] !== null && mb_strlen($item['note']) > 255)
+                    || count($item['traceability']) > 100) {
                     throw ValidationException::withMessages([
-                        'items' => 'مقدار شمارش‌شده نمی‌تواند منفی باشد و یادداشت حداکثر ۲۵۵ نویسه است.',
+                        'items' => 'مقدار شمارش‌شده نمی‌تواند منفی باشد، یادداشت حداکثر ۲۵۵ نویسه است و برای هر قلم حداکثر ۱۰۰ شناسه ردیابی مجاز است.',
                     ]);
                 }
             }
@@ -4845,12 +4856,37 @@ class SharedOperationsService
                     'inventory',
                 );
 
+                $traceability = [];
+                foreach ($item['traceability'] as $scan) {
+                    if (! is_array($scan)
+                        || ! is_scalar($scan['quantity'] ?? null)
+                        || ! is_string($scan['raw_value'] ?? null)) {
+                        throw ValidationException::withMessages([
+                            'items' => 'ساختار شناسه ردیابی موجودی‌گیری معتبر نیست.',
+                        ]);
+                    }
+
+                    try {
+                        $enteredTraceQuantity = Decimal::add(trim((string) $scan['quantity']), '0');
+                    } catch (\InvalidArgumentException) {
+                        throw ValidationException::withMessages([
+                            'items' => 'مقدار هر شناسه ردیابی باید عددی با حداکثر چهار رقم اعشار باشد.',
+                        ]);
+                    }
+
+                    $traceability[] = [
+                        ...$scan,
+                        'quantity' => Decimal::multiply($enteredTraceQuantity, $conversion['factor']),
+                    ];
+                }
+
                 return [
                     ...$item,
                     'entered_quantity' => $item['counted_quantity'],
                     'entered_unit_id' => (int) $conversion['source_unit']->id,
                     'unit_conversion_factor' => $conversion['factor'],
                     'counted_quantity' => $conversion['quantity'],
+                    'traceability' => $traceability,
                 ];
             });
 
@@ -4880,6 +4916,8 @@ class SharedOperationsService
             ]);
 
             $adjustedCount = 0;
+            $traceabilityService = app(InventoryTraceabilityService::class);
+
             foreach ($items as $item) {
                 $productId = (int) $item['product_id'];
                 $balance = DB::table('operations_stock_balances')
@@ -4909,31 +4947,10 @@ class SharedOperationsService
                         ->first();
                 }
 
-                $systemQuantity = (string) $balance->quantity;
-                $countedQuantity = (string) $item['counted_quantity'];
+                $systemQuantity = Decimal::add((string) $balance->quantity, '0');
+                $countedQuantity = Decimal::add((string) $item['counted_quantity'], '0');
                 $difference = Decimal::add($countedQuantity, '-'.$systemQuantity);
-
-                // applyStock enforces both non-negative stock and the reserved
-                // quantity floor, so a stocktake cannot consume committed stock.
-                if (Decimal::compare($difference, '0') !== 0) {
-                    $this->applyStock(
-                        $tenant->id, $workspace->id, $productId, $warehouseId, $difference,
-                        hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId), $actor->id,
-                        'stocktake_adjustment', 'stocktake', $stocktakeId, $reason,
-                        Decimal::compare($difference, '0') > 0 && $balance->average_unit_cost !== null
-                            ? (string) $balance->average_unit_cost
-                            : null,
-                        Decimal::compare($difference, '0') > 0 && $balance->valuation_currency !== null
-                            ? (string) $balance->valuation_currency
-                            : null,
-                        $difference,
-                        (int) $lockedProducts[$productId]->unit_id,
-                        '1.0000000000',
-                    );
-                    $adjustedCount++;
-                }
-
-                DB::table('operations_stocktake_items')->insert([
+                $stocktakeItemId = (int) DB::table('operations_stocktake_items')->insertGetId([
                     'tenant_id' => $tenant->id,
                     'workspace_id' => $workspace->id,
                     'stocktake_id' => $stocktakeId,
@@ -4948,6 +4965,119 @@ class SharedOperationsService
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                $traceabilityPlan = null;
+                if ($item['traceability_supplied']) {
+                    $traceabilityPlan = $traceabilityService->prepareStocktakeCounts(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $productId,
+                        $warehouseId,
+                        $actor,
+                        $systemQuantity,
+                        $countedQuantity,
+                        $item['traceability'],
+                    );
+                } elseif ($traceabilityService->hasTraceableStock(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $productId,
+                    $warehouseId,
+                )) {
+                    throw ValidationException::withMessages([
+                        'items' => 'این کالا موجودی دارای بچ یا سریال دارد؛ برای جرد دقیق، تمام بچ‌ها و سریال‌ها را اسکن کنید.',
+                    ]);
+                }
+
+                $movementIds = [];
+                $adjustments = [];
+
+                if (($traceabilityPlan['tracked'] ?? false) === true) {
+                    foreach ($traceabilityPlan['units'] as $traceUnit) {
+                        if (Decimal::compare($traceUnit['difference_quantity'], '0') !== 0) {
+                            $adjustments[] = [
+                                'traceability_unit_id' => (int) $traceUnit['traceability_unit_id'],
+                                'difference_quantity' => (string) $traceUnit['difference_quantity'],
+                            ];
+                        }
+                    }
+                } elseif (Decimal::compare($difference, '0') !== 0) {
+                    $adjustments[] = [
+                        'traceability_unit_id' => null,
+                        'difference_quantity' => $difference,
+                    ];
+                }
+
+                // Post additions before reductions so a balanced lot-to-lot
+                // recount does not temporarily cross the reserved-stock floor.
+                usort(
+                    $adjustments,
+                    static fn (array $left, array $right): int =>
+                        (Decimal::compare($left['difference_quantity'], '0') > 0 ? 0 : 1)
+                        <=>
+                        (Decimal::compare($right['difference_quantity'], '0') > 0 ? 0 : 1),
+                );
+
+                foreach ($adjustments as $adjustment) {
+                    $unitId = $adjustment['traceability_unit_id'];
+                    $delta = $adjustment['difference_quantity'];
+                    $movementKey = $unitId === null
+                        ? hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId)
+                        : hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId.':trace:'.$unitId);
+                    $isAddition = Decimal::compare($delta, '0') > 0;
+
+                    $this->applyStock(
+                        $tenant->id,
+                        $workspace->id,
+                        $productId,
+                        $warehouseId,
+                        $delta,
+                        $movementKey,
+                        $actor->id,
+                        'stocktake_adjustment',
+                        'stocktake',
+                        $stocktakeId,
+                        $reason,
+                        $isAddition && $balance->average_unit_cost !== null
+                            ? (string) $balance->average_unit_cost
+                            : null,
+                        $isAddition && $balance->valuation_currency !== null
+                            ? (string) $balance->valuation_currency
+                            : null,
+                        $delta,
+                        (int) $lockedProducts[$productId]->unit_id,
+                        '1.0000000000',
+                        $unitId !== null,
+                    );
+
+                    if ($unitId !== null) {
+                        $movementId = (int) DB::table('operations_inventory_movements')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('idempotency_key', $movementKey)
+                            ->value('id');
+                        if ($movementId < 1) {
+                            throw ValidationException::withMessages([
+                                'items' => 'گردش اصلاحی بچ یا سریال برای موجودی‌گیری پیدا نشد.',
+                            ]);
+                        }
+                        $movementIds[$unitId] = $movementId;
+                    }
+                    $adjustedCount++;
+                }
+
+                if (($traceabilityPlan['tracked'] ?? false) === true) {
+                    $traceabilityService->recordStocktakeSnapshot(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $productId,
+                        $stocktakeId,
+                        $stocktakeItemId,
+                        $actor,
+                        $traceabilityPlan,
+                        $movementIds,
+                    );
+                }
             }
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.stocktake_recorded', 'operations_stocktake', $stocktakeId, [
