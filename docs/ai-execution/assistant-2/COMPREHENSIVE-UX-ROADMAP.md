@@ -832,3 +832,11 @@ This section records work performed after the original isolated-branch implement
 - This is a sizing-only change; campaign budgets, attribution, spend/reversal, content publishing, industry configuration, experiment allocation and media retention rules are unchanged.
 - Exact-head formatter, frontend contracts, production build, Browser/Axe, MySQL and Security checks remain required; source inspection alone is not a pass.
 - NEXT: continue the page inventory into remaining shared admin/workspace routes and close exact-head validation gaps.
+
+
+## Assistant 2 UX — Workspace, announcement and privacy touch targets — 2026-12-26
+
+- Raised four existing 40px interactive targets to 44px: workspace member role selector (1), announcement category filter (1), and account-privacy navigation links (2).
+- Extended the shared 44px contract to cover the real Workspace Members, Announcement Inbox and Account Privacy pages.
+- Only CSS size utilities changed. Member role assignment, announcement category filtering, privacy/security routes, access checks and persistence remain unchanged.
+- Exact-head formatting, frontend suite/build, Browser/Axe, MySQL and Security checks are required before acceptance.
