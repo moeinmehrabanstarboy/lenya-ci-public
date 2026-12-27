@@ -129,6 +129,20 @@ test('GS1 asset and production identifiers validate their precise formats', () =
     assert.throws(() => parseGs1ElementString('(8017)123456789012345676'));
 });
 
+test('GS1 two-digit dates use the current-century rolling window', () => {
+    assert.deepEqual(
+        parseGs1ElementString('(17)000229', { currentYear: 2026 }),
+        { '17': '000229' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(17)760229', { currentYear: 2076 }),
+        { '17': '760229' },
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(17)000229', { currentYear: 2076 }),
+    );
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
