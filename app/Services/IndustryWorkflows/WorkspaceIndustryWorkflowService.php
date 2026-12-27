@@ -4397,13 +4397,37 @@ final class WorkspaceIndustryWorkflowService
             ['medical_practice', 'appointment'] => ['practitioner'],
             ['beauty_clinic', 'appointment'] => ['room_name', 'specialist_name'],
             ['hair_salon', 'appointment'] => ['staff_name', 'staff_schedule_reference'],
+            ['auto_service', 'service_order'] => ['service_bay_name', 'technician'],
             default => [],
         };
 
         $scheduledAt = $details['scheduled_at'] ?? null;
-        $durationMinutes = (int) ($details['duration_minutes'] ?? 0);
+        $hasScheduledAt = is_string($scheduledAt) && trim($scheduledAt) !== '';
+        $rawDuration = $details['duration_minutes'] ?? null;
+        $hasDuration = is_numeric($rawDuration) && (int) $rawDuration > 0;
+        $isAutoServiceOrder = $domain === 'auto_service' && $recordType === 'service_order';
 
-        if ($resourceFields === [] || ! is_string($scheduledAt) || $durationMinutes < 1) {
+        if ($isAutoServiceOrder && $hasScheduledAt !== $hasDuration) {
+            throw ValidationException::withMessages([
+                'details.scheduled_at' => 'برای برنامه‌ریزی سرویس، زمان و مدت باید با هم ثبت شوند.',
+                'details.duration_minutes' => 'برای برنامه‌ریزی سرویس، زمان و مدت باید با هم ثبت شوند.',
+            ]);
+        }
+
+        $durationMinutes = (int) ($rawDuration ?? 0);
+
+        if ($isAutoServiceOrder && $hasScheduledAt && $hasDuration) {
+            $hasAssignedResource = collect($resourceFields)
+                ->contains(static fn (string $field): bool => trim((string) ($details[$field] ?? '')) !== '');
+
+            if (! $hasAssignedResource) {
+                throw ValidationException::withMessages([
+                    'details.service_bay_name' => 'برای رزرو زمان سرویس، باکس یا تکنسین مسئول را مشخص کنید.',
+                ]);
+            }
+        }
+
+        if ($resourceFields === [] || ! $hasScheduledAt || $durationMinutes < 1) {
             return;
         }
 
