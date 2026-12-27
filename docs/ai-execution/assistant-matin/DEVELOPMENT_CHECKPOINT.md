@@ -407,3 +407,27 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Progress estimate approximately **79%**. Remaining: structured lot/serial/expiry stock allocation ledger; fuller GS1 fixtures/application identifiers; exact-head CI completion; physical camera/HID, WAMP/browser/mobile, Axe/screen-reader manual acceptance.
 - Next: verify current Actions as soon as runs are listed; fix only actual failures; continue independently on scanner lifecycle, duplicate queue/memory bounds, device recovery and accessibility. Do not mutate official immutable inventory ledgers or add an unreconciled traceability schema while this branch is divergent.
 - Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Scan queue precision, memory and undo integrity — 2026-12-26
+
+### Implementation
+- Commit `4ed0658d3e2c302bd99674afd4912f5282e757a0` introduced integer-unit (BigInt) arithmetic for scan queue quantity increments, a per-line cap of 1,000,000,000, explicit `quantity-limit` outcome, and a hard 256-entry core camera duplicate history. `totalQuantity` now totals integer units.
+- Dialog commit `6db9a59f060330200f2ee724497f8556d988ff2b` now calculates and renders the scan summary with Lenya's exact decimal helpers and displays quantity-cap feedback.
+- Commit `a5dc797b00e91a841ca79174c4a7a6f5f089d7cb` deep-copies `scannedValues`, `scannedCodes` rows and GS1 metadata when queue lines are cloned for snapshots/undo or external reads.
+- Commit `405a286a83c34f236d3d6616732497bd232a0b4e` limits numeric quantity parsing to at most 10 whole digits before BigInt construction (still capped at one billion), preventing unbounded-length decimal strings from creating excessive parsing work.
+
+### Regression tests and test-file repair
+- Commit `d2a545437a48bccb4fb012576fb4f481f6cd6c03`: fractional increment, per-line ceiling and exact `0.1 + 0.2 + 0.3` total coverage.
+- Commit `d2a241855f10a2f60ce3718942c532d5c94448a9`: exact decimal total UI and `quantity-limit` feedback contract.
+- Commit `d7d1e00962f9bbfb014a64fe7e4ca10547858e39`: Undo restores scanned code arrays.
+- Commit `ce847b3f35daccf8db922a1e2fb12fe6e8aefa15`: GS1 metadata cloned from a queue result cannot mutate the live queue.
+- During review, an automated edit had duplicated the tail of `universal-scanner.test.mjs` and left an orphaned duplicate quantity-edit block. Fixed in commit `477b0aef6ad9dd74025997301319a284ac0eba48`; the file now has 544 lines / 33 unique test names, with no duplicate test names.
+- Added oversized quantity-string regression in commit `5e15d90e3cb45cbef71f925863955ec283b991d5`.
+- Changed files across this slice: `resources/js/lib/universal-scanner-core.mjs`, `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx`, `tests/Frontend/Scanner/universal-scanner.test.mjs`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`.
+
+### Validation / next actions
+- No local Node/PHPUnit/TypeScript/build/browser execution is available through the current GitHub connector-only session. Previous SHA `ce847b3f35daccf8db922a1e2fb12fe6e8aefa15` had Tests run `52028844293` pending with no job rows; MySQL `52028844284` in progress at initialization/checkout; Security Audit `52028844353` in progress. These checks do not cover the subsequent duplicate-test repair and bounded parser change.
+- Recheck Actions for latest SHA `5e15d90e3cb45cbef71f925863955ec283b991d5` after push; do not claim a green suite until exact-head workflows finish.
+- Branch was 109 commits ahead / 26 behind current `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. No merge/rebase/cherry-pick is authorized. `main` untouched.
+- Mission estimate approximately **80%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movements, full acceptance fixtures for GS1, exact-head CI completion, physical camera/USB/Bluetooth devices, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
