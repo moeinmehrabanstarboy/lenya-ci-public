@@ -10334,3 +10334,10 @@ Six tests were added for:
 - Protected Store catalog variant creation, base product edits and variant edits from persisting lot/expiry/serial GS1 values as product-wide barcodes. New writes share `BarcodeValue::assertProductIdentifier()`; exact idempotent replays remain unchanged.
 - Added a PHP service feature test and frontend source contract. Static count: 58 shared operations feature tests; 37 scanner frontend integration tests. No runtime result is implied.
 - Exact-head security, tests, MySQL rollback/reapply and manual camera/HID/browser/accessibility acceptance remain required. Branch stays separate and divergent; main unchanged.
+
+
+## Universal Scanner — GS1 fixture corrections — 2026-12-27
+
+- Fixed invalid GS1 regression data (SSCC/GSRN, AI402 and AI416 check digits), removed required associations from “missing association” samples, corrected AI8011 invalid sample to nonnumeric input, and supplied GTIN to AI7007 date-pair tests.
+- This fixes test fixtures identified in the failed parent run; parser rules were not weakened. No local runtime test has run yet; exact-head CI remains required.
+- Development observed: `a2698014ed4d7526a1a4996b4cc75e2956358113`; main unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No history synchronization or merge.

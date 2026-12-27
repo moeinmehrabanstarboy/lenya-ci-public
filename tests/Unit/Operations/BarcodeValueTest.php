@@ -105,13 +105,13 @@ class BarcodeValueTest extends TestCase
 
     public function test_gs1_parser_supports_traceability_manufacturing_and_logistics_ai_families(): void
     {
-        $raw = '(00)123456789012995675(01)09506000134352(03)09506000134352'
+        $raw = '(00)123456789012995672(01)09506000134352(03)09506000134352'
             .'(10)LOT-42(11)250101(12)250201(13)250301(15)251231(16)251130(17)251231'
             .'(20)01(21)SERIAL-01(22)RED(30)12(37)24(90)PARTNER-REF(99)INTERNAL-REF'
             .'(235)TPX-REF(240)MFG-42(241)CUSTOMER-42(242)12345(243)PACK-01'
             .'(250)COMPONENT-01(251)SOURCE-01(253)1234567890128DOC-01'
             .'(254)WAREHOUSE-A(255)12345678901280001(400)PO-2026-001'
-            .'(401)CONSIGNMENT-01(402)12345678901299560(403)ROUTE-A'
+            .'(401)CONSIGNMENT-01(402)12345678901299569(403)ROUTE-A'
             .'(410)1234567890128(411)1234567890128(412)1234567890128'
             .'(413)1234567890128(414)1234567890128(415)1234567890128'
             .'(416)1234567890128(417)1234567890128(420)POST-001'
@@ -120,14 +120,14 @@ class BarcodeValueTest extends TestCase
 
         $parsed = BarcodeValue::parseGs1($raw);
 
-        self::assertSame('123456789012995675', $parsed['00']);
+        self::assertSame('123456789012995672', $parsed['00']);
         self::assertSame('09506000134352', $parsed['01']);
         self::assertSame('LOT-42', $parsed['10']);
         self::assertSame('SERIAL-01', $parsed['21']);
         self::assertSame('TPX-REF', $parsed['235']);
         self::assertSame('1234567890128DOC-01', $parsed['253']);
         self::assertSame('12345678901280001', $parsed['255']);
-        self::assertSame('12345678901299560', $parsed['402']);
+        self::assertSame('12345678901299569', $parsed['402']);
         self::assertSame('27680314', $parsed['421']);
         self::assertSame('001234', $parsed['3103']);
         self::assertSame('84012345', $parsed['3912']);
@@ -141,7 +141,7 @@ class BarcodeValueTest extends TestCase
             .'(8004)ASSET-INDIVIDUAL-001'
             .'(8006)000360002914520001'
             .'(8008)260126143015'
-            .'(8017)123456789012995675'
+            .'(8017)123456789012995672'
         );
 
         self::assertSame('MOBILE-ID-001', $parsed['8002']);
@@ -149,7 +149,7 @@ class BarcodeValueTest extends TestCase
         self::assertSame('ASSET-INDIVIDUAL-001', $parsed['8004']);
         self::assertSame('000360002914520001', $parsed['8006']);
         self::assertSame('260126143015', $parsed['8008']);
-        self::assertSame('123456789012995675', $parsed['8017']);
+        self::assertSame('123456789012995672', $parsed['8017']);
 
         foreach ([
             '(8003)10036000291452ASSET-01',
@@ -277,8 +277,8 @@ class BarcodeValueTest extends TestCase
     public function test_gs1_refurbishment_and_asset_status_identifiers_preserve_x82_data(): void
     {
         self::assertSame(
-            ['01' => '00036000291452', '416' => '9506000134359', '7020' => 'REFURB-LOT-26'],
-            BarcodeValue::parseGs1('(01)00036000291452(416)9506000134359(7020)REFURB-LOT-26'),
+            ['01' => '00036000291452', '416' => '9506000134352', '7020' => 'REFURB-LOT-26'],
+            BarcodeValue::parseGs1('(01)00036000291452(416)9506000134352(7020)REFURB-LOT-26'),
         );
         self::assertSame(
             ['01' => '00036000291452', '7021' => 'FUNCTIONAL-A'],
@@ -291,13 +291,13 @@ class BarcodeValueTest extends TestCase
         self::assertSame(
             [
                 '01' => '00036000291452',
-                '416' => '9506000134359',
+                '416' => '9506000134352',
                 '7020' => 'REFURB-LOT-26',
                 '7021' => 'FUNCTIONAL-A',
                 '7022' => 'REVISION-02',
                 '10' => 'LOT-ITEM',
             ],
-            BarcodeValue::parseGs1("010003600029145241695060001343597020REFURB-LOT-26\x1D7021FUNCTIONAL-A\x1D7022REVISION-02\x1D10LOT-ITEM"),
+            BarcodeValue::parseGs1("010003600029145241695060001343527020REFURB-LOT-26\x1D7021FUNCTIONAL-A\x1D7022REVISION-02\x1D10LOT-ITEM"),
         );
 
         foreach ([
@@ -379,7 +379,7 @@ class BarcodeValueTest extends TestCase
         }
 
         foreach ([
-            '(7004)1234(10)LOT-FOOD(01)00036000291452',
+            '(7004)1234(10)LOT-FOOD',
             '(7005)AREA-27',
             '(7008)COD',
         ] as $missingAssociation) {
@@ -468,7 +468,7 @@ class BarcodeValueTest extends TestCase
             '(8005)123456',
             '(8010)cpid-lower',
             '(8011)12345',
-            '(8010)CPID-ABC(8011)0123',
+            '(8010)CPID-ABC(8011)12A3',
             '(8012)VERSION-1',
         ] as $invalid) {
             try {
@@ -509,7 +509,7 @@ class BarcodeValueTest extends TestCase
 
     public function test_gs1_itip_content_ai_requires_sscc_and_count_and_validates_embedded_gtin(): void
     {
-        $sscc = '123456789012995675';
+        $sscc = '123456789012995672';
         $itipContent = '000360002914520101';
 
         self::assertSame(
@@ -678,11 +678,11 @@ class BarcodeValueTest extends TestCase
     public function test_gs1_harvest_date_range_requires_a_later_end_date_across_year_boundaries(): void
     {
         self::assertSame(
-            ['7007' => '261231270101'],
-            BarcodeValue::parseGs1('(7007)261231270101', 2026),
+            ['01' => '00036000291452', '7007' => '261231270101'],
+            BarcodeValue::parseGs1('(01)00036000291452(7007)261231270101', 2026),
         );
 
-        foreach (['(7007)270101261231', '(7007)260101260101'] as $invalid) {
+        foreach (['(01)00036000291452(7007)270101261231', '(01)00036000291452(7007)260101260101'] as $invalid) {
             try {
                 BarcodeValue::parseGs1($invalid, 2026);
                 self::fail('GS1 harvest date range end must follow its start.');

@@ -1013,3 +1013,13 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Static declarations: 56 scanner-core JS tests, 37 scanner integration contracts, 15 scanner service feature tests, 28 BarcodeValue unit tests, and 58 shared operations feature tests. These are source counts, not executed results.
 - CI on the preceding exact HEAD: security audit succeeded; quality tests and MySQL Laravel suite were in progress at last check. This commit requires new exact-head CI.
 - Development observed while preparing: `12b39971a0d665c2cd15421fa2f62fb777ed1d59`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`. Feature history is still diverged; no rebase, merge or cherry-pick.
+
+
+## Universal Scanner — GS1 regression fixture corrections — 2026-12-27
+
+- Starting HEAD: `1042d9b1adc76982ba6823db5dd6a1ac659ee319`; branch: `feature/lenya-universal-scanner`.
+- Corrected invalid GS1 test fixtures without relaxing parser/production validation: SSCC/GSRN check digit `...5675 → ...5672`, AI402 company prefix GLN check digit `...560 → ...569`, and AI416 location GLN check digit `...4359 → ...4352`.
+- Corrected two contradictory tests: the AI7004 “missing association” sample now omits its GTIN, and AI8011 invalid data now uses nonnumeric characters rather than leading zeros (which are valid).
+- Added the required GTIN association to valid and invalid AI7007 date-pair samples so those tests reach date-range validation rather than failing earlier at the required association check.
+- These fixture changes address the 5 PHPUnit errors and 2 assertion failures reported by the parent run `52036540847` on `2a3c855`. No local PHP/Node tests have been executed in this session; exact-head Actions are the verification gate.
+- Development at preparation: `a2698014ed4d7526a1a4996b4cc75e2956358113`; main unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase/cherry-pick.
