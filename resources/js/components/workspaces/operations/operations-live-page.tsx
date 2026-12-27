@@ -247,6 +247,8 @@ type StocktakeLine = {
     unit_id?: string;
     counted_quantity: string;
     note: string;
+    traceability?: { raw_value: string; quantity: string; format: string | null }[];
+    traceability_summary?: string;
 };
 
 function Field({
@@ -1531,7 +1533,7 @@ export default function OperationsLivePage({
     };
 
     const applyScannedLines = (scanned: ScanQueueItem[]): void => {
-        if (scannerTarget === 'receipt') {
+        if (scannerTarget === 'receipt' || scannerTarget === 'stocktake') {
             const unsupportedTraceability = scanned.some(
                 (item) =>
                     hasGs1SupplementalMetadata(item.gs1) &&
@@ -1540,7 +1542,9 @@ export default function OperationsLivePage({
             if (unsupportedTraceability) {
                 setFeedbackType('alert');
                 setFeedback(
-                    'این رسید فقط بچ (10)، سریال (21)، GTIN و تاریخ‌های پشتیبانی‌شدهٔ GS1 را ثبت می‌کند؛ برای جلوگیری از حذف داده، هیچ مقداری اعمال نشد.',
+                    scannerTarget === 'receipt'
+                        ? 'این رسید فقط بچ (10)، سریال (21)، GTIN و تاریخ‌های پشتیبانی‌شدهٔ GS1 را ثبت می‌کند؛ برای جلوگیری از حذف داده، هیچ مقداری اعمال نشد.'
+                        : 'این جرد فقط بچ (10)، سریال (21)، GTIN و تاریخ‌های پشتیبانی‌شدهٔ GS1 را ثبت می‌کند؛ هیچ مقداری اعمال نشد.',
                 );
                 setScannerOpen(false);
                 setScannerReceiptOrderId(null);
@@ -1846,6 +1850,16 @@ export default function OperationsLivePage({
                     const product = products.find(
                         (item) => String(item.id) === productId,
                     );
+                    const traceabilityScan = receiptTraceabilityFromScan(scannedItem);
+                    const metadata = scannedItem.gs1 ?? {};
+                    const traceabilityLabel = metadata['21']
+                        ? 'سریال ' + metadata['21']
+                        : metadata['10']
+                          ? 'بچ ' + metadata['10']
+                          : '';
+                    const expiryLabel = metadata['17']
+                        ? '؛ انقضا ' + metadata['17']
+                        : '';
                     const index = next.findIndex(
                         (line) => line.product_id === productId,
                     );
@@ -1855,9 +1869,18 @@ export default function OperationsLivePage({
                             quantity,
                         ]);
                         if (combinedQuantity === null) continue;
+                        const traceability = [...(next[index].traceability ?? [])];
+                        if (traceabilityScan !== null) traceability.push(traceabilityScan);
                         next[index] = {
                             ...next[index],
                             counted_quantity: combinedQuantity,
+                            ...(traceabilityScan !== null ? {
+                                traceability,
+                                traceability_summary: [
+                                    next[index].traceability_summary,
+                                    traceabilityLabel + expiryLabel,
+                                ].filter(Boolean).join('، '),
+                            } : {}),
                         };
                         continue;
                     }
@@ -1867,6 +1890,10 @@ export default function OperationsLivePage({
                         unit_id: scalarString(product?.unit_id),
                         counted_quantity: quantity,
                         note: '',
+                        ...(traceabilityScan !== null ? {
+                            traceability: [traceabilityScan],
+                            traceability_summary: traceabilityLabel + expiryLabel,
+                        } : {}),
                     };
                     const placeholderIndex = next.findIndex(
                         (line) => line.product_id === '',
@@ -6333,6 +6360,9 @@ export default function OperationsLivePage({
                                             counted_quantity:
                                                 line.counted_quantity,
                                             note: line.note || null,
+                                            ...(line.traceability
+                                                ? { traceability: line.traceability }
+                                                : {}),
                                         })),
                                     }),
                                     'post',
@@ -6524,6 +6554,11 @@ export default function OperationsLivePage({
                                                     )
                                                 }
                                             />
+                                            {line.traceability_summary ? (
+                                                <p className="text-xs leading-5 text-muted-foreground md:col-span-full">
+                                                    بچ / سریال‌های شمارش‌شده: {line.traceability_summary}
+                                                </p>
+                                            ) : null}
                                             <SelectField
                                                 label="واحد شمارش"
                                                 value={
