@@ -76,6 +76,22 @@ const organizationEditPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/organization/edit.tsx'),
     'utf8',
 );
+const chequeAgingPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/cheques/aging.tsx'),
+    'utf8',
+);
+const chequeRemindersPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/cheques/reminders.tsx'),
+    'utf8',
+);
+const payrollContractRevisionsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/payroll/contract-revisions.tsx'),
+    'utf8',
+);
+const payrollCorrectionsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/payroll/corrections/index.tsx'),
+    'utf8',
+);
 const financialAccountsPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/financial-accounts/index.tsx',
@@ -3403,6 +3419,10 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['Financial balances', financialBalancesPage],
         ['Ledger', ledgerPage],
         ['Organization settings', organizationEditPage],
+        ['Cheque aging', chequeAgingPage],
+        ['Cheque reminders', chequeRemindersPage],
+        ['Payroll contract revisions', payrollContractRevisionsPage],
+        ['Payroll corrections', payrollCorrectionsPage],
     ];
     const interactiveTags = new Set([
         'input',

@@ -472,7 +472,7 @@ export default function ChequeAgingPage() {
                                                 ? 'cheque-calendar-override-date-error'
                                                 : undefined
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                     />
                                     <InputError
                                         id="cheque-calendar-override-date-error"
@@ -522,7 +522,7 @@ export default function ChequeAgingPage() {
                                                 : undefined
                                         }
                                         placeholder="مثلاً تعطیلی اعلام‌شده سازمان"
-                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                     />
                                     <InputError
                                         id="cheque-calendar-override-label-error"
@@ -579,7 +579,7 @@ export default function ChequeAgingPage() {
                                                 ? 'cheque-calendar-override-status-error'
                                                 : undefined
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                     >
                                         <option value="false">
                                             تعطیل / غیرکاری

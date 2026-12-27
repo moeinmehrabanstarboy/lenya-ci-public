@@ -311,7 +311,7 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                             ? 'reminder-cheque-error'
                                             : undefined
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">انتخاب چک باز</option>
                                     {props.openCheques.map((cheque) => (

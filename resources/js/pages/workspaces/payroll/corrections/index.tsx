@@ -450,7 +450,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                             id="correction-run"
                             value={props.selectedRunId?.toString() ?? ''}
                             onChange={(event) => chooseRun(event.target.value)}
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="">انتخاب اجرای ثبت‌شده</option>
                             {props.runs.map((run) => (
@@ -579,7 +579,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                    className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                 >
                                                     <option value="">
                                                         انتخاب فیش
@@ -620,7 +620,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                    className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                 >
                                                     <option value="earning">
                                                         حقوق و مزایا
@@ -688,7 +688,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                    className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                 >
                                                     <option value="">
                                                         انتخاب حساب معین

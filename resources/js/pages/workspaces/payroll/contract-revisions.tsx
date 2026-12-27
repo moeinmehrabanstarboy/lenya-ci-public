@@ -270,7 +270,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                         );
                                         form.clearErrors();
                                     }}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     {props.contracts.map((contract) => (
                                         <option
@@ -371,7 +371,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         {employmentTypes.map(
                                             ([value, label]) => (
@@ -458,7 +458,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         {payFrequencies.map(
                                             ([value, label]) => (
@@ -553,7 +553,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">
                                             استفاده از مرکز هزینه پرسنل
@@ -648,7 +648,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                         );
                                         terminationForm.clearErrors();
                                     }}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     {props.contracts.map((contract) => (
                                         <option
