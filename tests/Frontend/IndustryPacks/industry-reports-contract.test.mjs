@@ -303,6 +303,40 @@ await test(
 );
 
 await test(
+    'Car Wash report is branch-scoped, aggregate-only and excludes vehicle and staff values',
+    () => {
+        const carWashReport = reportService.match(
+            /if \(\$definition\['key'\] === 'car_wash'\) \{([\s\S]*?)if \(\$definition\['key'\] === 'distribution'\) \{/,
+        );
+        assert.ok(carWashReport, 'Expected the Car Wash analytics block.');
+        assert.match(carWashReport[1], /'status'/);
+        assert.match(carWashReport[1], /'scheduled_at'/);
+        assert.match(carWashReport[1], /details->duration_minutes/);
+        for (const privateField of [
+            'vehicle_plate',
+            'vehicle_type',
+            'bay_name',
+            'wash_staff_reference',
+            'service_name',
+            'contact_name',
+            'contact_phone',
+        ]) {
+            assert.doesNotMatch(carWashReport[1], new RegExp(privateField));
+        }
+
+        const aggregateDomains = reportService.match(
+            /\$aggregateOnlyReportDomains = \[([\s\S]*?)\];/,
+        );
+        assert.ok(aggregateDomains);
+        assert.match(aggregateDomains[1], /'car_wash'/);
+        assert.match(reportService, /'carWashAnalytics' => \$carWashAnalytics/);
+        assert.match(reportPage, /type CarWashAnalytics =/);
+        assert.match(reportPage, /carWashAnalytics \? \(/);
+        assert.match(reportPage, /'car_wash'/);
+    },
+);
+
+await test(
     'aggregate-only specialist reports omit individual records',
     () => {
         const restrictedDomains = [
