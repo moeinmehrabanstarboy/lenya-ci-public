@@ -473,3 +473,18 @@
 - No server behavior, validation, workflow, request payload, permission, booking/payment/accounting or persistence logic changed.
 - Oxfmt completed successfully for `4bc3314`. Exact formatted HEAD `a38d8cd` Tests and Security are pending, MySQL 8.4 is in progress; no full-suite/build result claimed.
 - NEXT_ACTION: poll exact-head tests/build/MySQL/Security; fix actual failures; continue the remaining 131-page touch/keyboard/RTL/accessibility audit and owner WAMP/browser review.
+
+
+## Assistant 2 UX — financial workflow 44px continuation — 2026-12-26
+
+- Base development HEAD: `aebe6b8a7cd5d3734622843f57ab3e2bed9d7b4d`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Updated 51 existing 40px controls to 44px across:
+  - Financial reports: 2 controls (branch selector, export link).
+  - Financial payables: 6 controls (empty-state link and payment/exchange/note fields).
+  - Financial receivables: 7 controls (empty-state link, payment fields, receive/reversal actions).
+  - Cheques: 34 controls (calendar override, print settings, filters, book/cheque forms, date inputs and settlement exchange-rate field).
+  - Tax invoices: 2 controls (branch and cancellation selectors).
+- Extended `tests/Frontend/DesignSystem/contextual-help.test.mjs` to scan all five pages together with the existing live, reservation and financial-accounts pages. The audit recognizes native `a` links and `PersianDateInput` in addition to the prior interactive tags.
+- No payment, cheque lifecycle, tax submission, accounting, validation, authorization, request payload or persistence logic changed.
+- Exact-head validation remains pending until formatter, frontend contracts/build, SQLite/MySQL, Browser/Axe and Security workflows finish. No passing result is claimed from source edits alone.
+- NEXT_ACTION: verify exact-head CI and continue remaining UX page/touch-target coverage; retain owner-side WAMP, mobile, keyboard and screen-reader acceptance as final gates.
