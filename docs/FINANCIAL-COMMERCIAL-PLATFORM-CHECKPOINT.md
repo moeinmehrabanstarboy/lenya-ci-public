@@ -4804,3 +4804,20 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR #180: state `open`, merged `false`, base `main`, head `367707353bf8dcec3438a521caff59146b48b542`, changed files `1136`. It still targets `main`, not `development`; no retarget or merge was performed.
 - Overall mission estimate remains **75%** (Financial 97%, Commercial 68%, Integrations 92%, Platform 42%). External provider selection/Sandbox, official tax rules/vectors, HSM/KMS custody, legal retention, production restore/RPO/RTO, support/SLA and local WAMP/browser acceptance remain gated by owner decisions/evidence.
 - Next: collect the pending exact-`4edd401` SQLite and MySQL results; fix only reproducible failures; then resolve the integration topology/PR base only with explicit owner authorization. Keep `main` and `development` untouched.
+
+### Allowlist regression formatting repair and exact-head validation refresh — 2026-12-27
+
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Latest feature HEAD: `e4a36beed4730516911cd06381d92c69661dfe48` (`style(platform-admin): format allowlist writer regression tests`).
+- Root cause on preceding source/test HEAD `4edd4017e0ab7f12b9465f604225f4f4d9c9bbf2`: the application test suite, workflow regressions, SQLite migration rollback/reapply and the full Operations MySQL 8.4 job succeeded, but the aggregate Tests workflow stopped at the changed-file Pint check. The only reported formatting issue was Laravel concatenation spacing and duplicate blank lines in `tests/Feature/PlatformAdmin/PlatformAdminSetupCommandTest.php`.
+- Applied the exact Pint formatting correction in `e4a36be`; no behavior or assertions were changed.
+- Exact `e4a36be` CI at checkpoint update:
+  - Security Audit run `52161430456`: **success**.
+  - SQLite Tests run `52161424538`: in progress in the full PHPUnit suite; no final result yet.
+  - Operations MySQL 8.4 run `52161424407`: in progress in the complete Laravel suite; no final result yet.
+- No local PHP/Composer/PHPUnit/MySQL/Node/browser runtime is available in this session. No local test result is claimed.
+- Latest observed refs: feature `e4a36beed4730516911cd06381d92c69661dfe48`; development `cf6bd68a21addeb577d85fd72d3226de75b93df5`; main `0339f608ea3055254128e7008210a1311838a14d`. Only the feature branch was updated; development and main were read-only and remain unchanged by this work.
+- Feature vs development remains severely `diverged`: **1,776 ahead / 1,694 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub reports 300 changed files. No rebase, merge, cherry-pick, force-push or PR retarget was performed.
+- PR #180 remains open and unmerged, and its base is `main` rather than `development`. This incorrect target and the large history divergence prevent a merge-ready claim; resolving either requires an explicit owner-approved integration plan.
+- Conservative implementation estimate remains **75% overall** (Financial 97%, Commercial 68%, Integrations 92%, Platform 42%). External provider sandbox credentials, approved tax/fiscal policy, production backup/object restore and RPO/RTO evidence, legal retention/hold policy, HSM/KMS custody and support/SLA ownership remain unverified or owner-gated.
+- Next: collect exact-`e4a36be` SQLite and MySQL results; fix only reproducible failures; continue the commercial reconciliation and platform controls; then document an integration plan without changing protected branch refs or PR target.
