@@ -666,7 +666,12 @@ test('warehouse transfers carry FEFO lot and serial allocations while unsupporte
     assert.match(inventoryTraceabilityService, /operations_inventory_movement_traceability/);
     assert.match(inventoryTraceabilityService, /BarcodeValue::gs1DateSortKey/);
     assert.match(operationsService, /app\(InventoryTraceabilityService::class\)->mirrorWarehouseTransfer/);
-    assert.match(operationsService, /Decimal::compare\(\$delta, '0'\) < 0 && \$type !== 'transfer_out'/);
+    assert.match(operationsService, /! in_array\(\$type, \['transfer_out', 'branch_transfer_out', 'branch_transfer_out_transit'\], true\)/);
+    assert.match(inventoryTraceabilityService, /public function mirrorBranchTransfer/);
+    assert.match(inventoryTraceabilityService, /'branch_transfer_out', 'branch_transfer_in_transit'/);
+    assert.match(inventoryTraceabilityService, /'branch_transfer_out_transit', 'branch_transfer_received'/);
+    assert.match(operationsService, /->mirrorBranchTransfer\([\s\S]*?'ship'/);
+    assert.match(operationsService, /->mirrorBranchTransfer\([\s\S]*?'receive'/);
     assert.match(operationsService, /این انبار موجودی دارای بچ یا سریال دارد/);
     assert.match(operationsService, /\$traceabilityBalancesQuery/);
     assert.match(operationsService, /whereIn\('movements\.warehouse_id', \$visibleWarehouseIds\)/);
