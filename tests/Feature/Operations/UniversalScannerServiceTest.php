@@ -106,6 +106,58 @@ class UniversalScannerServiceTest extends TestCase
         );
     }
 
+
+    public function test_resolver_returns_only_the_allowlisted_product_summary(): void
+    {
+        [$owner, , $workspace] = $this->business('حداقل‌سازی داده پاسخ اسکنر');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-PRIVACY-001', '036000291452');
+
+        $result = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            '036000291452',
+            'UPC-A',
+        );
+
+        self::assertSame(['status', 'matched_by', 'product'], array_keys($result));
+        self::assertSame(
+            [
+                'id',
+                'name',
+                'sku',
+                'type',
+                'unit',
+                'barcode',
+                'scanned_value',
+                'format',
+                'gs1',
+            ],
+            array_keys($result['product']),
+        );
+        self::assertSame($productId, $result['product']['id']);
+
+        foreach ([
+            'tenant_id',
+            'workspace_id',
+            'warehouse_id',
+            'quantity',
+            'available_quantity',
+            'reserved_quantity',
+            'average_unit_cost',
+            'unit_cost',
+            'total_cost',
+            'purchase_price',
+            'sale_price',
+            'cost_price',
+            'financial_account_id',
+            'branch_id',
+        ] as $sensitiveField) {
+            self::assertArrayNotHasKey($sensitiveField, $result);
+            self::assertArrayNotHasKey($sensitiveField, $result['product']);
+        }
+    }
+
     public function test_gs1_gtin_resolves_a_catalogue_barcode_and_preserves_lot_expiry_and_serial_data(): void
     {
         [$owner, , $workspace] = $this->business('شناسایی GTIN در GS1');
