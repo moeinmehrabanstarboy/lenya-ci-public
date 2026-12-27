@@ -24,6 +24,33 @@ BEGIN
 END;
 SQL);
             DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_cash_shifts_guard_open_update
+BEFORE UPDATE ON operations_cash_shifts
+WHEN OLD.status <> 'closed'
+    AND (
+        OLD.status <> 'open'
+        OR 
+        NEW.status <> 'closed'
+        OR NEW.id IS NOT OLD.id
+    OR NEW.tenant_id IS NOT OLD.tenant_id
+    OR NEW.workspace_id IS NOT OLD.workspace_id
+    OR NEW.branch_id IS NOT OLD.branch_id
+    OR NEW.financial_account_id IS NOT OLD.financial_account_id
+    OR NEW.opened_by IS NOT OLD.opened_by
+    OR NEW.opening_amount IS NOT OLD.opening_amount
+    OR NEW.opened_at IS NOT OLD.opened_at
+    OR NEW.created_at IS NOT OLD.created_at
+    OR NEW.closing_amount IS NULL
+    OR NEW.closing_currency IS NULL
+    OR NEW.expected_closing_amount IS NULL
+    OR NEW.closing_difference_amount IS NULL
+    OR NEW.closed_by IS NULL
+    OR NEW.closed_at IS NULL
+        OR NEW.closed_at < OLD.opened_at
+    )
+BEGIN
+    SELECT RAISE(ABORT, 'open cash shift can only be closed without changing its opening evidence');
+END;
 CREATE TRIGGER ops_cash_shifts_no_update_after_close
 BEFORE UPDATE ON operations_cash_shifts
 WHEN OLD.status = 'closed'
@@ -52,6 +79,35 @@ FOR EACH ROW
 SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'cash movement evidence is immutable'
 SQL);
             DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_cash_shifts_guard_open_update
+BEFORE UPDATE ON operations_cash_shifts
+FOR EACH ROW
+BEGIN
+    IF OLD.status <> 'closed' AND (
+        OLD.status <> 'open'
+        OR 
+        NOT (NEW.status <=> 'closed')
+        OR NOT (NEW.id <=> OLD.id)
+        OR NOT (NEW.tenant_id <=> OLD.tenant_id)
+        OR NOT (NEW.workspace_id <=> OLD.workspace_id)
+        OR NOT (NEW.branch_id <=> OLD.branch_id)
+        OR NOT (NEW.financial_account_id <=> OLD.financial_account_id)
+        OR NOT (NEW.opened_by <=> OLD.opened_by)
+        OR NOT (NEW.opening_amount <=> OLD.opening_amount)
+        OR NOT (NEW.opened_at <=> OLD.opened_at)
+        OR NOT (NEW.created_at <=> OLD.created_at)
+        OR NEW.closing_amount IS NULL
+        OR NEW.closing_currency IS NULL
+        OR NEW.expected_closing_amount IS NULL
+        OR NEW.closing_difference_amount IS NULL
+        OR NEW.closed_by IS NULL
+        OR NEW.closed_at IS NULL
+        OR NEW.closed_at < OLD.opened_at
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'open cash shift can only be closed without changing its opening evidence';
+    END IF;
+END
 CREATE TRIGGER ops_cash_shifts_no_update_after_close
 BEFORE UPDATE ON operations_cash_shifts
 FOR EACH ROW
@@ -86,6 +142,7 @@ SQL);
         if (DB::getDriverName() === 'sqlite' || DB::getDriverName() === 'mysql') {
             DB::unprepared('DROP TRIGGER IF EXISTS ops_cash_movements_no_update');
             DB::unprepared('DROP TRIGGER IF EXISTS ops_cash_movements_no_delete');
+            DB::unprepared('DROP TRIGGER IF EXISTS ops_cash_shifts_guard_open_update');
             DB::unprepared('DROP TRIGGER IF EXISTS ops_cash_shifts_no_update_after_close');
             DB::unprepared('DROP TRIGGER IF EXISTS ops_cash_shifts_no_delete');
         }

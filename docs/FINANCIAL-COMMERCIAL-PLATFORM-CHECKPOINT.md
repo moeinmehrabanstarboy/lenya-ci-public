@@ -4578,3 +4578,11 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Validation at commit creation: static source review only. The previous exact-head run for `5a58294b9773a065f7094e48330ebf23ed4ace64` had Security Audit success; the complete SQLite and MySQL 8.4 PHPUnit suites were still in progress. This new test commit supersedes those runs; no PHPUnit, frontend, or migration rollback/reapply pass is claimed yet.
 - Files changed: `tests/Feature/Operations/SharedOperationsServiceTest.php`, this checkpoint.
 - Next: collect fresh exact-head SQLite/MySQL results, including the new cash precision test and migration rollback/reapply. Fix only reproduced failures.
+
+
+### Open cash-shift opening evidence guard — 2026-12-26
+
+- Extended `2026_12_26_000200_enforce_cash_shift_immutable_evidence.php` with SQLite/MySQL update guards for open shifts. The only permitted update is a complete `open → closed` transition; the shift ID, tenant/workspace, branch, financial account, opened-by identity, opening amount, opened-at timestamp and creation timestamp must remain unchanged.
+- The database rejects attempts to edit opening evidence, leave an open shift in a modified state, or set `status=closed` without a complete closing snapshot and closer/timestamp. The existing valid close path remains permitted; closed shifts remain immutable.
+- Added `test_open_cash_shift_rejects_mutation_of_its_opening_evidence`, covering direct changes to opening amount, account, opened-at and incomplete direct closure, followed by a successful application-level close with unchanged opening evidence.
+- Validation is source review only; the previous HEAD's full SQLite/MySQL suites were still queued/in progress. The new commit requires fresh exact-head CI and migration rollback/reapply.

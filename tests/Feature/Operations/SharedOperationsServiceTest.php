@@ -4336,6 +4336,82 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_open_cash_shift_rejects_mutation_of_its_opening_evidence(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('حفاظت snapshot آغاز شیفت صندوق');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق اصلی snapshot',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $otherAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق جایگزین غیرمجاز',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '5.0000',
+        ]);
+
+        foreach ([
+            ['opening_amount' => '99.0000'],
+            ['financial_account_id' => $otherAccount->getKey()],
+            ['opened_at' => now()->addMinute()],
+            ['status' => 'closed'],
+        ] as $mutation) {
+            try {
+                DB::table('operations_cash_shifts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $shiftId)
+                    ->update($mutation);
+                $this->fail('An open cash shift must not allow direct edits to opening evidence or an incomplete direct close.');
+            } catch (QueryException $exception) {
+                $this->assertStringContainsString(
+                    'open cash shift can only be closed without changing its opening evidence',
+                    strtolower($exception->getMessage()),
+                );
+            }
+        }
+
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '5.0000',
+            'status' => 'open',
+            'closing_amount' => null,
+            'closed_at' => null,
+        ]);
+
+        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+            'closing_amount' => '5.0000',
+        ]);
+
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '5.0000',
+            'status' => 'closed',
+            'expected_closing_amount' => '5.0000',
+            'closing_amount' => '5.0000',
+            'closing_difference_amount' => '0.0000',
+        ]);
+    }
+
     public function test_cash_movement_rejects_foreign_currency_and_excess_precision(): void
     {
         [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی ارز گردش صندوق');
