@@ -27,15 +27,11 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (
-            ! Schema::hasTable('hospitality_housekeeping_tasks')
-            || ! Schema::hasIndex('hospitality_housekeeping_tasks', self::INDEX)
-        ) {
-            return;
-        }
-
-        Schema::table('hospitality_housekeeping_tasks', function (Blueprint $table): void {
-            $table->dropUnique(self::INDEX);
-        });
+        // This is a forward-only repair of structural composite unique keys.
+        // On current installs these indexes are owned by the original table
+        // migrations and may support child foreign keys. A repair may also
+        // have created a missing key on an older deployment; without durable
+        // ownership metadata, dropping it here could break referential integrity.
+        // Keep the key on rollback; the extra unique index is safe and idempotent.
     }
 };

@@ -40,14 +40,11 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (self::SCOPE_KEYS as $tableName => $definition) {
-            if (! Schema::hasTable($tableName) || ! Schema::hasIndex($tableName, $definition['index'])) {
-                continue;
-            }
-
-            Schema::table($tableName, function (Blueprint $table) use ($definition): void {
-                $table->dropUnique($definition['index']);
-            });
-        }
+        // This is a forward-only repair of structural composite unique keys.
+        // On current installs these indexes are owned by the original table
+        // migrations and may support child foreign keys. A repair may also
+        // have created a missing key on an older deployment; without durable
+        // ownership metadata, dropping it here could break referential integrity.
+        // Keep the key on rollback; the extra unique index is safe and idempotent.
     }
 };
