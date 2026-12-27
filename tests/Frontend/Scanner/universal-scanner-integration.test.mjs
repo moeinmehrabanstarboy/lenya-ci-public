@@ -442,3 +442,10 @@ test('scanner mode controls and scan queue expose assistive technology semantics
     assert.match(scannerDialog, /role="list" aria-label="صف اسکن"/);
     assert.match(scannerDialog, /role="listitem"/);
 });
+
+
+test('HID partial buffers reset on blur, paste and scan-source lifecycle changes', () => {
+    assert.match(scannerDialog, /onBlur=\{\(\) => \{\s*adapterRef\.current\.reset\(\);\s*setHidPreview\(''\);\s*\}\}/);
+    assert.match(scannerDialog, /onChange=\{\(\) => \{\s*adapterRef\.current\.reset\(\);\s*setHidPreview\(''\);\s*\}\}/);
+    assert.match(scannerDialog, /useEffect\(\(\) => \{\s*adapterRef\.current\.reset\(\);\s*setHidPreview\(''\);/);
+});

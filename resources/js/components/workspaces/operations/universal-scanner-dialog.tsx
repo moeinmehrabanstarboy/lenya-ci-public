@@ -567,6 +567,9 @@ export default function UniversalScannerDialog({
     };
 
     useEffect(() => {
+        adapterRef.current.reset();
+        setHidPreview('');
+
         if (open && source === 'hid') {
             const handle = window.requestAnimationFrame(() => {
                 document.getElementById('universal-scanner-hid-input')?.focus();
@@ -772,7 +775,14 @@ export default function UniversalScannerDialog({
                         <Input
                             id="universal-scanner-hid-input"
                             value={hidPreview}
-                            onChange={() => setHidPreview('')}
+                            onChange={() => {
+                                adapterRef.current.reset();
+                                setHidPreview('');
+                            }}
+                            onBlur={() => {
+                                adapterRef.current.reset();
+                                setHidPreview('');
+                            }}
                             onKeyDown={onHidKeyDown}
                             autoComplete="off"
                             autoCapitalize="off"

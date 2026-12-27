@@ -1141,3 +1141,19 @@ test('GS1 harvest date ranges require a later end date across year boundaries', 
         parseGs1ElementString('(7007)260101260101', { currentYear: 2026 }),
     );
 });
+
+
+test('keyboard wedge adapter reset abandons incomplete scans before the next focus session', () => {
+    const adapter = new KeyboardWedgeAdapter({ minLength: 2, maxInterKeyDelayMs: 100 });
+
+    assert.equal(adapter.push('A', 100).buffer, 'A');
+    assert.equal(adapter.push('B', 110).buffer, 'AB');
+
+    adapter.reset();
+
+    assert.equal(adapter.buffer, '');
+    assert.equal(adapter.lastKeyAt, 0);
+    assert.equal(adapter.push('C', 115).buffer, 'C');
+    assert.equal(adapter.push('D', 125).buffer, 'CD');
+    assert.equal(adapter.push('Enter', 135).scan, 'CD');
+});

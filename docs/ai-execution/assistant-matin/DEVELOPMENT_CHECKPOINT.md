@@ -929,3 +929,13 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Added a frontend integration contract that pins both active-mode state and scan-queue semantics. Integration-contract count: 32.
 - Static source update only; no local runtime or screen-reader acceptance is claimed. Exact-head CI and device/browser accessibility checks remain required.
 - Current feature branch continues to diverge from development; no merge/rebase/cherry-pick. Main untouched.
+
+
+## Universal Scanner — HID partial-buffer focus and paste isolation — 2026-12-26
+
+- Starting HEAD: `564819c850ddc6b623956daf2e16a03b2e610612`; active branch `feature/lenya-universal-scanner`; `development`: `3fa1894a83b8d9cb9815578b292b867ee3501992`; `main`: `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+- Fixed a HID keyboard-wedge lifecycle gap: incomplete input is discarded whenever the scanner field loses focus, receives external input/paste, or the dialog/source lifecycle changes. This prevents a later scan from being concatenated with a stale prefix.
+- Added a unit regression proving an adapter reset clears both buffered characters and its inter-key timing state, plus an integration contract for blur/change/source-reset behavior.
+- Exact-head Actions are pending for this change; no local Node/PHPUnit/browser/mobile/device suite was executed in this connector-only session.
+- The branch remains diverged from `development` (`271` ahead / `119` behind); no merge/rebase/cherry-pick is authorized. Persistent inventory lot/serial genealogy remains deferred until owner-approved reconciliation with newer inventory contracts.
+- Next: verify current Actions and continue physical camera/HID plus browser/mobile/accessibility acceptance. `main` unchanged.
