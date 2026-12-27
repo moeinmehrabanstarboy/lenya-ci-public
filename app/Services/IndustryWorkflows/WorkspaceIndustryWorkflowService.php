@@ -3641,6 +3641,7 @@ final class WorkspaceIndustryWorkflowService
             ->where('domain_key', $definition['key']);
 
         $count = (clone $baseQuery)->count();
+        // Free-form titles can contain personal data; they are not part of the reviewed CSV allowlist.
         $selectColumns = [
             'record_type',
             'reference',
