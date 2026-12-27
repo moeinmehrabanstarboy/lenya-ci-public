@@ -10262,3 +10262,14 @@ Six tests were added for:
 - Only client-side Spotlight target labels changed. Report calculations, filter request, branch/tenant scope, finance visibility, export and pagination remain unchanged.
 - Exact-head Oxfmt, frontend suite/build, Browser/Axe and Security must still be verified; no merge/PR and no main write.
 - NEXT_ACTION: continue route-level UX coverage and verify the exact development-head CI.
+
+
+## Assistant 2 UX — Workspace Organization contextual Spotlights — 2026-12-26
+
+- Active branch: `development`; base HEAD `7a027667b87148c81aec13834cc473c3eac26e9e`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added the exact `/workspaces/{workspace}/organization` Spotlight route with eight live targets: overview, identity/legal, contact, address, local/monetary settings, status, review summary and save.
+- Reused the shared collapsible OrganizationSection target prop for all six sections and attached the final step to the existing submit button.
+- Added regression checks for help-guide/article mapping, Laravel GET route, all real target anchors and the controller's existing `assertCanManage` protection.
+- No authorization, organization fields, business rules, validation, currency, rounding, status, update or persistence logic changed.
+- Exact-head formatter, frontend suite/build, Browser/Axe and Security must still be verified; no PR or merge; protected `main` remains untouched.
+- NEXT_ACTION: continue route-level UX and accessibility coverage.
