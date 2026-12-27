@@ -588,7 +588,11 @@ void test('shared interactive primitives preserve 44px targets at every breakpoi
         'Toggle and ToggleGroup items must preserve a 44px minimum hit area',
     );
     assert.equal(
-        (workspaceMembersPage.match(/className="h-11 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"/g) ?? []).length,
+        (
+            workspaceMembersPage.match(
+                /className="h-11 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"/g,
+            ) ?? []
+        ).length,
         2,
         'Workspace member role and status selectors must retain 44px targets',
     );

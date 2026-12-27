@@ -1513,7 +1513,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': 'اعضای حساب را مدیریت کن',
         'contextualHelp.workspace.step.4.description':
             'فهرست اعضا، نقش‌ها و دسترسی‌هایشان را بررسی کن؛ تغییر وضعیت حساب را فقط برای افراد مجاز انجام بده.',
-        'contextualHelp.workspaceMembers.step.4.title': 'نقش‌ها و دسترسی‌ها را مدیریت کن',
+        'contextualHelp.workspaceMembers.step.4.title':
+            'نقش‌ها و دسترسی‌ها را مدیریت کن',
         'contextualHelp.workspaceMembers.step.4.description':
             'نقش‌های موجود را بررسی کن و در صورت داشتن مجوز، نقش‌های سفارشی یا تعریف دسترسی‌ها را تنظیم کن. فقط گزینه‌های مجاز برای نقش تو نمایش داده می‌شوند.',
         'contextualHelp.operations.title': 'راهنمای عملیات روزانه',
@@ -5531,7 +5532,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': 'Manage account members',
         'contextualHelp.workspace.step.4.description':
             'Review members, roles and access; change an account’s status only when authorized.',
-        'contextualHelp.workspaceMembers.step.4.title': 'Manage roles and permissions',
+        'contextualHelp.workspaceMembers.step.4.title':
+            'Manage roles and permissions',
         'contextualHelp.workspaceMembers.step.4.description':
             'Review available roles and, where permitted, manage custom roles and permission definitions. Only options available to your role are shown.',
         'contextualHelp.operations.title': 'Daily operations guide',
@@ -13446,7 +13448,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': 'Gérer les membres du compte',
         'contextualHelp.workspace.step.4.description':
             'Examinez les membres, les rôles et les accès ; ne modifiez le statut d’un compte qu’avec l’autorisation requise.',
-        'contextualHelp.workspaceMembers.step.4.title': 'Gérer les rôles et les autorisations',
+        'contextualHelp.workspaceMembers.step.4.title':
+            'Gérer les rôles et les autorisations',
         'contextualHelp.workspaceMembers.step.4.description':
             'Consultez les rôles disponibles et, si vous y êtes autorisé, gérez les rôles personnalisés et les définitions d’autorisations. Seules les options accessibles à votre rôle sont affichées.',
         'contextualHelp.operations.title': 'Guide des opérations quotidiennes',
@@ -17758,7 +17761,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Управление участниками аккаунта',
         'contextualHelp.workspace.step.4.description':
             'Проверяйте участников, роли и доступ; меняйте статус аккаунта только при наличии разрешения.',
-        'contextualHelp.workspaceMembers.step.4.title': 'Управление ролями и разрешениями',
+        'contextualHelp.workspaceMembers.step.4.title':
+            'Управление ролями и разрешениями',
         'contextualHelp.workspaceMembers.step.4.description':
             'Просматривайте доступные роли и при наличии прав управляйте пользовательскими ролями и определениями разрешений. Здесь отображаются только доступные вашей роли действия.',
         'contextualHelp.operations.title':

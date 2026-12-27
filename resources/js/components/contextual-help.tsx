@@ -210,7 +210,9 @@ export default function ContextualHelp() {
               routeSpotlightTargets ??
               GUIDE_SPOTLIGHT_TARGETS[guideId]);
     const isTenantMembersPage = /^\/tenant\/members(?:\/|$)/.test(currentPath);
-    const isWorkspaceMembersPage = /^\/workspaces\/[^/]+\/members$/.test(currentPath);
+    const isWorkspaceMembersPage = /^\/workspaces\/[^/]+\/members$/.test(
+        currentPath,
+    );
     const stepNumbers = isTenantMembersPage
         ? [1, 2, 3, 4]
         : isWorkspaceMembersPage
@@ -218,26 +220,26 @@ export default function ContextualHelp() {
               ? [1, 2, 3, 4]
               : [1, 2, 3]
           : isProcurementPage
-          ? canCreateProcurementRequest
-              ? [1, 2, 3, 4]
-              : [1, 4]
-          : isCashRegisterPage
-            ? !canViewCashRegister
-                ? [1]
-                : canManageCashRegister
-                  ? [1, 2, 3, 4]
-                  : [1, 4]
-            : isPosPage
-              ? !canManagePosOperations
+            ? canCreateProcurementRequest
+                ? [1, 2, 3, 4]
+                : [1, 4]
+            : isCashRegisterPage
+              ? !canViewCashRegister
                   ? [1]
-                  : canManagePosFinancials
-                    ? [1, 2, 3, 4]
-                    : [1, 2]
-              : isPurchasingPage
-                ? canManagePurchasing
+                  : canManageCashRegister
                     ? [1, 2, 3, 4]
                     : [1, 4]
-                : [1, 2, 3].slice(0, spotlightTargets.length);
+              : isPosPage
+                ? !canManagePosOperations
+                    ? [1]
+                    : canManagePosFinancials
+                      ? [1, 2, 3, 4]
+                      : [1, 2]
+                : isPurchasingPage
+                  ? canManagePurchasing
+                      ? [1, 2, 3, 4]
+                      : [1, 4]
+                  : [1, 2, 3].slice(0, spotlightTargets.length);
     const steps = stepNumbers.map((step) => {
         const stepKey =
             isWorkspaceMembersPage && step === 4

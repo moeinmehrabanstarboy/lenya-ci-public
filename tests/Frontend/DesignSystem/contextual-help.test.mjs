@@ -4324,14 +4324,20 @@ void test('Workspace member RBAC Spotlight follows the server-provided role-mana
     );
 
     assert.equal(
-        (localeMessages.match(/'contextualHelp\.workspaceMembers\.step\.4\.title':/g) ?? [])
-            .length,
+        (
+            localeMessages.match(
+                /'contextualHelp\.workspaceMembers\.step\.4\.title':/g,
+            ) ?? []
+        ).length,
         5,
         'The RBAC tour title must be localized in all supported locales',
     );
     assert.equal(
-        (localeMessages.match(/'contextualHelp\.workspaceMembers\.step\.4\.description':/g) ?? [])
-            .length,
+        (
+            localeMessages.match(
+                /'contextualHelp\.workspaceMembers\.step\.4\.description':/g,
+            ) ?? []
+        ).length,
         5,
         'The RBAC tour description must be localized in all supported locales',
     );
