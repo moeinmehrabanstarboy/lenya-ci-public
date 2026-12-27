@@ -803,3 +803,14 @@ This section records work performed after the original isolated-branch implement
 - Implementation/test commit: `99f4655e5435223aa9bf25f8cc02044fd32a7ed0`.
 - Formatter run `52033068961` is processing this head; Security Audit succeeded; Tests are pending; MySQL 8.4 is running. Exact-head test/build acceptance is not yet available.
 - NEXT: wait for formatter output, correct and execute the contract, then extend the 44px audit to dedicated reservation/waitlist pages and owner-side mobile/browser checks.
+
+
+## Assistant 2 UX — 44px touch targets across core hospitality, restaurant and gaming workflows — 2026-12-26
+
+- Standardized 40px controls to 44px in seven real operational screens: Gaming live, Restaurant live, Hospitality live, Restaurant Reservations, Gaming Reservations, Gaming Waitlist and Hospitality Reservation Wizard.
+- Updated counts in the added slice: 18 Gaming live controls, 35 Restaurant live controls, 33 Hospitality live controls plus the legacy disclosure summary, 14 Restaurant reservation controls, 12 Gaming reservation controls, 8 Gaming waitlist controls and 2 Hospitality wizard controls.
+- Corrected the frontend contract's regex escaping and expanded it to inspect all seven pages for remaining `h-10` / `min-h-10` interactive controls and undersized disclosure summaries.
+- Implementation commits: `99f4655e5435223aa9bf25f8cc02044fd32a7ed0`; dedicated reservation-page and corrected-contract commit: `4bc331400a1f7675cbdd759faaaca145fdc13929`; Oxfmt commit: `a38d8cdf7a4988b15a67a397c0130f3f10c5b52d`.
+- Runtime business logic, validation, disabled states, request payloads, accounting, booking state transitions, permissions and persistence are unchanged.
+- Oxfmt completed successfully on `4bc3314` and produced `a38d8cd`. Tests, MySQL 8.4 and Security workflows have started for the formatted head; no exact-head success is claimed until each job completes.
+- NEXT: inspect exact-head SQLite/frontend build/MySQL/Security outcomes, fix reproducible failures, then continue the 44px audit on remaining pages and real mobile/keyboard/screen-reader acceptance.

@@ -462,3 +462,14 @@
 - Formatter: run `52033068961` in progress. Security Audit on exact implementation SHA succeeded. Tests pending and MySQL 8.4 in progress; no full-suite/build result claimed yet.
 - Files: `resources/js/pages/verticals/gaming/live/index.tsx`, `resources/js/pages/verticals/restaurant/live/index.tsx`, `resources/js/pages/verticals/hospitality/live/index.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
 - NEXT_ACTION: verify formatter push; repair test regex using single escaped `\w` and `\s` patterns, add the dedicated reservation/waitlist page targets, rerun exact-head tests/build/MySQL/Security and continue manual accessibility review.
+
+
+## 2026-12-26 — 44px targets extended to reservation workflows; contract repaired
+
+- Branch: `development`; initial live-page touch-target commit: `99f4655e5435223aa9bf25f8cc02044fd32a7ed0`; dedicated reservation-page/test correction commit: `4bc331400a1f7675cbdd759faaaca145fdc13929`; Oxfmt output: `a38d8cdf7a4988b15a67a397c0130f3f10c5b52d`.
+- Extended 40px-to-44px sizing to Restaurant Reservations (14 controls), Gaming Reservations (12), Gaming Waitlist (8), and Hospitality Reservation Wizard (one select and one return Link). Earlier live-page slice included Gaming (18), Restaurant (35), Hospitality (33) plus one legacy disclosure summary.
+- Corrected over-escaped tag/whitespace regexes in the source-contract test. The test now inspects seven pages, rejecting 40px `h-10` / `min-h-10` interactive targets and disclosure summaries.
+- Static re-fetch/source scan confirms no remaining 40px interactive controls in the four newly updated dedicated pages. The frontend test has not executed yet on the current head; static source inspection is not a test pass.
+- No server behavior, validation, workflow, request payload, permission, booking/payment/accounting or persistence logic changed.
+- Oxfmt completed successfully for `4bc3314`. Exact formatted HEAD `a38d8cd` Tests and Security are pending, MySQL 8.4 is in progress; no full-suite/build result claimed.
+- NEXT_ACTION: poll exact-head tests/build/MySQL/Security; fix actual failures; continue the remaining 131-page touch/keyboard/RTL/accessibility audit and owner WAMP/browser review.

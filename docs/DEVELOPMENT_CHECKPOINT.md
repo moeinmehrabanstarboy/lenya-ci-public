@@ -10092,3 +10092,16 @@ Six tests were added for:
 - Formatter run `52033068961` still processing this head; Security Audit passed; Tests pending; MySQL 8.4 in progress. No exact-head full test/build success claimed.
 - Changed files: three live vertical pages and `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
 - NEXT: verify Oxfmt, fix and test the source contract, extend 44px controls to dedicated reservation/waitlist screens, then update CI results and continue full mobile/keyboard/screen-reader acceptance.
+
+
+## Assistant 2 UX — 44px touch-target extension and test correction — 2026-12-26
+
+- Active branch: `development`; formatted HEAD: `a38d8cdf7a4988b15a67a397c0130f3f10c5b52d`.
+- Implementation/test history: live-page sizing `99f4655e5435223aa9bf25f8cc02044fd32a7ed0`; dedicated reservation-page updates and corrected contract `4bc331400a1f7675cbdd759faaaca145fdc13929`; Oxfmt `a38d8cdf7a4988b15a67a397c0130f3f10c5b52d`.
+- Protected `main` last verified at `0339f608ea3055254128e7008210a1311838a14d`; no main write, PR, rebase or merge.
+- Across seven operational pages, 122 existing interactive controls were raised from 40px to 44px; one Hospitality disclosure summary was raised to a 44px minimum. Pages: Gaming live, Restaurant live, Hospitality live, Restaurant Reservations, Gaming Reservations, Gaming Waitlist, Hospitality Reservation Wizard.
+- Corrected the contract's regex escapes and expanded coverage to all seven pages. It rejects remaining 40px fixed/minimum targets and undersized disclosure summaries.
+- No backend authorization, business rules, booking/queue/session logic, payloads, payment or persistence changed.
+- Formatter passed and produced `a38d8cd`. Exact formatted-head Tests and Security were pending; MySQL 8.4 was in progress at checkpoint time. No exact-head full test/build success claimed.
+- Changed files in the two implementation slices: three live vertical pages, four dedicated reservation/waitlist pages, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- NEXT: verify exact-head CI, correct only reproducible issues, continue remaining route/page accessibility coverage, and perform owner-side WAMP/mobile/keyboard/screen-reader acceptance before handoff.
