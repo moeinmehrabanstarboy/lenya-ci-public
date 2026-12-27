@@ -171,6 +171,20 @@ class InventoryTraceabilityServiceTest extends TestCase
             'identifier' => 'LOT-BETA',
             'expiry_ai' => '280229',
         ]);
+
+        $pageData = $operations->pageData($workspace->getKey(), $owner, 'inventory');
+        $movementInHistory = collect($pageData['records']['movements']->items())
+            ->firstWhere('id', $movement->id);
+        self::assertNotNull($movementInHistory);
+        self::assertSame(
+            ['LOT-ALPHA', 'LOT-BETA'],
+            collect($movementInHistory->traceability)->pluck('identifier')->all(),
+        );
+        self::assertSame(
+            ['2.0000', '3.0000'],
+            collect($movementInHistory->traceability)->pluck('quantity')->all(),
+        );
+
         self::assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
