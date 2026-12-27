@@ -631,6 +631,143 @@ class InventoryTraceabilityService
     }
 
     /**
+     * Attach FEFO lot/serial allocations to an already-created outbound movement.
+     *
+     * The caller must pass the movement produced inside its current stock
+     * transaction. If a product has traced stock, the full movement quantity
+     * must be covered by traced units; mixed traced/untraced depletion is
+     * rejected rather than leaving the lot ledger out of balance.
+     */
+    public function allocateOutboundMovementByFefo(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+        int $movementId,
+        User $actor,
+        string $expectedType,
+    ): void {
+        if (! in_array($expectedType, [
+            'sale',
+            'manufacturing_consumption',
+            'restaurant_consumption',
+            'purchase_return',
+        ], true)) {
+            $this->invalid('نوع گردش خروجی برای تخصیص ردیابی معتبر نیست.');
+        }
+
+        $movement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('id', $movementId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'quantity']);
+
+        if (! $movement || $movement->type !== $expectedType
+            || Decimal::compare((string) $movement->quantity, '0') >= 0) {
+            $this->invalid('گردش خروجی برای تخصیص بچ یا سریال معتبر نیست.');
+        }
+
+        if (DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('movement_id', $movementId)
+            ->exists()) {
+            $this->invalid('ردیابی این گردش خروجی قبلاً ثبت شده است.');
+        }
+
+        $availableUnits = $this->traceabilityBalances(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $warehouseId,
+        );
+
+        if ($availableUnits === []) {
+            return;
+        }
+
+        $currentYear = (int) gmdate('Y');
+        usort($availableUnits, static function (object $left, object $right) use ($currentYear): int {
+            $dateKey = static function (object $unit) use ($currentYear): string {
+                $keys = [];
+                foreach (['expiry_ai', 'best_before_ai', 'sell_by_ai'] as $field) {
+                    $encoded = $unit->{$field};
+                    if (! is_string($encoded) || $encoded === '') {
+                        continue;
+                    }
+
+                    try {
+                        $keys[] = BarcodeValue::gs1DateSortKey($encoded, $currentYear);
+                    } catch (\Throwable) {
+                        // Invalid historical metadata sorts after valid dates.
+                    }
+                }
+
+                return $keys === [] ? '99999999' : min($keys);
+            };
+
+            $dateComparison = strcmp($dateKey($left), $dateKey($right));
+            return $dateComparison !== 0
+                ? $dateComparison
+                : ((int) $left->id <=> (int) $right->id);
+        });
+
+        $remaining = substr((string) $movement->quantity, 1);
+        $allocations = [];
+
+        foreach ($availableUnits as $unit) {
+            if (Decimal::compare($remaining, '0') <= 0) {
+                break;
+            }
+
+            $available = Decimal::add((string) $unit->system_quantity, '0');
+            if (Decimal::compare($available, '0') <= 0) {
+                continue;
+            }
+
+            if ($unit->kind === 'serial') {
+                if (Decimal::compare($available, '1.0000') !== 0) {
+                    $this->invalid('مانده شماره سریال با گردش‌های قبلی سازگار نیست.');
+                }
+                if (Decimal::compare($remaining, '1.0000') < 0) {
+                    $this->invalid('خروج بخشی از یک واحد دارای شماره سریال مجاز نیست.');
+                }
+                $allocationQuantity = '1.0000';
+            } else {
+                $allocationQuantity = Decimal::compare($available, $remaining) <= 0
+                    ? $available
+                    : $remaining;
+            }
+
+            $allocations[] = [
+                'traceability_unit_id' => (int) $unit->id,
+                'quantity' => $allocationQuantity,
+            ];
+            $remaining = Decimal::subtract($remaining, $allocationQuantity);
+        }
+
+        if (Decimal::compare($remaining, '0') !== 0) {
+            $this->invalid('موجودی دارای بچ یا سریال برای پوشش کامل خروج کافی نیست؛ موجودی بدون ردیابی را نمی‌توان با آن مخلوط کرد.');
+        }
+
+        foreach ($allocations as $allocation) {
+            DB::table('operations_inventory_movement_traceability')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'product_id' => $productId,
+                'movement_id' => $movementId,
+                'traceability_unit_id' => $allocation['traceability_unit_id'],
+                'quantity' => $allocation['quantity'],
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+            ]);
+        }
+    }
+
+    /**
      * Prepare an exact lot/serial reconciliation for one stocktake product row.
      *
      * The caller must pass quantities already converted to the product stock
