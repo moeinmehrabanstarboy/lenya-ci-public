@@ -85,15 +85,21 @@ const chequeRemindersPage = readFileSync(
     'utf8',
 );
 const payrollContractRevisionsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/payroll/contract-revisions.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/payroll/contract-revisions.tsx',
+    ),
     'utf8',
 );
 const payrollCorrectionsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/payroll/corrections/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/payroll/corrections/index.tsx',
+    ),
     'utf8',
 );
 const payrollTimeEntriesPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/payroll/time-entries/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/payroll/time-entries/index.tsx',
+    ),
     'utf8',
 );
 const workspaceSmsPage = readFileSync(
@@ -101,11 +107,15 @@ const workspaceSmsPage = readFileSync(
     'utf8',
 );
 const fiscalMemoriesPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx',
+    ),
     'utf8',
 );
 const taxSubmissionPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/tax-invoices/submissions/show.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/tax-invoices/submissions/show.tsx',
+    ),
     'utf8',
 );
 const workspaceCreatePage = readFileSync(
@@ -3898,7 +3908,6 @@ void test('Project detail Spotlights hide WBS editing from read-only users', asy
     }
 });
 
-
 void test('Branch member Spotlights hide member management from read-only users', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {
@@ -3941,12 +3950,26 @@ void test('Branch member Spotlights hide member management from read-only users'
     );
 });
 
-
 void test('Hospitality room setup and nightly rate guidance is localized and associated with every field', () => {
     const cases = [
-        ['createRoomType', 'hospitality-room-type-guidance', 'hospitality.roomTypeSetupHint', 5],
-        ['createRoom', 'hospitality-room-guidance', 'hospitality.roomSetupHint', 4],
-        ['createRate', 'hospitality-rate-guidance', 'hospitality.rateSetupHint', 7],
+        [
+            'createRoomType',
+            'hospitality-room-type-guidance',
+            'hospitality.roomTypeSetupHint',
+            5,
+        ],
+        [
+            'createRoom',
+            'hospitality-room-guidance',
+            'hospitality.roomSetupHint',
+            4,
+        ],
+        [
+            'createRate',
+            'hospitality-rate-guidance',
+            'hospitality.rateSetupHint',
+            7,
+        ],
     ];
 
     for (const [handler, noteId, localeKey, expectedControls] of cases) {
@@ -3956,18 +3979,29 @@ void test('Hospitality room setup and nightly rate guidance is localized and ass
             localeKey + ' must exist in every supported locale',
         );
         assert.ok(
-            hospitalityOverviewPage.includes("translate(locale, '" + localeKey + "')"),
+            hospitalityOverviewPage.includes(
+                "translate(locale, '" + localeKey + "')",
+            ),
             localeKey + ' must render on the real Hospitality page',
         );
-        const handlerAt = hospitalityOverviewPage.indexOf('onSubmit={' + handler + '}');
-        const formStart = hospitalityOverviewPage.lastIndexOf('<form', handlerAt);
+        const handlerAt = hospitalityOverviewPage.indexOf(
+            'onSubmit={' + handler + '}',
+        );
+        const formStart = hospitalityOverviewPage.lastIndexOf(
+            '<form',
+            handlerAt,
+        );
         const formEnd = hospitalityOverviewPage.indexOf('</form>', handlerAt);
         assert.ok(handlerAt >= 0 && formStart >= 0 && formEnd > formStart);
         const form = hospitalityOverviewPage.slice(formStart, formEnd);
         assert.match(form, new RegExp('id="' + noteId + '"'));
         assert.match(form, /role="note"/);
         assert.equal(
-            [...form.matchAll(new RegExp('aria-describedby="' + noteId + '"', 'g'))].length,
+            [
+                ...form.matchAll(
+                    new RegExp('aria-describedby="' + noteId + '"', 'g'),
+                ),
+            ].length,
             expectedControls,
             'Every field must announce ' + localeKey,
         );

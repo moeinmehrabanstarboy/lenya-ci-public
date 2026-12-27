@@ -3947,9 +3947,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.view': 'مشاهده اطلاعات رستوران',
         'workspace.rbac.permission.restaurant.manage': 'مدیریت عملیات رستوران',
         'workspace.rbac.permission.gaming.view': 'مشاهده مرکز بازی',
-        'hospitality.roomTypeSetupHint': "نوع اتاق یک الگوی مشترک برای اتاق‌های هم‌گروه است؛ ظرفیت، چیدمان تخت و امکانات را اینجا تعریف کنید. اتاق‌های فیزیکی بعداً به این نوع متصل می‌شوند.",
-        'hospitality.roomSetupHint': "هر رکورد، یک اتاق واقعی در همین شعبه است. نوع اتاق باید فعال باشد و شماره اتاق در شعبه تکراری نباشد؛ طبقه و یادداشت داخلی اختیاری‌اند.",
-        'hospitality.rateSetupHint': "تعرفه برای یک نوع اتاق و به‌ازای هر شب تعریف می‌شود. بازه اعتبار و حداقل شب را مشخص کنید؛ حداکثر ظرفیت نباید از ظرفیت نوع اتاق بیشتر باشد و ارز از ارز سازمان پیروی می‌کند.",
+        'hospitality.roomTypeSetupHint':
+            'نوع اتاق یک الگوی مشترک برای اتاق‌های هم‌گروه است؛ ظرفیت، چیدمان تخت و امکانات را اینجا تعریف کنید. اتاق‌های فیزیکی بعداً به این نوع متصل می‌شوند.',
+        'hospitality.roomSetupHint':
+            'هر رکورد، یک اتاق واقعی در همین شعبه است. نوع اتاق باید فعال باشد و شماره اتاق در شعبه تکراری نباشد؛ طبقه و یادداشت داخلی اختیاری‌اند.',
+        'hospitality.rateSetupHint':
+            'تعرفه برای یک نوع اتاق و به‌ازای هر شب تعریف می‌شود. بازه اعتبار و حداقل شب را مشخص کنید؛ حداکثر ظرفیت نباید از ظرفیت نوع اتاق بیشتر باشد و ارز از ارز سازمان پیروی می‌کند.',
         'gaming.tariffBillingHint':
             'هزینه نشست بر اساس ثانیه‌های واقعی استفاده و متناسب با طول هر واحد محاسبه می‌شود؛ شروع یک واحد به‌تنهایی به معنی دریافت مبلغ کامل آن نیست.',
         'gaming.reservationCreateHint':
@@ -8089,9 +8092,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Manage restaurant operations',
         'workspace.rbac.permission.gaming.view': 'View gaming center',
-        'hospitality.roomTypeSetupHint': "A room type is a reusable template for similar rooms. Define its capacity, bed configuration and amenities here; physical rooms are linked to this type later.",
-        'hospitality.roomSetupHint': "Each record represents one physical room in this branch. Select an active room type and use a room number unique within the branch; floor and internal notes are optional.",
-        'hospitality.rateSetupHint': "A rate applies per night to one room type. Set its validity window and minimum stay; maximum occupancy cannot exceed the room type capacity, and currency follows the organization.",
+        'hospitality.roomTypeSetupHint':
+            'A room type is a reusable template for similar rooms. Define its capacity, bed configuration and amenities here; physical rooms are linked to this type later.',
+        'hospitality.roomSetupHint':
+            'Each record represents one physical room in this branch. Select an active room type and use a room number unique within the branch; floor and internal notes are optional.',
+        'hospitality.rateSetupHint':
+            'A rate applies per night to one room type. Set its validity window and minimum stay; maximum occupancy cannot exceed the room type capacity, and currency follows the organization.',
         'gaming.tariffBillingHint':
             'Session charges are prorated to actual elapsed seconds against the unit length; starting a unit does not automatically bill a full unit.',
         'gaming.reservationCreateHint':
@@ -11790,9 +11796,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.view': '查看餐厅信息',
         'workspace.rbac.permission.restaurant.manage': '管理餐厅运营',
         'workspace.rbac.permission.gaming.view': '查看游戏中心',
-        'hospitality.roomTypeSetupHint': "房型是相似客房共用的模板。在此设置容量、床型和设施；实际客房之后再关联到该房型。",
-        'hospitality.roomSetupHint': "每条记录代表当前分店的一间实体客房。请选择启用的房型，并确保房号在本分店唯一；楼层和内部备注为选填。",
-        'hospitality.rateSetupHint': "房价按所选房型每晚计算。设置有效日期和最少入住晚数；最大入住人数不能超过房型容量，币种遵循组织币种。",
+        'hospitality.roomTypeSetupHint':
+            '房型是相似客房共用的模板。在此设置容量、床型和设施；实际客房之后再关联到该房型。',
+        'hospitality.roomSetupHint':
+            '每条记录代表当前分店的一间实体客房。请选择启用的房型，并确保房号在本分店唯一；楼层和内部备注为选填。',
+        'hospitality.rateSetupHint':
+            '房价按所选房型每晚计算。设置有效日期和最少入住晚数；最大入住人数不能超过房型容量，币种遵循组织币种。',
         'gaming.tariffBillingHint':
             '会话费用按实际使用秒数与计费单位时长的比例计算；开始一个计费单位并不意味着自动收取完整单位费用。',
         'gaming.reservationCreateHint':
@@ -16127,9 +16136,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Gérer les opérations du restaurant',
         'workspace.rbac.permission.gaming.view': 'Afficher le centre de jeux',
-        'hospitality.roomTypeSetupHint': "Un type de chambre est un modèle réutilisable pour des chambres similaires. Définissez ici la capacité, la configuration des lits et les équipements ; les chambres physiques seront associées ensuite.",
-        'hospitality.roomSetupHint': "Chaque fiche représente une chambre physique de cette agence. Choisissez un type actif et un numéro unique dans l’agence ; l’étage et la note interne sont facultatifs.",
-        'hospitality.rateSetupHint': "Un tarif s’applique par nuit à un type de chambre. Définissez sa période de validité et le séjour minimum ; l’occupation maximale ne peut dépasser la capacité du type et la devise suit celle de l’organisation.",
+        'hospitality.roomTypeSetupHint':
+            'Un type de chambre est un modèle réutilisable pour des chambres similaires. Définissez ici la capacité, la configuration des lits et les équipements ; les chambres physiques seront associées ensuite.',
+        'hospitality.roomSetupHint':
+            'Chaque fiche représente une chambre physique de cette agence. Choisissez un type actif et un numéro unique dans l’agence ; l’étage et la note interne sont facultatifs.',
+        'hospitality.rateSetupHint':
+            'Un tarif s’applique par nuit à un type de chambre. Définissez sa période de validité et le séjour minimum ; l’occupation maximale ne peut dépasser la capacité du type et la devise suit celle de l’organisation.',
         'gaming.tariffBillingHint':
             'Le coût de la session est calculé au prorata des secondes réellement utilisées par rapport à la durée de l’unité ; commencer une unité ne déclenche pas automatiquement son tarif complet.',
         'gaming.reservationCreateHint':
@@ -20357,9 +20369,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Управление работой ресторана',
         'workspace.rbac.permission.gaming.view': 'Просмотр игрового центра',
-        'hospitality.roomTypeSetupHint': "Тип номера — это общий шаблон для похожих номеров. Здесь задаются вместимость, конфигурация кроватей и удобства; физические номера привязываются к этому типу позже.",
-        'hospitality.roomSetupHint': "Каждая запись — это отдельный физический номер в данном филиале. Выберите активный тип и укажите уникальный в филиале номер; этаж и внутренняя заметка необязательны.",
-        'hospitality.rateSetupHint': "Тариф задаётся за ночь для выбранного типа номера. Укажите срок действия и минимальное число ночей; максимальная вместимость не может превышать вместимость типа, а валюта соответствует валюте организации.",
+        'hospitality.roomTypeSetupHint':
+            'Тип номера — это общий шаблон для похожих номеров. Здесь задаются вместимость, конфигурация кроватей и удобства; физические номера привязываются к этому типу позже.',
+        'hospitality.roomSetupHint':
+            'Каждая запись — это отдельный физический номер в данном филиале. Выберите активный тип и укажите уникальный в филиале номер; этаж и внутренняя заметка необязательны.',
+        'hospitality.rateSetupHint':
+            'Тариф задаётся за ночь для выбранного типа номера. Укажите срок действия и минимальное число ночей; максимальная вместимость не может превышать вместимость типа, а валюта соответствует валюте организации.',
         'gaming.tariffBillingHint':
             'Стоимость сеанса рассчитывается пропорционально фактически использованным секундам относительно длительности единицы; начало единицы не означает автоматическое списание полной стоимости.',
         'gaming.reservationCreateHint':
