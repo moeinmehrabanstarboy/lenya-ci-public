@@ -142,7 +142,7 @@ const GS1_TRACEABILITY_AIS = Object.freeze([
     '8010', '8011', '8012', '8013', '8017', '8018', '8019', '8026', '8030',
 ]);
 
-const GS1_SERIAL_AIS = new Set(['21', '250', '8002', '8004', '8006', '8011']);
+const GS1_SERIAL_AIS = new Set(['21', '250', '8002', '8004', '8006', '8011', '8026']);
 
 const GS1_CHECK_DIGIT_AIS = new Set([
     '00', '01', '02', '03', '402',
