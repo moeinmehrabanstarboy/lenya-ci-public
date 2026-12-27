@@ -865,3 +865,12 @@ This section records work performed after the original isolated-branch implement
 - The change uses the existing page capability and live DOM targets. No Manufacturing authorization, scheduling, production, materials, cost or persistence behavior changed.
 - Added a route/role regression contract to the shared contextual-help frontend test.
 - Exact-head formatter, frontend tests/build, Browser/Axe, MySQL and Security checks remain required.
+
+
+## Assistant 2 UX — Permission-aware Project detail guidance — 2026-12-26
+
+- Project detail Spotlight now hides the WBS-editing target when the page explicitly reports `canManage=false`; read-only staff retain the project overview and progress information.
+- Managers and pages with unspecified permission retain the original three-step Spotlight.
+- The resolver uses the existing page capability and existing DOM target IDs. No project authorization, stage, WBS, progress approval or persistence behavior changed.
+- Added a route/role regression contract to the shared contextual-help frontend test.
+- Exact-head formatting, frontend tests/build, Browser/Axe, MySQL and Security checks remain required.
