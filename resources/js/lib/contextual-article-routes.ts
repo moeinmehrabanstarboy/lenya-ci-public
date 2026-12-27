@@ -732,7 +732,10 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
 
 export function resolveContextualSpotlightTargets(
     url: string,
-    permissions: { canManage?: boolean } = {},
+    permissions: {
+        canManage?: boolean;
+        canManageConfiguration?: boolean;
+    } = {},
 ): string[] | null {
     const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
     const targets = CONTEXTUAL_SPOTLIGHT_ROUTES.find(({ pattern }) =>
@@ -741,6 +744,23 @@ export function resolveContextualSpotlightTargets(
 
     if (!targets) {
         return null;
+    }
+
+    if (permissions.canManageConfiguration === false) {
+        const configurationTargets = [
+            {
+                pattern:
+                    /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/tariffs$/,
+                targets: ['gaming-overview', 'gaming-metrics'],
+            },
+        ];
+        const scopedTargets = configurationTargets.find(({ pattern }) =>
+            pattern.test(path),
+        )?.targets;
+
+        if (scopedTargets) {
+            return [...scopedTargets];
+        }
     }
 
     if (permissions.canManage === false) {

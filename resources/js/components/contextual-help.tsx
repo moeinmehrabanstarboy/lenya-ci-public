@@ -38,6 +38,7 @@ type ContextualHelpPageProps = {
     canViewFinancials?: boolean;
     canManageFinancials?: boolean;
     canManage?: boolean;
+    canManageConfiguration?: boolean;
     uxPreferences?: {
         contextualHelpDismissed?: string[];
     };
@@ -145,7 +146,10 @@ export default function ContextualHelp() {
         resolveContextualHelpAccountSpotlightTargets(currentPath);
     const routeSpotlightTargets = resolveContextualSpotlightTargets(
         currentPath,
-        { canManage: props.canManage },
+        {
+            canManage: props.canManage,
+            canManageConfiguration: props.canManageConfiguration,
+        },
     );
     const isProcurementPage = guideId === 'procurement';
     const canCreateProcurementRequest = props.permissions?.canRequest !== false;

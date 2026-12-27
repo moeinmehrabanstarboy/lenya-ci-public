@@ -2020,6 +2020,48 @@ void test('contextual help resolves Workspace vertical routes to published guide
         );
     }
 
+    const gamingTariffPath =
+        '/workspaces/12/branches/4/gaming/tariffs';
+    const readOnlyGamingTariffTargets = [
+        'gaming-overview',
+        'gaming-metrics',
+    ];
+    const configurableGamingTariffTargets = [
+        'gaming-overview',
+        'gaming-metrics',
+        'gaming-tariffs-configuration',
+    ];
+
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(gamingTariffPath, {
+            canManageConfiguration: false,
+        }),
+        readOnlyGamingTariffTargets,
+        'Users without gaming configuration permission must not be directed to tariff administration',
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(gamingTariffPath, {
+            canManageConfiguration: true,
+        }),
+        configurableGamingTariffTargets,
+        'Users with gaming configuration permission retain the tariff configuration guidance',
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(gamingTariffPath),
+        configurableGamingTariffTargets,
+        'Missing configuration permission must preserve the default tariff guide',
+    );
+    assert.match(
+        guide,
+        /canManageConfiguration\?: boolean;/,
+        'Contextual help must accept the live gaming configuration capability',
+    );
+    assert.match(
+        guide,
+        /canManageConfiguration:\s*props\.canManageConfiguration/,
+        'Contextual help must pass the live gaming configuration capability to the route resolver',
+    );
+
     const spotlightCases = [
         [
             '/admin/growth',
