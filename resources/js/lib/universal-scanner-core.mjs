@@ -427,6 +427,26 @@ function validateGs1Data(ai, value, metadata, currentYear) {
     }
 }
 
+function validateGs1Associations(parsed) {
+    const hasTradeItemKey = Object.hasOwn(parsed, '01') || Object.hasOwn(parsed, '8006');
+
+    if (Object.hasOwn(parsed, '7020') && (
+        !Object.hasOwn(parsed, '416') || !hasTradeItemKey
+    )) {
+        throw new Error('GS1 refurbishment lot requires a production location and trade item identifier.');
+    }
+
+    if (Object.hasOwn(parsed, '7021') && !hasTradeItemKey) {
+        throw new Error('GS1 functional status requires a trade item identifier.');
+    }
+
+    if (Object.hasOwn(parsed, '7022') && (
+        !Object.hasOwn(parsed, '7021') || !hasTradeItemKey
+    )) {
+        throw new Error('GS1 revision status requires functional status and a trade item identifier.');
+    }
+}
+
 export function parseGs1ElementString(input, { currentYear = new Date().getUTCFullYear() } = {}) {
     let value = normalizeScanValue(input);
     for (const prefix of [']C1', ']d2', ']Q3', ']e0']) {
@@ -459,7 +479,9 @@ export function parseGs1ElementString(input, { currentYear = new Date().getUTCFu
             addElement(ai, data);
             offset = end;
         }
-        return result;
+        validateGs1Associations(result);
+        validateGs1Associations(result);
+    return result;
     }
 
     let offset = 0;
