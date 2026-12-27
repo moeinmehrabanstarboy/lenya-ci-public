@@ -210,7 +210,7 @@ export default function WorkspaceFinancialReport({
                             </Label>
                             <select
                                 id="branch_id"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 value={form.data.branch_id}
                                 onChange={(event) =>
                                     form.setData(
@@ -279,7 +279,7 @@ export default function WorkspaceFinancialReport({
                                     exportQuery
                                 }
                                 download
-                                className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors hover:bg-accent"
+                                className="inline-flex h-11 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors hover:bg-accent"
                             >
                                 {translate(
                                     locale,
