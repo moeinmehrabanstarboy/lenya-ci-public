@@ -4477,28 +4477,16 @@ class SharedOperationsService
 
         if (Decimal::compare($delta, '0') < 0
             && ! $allowTraceabilityReconciliation
-            && ! in_array($type, ['transfer_out', 'branch_transfer_out', 'branch_transfer_out_transit'], true)) {
-            $traceableOnHand = DB::table('operations_inventory_movement_traceability as allocations')
-                ->join('operations_inventory_movements as tracked_movements', function ($join): void {
-                    $join->on('tracked_movements.id', '=', 'allocations.movement_id')
-                        ->on('tracked_movements.tenant_id', '=', 'allocations.tenant_id')
-                        ->on('tracked_movements.workspace_id', '=', 'allocations.workspace_id')
-                        ->on('tracked_movements.product_id', '=', 'allocations.product_id');
-                })
-                ->where('allocations.tenant_id', $tenantId)
-                ->where('allocations.workspace_id', $workspaceId)
-                ->where('allocations.product_id', $productId)
-                ->where('tracked_movements.warehouse_id', $warehouseId)
-                ->selectRaw(
-                    'COALESCE(SUM(CASE WHEN tracked_movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END), 0) as quantity',
-                )
-                ->value('quantity');
-
-            if (Decimal::compare((string) ($traceableOnHand ?? '0'), '0') > 0) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'این انبار موجودی دارای بچ یا سریال دارد؛ خروج آن تا اتصال گردش به شناسه‌های ردیابی مجاز نیست.',
-                ]);
-            }
+            && ! in_array($type, ['transfer_out', 'branch_transfer_out', 'branch_transfer_out_transit'], true)
+            && app(InventoryTraceabilityService::class)->hasTraceabilityHistory(
+                $tenantId,
+                $workspaceId,
+                $productId,
+                $warehouseId,
+            )) {
+            throw ValidationException::withMessages([
+                'quantity' => 'این انبار سابقه بچ/سریال دارد؛ خروج بدون تخصیص دقیق شناسه‌های ردیابی مجاز نیست.',
+            ]);
         }
 
         $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('product_id', $productId)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
