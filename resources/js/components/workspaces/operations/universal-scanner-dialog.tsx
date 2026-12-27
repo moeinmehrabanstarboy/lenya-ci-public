@@ -10,7 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { KeyboardWedgeAdapter, MultiScanSession } from '@/lib/universal-scanner-core.mjs';
+import { KeyboardWedgeAdapter, MultiScanSession, isGs1InternalAi, prepareGs1ResolverValue } from '@/lib/universal-scanner-core.mjs';
 import { formatDecimalAmount, sumDecimalAmounts } from '@/lib/finance';
 
 export type ScanQueueItem = {
@@ -215,6 +215,38 @@ export default function UniversalScannerDialog({
                 recentCameraRef.current.delete(oldestIdentity);
             }
         }
+
+        let resolverValue = value;
+        let internalAis: string[] = [];
+        try {
+            const prepared = prepareGs1ResolverValue(value, format);
+            resolverValue = prepared.resolverValue ?? '';
+            internalAis = prepared.internalAis;
+        } catch {
+            // Invalid GS1 element strings must never be sent as opaque payloads
+            // to the resolver endpoint.
+            setMessage('ساختار GS1 معتبر نیست؛ کد را بررسی کنید و دوباره اسکن کنید.');
+            return;
+        }
+
+        if (internalAis.length > 0) {
+            if (resolverValue === '') {
+                const localResult = requestSession.add(
+                    { value, format: format ?? undefined, source: scanSource },
+                    { status: 'unknown', message: 'GS1 internal company data is retained locally.' },
+                    now,
+                );
+                if (localResult.status !== 'inactive') {
+                    setLastScan(value);
+                    syncSession();
+                }
+                setMessage(
+                    'این بارکد فقط شامل فیلدهای داخلی GS1 است؛ داده در صف محلی نگه داشته شد و برای شناسایی سرور ارسال نشد.',
+                );
+                return;
+            }
+        }
+
         if (pendingRef.current.has(identity)) return;
         pendingRef.current.add(identity);
         const requestController = new AbortController();
@@ -243,7 +275,7 @@ export default function UniversalScannerDialog({
                         'X-Requested-With': 'XMLHttpRequest',
                         ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
                     },
-                    body: JSON.stringify({ value, format }),
+                    body: JSON.stringify({ value: resolverValue, format }),
                     signal: requestController.signal,
                 },
             );
