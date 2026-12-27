@@ -700,3 +700,49 @@ test('stocktake scans reconcile each GS1 lot and serial through immutable moveme
     assert.match(stocktakeTraceabilityMigration, /ops_stocktake_traceability_immutable_update/);
     assert.match(stocktakeTraceabilityMigration, /adjustment_movement_id/);
 });
+
+
+test('sales and inventory consumption allocate lots by FEFO and sale returns restore the original identities', () => {
+    assert.match(inventoryTraceabilityService, /public function allocateOutboundMovementByFefo/);
+    assert.match(inventoryTraceabilityService, /\\['expiry_ai', 'best_before_ai', 'sell_by_ai'\\]/);
+    assert.match(operationsService, /->allocateOutboundMovementByFefo\\([\\s\\S]*?'sale'/);
+    assert.match(operationsService, /->allocateOutboundMovementByFefo\\([\\s\\S]*?'purchase_return'/);
+    assert.match(operationsService, /->allocateOutboundMovementByFefo\\([\\s\\S]*?'manufacturing_consumption'/);
+    assert.match(operationsService, /->allocateOutboundMovementByFefo\\([\\s\\S]*?'restaurant_consumption'/);
+    assert.match(inventoryTraceabilityService, /public function restoreSaleReturnMovement/);
+    assert.match(operationsService, /->restoreSaleReturnMovement\\(/);
+    assert.match(inventoryTraceabilityService, /مقدار مرجوعی از شناسه‌های ردیابی باقی‌مانده در فروش اصلی بیشتر است/);
+    assert.match(inventoryTraceabilityService, /public function mirrorReversalAllocations/);
+    assert.match(operationsService, /->mirrorReversalAllocations\\(/);
+});
+
+test('manufacturing output scans persist finished-good lot and serial metadata inside the WIP receipt transaction', () => {
+    const manufacturingOrderPage = readFileSync(
+        new URL('../../../resources/js/pages/workspaces/manufacturing/order.tsx', import.meta.url),
+        'utf8',
+    );
+    const manufacturingController = readFileSync(
+        new URL('../../../app/Http/Controllers/Manufacturing/ManufacturingController.php', import.meta.url),
+        'utf8',
+    );
+    const serviceStart = manufacturingService.indexOf('public function recordOutput(');
+    const serviceEnd = manufacturingService.indexOf('public function updateOperationStatus(', serviceStart);
+    const outputService = manufacturingService.slice(serviceStart, serviceEnd);
+
+    assert.match(manufacturingOrderPage, /applyScannedOutputTraceability/);
+    assert.match(manufacturingOrderPage, /setScannerMode\\('output'\\)/);
+    assert.match(manufacturingOrderPage, /اسکن بچ و سریال محصول نهایی/);
+    assert.match(manufacturingOrderPage, /onApply=\\{scannerMode === 'output' \\? applyScannedOutputTraceability : applyScannedMaterials\\}/);
+    assert.match(manufacturingOrderPage, /outputForm\\.setData\\('traceability', combined\\)/);
+    assert.match(manufacturingOrderPage, /kinds\\.size !== 1/);
+    assert.match(manufacturingController, /traceability\\.\\*\\.raw_value/);
+    assert.match(manufacturingController, /traceability\\.\\*\\.quantity/);
+    assert.match(outputService, /\\$traceability = \\$data\\['traceability'\\] \\?\\? \\[\\]/);
+    assert.match(outputService, /\\[\\$orderId, \\$quantity, \\$scrap, \\$traceability\\]/);
+    assert.match(outputService, /\\$traceability,/);
+    assert.match(operationsService, /attachManufacturingOutput\\(/);
+    assert.match(inventoryTraceabilityService, /public function attachManufacturingOutput/);
+    assert.match(inventoryTraceabilityService, /'manufacturing_output',[\\s\\S]*?'manufacturing_order'/);
+    assert.match(inventoryTraceabilityService, /assertProductOwnsGtin/);
+});
+
