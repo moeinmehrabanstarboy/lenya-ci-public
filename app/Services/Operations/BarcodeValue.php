@@ -555,6 +555,13 @@ final class BarcodeValue
                     throw ValidationException::withMessages(['value' => 'بازه تاریخ شناسه GS1 معتبر نیست.']);
                 }
             }
+            if (count($dates) === 2
+                && strcmp(
+                    self::gs1DateSortKey($dates[1], $currentYear),
+                    self::gs1DateSortKey($dates[0], $currentYear),
+                ) <= 0) {
+                throw ValidationException::withMessages(['value' => 'تاریخ پایان بازه برداشت باید بعد از تاریخ شروع باشد.']);
+            }
         }
 
         if ($meta['valid_lengths'] !== null && ! in_array($length, $meta['valid_lengths'], true)) {
@@ -574,6 +581,27 @@ final class BarcodeValue
                 throw ValidationException::withMessages(['value' => 'زمان تولید در شناسه GS1 معتبر نیست.']);
             }
         }
+    }
+
+    private static function gs1DateSortKey(string $value, int $currentYear): string
+    {
+        $twoDigitYear = (int) substr($value, 0, 2);
+        $difference = $twoDigitYear - ($currentYear % 100);
+        $year = intdiv($currentYear, 100) * 100 + $twoDigitYear;
+        if ($difference >= 51) {
+            $year -= 100;
+        } elseif ($difference <= -50) {
+            $year += 100;
+        }
+
+        $month = (int) substr($value, 2, 2);
+        $day = (int) substr($value, 4, 2);
+        $date = new \\DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month));
+        $date = $day === 0
+            ? $date->modify('last day of this month')
+            : $date->modify('+'.($day - 1).' days');
+
+        return $date->format('Ymd');
     }
 
     private static function isValidGs1Date(string $value, int $currentYear): bool
