@@ -461,7 +461,7 @@ class BranchOperationTransferTest extends TestCase
             ->map(static fn ($row): array => [
                 'warehouse_id' => (int) $row->warehouse_id,
                 'identifier' => (string) $row->identifier,
-                'quantity' => \\App\\Support\\Operations\\Decimal::add((string) $row->quantity, '0'),
+                'quantity' => \App\Support\Operations\Decimal::add((string) $row->quantity, '0'),
             ])
             ->all();
 
