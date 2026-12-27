@@ -918,3 +918,11 @@ This section records work performed after the original isolated-branch implement
 - Added exact route/article/guide and manager/read-only target regression coverage, including assertions that each target is attached to a real page element and the shared card root.
 - No server authorization, workspace branding, logo upload, industry-pack configuration, subscription, role, or persistence behavior changed.
 - Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required before this UX slice is accepted.
+
+
+## Assistant 2 UX — Shared menu and toggle touch targets — 2026-12-26
+
+- Extended the shared 44px baseline beyond buttons, inputs and select triggers to Dropdown Menu actions, checkbox/radio choices and submenu triggers; Select options and overflow controls; Navigation Menu triggers/links; and Toggle/ToggleGroup items.
+- Added a shared design-system regression test that locks each primitive family to the 44px minimum.
+- Changes are sizing-only. Menu selection, keyboard navigation, item semantics, toggle state and application behavior are unchanged.
+- Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security validation remain required.
