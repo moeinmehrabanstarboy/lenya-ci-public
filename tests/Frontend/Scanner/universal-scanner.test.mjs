@@ -198,6 +198,27 @@ test('GS1 sector date AIs parse optional dates and validate date-time fields', (
     }
 });
 
+test('GS1 sector date AIs honor FNC1 termination between attributes', () => {
+    const currentYear = 2026;
+
+    assert.deepEqual(
+        parseGs1ElementString('7006260301\x1d10LOT-FROZEN', { currentYear }),
+        { '10': 'LOT-FROZEN', '7006': '260301' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('70032603011430\x1d10LOT-EXPIRY', { currentYear }),
+        { '10': 'LOT-EXPIRY', '7003': '2603011430' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('70112603011430\x1d10LOT-TEST', { currentYear }),
+        { '10': 'LOT-TEST', '7011': '2603011430' },
+    );
+
+    assert.throws(() =>
+        parseGs1ElementString('700626030110LOT-FROZEN', { currentYear }),
+    );
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
