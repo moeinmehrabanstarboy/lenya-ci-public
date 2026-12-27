@@ -719,7 +719,7 @@ export class MultiScanSession {
 
         const traceability = gs1
             ? GS1_TRACEABILITY_AIS.flatMap((ai) =>
-                typeof gs1[ai] === 'string' && gs1[ai] !== ''
+                typeof gs1[ai] === 'string'
                     ? [ai, gs1[ai]]
                     : []
             )
