@@ -10070,3 +10070,14 @@ Six tests were added for:
 - Formatter is running/has produced its formatting commit; Security Audit for implementation SHA `99ac0aa` passed. Tests on that SHA were cancelled by the subsequent formatter push; fresh Tests and MySQL runs for the formatted HEAD `114f11f` are pending/queued. Do not treat prior baseline test results as exact-head acceptance.
 - No local WAMP/mobile/keyboard/screen-reader review has been run.
 - NEXT: poll the exact formatted HEAD Tests/MySQL/Formatter/Security workflows; fix only evidence-backed failures; continue remaining UX capability work and final 131-page visual/accessibility inventory.
+
+
+## Assistant 2 UX — Current development checkpoint — 2026-12-26
+
+- Branch: `development`; code/test HEAD: `d03d48971919bb9f65cc0a3be83657e3accd1cf4`.
+- Protected `main`: `0339f608ea3055254128e7008210a1311838a14d`; no main write, PR, rebase or merge.
+- Completed this slice: read-only permission-scoped contextual Spotlights for Restaurant Reservations, Hospitality Reservation Wizard, Gaming Reservations, Gaming Waitlist and Gaming Stations; five-locale contextual notes for Gaming station status and station creation, associated with all relevant controls; Hospitality alias guide/Spotlight coverage for `check-in`, `rates`, `rooms`, `room-types`.
+- Key implementation commits: `99ac0aa665f270adc271438b3f75858f0f6bc82a`, `35b0e4f3d512471d7a32e8e3e2270dcb3f943b7e`, `eeda7a934af724065aba686e06d2e4aa2ccc0d74`, `93ecc1752be97952bdbaf641bd3bfb6080ee94b8`; latest Oxfmt commit: `d03d48971919bb9f65cc0a3be83657e3accd1cf4`.
+- Latest validation on exact formatted HEAD: frontend formatter succeeded; Security Audit succeeded; Tests workflow pending; MySQL 8.4 workflow in progress. No successful full SQLite/frontend/build/MySQL result is currently confirmed for this HEAD. Prior SHA runs were cancelled after subsequent commits and are not accepted as validation.
+- No destructive change, DB reset, public release, PR or merge. No local WAMP/browser/mobile/keyboard/screen-reader acceptance has been run.
+- NEXT: finish current exact-head CI; fix reproducible failures; continue the remaining 38 UX domains; hand off for owner-side review only when code, test evidence and acceptance are complete.

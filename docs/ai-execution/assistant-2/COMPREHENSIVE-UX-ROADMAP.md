@@ -779,3 +779,17 @@ This section records work performed after the original isolated-branch implement
 - Tests/Formatter/Build/Security/MySQL exact-head workflows have just been triggered; no success is claimed yet.
 - No role checks, route guards, API authorization, business rules or persistence behavior were changed; this adjusts only the contextual help targets.
 - NEXT: inspect exact-head CI and continue remaining UX page/form coverage and accessibility acceptance.
+
+
+## Assistant 2 UX — Gaming operational guidance and permission-scoped Spotlights — 2026-12-26
+
+- Branch: `development`; current formatted code/test head: `d03d48971919bb9f65cc0a3be83657e3accd1cf4`.
+- Read-only Spotlight scoping now avoids directing users without `canManage` to disabled create/action forms on Restaurant Reservations, Hospitality Reservation Wizard, Gaming Reservations, Gaming Waitlist and Gaming Stations. Manager targets remain unchanged; unspecified permission retains the default guide.
+- Gaming station status guidance is available in fa/en/zh/fr/ru and linked with `aria-describedby` to station, destination-status and reason controls. Station creation guidance is also localized in all five locales and linked to station name, device type and capacity.
+- Hospitality shared-page aliases `check-in`, `rates`, `rooms` and `room-types` resolve to the Hospitality guide and existing live targets.
+- Added frontend regression contracts for Hospitality aliases, permission-aware route targets, localized Gaming station creation/status notes and all field associations.
+- Implementation commits: `99ac0aa665f270adc271438b3f75858f0f6bc82a`, `35b0e4f3d512471d7a32e8e3e2270dcb3f943b7e`, `eeda7a934af724065aba686e06d2e4aa2ccc0d74`, `93ecc1752be97952bdbaf641bd3bfb6080ee94b8`; Oxfmt output: `d03d48971919bb9f65cc0a3be83657e3accd1cf4`.
+- Latest exact-head CI: Oxfmt/Frontend Formatter success; Security Audit success; Tests workflow queued/pending; MySQL 8.4 in progress (initial job steps still running). No full test/build success is claimed yet.
+- No backend authorization, gaming state transitions, capacity validation, tariff/session or payment logic changed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
+- NEXT: finish exact-head SQLite/frontend/build, Browser/Axe (where workflow gate permits), MySQL 8.4 and migration rollback/reapply; fix only evidence-backed failures, then continue remaining UX scopes and owner WAMP/mobile/keyboard/screen-reader acceptance.

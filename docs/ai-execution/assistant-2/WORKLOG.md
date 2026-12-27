@@ -439,3 +439,15 @@
 - No backend authorization, page visibility, business workflows or persistence changed.
 - Exact-head CI results pending.
 - NEXT_ACTION: poll formatter, tests/build/Browser-Axe, MySQL and Security; continue page-level form accessibility and RTL/mobile acceptance.
+
+
+## 2026-12-26 — Gaming station and role-aware operation guidance
+
+- Development HEAD before documentation sync: `d03d48971919bb9f65cc0a3be83657e3accd1cf4`; main remains protected at `0339f608ea3055254128e7008210a1311838a14d`.
+- Permission-aware Spotlight resolver now consumes current page `canManage` and suppresses disabled create/action targets for read-only staff across Restaurant Reservations, Hospitality Reservation Wizard, Gaming Reservations, Gaming Waitlist and Gaming Stations.
+- Localized station status guidance in five locales; associated to station selection, destination state and reason with one stable `role="note"` ID. Localized station creation guidance in five locales; associated to name, device type and capacity. Server validation bounds (capacity 1–50, name max 120) were checked before writing the explanatory copy.
+- No backend validation, authorization, operational transition, persistence or billing logic changed.
+- Regression contracts added to `tests/Frontend/DesignSystem/contextual-help.test.mjs` for route-role combinations, locale completeness, DOM note presence and exact control associations.
+- Formatter succeeded on implementation commit `93ecc1752be97952bdbaf641bd3bfb6080ee94b8` and created formatting commit `d03d48971919bb9f65cc0a3be83657e3accd1cf4`. Security Audit on exact formatted HEAD passed. Tests are pending; MySQL 8.4 is in progress. No exact-head full-suite/build/browser pass is claimed yet.
+- Files changed in the implementation slice: `resources/js/lib/contextual-article-routes.ts`, `resources/js/components/contextual-help.tsx`, `resources/js/lib/locale.ts`, `resources/js/pages/verticals/gaming/live/index.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- NEXT_ACTION: poll the new exact-head tests/MySQL, record actual conclusions, then continue incomplete UX domains and manual owner acceptance.
