@@ -238,6 +238,163 @@ class InventoryTraceabilityService
         }
     }
 
+    /**
+     * Carry the available lot/serial allocations across a same-workspace
+     * warehouse transfer. Traceable stock moves first using FEFO, with
+     * non-expiring identities ordered by their original registration.
+     *
+     * The surrounding inventory transaction owns both stock movements.
+     */
+    public function mirrorWarehouseTransfer(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $fromWarehouseId,
+        int $toWarehouseId,
+        int $outMovementId,
+        int $inMovementId,
+        User $actor,
+    ): void {
+        if ($fromWarehouseId === $toWarehouseId) {
+            $this->invalid('انبارهای مبدأ و مقصد ردیابی باید متفاوت باشند.');
+        }
+
+        $sourceMovement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $fromWarehouseId)
+            ->where('id', $outMovementId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
+
+        $destinationMovement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $toWarehouseId)
+            ->where('id', $inMovementId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
+
+        if (! $sourceMovement || ! $destinationMovement
+            || $sourceMovement->type !== 'transfer_out'
+            || $destinationMovement->type !== 'transfer_in'
+            || Decimal::compare((string) $sourceMovement->quantity, '0') >= 0
+            || Decimal::compare((string) $destinationMovement->quantity, '0') <= 0
+            || Decimal::compare(
+                substr((string) $sourceMovement->quantity, 1),
+                (string) $destinationMovement->quantity,
+            ) !== 0
+            || $sourceMovement->reference_type !== 'warehouse_transfer'
+            || $destinationMovement->reference_type !== 'warehouse_transfer'
+            || $sourceMovement->reference_id !== $destinationMovement->reference_id) {
+            $this->invalid('گردش‌های خروج و ورود انتقال برای ردیابی معتبر نیستند.');
+        }
+
+        $alreadyAttached = DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereIn('movement_id', [$outMovementId, $inMovementId])
+            ->exists();
+
+        if ($alreadyAttached) {
+            $this->invalid('ردیابی این انتقال قبلاً ثبت شده است.');
+        }
+
+        $availableUnits = DB::table('operations_inventory_traceability_units as units')
+            ->join('operations_inventory_movement_traceability as allocations', function ($join): void {
+                $join->on('allocations.traceability_unit_id', '=', 'units.id')
+                    ->on('allocations.tenant_id', '=', 'units.tenant_id')
+                    ->on('allocations.workspace_id', '=', 'units.workspace_id')
+                    ->on('allocations.product_id', '=', 'units.product_id');
+            })
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->where('units.tenant_id', $tenantId)
+            ->where('units.workspace_id', $workspaceId)
+            ->where('units.product_id', $productId)
+            ->where('movements.warehouse_id', $fromWarehouseId)
+            ->groupBy(
+                'units.id',
+                'units.kind',
+                'units.identifier',
+                'units.expiry_ai',
+            )
+            ->havingRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) > 0',
+            )
+            ->orderByRaw('CASE WHEN units.expiry_ai IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('units.expiry_ai')
+            ->orderBy('units.id')
+            ->select([
+                'units.id as traceability_unit_id',
+                'units.kind',
+                'units.identifier',
+                'units.expiry_ai',
+            ])
+            ->selectRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as available_quantity',
+            )
+            ->lockForUpdate()
+            ->get();
+
+        $remaining = (string) $destinationMovement->quantity;
+        $allocations = [];
+
+        foreach ($availableUnits as $unit) {
+            if (Decimal::compare($remaining, '0') <= 0) {
+                break;
+            }
+
+            $available = Decimal::add((string) $unit->available_quantity, '0');
+            if (Decimal::compare($available, '0') <= 0) {
+                continue;
+            }
+
+            if ($unit->kind === 'serial') {
+                if (Decimal::compare($available, '1.0000') !== 0
+                    || Decimal::compare($remaining, '1.0000') < 0) {
+                    if (Decimal::compare($remaining, '1.0000') < 0) {
+                        $this->invalid('انتقال بخشی از یک واحد دارای شماره سریال مجاز نیست.');
+                    }
+
+                    $this->invalid('مانده شماره سریال با گردش‌های قبلی سازگار نیست.');
+                }
+                $allocationQuantity = '1.0000';
+            } else {
+                $allocationQuantity = Decimal::compare($available, $remaining) <= 0
+                    ? $available
+                    : $remaining;
+            }
+
+            $allocations[] = [
+                'traceability_unit_id' => (int) $unit->traceability_unit_id,
+                'quantity' => $allocationQuantity,
+            ];
+            $remaining = Decimal::subtract($remaining, $allocationQuantity);
+        }
+
+        foreach ($allocations as $allocation) {
+            foreach ([$outMovementId, $inMovementId] as $movementId) {
+                DB::table('operations_inventory_movement_traceability')->insert([
+                    'tenant_id' => $tenantId,
+                    'workspace_id' => $workspaceId,
+                    'product_id' => $productId,
+                    'movement_id' => $movementId,
+                    'traceability_unit_id' => $allocation['traceability_unit_id'],
+                    'quantity' => $allocation['quantity'],
+                    'created_by' => $actor->getKey(),
+                    'created_at' => now(),
+                ]);
+            }
+        }
+    }
+
     private function assertProductOwnsGtin(
         int $tenantId,
         int $workspaceId,
