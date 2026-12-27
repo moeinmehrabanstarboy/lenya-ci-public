@@ -10162,7 +10162,7 @@ Six tests were added for:
 
 ## Assistant 2 UX — Permission-aware Manufacturing order guidance — 2026-12-26
 
-- Active branch: `development`; route implementation commit: `708bc7c92dfff23d3296c35d24e0ccb6f0bf6eb2`; base before route change: `708bc7c92dfff23d3296c35d24e0ccb6f0bf6eb2`.
+- Active branch: `development`; route implementation commit: `708bc7c92dfff23d3296c35d24e0ccb6f0bf6eb2`; base before route change: `9c930e30e629e9b68c28e20b5055d66da0c4778d`.
 - Added read-only filtering for the real Manufacturing order route: when `canManage=false`, the Spotlight includes order overview and production progress but omits the schedule-editing panel. Manager and unspecified-permission behavior retains all three current targets.
 - Added a frontend regression test for read-only, manager and default behavior, including target-ID existence in the page.
 - Only client-side contextual target selection changed; server-side authorization and all manufacturing operations remain unchanged.
@@ -10198,3 +10198,14 @@ Six tests were added for:
 - Only CSS sizing utilities changed; payment posting, payroll calculations, filters, exports, permissions, validation and persistence were not changed.
 - Exact-head formatter, tests/build, Browser/Axe, MySQL and Security validation remain required.
 - NEXT_ACTION: continue route-level responsive/accessibility coverage. No PR or merge; `main` is unchanged.
+
+
+## Assistant 2 UX — Branch operation permission-aware Spotlights — 2026-12-26
+
+- Active branch: `development`; base HEAD `ba97584df4020f93b94efaa2a25688cc7c99dece`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch Members read-only target set now includes the safe overview and member list while omitting the add-member form.
+- Branch Transfers now scopes the creation target using the page-provided `canCreate` prop. Users denied create permission see overview and history only; allowed or unspecified capability retains the full sequence.
+- Added optional `canCreate` to the contextual-help page contract and resolver arguments; frontend tests cover the route-specific allowed/denied/default behavior and real target IDs.
+- No server-side permissions, member roles, transfer workflow, inventory, approval or persistence behavior changed.
+- Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security must still be verified. No PR or merge; `main` unchanged.
+- NEXT_ACTION: continue role-aware contextual guidance and the remaining responsive/accessibility audit.
