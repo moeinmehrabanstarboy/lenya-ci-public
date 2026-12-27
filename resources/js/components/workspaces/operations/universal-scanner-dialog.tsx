@@ -858,6 +858,18 @@ export default function UniversalScannerDialog({
                                         {item.gs1['8019'] ? <span>شناسه نمونه خدمت (AI 8019): <bdi dir="ltr">{item.gs1['8019']}</bdi></span> : null}
                                         {item.gs1['8026'] ? <span>محتوای قطعات ITIP (AI 8026): <bdi dir="ltr">{item.gs1['8026']}</bdi></span> : null}
                                         {item.gs1['8030'] ? <span>امضای دیجیتال GS1 (AI 8030، بدون اعتبارسنجی رمزنگارانه): <bdi dir="ltr">{item.gs1['8030']}</bdi></span> : null}
+                                        {Object.entries(item.gs1)
+                                            .filter(([ai]) => isGs1InternalAi(ai))
+                                            .map(([ai, data]) => (
+                                                <span key={ai}>
+                                                    فیلد داخلی سازمانی GS1 (AI {ai}): <bdi dir="ltr">{data || 'خالی'}</bdi>
+                                                </span>
+                                            ))}
+                                        {Object.keys(item.gs1).some(isGs1InternalAi) ? (
+                                            <span className="basis-full text-muted-foreground">
+                                                فیلدهای اختصاصی ۹۰ تا ۹۹ فقط در صف محلی نگه داشته می‌شوند و برای شناسایی سرور ارسال نمی‌شوند.
+                                            </span>
+                                        ) : null}
 
                                 {item.serialized ? <span>مقدار این ردیف به‌دلیل شناسه سریالی روی ۱ ثابت است.</span> : null}
                                     </div>
