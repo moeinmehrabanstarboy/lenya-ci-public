@@ -506,6 +506,62 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_itip_content_ai_requires_sscc_and_count_and_validates_embedded_gtin(): void
+    {
+        $sscc = '123456789012345675';
+        $itipContent = '000360002914520101';
+
+        self::assertSame(
+            ['00' => $sscc, '37' => '2', '8026' => $itipContent],
+            BarcodeValue::parseGs1('(00)'.$sscc.'(37)2(8026)'.$itipContent),
+        );
+
+        foreach ([
+            '(37)2(8026)'.$itipContent,
+            '(00)'.$sscc.'(8026)'.$itipContent,
+            '(00)'.$sscc.'(37)2(02)00036000291452(8026)'.$itipContent,
+            '(00)'.$sscc.'(37)2(8006)000360002914520001(8026)'.$itipContent,
+            '(00)'.$sscc.'(37)2(8026)000360002914530101',
+        ] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid);
+                self::fail('Invalid AI8026 association or embedded GTIN must be rejected.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
+    public function test_gs1_digital_signature_ai_validates_z_data_and_exactly_one_association(): void
+    {
+        $gtin = '00036000291452';
+        $serial = 'SERIAL-01';
+        $signature = 'Sig_09-ABC';
+
+        self::assertSame(
+            ['01' => $gtin, '21' => $serial, '8030' => $signature],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(21)'.$serial.'(8030)'.$signature),
+        );
+        self::assertSame(
+            ['8010' => 'CPID-ABC', '8011' => '12345', '8030' => 'A1_b-2'],
+            BarcodeValue::parseGs1('(8010)CPID-ABC(8011)12345(8030)A1_b-2'),
+        );
+
+        foreach ([
+            '(8030)SIG-ONLY',
+            '(01)'.$gtin.'(21)'.$serial.'(8003)'.$gtin.'(8030)'.$signature,
+            '(01)'.$gtin.'(21)'.$serial.'(8030)INVALID.SIGNATURE',
+            '(01)'.$gtin.'(21)'.$serial.'(8030)'.str_repeat('A', 91),
+        ] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid);
+                self::fail('Invalid GS1 digital signature data or association must be rejected.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
