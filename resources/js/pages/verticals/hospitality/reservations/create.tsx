@@ -446,7 +446,7 @@ function PersianDateRangeCalendar({
                                                 }
                                                 onClick={() => onSelect(date)}
                                                 className={[
-                                                    'relative flex aspect-square min-h-10 items-center justify-center rounded-xl text-sm tabular-nums transition duration-150 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-11',
+                                                    'relative flex aspect-square min-h-11 items-center justify-center rounded-xl text-sm tabular-nums transition duration-150 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-11',
                                                     selected
                                                         ? 'z-[1] bg-primary font-bold text-primary-foreground shadow-sm'
                                                         : isNightBlocked

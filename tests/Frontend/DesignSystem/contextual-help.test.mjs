@@ -3361,6 +3361,13 @@ void test('Restaurant, Hospitality and Gaming operational controls meet 44px tou
             [],
             pageName + ' controls must not use a 40px fixed touch target',
         );
+        if (pageName === 'Hospitality reservation wizard') {
+            assert.doesNotMatch(
+                source,
+                /className=\{\[[\s\S]*?\bmin-h-10\b[\s\S]*?\]\}/,
+                'Calendar day buttons must have a 44px minimum at every breakpoint',
+            );
+        }
         assert.doesNotMatch(
             source,
             /<summary[^>]*className="[^"]*min-h-10/,
