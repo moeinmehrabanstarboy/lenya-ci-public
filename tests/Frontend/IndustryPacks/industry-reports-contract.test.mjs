@@ -97,6 +97,24 @@ await test('Auto Service report includes branch-scoped aggregate approved labor 
     assert.match(reportService, /'approvedLaborByWorkType' => array_values\(\$laborTotals\)/);
     assert.match(reportController, /approvedLaborByWorkType/);
     assert.match(reportController, /دقایق تأییدشده/);
+
+    const serviceOrderProjection = reportService.match(
+        /\$autoServiceRows = \(clone \$baseQuery\)([\\s\\S]*?)\s*->toBase\(\)->cursor\(\);/,
+    );
+    assert.ok(serviceOrderProjection, 'Auto Service report must use an explicit aggregate-safe projection.');
+    for (const privateField of [
+        'inspection_summary',
+        'estimate_reference',
+        'customer_approval_reference',
+        'technician',
+        'quality_check_reference',
+        'delivery_reference',
+        'delivered_on',
+    ]) {
+        assert.doesNotMatch(serviceOrderProjection[1], new RegExp(privateField));
+    }
+    assert.match(serviceOrderProjection[1], /promised_date/);
+    assert.match(reportService, /countMissingServiceEvidence/);
 });
 
 await test('aggregate-only specialist reports never serialize or render individual record lists', () => {
