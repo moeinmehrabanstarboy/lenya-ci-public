@@ -3589,3 +3589,70 @@ void test('Gaming station forms meet the 44px control target minimum', () => {
     );
     assert.match(createForm, /className="min-h-11 w-full"/);
 });
+
+
+void test('Gaming and restaurant reservation guidance is localized and announced by every form field', () => {
+    const cases = [
+        [
+            gamingReservationsPage,
+            'createReservation',
+            'gaming-reservation-create-guidance',
+            'gaming.reservationCreateHint',
+            8,
+        ],
+        [
+            gamingWaitlistPage,
+            'createEntry',
+            'gaming-waitlist-create-guidance',
+            'gaming.waitlistCreateHint',
+            4,
+        ],
+        [
+            restaurantReservationsPage,
+            'createReservation',
+            'restaurant-reservation-create-guidance',
+            'restaurant.reservationCreateHint',
+            8,
+        ],
+        [
+            restaurantReservationsPage,
+            'createWaitlistEntry',
+            'restaurant-waitlist-create-guidance',
+            'restaurant.waitlistCreateHint',
+            4,
+        ],
+    ];
+
+    for (const [source, handler, noteId, localeKey, expectedControls] of cases) {
+        assert.equal(
+            localeMessages.split("'" + localeKey + "':").length - 1,
+            supportedLocales.length,
+            localeKey + ' must exist in every supported locale',
+        );
+        assert.ok(
+            source.includes("translate(locale, '" + localeKey + "')"),
+            localeKey + ' must be rendered on the actual page',
+        );
+
+        const handlerAt = source.indexOf('onSubmit={' + handler + '}');
+        const formStart = source.lastIndexOf('<form', handlerAt);
+        const formEnd = source.indexOf('</form>', handlerAt);
+        const noteStart = source.lastIndexOf('id="' + noteId + '"', formStart);
+        const noteEnd = source.indexOf('</p>', noteStart);
+        assert.ok(
+            handlerAt >= 0 && formStart >= 0 && formEnd > formStart,
+            'Expected the real reservation form for ' + localeKey,
+        );
+        assert.ok(
+            noteStart >= 0 && noteEnd > noteStart,
+            'Expected the guidance note before the form for ' + localeKey,
+        );
+        assert.match(source.slice(noteStart, noteEnd), /role="note"/);
+        const form = source.slice(formStart, formEnd);
+        assert.equal(
+            [...form.matchAll(/aria-describedby="[^"]+"/g)].length,
+            expectedControls,
+            'Every interactive field must announce ' + localeKey,
+        );
+    }
+});

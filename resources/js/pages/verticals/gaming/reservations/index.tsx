@@ -11,6 +11,7 @@ import {
     formatPersianDateTime,
     getTehranTodayGregorianDate,
 } from '@/lib/persian-calendar';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
@@ -63,6 +64,7 @@ type Reservation = {
     events: ReservationEvent[];
 };
 type Props = {
+    locale?: string;
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
     timezone: string;
@@ -107,6 +109,7 @@ const formatTime = (value: string, timezone: string) => {
 
 export default function GamingReservations() {
     const props = usePage().props as unknown as Props;
+    const locale = normalizeLocale(props.locale);
     const { workspace, branch, timezone } = props;
     const base =
         '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
@@ -409,7 +412,14 @@ export default function GamingReservations() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form
+                        <p
+                                id="gaming-reservation-create-guidance"
+                                role="note"
+                                className="mb-3 text-sm leading-6 text-muted-foreground"
+                            >
+                                {translate(locale, 'gaming.reservationCreateHint')}
+                            </p>
+                            <form
                             onSubmit={createReservation}
                             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                         >
@@ -422,6 +432,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setGuest(event.target.value)
                                     }
+                                    aria-describedby="gaming-reservation-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
@@ -433,6 +444,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setContact(event.target.value)
                                     }
+                                    aria-describedby="gaming-reservation-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
@@ -444,6 +456,7 @@ export default function GamingReservations() {
                                         setDeviceType(event.target.value);
                                         setPreferredStation('');
                                     }}
+                                    aria-describedby="gaming-reservation-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     {Object.entries(deviceLabels).map(
@@ -466,6 +479,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setPartySize(event.target.value)
                                     }
+                                    aria-describedby="gaming-reservation-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
@@ -479,6 +493,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setDate(event.target.value)
                                     }
+                                    aria-describedby="gaming-reservation-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
@@ -491,6 +506,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setTime(event.target.value)
                                     }
+                                    aria-describedby="gaming-reservation-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
@@ -505,6 +521,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setDuration(event.target.value)
                                     }
+                                    aria-describedby="gaming-reservation-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
@@ -515,6 +532,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setPreferredStation(event.target.value)
                                     }
+                                    aria-describedby="gaming-reservation-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     <option value="">بدون ترجیح</option>

@@ -8,6 +8,7 @@ import { ListOrdered, Plus, RefreshCw, Search, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
@@ -59,6 +60,7 @@ type Entry = {
     events: WaitlistEvent[];
 };
 type Props = {
+    locale?: string;
     workspace: { id: number; name: string };
     branch: { id: number; name: string };
     timezone: string;
@@ -104,6 +106,7 @@ const formatTime = (value: string, timezone: string) => {
 
 export default function GamingWaitlist() {
     const props = usePage().props as unknown as Props;
+    const locale = normalizeLocale(props.locale);
     const { workspace, branch, timezone } = props;
     const base =
         '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
@@ -367,7 +370,14 @@ export default function GamingWaitlist() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form
+                        <p
+                                id="gaming-waitlist-create-guidance"
+                                role="note"
+                                className="mb-3 text-sm leading-6 text-muted-foreground"
+                            >
+                                {translate(locale, 'gaming.waitlistCreateHint')}
+                            </p>
+                            <form
                             onSubmit={createEntry}
                             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                         >
@@ -380,6 +390,7 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setGuest(event.target.value)
                                     }
+                                    aria-describedby="gaming-waitlist-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
@@ -391,6 +402,7 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setContact(event.target.value)
                                     }
+                                    aria-describedby="gaming-waitlist-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
@@ -401,6 +413,7 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setDeviceType(event.target.value)
                                     }
+                                    aria-describedby="gaming-waitlist-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     {Object.entries(devices).map(
@@ -423,6 +436,7 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setPartySize(event.target.value)
                                     }
+                                    aria-describedby="gaming-waitlist-create-guidance"
                                     className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>

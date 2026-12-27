@@ -16,6 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
@@ -80,6 +81,7 @@ type WaitlistEntry = {
     events: WaitlistEvent[];
 };
 type PageProps = {
+    locale?: string;
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
     timezone: string;
@@ -138,6 +140,7 @@ function isPast(value: string): boolean {
 
 export default function RestaurantReservations() {
     const props = usePage().props as unknown as PageProps;
+    const locale = normalizeLocale(props.locale);
     const { workspace, branch, timezone } = props;
     const base =
         '/workspaces/' +
@@ -541,6 +544,13 @@ export default function RestaurantReservations() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
+                            <p
+                                id="restaurant-reservation-create-guidance"
+                                role="note"
+                                className="mb-3 text-sm leading-6 text-muted-foreground"
+                            >
+                                {translate(locale, 'restaurant.reservationCreateHint')}
+                            </p>
                             <form
                                 onSubmit={createReservation}
                                 className="grid gap-3 sm:grid-cols-2"
@@ -554,6 +564,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setGuestName(event.target.value)
                                         }
+                                        aria-describedby="restaurant-reservation-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
@@ -565,6 +576,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setContact(event.target.value)
                                         }
+                                        aria-describedby="restaurant-reservation-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
@@ -579,6 +591,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setPartySize(event.target.value)
                                         }
+                                        aria-describedby="restaurant-reservation-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
@@ -589,6 +602,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setAreaId(event.target.value)
                                         }
+                                        aria-describedby="restaurant-reservation-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option value="">بدون ترجیح</option>
@@ -611,6 +625,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setDate(event.target.value)
                                         }
+                                        aria-describedby="restaurant-reservation-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
@@ -621,6 +636,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setSource(event.target.value)
                                         }
+                                        aria-describedby="restaurant-reservation-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option value="direct">مستقیم</option>
@@ -638,6 +654,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setStartTime(event.target.value)
                                         }
+                                        aria-describedby="restaurant-reservation-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
@@ -650,6 +667,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setEndTime(event.target.value)
                                         }
+                                        aria-describedby="restaurant-reservation-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
@@ -675,6 +693,13 @@ export default function RestaurantReservations() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
+                            <p
+                                id="restaurant-waitlist-create-guidance"
+                                role="note"
+                                className="mb-3 text-sm leading-6 text-muted-foreground"
+                            >
+                                {translate(locale, 'restaurant.waitlistCreateHint')}
+                            </p>
                             <form
                                 onSubmit={createWaitlistEntry}
                                 className="grid gap-3 sm:grid-cols-2"
@@ -688,6 +713,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setWaitlistName(event.target.value)
                                         }
+                                        aria-describedby="restaurant-waitlist-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
@@ -701,6 +727,7 @@ export default function RestaurantReservations() {
                                                 event.target.value,
                                             )
                                         }
+                                        aria-describedby="restaurant-waitlist-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
@@ -717,6 +744,7 @@ export default function RestaurantReservations() {
                                                 event.target.value,
                                             )
                                         }
+                                        aria-describedby="restaurant-waitlist-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
@@ -729,6 +757,7 @@ export default function RestaurantReservations() {
                                                 event.target.value,
                                             )
                                         }
+                                        aria-describedby="restaurant-waitlist-create-guidance"
                                         className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option value="">بدون ترجیح</option>

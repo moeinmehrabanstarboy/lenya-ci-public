@@ -3947,6 +3947,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.view': 'مشاهده اطلاعات رستوران',
         'workspace.rbac.permission.restaurant.manage': 'مدیریت عملیات رستوران',
         'workspace.rbac.permission.gaming.view': 'مشاهده مرکز بازی',
+        'gaming.reservationCreateHint': "این فرم یک درخواست رزرو ثبت می‌کند؛ تأیید نهایی، قفل ایستگاه و بررسی هم‌پوشانی در سرور انجام می‌شود. ایستگاه ترجیحی تضمین تخصیص نیست.",
+        'gaming.waitlistCreateHint': "ثبت مهمان، او را به صف این شعبه اضافه می‌کند؛ ایستگاه یا زمان انتظار تضمین نمی‌شود. تخصیص بعدی از گردش‌کار سرور و مسئول شعبه پیروی می‌کند.",
+        'restaurant.reservationCreateHint': "این فرم درخواست رزرو را ثبت می‌کند، نه تخصیص قطعی میز. ظرفیت و تداخل زمان هنگام تأیید در سرور دوباره بررسی می‌شود؛ زون ترجیحی تضمین میز نیست.",
+        'restaurant.waitlistCreateHint': "ثبت مهمان فقط او را وارد صف می‌کند و میز را تخصیص نمی‌دهد. ترتیب صف و انتقال به میز با گردش‌کار سرور و مسئول شعبه کنترل می‌شود.",
         'gaming.stationStatusHint':
             'برای هر تغییر وضعیت، دلیل کوتاه و مشخص وارد کنید. وضعیت‌های مقصد با وضعیت فعلی ایستگاه محدود می‌شوند و سرور نسخه و اعتبار گذار را دوباره بررسی می‌کند.',
         'gaming.stationCreateHint':
@@ -8076,6 +8080,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Manage restaurant operations',
         'workspace.rbac.permission.gaming.view': 'View gaming center',
+        'gaming.reservationCreateHint': "This form submits a reservation request. Final confirmation, station locking and overlap checks happen on the server; a preferred station is not a guaranteed assignment.",
+        'gaming.waitlistCreateHint': "Adding a guest records their place in this branch queue; it does not reserve a station or guarantee a wait time. Later assignment follows the server workflow and branch staff.",
+        'restaurant.reservationCreateHint': "This form submits a reservation request, not a confirmed table. Capacity and time conflicts are checked again by the server on confirmation; a preferred area does not guarantee a table.",
+        'restaurant.waitlistCreateHint': "Adding a guest places them in the waitlist; it does not assign a table. Queue order and table assignment are controlled by the server workflow and branch staff.",
         'gaming.stationStatusHint':
             'Enter a clear reason for every status change. Available destination states depend on the station’s current state, and the server rechecks the revision and transition.',
         'gaming.stationCreateHint':
@@ -11764,6 +11772,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.view': '查看餐厅信息',
         'workspace.rbac.permission.restaurant.manage': '管理餐厅运营',
         'workspace.rbac.permission.gaming.view': '查看游戏中心',
+        'gaming.reservationCreateHint': "此表单仅提交预约申请。最终确认、设备锁定和时间冲突检查由服务器完成；首选设备不保证一定分配。",
+        'gaming.waitlistCreateHint': "添加访客会记录其在当前分店队列中的位置；这不会预留设备或保证等待时间。后续分配遵循服务器流程和门店员工操作。",
+        'restaurant.reservationCreateHint': "此表单提交的是预约申请，并非已确认的餐桌。确认时服务器会再次检查容量和时间冲突；首选区域不保证获得餐桌。",
+        'restaurant.waitlistCreateHint': "添加访客只会将其加入候位队列，不会分配餐桌。队列顺序和餐桌分配由服务器流程及门店员工管理。",
         'gaming.stationStatusHint':
             '每次更改状态都请填写清晰原因。可选目标状态取决于设备当前状态，服务器会再次校验版本和状态转换。',
         'gaming.stationCreateHint':
@@ -16088,6 +16100,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Gérer les opérations du restaurant',
         'workspace.rbac.permission.gaming.view': 'Afficher le centre de jeux',
+        'gaming.reservationCreateHint': "Ce formulaire envoie une demande de réservation. La confirmation finale, le verrouillage de la station et la vérification des chevauchements sont effectués par le serveur ; une station préférée n'est pas garantie.",
+        'gaming.waitlistCreateHint': "L'ajout d'un invité enregistre sa place dans la file de cette agence ; il ne réserve pas de station et ne garantit pas de délai. L'affectation ultérieure suit le processus serveur et le personnel de l'agence.",
+        'restaurant.reservationCreateHint': "Ce formulaire envoie une demande, pas une table confirmée. La capacité et les conflits horaires sont revérifiés par le serveur lors de la confirmation ; la zone préférée ne garantit pas de table.",
+        'restaurant.waitlistCreateHint': "L'ajout d'un invité l'inscrit sur la liste d'attente sans attribuer de table. L'ordre de la file et l'attribution des tables sont contrôlés par le processus serveur et le personnel.",
         'gaming.stationStatusHint':
             'Indiquez un motif clair pour chaque changement d’état. Les états proposés dépendent de l’état actuel de la station ; le serveur revérifie la version et la transition.',
         'gaming.stationCreateHint':
@@ -20305,6 +20321,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Управление работой ресторана',
         'workspace.rbac.permission.gaming.view': 'Просмотр игрового центра',
+        'gaming.reservationCreateHint': "Эта форма отправляет запрос на бронирование. Окончательное подтверждение, блокировка станции и проверка пересечений выполняются сервером; предпочтительная станция не гарантируется.",
+        'gaming.waitlistCreateHint': "Добавление гостя фиксирует его место в очереди филиала; оно не резервирует станцию и не гарантирует время ожидания. Последующее назначение выполняется по серверному процессу и сотрудником филиала.",
+        'restaurant.reservationCreateHint': "Эта форма отправляет запрос на бронирование, а не подтверждает стол. При подтверждении сервер повторно проверяет вместимость и временные конфликты; предпочтительная зона не гарантирует стол.",
+        'restaurant.waitlistCreateHint': "Добавление гостя помещает его в список ожидания, но не назначает стол. Порядок очереди и назначение столов контролируются серверным процессом и сотрудниками филиала.",
         'gaming.stationStatusHint':
             'Укажите понятную причину для каждого изменения состояния. Доступные целевые состояния зависят от текущего состояния станции; сервер повторно проверяет версию и допустимость перехода.',
         'gaming.stationCreateHint':
