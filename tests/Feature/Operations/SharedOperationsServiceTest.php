@@ -7522,7 +7522,7 @@ class SharedOperationsServiceTest extends TestCase
                 'updated_at' => now(),
             ]);
             $this->fail('A receipt item from another purchase order must be rejected by the database guard.');
-        } catch (\\Illuminate\\Database\\QueryException $exception) {
+        } catch (\Illuminate\Database\QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
@@ -7533,7 +7533,7 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $returnItem->id)
                 ->update(['purchase_receipt_item_id' => null]);
             $this->fail('Receipt allocation evidence must not be cleared or rewritten.');
-        } catch (\\Illuminate\\Database\\QueryException $exception) {
+        } catch (\Illuminate\Database\QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 

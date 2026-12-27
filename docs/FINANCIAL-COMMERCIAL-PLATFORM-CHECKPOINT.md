@@ -4660,3 +4660,8 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Purchase return item rows are now append-only immutable stock/accounting evidence at database level on both supported engines. The rollback path refuses to remove the guards while any return item row remains.
 - Extended the multi-receipt regression with a second purchase order and an attempted direct SQL cross-order receipt allocation, plus a direct attempt to clear the persisted receipt link. Both must fail at the database layer, leaving the original allocation unchanged.
 - Exact-head MySQL/SQLite tests and migration rollback/reapply are pending. The preceding code head `39d9716c2004781e70d926c8088e610ede09db5a` has MySQL initial migrations passing and full Laravel suite in progress; its results do not validate this new migration/trigger stage.
+
+
+### Namespace syntax correction — 2026-12-27
+
+- Corrected doubled namespace separators in the new migration and its regression exception handlers before allowing CI to validate the stage. No runtime test result is claimed until the new exact-head workflows finish.
