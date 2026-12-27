@@ -288,6 +288,24 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/branding$/,
+        targets: [
+            'workspace-branding-overview',
+            'workspace-branding-profile',
+            'workspace-branding-assets',
+        ],
+    },
+    {
+        pattern: /^\/workspaces\/[^/]+\/industry-pack$/,
+        targets: [
+            'industry-pack-overview',
+            'industry-pack-status',
+            'industry-pack-integrations',
+            'industry-pack-role-permissions',
+            'industry-pack-history',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/projects$/,
         targets: ['project-directory-overview', 'project-directory-list'],
     },
@@ -828,6 +846,25 @@ export function resolveContextualSpotlightTargets(
             {
                 pattern: /^\/branches\/\d+\/members$/,
                 targets: ['workspace-overview', 'workspace-members'],
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/branding$/,
+                targets: [
+                    'workspace-branding-overview',
+                    'workspace-branding-assets',
+                ],
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/industry-pack$/,
+                targets: [
+                    'industry-pack-overview',
+                    'industry-pack-status',
+                    'industry-pack-required-modules',
+                    'industry-pack-capabilities',
+                    'industry-pack-integrations',
+                    'industry-pack-role-permissions',
+                    'industry-pack-history',
+                ],
             },
         ];
         const scopedTargets = readOnlyTargets.find(({ pattern }) =>
