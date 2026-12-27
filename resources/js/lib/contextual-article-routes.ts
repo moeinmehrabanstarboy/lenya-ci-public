@@ -798,8 +798,7 @@ export function resolveContextualSpotlightTargets(
                 targets: ['gaming-overview', 'gaming-metrics'],
             },
             {
-                pattern:
-                    /^\/workspaces\/[^/]+\/manufacturing\/orders\/\d+$/,
+                pattern: /^\/workspaces\/[^/]+\/manufacturing\/orders\/\d+$/,
                 targets: [
                     'manufacturing-order-overview',
                     'manufacturing-order-progress',

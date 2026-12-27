@@ -57,11 +57,15 @@ const dataExchangePage = readFileSync(
     'utf8',
 );
 const financialAnalyticsPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/financial-analytics/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/financial-analytics/index.tsx',
+    ),
     'utf8',
 );
 const financialBalancesPage = readFileSync(
-    fromRoot('../../../resources/js/pages/workspaces/financial-balances/index.tsx'),
+    fromRoot(
+        '../../../resources/js/pages/workspaces/financial-balances/index.tsx',
+    ),
     'utf8',
 );
 const ledgerPage = readFileSync(
@@ -3725,7 +3729,6 @@ void test('Gaming and restaurant reservation guidance is localized and announced
     }
 });
 
-
 void test('Gaming tariff guidance matches prorated billing and is announced by each configuration field', () => {
     const key = 'gaming.tariffBillingHint';
     assert.equal(
@@ -3754,7 +3757,8 @@ void test('Gaming tariff guidance matches prorated billing and is announced by e
         'Tariff copy must not claim full-unit rounding when sessions are prorated',
     );
     assert.equal(
-        [...form.matchAll(/aria-describedby="gaming-tariff-billing-guidance"/g)].length,
+        [...form.matchAll(/aria-describedby="gaming-tariff-billing-guidance"/g)]
+            .length,
         4,
         'Name, device, unit price and unit duration must announce the billing guidance',
     );
@@ -3769,7 +3773,6 @@ void test('Gaming tariff guidance matches prorated billing and is announced by e
         'The server-side prorated billing regression must remain present',
     );
 });
-
 
 void test('Manufacturing order Spotlights hide schedule editing from read-only users', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
