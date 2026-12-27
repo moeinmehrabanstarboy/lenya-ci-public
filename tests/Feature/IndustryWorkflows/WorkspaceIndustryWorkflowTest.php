@@ -5929,9 +5929,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNotNull($analytics);
         $this->assertSame(3, $analytics['totalOrders']);
         $this->assertSame(1, $analytics['overdueVisits']);
-        // Both scheduled future rows count as upcoming, including the row
-        // separately flagged for missing/invalid duration evidence.
-        $this->assertSame(2, $analytics['upcoming7Days']);
+        // Only the scheduled weekly visit has a future date; the missing-date
+        // order is counted separately and does not enter the upcoming metric.
+        $this->assertSame(1, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['missingScheduledAt']);
         $this->assertSame(0, $analytics['invalidScheduledAt']);
         $this->assertSame(2, $analytics['missingWarrantyReference']);
@@ -8393,7 +8393,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(1, $analytics['assignedOrders']);
         $this->assertSame(1, $analytics['cancelledOrders']);
         $this->assertSame(1, $analytics['overdueScheduledOrders']);
-        $this->assertSame(1, $analytics['upcoming7Days']);
+        // Both future scheduled orders count, including the one with invalid duration evidence.
+        $this->assertSame(2, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['missingScheduledAtAfterAssignment']);
         $this->assertSame(1, $analytics['scheduledWithoutDuration']);
         $this->assertSame(0, $analytics['invalidScheduledAt']);
