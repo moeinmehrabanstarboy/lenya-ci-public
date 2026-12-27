@@ -57,8 +57,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->component('workspaces/industry-workflows/index')
                 ->where('definition.key', 'auto_service')
                 ->where('canManage', true)
-                ->has('definition.recordTypes', 2)
+                ->has('definition.recordTypes', 3)
                 ->where('definition.recordTypes.1.key', 'part_request')
+                ->where('definition.recordTypes.2.key', 'labor_entry')
             );
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
@@ -7032,6 +7033,161 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame('preparing', $batch->fresh()->status);
         $this->assertDatabaseCount('industry_workflow_events', 2);
+    }
+
+    public function test_auto_service_labor_entries_require_manager_approval_and_reject_overlaps(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $orderData = $this->autoServiceCaseData('industry-workflow.auto-labor.parent.0001');
+        $orderData['details'] = [
+            ...$orderData['details'],
+            'inspection_summary' => 'بازرسی اولیه خودرو انجام شد',
+            'estimate_reference' => 'AUTO-LABOR-ESTIMATE-001',
+            'customer_approval_reference' => 'AUTO-LABOR-APPROVAL-001',
+            'technician' => 'تکنسین ارشد',
+        ];
+        $order = $service->create($workspace, $branch, $owner, $orderData);
+        $inspection = $service->transition(
+            $workspace, $branch, $order, $owner, 'inspection', 1,
+            'industry-workflow.auto-labor.parent-inspection.0001',
+        );
+        $estimatePending = $service->transition(
+            $workspace, $branch, $inspection, $owner, 'estimate_pending', 2,
+            'industry-workflow.auto-labor.parent-estimate.0001',
+        );
+        $approvedOrder = $service->transition(
+            $workspace, $branch, $estimatePending, $owner, 'approved', 3,
+            'industry-workflow.auto-labor.parent-approved.0001',
+        );
+        $inService = $service->transition(
+            $workspace, $branch, $approvedOrder, $owner, 'in_service', 4,
+            'industry-workflow.auto-labor.parent-in-service.0001',
+        );
+
+        $now = now();
+        $startedAt = $now->copy()->subHours(8)->format('Y-m-d H:i:s');
+        $endedAt = $now->copy()->subHours(6)->format('Y-m-d H:i:s');
+        $ledgerCount = DB::table('ledger_entries')->count();
+        $movementCount = DB::table('operations_inventory_movements')->count();
+
+        $labor = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'labor_entry',
+            'idempotency_key' => 'industry-workflow.auto-labor.entry.0001',
+            'details' => [
+                'service_order_reference' => $inService->reference,
+                'technician' => 'تکنسین ارشد',
+                'work_type' => 'repair',
+                'started_at' => $startedAt,
+                'ended_at' => $endedAt,
+                'break_minutes' => 15,
+                'work_summary' => 'تعویض و آزمون قطعه طبق دستور کار',
+            ],
+        ]);
+
+        $this->assertSame('ثبت زمان نیروی کار خودرو', $labor->title);
+        $this->assertSame('draft', $labor->status);
+        $this->assertSame(15, (int) $labor->details['break_minutes']);
+
+        $submitted = $service->transition(
+            $workspace, $branch, $labor, $owner, 'submitted', 1,
+            'industry-workflow.auto-labor.submit.0001',
+        );
+        $this->assertSame('submitted', $submitted->status);
+
+        $overlap = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'labor_entry',
+            'idempotency_key' => 'industry-workflow.auto-labor.entry.0002',
+            'details' => [
+                'service_order_reference' => $inService->reference,
+                'technician' => 'تکنسین ارشد',
+                'work_type' => 'testing',
+                'started_at' => $now->copy()->subHours(7)->format('Y-m-d H:i:s'),
+                'ended_at' => $now->copy()->subHours(5)->format('Y-m-d H:i:s'),
+                'break_minutes' => 0,
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace, $branch, $overlap, $owner, 'submitted', 1,
+                'industry-workflow.auto-labor.overlap-submit.0001',
+            );
+            $this->fail('A technician cannot submit overlapping labor time in the same branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.started_at', $exception->errors());
+        }
+        $this->assertSame('draft', $overlap->fresh()->status);
+
+        $roleKey = 'auto-service.labor-workflow-only';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر گردش‌کار بدون مجوز تأیید عملیات',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'industry_workflows.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $roleKey, 'updated_at' => now()]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
+
+        $restrictedPage = $service->pageData($workspace, $branch, $owner);
+        $restrictedLabor = collect($restrictedPage['items'])->firstWhere('id', (int) $labor->getKey());
+        $restrictedTransitions = collect($restrictedLabor['transitions'])->pluck('key')->all();
+        $this->assertNotContains('approved', $restrictedTransitions);
+        $this->assertNotContains('rejected', $restrictedTransitions);
+
+        try {
+            $service->transition(
+                $workspace, $branch, $submitted, $owner, 'approved', 2,
+                'industry-workflow.auto-labor.denied-approval.0001',
+            );
+            $this->fail('Approval requires operations.manage even when workflow management is granted.');
+        } catch (AuthorizationException) {
+            $this->assertSame('submitted', $labor->fresh()->status);
+        }
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => 'owner', 'updated_at' => now()]);
+
+        $approvedLabor = $service->transition(
+            $workspace, $branch, $submitted, $owner, 'approved', 2,
+            'industry-workflow.auto-labor.manager-approval.0001',
+        );
+        $this->assertSame('approved', $approvedLabor->status);
+
+        try {
+            $service->updateDetails(
+                $workspace, $branch, $approvedLabor, $owner,
+                ['work_summary' => 'تغییر پس از تأیید'],
+                3, 'industry-workflow.auto-labor.edit-after-approval.0001',
+            );
+            $this->fail('Approved labor time entries must be immutable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $this->assertSame($ledgerCount, DB::table('ledger_entries')->count());
+        $this->assertSame($movementCount, DB::table('operations_inventory_movements')->count());
+        $this->assertSame(
+            [],
+            IndustryWorkflowCatalog::reportExportFields('auto_service', 'labor_entry'),
+            'Technician, timestamps and work summaries must not enter the generic CSV allowlist.',
+        );
     }
 
     public function test_auto_service_pack_settings_gate_promises_parts_and_vehicle_mileage(): void
