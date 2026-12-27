@@ -508,3 +508,13 @@
 - No role assignment, notification filtering, route authorization, privacy policy, validation or persistence behavior changed.
 - Exact-head formatter, tests/build, Browser/Axe, MySQL and Security must still be verified.
 - NEXT_ACTION: continue the residual page inventory and cross-page keyboard/focus review.
+
+
+## Assistant 2 UX — manufacturing/project detail touch-target pass — 2026-12-26
+
+- Base HEAD: `2be63fcbb552f864ec74019deb16569c2f2a7640`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Changed six remaining 40px selectors to 44px: three on Manufacturing, one on Manufacturing Order, and two on Project Details.
+- Added all three pages to `tests/Frontend/DesignSystem/contextual-help.test.mjs` touch-target coverage.
+- No production workflow, project-stage, BOM, costing, permission, validation or persistence logic changed.
+- Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security validation remain required.
+- NEXT_ACTION: continue the residual route inventory and review keyboard/focus behavior.
