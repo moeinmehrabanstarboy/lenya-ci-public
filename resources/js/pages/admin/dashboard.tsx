@@ -809,7 +809,19 @@ export default function PlatformAdminDashboard({
                                                           : item.status ===
                                                               'refund_failed'
                                                             ? 'بازپرداخت نیازمند بررسی'
-                                                            : item.status}
+                                                            : item.status ===
+                                                                'gateway_unknown'
+                                                              ? 'نتیجه نامشخص درگاه'
+                                                              : item.status ===
+                                                                  'canceled'
+                                                                ? 'لغو شده'
+                                                                : item.status ===
+                                                                    'refunded'
+                                                                  ? 'مسترد شده'
+                                                                  : item.status ===
+                                                                      'expired'
+                                                                    ? 'منقضی'
+                                                                    : item.status}
                                             </strong>
                                             <span>
                                                 {number(item.payment_count)} سند

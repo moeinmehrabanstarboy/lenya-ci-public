@@ -112,6 +112,15 @@ void test('platform growth pages reuse the persistent shell without mounting a s
     }
 });
 
+void test('payment health maps ambiguous and terminal provider states to Persian labels', () => {
+    assert.ok(dashboard.includes("'gateway_unknown'"));
+    assert.ok(dashboard.includes("'canceled'"));
+    assert.ok(dashboard.includes("'refunded'"));
+    assert.ok(dashboard.includes("'expired'"));
+    assert.ok(dashboard.includes('نتیجه نامشخص درگاه'));
+    assert.ok(dashboard.includes('بازپرداخت نیازمند بررسی'));
+});
+
 void test('platform dashboard surfaces stale retention runs and unavailable queue telemetry explicitly', () => {
     assert.ok(dashboard.includes('is_stale: boolean'));
     assert.ok(dashboard.includes('overview.retention_runs.tracking.is_stale'));
