@@ -5203,20 +5203,51 @@ export default function OperationsLivePage({
                                                             {orderLines(
                                                                 row.id,
                                                             ).map((line) => {
-                                                                                                                                const selectedPayable = supplierPayables.find(
-                                                                    (payable) =>
-                                                                        Number(payable.id) ===
-                                                                        Number(val(`purchase_return_credit_note_payable_${row.id}`)),
-                                                                );
-                                                                const selectedReceiptItem = rows(selectedPayable?.receiptItems).find(
-                                                                    (receiptItem) => Number(receiptItem.orderItemId) === Number(line.id),
-                                                                );
-                                                                const available = selectedPayable
-                                                                    ? scalarString(selectedReceiptItem?.remainingQuantity ?? '0.0000')
-                                                                    : remainingDecimalAmount(
-                                                                          scalarString(line.received_quantity ?? '0'),
-                                                                          scalarString(line.returned_quantity ?? '0'),
-                                                                      ) ?? '0.0000';
+                                                                const selectedPayable =
+                                                                    supplierPayables.find(
+                                                                        (
+                                                                            payable,
+                                                                        ) =>
+                                                                            Number(
+                                                                                payable.id,
+                                                                            ) ===
+                                                                            Number(
+                                                                                val(
+                                                                                    `purchase_return_credit_note_payable_${row.id}`,
+                                                                                ),
+                                                                            ),
+                                                                    );
+                                                                const selectedReceiptItem =
+                                                                    rows(
+                                                                        selectedPayable?.receiptItems,
+                                                                    ).find(
+                                                                        (
+                                                                            receiptItem,
+                                                                        ) =>
+                                                                            Number(
+                                                                                receiptItem.orderItemId,
+                                                                            ) ===
+                                                                            Number(
+                                                                                line.id,
+                                                                            ),
+                                                                    );
+                                                                const available =
+                                                                    selectedPayable
+                                                                        ? scalarString(
+                                                                              selectedReceiptItem?.remainingQuantity ??
+                                                                                  '0.0000',
+                                                                          )
+                                                                        : (remainingDecimalAmount(
+                                                                              scalarString(
+                                                                                  line.received_quantity ??
+                                                                                      '0',
+                                                                              ),
+                                                                              scalarString(
+                                                                                  line.returned_quantity ??
+                                                                                      '0',
+                                                                              ),
+                                                                          ) ??
+                                                                          '0.0000');
                                                                 const field = `purchase_return_quantity_${row.id}_${line.id}`;
 
                                                                 return (
@@ -5499,28 +5530,78 @@ export default function OperationsLivePage({
                                                                 ).trim()
                                                             }
                                                             onClick={() => {
-                                                                const selectedPayableForAllocation = supplierPayables.find(
-                                                                    (payable) =>
-                                                                        Number(payable.id) ===
-                                                                        Number(val(`purchase_return_credit_note_payable_${row.id}`)),
-                                                                );
-                                                                const selections = orderLines(row.id).map((line) => {
-                                                                    const receiptItem = rows(selectedPayableForAllocation?.receiptItems).find(
-                                                                        (candidate) => Number(candidate.orderItemId) === Number(line.id),
+                                                                const selectedPayableForAllocation =
+                                                                    supplierPayables.find(
+                                                                        (
+                                                                            payable,
+                                                                        ) =>
+                                                                            Number(
+                                                                                payable.id,
+                                                                            ) ===
+                                                                            Number(
+                                                                                val(
+                                                                                    `purchase_return_credit_note_payable_${row.id}`,
+                                                                                ),
+                                                                            ),
                                                                     );
-                                                                    const available = selectedPayableForAllocation
-                                                                        ? scalarString(receiptItem?.remainingQuantity ?? '0.0000')
-                                                                        : remainingDecimalAmount(
-                                                                              scalarString(line.received_quantity ?? '0'),
-                                                                              scalarString(line.returned_quantity ?? '0'),
-                                                                          ) ?? '0.0000';
-                                                                    return {
-                                                                        order_item_id: Number(line.id),
-                                                                        purchase_receipt_item_id: receiptItem ? Number(receiptItem.purchaseReceiptItemId) : null,
-                                                                        quantity: val(`purchase_return_quantity_${row.id}_${line.id}`, available).trim(),
-                                                                        available,
-                                                                    };
-                                                                });
+                                                                const selections =
+                                                                    orderLines(
+                                                                        row.id,
+                                                                    ).map(
+                                                                        (
+                                                                            line,
+                                                                        ) => {
+                                                                            const receiptItem =
+                                                                                rows(
+                                                                                    selectedPayableForAllocation?.receiptItems,
+                                                                                ).find(
+                                                                                    (
+                                                                                        candidate,
+                                                                                    ) =>
+                                                                                        Number(
+                                                                                            candidate.orderItemId,
+                                                                                        ) ===
+                                                                                        Number(
+                                                                                            line.id,
+                                                                                        ),
+                                                                                );
+                                                                            const available =
+                                                                                selectedPayableForAllocation
+                                                                                    ? scalarString(
+                                                                                          receiptItem?.remainingQuantity ??
+                                                                                              '0.0000',
+                                                                                      )
+                                                                                    : (remainingDecimalAmount(
+                                                                                          scalarString(
+                                                                                              line.received_quantity ??
+                                                                                                  '0',
+                                                                                          ),
+                                                                                          scalarString(
+                                                                                              line.returned_quantity ??
+                                                                                                  '0',
+                                                                                          ),
+                                                                                      ) ??
+                                                                                      '0.0000');
+                                                                            return {
+                                                                                order_item_id:
+                                                                                    Number(
+                                                                                        line.id,
+                                                                                    ),
+                                                                                purchase_receipt_item_id:
+                                                                                    receiptItem
+                                                                                        ? Number(
+                                                                                              receiptItem.purchaseReceiptItemId,
+                                                                                          )
+                                                                                        : null,
+                                                                                quantity:
+                                                                                    val(
+                                                                                        `purchase_return_quantity_${row.id}_${line.id}`,
+                                                                                        available,
+                                                                                    ).trim(),
+                                                                                available,
+                                                                            };
+                                                                        },
+                                                                    );
                                                                 if (
                                                                     selections.some(
                                                                         (
@@ -5571,14 +5652,21 @@ export default function OperationsLivePage({
                                                                                 1,
                                                                         )
                                                                         .map(
-    (line) => ({
-        order_item_id: line.order_item_id,
-        ...(line.purchase_receipt_item_id
-            ? { purchase_receipt_item_id: line.purchase_receipt_item_id }
-            : {}),
-        quantity: line.quantity,
-    }),
-);
+                                                                            (
+                                                                                line,
+                                                                            ) => ({
+                                                                                order_item_id:
+                                                                                    line.order_item_id,
+                                                                                ...(line.purchase_receipt_item_id
+                                                                                    ? {
+                                                                                          purchase_receipt_item_id:
+                                                                                              line.purchase_receipt_item_id,
+                                                                                      }
+                                                                                    : {}),
+                                                                                quantity:
+                                                                                    line.quantity,
+                                                                            }),
+                                                                        );
                                                                 const refundAmount =
                                                                     val(
                                                                         `purchase_return_refund_amount_${row.id}`,
