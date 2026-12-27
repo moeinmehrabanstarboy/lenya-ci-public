@@ -823,3 +823,12 @@ This section records work performed after the original isolated-branch implement
 - Expanded the registered 44px source contract to cover these five screens plus the existing operations, reservation, and financial-accounts pages. The contract now recognizes native links and the shared PersianDateInput control as interactive targets.
 - Exact-head formatter, frontend contracts, production build, Browser/Axe, MySQL, and Security results must be checked before this slice is accepted. Static source changes are not a test pass.
 - NEXT: poll the exact development HEAD CI; continue the remaining route inventory, responsive/keyboard review, and owner-side WAMP/mobile/screen-reader acceptance.
+
+
+## Assistant 2 UX — Growth administration touch targets — 2026-12-26
+
+- Standardized 32 remaining 40px controls to 44px across six Growth administration routes: dashboard (4), campaigns and spend management (14), content publishing (4), industries (2), experiments (6), and media (2).
+- Expanded the shared 44px source contract to cover all six routes. Existing Growth forms, filters and actions retain their current validation, permissions, submission and persistence behavior.
+- This is a sizing-only change; campaign budgets, attribution, spend/reversal, content publishing, industry configuration, experiment allocation and media retention rules are unchanged.
+- Exact-head formatter, frontend contracts, production build, Browser/Axe, MySQL and Security checks remain required; source inspection alone is not a pass.
+- NEXT: continue the page inventory into remaining shared admin/workspace routes and close exact-head validation gaps.
