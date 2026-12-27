@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
+import * as ts from 'typescript';
 
 const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
+const searchNormalization = read('resources/js/lib/search-normalization.ts');
 
 void test('feature discovery announces the currently filtered result count', () => {
     const page = read('resources/js/pages/features/index.tsx');
 
+    assert.ok(page.includes("import { normalizeSearchText } from '@/lib/search-normalization'"));
     assert.ok(page.includes('const visibleItemCount = visibleGroups.reduce('));
     assert.ok(page.includes('total + group.items.length'));
     assert.ok(page.includes('[groups, locale, searchTerm, selectedGroup]'));
@@ -148,4 +151,44 @@ void test('feature discovery async pin and copy controls expose busy state', () 
     assert.ok(page.includes('aria-pressed={pinned}'));
     assert.ok(page.includes("aria-pressed={selectedGroup === 'all'}"));
     assert.ok(page.includes("aria-pressed={selectedGroup === group.id}"));
+});
+
+
+void test('featureDiscovery search normalizes Persian keyboard variants and diacritics', async () => {
+    const module = ts.transpileModule(searchNormalization, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(module.outputText).toString('base64');
+    const { normalizeSearchText } = await import(moduleUrl);
+
+    assert.equal(
+        normalizeSearchText('ي کالا', 'fa'),
+        normalizeSearchText('ی کالا', 'fa'),
+        'Arabic Yeh and Persian Yeh should produce the same search term',
+    );
+    assert.equal(
+        normalizeSearchText('كالا', 'fa'),
+        normalizeSearchText('کالا', 'fa'),
+        'Arabic Kaf and Persian Keheh should produce the same search term',
+    );
+    assert.equal(
+        normalizeSearchText('کسب‌وکار', 'fa'),
+        normalizeSearchText('کسبوکار', 'fa'),
+        'Zero-width formatting characters should not split search terms',
+    );
+    assert.equal(
+        normalizeSearchText('قیمتٌ', 'fa'),
+        normalizeSearchText('قیمت', 'fa'),
+        'Arabic vowel marks should not block an otherwise matching query',
+    );
+    assert.equal(
+        normalizeSearchText('ÉTÉ', 'fr'),
+        normalizeSearchText('ete', 'fr'),
+        'Latin diacritics should normalize consistently for localized search',
+    );
 });
