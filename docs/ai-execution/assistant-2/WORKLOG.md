@@ -578,3 +578,13 @@
 - Regression tests cover default, allowed and denied behavior and verify the corresponding real page anchors.
 - No backend authorization, transfer, inventory, approvals, or persistence logic changed. Exact-head tests/build/browser/MySQL/security remain to be verified.
 - NEXT_ACTION: continue the remaining route-role inventory and real browser acceptance.
+
+
+## Assistant 2 UX — Workspace branding and industry-pack touch-target pass — 2026-12-26
+
+- Base HEAD: `5911c3468078287bb8f672dd316cdecf739201ed`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Updated the branding logo-variant select and industry-pack setting select from 40px to 44px.
+- Extended `tests/Frontend/DesignSystem/contextual-help.test.mjs` to audit both actual pages.
+- No branding upload, pack configuration, permission, validation or persistence behavior changed.
+- Exact-head frontend formatter/contracts/build, Browser/Axe, MySQL and Security still require confirmation.
+- NEXT_ACTION: continue the residual route/component inventory.
