@@ -75,6 +75,50 @@ class InventoryTraceabilityService
      *
      * @param  array<int, array{raw_value: string, quantity: string, format?: string|null}>  $scans
      */
+    /**
+     * Ensure an inbound movement does not introduce traced stock into an
+     * aggregate-only physical pool. The movement has already changed the
+     * balance; subtract it and reconcile the prior physical quantity with
+     * the prior immutable lot/serial ledger.
+     */
+    private function assertInboundTraceabilityBaseline(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+        string $incomingQuantity,
+    ): void {
+        $balance = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->lockForUpdate()
+            ->first(['quantity']);
+
+        if (! $balance) {
+            $this->invalid('مانده فیزیکی انبار برای تطبیق ردیابی موجود نیست.');
+        }
+
+        $physicalBefore = Decimal::subtract(
+            (string) $balance->quantity,
+            $incomingQuantity,
+        );
+        $traceableBefore = '0.0000';
+        foreach ($this->traceabilityBalances(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $warehouseId,
+        ) as $unit) {
+            $traceableBefore = Decimal::add($traceableBefore, (string) $unit->system_quantity);
+        }
+
+        if (Decimal::compare($physicalBefore, $traceableBefore) !== 0) {
+            $this->invalid('مانده قبلی انبار با مانده لات/سریال برابر نیست؛ ابتدا مغایرت موجودی قدیمی را به‌صورت کنترل‌شده رفع کنید.');
+        }
+    }
+
     private function attachInboundMovement(
         int $tenantId,
         int $workspaceId,
@@ -110,37 +154,13 @@ class InventoryTraceabilityService
             $this->invalid('گردش ورود برای ثبت شناسه‌های ردیابی معتبر نیست.');
         }
 
-        $balance = DB::table('operations_stock_balances')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('product_id', $productId)
-            ->where('warehouse_id', $movement->warehouse_id)
-            ->lockForUpdate()
-            ->first(['quantity']);
-
-        if (! $balance) {
-            $this->invalid('مانده فیزیکی انبار برای تطبیق ردیابی موجود نیست.');
-        }
-
-        // applyStock has already added this inbound movement. Subtract it to
-        // compare the pre-existing physical pool with the lot/serial ledger.
-        $physicalBefore = Decimal::subtract(
-            (string) $balance->quantity,
-            (string) $movement->quantity,
-        );
-        $traceableBefore = '0.0000';
-        foreach ($this->traceabilityBalances(
+        $this->assertInboundTraceabilityBaseline(
             $tenantId,
             $workspaceId,
             $productId,
             (int) $movement->warehouse_id,
-        ) as $unit) {
-            $traceableBefore = Decimal::add($traceableBefore, (string) $unit->system_quantity);
-        }
-
-        if (Decimal::compare($physicalBefore, $traceableBefore) !== 0) {
-            $this->invalid('مانده قبلی انبار با مانده لات/سریال برابر نیست؛ ابتدا مغایرت موجودی قدیمی را به‌صورت کنترل‌شده رفع کنید.');
-        }
+            (string) $movement->quantity,
+        );
 
         $allocations = [];
         $totalQuantity = '0.0000';
@@ -459,6 +479,28 @@ class InventoryTraceabilityService
 
         if ($alreadyAttached) {
             $this->invalid('ردیابی این انتقال قبلاً ثبت شده است.');
+        }
+
+        $hasTraceabilityHistoryBeforeTransfer = $this->hasTraceabilityHistory(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $fromWarehouseId,
+        ) || $this->hasTraceabilityHistory(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $toWarehouseId,
+        );
+
+        if ($hasTraceabilityHistoryBeforeTransfer) {
+            $this->assertInboundTraceabilityBaseline(
+                $tenantId,
+                $workspaceId,
+                $productId,
+                $toWarehouseId,
+                (string) $destinationMovement->quantity,
+            );
         }
 
         // A branch transfer's transit warehouse can contain several items
