@@ -835,6 +835,13 @@ export class KeyboardWedgeAdapter {
     }
 
     push(key, timestamp = Date.now(), modifiers = {}) {
+        // Ignore OS key-repeat events from a held key. A keyboard-wedge scan
+        // is a sequence of discrete key presses; auto-repeat is not new data.
+        if (modifiers.repeat) {
+            this.reset();
+            return { handled: true, buffer: '', scan: null };
+        }
+
         // GS1 keyboard-wedge readers can emit FNC1 as Ctrl+]. Recognize
         // only that exact chord in the dedicated scanner field; keep all
         // other control/meta/alt shortcuts blocked.
