@@ -229,7 +229,11 @@ final class IndustryWorkflowCatalogTest extends TestCase
         $this->assertSame(['prohibited'], $rules['title']);
         $this->assertSame(['prohibited'], $rules['contact_name']);
         $this->assertSame(['prohibited'], $rules['contact_phone']);
-        $this->assertSame([], IndustryWorkflowCatalog::reportExportFields('auto_service', 'labor_entry'));
+        $export = IndustryWorkflowCatalog::reportExportFields('auto_service', 'labor_entry');
+        $this->assertSame(['service_order_reference'], array_keys($export));
+        foreach (['technician', 'work_type', 'started_at', 'ended_at', 'break_minutes', 'work_summary'] as $privateField) {
+            $this->assertArrayNotHasKey($privateField, $export);
+        }
     }
 
     #[Test]
