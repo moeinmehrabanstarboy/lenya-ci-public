@@ -3808,3 +3808,42 @@ void test('Manufacturing order Spotlights hide schedule editing from read-only u
         );
     }
 });
+
+
+void test('Project detail Spotlights hide WBS editing from read-only users', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets } = await import(moduleUrl);
+    const path = '/workspaces/12/projects/42';
+    const allTargets = [
+        'project-overview',
+        'project-wbs',
+        'project-progress',
+    ];
+
+    assert.deepEqual(resolveContextualSpotlightTargets(path), allTargets);
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canManage: true }),
+        allTargets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canManage: false }),
+        ['project-overview', 'project-progress'],
+    );
+
+    for (const target of allTargets) {
+        assert.ok(
+            projectDetailsPage.includes(
+                'data-lenya-tour-target="' + target + '"',
+            ),
+            'Missing real Project Details Spotlight target: ' + target,
+        );
+    }
+});
