@@ -645,7 +645,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('sale_order_id', $saleId)
             ->firstOrFail();
-        $this->assertSame('10.0000', (string) $receivable->received_amount);
+        $this->assertSame('10.0000', Decimal::add('0.0000', (string) $receivable->received_amount));
         $this->assertSame('paid', $receivable->status);
 
         $ledgerCountBeforeReconciliation = DB::table('ledger_entries')
