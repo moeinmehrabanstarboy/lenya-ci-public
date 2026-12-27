@@ -3826,7 +3826,11 @@ void test('Gaming and restaurant reservation guidance is localized and announced
         );
         assert.match(
             source,
-            new RegExp("translate\\(\\s*locale,\\s*['\"]" + localeKey.replaceAll('.', '\\.') + "['\"]\\s*\\)"),
+            new RegExp(
+                'translate\\(\\s*locale,\\s*[\'"]' +
+                    localeKey.replaceAll('.', '\\.') +
+                    '[\'"]\\s*\\)',
+            ),
             localeKey + ' must be rendered on the actual page',
         );
 
@@ -4042,7 +4046,11 @@ void test('Hospitality room setup and nightly rate guidance is localized and ass
         );
         assert.match(
             hospitalityOverviewPage,
-            new RegExp("translate\\(\\s*locale,\\s*['\"]" + localeKey.replaceAll('.', '\\.') + "['\"]\\s*\\)"),
+            new RegExp(
+                'translate\\(\\s*locale,\\s*[\'"]' +
+                    localeKey.replaceAll('.', '\\.') +
+                    '[\'"]\\s*\\)',
+            ),
             localeKey + ' must render on the real Hospitality page',
         );
         const handlerAt = hospitalityOverviewPage.indexOf(
