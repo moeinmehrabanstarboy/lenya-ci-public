@@ -780,6 +780,7 @@ export function resolveContextualSpotlightTargets(
         canManage?: boolean;
         canManageConfiguration?: boolean;
         canCreate?: boolean;
+        canManageRoles?: boolean;
     } = {},
 ): string[] | null {
     const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
@@ -789,6 +790,13 @@ export function resolveContextualSpotlightTargets(
 
     if (!targets) {
         return null;
+    }
+
+    if (
+        /^\/workspaces\/[^/]+\/members$/.test(path) &&
+        permissions.canManageRoles === true
+    ) {
+        return [...targets, 'workspace-access-roles'];
     }
 
     if (permissions.canManageConfiguration === false) {

@@ -964,3 +964,12 @@ This section records work performed after the original isolated-branch implement
 - Added regression coverage for guide/article resolution, exact GET route, existing management authorization, owner-only archive rendering and all four real DOM targets.
 - No archive, rename, URL generation, validation, permission or persistence behavior changed.
 - Exact-head formatting, frontend contracts/build, Browser/Axe and Security validation remain required.
+
+
+## Assistant 2 UX — Workspace Members RBAC Spotlight and selector sizing — 2026-12-27
+
+- Added a dedicated, role-gated fourth contextual-help step for the Workspace Members RBAC panel. The target is emitted only when the server-provided \`canManageRoles === true\`; absent/false capability keeps the read-only three-step route.
+- The RBAC section is a real \`data-lenya-tour-target\` anchor. Existing invitation/member targets remain unchanged; no role or permission server policy is altered.
+- Added localized step copy in fa/en/zh/fr/ru and an executable resolver regression for default, denied and allowed capability states.
+- Raised the two native member role/status selectors from 36px to 44px and locked their sizing with a shared Design System contract.
+- Exact-head formatting, frontend contracts/build, browser/Axe and MySQL/security validation remain pending. No PR or merge; protected \`main\` unchanged.

@@ -103,6 +103,10 @@ const togglePrimitive = readFileSync(
     fromRoot('../../../resources/js/components/ui/toggle.tsx'),
     'utf8',
 );
+const workspaceMembersPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/members/index.tsx'),
+    'utf8',
+);
 
 void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
     assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
@@ -582,5 +586,15 @@ void test('shared interactive primitives preserve 44px targets at every breakpoi
         togglePrimitive,
         /min-h-11 min-w-11/,
         'Toggle and ToggleGroup items must preserve a 44px minimum hit area',
+    );
+    assert.equal(
+        (workspaceMembersPage.match(/className="h-11 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"/g) ?? []).length,
+        2,
+        'Workspace member role and status selectors must retain 44px targets',
+    );
+    assert.doesNotMatch(
+        workspaceMembersPage,
+        /className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"/,
+        'Workspace member selectors must not regress to a 36px target',
     );
 });

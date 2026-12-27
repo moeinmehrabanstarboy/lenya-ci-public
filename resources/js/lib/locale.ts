@@ -1513,6 +1513,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': 'اعضای حساب را مدیریت کن',
         'contextualHelp.workspace.step.4.description':
             'فهرست اعضا، نقش‌ها و دسترسی‌هایشان را بررسی کن؛ تغییر وضعیت حساب را فقط برای افراد مجاز انجام بده.',
+        'contextualHelp.workspaceMembers.step.4.title': 'نقش‌ها و دسترسی‌ها را مدیریت کن',
+        'contextualHelp.workspaceMembers.step.4.description':
+            'نقش‌های موجود را بررسی کن و در صورت داشتن مجوز، نقش‌های سفارشی یا تعریف دسترسی‌ها را تنظیم کن. فقط گزینه‌های مجاز برای نقش تو نمایش داده می‌شوند.',
         'contextualHelp.operations.title': 'راهنمای عملیات روزانه',
         'contextualHelp.operations.description':
             'خرید، فروش، موجودی، صندوق و سایر کارهای روزانه را از بخش‌های عملیاتی فضای کاری مدیریت کن.',
@@ -5528,6 +5531,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': 'Manage account members',
         'contextualHelp.workspace.step.4.description':
             'Review members, roles and access; change an account’s status only when authorized.',
+        'contextualHelp.workspaceMembers.step.4.title': 'Manage roles and permissions',
+        'contextualHelp.workspaceMembers.step.4.description':
+            'Review available roles and, where permitted, manage custom roles and permission definitions. Only options available to your role are shown.',
         'contextualHelp.operations.title': 'Daily operations guide',
         'contextualHelp.operations.description':
             'Manage purchasing, sales, inventory, cash register and other daily work from the workspace operations area.',
@@ -9559,6 +9565,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': '管理账户成员',
         'contextualHelp.workspace.step.4.description':
             '查看成员、角色和访问权限；仅在获得授权时更改账户状态。',
+        'contextualHelp.workspaceMembers.step.4.title': '管理角色和权限',
+        'contextualHelp.workspaceMembers.step.4.description':
+            '查看可用角色，并在获得授权时管理自定义角色和权限定义。这里只会显示当前角色可用的选项。',
         'contextualHelp.operations.title': '日常运营指南',
         'contextualHelp.operations.description':
             '在工作空间的运营区域管理采购、销售、库存、收银及其他日常工作。',
@@ -13437,6 +13446,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.workspace.step.4.title': 'Gérer les membres du compte',
         'contextualHelp.workspace.step.4.description':
             'Examinez les membres, les rôles et les accès ; ne modifiez le statut d’un compte qu’avec l’autorisation requise.',
+        'contextualHelp.workspaceMembers.step.4.title': 'Gérer les rôles et les autorisations',
+        'contextualHelp.workspaceMembers.step.4.description':
+            'Consultez les rôles disponibles et, si vous y êtes autorisé, gérez les rôles personnalisés et les définitions d’autorisations. Seules les options accessibles à votre rôle sont affichées.',
         'contextualHelp.operations.title': 'Guide des opérations quotidiennes',
         'contextualHelp.operations.description':
             'Gérez les achats, les ventes, les stocks, la caisse et les tâches quotidiennes depuis l’espace des opérations.',
@@ -17746,6 +17758,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Управление участниками аккаунта',
         'contextualHelp.workspace.step.4.description':
             'Проверяйте участников, роли и доступ; меняйте статус аккаунта только при наличии разрешения.',
+        'contextualHelp.workspaceMembers.step.4.title': 'Управление ролями и разрешениями',
+        'contextualHelp.workspaceMembers.step.4.description':
+            'Просматривайте доступные роли и при наличии прав управляйте пользовательскими ролями и определениями разрешений. Здесь отображаются только доступные вашей роли действия.',
         'contextualHelp.operations.title':
             'Руководство по ежедневным операциям',
         'contextualHelp.operations.description':

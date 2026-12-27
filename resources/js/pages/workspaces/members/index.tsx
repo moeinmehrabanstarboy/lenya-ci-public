@@ -1073,7 +1073,10 @@ export default function WorkspaceMembers({
                 )}
 
                 {canManageRoles && (
-                    <section className="workspace-members-panel space-y-4 rounded-xl border p-5">
+                    <section
+                        data-lenya-tour-target="workspace-access-roles"
+                        className="workspace-members-panel space-y-4 rounded-xl border p-5"
+                    >
                         <div>
                             <h2 className="font-semibold">
                                 {translate(locale, 'workspace.rbac.title')}
@@ -1986,7 +1989,7 @@ export default function WorkspaceMembers({
                             <div className="flex flex-wrap items-center gap-2">
                                 <select
                                     aria-label={'نقش ' + member.name}
-                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    className="h-11 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     value={member.role}
                                     disabled={
                                         (isReadOnly &&
@@ -2040,7 +2043,7 @@ export default function WorkspaceMembers({
                                 </select>
                                 <select
                                     aria-label={'وضعیت ' + member.name}
-                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    className="h-11 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     value={member.status}
                                     disabled={
                                         (isReadOnly &&

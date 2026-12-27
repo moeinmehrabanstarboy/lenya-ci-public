@@ -40,6 +40,7 @@ type ContextualHelpPageProps = {
     canManage?: boolean;
     canManageConfiguration?: boolean;
     canCreate?: boolean;
+    canManageRoles?: boolean;
     uxPreferences?: {
         contextualHelpDismissed?: string[];
     };
@@ -151,6 +152,7 @@ export default function ContextualHelp() {
             canManage: props.canManage,
             canManageConfiguration: props.canManageConfiguration,
             canCreate: props.canCreate,
+            canManageRoles: props.canManageRoles,
         },
     );
     const isProcurementPage = guideId === 'procurement';
@@ -208,9 +210,14 @@ export default function ContextualHelp() {
               routeSpotlightTargets ??
               GUIDE_SPOTLIGHT_TARGETS[guideId]);
     const isTenantMembersPage = /^\/tenant\/members(?:\/|$)/.test(currentPath);
+    const isWorkspaceMembersPage = /^\/workspaces\/[^/]+\/members$/.test(currentPath);
     const stepNumbers = isTenantMembersPage
         ? [1, 2, 3, 4]
-        : isProcurementPage
+        : isWorkspaceMembersPage
+          ? props.canManageRoles === true
+              ? [1, 2, 3, 4]
+              : [1, 2, 3]
+          : isProcurementPage
           ? canCreateProcurementRequest
               ? [1, 2, 3, 4]
               : [1, 4]
@@ -231,10 +238,17 @@ export default function ContextualHelp() {
                     ? [1, 2, 3, 4]
                     : [1, 4]
                 : [1, 2, 3].slice(0, spotlightTargets.length);
-    const steps = stepNumbers.map((step) => ({
-        title: guideText('step.' + step + '.title'),
-        description: guideText('step.' + step + '.description'),
-    }));
+    const steps = stepNumbers.map((step) => {
+        const stepKey =
+            isWorkspaceMembersPage && step === 4
+                ? 'contextualHelp.workspaceMembers.step.4'
+                : guideKey + '.step.' + step;
+
+        return {
+            title: translate(locale, stepKey + '.title'),
+            description: translate(locale, stepKey + '.description'),
+        };
+    });
     const serverDismissed = Array.isArray(preferences?.contextualHelpDismissed)
         ? preferences.contextualHelpDismissed
         : [];

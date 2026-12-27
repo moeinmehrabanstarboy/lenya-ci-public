@@ -907,7 +907,7 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
     assert.match(
         guide,
-        /resolveContextualSpotlightTargets\(\s*currentPath,\s*\{\s*canManage:\s*props\.canManage,\s*canManageConfiguration:\s*props\.canManageConfiguration,\s*canCreate:\s*props\.canCreate,?\s*\}\s*\)/,
+        /resolveContextualSpotlightTargets\(\s*currentPath,\s*\{\s*canManage:\s*props\.canManage,\s*canManageConfiguration:\s*props\.canManageConfiguration,\s*canCreate:\s*props\.canCreate,\s*canManageRoles:\s*props\.canManageRoles,?\s*\}\s*\)/,
         'Route Spotlights must use the active page management permission',
     );
     assert.match(guide, /canCreate:\s*props\.canCreate/);
@@ -4275,6 +4275,66 @@ void test('Branch report Spotlights identify overview, filters and comparison re
             'Missing real branch-report Spotlight target: ' + target,
         );
     }
+});
+
+void test('Workspace member RBAC Spotlight follows the server-provided role-management capability', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets, resolveContextualArticle } =
+        await import(moduleUrl);
+    const path = '/workspaces/12/members';
+    const baseTargets = [
+        'workspace-overview',
+        'workspace-invitations',
+        'workspace-members',
+    ];
+
+    assert.equal(resolveContextualArticle(path), 'members-and-access');
+    assert.deepEqual(resolveContextualSpotlightTargets(path), baseTargets);
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canManageRoles: false }),
+        baseTargets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canManageRoles: true }),
+        [...baseTargets, 'workspace-access-roles'],
+    );
+
+    assert.match(
+        workspaceMembersPage,
+        /<section[^>]*data-lenya-tour-target="workspace-access-roles"/,
+        'The RBAC guidance target must be attached to its real permission-gated section',
+    );
+    assert.match(
+        guide,
+        /canManageRoles\?: boolean/,
+        'Contextual help must accept the live page capability',
+    );
+    assert.match(
+        guide,
+        /isWorkspaceMembersPage && props\.canManageRoles === true/,
+        'The fourth RBAC step must only appear when the live role capability is true',
+    );
+
+    assert.equal(
+        (localeMessages.match(/'contextualHelp\.workspaceMembers\.step\.4\.title':/g) ?? [])
+            .length,
+        5,
+        'The RBAC tour title must be localized in all supported locales',
+    );
+    assert.equal(
+        (localeMessages.match(/'contextualHelp\.workspaceMembers\.step\.4\.description':/g) ?? [])
+            .length,
+        5,
+        'The RBAC tour description must be localized in all supported locales',
+    );
 });
 
 void test('Workspace Organization Spotlights cover all real form sections', async () => {
