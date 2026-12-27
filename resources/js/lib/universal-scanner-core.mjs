@@ -108,10 +108,16 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '7020': { min: 1, max: 20, characterSet: 'x' },
     '7021': { min: 1, max: 20, characterSet: 'x' },
     '7022': { min: 1, max: 20, characterSet: 'x' },
+    '8001': { min: 14, max: 14, numeric: true, validLengths: [14] },
     '8002': { min: 1, max: 20, characterSet: 'x' },
     '8003': { min: 14, max: 30, numericPrefix: 14, prefixStartsWith: '0', suffixCharacterSet: 'x', checkDigitLength: 14 },
     '8004': { min: 1, max: 30, characterSet: 'x' },
+    '8005': { min: 6, max: 6, numeric: true, validLengths: [6] },
     '8008': { min: 8, max: 12, numeric: true, validLengths: [8, 10, 12], dateTime: true },
+    '8010': { min: 5, max: 30, characterSet: 'y' },
+    '8011': { min: 1, max: 12, numeric: true, noLeadingZero: true },
+    '8012': { min: 1, max: 20, characterSet: 'x' },
+    '8013': { min: 1, max: 25, characterSet: 'x' },
 });
 
 const GS1_MEASURE_AI_PREFIXES = Object.freeze([
@@ -124,14 +130,16 @@ const GS1_MEASURE_AI_PREFIXES = Object.freeze([
 ]);
 
 const GS1_X82_REGEX = /^[!%-?A-Z_a-z"]+$/u;
+const GS1_Y_REGEX = /^[A-Z0-9/#-]{5,30}$/u;
 const GS1_DATE_AIS = new Set(['11', '12', '13', '15', '16', '17']);
 const GS1_TRACEABILITY_AIS = Object.freeze([
     '00', '10', '11', '13', '15', '16', '17', '20', '21', '22', '250',
     '7003', '7004', '7005', '7006', '7007', '7008', '7009', '7010', '7011', '7020', '7021', '7022',
-    '8002', '8003', '8004', '8006', '8008', '8017', '8018',
+    '8001', '8002', '8003', '8004', '8005', '8006', '8008',
+    '8010', '8011', '8012', '8013', '8017', '8018',
 ]);
 
-const GS1_SERIAL_AIS = new Set(['21', '250', '8002', '8004', '8006']);
+const GS1_SERIAL_AIS = new Set(['21', '250', '8002', '8004', '8006', '8011']);
 
 const GS1_CHECK_DIGIT_AIS = new Set([
     '00', '01', '02', '03', '402',
@@ -255,6 +263,7 @@ function gs1Metadata(ai) {
             validLengths: rule.validLengths ?? null,
             dateTime: rule.dateTime === true,
             datePair: rule.datePair === true,
+            noLeadingZero: rule.noLeadingZero === true,
         };
     }
 
@@ -387,6 +396,12 @@ function validateGs1Data(ai, value, metadata, currentYear) {
         }
     } else if (metadata.characterSet === 'x' && !GS1_X82_REGEX.test(value)) {
         throw new Error('Invalid GS1 alphanumeric data: ' + ai);
+    } else if (metadata.characterSet === 'y' && !GS1_Y_REGEX.test(value)) {
+        throw new Error('Invalid GS1 component/part identifier: ' + ai);
+    }
+
+    if (metadata.noLeadingZero && value.length > 1 && value.startsWith('0')) {
+        throw new Error('GS1 component/part serial numbers must not start with zero: ' + ai);
     }
 
     if (
@@ -462,6 +477,22 @@ function validateGs1Associations(parsed) {
         !Object.hasOwn(parsed, '7021') || !hasTradeItemKey
     )) {
         throw new Error('GS1 revision status requires functional status and a trade item identifier.');
+    }
+
+    if (Object.hasOwn(parsed, '8001') && !Object.hasOwn(parsed, '01')) {
+        throw new Error('GS1 roll dimensions require a GTIN.');
+    }
+
+    if (Object.hasOwn(parsed, '8005') && !hasGtin) {
+        throw new Error('GS1 price per unit requires a GTIN or logistic-unit content identifier.');
+    }
+
+    if (Object.hasOwn(parsed, '8011') && !Object.hasOwn(parsed, '8010')) {
+        throw new Error('GS1 component/part serial requires its component/part identifier.');
+    }
+
+    if (Object.hasOwn(parsed, '8012') && !hasTradeItemKey) {
+        throw new Error('GS1 software version requires a GTIN or ITIP identifier.');
     }
 }
 
