@@ -3183,11 +3183,10 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
             }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
-            if ($traceability === [] && app(InventoryTraceabilityService::class)->hasTraceabilityHistory(
+            if ($traceability === [] && app(InventoryTraceabilityService::class)->hasProductTraceabilityHistory(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 $productId,
-                $warehouseId,
             )) {
                 throw ValidationException::withMessages([
                     'traceability' => 'این انبار برای محصول تولیدی موجودی بچ/سریال دارد؛ رسید تولید جدید نیز باید شناسه‌های ردیابی کامل داشته باشد.',
@@ -4464,11 +4463,10 @@ class SharedOperationsService
         }
         if (Decimal::compare($delta, '0') > 0
             && ! $allowTraceabilityInflow
-            && app(InventoryTraceabilityService::class)->hasTraceabilityHistory(
+            && app(InventoryTraceabilityService::class)->hasProductTraceabilityHistory(
                 $tenantId,
                 $workspaceId,
                 $productId,
-                $warehouseId,
             )) {
             throw ValidationException::withMessages([
                 'quantity' => 'این انبار سابقه بچ/سریال دارد؛ ورود بدون شناسه‌های ردیابی یا گردش انتقال متناظر مجاز نیست.',
@@ -4478,11 +4476,10 @@ class SharedOperationsService
         if (Decimal::compare($delta, '0') < 0
             && ! $allowTraceabilityReconciliation
             && ! in_array($type, ['transfer_out', 'branch_transfer_out', 'branch_transfer_out_transit'], true)
-            && app(InventoryTraceabilityService::class)->hasTraceabilityHistory(
+            && app(InventoryTraceabilityService::class)->hasProductTraceabilityHistory(
                 $tenantId,
                 $workspaceId,
                 $productId,
-                $warehouseId,
             )) {
             throw ValidationException::withMessages([
                 'quantity' => 'این انبار سابقه بچ/سریال دارد؛ خروج بدون تخصیص دقیق شناسه‌های ردیابی مجاز نیست.',
@@ -5120,11 +5117,10 @@ class SharedOperationsService
                         $countedQuantity,
                         $item['traceability'],
                     );
-                } elseif ($traceabilityService->hasTraceabilityHistory(
+                } elseif ($traceabilityService->hasProductTraceabilityHistory(
                     (int) $tenant->getKey(),
                     (int) $workspace->getKey(),
                     $productId,
-                    $warehouseId,
                 )) {
                     throw ValidationException::withMessages([
                         'items' => 'این کالا موجودی دارای بچ یا سریال دارد؛ برای جرد دقیق، تمام بچ‌ها و سریال‌ها را اسکن کنید.',
