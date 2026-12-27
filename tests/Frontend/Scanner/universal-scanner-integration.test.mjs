@@ -111,6 +111,19 @@ const scannerCoreTypes = readFileSync(
     'utf8',
 );
 
+const operationsRoutes = readFileSync(
+    new URL('../../../routes/operations.php', import.meta.url),
+    'utf8',
+);
+const advancedFinanceRoutes = readFileSync(
+    new URL('../../../routes/advanced-finance.php', import.meta.url),
+    'utf8',
+);
+const manufacturingRoutes = readFileSync(
+    new URL('../../../routes/manufacturing.php', import.meta.url),
+    'utf8',
+);
+
 test('camera decoder names are normalized before validation and resolution', () => {
     assert.ok(scannerDialog.includes("const key = format.toLowerCase().replace(/[^a-z0-9]/gu, '');"));
     for (const format of [
@@ -571,5 +584,33 @@ test('camera capture loop does not wait for server barcode resolution', () => {
     assert.match(
         scanFrame,
         /frameRef\.current = window\.requestAnimationFrame\(scanFrame\)/,
+    );
+});
+
+
+test('scanner resolver endpoints remain workspace-scoped and rate-limited', () => {
+    assert.match(
+        operationsRoutes,
+        /Route::middleware\('workspace\.profile:\*,operations\|inventory'\)\.group\(function \(\): void \{[\s\S]*?Route::post\('\/scanner\/resolve'[\s\S]*?->middleware\('throttle:120,1'\)/,
+    );
+    assert.match(
+        operationsRoutes,
+        /Route::get\('\/catalog\/products\/\{product\}\/barcodes'[\s\S]*?->middleware\('throttle:60,1'\)/,
+    );
+    assert.match(
+        operationsRoutes,
+        /Route::post\('\/catalog\/products\/\{product\}\/barcodes'[\s\S]*?->middleware\('throttle:30,1'\)/,
+    );
+    assert.match(
+        operationsRoutes,
+        /Route::delete\('\/catalog\/products\/\{product\}\/barcodes\/\{barcode\}'[\s\S]*?->middleware\('throttle:20,1'\)/,
+    );
+    assert.match(
+        advancedFinanceRoutes,
+        /Route::post\('\/fixed-assets\/scanner\/resolve'[\s\S]*?->middleware\(\['workspace\.module:finance', 'throttle:120,1'\]\)/,
+    );
+    assert.match(
+        manufacturingRoutes,
+        /Route::post\('\/orders\/\{order\}\/scanner\/resolve'[\s\S]*?->whereNumber\('order'\)[\s\S]*?->middleware\('throttle:120,1'\)/,
     );
 });
