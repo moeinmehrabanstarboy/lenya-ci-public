@@ -3829,7 +3829,7 @@ void test('Gaming and restaurant reservation guidance is localized and announced
             new RegExp(
                 'translate\\(\\s*locale,\\s*[\'"]' +
                     localeKey.replaceAll('.', '\\.') +
-                    '[\'"]\\s*\\)',
+                    '[\'"]\\s*,?\\s*\\)',
             ),
             localeKey + ' must be rendered on the actual page',
         );
@@ -4049,7 +4049,7 @@ void test('Hospitality room setup and nightly rate guidance is localized and ass
             new RegExp(
                 'translate\\(\\s*locale,\\s*[\'"]' +
                     localeKey.replaceAll('.', '\\.') +
-                    '[\'"]\\s*\\)',
+                    '[\'"]\\s*,?\\s*\\)',
             ),
             localeKey + ' must render on the real Hospitality page',
         );
