@@ -334,7 +334,7 @@ class InventoryTraceabilityService
             ->where('warehouse_id', $fromWarehouseId)
             ->where('id', $outMovementId)
             ->lockForUpdate()
-            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
+            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id', 'idempotency_key']);
 
         $destinationMovement = DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenantId)
@@ -368,6 +368,63 @@ class InventoryTraceabilityService
 
         if ($alreadyAttached) {
             $this->invalid('ردیابی این انتقال قبلاً ثبت شده است.');
+        }
+
+        // A branch transfer's transit warehouse can contain several items
+        // for the same product. On receipt, copy the exact allocations from
+        // this item's own inbound transit movement; never rerun FEFO across
+        // every item in the shared transit warehouse.
+        if ($sourceMovementType === 'branch_transfer_out_transit') {
+            $outKey = (string) $sourceMovement->idempotency_key;
+            if (! str_ends_with($outKey, '-transit-out')) {
+                $this->invalid('شناسه گردش خروج از انبار واسط معتبر نیست.');
+            }
+
+            $inboundKey = substr($outKey, 0, -strlen('-transit-out')).'-transit-in';
+            $shippedMovement = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $fromWarehouseId)
+                ->where('type', 'branch_transfer_in_transit')
+                ->where('reference_type', $referenceType)
+                ->where('reference_id', $sourceMovement->reference_id)
+                ->where('idempotency_key', $inboundKey)
+                ->lockForUpdate()
+                ->first(['id', 'quantity']);
+
+            if (! $shippedMovement
+                || Decimal::compare(
+                    (string) $shippedMovement->quantity,
+                    (string) $destinationMovement->quantity,
+                ) !== 0) {
+                $this->invalid('گردش ورودی متناظر با همین قلم انتقال بین‌شعبه‌ای پیدا نشد.');
+            }
+
+            $shippedAllocations = DB::table('operations_inventory_movement_traceability')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $productId)
+                ->where('movement_id', $shippedMovement->id)
+                ->orderBy('id')
+                ->get(['traceability_unit_id', 'quantity']);
+
+            foreach ($shippedAllocations as $allocation) {
+                foreach ([$outMovementId, $inMovementId] as $movementId) {
+                    DB::table('operations_inventory_movement_traceability')->insert([
+                        'tenant_id' => $tenantId,
+                        'workspace_id' => $workspaceId,
+                        'product_id' => $productId,
+                        'movement_id' => $movementId,
+                        'traceability_unit_id' => (int) $allocation->traceability_unit_id,
+                        'quantity' => Decimal::add((string) $allocation->quantity, '0'),
+                        'created_by' => $actor->getKey(),
+                        'created_at' => now(),
+                    ]);
+                }
+            }
+
+            return;
         }
 
         $availableUnits = DB::table('operations_inventory_traceability_units as units')
