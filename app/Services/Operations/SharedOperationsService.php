@@ -6327,6 +6327,8 @@ class SharedOperationsService
                 }
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
+                $traceabilityOriginalMovementId = null;
+                $traceabilityReturnMovementId = null;
                 if ($product->track_inventory) {
                     $originalSaleMovement = DB::table('operations_inventory_movements')
                         ->where('tenant_id', $tenant->getKey())
@@ -6338,6 +6340,7 @@ class SharedOperationsService
                         ->where('warehouse_id', $order->warehouse_id)
                         ->where('idempotency_key', 'sale:'.$orderId.':'.$item->id)
                         ->first([
+                            'id',
                             'quantity',
                             'unit_cost',
                             'total_cost',
@@ -6363,9 +6366,11 @@ class SharedOperationsService
                         ]);
                     }
 
+                    $traceabilityOriginalMovementId = (int) $originalSaleMovement->id;
+                    $returnMovementKey = hash('sha256', $idempotencyKey.':'.$item->id);
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
-                        (string) $line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id),
+                        (string) $line['quantity'], $returnMovementKey,
                         $actor->id, 'sale_return', 'sale_return', $returnId, null,
                         (string) $originalSaleMovement->unit_cost,
                         (string) $originalSaleMovement->valuation_currency,
@@ -6373,6 +6378,11 @@ class SharedOperationsService
                         $product->unit_id !== null ? (int) $product->unit_id : null,
                         '1.0000000000',
                     );
+                    $traceabilityReturnMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $returnMovementKey)
+                        ->value('id');
                 }
                 DB::table('operations_sales_order_items')
                     ->where('tenant_id', $tenant->getKey())
@@ -6384,6 +6394,21 @@ class SharedOperationsService
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_return_id' => $returnId,
                     'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
                 ]);
+
+                if ($traceabilityOriginalMovementId !== null && $traceabilityReturnMovementId !== null) {
+                    app(InventoryTraceabilityService::class)->restoreSaleReturnMovement(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $item->product_id,
+                        (int) $order->warehouse_id,
+                        $orderId,
+                        (int) $item->id,
+                        $traceabilityOriginalMovementId,
+                        $returnId,
+                        $traceabilityReturnMovementId,
+                        $actor,
+                    );
+                }
             }
 
             $hasOriginalCostJournal = DB::table('operations_inventory_cost_journal_links')
