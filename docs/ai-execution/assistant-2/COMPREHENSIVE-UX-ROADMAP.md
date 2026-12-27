@@ -945,3 +945,13 @@ This section records work performed after the original isolated-branch implement
 - Added a regression contract for route resolution, article selection, real Laravel GET route registration and all three rendered target IDs.
 - The change is limited to contextual guidance anchors. Report query, filtering, aggregation, branch isolation, financial visibility, export and pagination remain unchanged.
 - Exact-head formatter, frontend contracts/build, Browser/Axe and Security validation remain required.
+
+
+## Assistant 2 UX — Workspace Organization configuration Spotlights — 2026-12-26
+
+- Added a route-specific Workspace Organization Spotlight for overview, identity/legal details, contact, address, local/currency policy, status, review summary and final save.
+- Attached the overview to the real page header, six section IDs to the shared collapsible OrganizationSection cards, and the final target to the existing submit button.
+- Kept the guide scoped to the real `/workspaces/{workspace}/organization` GET route and the published workspace/branch article.
+- Added regression coverage for guide/article resolution, exact route registration, every rendered target and the controller's existing `assertCanManage` guard.
+- No server authorization, organization fields, validation, currency policy, rounding, status, update payload or persistence behavior changed.
+- Exact-head formatting, frontend contracts/build, Browser/Axe and Security validation remain required.
