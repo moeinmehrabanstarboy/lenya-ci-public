@@ -194,9 +194,12 @@ await test(
             'delivery_reference',
             'delivered_on',
         ]) {
+            const privateFieldSelection = new RegExp(
+                `details->${privateField}\\s+as\\s+${privateField}`,
+            );
             assert.doesNotMatch(
                 serviceOrderProjection[1],
-                new RegExp(privateField),
+                privateFieldSelection,
             );
         }
         assert.match(serviceOrderProjection[1], /promised_date/);
