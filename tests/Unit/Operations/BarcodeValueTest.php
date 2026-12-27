@@ -462,6 +462,32 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_service_relation_instance_number_requires_provider_or_recipient_gsrn(): void
+    {
+        $gsrn = '000000000000000000';
+
+        self::assertSame(
+            ['8017' => $gsrn, '8019' => '12345'],
+            BarcodeValue::parseGs1('(8017)'.$gsrn.'(8019)12345'),
+        );
+        self::assertSame(
+            ['8018' => $gsrn, '8019' => '9876543210'],
+            BarcodeValue::parseGs1('(8018)'.$gsrn.'(8019)9876543210'),
+        );
+
+        foreach ([
+            '(8019)12345',
+            '(8017)'.$gsrn.'(8019)12345678901',
+        ] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid);
+                self::fail('GS1 service relation instance numbers require a valid GSRN and up to ten digits.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
