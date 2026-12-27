@@ -105,7 +105,7 @@ export function resolveContextualHelpGuide(url: string): GuideId {
     }
 
     if (
-        /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality(?:\/(?:reservations(?:\/new)?|folio|housekeeping|reports))?$/.test(
+        /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality(?:\/(?:reservations(?:\/new)?|folio|housekeeping|reports|check-in|rates|rooms|room-types))?$/.test(
             path,
         )
     ) {

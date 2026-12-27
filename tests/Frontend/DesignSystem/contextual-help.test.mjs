@@ -3248,3 +3248,80 @@ void test('contextual guide controls meet 44px touch targets', () => {
 
     assert.match(guide, /className="min-h-11 w-full justify-start"/);
 });
+
+
+void test('Hospitality shared-page aliases resolve the hospitality guide and live Spotlight targets', async () => {
+    const helpModule = ts.transpileModule(contextualHelpRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const helpUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(helpModule.outputText).toString('base64');
+    const { resolveContextualHelpGuide } = await import(helpUrl);
+
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const articleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets } = await import(articleUrl);
+
+    const expectedTargets = [
+        'hospitality-overview',
+        'hospitality-metrics',
+        'hospitality-navigation',
+    ];
+
+    assert.ok(
+        hospitalityRoutes.includes(
+            "foreach (['rooms', 'room-types', 'rates', 'check-in'] as $section)",
+        ),
+        'Hospitality setup aliases must remain connected to their real shared GET page',
+    );
+
+    for (const section of ['check-in', 'rates', 'rooms', 'room-types']) {
+        const path = '/workspaces/12/branches/4/hospitality/' + section;
+
+        assert.equal(
+            resolveContextualHelpGuide(path),
+            'hospitality',
+            'Hospitality alias must use its industry guide: ' + path,
+        );
+        assert.deepEqual(
+            resolveContextualSpotlightTargets(path),
+            expectedTargets,
+            'Hospitality alias must expose the live shared-page targets: ' + path,
+        );
+
+        for (const target of expectedTargets) {
+            assert.ok(
+                hospitalityOverviewPage.includes(
+                    'data-lenya-tour-target="' + target + '"',
+                ),
+                'Missing live Hospitality Spotlight target: ' + target,
+            );
+        }
+    }
+
+    assert.equal(
+        resolveContextualHelpGuide(
+            '/workspaces/12/branches/4/hospitality/rooms/42',
+        ),
+        'workspace',
+        'Unknown nested Hospitality actions must not inherit the shared page guide',
+    );
+    assert.equal(
+        resolveContextualSpotlightTargets(
+            '/workspaces/12/branches/4/hospitality/rooms/42',
+        ),
+        null,
+        'Unknown nested Hospitality actions must not inherit page Spotlights',
+    );
+});

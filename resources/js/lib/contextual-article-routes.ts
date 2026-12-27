@@ -412,6 +412,15 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern:
+            /^\\/workspaces\\/[^/]+\\/branches\\/[^/]+\\/hospitality\\/(?:check-in|rates|rooms|room-types)$/,
+        targets: [
+            'hospitality-overview',
+            'hospitality-metrics',
+            'hospitality-navigation',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/reports$/,
         targets: [
             'hospitality-reports-overview',
