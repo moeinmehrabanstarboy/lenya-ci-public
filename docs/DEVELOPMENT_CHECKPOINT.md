@@ -10209,3 +10209,13 @@ Six tests were added for:
 - No server-side permissions, member roles, transfer workflow, inventory, approval or persistence behavior changed.
 - Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security must still be verified. No PR or merge; `main` unchanged.
 - NEXT_ACTION: continue role-aware contextual guidance and the remaining responsive/accessibility audit.
+
+
+## Assistant 2 UX — Workspace configuration touch-target pass — 2026-12-26
+
+- Active branch: `development`; base HEAD `5911c3468078287bb8f672dd316cdecf739201ed`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Raised two interactive selects to the 44px minimum: Workspace Branding (logo variant) and Workspace Industry Packs (pack setting).
+- Added both page sources to the shared frontend touch-target contract.
+- Only CSS size utilities changed. No branding/industry-pack business logic, permission, validation or persistence behavior changed.
+- Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security checks remain required.
+- NEXT_ACTION: continue the remaining workspace/admin route accessibility inventory. No PR or merge; `main` unchanged.
