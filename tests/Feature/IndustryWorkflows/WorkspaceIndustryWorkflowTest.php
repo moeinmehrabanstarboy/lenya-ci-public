@@ -8067,7 +8067,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'default_period' => 'month',
             'compare_previous_period' => false,
             'require_bay_before_assignment' => true,
-            'require_schedule_before_service' => true,
             'require_wash_staff_before_service' => true,
             'require_service_price_reference_before_service' => true,
         ]);
@@ -8135,6 +8134,15 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ['service_price_reference' => 'WASH-PRICE-001'],
             4, 'industry-workflow.car-wash-settings.price.0001',
         );
+
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_bay_before_assignment' => true,
+            'require_schedule_before_service' => true,
+            'require_wash_staff_before_service' => true,
+            'require_service_price_reference_before_service' => true,
+        ]);
 
         try {
             $service->transition(
