@@ -3328,6 +3328,7 @@ void test('Restaurant, Hospitality and Gaming operational controls meet 44px tou
         ['Gaming reservations', gamingReservationsPage],
         ['Gaming waitlist', gamingWaitlistPage],
         ['Hospitality reservation wizard', hospitalityReservationWizardPage],
+        ['Financial accounts', financialAccountsPage],
     ];
     const interactiveTags = new Set([
         'input',

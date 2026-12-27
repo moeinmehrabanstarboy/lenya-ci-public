@@ -512,7 +512,7 @@ export default function WorkspaceFinancialAccounts({
                                 <Label htmlFor="type">نوع حساب</Label>
                                 <select
                                     id="type"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     value={form.data.type}
                                     aria-invalid={Boolean(
                                         accountValidation.errors.type ||
@@ -603,7 +603,7 @@ export default function WorkspaceFinancialAccounts({
                                         </Label>
                                         <select
                                             id="shared_account_id"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             value={form.data.shared_account_id}
                                             aria-invalid={Boolean(
                                                 accountValidation.errors
@@ -755,7 +755,7 @@ export default function WorkspaceFinancialAccounts({
                                 <Label htmlFor="branch_id">شعبه</Label>
                                 <select
                                     id="branch_id"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     value={form.data.branch_id}
                                     aria-invalid={Boolean(
                                         accountValidation.errors.branch_id ||
@@ -965,7 +965,7 @@ export default function WorkspaceFinancialAccounts({
                                                             'edit-type-' +
                                                             account.id
                                                         }
-                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                         value={
                                                             editForm.data.type
                                                         }
@@ -1112,7 +1112,7 @@ export default function WorkspaceFinancialAccounts({
                                                             'edit-branch-' +
                                                             account.id
                                                         }
-                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                         value={
                                                             editForm.data
                                                                 .branch_id
@@ -1200,7 +1200,7 @@ export default function WorkspaceFinancialAccounts({
                                                                     'edit-shared-account-' +
                                                                     account.id
                                                                 }
-                                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                                 value={
                                                                     editForm
                                                                         .data
