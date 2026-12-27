@@ -310,4 +310,22 @@ class BarcodeValueTest extends TestCase
         self::assertSame('https://example.test/item/0012', BarcodeValue::assertValid('https://example.test/item/0012', 'QR Code'));
         self::assertSame('00000042', BarcodeValue::assertValid('00000042', 'Data Matrix'));
     }
+
+    public function test_gs1_harvest_date_range_requires_a_later_end_date_across_year_boundaries(): void
+    {
+        self::assertSame(
+            ['7007' => '261231270101'],
+            BarcodeValue::parseGs1('(7007)261231270101', 2026),
+        );
+
+        foreach (['(7007)270101261231', '(7007)260101260101'] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid, 2026);
+                self::fail('GS1 harvest date range end must follow its start.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
 }
