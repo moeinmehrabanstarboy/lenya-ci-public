@@ -9954,3 +9954,16 @@ Six tests were added for:
 - Last live branch compare before latest commits: 96 ahead / 26 behind development, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Recheck before any integration; do not merge/rebase/cherry-pick without explicit permission. `main` untouched.
 - Mission estimate approximately 79%. Remaining: structured lot/serial/expiry allocation persistence in the immutable inventory ledger, broaden GS1 fixtures, exact-head CI completion, physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Continue only on `feature/lenya-universal-scanner`; no main changes, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+## Assistant Matin — Universal Scanner queue, request-session and camera race hardening — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test commit `5562614df9bc4eb431c9a2ee0c3247960522ac73`; assistant checkpoint sync `ada82a6c8dd000c1a0958bf7432b0e1f4258f1ec`.
+- Scanner session generation now isolates each asynchronous barcode-resolution request from subsequent open/close/reconfiguration cycles. Responses and errors from stale sessions are ignored; old `finally` blocks cannot clear pending keys belonging to a newer session; busy reflects current pending requests.
+- Camera loop rechecks generation after asynchronous decode. Stale camera startup failures cannot stop a newer active stream. Decoder errors and torch results are ignored when they belong to an old generation/track.
+- Scanner queue hardening: BigInt-based exact quantity increments/totals; one-billion per-line limit and bounded numeric input; exact decimal receipt/sales/stocktake draft accumulation; deep clones for barcode/code arrays and GS1; 256-entry core and 128-entry component camera caches; OS key-repeat suppressed; camera decoder rate-limited to 120ms.
+- The duplicate test suffix discovered in `universal-scanner.test.mjs` was removed (`477b0aef6ad9dd74025997301319a284ac0eba48`). Latest checked test file: 556 lines / 34 unique test declarations. Static inspection only; do not state tests passed.
+- Latest exact SHA `5562614df9bc4eb431c9a2ee0c3247960522ac73`: workflow lookup returned no runs at time of check; no new CI result claimed. Prior older Actions remain pending/in progress and do not validate these latest fixes. No local Node/PHPUnit/type/build/browser/device suite was executed in this session.
+- Current branch compare: 119 commits ahead / 26 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. This is diverged; keep working only on this feature branch and do not merge/rebase/cherry-pick without explicit authorization. Protected `main` untouched.
+- Estimate approximately 81% complete. Outstanding: lot/serial/expiry allocation persistence tied to immutable stock movement rows; complete GS1 edge/application identifier fixtures; exact-head CI completion; physical camera/USB/Bluetooth; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: verify current Actions when available; continue isolated GS1/keyboard/session/accessibility work and repair demonstrated issues. Defer deep stock genealogy schema until the owner authorizes a branch reconciliation approach against current development.
+- No main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
