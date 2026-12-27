@@ -10188,3 +10188,13 @@ Six tests were added for:
 - Only client-side contextual target selection changed. Server-side membership permissions, role assignment and persistence remain untouched.
 - Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security must be verified before acceptance.
 - NEXT_ACTION: continue the permission-aware contextual-help inventory. No PR or merge; `main` remains untouched.
+
+
+## Assistant 2 UX — Store payments and Payroll report touch-target pass — 2026-12-26
+
+- Active branch: `development`; base HEAD `ec6ee47a58bb9166bce73ed2abaa19070f60c756`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Raised ten controls to the 44px minimum: Store purchase payments (3) and Payroll Reports (7).
+- Added both pages to the shared frontend touch-target contract.
+- Only CSS sizing utilities changed; payment posting, payroll calculations, filters, exports, permissions, validation and persistence were not changed.
+- Exact-head formatter, tests/build, Browser/Axe, MySQL and Security validation remain required.
+- NEXT_ACTION: continue route-level responsive/accessibility coverage. No PR or merge; `main` is unchanged.
