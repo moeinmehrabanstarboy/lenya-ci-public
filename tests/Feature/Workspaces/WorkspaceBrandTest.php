@@ -76,6 +76,7 @@ final class WorkspaceBrandTest extends TestCase
             'description' => null,
         ]);
     }
+
     public function test_workspace_logo_upload_accepts_validated_raster_and_keeps_private_versioned_asset(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
@@ -119,6 +120,7 @@ final class WorkspaceBrandTest extends TestCase
             'subject_id' => $asset->getKey(),
         ]);
     }
+
     public function test_dashboard_projects_workspace_logos_for_each_theme_variant(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
