@@ -1404,4 +1404,309 @@ class InventoryTraceabilityServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_manufacturing_output_reversals_restore_exact_fefo_lots_and_remain_idempotent_after_later_reversals(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('برگشت جزئی بچ خروجی تولید');
+        $productId = $this->product($owner, $workspace, 'TRACE-MFG-OUTPUT-REVERSAL-001');
+        $warehouseId = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-MFG-OUTPUT-WH-001',
+            'name' => 'انبار خروجی تولید ردیابی',
+        ]);
+
+        $bomId = (int) DB::table('manufacturing_boms')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'version' => 1,
+            'status' => 'approved',
+            'idempotency_key' => 'trace-mfg-output-bom-000001',
+            'payload_hash' => hash('sha256', 'trace-mfg-output-bom-000001'),
+            'output_quantity' => '5.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $orderId = (int) DB::table('manufacturing_production_orders')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'order_number' => 'MFG-TRACE-OUTPUT-REV-001',
+            'planned_quantity' => '5.0000',
+            'produced_quantity' => '5.0000',
+            'status' => 'completed',
+            'idempotency_key' => 'trace-mfg-output-order-000001',
+            'payload_hash' => hash('sha256', 'trace-mfg-output-order-000001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $originalMovementId = $operations->receiveManufacturingStock(
+            $workspace->getKey(),
+            $owner,
+            $productId,
+            $warehouseId,
+            '5.0000',
+            '2.0000',
+            'USD',
+            'trace-mfg-output-stock-000001',
+            $orderId,
+            'تولید کالای ردیابی‌شده',
+            [
+                [
+                    'raw_value' => '(01)00036000291452(10)LOT-MFG-EARLY(17)271231',
+                    'quantity' => '3.0000',
+                    'format' => 'GS1-128',
+                ],
+                [
+                    'raw_value' => '(01)00036000291452(10)LOT-MFG-LATE(17)280229',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ],
+            ],
+        );
+
+        $outputId = (int) DB::table('manufacturing_production_outputs')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'quantity' => '5.0000',
+            'scrap_quantity' => '0.0000',
+            'inventory_movement_id' => $originalMovementId,
+            'idempotency_key' => 'trace-mfg-output-row-000001',
+            'payload_hash' => hash('sha256', 'trace-mfg-output-row-000001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $createReversal = function (string $quantity, string $key) use (
+            $tenant,
+            $workspace,
+            $productId,
+            $warehouseId,
+            $outputId,
+            $owner,
+        ): int {
+            return (int) DB::table('operations_inventory_movements')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'product_id' => $productId,
+                'type' => 'manufacturing_output_reversal',
+                'reason' => 'برگشت جزئی خروجی تولید',
+                'quantity' => '-'.$quantity,
+                'reference_type' => 'manufacturing_output_reversal',
+                'reference_id' => $outputId,
+                'unit_cost' => '2.0000',
+                'total_cost' => '-'.Decimal::multiply($quantity, '2.0000'),
+                'valuation_currency' => 'USD',
+                'idempotency_key' => $key,
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        };
+
+        $traceability = app(\App\Services\Operations\InventoryTraceabilityService::class);
+        $firstReversalId = $createReversal('2.0000', 'trace-mfg-output-reversal-0001');
+        $traceability->restoreManufacturingOutputReversal(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $outputId,
+            $originalMovementId,
+            $firstReversalId,
+            $owner,
+        );
+
+        self::assertSame(
+            ['LOT-MFG-EARLY'],
+            DB::table('operations_inventory_movement_traceability as allocations')
+                ->join('operations_inventory_traceability_units as units', 'units.id', '=', 'allocations.traceability_unit_id')
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->where('allocations.movement_id', $firstReversalId)
+                ->pluck('units.identifier')
+                ->all(),
+        );
+
+        $secondReversalId = $createReversal('2.0000', 'trace-mfg-output-reversal-0002');
+        $traceability->restoreManufacturingOutputReversal(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $outputId,
+            $originalMovementId,
+            $secondReversalId,
+            $owner,
+        );
+
+        self::assertSame(
+            ['LOT-MFG-EARLY', 'LOT-MFG-LATE'],
+            DB::table('operations_inventory_movement_traceability as allocations')
+                ->join('operations_inventory_traceability_units as units', 'units.id', '=', 'allocations.traceability_unit_id')
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->where('allocations.movement_id', $secondReversalId)
+                ->orderBy('units.identifier')
+                ->pluck('units.identifier')
+                ->all(),
+        );
+        self::assertSame(
+            ['1.0000', '1.0000'],
+            DB::table('operations_inventory_movement_traceability')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('movement_id', $secondReversalId)
+                ->orderBy('traceability_unit_id')
+                ->pluck('quantity')
+                ->map(static fn ($value): string => Decimal::add((string) $value, '0'))
+                ->all(),
+        );
+
+        // An older idempotency retry must still match its original persisted
+        // allocation after a later reversal consumes the remaining early lot.
+        $traceability->restoreManufacturingOutputReversal(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $outputId,
+            $originalMovementId,
+            $firstReversalId,
+            $owner,
+        );
+        $traceability->restoreManufacturingOutputReversal(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $outputId,
+            $originalMovementId,
+            $secondReversalId,
+            $owner,
+        );
+
+        try {
+            DB::transaction(function () use ($createReversal, $traceability, $tenant, $workspace, $outputId, $originalMovementId, $owner): void {
+                $thirdReversalId = $createReversal('2.0000', 'trace-mfg-output-reversal-0003');
+                $traceability->restoreManufacturingOutputReversal(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $outputId,
+                    $originalMovementId,
+                    $thirdReversalId,
+                    $owner,
+                );
+            });
+            self::fail('A reversal must not exceed the remaining traceable finished-good output.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        $remaining = DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_traceability_units as units', function ($join): void {
+                $join->on('units.id', '=', 'allocations.traceability_unit_id')
+                    ->on('units.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('units.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('units.product_id', '=', 'allocations.product_id');
+            })
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->where('allocations.product_id', $productId)
+            ->where('movements.warehouse_id', $warehouseId)
+            ->groupBy('units.identifier')
+            ->select('units.identifier')
+            ->selectRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as quantity',
+            )
+            ->havingRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) > 0',
+            )
+            ->orderBy('units.identifier')
+            ->get()
+            ->map(static fn ($row): array => [
+                'identifier' => (string) $row->identifier,
+                'quantity' => Decimal::add((string) $row->quantity, '0'),
+            ])
+            ->all();
+        self::assertSame([
+            ['identifier' => 'LOT-MFG-LATE', 'quantity' => '1.0000'],
+        ], $remaining);
+    }
+
+    public function test_manufacturing_output_cannot_mix_traceable_stock_with_an_unlabelled_output(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از خروجی تولید بدون ردیابی');
+        $productId = $this->product($owner, $workspace, 'TRACE-MFG-OUTPUT-GUARD-001');
+        $warehouseId = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-MFG-OUTPUT-GUARD-WH',
+            'name' => 'انبار بچ خروجی تولید',
+        ]);
+        [$operations, , $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'MFG-OUTPUT-GUARD-001',
+        );
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'trace-mfg-output-guard-purchase-0001',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '2.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-EXISTING-MFG-OUTPUT',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        try {
+            $operations->receiveManufacturingStock(
+                $workspace->getKey(),
+                $owner,
+                $productId,
+                (int) DB::table('operations_purchase_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $orderId)
+                    ->value('warehouse_id'),
+                '1.0000',
+                '2.0000',
+                'USD',
+                'trace-mfg-output-unlabelled-0001',
+                991001,
+                'خروجی بدون شماره بچ',
+            );
+            self::fail('Manufacturing must not add untracked output into an existing lot-tracked stock pool.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('traceability', $exception->errors());
+        }
+
+        self::assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('type', 'manufacturing_output')
+            ->count());
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+    }
+
+
 }
