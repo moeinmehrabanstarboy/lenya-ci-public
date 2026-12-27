@@ -10037,3 +10037,13 @@ Six tests were added for:
 - Exact-head tests for the preceding implementation were still running when last inspected: MySQL migrations passed, full Laravel suite was in progress; main tests workflow was in progress and included separately-owned Assistant 4 browser checks. Security Audit on prior head passed. Those results do not validate this new slice.
 - No local WAMP, mobile, keyboard-only or screen-reader review has been run. No merge/PR/rebase/force push; `main` remains protected.
 - NEXT_ACTION: verify latest formatter/frontend/build/Browser-Axe/MySQL/Security results; then continue remaining operational forms and owner-side acceptance. Do not mark ready for merge before all gates pass.
+
+
+## Assistant 2 UX — latest handoff state — 2026-12-26
+
+- Branch: `development`. Latest code/test SHA: `8f8a5cfafd46e60076cea710f470228fb23d017f`; later documentation-only commits: roadmap `18e5bda890a8206f322f3def2236db9df72cbc9c`, checkpoint `efdfbb62b4b479bbda50b841719279b5a3279ba6` (before this entry).
+- POS finalization receiving-account selector now announces its five-locale guidance via `describedBy`; frontend contract checks the note ID/reference. No financial behavior changed.
+- CI for code/test SHA: Security Audit succeeded; MySQL 8.4 was still in migration step when last polled; full MySQL suite and rollback/reapply not yet started. Main tests and formatter were queued with no jobs reported. This is not a full pass and does not validate the later docs-only tip as a tested exact SHA.
+- Previous exact-head test workflow on `4bab7220` remained in progress; MySQL workflow for that SHA was cancelled by subsequent pushes. Do not count as complete.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge/rebase/force push. Local WAMP and real browser/mobile/keyboard/screen-reader acceptance remain pending.
+- NEXT: poll the existing code/test CI; if cancelled/incomplete, rerun supported checks on the latest development tip using repository workflow controls or owner-side commands. Continue remaining UX roadmap domains and keep the branch off the merge-ready list until exact-head CI and owner acceptance pass.
