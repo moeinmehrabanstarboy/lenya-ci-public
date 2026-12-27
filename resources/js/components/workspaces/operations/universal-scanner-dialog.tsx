@@ -277,6 +277,10 @@ export default function UniversalScannerDialog({
         try {
             const { createCameraBarcodeDecoder } = await import('@/lib/universal-scanner-camera');
             const decoder = await createCameraBarcodeDecoder();
+            if (generation !== cameraGenerationRef.current) {
+                decoder.dispose?.();
+                return;
+            }
             const videoConstraints: MediaTrackConstraints = {
                 ...(targetDeviceId
                     ? { deviceId: { exact: targetDeviceId } }
