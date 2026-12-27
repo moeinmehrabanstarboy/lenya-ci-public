@@ -3183,7 +3183,7 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
             }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
-            if ($traceability === [] && app(InventoryTraceabilityService::class)->hasTraceableStock(
+            if ($traceability === [] && app(InventoryTraceabilityService::class)->hasTraceabilityHistory(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
                 $productId,
@@ -5131,7 +5131,7 @@ class SharedOperationsService
                         $countedQuantity,
                         $item['traceability'],
                     );
-                } elseif ($traceabilityService->hasTraceableStock(
+                } elseif ($traceabilityService->hasTraceabilityHistory(
                     (int) $tenant->getKey(),
                     (int) $workspace->getKey(),
                     $productId,
