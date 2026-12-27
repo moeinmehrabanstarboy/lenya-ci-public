@@ -336,6 +336,16 @@ function isValidGs1Date(value, currentYear) {
         date.getUTCDate() === day;
 }
 
+function gs1DateSortKey(value, currentYear) {
+    const year = resolveGs1CalendarYear(Number(value.slice(0, 2)), currentYear);
+    const month = Number(value.slice(2, 4));
+    const day = Number(value.slice(4, 6));
+    const calendarDay = day === 0
+        ? new Date(Date.UTC(year, month, 0)).getUTCDate()
+        : day;
+    return Date.UTC(year, month - 1, calendarDay);
+}
+
 function validateGs1Data(ai, value, metadata, currentYear) {
     const length = value.length;
     if (
@@ -385,6 +395,12 @@ function validateGs1Data(ai, value, metadata, currentYear) {
         const dates = length === 12 ? [value.slice(0, 6), value.slice(6, 12)] : [value];
         if (dates.some((date) => !isValidGs1Date(date, currentYear))) {
             throw new Error('Invalid GS1 date range: ' + ai);
+        }
+        if (
+            dates.length === 2 &&
+            gs1DateSortKey(dates[1], currentYear) <= gs1DateSortKey(dates[0], currentYear)
+        ) {
+            throw new Error('GS1 date range end must follow its start: ' + ai);
         }
     }
 
