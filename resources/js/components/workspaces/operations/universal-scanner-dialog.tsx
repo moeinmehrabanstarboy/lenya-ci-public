@@ -62,6 +62,7 @@ type TorchTrackCapabilities = MediaTrackCapabilities & {
 };
 
 const CAMERA_DECODE_INTERVAL_MS = 120;
+const RESOLVER_TIMEOUT_MS = 15000;
 const MAX_RECENT_CAMERA_VALUES = 128;
 
 const detectorFormat = (format: string, value: string): string | null => {
@@ -218,6 +219,11 @@ export default function UniversalScannerDialog({
         pendingRef.current.add(identity);
         const requestController = new AbortController();
         resolverControllersRef.current.add(requestController);
+        let timedOut = false;
+        const timeoutId = window.setTimeout(() => {
+            timedOut = true;
+            requestController.abort();
+        }, RESOLVER_TIMEOUT_MS);
         setBusy(true);
         setMessage('');
 
@@ -242,6 +248,7 @@ export default function UniversalScannerDialog({
                 },
             );
             const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+            if (timedOut) throw new Error('پاسخ سرویس شناسایی بارکد بیش از حد طول کشید؛ دوباره تلاش کنید.');
             if (!response.ok) throw new Error(readableError(payload, 'شناسایی بارکد انجام نشد.'));
             if (
                 requestGeneration !== sessionGenerationRef.current ||
@@ -281,7 +288,11 @@ export default function UniversalScannerDialog({
                 requestGeneration !== sessionGenerationRef.current ||
                 sessionRef.current !== requestSession
             ) return;
-            const errorText = error instanceof Error ? error.message : 'ارتباط با سرویس شناسایی بارکد برقرار نشد.';
+            const errorText = timedOut
+                ? 'پاسخ سرویس شناسایی بارکد بیش از حد طول کشید؛ دوباره تلاش کنید.'
+                : error instanceof Error
+                    ? error.message
+                    : 'ارتباط با سرویس شناسایی بارکد برقرار نشد.';
             const result = requestSession.add(
                 { value, format: format ?? undefined, source: scanSource },
                 { status: 'error', message: errorText },
@@ -293,6 +304,7 @@ export default function UniversalScannerDialog({
             }
             setMessage(errorText);
         } finally {
+            window.clearTimeout(timeoutId);
             resolverControllersRef.current.delete(requestController);
             if (
                 requestGeneration === sessionGenerationRef.current &&
