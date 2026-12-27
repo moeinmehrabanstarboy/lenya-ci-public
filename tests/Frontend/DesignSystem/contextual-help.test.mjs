@@ -2020,12 +2020,8 @@ void test('contextual help resolves Workspace vertical routes to published guide
         );
     }
 
-    const gamingTariffPath =
-        '/workspaces/12/branches/4/gaming/tariffs';
-    const readOnlyGamingTariffTargets = [
-        'gaming-overview',
-        'gaming-metrics',
-    ];
+    const gamingTariffPath = '/workspaces/12/branches/4/gaming/tariffs';
+    const readOnlyGamingTariffTargets = ['gaming-overview', 'gaming-metrics'];
     const configurableGamingTariffTargets = [
         'gaming-overview',
         'gaming-metrics',
