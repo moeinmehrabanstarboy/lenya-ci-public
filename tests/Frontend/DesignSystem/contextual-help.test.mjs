@@ -1029,6 +1029,14 @@ void test('every contextual guide and control is translated in all supported loc
         'POS price-list and receiving-account guidance must use localized inline copy',
     );
 
+    assert.ok(
+        operationsLivePage.includes('id="pos-finalization-account-hint"') &&
+            operationsLivePage.includes(
+                'describedBy="pos-finalization-account-hint"',
+            ),
+        'The POS receiving-account selector must announce its localized guidance note',
+    );
+
     for (const key of [
         'operations.purchasing.draftHint',
         'operations.purchasing.receiptHint',
