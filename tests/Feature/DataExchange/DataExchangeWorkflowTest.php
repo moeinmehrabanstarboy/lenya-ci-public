@@ -961,6 +961,8 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
 
         $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+        app(CurrentTenant::class)->set($tenant);
+
         Bus::assertDispatched(
             CreateDataExportJob::class,
             fn (CreateDataExportJob $job): bool => $job->exportId === $exportId,
