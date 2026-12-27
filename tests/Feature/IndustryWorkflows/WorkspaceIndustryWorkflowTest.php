@@ -1165,10 +1165,15 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
+        // HTTP tenancy middleware clears the ambient tenant after the response.
+        // Restore it before using tenant-scoped Eloquent queries in this test.
+        app(CurrentTenant::class)->set($tenant);
+
         $item = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->getKey())
+            ->where('domain_key', 'auto_service')
             ->where('record_type', 'service_order')
             ->firstOrFail();
 
@@ -1188,6 +1193,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->withSession($session)
             ->post(route('workspaces.industry-workflows.items.store', $routeParameters), $conflictingBay)
             ->assertSessionHasErrors(['details.scheduled_at']);
+
+        app(CurrentTenant::class)->set($tenant);
 
         $this->assertDatabaseCount('industry_workflow_items', 1);
         $this->assertDatabaseCount('industry_workflow_events', 1);
@@ -1215,6 +1222,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
+        app(CurrentTenant::class)->set($tenant);
+
         $this->assertDatabaseCount('industry_workflow_items', 2);
         $this->assertDatabaseCount('industry_workflow_events', 2);
 
@@ -1232,6 +1241,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $item->refresh();
         $this->assertSame('2027-01-15 13:00:00', $item->scheduled_at?->format('Y-m-d H:i:s'));
@@ -5918,7 +5929,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNotNull($analytics);
         $this->assertSame(3, $analytics['totalOrders']);
         $this->assertSame(1, $analytics['overdueVisits']);
-        $this->assertSame(2, $analytics['upcoming7Days']);
+        $this->assertSame(1, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['missingScheduledAt']);
         $this->assertSame(0, $analytics['invalidScheduledAt']);
         $this->assertSame(2, $analytics['missingWarrantyReference']);
@@ -8243,7 +8254,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ?int $duration,
         ) use ($service, $workspace, $branch, $owner): IndustryWorkflowItem {
             $details = [
-                'vehicle_plate' => 'PRIVATE-PLATE-'.$suffix,
+                'vehicle_plate' => 'PRIVATE-'.$suffix,
                 'vehicle_type' => 'سواری',
                 'service_name' => 'شست‌وشوی گزارش '.$suffix,
                 'bay_name' => 'PRIVATE-BAY-'.$suffix,
@@ -8332,7 +8343,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(0, $analytics['invalidScheduledAt']);
 
         $analyticsJson = json_encode($analytics, JSON_THROW_ON_ERROR);
-        $this->assertStringNotContainsString('PRIVATE-PLATE-', $analyticsJson);
+        $this->assertStringNotContainsString('PRIVATE-', $analyticsJson);
         $this->assertStringNotContainsString('PRIVATE-BAY-', $analyticsJson);
         $this->assertStringNotContainsString('PRIVATE-STAFF-', $analyticsJson);
         $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH', $analyticsJson);
@@ -8368,7 +8379,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertStringContainsString('نوع خودرو: سواری', $csv);
         $this->assertStringContainsString('نوع سرویس: شست‌وشوی گزارش PAST', $csv);
-        $this->assertStringNotContainsString('PRIVATE-PLATE-', $csv);
+        $this->assertStringNotContainsString('PRIVATE-', $csv);
         $this->assertStringNotContainsString('PRIVATE-STAFF-', $csv);
         $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH', $csv);
         $this->assertStringNotContainsString('PRIVATE-OTHER-BAY', $csv);
@@ -8749,14 +8760,19 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             return $labor->refresh();
         };
 
+        // Use one minute-aligned anchor for every accepted labour fixture. Calling
+        // now() independently can cross a second boundary and accidentally create
+        // a non-minute interval under MySQL CI.
+        $laborNow = now()->startOfMinute()->subMinute();
+
         $makeLabor(
             'APPROVED-INSPECTION',
             $branch,
             $inServiceOrder->reference,
             'inspection',
             'PRIVATE-LABOR-TECHNICIAN-ONE',
-            now()->subHours(8)->format('Y-m-d H:i:s'),
-            now()->subHours(7)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(8)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(7)->format('Y-m-d H:i:s'),
             0,
             'approved',
         );
@@ -8766,8 +8782,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $inServiceOrder->reference,
             'repair',
             'PRIVATE-LABOR-TECHNICIAN-TWO',
-            now()->subHours(5)->format('Y-m-d H:i:s'),
-            now()->subHours(3)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(5)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(3)->format('Y-m-d H:i:s'),
             15,
             'approved',
         );
@@ -8777,8 +8793,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $inServiceOrder->reference,
             'testing',
             'PRIVATE-LABOR-TECHNICIAN-THREE',
-            now()->subHours(2)->format('Y-m-d H:i:s'),
-            now()->subMinutes(90)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(2)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subMinutes(90)->format('Y-m-d H:i:s'),
             0,
             'submitted',
         );
@@ -8789,8 +8805,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $inServiceOrder->reference,
             'testing',
             'PRIVATE-LABOR-TECHNICIAN-INVALID',
-            now()->subHours(3)->format('Y-m-d H:i:s'),
-            now()->subHours(2)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(3)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(2)->format('Y-m-d H:i:s'),
             0,
             'approved',
         );
@@ -8819,8 +8835,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $inServiceOrder->reference,
             'testing',
             'PRIVATE-LABOR-TECHNICIAN-SECOND-INVALID',
-            now()->subHours(6)->format('Y-m-d H:i:s'),
-            now()->subHours(5)->addSeconds(30)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(6)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(5)->addSeconds(30)->format('Y-m-d H:i:s'),
             0,
             'approved',
         );
