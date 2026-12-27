@@ -10241,3 +10241,14 @@ Six tests were added for:
 - Changes are limited to sizing classes and regression contracts. Menu, keyboard, navigation, toggle and select behavior remain unchanged.
 - Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security results must still be verified; no pass is inferred from source changes.
 - NEXT_ACTION: continue the remaining shared controls and visual-accessibility audit. No PR or merge; protected `main` unchanged.
+
+
+## Assistant 2 UX — Feature Discovery search normalization — 2026-12-26
+
+- Active branch: `development`; base HEAD `a2698014ed4d7526a1a4996b4cc75e2956358113`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added `resources/js/lib/search-normalization.ts` and switched Feature Discovery's query and indexed text to the shared normalizer.
+- Persian/Arabic keyboard variants (ي/ی, ك/ک), tatweel, diacritics, zero-width/bidi format characters and Latin combining accents now normalize consistently.
+- Added direct behavior tests and corrected the Feature Discovery test file's missing strict-assert import.
+- No search permissions, catalogue contents, ranking, navigation preferences, pinning, recent-use or telemetry behavior changed.
+- Exact-head formatter, frontend suite/build, Browser/Axe and Security validation must still be checked. MySQL was not rerun by this frontend-only slice; do not infer a database pass.
+- NEXT_ACTION: continue the remaining cross-module search and accessibility work. No PR or merge; protected `main` unchanged.
