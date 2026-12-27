@@ -856,3 +856,12 @@ This section records work performed after the original isolated-branch implement
 - Added the shared AI composer to the existing 44px regression contract.
 - The change affects only minimum-height utilities; message submission, draft handling, voice session state, permissions and transport remain unchanged.
 - Exact-head formatting, frontend contracts/build, browser/Axe and security validation remain required.
+
+
+## Assistant 2 UX — Permission-aware Manufacturing order guidance — 2026-12-26
+
+- Manufacturing order Spotlight now hides the schedule-editing target when the page explicitly reports `canManage=false`; read-only staff retain the order overview and production-progress targets.
+- Managers and pages with unspecified permission retain the original three-step Spotlight.
+- The change uses the existing page capability and live DOM targets. No Manufacturing authorization, scheduling, production, materials, cost or persistence behavior changed.
+- Added a route/role regression contract to the shared contextual-help frontend test.
+- Exact-head formatter, frontend tests/build, Browser/Axe, MySQL and Security checks remain required.
