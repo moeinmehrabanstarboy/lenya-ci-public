@@ -176,6 +176,17 @@ test('resolver response metadata cannot inject private GS1 AIs into the local qu
     assert.match(scannerCore, /gs1 = \{ \.\.\.gs1, \.\.\.parseGs1ElementString\(normalized\.value\) \}/);
 });
 
+test('resolver network concurrency is capped without blocking local-only GS1 scans', () => {
+    assert.match(scannerDialog, /MAX_PENDING_RESOLVER_REQUESTS = 16/);
+    assert.match(scannerDialog, /pendingRef\.current\.size >= MAX_PENDING_RESOLVER_REQUESTS/);
+    assert.match(scannerDialog, /تعداد درخواست‌های شناسایی هم‌زمان به سقف رسیده است/);
+    assert.ok(
+        scannerDialog.indexOf("if (resolverValue === '')") <
+        scannerDialog.indexOf('pendingRef.current.size >= MAX_PENDING_RESOLVER_REQUESTS'),
+        'Internal-only scans must remain local even when resolver concurrency is full.',
+    );
+});
+
 test('resolver requests have a bounded timeout and clear the timer after completion', () => {
     assert.match(scannerDialog, /RESOLVER_TIMEOUT_MS = 15000/);
     assert.match(scannerDialog, /const timeoutId = window\.setTimeout\(\(\) => \{\s*timedOut = true;\s*requestController\.abort\(\)/);
