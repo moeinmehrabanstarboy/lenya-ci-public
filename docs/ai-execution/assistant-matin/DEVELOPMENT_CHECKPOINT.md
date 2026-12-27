@@ -508,3 +508,32 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Live comparison now: 150 ahead / 33 behind development; common base 750458485f80ac9a5798574208905e6bccbc0843. development moved to db4b4264e0b8992128f63ffded5a803026c3e4c1. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
 - Branch divergence increased while other development continued. Keep all work isolated; no merge/rebase/cherry-pick or PR merge. Do not start persistent inventory lot genealogy until an owner-approved reconciliation approach exists.
 - Next: trigger/observe a fresh validation run on the latest code head, review any concrete failures, then continue scanner UI accessibility and device acceptance planning. Local tests and physical-device acceptance remain unverified.
+
+## GS1 sector-specific date AIs 7003/7006/7007/7011 — 2026-12-26
+
+### Implementation
+- JavaScript parser commit `ef2acfa9125709932d837c1c4422961200829056` and PHP parity commit `d74a28bedace88bb025beb48c3336caffd1cc1d2` add GS1 AIs 7003 (expiry date-time YYMMDDhhmm), 7006 (first freeze date YYMMDD), 7007 (harvest date or optional two-date range YYMMDD[YYMMDD]) and 7011 (test-by date with optional hhmm). Both parsers validate numeric lengths, calendar dates, hours and minutes; 7007 validates each date and retains the existing strictly-later end-date rule using the GS1 century window.
+- AI7006 is represented as a six-digit variable field (not a fixed-length parser shortcut) because the official GS1 AI reference marks FNC1 termination as required. Commits `b099e392c6570d4e884d50790327fdb956a9544e` and `b99904a35953507212857399f2bad2140ed8bc9f` move its metadata to the variable-field path and require the separator before a following attribute.
+- Metadata defaults were completed for both runtimes in commits `d0be54be8405807e6af0b43c7dee3d244409a0d2` and `367333877fd23258e50a13470c42a8a61b941dfd`.
+- Scanner review UI now displays all four additional date/traceability attributes (`resources/js/components/workspaces/operations/universal-scanner-dialog.tsx`, commit `baf43e75782aa33c270eaf118b69f2881baa3823`). `GS1_TRACEABILITY_AIS` includes them so scan queue review preserves their raw values.
+
+### Regression coverage
+- JS unit tests: `37e197fcc8de3f3ed6ad022ffdc1530272f7e213`, `2ea4d9b72ad63e01684c90955a3d03d94fab4654`, final assertion correction `4bfa9ca5510b2ae41aca83e17df5b00039930689`.
+- PHP unit tests: `43e48943d9f9bf32a2e7e8ea7aa8454a1d8064db`, `90b556d5f2cef5b5dabf1085908c68b154f826e3`.
+- Frontend integration contract: `343e10dde0fdabbf0341b30dcd5703cbbf7ab1fd` verifies all four AI fields render and are part of the traceability allow-list.
+- Coverage includes 7003 expiration date/time, 7006 first-freeze date, 7007 one/two-date harvest range, 7011 date-only/date-time, invalid calendar values, invalid time fields, truncated lengths, FNC1 boundaries and rejection when AI7006 is not terminated before the next field. Existing AI7007 range-order tests still cover valid year rollover, equal and reversed endpoints.
+- Static inspection: `universal-scanner.test.mjs` has 675 lines / 39 unique test declarations; `BarcodeValueTest.php` has 357 lines / 18 test methods; no duplicate test names. This is static inspection, not proof of test execution.
+
+### GS1 reference basis
+- Official GS1 AI definitions: `https://ref.gs1.org/ai/7003` (N4+N10; FNC1 required), `https://ref.gs1.org/ai/7006` (N4+N6; FNC1 required), `https://ref.gs1.org/ai/7007` (N4+N6[+N6]; FNC1 required), `https://ref.gs1.org/ai/7011` (N4+N6[+N4]; FNC1 required). The 7-series AIs are sector/country/region-specific. This implementation validates the data formats but intentionally does not yet enforce every mandatory GTIN association across all GS1 AIs.
+
+### Exact-head CI and branch state
+- Exact current code/test SHA: `4bfa9ca5510b2ae41aca83e17df5b00039930689`.
+- Tests run `52030106963`: pending; no job rows were returned yet.
+- Security Audit `52030106981`: **success**.
+- Operations MySQL `52030107017`: in progress; migrations against MySQL 8.4 completed successfully; full Laravel suite is still running; rollback/reapply step has not started. No overall MySQL pass claimed.
+- No local Node/PHPUnit/TypeScript/build/browser/device acceptance was executed in this GitHub connector-only session.
+- Live compare: feature branch is **156 commits ahead / 36 behind** `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged; no merge/rebase/cherry-pick is authorized. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Weighted mission estimate approximately **83%**. Remaining: structured lot/serial/expiry allocations linked to immutable inventory movement IDs; wider GS1 mandatory-association and sector applicability rules; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: collect exact-head tests and MySQL result; fix reproduced failures only; continue GS1 consistency/queue behavior/accessibility. Do not add a parallel lot genealogy ledger on this diverged feature branch; wait for an owner-authorized reconciliation with the newer immutable inventory contracts.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
