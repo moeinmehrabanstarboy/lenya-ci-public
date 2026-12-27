@@ -218,13 +218,50 @@ class ProcurementPolicyTest extends TestCase
         $this->assertDatabaseCount('procurement_requests', 0);
     }
 
+    public function test_a_member_cannot_read_procurement_for_another_workspace_in_the_same_tenant(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), [
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری مستقل تدارکات'],
+            [
+                'name' => 'سازمان مستقل تدارکات',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.procurement.index', [
+                'workspace' => $otherWorkspace->getKey(),
+            ]))
+            ->assertForbidden();
+    }
+
     public function test_a_foreign_tenant_cannot_read_or_configure_another_workspace(): void
     {
         [$owner, , $workspace] = $this->businessWorkspace();
         [$foreignOwner, $foreignTenant] = $this->businessWorkspace();
 
-        app(CurrentTenant::class)->set($foreignTenant);
+        $this->actingAs($foreignOwner)
+            ->withSession(['current_tenant_id' => $foreignTenant->getKey()])
+            ->get(route('workspaces.procurement.index', [
+                'workspace' => $workspace->getKey(),
+            ]))
+            ->assertNotFound();
 
+        app(CurrentTenant::class)->set($foreignTenant);
         $this->expectException(ModelNotFoundException::class);
 
         app(WorkspaceProcurementService::class)->configurePolicy($workspace, $foreignOwner, [

@@ -3884,3 +3884,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No local PHP, Node, Composer, MySQL, WAMP, or browser tests were run from this session. The branch is not ready to merge until exact-head CI is green and owner WAMP/browser RTL, responsive, keyboard and accessibility acceptance is complete.
 - PR #174 remains open and Draft. No merge, rebase or cherry-pick was performed. Keep the feature branch isolated from `development` and `main`.
 - Next: verify current-head formatting, focused and full MySQL tests, migration rollback/reapply, frontend contracts/build, and all exact-head CI outcomes; append the actual results here.
+
+
+## Route-level tenant and Workspace authorization coverage — 2026-12-27
+
+- Follow-up parent: `d57c32ac4bf1570eb9c1c6629d79e03f726dc3ca`; feature branch only. `development` was rechecked at `16f468048fc5cc344733b2f2ea81fa781a08f373`; `main` remained `0339f608ea3055254128e7008210a1311838a14d` and was not changed.
+- Static CI identified Pint's required import for `SymfonyComponentHttpFoundationStreamedResponse`; the controller now imports the response type and uses the short type hint in both export actions.
+- Added HTTP-boundary IDOR regressions in addition to the existing service-layer checks: a branch manager/member from Workspace A cannot read fixed assets or procurement data through Workspace B in the same Tenant; a foreign-Tenant owner receives 404 for fixed-asset, branding and procurement pages. Tests re-establish tenant context after dispatch before direct service assertions.
+- The current exact-head d57 CI at time of this change had: security audit success; Industry SQLite focused PHPUnit success; MySQL migrations apply success; full Operations MySQL suite still running; Industry MySQL and migration rollback/reapply still running; static quality failed only on the missing StreamedResponse import/type style. The fix is submitted for a fresh run; these statuses are not final validation of this follow-up.
+- No local WAMP/PHP/Node/MySQL execution was available. Merge readiness still requires clean exact-head static/OpenAPI/frontend/build, Industry MySQL + rollback/reapply, Operations MySQL full suite, full SQLite regression and owner WAMP RTL/responsive/keyboard/accessibility acceptance.
+- PR #174 remains open and Draft; no merge, rebase or cherry-pick is performed.

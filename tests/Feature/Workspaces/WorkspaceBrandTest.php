@@ -60,6 +60,14 @@ final class WorkspaceBrandTest extends TestCase
         $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
         app(CurrentTenant::class)->set($otherTenant);
 
+        $this->actingAs($otherOwner)
+            ->withSession(['current_tenant_id' => $otherTenant->getKey()])
+            ->get(route('workspaces.branding.edit', [
+                'workspace' => $workspace->getKey(),
+            ]))
+            ->assertNotFound();
+
+        app(CurrentTenant::class)->set($otherTenant);
         $this->expectException(NotFoundHttpException::class);
 
         app(UpdateWorkspaceBrand::class)->execute($workspace, $otherOwner, [

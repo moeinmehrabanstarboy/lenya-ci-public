@@ -247,6 +247,15 @@ class WorkspaceFixedAssetTest extends TestCase
             ],
         );
 
+        $this->actingAs($branchManager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.fixed-assets.index', [
+                'workspace' => $otherWorkspace->getKey(),
+            ]))
+            ->assertForbidden();
+
+        app(CurrentTenant::class)->set($tenant);
+
         try {
             $service->update($otherWorkspace, $restrictedAsset, $owner, [
                 'name' => 'تغییر از Workspace دیگر همان Tenant',
@@ -261,7 +270,16 @@ class WorkspaceFixedAssetTest extends TestCase
             ]);
         }
 
-        [$foreignOwner, , $foreignWorkspace] = $this->businessWorkspace();
+        [$foreignOwner, $foreignTenant, $foreignWorkspace] = $this->businessWorkspace();
+
+        $this->actingAs($foreignOwner)
+            ->withSession(['current_tenant_id' => $foreignTenant->getKey()])
+            ->get(route('workspaces.fixed-assets.index', [
+                'workspace' => $workspace->getKey(),
+            ]))
+            ->assertNotFound();
+
+        app(CurrentTenant::class)->set($foreignTenant);
 
         try {
             $service->update($workspace, $restrictedAsset, $foreignOwner, [

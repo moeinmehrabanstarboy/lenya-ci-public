@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class WorkspaceFixedAssetController extends Controller
 {
@@ -274,7 +275,7 @@ final class WorkspaceFixedAssetController extends Controller
         Workspace $workspace,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-    ): \Symfony\Component\HttpFoundation\StreamedResponse {
+    ): StreamedResponse {
         $tenant = $currentTenant->require();
         abort_unless(! $workspace->isArchived(), 404);
         $authorization->assertCanView($workspace, $tenant, $request->user());
@@ -743,7 +744,7 @@ final class WorkspaceFixedAssetController extends Controller
         FixedAssetStocktake $stocktake,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-    ): \Symfony\Component\HttpFoundation\StreamedResponse {
+    ): StreamedResponse {
         $tenant = $currentTenant->require();
         abort_unless(! $workspace->isArchived(), 404);
         $authorization->assertCanView($workspace, $tenant, $request->user());
