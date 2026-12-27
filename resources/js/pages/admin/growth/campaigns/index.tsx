@@ -216,7 +216,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('name', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -226,7 +226,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('industry_id', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         >
                             <option value="">عمومی</option>
                             {industries.map((industry) => (
@@ -244,7 +244,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('objective', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -255,7 +255,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('channel', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -282,7 +282,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                     e.target.value.toUpperCase(),
                                 )
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -293,7 +293,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('starts_at', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -304,7 +304,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('ends_at', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <details className="rounded-xl border bg-muted/20 p-3 md:col-span-2 xl:col-span-4">
@@ -329,7 +329,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                             e.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -342,7 +342,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                             e.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -355,7 +355,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                             e.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                         </div>
@@ -363,7 +363,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                     <div className="flex items-end">
                         <button
                             disabled={form.processing}
-                            className="h-10 w-full rounded-lg bg-primary px-5 font-bold text-primary-foreground disabled:opacity-50"
+                            className="h-11 w-full rounded-lg bg-primary px-5 font-bold text-primary-foreground disabled:opacity-50"
                         >
                             {form.processing ? 'در حال ثبت…' : 'ایجاد پیش‌نویس'}
                         </button>
@@ -428,7 +428,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -442,7 +442,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                         )
                                     }
                                     maxLength={160}
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -818,7 +818,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             {Object.values(reversalForm.errors).length > 0 && (
