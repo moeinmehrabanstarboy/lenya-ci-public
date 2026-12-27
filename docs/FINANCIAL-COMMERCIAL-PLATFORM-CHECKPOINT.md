@@ -4512,3 +4512,38 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - The settlement-scope migration now refuses rollback while any batch, line, line-match or bank-match evidence exists. Both SQLite/MySQL guard triggers remain installed until evidence is safely absent.
 - Extended \`test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten\` to assert that rollback cannot remove the database guards while linked evidence exists.
 - Validation remains pending on GitHub Actions for the latest branch head; no local test result is claimed.
+
+
+### Exact branch and validation checkpoint — 2026-12-26
+
+Repository: moeinmehrabanstarboy/lenya-ci-public
+Active branch: feature/lenya-financial-commercial-platform
+Latest code HEAD at this checkpoint: 50dd74325b810fd6d9d5bf374b4735ef24310211
+Development observed HEAD: 661a7d5aeedbc8b19e44ff830734a15165c66db5
+Main observed HEAD: 0339f608ea3055254128e7008210a1311838a14d
+
+Implementation estimate remains the previously documented conservative assessment: Financial 97%, Commercial 68%, Integrations 92%, Platform 42%, overall 75%. These are implementation estimates only, not coverage or production/merge-readiness claims.
+
+Latest continuation changes on this branch:
+- Added database-level tenant/workspace/account/currency/amount/date/status guards for commerce settlement bank matches.
+- Added exact provider payout-reference matching on SQLite and MySQL.
+- Added immutable lifecycle protection for a bank transaction after it is linked to settlement evidence; the service refuses ignore attempts and DB triggers reject changes to protected financial/provenance fields.
+- Moved service-level link detection after branch authorization to avoid exposing settlement-link state across inaccessible branches.
+- Prevented rollback from dropping settlement guards while settlement evidence exists.
+- Added regression coverage for cross-tenant bank transaction references, linked payout mutation/ignore attempts, and rollback protection.
+- Repaired the fixed-asset regression block that was malformed by an earlier concurrent commit; the foreign-tenant isolation test and immutable event-history test are now separate methods.
+- Four commits in this continuation: 247a74572a80d41767b71eac2e09795c3b3d8635, fb4d2f2840560e4efebdf59fdaff3b5d997a3776, cbce4a8b9dc141a4bb0c7dbe8bc4befd7e7caa12, 50dd74325b810fd6d9d5bf374b4735ef24310211.
+
+Exact-head CI for 50dd74325b810fd6d9d5bf374b4735ef24310211 at the latest poll:
+- Security Audit: success (runs 52030712954 and 52030707652).
+- MySQL 8.4: initial migrations succeeded; complete Laravel test suite was in progress; migration rollback/reapply had not started.
+- SQLite quality workflow: full PHPUnit suite was in progress; subsequent SQLite regressions, migration rollback/reapply, frontend contracts/build and remaining quality steps had not started.
+- No full test suite, rollback/reapply, static-analysis, frontend-build or production-readiness pass is claimed until these exact-head workflows finish.
+- Runtime in this session has PHP 8.4.24 and Node 22.16.0 but no Composer or checked-out project; no local application PHPUnit suite was run.
+
+Latest branch topology:
+- Feature vs development: diverged, 1,739 commits ahead / 1,522 behind; merge base abdd55484c8502d63508554e6a93f324cce50d04.
+- PR #180 remains open and unmerged, head matches this feature, base is main. GitHub reports mergeable=true, but that is not a readiness signal and does not resolve the incorrect base or divergent history.
+- Main and development were not changed by this continuation. No PR retarget, rebase, merge, cherry-pick or force-push was performed.
+
+Next action: collect exact-head SQLite and MySQL suite results and the final migration rollback/reapply outcomes. Fix only reproduced failures. After validation, complete the documented remaining cross-module reconciliation cases and obtain owner-approved official provider/tax/KMS, legal-retention, real backup-restore/RPO/RTO and support/SLA evidence. Branch synchronization and PR-base correction remain owner-gated; do not merge without explicit approval.
