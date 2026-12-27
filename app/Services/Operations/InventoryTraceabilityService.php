@@ -831,6 +831,266 @@ class InventoryTraceabilityService
      * Material-issue reversals are full reversals, so their original allocations
      * must be restored verbatim instead of selecting newly available FEFO stock.
      */
+    /**
+     * Restore the exact finished-good lot/serial identities for a partial
+     * manufacturing output reversal. Earlier reversals are subtracted per
+     * identity; the next reversal consumes the remaining output lots by FEFO.
+     */
+    public function restoreManufacturingOutputReversal(
+        int $tenantId,
+        int $workspaceId,
+        int $outputId,
+        int $originalMovementId,
+        int $reversalMovementId,
+        User $actor,
+    ): void {
+        $output = DB::table('manufacturing_production_outputs')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $outputId)
+            ->lockForUpdate()
+            ->first(['id', 'production_order_id', 'product_id', 'warehouse_id', 'quantity', 'inventory_movement_id']);
+
+        if (! $output || (int) $output->inventory_movement_id !== $originalMovementId) {
+            $this->invalid('رسید تولید برای بازیابی شناسه‌های بچ/سریال معتبر نیست.');
+        }
+
+        $original = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $output->product_id)
+            ->where('warehouse_id', $output->warehouse_id)
+            ->where('id', $originalMovementId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
+
+        $reversal = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $output->product_id)
+            ->where('warehouse_id', $output->warehouse_id)
+            ->where('id', $reversalMovementId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
+
+        if (! $original
+            || $original->type !== 'manufacturing_output'
+            || $original->reference_type !== 'manufacturing_order'
+            || (int) $original->reference_id !== (int) $output->production_order_id
+            || Decimal::compare((string) $original->quantity, (string) $output->quantity) !== 0
+            || ! $reversal
+            || $reversal->type !== 'manufacturing_output_reversal'
+            || $reversal->reference_type !== 'manufacturing_output_reversal'
+            || (int) $reversal->reference_id !== $outputId
+            || Decimal::compare((string) $reversal->quantity, '0') >= 0) {
+            $this->invalid('گردش تولید و برگشت برای بازیابی دقیق ردیابی بچ یا سریال سازگار نیستند.');
+        }
+
+        $originalAllocations = DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_traceability_units as units', function ($join): void {
+                $join->on('units.id', '=', 'allocations.traceability_unit_id')
+                    ->on('units.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('units.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('units.product_id', '=', 'allocations.product_id');
+            })
+            ->where('allocations.tenant_id', $tenantId)
+            ->where('allocations.workspace_id', $workspaceId)
+            ->where('allocations.product_id', $output->product_id)
+            ->where('allocations.movement_id', $originalMovementId)
+            ->orderBy('units.id')
+            ->get([
+                'allocations.traceability_unit_id',
+                'allocations.quantity',
+                'units.kind',
+                'units.expiry_ai',
+                'units.best_before_ai',
+                'units.sell_by_ai',
+            ]);
+
+        $existingCurrent = DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $output->product_id)
+            ->where('movement_id', $reversalMovementId)
+            ->orderBy('traceability_unit_id')
+            ->get(['traceability_unit_id', 'quantity']);
+
+        if ($originalAllocations->isEmpty()) {
+            if ($existingCurrent->isNotEmpty()) {
+                $this->invalid('برگشت تولید دارای ردیابی است اما رسید اصلی شناسه ردیابی ندارد.');
+            }
+
+            return;
+        }
+
+        $originalTotal = '0.0000';
+        foreach ($originalAllocations as $allocation) {
+            $originalTotal = Decimal::add($originalTotal, (string) $allocation->quantity);
+        }
+        if (Decimal::compare($originalTotal, (string) $original->quantity) !== 0) {
+            $this->invalid('تخصیص ردیابی رسید تولید کامل نیست؛ برگشت خودکار مجاز نیست.');
+        }
+
+        $priorMovementRows = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $output->product_id)
+            ->where('warehouse_id', $output->warehouse_id)
+            ->where('type', 'manufacturing_output_reversal')
+            ->where('reference_type', 'manufacturing_output_reversal')
+            ->where('reference_id', $outputId)
+            ->where('id', '!=', $reversalMovementId)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id', 'quantity']);
+
+        $priorMovementIds = $priorMovementRows->pluck('id')->map(
+            static fn ($id): int => (int) $id,
+        )->all();
+        $priorAllocations = [];
+        if ($priorMovementIds !== []) {
+            $priorAllocations = DB::table('operations_inventory_movement_traceability')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $output->product_id)
+                ->whereIn('movement_id', $priorMovementIds)
+                ->select('traceability_unit_id')
+                ->selectRaw('SUM(quantity) as quantity')
+                ->groupBy('traceability_unit_id')
+                ->get()
+                ->mapWithKeys(static fn (object $row): array => [
+                    (string) $row->traceability_unit_id => Decimal::add((string) $row->quantity, '0'),
+                ])
+                ->all();
+        }
+
+        $priorReversedTotal = '0.0000';
+        foreach ($priorMovementRows as $priorMovement) {
+            if (Decimal::compare((string) $priorMovement->quantity, '0') >= 0) {
+                $this->invalid('علامت گردش برگشت قبلی خروجی تولید معتبر نیست.');
+            }
+            $priorReversedTotal = Decimal::add(
+                $priorReversedTotal,
+                substr((string) $priorMovement->quantity, 1),
+            );
+        }
+
+        $currentReversalQuantity = substr((string) $reversal->quantity, 1);
+        $remainingOutputQuantity = Decimal::subtract(
+            (string) $original->quantity,
+            $priorReversedTotal,
+        );
+        if (Decimal::compare($currentReversalQuantity, $remainingOutputQuantity) > 0) {
+            $this->invalid('مقدار برگشت جدید از خروجی ردیابی‌شده باقی‌مانده بیشتر است.');
+        }
+
+        $currentYear = (int) gmdate('Y');
+        $availableUnits = $originalAllocations->map(function (object $row) use ($priorAllocations): object {
+            $alreadyReversed = $priorAllocations[(string) $row->traceability_unit_id] ?? '0.0000';
+            $available = Decimal::subtract((string) $row->quantity, $alreadyReversed);
+            if (Decimal::compare($available, '0') < 0) {
+                $this->invalid('جمع برگشت‌های قبلی از مقدار بچ یا سریال تولیدشده بیشتر است.');
+            }
+
+            $row->available_quantity = $available;
+
+            return $row;
+        })->filter(
+            static fn (object $row): bool => Decimal::compare((string) $row->available_quantity, '0') > 0,
+        )->all();
+
+        usort(
+            $availableUnits,
+            static function (object $left, object $right) use ($currentYear): int {
+                $dateKey = static function (object $unit) use ($currentYear): string {
+                    $keys = [];
+                    foreach (['expiry_ai', 'best_before_ai', 'sell_by_ai'] as $field) {
+                        $encoded = $unit->{$field};
+                        if (! is_string($encoded) || $encoded === '') {
+                            continue;
+                        }
+
+                        try {
+                            $keys[] = BarcodeValue::gs1DateSortKey($encoded, $currentYear);
+                        } catch (\Throwable) {
+                            // Invalid historical dates sort after valid FEFO dates.
+                        }
+                    }
+
+                    return $keys === [] ? '99999999' : min($keys);
+                };
+
+                $dateComparison = strcmp($dateKey($left), $dateKey($right));
+
+                return $dateComparison !== 0
+                    ? $dateComparison
+                    : ((int) $left->traceability_unit_id <=> (int) $right->traceability_unit_id);
+            },
+        );
+
+        $remaining = $currentReversalQuantity;
+        $expected = [];
+        foreach ($availableUnits as $unit) {
+            if (Decimal::compare($remaining, '0') <= 0) {
+                break;
+            }
+
+            $available = (string) $unit->available_quantity;
+            if ($unit->kind === 'serial') {
+                if (Decimal::compare($available, '1.0000') !== 0) {
+                    $this->invalid('مانده سریال تولیدشده باید دقیقاً یک واحد باشد.');
+                }
+                if (Decimal::compare($remaining, '1.0000') < 0) {
+                    $this->invalid('برگشت جزئی از یک شماره سریال مجاز نیست.');
+                }
+                $allocationQuantity = '1.0000';
+            } elseif ($unit->kind === 'lot') {
+                $allocationQuantity = Decimal::compare($available, $remaining) <= 0
+                    ? $available
+                    : $remaining;
+            } else {
+                $this->invalid('نوع شناسه ردیابی خروجی تولید معتبر نیست.');
+            }
+
+            $expected[] = [
+                'traceability_unit_id' => (int) $unit->traceability_unit_id,
+                'quantity' => $allocationQuantity,
+            ];
+            $remaining = Decimal::subtract($remaining, $allocationQuantity);
+        }
+
+        if (Decimal::compare($remaining, '0') !== 0) {
+            $this->invalid('مقدار برگشت از موجودی بچ‌ها یا سریال‌های تولیدشده بیشتر است.');
+        }
+
+        $expectedById = collect($expected)->sortBy('traceability_unit_id')->values()->all();
+        if ($existingCurrent->isNotEmpty()) {
+            $actual = $existingCurrent->map(static fn (object $row): array => [
+                'traceability_unit_id' => (int) $row->traceability_unit_id,
+                'quantity' => Decimal::add((string) $row->quantity, '0'),
+            ])->values()->all();
+
+            if ($actual !== $expectedById) {
+                $this->invalid('تخصیص ردیابی برگشت قبلی با برگشت فعلی خروجی تولید یکسان نیست.');
+            }
+
+            return;
+        }
+
+        foreach ($expected as $allocation) {
+            DB::table('operations_inventory_movement_traceability')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'product_id' => (int) $output->product_id,
+                'movement_id' => $reversalMovementId,
+                'traceability_unit_id' => $allocation['traceability_unit_id'],
+                'quantity' => $allocation['quantity'],
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+            ]);
+        }
+    }
+
     public function mirrorReversalAllocations(
         int $tenantId,
         int $workspaceId,
