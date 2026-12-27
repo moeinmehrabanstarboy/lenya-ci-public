@@ -1636,6 +1636,15 @@ export default function OperationsLivePage({
             let cappedLines = 0;
             let weightLines = 0;
             let traceabilityLines = 0;
+            const receiptDraftValues: Record<string, string> = { ...values };
+            const readReceiptDraft = (name: string, fallback = '') =>
+                Object.prototype.hasOwnProperty.call(receiptDraftValues, name)
+                    ? receiptDraftValues[name]
+                    : fallback;
+            const writeReceiptDraft = (name: string, value: string) => {
+                receiptDraftValues[name] = value;
+                set(name, value);
+            };
 
             for (const item of matched) {
                 const orderLine = receiptLines.find(
@@ -1665,7 +1674,7 @@ export default function OperationsLivePage({
                 const traceabilityKey = prefix + '_traceability';
                 const existingTraceability = (() => {
                     try {
-                        const parsed = JSON.parse(val(traceabilityKey, '[]'));
+                        const parsed = JSON.parse(readReceiptDraft(traceabilityKey, '[]'));
                         return Array.isArray(parsed)
                             ? parsed as { raw_value: string; quantity: string; format: string | null }[]
                             : [];
@@ -1676,9 +1685,7 @@ export default function OperationsLivePage({
                 const existingTraceabilityQuantity =
                     sumDecimalAmounts(existingTraceability.map((entry) => entry.quantity)) ?? '0.0000';
                 const traceabilityScan = receiptTraceabilityFromScan(item);
-                const entered = Object.prototype.hasOwnProperty.call(values, draftKey)
-                    ? values[draftKey]
-                    : '0';
+                const entered = readReceiptDraft(draftKey, '0');
                 if (
                     (existingTraceability.length > 0 || traceabilityScan !== null) &&
                     compareDecimalAmounts(entered, existingTraceabilityQuantity) !== 0
@@ -1708,9 +1715,9 @@ export default function OperationsLivePage({
                 const accepted = remainingComparison > 0 ? remaining : requested;
 
                 if (remainingComparison > 0) cappedLines += 1;
-                set(draftKey, accepted);
+                writeReceiptDraft(draftKey, accepted);
                 if (traceabilityScan !== null) {
-                    set(
+                    writeReceiptDraft(
                         traceabilityKey,
                         JSON.stringify([...existingTraceability, traceabilityScan]),
                     );
@@ -1721,8 +1728,8 @@ export default function OperationsLivePage({
                     const expiryLabel = metadata['17']
                         ? '؛ انقضا ' + metadata['17']
                         : '';
-                    const previousSummary = val(prefix + '_traceability_summary');
-                    set(
+                    const previousSummary = readReceiptDraft(prefix + '_traceability_summary');
+                    writeReceiptDraft(
                         prefix + '_traceability_summary',
                         [previousSummary, identityLabel + expiryLabel].filter(Boolean).join('، '),
                     );
