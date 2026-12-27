@@ -7146,6 +7146,30 @@ final class WorkspaceIndustryWorkflowService
             }
 
             if ($toStatus === 'in_service') {
+                if (($settings['require_schedule_before_service'] ?? false) === true) {
+                    $scheduledAt = trim((string) ($details['scheduled_at'] ?? ''));
+                    if ($scheduledAt === '') {
+                        throw ValidationException::withMessages([
+                            'details.scheduled_at' => 'طبق تنظیمات کارواش، زمان برنامه‌ریزی باید پیش از شروع خدمت ثبت شود.',
+                        ]);
+                    }
+
+                    $duration = trim((string) ($details['duration_minutes'] ?? ''));
+                    if (preg_match('/^\\d+$/D', $duration) !== 1 || (int) $duration < 1) {
+                        throw ValidationException::withMessages([
+                            'details.duration_minutes' => 'طبق تنظیمات کارواش، مدت معتبر و مثبت خدمت باید پیش از شروع ثبت شود.',
+                        ]);
+                    }
+
+                    try {
+                        CarbonImmutable::parse($scheduledAt);
+                    } catch (\\Throwable) {
+                        throw ValidationException::withMessages([
+                            'details.scheduled_at' => 'زمان برنامه‌ریزی کارواش معتبر نیست.',
+                        ]);
+                    }
+                }
+
                 $requiredFields = [
                     'require_wash_staff_before_service' => 'wash_staff_reference',
                     'require_service_price_reference_before_service' => 'service_price_reference',
