@@ -6575,10 +6575,18 @@ class SharedOperationsService
         array $data,
         bool $includeCategory = true,
     ): string {
-        $items = array_map(static fn (array $item): array => [
-            'order_item_id' => (int) $item['order_item_id'],
-            'quantity' => Decimal::add((string) $item['quantity'], '0.0000'),
-        ], $data['items']);
+        $items = array_map(static function (array $item): array {
+            $normalized = [
+                'order_item_id' => (int) $item['order_item_id'],
+                'quantity' => Decimal::add((string) $item['quantity'], '0.0000'),
+            ];
+
+            if (isset($item['purchase_receipt_item_id'])) {
+                $normalized['purchase_receipt_item_id'] = (int) $item['purchase_receipt_item_id'];
+            }
+
+            return $normalized;
+        }, $data['items']);
 
         usort($items, static fn (array $left, array $right): int => $left['order_item_id'] <=> $right['order_item_id']);
 
@@ -6643,6 +6651,48 @@ class SharedOperationsService
             if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) {
                 throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
             }
+
+            $supplierCreditReceiptId = null;
+            $supplierCreditReceiptCount = 0;
+            if ($hasSupplierCreditNote) {
+                $selectedPayable = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $orderId)
+                    ->where('id', (int) $data['supplier_credit_note_payable_id'])
+                    ->whereNull('payroll_slip_id')
+                    ->whereNotNull('journal_entry_id')
+                    ->whereIn('status', ['open', 'partially_paid'])
+                    ->lockForUpdate()
+                    ->first(['id', 'purchase_receipt_id']);
+
+                if (! $selectedPayable || $selectedPayable->purchase_receipt_id === null) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_note_payable_id' => 'برای اعتبار مرجوعی باید پرداختنی قطعی همان سفارش و دارای رسید مشخص انتخاب شود.',
+                    ]);
+                }
+
+                $selectedReceipt = DB::table('operations_purchase_receipts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $orderId)
+                    ->where('id', (int) $selectedPayable->purchase_receipt_id)
+                    ->first(['id']);
+
+                if (! $selectedReceipt) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_note_payable_id' => 'رسید متصل به پرداختنی انتخاب‌شده متعلق به این سفارش نیست.',
+                    ]);
+                }
+
+                $supplierCreditReceiptId = (int) $selectedReceipt->id;
+                $supplierCreditReceiptCount = DB::table('operations_purchase_receipts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $orderId)
+                    ->count();
+            }
+
             $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data, false);
             $existingReturn = DB::table('operations_purchase_returns')
                 ->where('tenant_id', $tenant->getKey())
@@ -6680,6 +6730,92 @@ class SharedOperationsService
                 if (! $item) {
                     throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
                 }
+
+                $purchaseReceiptItemId = null;
+                if ($supplierCreditReceiptId !== null) {
+                    $receiptItemCandidates = DB::table('operations_purchase_receipt_items')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('receipt_id', $supplierCreditReceiptId)
+                        ->where('purchase_order_item_id', (int) $item->id)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get(['id', 'quantity']);
+
+                    $requestedReceiptItemId = $line['purchase_receipt_item_id'] ?? null;
+                    if ($requestedReceiptItemId !== null && $requestedReceiptItemId !== '') {
+                        $requestedReceiptItemId = filter_var($requestedReceiptItemId, FILTER_VALIDATE_INT);
+                        if ($requestedReceiptItemId === false || $requestedReceiptItemId < 1) {
+                            throw ValidationException::withMessages([
+                                'items' => 'شناسه ریزقلم رسید برای تخصیص اعتبار تأمین‌کننده معتبر نیست.',
+                            ]);
+                        }
+                        $receiptItem = $receiptItemCandidates->firstWhere('id', $requestedReceiptItemId);
+                    } else {
+                        $receiptItem = $receiptItemCandidates->count() === 1
+                            ? $receiptItemCandidates->first()
+                            : null;
+                    }
+
+                    if ($receiptItem === null) {
+                        throw ValidationException::withMessages([
+                            'items' => 'هر قلم اعتبار تأمین‌کننده باید به یک ریزقلم یکتای رسید انتخاب‌شده تخصیص یابد.',
+                        ]);
+                    }
+
+                    $legacyReturnQuantities = DB::table('operations_purchase_return_items as previous_items')
+                        ->join('operations_purchase_returns as previous_returns', function ($join): void {
+                            $join->on('previous_returns.id', '=', 'previous_items.purchase_return_id')
+                                ->on('previous_returns.tenant_id', '=', 'previous_items.tenant_id')
+                                ->on('previous_returns.workspace_id', '=', 'previous_items.workspace_id');
+                        })
+                        ->where('previous_items.tenant_id', $tenant->getKey())
+                        ->where('previous_items.workspace_id', $workspace->getKey())
+                        ->where('previous_returns.purchase_order_id', $orderId)
+                        ->where('previous_items.purchase_order_item_id', (int) $item->id)
+                        ->whereNull('previous_items.purchase_receipt_item_id')
+                        ->orderBy('previous_items.id')
+                        ->pluck('previous_items.quantity');
+
+                    if ($legacyReturnQuantities->isNotEmpty()
+                        && ($supplierCreditReceiptCount > 1 || $receiptItemCandidates->count() > 1)) {
+                        throw ValidationException::withMessages([
+                            'items' => 'مرجوعی‌های قدیمی این قلم به رسید مشخصی متصل نیستند؛ تخصیص جدید تا تعیین تکلیف سابقه مبهم مجاز نیست.',
+                        ]);
+                    }
+
+                    $allocatedReturnQuantities = DB::table('operations_purchase_return_items')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('purchase_receipt_item_id', (int) $receiptItem->id)
+                        ->orderBy('id')
+                        ->pluck('quantity');
+
+                    $alreadyReturnedFromReceipt = $this->sumDecimalValues($allocatedReturnQuantities);
+                    if ($supplierCreditReceiptCount === 1 && $receiptItemCandidates->count() === 1) {
+                        $alreadyReturnedFromReceipt = Decimal::add(
+                            $alreadyReturnedFromReceipt,
+                            $this->sumDecimalValues($legacyReturnQuantities),
+                        );
+                    }
+
+                    $receiptAvailable = Decimal::compare((string) $receiptItem->quantity, $alreadyReturnedFromReceipt) > 0
+                        ? Decimal::subtract((string) $receiptItem->quantity, $alreadyReturnedFromReceipt)
+                        : '0.0000';
+
+                    if (Decimal::compare((string) $line['quantity'], $receiptAvailable) > 0) {
+                        throw ValidationException::withMessages([
+                            'quantity' => 'مقدار مرجوعی از مانده همین ریزقلم رسید انتخاب‌شده بیشتر است.',
+                        ]);
+                    }
+
+                    $purchaseReceiptItemId = (int) $receiptItem->id;
+                } elseif (isset($line['purchase_receipt_item_id'])) {
+                    throw ValidationException::withMessages([
+                        'items' => 'تخصیص ریزقلم رسید فقط همراه با انتخاب پرداختنی اعتبار تأمین‌کننده مجاز است.',
+                    ]);
+                }
+
                 $received = $this->sumDecimalValues(
                     DB::table('operations_purchase_receipt_items')
                         ->where('tenant_id', $tenant->id)
@@ -6709,8 +6845,14 @@ class SharedOperationsService
                     ->where('id', $item->id)
                     ->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_purchase_return_items')->insert([
-                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_return_id' => $returnId,
-                    'purchase_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
+                    'tenant_id' => $tenant->id,
+                    'workspace_id' => $workspace->id,
+                    'purchase_return_id' => $returnId,
+                    'purchase_order_item_id' => $item->id,
+                    'purchase_receipt_item_id' => $purchaseReceiptItemId,
+                    'quantity' => $line['quantity'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
             }
             if (isset($data['refund_amount'])) {
