@@ -10401,3 +10401,20 @@ Six tests were added for:
 - No payment route, ledger posting, financial authorization or persistence logic changed.
 - Exact-head formatting, frontend contracts/build, SQLite, MySQL and Security validation remain required.
 - NEXT_ACTION: verify exact-head CI and continue remaining operation/vertical guidance and accessibility review.
+
+
+## Assistant 2 UX — Final permission-aware Store / Operations handoff — 2026-12-27
+
+- Code HEAD validated for this handoff: 347aa60e0058297d11c625025b1b6ba174800e93; active branch: development.
+- Added read-only-safe contextual Spotlight targets for Operations Parties, Catalog and Sales, plus Store Products, Purchases, Sales, Returns, Orders, Customers and Suppliers. Their disabled primary write panel is omitted while overview/navigation remain.
+- Inventory Spotlights use the distinct server-provided canManageInventory capability on both Operations and Store Inventory routes; a generic canManage=true does not override an explicit inventory denial.
+- Store Purchase Payments Spotlight now respects the server-provided canPay capability; read-only users keep the overview and orders steps but do not receive a payment-entry step pointing to a form absent from the page.
+- Regression tests cover default, granted and denied capabilities across these routes and bind the conditional payment target to its real page form.
+- Formatter: Oxfmt push workflow 52166309225 completed successfully and produced formatter commit 347aa60.
+- Security audit: workflow_dispatch run 52166371951 completed successfully on 347aa60e0058297d11c625025b1b6ba174800e93.
+- MySQL 8.4: run 52166369332 is in progress (5/10 steps completed at checkpoint refresh; no failed step).
+- Full tests: run 52166367178 is pending with no job started at checkpoint refresh; no pass is claimed.
+- PR security event 52166373521 reports action_required; the push/workflow_dispatch security audit above passed.
+- Manual Browser/Axe, local WAMP visual acceptance, keyboard traversal, mobile breakpoints and screen-reader acceptance remain outstanding.
+- Main observed at 0339f608ea3055254128e7008210a1311838a14d and unchanged. PR #182 remains open and unmerged. No AI/Flame source or behavior changed.
+- NEXT_ACTION: complete the exact code-HEAD tests and MySQL run; resolve any evidence-backed failure, then continue the remaining non-report contextual-help inventory and the 131-page responsive/WCAG acceptance work.
