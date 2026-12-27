@@ -3958,6 +3958,94 @@ class SharedOperationsServiceTest extends TestCase
         ], $page['guideCounts']);
     }
 
+
+    public function test_store_catalog_primary_and_variant_barcodes_reconcile_the_shared_registry(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('یکپارچگی رجیستری بارکد تنوع');
+        $operations = app(SharedOperationsService::class);
+        $catalog = app(StoreCatalogExtensionService::class);
+        $baseProductId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'scanner-store-registry-base',
+            'name' => 'کالای پایه',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => 'STORE-BASE-PRIMARY-001',
+        ]);
+
+        $variantId = $catalog->createVariant($workspace->getKey(), $baseProductId, $owner, [
+            'name' => 'قرمز',
+            'barcode' => 'STORE-VARIANT-PRIMARY-001',
+            'attributes' => ['color' => 'red'],
+            'idempotency_key' => 'scanner-store-registry-variant',
+        ]);
+
+        $variantPrimary = DB::table('operations_product_barcodes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $variantId)
+            ->where('value', 'STORE-VARIANT-PRIMARY-001')
+            ->first();
+        self::assertNotNull($variantPrimary);
+        self::assertTrue((bool) $variantPrimary->is_primary);
+
+        $catalog->updateVariant($workspace->getKey(), $variantId, $owner, 1, [
+            'idempotency_key' => 'scanner-store-registry-variant-update',
+            'name' => 'قرمز',
+            'barcode' => 'STORE-VARIANT-PRIMARY-002',
+            'attributes' => ['color' => 'red'],
+        ]);
+
+        $variantRows = DB::table('operations_product_barcodes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $variantId)
+            ->get()
+            ->keyBy('value');
+        self::assertFalse((bool) $variantRows['STORE-VARIANT-PRIMARY-001']->is_primary);
+        self::assertSame('active', $variantRows['STORE-VARIANT-PRIMARY-001']->status);
+        self::assertTrue((bool) $variantRows['STORE-VARIANT-PRIMARY-002']->is_primary);
+
+        $catalog->updateBaseProduct($workspace->getKey(), $baseProductId, $owner, 1, [
+            'idempotency_key' => 'scanner-store-registry-base-update',
+            'name' => 'کالای پایه',
+            'sku' => (string) DB::table('operations_products')->where('id', $baseProductId)->value('sku'),
+            'barcode' => 'STORE-BASE-PRIMARY-002',
+            'unit' => 'عدد',
+            'category_id' => null,
+            'attributes' => [],
+        ]);
+
+        $baseRows = DB::table('operations_product_barcodes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $baseProductId)
+            ->get()
+            ->keyBy('value');
+        self::assertFalse((bool) $baseRows['STORE-BASE-PRIMARY-001']->is_primary);
+        self::assertTrue((bool) $baseRows['STORE-BASE-PRIMARY-002']->is_primary);
+        self::assertSame(
+            $variantId,
+            $operations->resolveProductBarcode($workspace->getKey(), $owner, 'STORE-VARIANT-PRIMARY-002')['product']['id'],
+        );
+        self::assertSame(
+            $baseProductId,
+            $operations->resolveProductBarcode($workspace->getKey(), $owner, 'STORE-BASE-PRIMARY-002')['product']['id'],
+        );
+
+        try {
+            $catalog->createVariant($workspace->getKey(), $baseProductId, $owner, [
+                'name' => 'تنوع با شناسه تکراری',
+                'barcode' => 'STORE-BASE-PRIMARY-001',
+                'attributes' => ['color' => 'blue'],
+                'idempotency_key' => 'scanner-store-registry-conflict',
+            ]);
+            self::fail('A Store variant must not claim a base product secondary barcode alias.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('value', $exception->errors());
+        }
+    }
+
     public function test_store_catalog_base_and_variant_barcodes_reject_supplemental_gs1_metadata(): void
     {
         [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی بارکد تنوع فروشگاهی');
