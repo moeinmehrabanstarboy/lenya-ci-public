@@ -10047,3 +10047,14 @@ Six tests were added for:
 - Previous exact-head test workflow on `4bab7220` remained in progress; MySQL workflow for that SHA was cancelled by subsequent pushes. Do not count as complete.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge/rebase/force push. Local WAMP and real browser/mobile/keyboard/screen-reader acceptance remain pending.
 - NEXT: poll the existing code/test CI; if cancelled/incomplete, rerun supported checks on the latest development tip using repository workflow controls or owner-side commands. Continue remaining UX roadmap domains and keep the branch off the merge-ready list until exact-head CI and owner acceptance pass.
+
+
+## Assistant 2 UX — Hospitality shared-page aliases — 2026-12-26
+
+- Active branch: `development`; current code/test head at this checkpoint: `f56cb172f35ca4e46a74374233d278498b5d37e1`; documentation log commit: `2bd986478ae881cdf31f07df36d0e68c328b2d6c`.
+- Protected `main` last verified at `0339f608ea3055254128e7008210a1311838a14d`; no main write, PR, rebase or merge.
+- Added exact Hospitality contextual guide and Spotlight coverage for the existing shared-page aliases `check-in`, `rates`, `rooms`, `room-types`; reused real overview/metrics/navigation targets.
+- Implementation/test history: `53db37d1bad35b5c0a096fa28e546eed3b0a0fcc`; corrected regex: `7230b65a1ae8a891c4b4faaef9ddade3215cb06d`; formatter success produced `f56cb172f35ca4e46a74374233d278498b5d37e1`.
+- Changed files: `resources/js/lib/contextual-help-routes.ts`, `resources/js/lib/contextual-article-routes.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- Formatter on the corrected SHA passed. Exact frontend/PHP/DB/Security/Browser validation on the latest formatted head is still pending. Local WAMP, mobile, keyboard and screen-reader review has not run.
+- NEXT: poll latest Tests/MySQL/Security workflows, update this checkpoint with results; fix only evidence-backed failures, then continue remaining vertical workflow/form accessibility.
