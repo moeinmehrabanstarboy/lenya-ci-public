@@ -10378,3 +10378,15 @@ Six tests were added for:
 - Fixed one missing parenthesis in the manufacturing legacy barcode filter. The exact-head PHPUnit run showed a ParseError at ManufacturingService line 4081, cascading to 215 errors/60 failures.
 - Security audit passed; MySQL was still running at last poll. Fresh exact-head SQLite/MySQL verification required.
 - No merge, rebase or history sync; main unchanged.
+
+
+## Universal Scanner — exact-head static-quality redeclaration fix — 2026-12-27
+
+- Starting branch HEAD: `baa7daf105355e705601ad48e1964bffd87508ad`; branch: `feature/lenya-universal-scanner`.
+- Investigated exact-head GitHub Actions run `52040723273`: the full SQLite PHPUnit step passed, the MySQL operations run `52040723252` passed, and security audit `52040727813` passed. The quality job stopped at static analysis before frontend contract tests/build because two top-level test declarations collided.
+- Removed the repeated `KeyboardWedgeAdapter` import from `tests/Frontend/Scanner/universal-scanner.test.mjs` and removed the second top-level `manufacturingService` declaration from `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`; both files retain and reuse their original imports/bindings.
+- Narrowed `ScanMatch.status` in `resources/js/lib/universal-scanner-core.d.mts` to the explicit supported status literals, removing a redundant `| string` type constituent. Runtime scanner behavior is unchanged.
+- Updated both development and scanner-specific checkpoints. Exact-head CI for the new commit must still run; no success is claimed for the new SHA until those workflows finish.
+- Development observed at `0139988e699a88ae8761c08e6b737bb18c1ac305`; comparison remains diverged (285 ahead / 203 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #181 remains open and currently targets `main`; it was not retargeted, modified, or merged. No rebase, merge, cherry-pick or force push was performed.
+- NEXT: verify exact-head quality, frontend scanner contracts, build, SQLite/MySQL and security. Continue the documented remaining device/browser/Axe/manual scanner acceptance after CI. Keep lot/serial genealogy separate until its persistence contract is designed against immutable inventory movements.

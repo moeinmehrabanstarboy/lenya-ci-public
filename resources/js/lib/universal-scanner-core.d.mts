@@ -18,7 +18,7 @@ export type ScanProduct = {
 };
 
 export type ScanMatch = {
-    status?: 'matched' | 'unknown' | 'inactive' | 'ambiguous' | 'error' | string;
+    status?: 'matched' | 'unknown' | 'inactive' | 'ambiguous' | 'error';
     product?: ScanProduct;
     matched_by?: string;
     message?: string;

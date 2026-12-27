@@ -274,13 +274,6 @@ const manufacturingPage = readFileSync(
     'utf8',
 );
 
-const manufacturingService = readFileSync(
-    new URL(
-        '../../../app/Services/Manufacturing/ManufacturingService.php',
-        import.meta.url,
-    ),
-    'utf8',
-);
 
 const manufacturingRoutes = readFileSync(
     new URL('../../../routes/manufacturing.php', import.meta.url),

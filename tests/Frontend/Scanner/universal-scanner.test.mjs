@@ -795,7 +795,6 @@ test('pause, resume, cancel and apply control session lifecycle', () => {
     assert.equal(cancelled.uniqueCount, 0);
 });
 
-import { KeyboardWedgeAdapter } from '../../../resources/js/lib/universal-scanner-core.mjs';
 
 test('keyboard wedge adapter requires its own field and a configured terminator', () => {
     const adapter = new KeyboardWedgeAdapter({ minLength: 4, maxInterKeyDelayMs: 100 });
