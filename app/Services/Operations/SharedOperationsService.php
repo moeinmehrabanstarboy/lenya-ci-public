@@ -3152,17 +3152,72 @@ class SharedOperationsService
         });
     }
 
-    public function receiveManufacturingStock(int $workspaceId, User $actor, int $productId, int $warehouseId, string $quantity, string $unitCost, string $currency, string $idempotencyKey, int $productionOrderId, string $reason): int
-    {
-        return DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity, $unitCost, $currency, $idempotencyKey, $productionOrderId, $reason): int {
+    public function receiveManufacturingStock(
+        int $workspaceId,
+        User $actor,
+        int $productId,
+        int $warehouseId,
+        string $quantity,
+        string $unitCost,
+        string $currency,
+        string $idempotencyKey,
+        int $productionOrderId,
+        string $reason,
+        array $traceability = [],
+    ): int {
+        return DB::transaction(function () use (
+            $workspaceId,
+            $actor,
+            $productId,
+            $warehouseId,
+            $quantity,
+            $unitCost,
+            $currency,
+            $idempotencyKey,
+            $productionOrderId,
+            $reason,
+            $traceability,
+        ): int {
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]);
             if ($branchIds === null) {
                 throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
             }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
-            $this->applyStock((int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId, $quantity, $idempotencyKey, (int) $actor->getKey(), 'manufacturing_output', 'manufacturing_order', $productionOrderId, $reason, $unitCost, $currency);
+            $this->applyStock(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                $quantity,
+                $idempotencyKey,
+                (int) $actor->getKey(),
+                'manufacturing_output',
+                'manufacturing_order',
+                $productionOrderId,
+                $reason,
+                $unitCost,
+                $currency,
+            );
 
-            return (int) DB::table('operations_inventory_movements')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', $idempotencyKey)->value('id');
+            $movementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->value('id');
+
+            if ($traceability !== []) {
+                app(InventoryTraceabilityService::class)->attachManufacturingOutput(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $productId,
+                    $movementId,
+                    $productionOrderId,
+                    $actor,
+                    $traceability,
+                );
+            }
+
+            return $movementId;
         });
     }
 
