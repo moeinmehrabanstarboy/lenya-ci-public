@@ -8209,6 +8209,38 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame('queued', $valid->status);
         $this->assertSame('جایگاه یک', $valid->details['bay_name']);
+
+        $rescheduled = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'service_order',
+            'title' => 'رزرو قابل جابه‌جایی کارواش',
+            'idempotency_key' => 'industry-workflow.car-wash-schedule.reschedule-source.0001',
+            'details' => [
+                'vehicle_plate' => 'HH-AA-5103',
+                'vehicle_type' => 'سواری',
+                'service_name' => 'شست‌وشوی بدنه',
+                'bay_name' => 'جایگاه دو',
+                'scheduled_at' => '2027-01-15 19:00:00',
+                'duration_minutes' => 30,
+            ],
+        ]);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $rescheduled,
+                $owner,
+                [
+                    'bay_name' => 'جایگاه یک',
+                    'scheduled_at' => '2027-01-15 17:30:00',
+                ],
+                1,
+                'industry-workflow.car-wash-schedule.reschedule-conflict.0001',
+            );
+            $this->fail('A Car Wash reschedule must recheck the selected bay and time window.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
+        }
     }
 
     public function test_insurance_operational_report_is_branch_scoped_and_never_exposes_money_or_policy_references(): void
