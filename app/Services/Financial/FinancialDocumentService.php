@@ -1075,40 +1075,32 @@ class FinancialDocumentService
                 ]);
             }
 
-            $purchaseReceipts = DB::table('operations_purchase_receipts')
+            $payable = DB::table('financial_payables')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $lockedWorkspaceId)
                 ->where('purchase_order_id', $purchaseOrderId)
-                ->lockForUpdate()
-                ->get(['id']);
-
-            if ($purchaseReceipts->count() !== 1) {
-                throw ValidationException::withMessages([
-                    'purchase_return' => 'اعتبار خودکار فقط برای سفارش دارای یک رسید قطعی پشتیبانی می‌شود؛ سفارش چندرسیدی نیازمند تخصیص مرجوعی به رسید مشخص است.',
-                ]);
-            }
-
-            $postedPayables = DB::table('financial_payables')
-                ->where('tenant_id', $tenantId)
-                ->where('workspace_id', $lockedWorkspaceId)
-                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', $payableId)
                 ->whereNull('payroll_slip_id')
                 ->whereNotNull('journal_entry_id')
-                ->orderBy('id')
                 ->lockForUpdate()
-                ->get();
+                ->first();
 
-            if ($postedPayables->count() !== 1 || (int) $postedPayables->first()->id !== $payableId) {
+            if (! $payable || $payable->purchase_receipt_id === null) {
                 throw ValidationException::withMessages([
-                    'payable_id' => 'این سفارش بیش از یک رسید/سند پرداختنی قطعی دارد یا سند انتخابی با آن سازگار نیست؛ ابتدا تخصیص مرجوعی به رسید مشخص شود.',
+                    'payable_id' => 'پرداختنی انتخاب‌شده برای این سفارش و یک رسید مشخص معتبر نیست.',
                 ]);
             }
 
-            $payable = $postedPayables->first();
+            $purchaseReceipt = DB::table('operations_purchase_receipts')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', (int) $payable->purchase_receipt_id)
+                ->first(['id']);
 
-            if ((int) $payable->purchase_receipt_id !== (int) $purchaseReceipts->first()->id) {
+            if (! $purchaseReceipt) {
                 throw ValidationException::withMessages([
-                    'payable_id' => 'رسید پرداختنی با تنها رسید ثبت‌شده سفارش یکسان نیست.',
+                    'payable_id' => 'رسید پرداختنی انتخاب‌شده به سفارش خرید تعلق ندارد.',
                 ]);
             }
 
@@ -1143,10 +1135,10 @@ class FinancialDocumentService
                         ->on('products.tenant_id', '=', 'order_items.tenant_id')
                         ->on('products.workspace_id', '=', 'order_items.workspace_id');
                 })
-                ->join('operations_purchase_receipt_items as receipt_items', function ($join) use ($payable): void {
-                    $join->on('receipt_items.purchase_order_item_id', '=', 'order_items.id')
-                        ->on('receipt_items.tenant_id', '=', 'order_items.tenant_id')
-                        ->on('receipt_items.workspace_id', '=', 'order_items.workspace_id')
+                ->join('operations_purchase_receipt_items as receipt_items', function ($join): void {
+                    $join->on('receipt_items.id', '=', 'return_items.purchase_receipt_item_id')
+                        ->on('receipt_items.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('receipt_items.workspace_id', '=', 'return_items.workspace_id')
                         ->where('receipt_items.receipt_id', (int) $payable->purchase_receipt_id);
                 })
                 ->join('financial_payable_items as payable_items', function ($join) use ($payableId): void {
@@ -1162,8 +1154,9 @@ class FinancialDocumentService
                 ->lockForUpdate()
                 ->get([
                     'return_items.purchase_order_item_id',
+                    'return_items.purchase_receipt_item_id',
                     'return_items.quantity',
-                    'order_items.returned_quantity',
+                    'receipt_items.quantity as receipt_item_quantity',
                     'products.track_inventory',
                     'payable_items.quantity as receipted_quantity',
                     'payable_items.unit_price as supplier_unit_price',
@@ -1194,9 +1187,19 @@ class FinancialDocumentService
             $expectedMovementKeys = [];
 
             foreach ($returnItems as $item) {
-                if (Decimal::compare((string) $item->returned_quantity, (string) $item->receipted_quantity) > 0) {
+                $allocatedReturnQuantities = DB::table('operations_purchase_return_items')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $lockedWorkspaceId)
+                    ->where('purchase_receipt_item_id', (int) $item->purchase_receipt_item_id)
+                    ->orderBy('id')
+                    ->pluck('quantity');
+                $allocatedReturnAmount = $this->sumDecimalValues($allocatedReturnQuantities);
+
+                if ($item->purchase_receipt_item_id === null
+                    || Decimal::compare((string) $item->receipt_item_quantity, (string) $item->receipted_quantity) !== 0
+                    || Decimal::compare($allocatedReturnAmount, (string) $item->receipt_item_quantity) > 0) {
                     throw ValidationException::withMessages([
-                        'purchase_return' => 'مقدار برگشتی از مقدار همان رسید پرداختنی بیشتر است.',
+                        'purchase_return' => 'تخصیص مرجوعی به رسید یا مقدار باقی‌مانده ریزقلم پرداختنی معتبر نیست.',
                     ]);
                 }
 
