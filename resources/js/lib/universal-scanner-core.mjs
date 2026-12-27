@@ -526,7 +526,18 @@ export function validateScanValue(input, format = null) {
 }
 
 function cloneLine(line) {
-    return { ...line };
+    return {
+        ...line,
+        scannedValues: Array.isArray(line.scannedValues)
+            ? [...line.scannedValues]
+            : [],
+        scannedCodes: Array.isArray(line.scannedCodes)
+            ? line.scannedCodes.map((code) => ({ ...code }))
+            : [],
+        gs1: line.gs1 && typeof line.gs1 === 'object'
+            ? { ...line.gs1 }
+            : null,
+    };
 }
 
 export class MultiScanSession {
