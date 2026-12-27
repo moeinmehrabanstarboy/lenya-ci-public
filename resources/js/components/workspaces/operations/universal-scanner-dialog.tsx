@@ -771,8 +771,13 @@ export default function UniversalScannerDialog({
                                         {item.gs1['16'] ? <span>فروش تا (YYMMDD): <bdi dir="ltr">{item.gs1['16']}</bdi></span> : null}
                                         {item.gs1['17'] ? <span>انقضا (YYMMDD): <bdi dir="ltr">{item.gs1['17']}</bdi></span> : null}
                                         {item.gs1['7003'] ? <span>زمان انقضا (YYMMDDhhmm): <bdi dir="ltr">{item.gs1['7003']}</bdi></span> : null}
+                                        {item.gs1['7004'] !== undefined ? <span>توان فعال (AI 7004): <bdi dir="ltr">{item.gs1['7004']}</bdi></span> : null}
+                                        {item.gs1['7005'] ? <span>منطقه صید (AI 7005): <bdi dir="ltr">{item.gs1['7005']}</bdi></span> : null}
                                         {item.gs1['7006'] ? <span>تاریخ نخستین انجماد (YYMMDD): <bdi dir="ltr">{item.gs1['7006']}</bdi></span> : null}
                                         {item.gs1['7007'] ? <span>تاریخ برداشت (YYMMDD[YYMMDD]): <bdi dir="ltr">{item.gs1['7007']}</bdi></span> : null}
+                                        {item.gs1['7008'] ? <span>گونه آبزی (AI 7008): <bdi dir="ltr">{item.gs1['7008']}</bdi></span> : null}
+                                        {item.gs1['7009'] ? <span>نوع ابزار صید (AI 7009): <bdi dir="ltr">{item.gs1['7009']}</bdi></span> : null}
+                                        {item.gs1['7010'] ? <span>روش تولید (AI 7010): <bdi dir="ltr">{item.gs1['7010']}</bdi></span> : null}
                                         {item.gs1['7011'] ? <span>مهلت آزمون (YYMMDD[hhmm]): <bdi dir="ltr">{item.gs1['7011']}</bdi></span> : null}
                                         {item.gs1['7020'] ? <span>بچ بازسازی (AI 7020): <bdi dir="ltr">{item.gs1['7020']}</bdi></span> : null}
                                         {item.gs1['7021'] ? <span>وضعیت عملکرد (AI 7021): <bdi dir="ltr">{item.gs1['7021']}</bdi></span> : null}
