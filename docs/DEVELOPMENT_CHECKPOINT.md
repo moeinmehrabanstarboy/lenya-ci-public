@@ -9998,3 +9998,12 @@ Six tests were added for:
 - Exact-head CI for implementation SHA 8565bbc3aaf32294098cc54f06ce8cecd5d57924: Tests pending, Security Audit pending, Operations MySQL queued. No green result claimed; local tests not run.
 - Current comparison at the time of implementation: scanner branch 146 ahead / 30 behind development; merge base 750458485f80ac9a5798574208905e6bccbc0843. development observed at 59e7d83ae509cc15cfb89cbdd5493b8b3b6c4f4d. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
 - Work only on feature/lenya-universal-scanner. No main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Persistent lot/serial/expiry ledger remains deferred until owner-approved reconciliation with newer inventory contracts.
+
+
+## Universal Scanner — latest CI and branch reconciliation note — 2026-12-26
+
+- Scanner code/test changes are recorded at 8565bbc3aaf32294098cc54f06ce8cecd5d57924; latest checkpoint sync before this note: b85006ded0ce030f43044b93db667a5990fe9a86.
+- Exact-head Tests, Security Audit and Operations MySQL runs for 8565bbc3aaf32294098cc54f06ce8cecd5d57924 were observed cancelled. No passing CI result is claimed; fresh validation remains required.
+- Current comparison at the time of this note: feature/lenya-universal-scanner 150 ahead / 33 behind development; merge base 750458485f80ac9a5798574208905e6bccbc0843. development observed at db4b4264e0b8992128f63ffded5a803026c3e4c1. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
+- AI 7007 range ordering now checked in both PHP and JS; regressions cover valid year rollover, reversed and equal dates. Physical scanner, WAMP/browser, Axe/screen-reader acceptance remains pending.
+- Continue only on feature/lenya-universal-scanner. No main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
