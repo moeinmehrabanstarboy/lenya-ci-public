@@ -537,3 +537,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted mission estimate approximately **83%**. Remaining: structured lot/serial/expiry allocations linked to immutable inventory movement IDs; wider GS1 mandatory-association and sector applicability rules; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: collect exact-head tests and MySQL result; fix reproduced failures only; continue GS1 consistency/queue behavior/accessibility. Do not add a parallel lot genealogy ledger on this diverged feature branch; wait for an owner-authorized reconciliation with the newer immutable inventory contracts.
 - Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## Camera privacy lifecycle hardening — 2026-12-26
+
+- Current implementation/test HEAD before checkpoint sync: 428bfc370e769d97474309283efc366a3d1f881e.
+- Camera now stops immediately on document visibility becoming hidden (track release, animation-frame cancellation and decoder disposal are delegated to the existing stopCamera lifecycle); it does not silently restart on return. A camera start attempted while the document is hidden is refused with a Persian privacy notice. USB/Bluetooth HID remains available.
+- Added frontend integration contract asserting visibility listener, hidden-state shutdown and explicit-restart behavior. Static source verification confirms the listener, guard and regression declaration are present. No runtime Node/PHPUnit/browser test has been executed in this connector-only session.
+- Exact-head Actions for 428bfc370e769d97474309283efc366a3d1f881e: Tests 52030382290 pending; Security Audit 52030382304 queued; Operations MySQL 52030382325 pending. No result is represented as passing.
+- Live compare: branch is 160 ahead / 36 behind development; common base 750458485f80ac9a5798574208905e6bccbc0843. development observed at 6706a85bc2f6bd7095e5687a796df487a44424ff. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
+- Scope still outstanding: CI green on latest exact head; branch divergence reconciliation (not performed without explicit merge/rebase authorization); manual camera + HID tests on supported desktop/mobile browsers; Axe/screen-reader/keyboard acceptance; physical device checks. No persistent lot genealogy schema is added because it needs a safe reconciliation plan with current inventory contracts.
+- Continue only on feature/lenya-universal-scanner. No main edits, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
