@@ -507,6 +507,7 @@ final class BarcodeValue
                 'valid_lengths' => null,
                 'date_time' => false,
                 'date_pair' => false,
+                'no_leading_zero' => false,
             ];
         }
 
@@ -546,6 +547,7 @@ final class BarcodeValue
                     'valid_lengths' => null,
                     'date_time' => false,
                     'date_pair' => false,
+                'no_leading_zero' => false,
                 ];
             }
         }
@@ -556,6 +558,7 @@ final class BarcodeValue
                 'numeric_prefix' => 0, 'suffix_character_set' => null, 'character_set' => null,
                 'check_digit_length' => 0, 'date' => false,
                 'prefix_starts_with' => null, 'valid_lengths' => null, 'date_time' => false, 'date_pair' => false,
+                'no_leading_zero' => false,
             ];
         }
 
@@ -565,6 +568,7 @@ final class BarcodeValue
                 'numeric_prefix' => 3, 'suffix_character_set' => null, 'character_set' => null,
                 'check_digit_length' => 0, 'date' => false,
                 'prefix_starts_with' => null, 'valid_lengths' => null, 'date_time' => false, 'date_pair' => false,
+                'no_leading_zero' => false,
             ];
         }
 
