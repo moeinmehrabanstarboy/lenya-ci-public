@@ -773,7 +773,7 @@ export class MultiScanSession {
             (total, line) => total + (scanQuantityUnits(line.quantity) ?? 0n),
             0n,
         );
-        return Number(totalUnits) / Number(SCAN_QUANTITY_SCALE);
+        return scanQuantityFromUnits(totalUnits);
     }
     get uniqueCount() {
         return this.lines.length;
