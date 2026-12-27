@@ -121,8 +121,10 @@ await test('Auto Service report includes branch-scoped aggregate approved labor 
 });
 
 await test('Auto Service capacity scheduling exposes bay, technician, start and duration fields', () => {
-    const autoServiceDefinition = workflowCatalog.match(
-        /'auto_service' => \{([\\s\\S]*?)'sports_facility' => \{/,
+    const domainsStart = workflowCatalog.indexOf('public static function domains()');
+    assert.notEqual(domainsStart, -1, 'Industry workflow domain catalogue must remain registered.');
+    const autoServiceDefinition = workflowCatalog.slice(domainsStart).match(
+        /'auto_service' => \[([\\s\\S]*?)'sports_facility' => \[/,
     );
     assert.ok(autoServiceDefinition, 'Auto Service workflow definition must remain registered.');
     for (const field of ['service_bay_name', 'scheduled_at', 'duration_minutes', 'technician']) {
