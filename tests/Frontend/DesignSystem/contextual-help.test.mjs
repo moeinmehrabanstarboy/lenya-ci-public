@@ -4029,7 +4029,6 @@ void test('Hospitality room setup and nightly rate guidance is localized and ass
     }
 });
 
-
 void test('Branch transfer Spotlights hide creation from users without create permission', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {
@@ -4065,9 +4064,7 @@ void test('Branch transfer Spotlights hide creation from users without create pe
         'The create-transfer form must remain a real Spotlight target',
     );
     assert.ok(
-        branchTransfersPage.includes(
-            'data-lenya-tour-target="workspace-list"',
-        ),
+        branchTransfersPage.includes('data-lenya-tour-target="workspace-list"'),
         'The transfer history must remain a real read-only target',
     );
 });
