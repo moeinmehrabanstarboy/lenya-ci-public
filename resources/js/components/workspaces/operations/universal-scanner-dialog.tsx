@@ -236,13 +236,26 @@ export default function UniversalScannerDialog({
                     { status: 'unknown', message: 'GS1 internal company data is retained locally.' },
                     now,
                 );
-                if (localResult.status !== 'inactive') {
+                if (
+                    localResult.status === 'added' ||
+                    localResult.status === 'unknown' ||
+                    localResult.status === 'incremented'
+                ) {
                     setLastScan(value);
                     syncSession();
                 }
-                setMessage(
-                    'این بارکد فقط شامل فیلدهای داخلی GS1 است؛ داده در صف محلی نگه داشته شد و برای شناسایی سرور ارسال نشد.',
-                );
+                if (localResult.status === 'queue-limit') {
+                    setMessage('ظرفیت صف اسکن پر شده است؛ فیلدهای داخلی GS1 ارسال نشدند. ابتدا اقلام را اعمال یا حذف کنید.');
+                } else if (
+                    localResult.status === 'duplicate-ignored' ||
+                    localResult.status === 'duplicate-frame'
+                ) {
+                    setMessage('این اسکن داخلی قبلاً در صف محلی دیده شده است؛ هیچ داده‌ای به سرویس شناسایی ارسال نشد.');
+                } else if (localResult.status === 'inactive') {
+                    setMessage('نشست اسکن بسته شده است؛ دادهٔ داخلی به سرور ارسال نشد.');
+                } else {
+                    setMessage('فیلدهای داخلی GS1 در صف محلی نگه داشته شدند و برای شناسایی سرور ارسال نشدند.');
+                }
                 return;
             }
         }
