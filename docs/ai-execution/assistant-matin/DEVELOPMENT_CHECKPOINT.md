@@ -431,3 +431,27 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Branch was 109 commits ahead / 26 behind current `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. No merge/rebase/cherry-pick is authorized. `main` untouched.
 - Mission estimate approximately **80%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movements, full acceptance fixtures for GS1, exact-head CI completion, physical camera/USB/Bluetooth devices, WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Continue only on `feature/lenya-universal-scanner`; no main changes, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Session-generation isolation and camera race hardening — 2026-12-26
+
+### Resolver request lifecycle
+- Commit `c83c1478b8981d239a70874e380db823e94a5188` adds a monotonically increasing scanner-session generation. Each resolve request captures both the current `MultiScanSession` object and generation. On success/error it updates the queue/UI only if both still match, preventing a delayed prior-session response from writing into a newly opened scanner session.
+- Pending request keys are cleared only by the generation that created them; `busy` now reflects whether any current-session resolver requests remain. This prevents an old request's `finally` block from deleting a same-value request started after reopening.
+- The camera frame loop checks its generation after asynchronous decode before consuming detections. Camera startup catch now ignores stale failures, so a failed old `getUserMedia` request cannot stop a newer active stream.
+- Commit `11989d4984ba1ea47aaeef31a455e055e7206d5e` protects camera decode error and torch success/failure UI updates against stale stream generations and replaced media tracks.
+- Regression commit `868989096482c43bc63c4958f48dfa4a1500c7e2` covers stale resolve session guards, pending-state ownership, stale camera startup, and frame-generation checks. Regression commit `5562614df9bc4eb431c9a2ee0c3247960522ac73` adds stale decoder-error and torch-result checks.
+
+### Quantity, memory and queue snapshot hardening
+- `MultiScanSession` uses BigInt integer units for four-decimal increments and aggregate quantity, rejects per-line quantities above one billion with `quantity-limit`, and bounds quantity input strings to 10 whole digits before BigInt parsing (`4ed0658d3e2c302bd99674afd4912f5282e757a0`, `405a286a83c34f236d3d6616732497bd232a0b4e`). Dialog total uses Lenya exact decimal helpers (`6db9a59f060330200f2ee724497f8556d988ff2b`).
+- Core camera recent-frame map capped at 256; dialog-level recent camera map capped at 128 (`4ed0658d3e2c302bd99674afd4912f5282e757a0`, `58b1c34ab7b70c17672ef8f5a665d71d838765b2`).
+- `cloneLine` isolates `scannedValues`, `scannedCodes` rows and GS1 metadata for snapshots, undo and returned queue data (`a5dc797b00e91a841ca79174c4a7a6f5f089d7cb`).
+- An accidental duplicated suffix in `universal-scanner.test.mjs` was removed in `477b0aef6ad9dd74025997301319a284ac0eba48`; oversized-quantity regression added in `5e15d90e3cb45cbef71f925863955ec283b991d5`; keyboard OS auto-repeat is ignored with regression (`43760912cd557c14120c62c01eddbac3d0a202f1`, `9e6b0b0e5ec2c5dccab4ae55f2e2c6288d6d7931`).
+- Latest scanner core test file: 556 lines, 34 test declarations, no duplicate test names. This is static file inspection only; it is not an executed test result.
+
+### Validation / branch state
+- Exact current code/test SHA: `5562614df9bc4eb431c9a2ee0c3247960522ac73`. `fetch_commit_workflow_runs` returned no associated runs at the time checked; no pass/fail is claimed. Previous SHA `ce847b3f35daccf8db922a1e2fb12fe6e8aefa15` had Tests run `52028844293` pending with no job rows, Operations MySQL `52028844284` in progress, Security Audit `52028844353` in progress. These do not validate later commits.
+- Local Node/PHPUnit/TypeScript/build/browser/device acceptance was not run through this GitHub connector-only session.
+- Current compare: feature branch is 119 commits ahead / 26 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. Keep feature-only; no merge/rebase/cherry-pick without explicit authorization. `main` untouched.
+- Mission estimate approximately **81%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movements; full GS1 application-identifier/edge fixture suite; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: inspect exact-head CI when listed; fix only reproducible failures; continue scanner field/session lifecycle, HID input reliability, GS1 validation and accessibility. Do not build a parallel stock ledger on the stale diverged branch; deep traceability requires reconciling with current immutable inventory contracts after owner authorization.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no edits to `main`, no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
