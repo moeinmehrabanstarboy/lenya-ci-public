@@ -3208,6 +3208,7 @@ class SharedOperationsService
                 $reason,
                 $unitCost,
                 $currency,
+                allowTraceabilityInflow: $traceability !== [],
             );
 
             $movementId = (int) DB::table('operations_inventory_movements')
@@ -4848,6 +4849,7 @@ class SharedOperationsService
                 $quantity, $inMovementKey, $actor->id,
                 'transfer_in', 'warehouse_transfer', $transferId, $reason, $transferUnitCost, $transferCurrency,
                 $enteredQuantity, (int) $conversion['source_unit']->id, $conversion['factor'],
+                allowTraceabilityInflow: true,
             );
 
             $outMovementId = (int) DB::table('operations_inventory_movements')
@@ -5199,6 +5201,7 @@ class SharedOperationsService
                         (int) $lockedProducts[$productId]->unit_id,
                         '1.0000000000',
                         $unitId !== null,
+                        allowTraceabilityInflow: $unitId !== null,
                     );
 
                     if ($unitId !== null) {
@@ -5326,6 +5329,7 @@ class SharedOperationsService
                         null,
                         $transferUnitCost,
                         $transferCurrency,
+                        allowTraceabilityInflow: true,
                     );
 
                     $sourceMovementId = (int) DB::table('operations_inventory_movements')
@@ -5397,6 +5401,7 @@ class SharedOperationsService
                         null,
                         $transferUnitCost,
                         $transferCurrency,
+                        allowTraceabilityInflow: true,
                     );
 
                     $transitOutMovementId = (int) DB::table('operations_inventory_movements')
@@ -5910,6 +5915,7 @@ class SharedOperationsService
                         $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null,
                         (string) $item->unit_price, $receiptCurrency,
                         $quantity, (int) $stockUnit->id, '1.0000',
+                        allowTraceabilityInflow: $traceabilityScans !== [],
                     );
 
                     if ($traceabilityScans !== []) {
@@ -6484,6 +6490,7 @@ class SharedOperationsService
                         (string) $line['quantity'],
                         $product->unit_id !== null ? (int) $product->unit_id : null,
                         '1.0000000000',
+                        allowTraceabilityInflow: true,
                     );
                     $traceabilityReturnMovementId = (int) DB::table('operations_inventory_movements')
                         ->where('tenant_id', $tenant->getKey())
