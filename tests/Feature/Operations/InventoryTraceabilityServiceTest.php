@@ -253,7 +253,7 @@ class InventoryTraceabilityServiceTest extends TestCase
                 'quantity' => '5.0000',
                 'traceability' => [
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-EARLY(17)271231',
+                        'raw_value' => '(01)00036000291452(10)LOT-EARLY(17)770101',
                         'quantity' => '2.0000',
                         'format' => 'GS1-128',
                     ],
