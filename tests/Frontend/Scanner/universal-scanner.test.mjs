@@ -531,13 +531,34 @@ test('GS1 digital signature AI8030 validates Z data and exactly one supported as
     );
 });
 
+test('GS1 resolver redaction preserves FNC1 boundaries and parentheses inside public data', () => {
+    const gtin = '00036000291452';
+    const separator = String.fromCharCode(29);
+    const raw = '01' + gtin + '10LOT(21)ALPHA' + separator
+        + '90PRIVATE-AREA' + separator
+        + '21SERIAL-01';
+
+    const prepared = prepareGs1ResolverValue(raw, 'GS1-128');
+
+    assert.equal(
+        prepared.resolverValue,
+        '01' + gtin + '10LOT(21)ALPHA' + separator + '21SERIAL-01',
+    );
+    assert.deepEqual(parseGs1ElementString(prepared.resolverValue), {
+        '01': gtin,
+        '10': 'LOT(21)ALPHA',
+        '21': 'SERIAL-01',
+    });
+    assert.deepEqual(prepared.internalAis, ['90']);
+});
+
 test('GS1 internal company AIs are retained locally and redacted from resolver payloads', () => {
     const gtin = '00036000291452';
     const mixed = '(01)' + gtin + '(10)LOT-90(90)PRIVATE-AREA-1(91)ORG-KEY';
     const prepared = prepareGs1ResolverValue(mixed, 'GS1-128');
 
     assert.equal(prepared.isGs1, true);
-    assert.equal(prepared.resolverValue, '(01)' + gtin + '(10)LOT-90');
+    assert.equal(prepared.resolverValue, '01' + gtin + '10LOT-90');
     assert.deepEqual(prepared.internalAis, ['90', '91']);
     assert.equal(isGs1InternalAi('90'), true);
     assert.equal(isGs1InternalAi('99'), true);

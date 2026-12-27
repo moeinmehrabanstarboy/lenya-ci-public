@@ -156,6 +156,8 @@ test('closed scanner sessions ignore stale resolver responses and isolate pendin
 test('GS1 internal AIs remain local and are excluded from resolver network payloads', () => {
     assert.match(scannerCore, /GS1_INTERNAL_AIS = new Set\(\['90', '91', '92', '93', '94', '95', '96', '97', '98', '99'\]\)/);
     assert.match(scannerCore, /export function prepareGs1ResolverValue\(input, format = null\)/);
+    assert.match(scannerCore, /gs1Metadata\(ai\)\.fixed === null && index < publicEntries\.length - 1/);
+    assert.match(scannerCore, /String\.fromCharCode\(29\)/);
     assert.match(scannerDialog, /prepareGs1ResolverValue\(value, format\)/);
     assert.match(scannerDialog, /body: JSON\.stringify\(\{ value: resolverValue, format \}\)/);
     assert.match(scannerDialog, /if \(internalAis\.length > 0\)/);

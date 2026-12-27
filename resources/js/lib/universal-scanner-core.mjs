@@ -639,11 +639,14 @@ export function prepareGs1ResolverValue(input, format = null) {
     }
 
     const publicEntries = entries.filter(([ai]) => !isGs1InternalAi(ai));
+    const resolverValue = publicEntries.map(([ai, data], index) => {
+        const needsSeparator = gs1Metadata(ai).fixed === null && index < publicEntries.length - 1;
+        return ai + data + (needsSeparator ? String.fromCharCode(29) : '');
+    }).join('');
+
     return {
         isGs1: true,
-        resolverValue: publicEntries.length
-            ? publicEntries.map(([ai, data]) => '(' + ai + ')' + data).join('')
-            : null,
+        resolverValue: resolverValue || null,
         internalAis,
     };
 }

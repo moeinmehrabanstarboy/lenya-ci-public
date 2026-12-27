@@ -813,3 +813,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Exact-head CI before this declaration-only follow-up: Tests `52033449422` pending; Operations MySQL `52033449429` queued; Security Audit `52033449442` in progress. These do not validate this new commit.
 - Current compare before this commit: 246 ahead / 61 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch remains diverged; no merge/rebase/cherry-pick.
 - Work only on `feature/lenya-universal-scanner`; main unchanged; no merge or PR merge without explicit authorization.
+
+
+## Universal Scanner — preserve public GS1 FNC1 boundaries after internal-AI redaction — 2026-12-26
+
+- Starting HEAD: `b23947cf43b482cf8ecf24fab9521387ff55294c`; branch `feature/lenya-universal-scanner`; `development`: `7bc174e88a8698db4b5bcf21728b3f4e1a69cc7f`; `main`: `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+- Fixed a parsing ambiguity in `prepareGs1ResolverValue()`: after removing internal AIs 90–99, public GS1 elements are re-serialized as raw AI/data elements. FNC1 is reinserted only after a variable-length public element when another public element follows.
+- This prevents public X82 values containing AI-like parenthesized text, such as `LOT(21)ALPHA`, from being reinterpreted as a new AI during downstream parsing. Private AI values remain excluded from the network payload.
+- Added a JS regression that parses the sanitized payload again and verifies exact public data, FNC1 delimiting, and internal AI removal; updated the frontend integration contract.
+- Static edits only at this stage; exact-head Actions are required. No local Node/PHPUnit/browser/device tests were executed in this connector-only session.
+- Feature/development compare: `250` ahead / `72` behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`. No merge/rebase/cherry-pick is authorized. Do not start persistent inventory allocations until the owner explicitly approves reconciliation with current inventory contracts.
+- Next: verify current exact-head CI; continue independent scanner privacy/correctness and accessibility work. `main` unchanged.
