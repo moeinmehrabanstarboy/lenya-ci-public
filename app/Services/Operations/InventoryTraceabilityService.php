@@ -690,6 +690,30 @@ class InventoryTraceabilityService
     }
 
     /**
+     * Report whether immutable traceability entries have ever existed for
+     * this product in this warehouse, including identities now fully consumed.
+     */
+    public function hasTraceabilityHistory(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+    ): bool {
+        return DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->where('allocations.tenant_id', $tenantId)
+            ->where('allocations.workspace_id', $workspaceId)
+            ->where('allocations.product_id', $productId)
+            ->where('movements.warehouse_id', $warehouseId)
+            ->exists();
+    }
+
+    /**
      * Attach FEFO lot/serial allocations to an already-created outbound movement.
      *
      * The caller must pass the movement produced inside its current stock
@@ -745,6 +769,10 @@ class InventoryTraceabilityService
         );
 
         if ($availableUnits === []) {
+            if ($this->hasTraceabilityHistory($tenantId, $workspaceId, $productId, $warehouseId)) {
+                $this->invalid('این انبار سابقه بچ/سریال دارد اما موجودی ردیابی‌شده آزاد ندارد؛ خروج از موجودی بدون ردیابی مجاز نیست.');
+            }
+
             return;
         }
 
@@ -919,13 +947,13 @@ class InventoryTraceabilityService
             if ($existingCurrent->isNotEmpty()) {
                 $this->invalid('برگشت تولید دارای ردیابی است اما رسید اصلی شناسه ردیابی ندارد.');
             }
-            if ($this->hasTraceableStock(
+            if ($this->hasTraceabilityHistory(
                 $tenantId,
                 $workspaceId,
                 (int) $output->product_id,
                 (int) $output->warehouse_id,
             )) {
-                $this->invalid('رسید تولید بدون بچ/سریال در انبار دارای موجودی ردیابی‌شده است؛ برگشت خودکار مجاز نیست.');
+                $this->invalid('رسید تولید بدون بچ/سریال در انباری با سابقه ردیابی است؛ برگشت خودکار مجاز نیست.');
             }
 
             return;
@@ -1182,6 +1210,10 @@ class InventoryTraceabilityService
             ->get(['traceability_unit_id', 'quantity']);
 
         if ($originalAllocations->isEmpty()) {
+            if ($this->hasTraceabilityHistory($tenantId, $workspaceId, $productId, $warehouseId)) {
+                $this->invalid('مصرف اصلی بدون ردیابی در انباری با سابقه بچ/سریال ثبت شده است؛ برگشت خودکار مجاز نیست.');
+            }
+
             return;
         }
 
@@ -1295,8 +1327,14 @@ class InventoryTraceabilityService
             ->get(['traceability_unit_id', 'quantity']);
 
         // Sales finalized before lot/serial support can legitimately have no
-        // traceability allocations. Never manufacture an identity on return.
+        // traceability allocations only while this warehouse has never used
+        // traceability for this product. Never add an unlabelled return to a
+        // warehouse with an established lot/serial history.
         if ($soldAllocations->isEmpty()) {
+            if ($this->hasTraceabilityHistory($tenantId, $workspaceId, $productId, $warehouseId)) {
+                $this->invalid('فروش اصلی بدون ردیابی ثبت شده اما انبار سابقه بچ/سریال دارد؛ مرجوعی خودکار مجاز نیست.');
+            }
+
             return;
         }
 
