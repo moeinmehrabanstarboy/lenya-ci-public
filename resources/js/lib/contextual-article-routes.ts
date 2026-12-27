@@ -801,7 +801,7 @@ export function resolveContextualSpotlightTargets(
     }
 
     if (
-        /^\\/workspaces\\/[^/]+\\/operations\\/inventory$/.test(path) &&
+        /^\/workspaces\/[^/]+\/operations\/inventory$/.test(path) &&
         permissions.canManageInventory === false
     ) {
         return targets.filter(

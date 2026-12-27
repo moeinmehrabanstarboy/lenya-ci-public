@@ -4386,17 +4386,19 @@ void test('Inventory Spotlight hides the write target without inventory manageme
 
     assert.match(
         guide,
-        /canManageInventory\\?: boolean/,
+        /canManageInventory\?: boolean/,
+  "Contextual help must accept the live inventory capability",
         'Contextual help must accept the live inventory capability',
     );
     assert.match(
         guide,
-        /canManageInventory: props\\.canManageInventory/,
+        /canManageInventory: props\.canManageInventory/,
+        "Contextual help must pass the live capability into the route resolver",
         'Contextual help must pass the live capability into the route resolver',
     );
     assert.match(
         operationsLivePage,
-        /disabled=\\{!canManageInventory \\|\\| processing\\}/,
+        /disabled=\{!canManageInventory \|\| processing\}/,
         'The write task target must match the capability used by live inventory forms',
     );
 });
