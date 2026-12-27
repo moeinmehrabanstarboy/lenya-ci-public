@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -173,6 +174,19 @@ SQL);
 
     public function down(): void
     {
+        foreach ([
+            'financial_commerce_settlement_batches',
+            'financial_commerce_settlement_lines',
+            'financial_commerce_settlement_line_matches',
+            'financial_commerce_settlement_bank_matches',
+        ] as $tableName) {
+            if (Schema::hasTable($tableName) && DB::table($tableName)->exists()) {
+                throw new RuntimeException(
+                    'Commerce settlement evidence and its database guards are immutable; export and retain the evidence before rollback.',
+                );
+            }
+        }
+
         if (DB::getDriverName() === 'sqlite' || DB::getDriverName() === 'mysql') {
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::INSERT_TRIGGER);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::TRANSACTION_UPDATE_TRIGGER);

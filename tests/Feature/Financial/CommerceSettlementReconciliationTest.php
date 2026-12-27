@@ -1618,6 +1618,13 @@ final class CommerceSettlementReconciliationTest extends TestCase
             'external_reference' => $payoutReference,
             'status' => 'unmatched',
         ]);
+
+        try {
+            (require database_path('migrations/2026_12_26_000400_enforce_commerce_settlement_bank_scope.php'))->down();
+            $this->fail('Retained commerce settlement evidence must prevent rollback of its database guards.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Commerce settlement evidence and its database guards', $exception->getMessage());
+        }
     }
 
     private function batchPayload(

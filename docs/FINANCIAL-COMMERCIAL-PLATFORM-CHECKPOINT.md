@@ -4501,6 +4501,14 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 ### Commerce settlement guard portability correction — 2026-12-26
 
-- Replaced the previous draft of \`2026_12_26_000400_enforce_commerce_settlement_bank_scope.php\` with an explicit, independently authored SQLite and MySQL implementation. Both engines now receive the insert-scope trigger and the linked-bank-transaction update trigger; provider payout references are compared byte-exactly.
+- Replaced the previous draft of `2026_12_26_000400_enforce_commerce_settlement_bank_scope.php` with an explicit, independently authored SQLite and MySQL implementation. Both engines now receive the insert-scope trigger and the linked-bank-transaction update trigger; provider payout references are compared byte-exactly.
 - Confirmed source-level trigger inventory: two create-trigger statements in the SQLite branch and two in the MySQL branch, with both trigger names removed on rollback. This is static inspection, not an engine execution result.
 - Exact-head CI for the preceding commit was queued/pending when this correction was prepared and is superseded by this commit; no test pass is claimed.
+
+
+### Settlement lifecycle rollback and authorization refinement — 2026-12-26
+
+- Moved the application-level settlement-link check in \`FinancialDocumentService::ignoreBankTransaction()\` after branch access validation, preventing a branch-restricted finance user from inferring settlement-link state for an inaccessible branch.
+- The settlement-scope migration now refuses rollback while any batch, line, line-match or bank-match evidence exists. Both SQLite/MySQL guard triggers remain installed until evidence is safely absent.
+- Extended \`test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten\` to assert that rollback cannot remove the database guards while linked evidence exists.
+- Validation remains pending on GitHub Actions for the latest branch head; no local test result is claimed.

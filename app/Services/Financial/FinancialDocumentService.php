@@ -7845,17 +7845,6 @@ class FinancialDocumentService
 
             abort_unless($transaction, 404);
 
-            $hasCommerceSettlementMatch = DB::table('financial_commerce_settlement_bank_matches')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('bank_transaction_id', $bankTransactionId)
-                ->exists();
-
-            if ($hasCommerceSettlementMatch) {
-                throw ValidationException::withMessages([
-                    'transaction' => 'این تراکنش به شواهد تسویه کانال فروش متصل است و قابل نادیده‌گرفتن نیست.',
-                ]);
-            }
             $this->assertBankTransactionPeriodOpen(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -7882,6 +7871,18 @@ class FinancialDocumentService
                 $account->branch_id === null ? null : (int) $account->branch_id,
                 $branchScope,
             );
+
+            $hasCommerceSettlementMatch = DB::table('financial_commerce_settlement_bank_matches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bank_transaction_id', $bankTransactionId)
+                ->exists();
+
+            if ($hasCommerceSettlementMatch) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'این تراکنش به شواهد تسویه کانال فروش متصل است و قابل نادیده‌گرفتن نیست.',
+                ]);
+            }
 
             DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
