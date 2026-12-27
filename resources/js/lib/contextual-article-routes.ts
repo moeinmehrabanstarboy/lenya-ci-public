@@ -809,6 +809,33 @@ export function resolveContextualSpotlightTargets(
         );
     }
 
+    if (permissions.canManage === false) {
+        const operationsWriteTargets: {
+            pattern: RegExp;
+            target: string;
+        }[] = [
+            {
+                pattern: /^\\/workspaces\\/[^/]+\\/operations\\/parties$/,
+                target: 'operations-parties-primary-task',
+            },
+            {
+                pattern: /^\\/workspaces\\/[^/]+\\/operations\\/catalog$/,
+                target: 'operations-catalog-primary-task',
+            },
+            {
+                pattern: /^\\/workspaces\\/[^/]+\\/operations\\/sales$/,
+                target: 'operations-sales-primary-task',
+            },
+        ];
+        const writeTarget = operationsWriteTargets.find(({ pattern }) =>
+            pattern.test(path),
+        )?.target;
+
+        if (writeTarget) {
+            return targets.filter((target) => target !== writeTarget);
+        }
+    }
+
     if (permissions.canManageConfiguration === false) {
         const configurationTargets = [
             {

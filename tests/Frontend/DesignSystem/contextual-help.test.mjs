@@ -4343,6 +4343,59 @@ void test('Workspace member RBAC Spotlight follows the server-provided role-mana
     );
 });
 
+void test('Read-only operations Spotlights do not lead to disabled create forms', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets } = await import(moduleUrl);
+    const cases = [
+        {
+            path: '/workspaces/12/operations/parties',
+            writeTarget: 'operations-parties-primary-task',
+        },
+        {
+            path: '/workspaces/12/operations/catalog',
+            writeTarget: 'operations-catalog-primary-task',
+        },
+        {
+            path: '/workspaces/12/operations/sales',
+            writeTarget: 'operations-sales-primary-task',
+        },
+    ];
+
+    for (const { path, writeTarget } of cases) {
+        const defaultTargets = resolveContextualSpotlightTargets(path);
+        assert.ok(defaultTargets?.includes(writeTarget), path + ' should preserve its default write guide');
+
+        const readOnlyTargets = resolveContextualSpotlightTargets(path, {
+            canManage: false,
+        });
+        assert.ok(
+            readOnlyTargets !== null && !readOnlyTargets.includes(writeTarget),
+            path + ' must not guide a read-only user to a disabled create form',
+        );
+        assert.ok(
+            readOnlyTargets?.some((target) => target.endsWith('-overview')),
+            path + ' must retain its safe overview target',
+        );
+        assert.ok(
+            readOnlyTargets?.some((target) => target.endsWith('-navigation')),
+            path + ' must retain its safe navigation target',
+        );
+        assert.deepEqual(
+            resolveContextualSpotlightTargets(path, { canManage: true }),
+            defaultTargets,
+            path + ' must preserve all targets for a manager',
+        );
+    }
+});
+
 void test('Inventory Spotlight hides the write target without inventory management capability', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {

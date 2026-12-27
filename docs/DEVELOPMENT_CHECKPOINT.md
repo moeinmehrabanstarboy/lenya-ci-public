@@ -10338,3 +10338,15 @@ Six tests were added for:
 
 - After the automated Oxfmt commit `27f6e9964cb25ef7b4b095237222aa8de9544589`, removed the duplicated assertion-message arguments from the two new `assert.match` regression checks. Their intended messages remain in the proper third-argument position.
 - No production behavior changed. Exact-head frontend contracts, build, MySQL and Security checks remain required for the final commit.
+
+
+## Assistant 2 UX — Read-only Operations Spotlight alignment — 2026-12-27
+
+- Active branch: `development`; starting HEAD: `16f468048fc5cc344733b2f2ea81fa781a08f373`; protected `main` remains unchanged.
+- Audited the shared Operations live page: party create, catalog/unit management, and sales draft submission controls are disabled when `canManage=false`.
+- Updated route-aware Spotlight resolution for the three exact index routes (`operations/parties`, `operations/catalog`, `operations/sales`) to omit only their primary write-task target for read-only users; overview and navigation remain.
+- Manager/default target sets remain unchanged. Existing inventory-specific `canManageInventory` handling remains independent of generic workspace management.
+- Added regression coverage for read-only, manager and default behavior on all three routes.
+- This is a client-side guidance correction only; server authorization, create/update endpoints, financial operations and data persistence were not changed.
+- Exact-head formatting, frontend contracts/build, SQLite, MySQL, Browser/Axe and Security validation must be checked for this commit. No merge or PR action; `main` untouched.
+- NEXT_ACTION: verify the exact-head CI and continue permission-aware contextual guidance across remaining operational routes.
