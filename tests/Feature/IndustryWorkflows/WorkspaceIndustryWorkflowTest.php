@@ -7068,6 +7068,25 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $now = now();
         $startedAt = $now->copy()->subHours(8)->format('Y-m-d H:i:s');
         $endedAt = $now->copy()->subHours(6)->format('Y-m-d H:i:s');
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'labor_entry',
+                'idempotency_key' => 'industry-workflow.auto-labor.sub-minute-rejected.0001',
+                'details' => [
+                    'service_order_reference' => $inService->reference,
+                    'technician' => 'تکنسین با دقت ثانیه‌ای',
+                    'work_type' => 'testing',
+                    'started_at' => $now->copy()->subHours(10)->format('Y-m-d H:i:s'),
+                    'ended_at' => $now->copy()->subHours(9)->addSeconds(30)->format('Y-m-d H:i:s'),
+                    'break_minutes' => 0,
+                ],
+            ]);
+            $this->fail('Auto Service labor intervals must use whole-minute precision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.ended_at', $exception->errors());
+        }
+
         $ledgerCount = DB::table('ledger_entries')->count();
         $movementCount = DB::table('operations_inventory_movements')->count();
 
@@ -8310,6 +8329,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'updated_at' => now(),
             ]);
 
+        $makeLabor(
+            'INVALID-SECOND-PRECISION',
+            $branch,
+            $inServiceOrder->reference,
+            'testing',
+            'PRIVATE-LABOR-TECHNICIAN-SECOND-INVALID',
+            now()->subHours(6)->format('Y-m-d H:i:s'),
+            now()->subHours(5)->addSeconds(30)->format('Y-m-d H:i:s'),
+            0,
+            'approved',
+        );
+
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دیگر خدمات خودرو',
             'code' => 'AUTOSERVICEANALYTICS02',
@@ -8350,9 +8381,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(0, $analytics['missingDeliveryEvidence']);
         $this->assertSame(1, $analytics['overduePromisedOrders']);
         $this->assertSame(1, $analytics['submittedLaborEntries']);
-        $this->assertSame(3, $analytics['approvedLaborEntries']);
+        $this->assertSame(4, $analytics['approvedLaborEntries']);
         $this->assertSame(165, $analytics['approvedLaborMinutes']);
-        $this->assertSame(1, $analytics['invalidApprovedLaborEntries']);
+        $this->assertSame(2, $analytics['invalidApprovedLaborEntries']);
         $laborByType = collect($analytics['approvedLaborByWorkType'])->keyBy('workType');
         $this->assertSame(1, $laborByType['inspection']['approvedEntries']);
         $this->assertSame(60, $laborByType['inspection']['approvedMinutes']);
@@ -8373,6 +8404,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'PRIVATE-LABOR-TECHNICIAN-INVALID',
             'PRIVATE-LABOR-SUMMARY-APPROVED-INSPECTION',
             'PRIVATE-LABOR-SUMMARY-INVALID-MISSING-END',
+            'PRIVATE-LABOR-TECHNICIAN-SECOND-INVALID',
             'PRIVATE-OTHER-BRANCH-TECHNICIAN',
             'AUTOSERVICEANALYTICS02',
         ] as $privateValue) {
