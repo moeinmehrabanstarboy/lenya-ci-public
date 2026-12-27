@@ -1457,6 +1457,20 @@ class InventoryTraceabilityService
             return;
         }
 
+        $soldTraceabilityQuantity = '0.0000';
+        foreach ($soldAllocations as $allocation) {
+            $soldTraceabilityQuantity = Decimal::add(
+                $soldTraceabilityQuantity,
+                (string) $allocation->quantity,
+            );
+        }
+        if (Decimal::compare(
+            $soldTraceabilityQuantity,
+            substr((string) $origin->quantity, 1),
+        ) !== 0) {
+            $this->invalid('تخصیص بچ/سریال فروش اصلی کامل نیست؛ بازیابی شناسه‌ها برای مرجوعی مجاز نیست.');
+        }
+
         $returnHeader = DB::table('operations_sales_returns')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
