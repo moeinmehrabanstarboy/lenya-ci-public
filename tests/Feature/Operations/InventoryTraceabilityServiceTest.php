@@ -2305,4 +2305,81 @@ class InventoryTraceabilityServiceTest extends TestCase
             ->count());
     }
 
+
+    public function test_product_cannot_switch_from_lot_to_serial_tracking_in_another_warehouse(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مدل ردیابی ثابت هر کالا در همه انبارها');
+        $productId = $this->product($owner, $workspace, 'TRACE-GLOBAL-KIND-001');
+        [$operations, $lotWarehouseId, $lotOrderId, $lotItemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'GLOBAL-KIND-LOT',
+        );
+        $operations->receivePurchase($workspace->getKey(), $lotOrderId, $owner, [
+            'idempotency_key' => 'trace-global-kind-lot-receipt',
+            'items' => [[
+                'order_item_id' => $lotItemId,
+                'quantity' => '2.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-GLOBAL-KIND-001(17)281231',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        [$sameOperations, $serialWarehouseId, $serialOrderId, $serialItemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '1.0000',
+            'GLOBAL-KIND-SERIAL',
+        );
+
+        try {
+            $sameOperations->receivePurchase($workspace->getKey(), $serialOrderId, $owner, [
+                'idempotency_key' => 'trace-global-kind-serial-receipt',
+                'items' => [[
+                    'order_item_id' => $serialItemId,
+                    'quantity' => '1.0000',
+                    'traceability' => [[
+                        'raw_value' => '(01)00036000291452(21)SERIAL-GLOBAL-KIND-001',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ]],
+                ]],
+            ]);
+            self::fail('A product already tracked by lot must not switch to serial tracking in another warehouse.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $lotWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+        self::assertDatabaseMissing('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $serialWarehouseId,
+            'product_id' => $productId,
+        ]);
+        self::assertDatabaseMissing('operations_purchase_receipts', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'idempotency_key' => 'trace-global-kind-serial-receipt',
+        ]);
+        self::assertSame(0, DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('kind', 'serial')
+            ->count());
+    }
+
 }
