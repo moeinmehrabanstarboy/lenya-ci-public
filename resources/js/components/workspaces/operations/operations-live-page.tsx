@@ -6870,6 +6870,23 @@ export default function OperationsLivePage({
                                         key: 'quantity',
                                         label: 'تغییر موجودی پایه',
                                     },
+                                    {
+                                        key: 'traceability',
+                                        label: 'بچ / سریال و تاریخ GS1',
+                                        render: (row) => {
+                                            const traceability = Array.isArray(row.traceability)
+                                                ? row.traceability as Record<string, unknown>[]
+                                                : [];
+                                            return traceability.length
+                                                ? traceability.map((entry) => [
+                                                      (entry.kind === 'serial' ? 'سریال ' : 'بچ ') + display(entry.identifier),
+                                                      entry.quantity ? 'مقدار ' + display(entry.quantity) : '',
+                                                      entry.expiry_ai ? 'انقضا ' + display(entry.expiry_ai) : '',
+                                                      entry.best_before_ai ? 'بهترین زمان مصرف ' + display(entry.best_before_ai) : '',
+                                                  ].filter(Boolean).join('؛ ')).join(' | ')
+                                                : '—';
+                                        },
+                                    },
                                     { key: 'reason', label: 'دلیل' },
                                     {
                                         key: 'reference_type',
