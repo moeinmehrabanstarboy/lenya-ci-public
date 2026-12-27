@@ -790,7 +790,13 @@ export default function UniversalScannerDialog({
                                         {item.gs1['8003'] ? <span>دارایی بازگشت‌پذیر GRAI (AI 8003): <bdi dir="ltr">{item.gs1['8003']}</bdi></span> : null}
                                         {item.gs1['8004'] ? <span>شناسه دارایی GIAI (AI 8004): <bdi dir="ltr">{item.gs1['8004']}</bdi></span> : null}
                                         {item.gs1['8006'] ? <span>شناسه قطعه ITIP (AI 8006): <bdi dir="ltr">{item.gs1['8006']}</bdi></span> : null}
+                                        {item.gs1['8001'] ? <span>ابعاد رول محصول (AI 8001): <bdi dir="ltr">{item.gs1['8001']}</bdi></span> : null}
+                                        {item.gs1['8005'] ? <span>قیمت به‌ازای واحد (AI 8005): <bdi dir="ltr">{item.gs1['8005']}</bdi></span> : null}
                                         {item.gs1['8008'] ? <span>زمان تولید (YYMMDDhhmmss): <bdi dir="ltr">{item.gs1['8008']}</bdi></span> : null}
+                                        {item.gs1['8010'] ? <span>شناسه قطعه (CPID): <bdi dir="ltr">{item.gs1['8010']}</bdi></span> : null}
+                                        {item.gs1['8011'] ? <span>سریال قطعه (CPID): <bdi dir="ltr">{item.gs1['8011']}</bdi></span> : null}
+                                        {item.gs1['8012'] ? <span>نسخه نرم‌افزار (AI 8012): <bdi dir="ltr">{item.gs1['8012']}</bdi></span> : null}
+                                        {item.gs1['8013'] ? <span>شماره مدل جهانی (GMN): <bdi dir="ltr">{item.gs1['8013']}</bdi></span> : null}
                                         {item.gs1['8017'] ? <span>شناسه خدمت ارائه‌دهنده GSRN: <bdi dir="ltr">{item.gs1['8017']}</bdi></span> : null}
                                         {item.gs1['8018'] ? <span>شناسه خدمت دریافت‌کننده GSRN: <bdi dir="ltr">{item.gs1['8018']}</bdi></span> : null}
 
