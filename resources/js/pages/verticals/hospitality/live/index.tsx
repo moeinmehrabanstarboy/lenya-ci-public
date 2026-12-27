@@ -2083,7 +2083,8 @@ export default function HospitalityLiveOperations() {
                                                 onValueChange={setNightlyRate}
                                                 currency={workspace.currency}
                                                 min="0.0001"
-                                            / aria-describedby="hospitality-rate-guidance">
+                                                aria-describedby="hospitality-rate-guidance"
+                                            />
                                         </label>
                                         <label className="grid gap-1 text-sm">
                                             حداکثر ظرفیت نفر
