@@ -4333,7 +4333,6 @@ void test('Workspace Organization Spotlights cover all real form sections', asyn
     );
 });
 
-
 void test('Workspace Settings Spotlights focus on safe rename and sharing actions', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {
