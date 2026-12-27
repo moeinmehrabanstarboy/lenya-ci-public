@@ -453,6 +453,22 @@ test('product barcode registration strips internal GS1 AIs before persistence', 
 });
 
 
+
+test('multi-scan barcode registration reports partial failures and refreshes the registry once', () => {
+    const start = productBarcodeManager.indexOf('const addScanned = async');
+    const end = productBarcodeManager.indexOf('\n    return (', start);
+    assert.ok(start >= 0 && end > start);
+    const batch = productBarcodeManager.slice(start, end);
+
+    assert.match(batch, /if \(!canManage \|\| busy\) return/);
+    assert.match(batch, /const failures: string\[\] = \[\]/);
+    assert.match(batch, /for \(const scanned of unique\.values\(\)\)/);
+    assert.match(batch, /await request\(endpoint, 'POST'/);
+    assert.match(batch, /const payload = await request\(endpoint, 'GET'\)/);
+    assert.match(batch, /failures\.slice\(0, 3\)/);
+    assert.match(batch, /refreshFailed/);
+    assert.doesNotMatch(batch, /await addBarcode\(/);
+});
 test('scanner mode controls and scan queue expose assistive technology semantics', () => {
     assert.match(scannerDialog, /role="group" aria-label="روش اسکن"/);
     assert.match(scannerDialog, /aria-pressed=\{source === 'camera'\}/);

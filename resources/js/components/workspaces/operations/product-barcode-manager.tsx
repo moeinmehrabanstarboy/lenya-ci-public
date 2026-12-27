@@ -78,6 +78,48 @@ const idempotencyKey = (): string =>
     globalThis.crypto?.randomUUID?.() ??
     'barcode-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 
+
+type PreparedProductBarcode = {
+    value: string;
+    redactedInternalAis: boolean;
+};
+
+const prepareProductBarcode = (
+    barcodeValue: string,
+    barcodeFormat: string | null,
+): PreparedProductBarcode => {
+    const normalized = barcodeValue.trim();
+    if (!normalized) throw new Error('مقدار بارکد خالی است.');
+
+    const prepared = prepareGs1ResolverValue(normalized, barcodeFormat);
+    if (
+        prepared.isGs1 &&
+        prepared.resolverValue !== null &&
+        !/^\d{14}$/u.test(prepared.resolverValue) &&
+        hasGs1SupplementalMetadata(parseGs1ElementString(prepared.resolverValue))
+    ) {
+        throw new Error(
+            'این شناسه شامل بچ، سریال، تاریخ یا ویژگی تکمیلی GS1 است و نمی‌تواند بارکد ثابت محصول باشد؛ فقط GTIN خالص را ثبت کنید.',
+        );
+    }
+
+    if (prepared.isGs1 && prepared.internalAis.length > 0) {
+        if (prepared.resolverValue === null) {
+            throw new Error('شناسه فقط شامل فیلدهای داخلی GS1 است و در کاتالوگ کالا ذخیره نمی‌شود.');
+        }
+
+        return {
+            value: prepared.resolverValue,
+            redactedInternalAis: true,
+        };
+    }
+
+    return {
+        value: normalized,
+        redactedInternalAis: false,
+    };
+};
+
 export default function ProductBarcodeManager({
     open,
     onOpenChange,
@@ -141,35 +183,15 @@ export default function ProductBarcodeManager({
         barcodeFormat: string | null,
         primary = false,
     ) => {
-        const normalized = barcodeValue.trim();
-        if (!normalized || !canManage || busy) return;
+        if (!barcodeValue.trim() || !canManage || busy) return;
         setBusy(true);
         setError('');
         setNotice('');
-        let safeValue = normalized;
-        let redactedInternalAis = false;
         try {
-            const prepared = prepareGs1ResolverValue(normalized, barcodeFormat);
-            if (
-                prepared.isGs1 &&
-                prepared.resolverValue !== null &&
-                !/^\d{14}$/u.test(prepared.resolverValue) &&
-                hasGs1SupplementalMetadata(parseGs1ElementString(prepared.resolverValue))
-            ) {
-                throw new Error(
-                    'این شناسه شامل بچ، سریال، تاریخ یا ویژگی تکمیلی GS1 است و نمی‌تواند بارکد ثابت محصول باشد؛ فقط GTIN خالص را ثبت کنید.',
-                );
-            }
-            if (prepared.isGs1 && prepared.internalAis.length > 0) {
-                if (prepared.resolverValue === null) {
-                    throw new Error('شناسه فقط شامل فیلدهای داخلی GS1 است و در کاتالوگ کالا ذخیره نمی‌شود.');
-                }
-                safeValue = prepared.resolverValue;
-                redactedInternalAis = true;
-            }
+            const prepared = prepareProductBarcode(barcodeValue, barcodeFormat);
 
             await request(endpoint, 'POST', {
-                value: safeValue,
+                value: prepared.value,
                 format: barcodeFormat || null,
                 is_primary: primary,
                 idempotency_key: idempotencyKey(),
@@ -179,7 +201,7 @@ export default function ProductBarcodeManager({
             setFormat('');
             setMakePrimary(false);
             const successMessage = primary ? 'بارکد اصلی تغییر کرد.' : 'شناسه به کاتالوگ کالا افزوده شد.';
-            const privacyNotice = redactedInternalAis ? ' فیلدهای داخلی ۹۰ تا ۹۹ برای ثبت سمت سرور حذف شدند.' : '';
+            const privacyNotice = prepared.redactedInternalAis ? ' فیلدهای داخلی ۹۰ تا ۹۹ برای ثبت سمت سرور حذف شدند.' : '';
             if (refreshed) {
                 setNotice(successMessage + privacyNotice);
             } else {
@@ -215,6 +237,8 @@ export default function ProductBarcodeManager({
     };
 
     const addScanned = async (items: ScanQueueItem[]) => {
+        if (!canManage || busy) return;
+
         const unique = new Map<string, { value: string; format: string | null }>();
         for (const item of items) {
             if (item.status === 'matched' && item.productId !== String(productId)) continue;
@@ -233,10 +257,75 @@ export default function ProductBarcodeManager({
             }
         }
 
-        for (const scanned of unique.values()) {
-            await addBarcode(scanned.value, scanned.format, false);
+        if (unique.size === 0) {
+            setError('شناسه قابل ثبت برای این کالا در صف اسکن پیدا نشد.');
+            setScannerOpen(false);
+            return;
         }
-        setScannerOpen(false);
+
+        setBusy(true);
+        setError('');
+        setNotice('');
+        const failures: string[] = [];
+        let succeeded = 0;
+        let redactedCount = 0;
+        let refreshFailed = false;
+
+        try {
+            for (const scanned of unique.values()) {
+                try {
+                    const prepared = prepareProductBarcode(scanned.value, scanned.format);
+                    await request(endpoint, 'POST', {
+                        value: prepared.value,
+                        format: scanned.format || null,
+                        is_primary: false,
+                        idempotency_key: idempotencyKey(),
+                    });
+                    succeeded++;
+                    if (prepared.redactedInternalAis) redactedCount++;
+                } catch (reason) {
+                    failures.push(reason instanceof Error ? reason.message : 'ثبت یک شناسه ناموفق بود.');
+                }
+            }
+
+            setLoading(true);
+            try {
+                const payload = await request(endpoint, 'GET');
+                setBarcodes(Array.isArray(payload.barcodes) ? payload.barcodes as BarcodeRow[] : []);
+            } catch {
+                refreshFailed = true;
+            } finally {
+                setLoading(false);
+            }
+
+            if (succeeded > 0) {
+                setNotice(
+                    succeeded.toLocaleString('fa-IR') +
+                    ' شناسه ثبت شد.' +
+                    (redactedCount > 0 ? ' فیلدهای داخلی ۹۰ تا ۹۹ برای ثبت سمت سرور حذف شدند.' : ''),
+                );
+            }
+
+            const distinctFailures = [...new Set(failures)];
+            const failureSummary = distinctFailures.slice(0, 3).join(' · ');
+            const failureOverflow = distinctFailures.length > 3 ? ' · موارد دیگر نیز ناموفق بود.' : '';
+            const messages: string[] = [];
+            if (failures.length > 0) {
+                messages.push(
+                    failures.length.toLocaleString('fa-IR') +
+                    ' شناسه ثبت نشد: ' +
+                    failureSummary +
+                    failureOverflow,
+                );
+            }
+            if (refreshFailed) {
+                messages.push('ثبت‌ها انجام شد، اما دریافت دوباره فهرست شناسه‌ها ناموفق بود.');
+            }
+            if (messages.length > 0) setError(messages.join(' '));
+        } finally {
+            setBusy(false);
+            setScannerOpen(false);
+        }
     };
 
     return (
