@@ -30,7 +30,9 @@ return new class extends Migration
         }
 
         Schema::table('operations_purchase_return_items', function (Blueprint $table): void {
-            $table->dropForeign('ops_purchase_return_receipt_item_fk');
+            // SQLite resolves foreign-key drops by the constrained columns;
+            // dropping by the custom constraint name is unsupported by its grammar.
+            $table->dropForeign(['tenant_id', 'workspace_id', 'purchase_receipt_item_id']);
             $table->dropColumn('purchase_receipt_item_id');
         });
     }
