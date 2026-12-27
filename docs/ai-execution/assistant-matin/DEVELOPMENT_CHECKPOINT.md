@@ -920,3 +920,12 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Prior compare before this follow-up: 269 ahead / 108 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Protected `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and unchanged.
 - Exact-head CI is required after these tests land; no passing status is claimed.
 - Work only on `feature/lenya-universal-scanner`; no merge/rebase/cherry-pick/PR merge/force push/history rewrite.
+
+
+## Scanner accessibility semantics — mode and queue — 2026-12-26
+
+- Scanner source selectors now expose their active state via `aria-pressed`, while remaining grouped under the existing Persian-labelled scan-method group.
+- The scan queue now has explicit list/listitem semantics so assistive technology can identify the queue and its individual entries.
+- Added a frontend integration contract that pins both active-mode state and scan-queue semantics. Integration-contract count: 32.
+- Static source update only; no local runtime or screen-reader acceptance is claimed. Exact-head CI and device/browser accessibility checks remain required.
+- Current feature branch continues to diverge from development; no merge/rebase/cherry-pick. Main untouched.

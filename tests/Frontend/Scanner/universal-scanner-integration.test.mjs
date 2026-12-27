@@ -433,3 +433,12 @@ test('product barcode registration strips internal GS1 AIs before persistence', 
     assert.match(operationsService, /BarcodeValue::prepareGs1ResolverValue\(\$value, \$format\)/);
     assert.match(operationsService, /BarcodeValue::prepareGs1ResolverValue\(\$validatedValue, \$data\['format'\] \?\? null\)/);
 });
+
+
+test('scanner mode controls and scan queue expose assistive technology semantics', () => {
+    assert.match(scannerDialog, /role="group" aria-label="روش اسکن"/);
+    assert.match(scannerDialog, /aria-pressed=\{source === 'camera'\}/);
+    assert.match(scannerDialog, /aria-pressed=\{source === 'hid'\}/);
+    assert.match(scannerDialog, /role="list" aria-label="صف اسکن"/);
+    assert.match(scannerDialog, /role="listitem"/);
+});

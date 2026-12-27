@@ -671,6 +671,7 @@ export default function UniversalScannerDialog({
                     <Button
                         type="button"
                         variant={source === 'camera' ? 'default' : 'outline'}
+                        aria-pressed={source === 'camera'}
                         onClick={() => {
                             stopCamera();
                             setSource('camera');
@@ -681,6 +682,7 @@ export default function UniversalScannerDialog({
                     <Button
                         type="button"
                         variant={source === 'hid' ? 'default' : 'outline'}
+                        aria-pressed={source === 'hid'}
                         onClick={() => {
                             stopCamera();
                             setSource('hid');
@@ -812,10 +814,11 @@ export default function UniversalScannerDialog({
                     </p>
                 ) : null}
 
-                <div className="max-h-64 space-y-2 overflow-y-auto" aria-label="صف اسکن">
+                <div className="max-h-64 space-y-2 overflow-y-auto" role="list" aria-label="صف اسکن">
                     {items.length ? items.map((item) => (
                         <div
                             key={item.id}
+                            role="listitem"
                             className={
                                 'grid gap-2 rounded-lg border p-3 sm:items-center ' +
                                 (quantityEnabled
