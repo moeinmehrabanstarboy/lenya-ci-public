@@ -43,11 +43,9 @@ return new class extends Migration
             );
         }
 
-        $invalidEvidenceExists = $invalidEvidenceQuery->exists();
-
-        if ($invalidEvidenceExists) {
+        if ($invalidEvidenceQuery->exists()) {
             throw new RuntimeException(
-                'Existing commerce settlement bank matches violate tenant, workspace, account or payout scope; reconcile evidence before installing the database guard.',
+                'Existing commerce settlement bank matches violate tenant, workspace, account, payout or provider-reference scope; reconcile evidence before installing the database guard.',
             );
         }
 
@@ -84,29 +82,6 @@ BEGIN
 END;
 SQL);
 
-CREATE TRIGGER fin_commerce_settlement_bank_transaction_update
-BEFORE UPDATE ON financial_bank_transactions
-WHEN EXISTS (
-    SELECT 1
-    FROM financial_commerce_settlement_bank_matches AS matches
-    WHERE matches.bank_transaction_id = OLD.id
-        AND matches.tenant_id = OLD.tenant_id
-        AND matches.workspace_id = OLD.workspace_id
-)
-AND (
-    NEW.tenant_id <> OLD.tenant_id
-    OR NEW.workspace_id <> OLD.workspace_id
-    OR NEW.financial_account_id <> OLD.financial_account_id
-    OR NEW.transaction_date <> OLD.transaction_date
-    OR NEW.amount <> OLD.amount
-    OR NEW.currency <> OLD.currency
-    OR NEW.external_reference IS NOT OLD.external_reference
-    OR NEW.status = 'ignored'
-)
-BEGIN
-    SELECT RAISE(ABORT, 'linked commerce settlement bank transaction is immutable');
-END;
-SQL
             DB::unprepared(<<<'SQL'
 CREATE TRIGGER fin_commerce_settlement_bank_transaction_update
 BEFORE UPDATE ON financial_bank_transactions
@@ -130,7 +105,6 @@ AND (
 BEGIN
     SELECT RAISE(ABORT, 'linked commerce settlement bank transaction is immutable');
 END;
-SQL
 SQL);
         } elseif (DB::getDriverName() === 'mysql') {
             DB::unprepared(<<<'SQL'
@@ -164,6 +138,33 @@ BEGIN
     ) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'commerce settlement bank match scope or payout mismatch';
+    END IF;
+END
+SQL);
+
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER fin_commerce_settlement_bank_transaction_update
+BEFORE UPDATE ON financial_bank_transactions
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM financial_commerce_settlement_bank_matches AS matches
+        WHERE matches.bank_transaction_id = OLD.id
+            AND matches.tenant_id = OLD.tenant_id
+            AND matches.workspace_id = OLD.workspace_id
+    ) AND (
+        NOT (NEW.tenant_id <=> OLD.tenant_id)
+        OR NOT (NEW.workspace_id <=> OLD.workspace_id)
+        OR NOT (NEW.financial_account_id <=> OLD.financial_account_id)
+        OR NOT (NEW.transaction_date <=> OLD.transaction_date)
+        OR NOT (NEW.amount <=> OLD.amount)
+        OR NOT (NEW.currency <=> OLD.currency)
+        OR NOT (NEW.external_reference <=> OLD.external_reference)
+        OR NEW.status = 'ignored'
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'linked commerce settlement bank transaction is immutable';
     END IF;
 END
 SQL);

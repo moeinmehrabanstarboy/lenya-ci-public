@@ -4491,9 +4491,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 ### Commerce settlement payout evidence lifecycle guard — 2026-12-26
 
-- Extended \`2026_12_26_000400_enforce_commerce_settlement_bank_scope.php\` so provider payout references are compared byte-exactly when present (including MySQL binary comparison), as well as tenant/Workspace/account, currency, amount and payout period.
+- Extended `2026_12_26_000400_enforce_commerce_settlement_bank_scope.php` so provider payout references are compared byte-exactly when present (including MySQL binary comparison), as well as tenant/Workspace/account, currency, amount and payout period.
 - Added a SQLite/MySQL update guard on linked bank transactions. Once immutable settlement evidence references a bank transaction, its tenant, Workspace, account, date, amount, currency and external reference cannot be changed, and the transaction cannot be marked ignored. Normal matching-status and ledger-match metadata updates remain permitted.
-- \`FinancialDocumentService::ignoreBankTransaction()\` now rejects attempts to ignore a transaction already linked to commerce settlement evidence, while the database trigger protects direct writes and races.
-- Added \`test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten\`, covering the service rejection and direct database attempts to change status, amount and payout reference.
+- `FinancialDocumentService::ignoreBankTransaction()` now rejects attempts to ignore a transaction already linked to commerce settlement evidence, while the database trigger protects direct writes and races.
+- Added `test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten`, covering the service rejection and direct database attempts to change status, amount and payout reference.
 - Validation: source review only; latest exact-head PHPUnit, MySQL 8.4 and Security Audit runs are required before claiming success. No local PHP runtime is available.
-- Next: collect exact-head CI and continue remaining cross-module settlement/concurrency checks. Preserve \`main\`; no PR retarget or merge is authorized by this task.
+- Next: collect exact-head CI and continue remaining cross-module settlement/concurrency checks. Preserve `main`; no PR retarget or merge is authorized by this task.
+
+
+### Commerce settlement guard portability correction — 2026-12-26
+
+- Replaced the previous draft of \`2026_12_26_000400_enforce_commerce_settlement_bank_scope.php\` with an explicit, independently authored SQLite and MySQL implementation. Both engines now receive the insert-scope trigger and the linked-bank-transaction update trigger; provider payout references are compared byte-exactly.
+- Confirmed source-level trigger inventory: two create-trigger statements in the SQLite branch and two in the MySQL branch, with both trigger names removed on rollback. This is static inspection, not an engine execution result.
+- Exact-head CI for the preceding commit was queued/pending when this correction was prepared and is superseded by this commit; no test pass is claimed.
