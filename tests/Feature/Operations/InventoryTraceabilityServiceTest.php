@@ -1792,6 +1792,59 @@ class InventoryTraceabilityServiceTest extends TestCase
             self::assertArrayHasKey('items', $exception->errors());
         }
 
+        $partialSaleMovementId = $insertMovement(
+            'sale',
+            '-1.0000',
+            'sale_order',
+            880006,
+            'sale:880006:880008',
+        );
+        $partialSaleReturnMovementId = $insertMovement(
+            'sale_return',
+            '1.0000',
+            'sale_return',
+            880007,
+            'traceability-partial-sale-return-0001',
+        );
+        $traceabilityUnitId = (int) DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('movement_id', $purchaseMovementIdForTest = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('type', 'purchase_receipt')
+                ->where('reference_id', $purchaseItemId)
+                ->value('id'))
+            ->value('traceability_unit_id');
+        DB::table('operations_inventory_movement_traceability')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'movement_id' => $partialSaleMovementId,
+            'traceability_unit_id' => $traceabilityUnitId,
+            'quantity' => '0.5000',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+        ]);
+
+        try {
+            app(InventoryTraceabilityService::class)->restoreSaleReturnMovement(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                880006,
+                880008,
+                $partialSaleMovementId,
+                880007,
+                $partialSaleReturnMovementId,
+                $owner,
+            );
+            self::fail('A sale movement with partial lot allocations must not restore a full untraced return.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
         $issueMovementId = $insertMovement(
             'manufacturing_consumption',
             '-1.0000',
