@@ -3844,3 +3844,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Companion correction in the traceability migration guards partially persisted product columns and reuses the already-owned movement-scope key. Full SQLite/MySQL application and rollback validation has not yet been run; tests remain for the final validation stage.
 - The full PHPUnit failure remains an unexplained premature process termination in the unrelated integrated AI extension registry test; logs do not establish its cause. Investigate with a focused test and runner diagnostics, rather than speculative changes.
 - Branch remains feature/lenya-industry-pack-platform; no development/main edits, merges or rebases.
+
+## Industry CSV privacy minimization — 2026-12-26
+
+- Found that the generic occupational CSV selected and emitted the unrestricted user-entered `title` for every workflow record, even though specialist detail columns were separately allow-listed. Some domains may place personal or sensitive free-form text in that title. This widened the export surface beyond the reviewed field allowlist.
+- Removed `title` from the generic `reportExportData()` SQL projection and from the generic CSV header/row. Workspace list/detail UI continues to retain the title; only the bulk CSV is minimized. Opaque server-generated record references, status, schedule/due metadata, quantity/unit and reviewed structured detail fields remain.
+- Added Feature regression assertions that an ordinary service-order title and a formula-like title do not appear in the CSV; retained assertions that reviewed vehicle model/odometer/estimate/approval fields remain while plate, contact, phone and free-text service summary are omitted.
+- Added a frontend source-contract assertion that `reportExportData()` does not select `title` and the controller does not emit a title CSV column/value.
+- Code/test commits: `5c5d2f2936123c31224eac8a6adb560cfaf4eb0d`, `a6a50cb9c7d3ae4f10b7efc99baa80036c382bc4`, `cbfee20292a237bd4bd32d83687370811dd4ed67`, `a43a02973a3d37423ceb4795ea3076d0a740ff25`.
+- These changes were source-reviewed but not executed locally. The previous Actions snapshot for MySQL migration/CI was running on the earlier migration-only code head; it does not validate these CSV changes. Fresh exact-head Actions and final PHP/frontend test suites remain required.
+- Branch remains `feature/lenya-industry-pack-platform`; do not merge or rebase. `development` and `main` remain untouched; PR #174 remains Draft and unmerged.
