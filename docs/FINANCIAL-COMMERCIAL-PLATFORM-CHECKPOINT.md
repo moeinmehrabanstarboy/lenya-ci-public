@@ -4586,3 +4586,11 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - The database rejects attempts to edit opening evidence, leave an open shift in a modified state, or set `status=closed` without a complete closing snapshot and closer/timestamp. The existing valid close path remains permitted; closed shifts remain immutable.
 - Added `test_open_cash_shift_rejects_mutation_of_its_opening_evidence`, covering direct changes to opening amount, account, opened-at and incomplete direct closure, followed by a successful application-level close with unchanged opening evidence.
 - Validation is source review only; the previous HEAD's full SQLite/MySQL suites were still queued/in progress. The new commit requires fresh exact-head CI and migration rollback/reapply.
+
+
+### Cash-shift insert-state guard — 2026-12-26
+
+- Added SQLite/MySQL `BEFORE INSERT` guards to require every new cash-shift record to start in `open` state with a non-negative opening amount and no closer, close timestamp or closing reconciliation snapshot. Direct creation of an already-closed shift is rejected.
+- Added the new trigger to rollback cleanup; rollback remains blocked while any cash-shift or movement history exists.
+- Extended `test_open_cash_shift_rejects_mutation_of_its_opening_evidence` to attempt a direct closed-shift insert with forged close snapshots and assert the database rejects it before the normal application-managed open-to-close transition.
+- Validation: source review only; the exact-head CI for this change must validate both SQLite and MySQL trigger DDL plus the cash-shift tests and rollback/reapply.

@@ -4365,6 +4365,34 @@ class SharedOperationsServiceTest extends TestCase
             'opening_amount' => '5.0000',
         ]);
 
+        try {
+            DB::table('operations_cash_shifts')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => null,
+                'financial_account_id' => $otherAccount->getKey(),
+                'opened_by' => $owner->getKey(),
+                'closed_by' => $owner->getKey(),
+                'opening_amount' => '1.0000',
+                'closing_amount' => '1.0000',
+                'closing_currency' => 'USD',
+                'expected_closing_amount' => '1.0000',
+                'closing_difference_amount' => '0.0000',
+                'discrepancy_reason' => null,
+                'status' => 'closed',
+                'opened_at' => now()->subMinute(),
+                'closed_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('A cash shift must be opened first; a direct insert cannot forge a closed reconciliation snapshot.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString(
+                'cash shifts must start as an open non-negative snapshot without closing evidence',
+                strtolower($exception->getMessage()),
+            );
+        }
+
         foreach ([
             ['opening_amount' => '99.0000'],
             ['financial_account_id' => $otherAccount->getKey()],

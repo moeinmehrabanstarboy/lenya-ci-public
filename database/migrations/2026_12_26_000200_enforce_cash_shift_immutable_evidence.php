@@ -10,6 +10,22 @@ return new class extends Migration
     {
         if (DB::getDriverName() === 'sqlite') {
             DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_cash_shifts_insert_open_only
+BEFORE INSERT ON operations_cash_shifts
+WHEN NEW.status <> 'open'
+    OR NEW.opening_amount < 0
+    OR NEW.closed_by IS NOT NULL
+    OR NEW.closed_at IS NOT NULL
+    OR NEW.closing_amount IS NOT NULL
+    OR NEW.closing_currency IS NOT NULL
+    OR NEW.expected_closing_amount IS NOT NULL
+    OR NEW.closing_difference_amount IS NOT NULL
+    OR NEW.discrepancy_reason IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT, 'cash shifts must start as an open non-negative snapshot without closing evidence');
+END;
+SQL);
+            DB::unprepared(<<<'SQL'
 CREATE TRIGGER ops_cash_movements_no_update
 BEFORE UPDATE ON operations_cash_movements
 BEGIN
@@ -51,6 +67,8 @@ WHEN OLD.status <> 'closed'
 BEGIN
     SELECT RAISE(ABORT, 'open cash shift can only be closed without changing its opening evidence');
 END;
+SQL);
+            DB::unprepared(<<<'SQL'
 CREATE TRIGGER ops_cash_shifts_no_update_after_close
 BEFORE UPDATE ON operations_cash_shifts
 WHEN OLD.status = 'closed'
@@ -66,6 +84,26 @@ BEGIN
 END;
 SQL);
         } elseif (DB::getDriverName() === 'mysql') {
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_cash_shifts_insert_open_only
+BEFORE INSERT ON operations_cash_shifts
+FOR EACH ROW
+BEGIN
+    IF NEW.status <> 'open'
+        OR NEW.opening_amount < 0
+        OR NEW.closed_by IS NOT NULL
+        OR NEW.closed_at IS NOT NULL
+        OR NEW.closing_amount IS NOT NULL
+        OR NEW.closing_currency IS NOT NULL
+        OR NEW.expected_closing_amount IS NOT NULL
+        OR NEW.closing_difference_amount IS NOT NULL
+        OR NEW.discrepancy_reason IS NOT NULL
+    THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'cash shifts must start as an open non-negative snapshot without closing evidence';
+    END IF;
+END
+SQL);
             DB::unprepared(<<<'SQL'
 CREATE TRIGGER ops_cash_movements_no_update
 BEFORE UPDATE ON operations_cash_movements
@@ -108,6 +146,8 @@ BEGIN
             SET MESSAGE_TEXT = 'open cash shift can only be closed without changing its opening evidence';
     END IF;
 END
+SQL);
+            DB::unprepared(<<<'SQL'
 CREATE TRIGGER ops_cash_shifts_no_update_after_close
 BEFORE UPDATE ON operations_cash_shifts
 FOR EACH ROW
@@ -140,6 +180,7 @@ SQL);
         }
 
         if (DB::getDriverName() === 'sqlite' || DB::getDriverName() === 'mysql') {
+            DB::unprepared('DROP TRIGGER IF EXISTS ops_cash_shifts_insert_open_only');
             DB::unprepared('DROP TRIGGER IF EXISTS ops_cash_movements_no_update');
             DB::unprepared('DROP TRIGGER IF EXISTS ops_cash_movements_no_delete');
             DB::unprepared('DROP TRIGGER IF EXISTS ops_cash_shifts_guard_open_update');
