@@ -3928,3 +3928,36 @@ void test('Branch member Spotlights hide member management from read-only users'
         'The read-only member list must remain a real Spotlight target',
     );
 });
+
+
+void test('Hospitality room setup and nightly rate guidance is localized and associated with every field', () => {
+    const cases = [
+        ['createRoomType', 'hospitality-room-type-guidance', 'hospitality.roomTypeSetupHint', 5],
+        ['createRoom', 'hospitality-room-guidance', 'hospitality.roomSetupHint', 4],
+        ['createRate', 'hospitality-rate-guidance', 'hospitality.rateSetupHint', 7],
+    ];
+
+    for (const [handler, noteId, localeKey, expectedControls] of cases) {
+        assert.equal(
+            localeMessages.split("'" + localeKey + "':").length - 1,
+            supportedLocales.length,
+            localeKey + ' must exist in every supported locale',
+        );
+        assert.ok(
+            hospitalityOverviewPage.includes("translate(locale, '" + localeKey + "')"),
+            localeKey + ' must render on the real Hospitality page',
+        );
+        const handlerAt = hospitalityOverviewPage.indexOf('onSubmit={' + handler + '}');
+        const formStart = hospitalityOverviewPage.lastIndexOf('<form', handlerAt);
+        const formEnd = hospitalityOverviewPage.indexOf('</form>', handlerAt);
+        assert.ok(handlerAt >= 0 && formStart >= 0 && formEnd > formStart);
+        const form = hospitalityOverviewPage.slice(formStart, formEnd);
+        assert.match(form, new RegExp('id="' + noteId + '"'));
+        assert.match(form, /role="note"/);
+        assert.equal(
+            [...form.matchAll(new RegExp('aria-describedby="' + noteId + '"', 'g'))].length,
+            expectedControls,
+            'Every field must announce ' + localeKey,
+        );
+    }
+});
