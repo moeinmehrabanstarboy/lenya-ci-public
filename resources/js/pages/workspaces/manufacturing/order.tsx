@@ -1518,6 +1518,7 @@ export default function ManufacturingOrderPage() {
                                     className="sm:col-span-2 lg:col-span-5"
                                     disabled={materialForm.processing || props.materials.length === 0}
                                     onClick={() => {
+                                        setScannerMode('material');
                                         setMaterialScanFeedback('');
                                         setMaterialScannerOpen(true);
                                     }}
@@ -1633,6 +1634,25 @@ export default function ManufacturingOrderPage() {
                                         onSubmit={recordOutput}
                                         className="grid gap-3 sm:grid-cols-2"
                                     >
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="sm:col-span-2"
+                                            disabled={outputForm.processing}
+                                            onClick={() => {
+                                                setScannerMode('output');
+                                                setOutputScanFeedback('');
+                                                setMaterialScannerOpen(true);
+                                            }}
+                                        >
+                                            <ScanLine aria-hidden="true" />
+                                            اسکن بچ و سریال محصول نهایی
+                                        </Button>
+                                        {outputScanFeedback ? (
+                                            <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm sm:col-span-2">
+                                                {outputScanFeedback}
+                                            </p>
+                                        ) : null}
                                         <Field
                                             label="مقدار محصول سالم"
                                             value={outputForm.data.quantity}
@@ -2542,12 +2562,12 @@ export default function ManufacturingOrderPage() {
                     open={materialScannerOpen}
                     onOpenChange={setMaterialScannerOpen}
                     workspaceId={props.workspaceId}
-                    title="اسکن ماده اولیه برای مصرف سفارش"
-                    entityLabel="ماده اولیه"
+                    title={scannerMode === 'output' ? 'اسکن بچ و سریال محصول نهایی' : 'اسکن ماده اولیه برای مصرف سفارش'}
+                    entityLabel={scannerMode === 'output' ? 'محصول نهایی' : 'ماده اولیه'}
                     resolveEndpoint={orderUrl + '/scanner/resolve'}
                     duplicatePolicy="increment"
                     quantityEnabled
-                    onApply={applyScannedMaterials}
+                    onApply={scannerMode === 'output' ? applyScannedOutputTraceability : applyScannedMaterials}
                 />
                 <ManufacturingPrerequisiteGuideDialog
                     open={stockGuideOpen}
