@@ -3047,3 +3047,11 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Industry validation run #306 (`52103770870`): focused SQLite passed; static PHP/frontend quality failed because the new Car Wash CSV allowlist check redeclared the existing local variable name `carWashStart`. The string-slicing approach itself parsed; the failure was one duplicate local identifier.
 - Renamed the new CSV extraction cursor to `carWashCsvStart`. No application behavior, privacy allowlist, CSV output, schema or migration changed in this correction.
 - The MySQL focused job in #306 was still running when recorded; no final result is claimed. Exact-head static/frontend/OpenAPI/build, focused MySQL, full SQLite/full MySQL and migration rollback/reapply remain required.
+
+## Current-head frontend formatting correction — 2026-12-27
+
+- Working branch: `feature/lenya-industry-pack-platform`; parent HEAD: `7a0a44662bee4a53e6667854efebcdf9485acd01`.
+- Industry validation run #307 (`52104129814`): focused SQLite passed; PHP/frontend static lint passed; the changed-file frontend formatting gate failed only on line wrapping in the new Car Wash CSV allowlist contract. The failing file was `tests/Frontend/IndustryPacks/industry-reports-contract.test.mjs`; no parsing, type, application, or privacy assertion failure was reported.
+- Wrapped the new `indexOf`, `slice`, compound assertion and private-field list to the repository's 80-column formatting convention. No test semantics or application behavior changed.
+- Security audit run #13753 (`52104129816`) passed Composer and npm dependency audits. Focused MySQL and full Operations MySQL were still running when this formatting-only correction was prepared; their results are not claimed.
+- Next: rerun exact-head changed-file formatting, complete frontend contracts/OpenAPI/build, focused MySQL 8.4 and migration rollback/reapply; complete full SQLite and MySQL runs.
