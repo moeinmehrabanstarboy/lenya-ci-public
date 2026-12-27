@@ -10738,6 +10738,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertStringContainsString('خودروی نمونه', $csv);
         $this->assertStringContainsString('45000', $csv);
+        $this->assertStringNotContainsString('سرویس دوره‌ای خودرو', $csv);
         $this->assertStringContainsString('ESTIMATE-REPORT-001', $csv);
         $this->assertStringContainsString('APPROVAL-REPORT-001', $csv);
         $this->assertStringNotContainsString('HH-AB-1234', $csv);
@@ -10795,7 +10796,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
-    public function test_industry_workflow_csv_export_neutralizes_formula_leading_user_values(): void
+    public function test_industry_workflow_csv_omits_free_form_titles_and_does_not_export_formula_payloads(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
         $data = $this->autoServiceCaseData('industry-workflow.report.formula-safe.0001');
@@ -10823,7 +10824,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $response->assertHeader('X-Content-Type-Options', 'nosniff');
         $csv = $response->streamedContent();
 
-        $this->assertStringContainsString("'=2+2", $csv);
+        $this->assertStringNotContainsString('=2+2', $csv);
         // These values appear after trusted field labels inside the combined details
         // cell, so they are not formula-leading CSV cells and need no apostrophe prefix.
         $this->assertStringContainsString('مرجع برآورد خدمات: +SUM(1,2)', $csv);
