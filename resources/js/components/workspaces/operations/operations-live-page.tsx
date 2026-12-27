@@ -248,6 +248,7 @@ type StocktakeLine = {
     counted_quantity: string;
     note: string;
     traceability?: { raw_value: string; quantity: string; format: string | null }[];
+    traceability_kind?: 'lot' | 'serial';
     traceability_summary?: string;
 };
 
@@ -1839,6 +1840,64 @@ export default function OperationsLivePage({
                     : 'هیچ کالای شناخته‌شده‌ای به پیش‌نویس منتقل نشد.',
             );
         } else {
+            const stocktakeWarehouseId = Number(val('stocktake_warehouse_id'));
+            const incomingKinds = new Map<number, Set<'plain' | 'lot' | 'serial'>>();
+            let traceabilityConflict = false;
+
+            for (const scannedItem of matched) {
+                const productId = Number(scannedItem.productId);
+                const traceabilityScan = receiptTraceabilityFromScan(scannedItem);
+                const scanKind: 'plain' | 'lot' | 'serial' = traceabilityScan === null
+                    ? 'plain'
+                    : scannedItem.gs1?.['21']
+                      ? 'serial'
+                      : 'lot';
+                const kinds = incomingKinds.get(productId) ?? new Set<'plain' | 'lot' | 'serial'>();
+                kinds.add(scanKind);
+                incomingKinds.set(productId, kinds);
+                if (kinds.size > 1) {
+                    traceabilityConflict = true;
+                    break;
+                }
+
+                const existingLine = stocktakeLines.find(
+                    (line) => Number(line.product_id) === productId,
+                );
+                const existingTraceability = existingLine?.traceability ?? [];
+                const existingTraceabilityQuantity =
+                    sumDecimalAmounts(existingTraceability.map((entry) => entry.quantity)) ?? '0.0000';
+                const existingCountedQuantity = existingLine?.counted_quantity || '0.0000';
+                const hasUnmatchedManualCount =
+                    compareDecimalAmounts(existingCountedQuantity, existingTraceabilityQuantity) !== 0;
+                const currentTraceableBalance = traceabilityBalances.some(
+                    (row) =>
+                        Number(row.product_id) === productId &&
+                        Number(row.warehouse_id) === stocktakeWarehouseId &&
+                        compareDecimalAmounts(scalarString(row.on_hand_quantity), '0') === 1,
+                );
+                const existingKind = existingLine?.traceability_kind;
+
+                if (
+                    (scanKind === 'plain' &&
+                        (existingTraceability.length > 0 || currentTraceableBalance)) ||
+                    (scanKind !== 'plain' &&
+                        (hasUnmatchedManualCount ||
+                            (existingKind !== undefined && existingKind !== scanKind)))
+                ) {
+                    traceabilityConflict = true;
+                    break;
+                }
+            }
+
+            if (traceabilityConflict) {
+                setFeedbackType('alert');
+                setFeedback(
+                    'شمارش عادی و بچ/سریال یا نوع‌های متفاوت ردیابی را برای یک کالا ترکیب نکنید. برای موجودی ردیابی‌شده، همه واحدها را با GS1 و به‌صورت یکپارچه اسکن کنید؛ هیچ تغییری اعمال نشد.',
+                );
+                setScannerOpen(false);
+                return;
+            }
+
             setStocktakeLines((current) => {
                 const next = current.map((line) => ({ ...line }));
                 for (const scannedItem of matched) {
@@ -1876,6 +1935,7 @@ export default function OperationsLivePage({
                             counted_quantity: combinedQuantity,
                             ...(traceabilityScan !== null ? {
                                 traceability,
+                                traceability_kind: metadata['21'] ? 'serial' : 'lot',
                                 traceability_summary: [
                                     next[index].traceability_summary,
                                     traceabilityLabel + expiryLabel,
@@ -1892,6 +1952,7 @@ export default function OperationsLivePage({
                         note: '',
                         ...(traceabilityScan !== null ? {
                             traceability: [traceabilityScan],
+                            traceability_kind: metadata['21'] ? 'serial' : 'lot',
                             traceability_summary: traceabilityLabel + expiryLabel,
                         } : {}),
                     };
