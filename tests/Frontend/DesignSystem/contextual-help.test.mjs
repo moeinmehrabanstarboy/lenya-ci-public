@@ -4206,3 +4206,45 @@ void test('Workspace branding and industry-pack Spotlights use role-safe real ta
         'OrganizationSection must put the target on its real card root',
     );
 });
+
+
+void test('Branch report Spotlights identify overview, filters and comparison results', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets, resolveContextualArticle } =
+        await import(moduleUrl);
+    const path = '/workspaces/12/branch-reports';
+    const targets = [
+        'branch-reports-overview',
+        'branch-reports-filters',
+        'branch-reports-results',
+    ];
+
+    assert.deepEqual(resolveContextualSpotlightTargets(path), targets);
+    assert.equal(
+        resolveContextualArticle(path),
+        'financial-reports-and-data',
+    );
+    assert.ok(
+        webRoutes.includes(
+            "Route::get('/workspaces/{workspace}/branch-reports'",
+        ),
+        'Branch report Spotlight must follow its real workspace GET route',
+    );
+
+    for (const target of targets) {
+        assert.ok(
+            branchReportsPage.includes(
+                'data-lenya-tour-target="' + target + '"',
+            ),
+            'Missing real branch-report Spotlight target: ' + target,
+        );
+    }
+});
