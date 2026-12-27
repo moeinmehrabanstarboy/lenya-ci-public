@@ -59,7 +59,7 @@ The current Rental dashboard summary fix and expanded 201-asset / 101-booking / 
 
 | Workspace profile | Settings schema | Server-enforced state boundary |
 |---|---|---|
-| `commercial.auto_service` | `auto_service.operations` | promised date before approval; mileage and parts summary before service; part requests on approved same-branch service orders; canonical Inventory reservation at `requested → reserved`, consume at `reserved → consumed`, release at `reserved → cancelled`; idempotent branch-scoped transitions and permission-gated reservation projection |
+| `commercial.auto_service` | `auto_service.operations` | promised date before approval; mileage and parts summary before service; part requests on approved same-branch service orders; canonical Inventory reservation at `requested → reserved`, consume at `reserved → consumed`, release at `reserved → cancelled`; technician labor entries bind to an active same-branch service order, validate bounded elapsed/break time and reject overlapping submitted/approved intervals per technician; Operations approval is permission-gated and approved entries are immutable; branch report aggregates only approved minutes by allow-listed work type and submitted/approved counts |
 | `commercial.sports_facility` | `sports_facility.operations` | instructor and maximum reservation duration before confirmation |
 | `commercial.beauty_clinic` | `beauty_clinic.appointments` | maximum appointment duration before confirmation; room and commission-policy reference before service |
 
