@@ -837,7 +837,7 @@ final class BarcodeValue
         }
     }
 
-    private static function gs1DateSortKey(string $value, int $currentYear): string
+    public static function gs1DateSortKey(string $value, int $currentYear): string
     {
         $twoDigitYear = (int) substr($value, 0, 2);
         $difference = $twoDigitYear - ($currentYear % 100);
