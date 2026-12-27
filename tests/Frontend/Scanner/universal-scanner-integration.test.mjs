@@ -170,6 +170,12 @@ test('GS1 internal AIs remain local and are excluded from resolver network paylo
     assert.match(scannerDialog, /فیلدهای داخلی GS1 ارسال نشدند/);
 });
 
+test('resolver response metadata cannot inject private GS1 AIs into the local queue', () => {
+    assert.match(scannerCore, /Object\.entries\(serverGs1\)\.filter\(\(\[ai\]\) => !isGs1InternalAi\(ai\)\)/);
+    assert.match(scannerCore, /const serverGs1 = matchedProduct\?\.gs1/);
+    assert.match(scannerCore, /gs1 = \{ \.\.\.gs1, \.\.\.parseGs1ElementString\(normalized\.value\) \}/);
+});
+
 test('resolver requests have a bounded timeout and clear the timer after completion', () => {
     assert.match(scannerDialog, /RESOLVER_TIMEOUT_MS = 15000/);
     assert.match(scannerDialog, /const timeoutId = window\.setTimeout\(\(\) => \{\s*timedOut = true;\s*requestController\.abort\(\)/);
