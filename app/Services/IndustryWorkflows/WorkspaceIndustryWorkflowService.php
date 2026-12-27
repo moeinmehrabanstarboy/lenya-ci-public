@@ -2353,6 +2353,7 @@ final class WorkspaceIndustryWorkflowService
                 if (
                     $elapsedSeconds < 60
                     || $elapsedSeconds > 86400
+                    || ($elapsedSeconds % 60) !== 0
                     || $endedAt->greaterThan($nowForLabor)
                     || $breakMinutes < 0
                     || $breakMinutes > 1440
@@ -5352,6 +5353,7 @@ final class WorkspaceIndustryWorkflowService
         if (
             $elapsedSeconds < 60
             || $elapsedSeconds > 86400
+            || ($elapsedSeconds % 60) !== 0
             || $endedAt->greaterThan(now())
             || $breakMinutes < 0
             || ($breakMinutes * 60) >= $elapsedSeconds
