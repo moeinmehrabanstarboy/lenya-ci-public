@@ -4751,3 +4751,25 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Mission estimate remains **75% overall** (Financial 97%, Commercial 68%, Integrations 92%, Platform 42%); these are implementation estimates, not test coverage or readiness.
 - Remaining owner/environment gates: actual provider API/version selection and isolated Sandbox credentials; official tax/fiscal rulebook and conformance vectors; HSM/KMS custody and key-rotation approval; legal retention/hold policy; production encrypted backup/object-storage restore evidence with approved RPO/RTO; support/SLA ownership; local WAMP/browser RTL, responsive, keyboard and end-to-end acceptance.
 - Next: collect the final-HEAD `3210528` tests and MySQL 8.4 full-suite plus rollback/reapply results; fix only reproduced failures; then agree a safe integration plan for the severe history divergence and incorrect PR base. Keep `main` and `development` untouched; do not merge or retarget PR #180 without explicit owner approval.
+
+
+### Exact-head formatter correction and cross-engine validation update — 2026-12-27
+
+- Latest source implementation commit: `489663b263ea2b3c064f890ff7c3126a8341547f`.
+- Updated `database/migrations/2026_12_27_000100_add_receipt_allocation_to_purchase_return_items.php` to satisfy the repository Pint rule by using the unqualified imported/global `RuntimeException` style. This is formatting-only; the driver-specific rollback behavior from `3210528` remains unchanged.
+- Confirmed final migration behavior:
+  - SQLite removes the composite FK by constrained columns.
+  - MySQL drops the exact custom FK name `ops_purchase_return_receipt_item_fk`.
+  - Rollback fails closed when immutable receipt allocation evidence exists; unsupported engines are rejected.
+- Exact prior code-head validation evidence:
+  - `7ecb610891c6237bb7bd69cc30b3710755d2fe7b`: complete SQLite PHPUnit, purchase-receipt integrity, workflow regression and SQLite migration rollback/reapply all **success**. Frontend `npm ci` and Wayfinder generation also **success**. Static quality alone failed on the now-corrected RuntimeException style; OpenAPI/frontend contract/build steps were skipped after that failure.
+  - `32105287b35078a294323d7fab6b64a152a54957`: MySQL 8.4 initial migrations **success**; MySQL migration rollback/reapply **success**; full Laravel suite was cancelled before a complete result when a subsequent source correction superseded the run. SQLite full PHPUnit was running at last poll; exact-head style check still needed the formatting correction.
+- Exact source HEAD `489663b263ea2b3c064f890ff7c3126a8341547f`:
+  - Security Audit runs `52101338504` and `52101331092` **success**.
+  - Operations MySQL run `52101331084`: initial MySQL 8.4 migrations **success**; full Laravel suite **in progress** at last poll; rollback/reapply step not yet reached.
+  - Tests run `52101331138` remained **pending/queued** at last poll; exact-head SQLite quality, Pint, OpenAPI, frontend contract and build are not yet claimed as passing.
+- No local PHP/Composer/PHPUnit/MySQL/Node/browser runtime is available in this session; validations are from GitHub Actions only.
+- Governance snapshot at source HEAD `489663b263ea2b3c064f890ff7c3126a8341547f`: development `72955c789733d6b025376221c5e395cad7d0322e`; main `0339f608ea3055254128e7008210a1311838a14d` (unchanged). Feature vs development remains `diverged`, **1,771 ahead / 1,688 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 remains open and unmerged, points at the feature branch, but still targets `main` rather than `development`; 1,136 changed files. No PR retarget or merge was performed.
+- Implementation estimate remains **75% overall** (Financial 97%, Commercial 68%, Integrations 92%, Platform 42%). External/owner-gated readiness remains: concrete external provider selection and Sandbox credentials; official tax/fiscal protocol and conformance vectors; HSM/KMS/key-custody and rotation approval; approved legal retention/hold policy; actual production encrypted backup/object-store restore with approved RPO/RTO; support/SLA ownership; local WAMP/browser RTL, responsive, keyboard and E2E sign-off.
+- Next: collect the exact-`489663b` SQLite quality and MySQL 8.4 full-suite/rollback outcomes; fix only reproducible regressions; then agree an owner-authorized integration plan for the severe history divergence and incorrect PR base. Keep `main` and `development` untouched; do not merge or retarget PR #180 without explicit approval.
