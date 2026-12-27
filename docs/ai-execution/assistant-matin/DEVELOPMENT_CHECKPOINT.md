@@ -894,3 +894,17 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Mission estimate approximately **91%**. Remaining: structured lot/serial/expiry allocations linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Persistent inventory genealogy remains deferred until the owner authorizes reconciliation with current `development` immutable inventory contracts. Continue self-contained scanner fixes only.
 - Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Local-only GS1 privacy and exact scanner quantity follow-up — 2026-12-26
+
+- GS1 internal AI 90–99: core parser accepts AI90 X82 ≤30 and AI91–99 X82 ≤90; `prepareGs1ResolverValue()` strips these fields from any outbound resolver request. Internal-only scans stay in the local queue with no network request. Mixed scans send only public AI data. Malformed GS1 is rejected client-side.
+- Resolver metadata cannot inject private AIs: server-returned `gs1` metadata is filtered for 90–99; those values are retained only when present in the local scanned payload. UI explicitly labels them as organization-private/local and not sent to server. PHP's shared resolver parser rejects these internal AIs as defense in depth.
+- The internal-AI privacy boundary depends on recognizable GS1 framing (symbology identifier, FNC1/GS separator, parenthesized HRI or explicit GS1 format). HID devices that strip all framing and symbology require a separate hardware acceptance check; such a payload may be indistinguishable from an ordinary barcode.
+- Scanner concurrency is capped at 16 in-flight resolver requests; internal-only scans bypass the network cap. Resolver timeout is 15 seconds and session cleanup aborts all active requests.
+- Camera backgrounding only stops an active stream; HID-only mode is not disturbed. HID timing remains clamped to 20–1000ms.
+- MultiScanSession `totalQuantity` now returns an exact decimal string from BigInt units (no Number conversion); unit and frontend integration tests cover large four-decimal totals.
+- Static review for code/test head `b2b33a62607466a53cccab2c50be73eb0b1b4b7f`: 54 JS tests (0 duplicate-name groups), 25 PHP test methods (0 duplicate-name groups), 417 integration-contract lines. Static review only; no local runtime test execution is claimed.
+- Exact-head Actions: tests:pending#52034828633; security-audit:in_progress#52034828590; operations-mysql:in_progress#52034828600. No passing suite is claimed unless a completed successful workflow is observed.
+- Branch compare: 266 ahead / 106 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance. Persistent inventory genealogy remains deferred until owner-approved reconciliation with current development's immutable inventory contracts.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
