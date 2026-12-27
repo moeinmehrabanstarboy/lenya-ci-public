@@ -3339,7 +3339,9 @@ void test('Restaurant, Hospitality and Gaming operational controls meet 44px tou
         const undersized = [];
         for (const match of source.matchAll(/className="([^"]*)"/g)) {
             const start = source.lastIndexOf('<', match.index ?? 0);
-            const tag = source.slice(start, match.index ?? 0).match(/^<([\\w-]+)/)?.[1];
+            const tag = source
+                .slice(start, match.index ?? 0)
+                .match(/^<([\\w-]+)/)?.[1];
             if (
                 interactiveTags.has(tag) &&
                 /(?:^|\\s)h-10(?:\\s|$)/.test(match[1])
