@@ -4319,7 +4319,7 @@ void test('Workspace member RBAC Spotlight follows the server-provided role-mana
     );
     assert.match(
         guide,
-        /isWorkspaceMembersPage && props\.canManageRoles === true/,
+        /isWorkspaceMembersPage\s*\?\s*props\.canManageRoles === true/,
         'The fourth RBAC step must only appear when the live role capability is true',
     );
 
