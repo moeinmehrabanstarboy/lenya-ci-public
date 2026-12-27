@@ -83,6 +83,14 @@ const buttonPrimitive = readFileSync(
     fromRoot('../../../resources/js/components/ui/button.tsx'),
     'utf8',
 );
+const inputPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/input.tsx'),
+    'utf8',
+);
+const selectPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/select.tsx'),
+    'utf8',
+);
 
 void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
     assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
@@ -519,10 +527,22 @@ void test('growth plan status labels use the semantic success token', () => {
     assert.ok(growthPlans.includes('text-[var(--lenya-color-success)]'));
 });
 
-void test('shared Button variants preserve 44px mobile targets', () => {
-    assert.match(buttonPrimitive, /min-h-11\s+sm:min-h-0/);
+void test('shared interactive primitives preserve 44px targets at every breakpoint', () => {
+    assert.match(buttonPrimitive, /min-h-11/);
+    assert.doesNotMatch(buttonPrimitive, /sm:min-h-0/);
+    assert.match(buttonPrimitive, /icon:\s*"size-11 min-w-11"/);
+    assert.doesNotMatch(buttonPrimitive, /sm:size-9|sm:min-w-0/);
+
     assert.match(
-        buttonPrimitive,
-        /icon:\s*"size-11 min-w-11 sm:size-9 sm:min-w-0 sm:min-h-0"/,
+        inputPrimitive,
+        /flex h-9 min-h-11 w-full/,
+        'Shared text and date inputs must keep a 44px minimum on desktop and mobile',
     );
+    assert.match(
+        selectPrimitive,
+        /flex min-h-11 w-fit items-center/,
+        'Shared SelectTrigger must keep a 44px minimum for both size variants',
+    );
+    assert.doesNotMatch(selectPrimitive, /sm:min-h-0/);
 });
+
