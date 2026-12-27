@@ -550,6 +550,416 @@ class InventoryTraceabilityService
         }
     }
 
+    /**
+     * @return array<int, object>
+     */
+    private function traceabilityBalances(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        ?int $warehouseId = null,
+    ): array {
+        $query = DB::table('operations_inventory_traceability_units as units')
+            ->join('operations_inventory_movement_traceability as allocations', function ($join): void {
+                $join->on('allocations.traceability_unit_id', '=', 'units.id')
+                    ->on('allocations.tenant_id', '=', 'units.tenant_id')
+                    ->on('allocations.workspace_id', '=', 'units.workspace_id')
+                    ->on('allocations.product_id', '=', 'units.product_id');
+            })
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->where('units.tenant_id', $tenantId)
+            ->where('units.workspace_id', $workspaceId)
+            ->where('units.product_id', $productId);
+
+        if ($warehouseId !== null) {
+            $query->where('movements.warehouse_id', $warehouseId);
+        }
+
+        return $query
+            ->groupBy(
+                'units.id',
+                'units.kind',
+                'units.identifier',
+                'units.identifier_hash',
+                'units.lot_code',
+                'units.expiry_ai',
+                'units.production_ai',
+                'units.packaging_ai',
+                'units.best_before_ai',
+                'units.sell_by_ai',
+            )
+            ->havingRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) > 0',
+            )
+            ->select([
+                'units.id',
+                'units.kind',
+                'units.identifier',
+                'units.identifier_hash',
+                'units.lot_code',
+                'units.expiry_ai',
+                'units.production_ai',
+                'units.packaging_ai',
+                'units.best_before_ai',
+                'units.sell_by_ai',
+            ])
+            ->selectRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as system_quantity',
+            )
+            ->orderBy('units.id')
+            ->get()
+            ->all();
+    }
+
+    public function hasTraceableStock(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+    ): bool {
+        return $this->traceabilityBalances(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $warehouseId,
+        ) !== [];
+    }
+
+    /**
+     * Prepare an exact lot/serial reconciliation for one stocktake product row.
+     *
+     * The caller must pass quantities already converted to the product stock
+     * unit and must execute this method inside its stocktake transaction.
+     *
+     * @param  array<int, array{raw_value: string, quantity: string, format?: string|null}>  $scans
+     * @return array{tracked: bool, units: list<array{traceability_unit_id: int, kind: string, identifier: string, system_quantity: string, counted_quantity: string, difference_quantity: string}>}
+     */
+    public function prepareStocktakeCounts(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+        User $actor,
+        string $systemQuantity,
+        string $countedQuantity,
+        array $scans,
+    ): array {
+        if (count($scans) > 100) {
+            $this->invalid('برای هر قلم موجودی‌گیری حداکثر ۱۰۰ شناسه ردیابی مجاز است.');
+        }
+
+        $currentRows = $this->traceabilityBalances(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $warehouseId,
+        );
+        $currentById = [];
+        $currentKinds = [];
+        $systemTraceableQuantity = '0.0000';
+
+        foreach ($currentRows as $row) {
+            $unitId = (int) $row->id;
+            $quantity = Decimal::add((string) $row->system_quantity, '0');
+            if ($row->kind === 'serial' && Decimal::compare($quantity, '1.0000') !== 0) {
+                $this->invalid('مانده یک شماره سریال با گردش‌های ثبت‌شده سازگار نیست؛ ابتدا تاریخچه را بررسی کنید.');
+            }
+            $currentById[$unitId] = [
+                'traceability_unit_id' => $unitId,
+                'kind' => (string) $row->kind,
+                'identifier' => (string) $row->identifier,
+                'system_quantity' => $quantity,
+                'counted_quantity' => '0.0000',
+            ];
+            $currentKinds[(string) $row->kind] = true;
+            $systemTraceableQuantity = Decimal::add($systemTraceableQuantity, $quantity);
+        }
+
+        $scanned = [];
+        $countedKinds = [];
+        $totalScannedQuantity = '0.0000';
+
+        foreach ($scans as $scan) {
+            if (! is_array($scan)
+                || ! is_string($scan['raw_value'] ?? null)
+                || ! is_scalar($scan['quantity'] ?? null)
+                || (isset($scan['format']) && ! is_string($scan['format']))) {
+                $this->invalid('ساختار شناسه ردیابی موجودی‌گیری معتبر نیست.');
+            }
+
+            try {
+                $rawValue = BarcodeValue::assertValid(
+                    trim($scan['raw_value']),
+                    isset($scan['format']) ? trim($scan['format']) : null,
+                );
+                $attributes = BarcodeValue::parseGs1($rawValue);
+            } catch (ValidationException) {
+                $this->invalid('ساختار شناسه GS1 برای موجودی‌گیری معتبر نیست.');
+            }
+
+            $unsupported = array_diff(array_keys($attributes), self::SUPPORTED_TRACEABILITY_AIS);
+            if ($unsupported !== []) {
+                $this->invalid('اسکن GS1 دارای ویژگی پشتیبانی‌نشده برای جرد است؛ داده‌ای حذف نشد.');
+            }
+
+            $gtin = $attributes['01'] ?? $attributes['02'] ?? $attributes['03'] ?? null;
+            if (! is_string($gtin) || $gtin === '') {
+                $this->invalid('هر شناسه بچ یا سریال باید همراه GTIN کالا باشد.');
+            }
+            $this->assertProductOwnsGtin($tenantId, $workspaceId, $productId, $gtin);
+
+            try {
+                $quantity = Decimal::add(trim((string) $scan['quantity']), '0');
+            } catch (\InvalidArgumentException) {
+                $this->invalid('مقدار شمارش ردیابی باید عددی با حداکثر چهار رقم اعشار باشد.');
+            }
+
+            if (Decimal::compare($quantity, '0') <= 0) {
+                $this->invalid('مقدار شمارش هر شناسه ردیابی باید بیشتر از صفر باشد.');
+            }
+
+            $serial = $attributes['21'] ?? null;
+            $lot = $attributes['10'] ?? null;
+            if (! is_string($serial) && ! is_string($lot)) {
+                $this->invalid('برای شمارش ردیابی، شماره بچ GS1 (10) یا سریال GS1 (21) لازم است.');
+            }
+
+            $kind = is_string($serial) ? 'serial' : 'lot';
+            $identifier = is_string($serial) ? $serial : $lot;
+            if ($kind === 'serial' && Decimal::compare($quantity, '1.0000') !== 0) {
+                $this->invalid('هر شماره سریال فقط یک واحد کالا را نشان می‌دهد.');
+            }
+
+            $countedKinds[$kind] = true;
+            $hash = hash('sha256', $identifier);
+            $metadata = [
+                'lot_code' => is_string($lot) ? $lot : null,
+                'expiry_ai' => $attributes['17'] ?? null,
+                'production_ai' => $attributes['11'] ?? null,
+                'packaging_ai' => $attributes['13'] ?? null,
+                'best_before_ai' => $attributes['15'] ?? null,
+                'sell_by_ai' => $attributes['16'] ?? null,
+            ];
+            $identity = $kind.':'.$hash;
+
+            if (isset($scanned[$identity])) {
+                if ($kind === 'serial') {
+                    $this->invalid('شماره سریال در یک موجودی‌گیری نباید بیش از یک بار اسکن شود.');
+                }
+                foreach ($metadata as $field => $value) {
+                    if ($scanned[$identity]['metadata'][$field] !== $value) {
+                        $this->invalid('اطلاعات یک بچ در اسکن‌های موجودی‌گیری با هم سازگار نیست.');
+                    }
+                }
+                $scanned[$identity]['quantity'] = Decimal::add(
+                    $scanned[$identity]['quantity'],
+                    $quantity,
+                );
+            } else {
+                $scanned[$identity] = [
+                    'kind' => $kind,
+                    'identifier' => $identifier,
+                    'hash' => $hash,
+                    'metadata' => $metadata,
+                    'quantity' => $quantity,
+                ];
+            }
+
+            $totalScannedQuantity = Decimal::add($totalScannedQuantity, $quantity);
+        }
+
+        if (count($currentKinds + $countedKinds) > 1) {
+            $this->invalid('یک کالا نمی‌تواند در همان مانده هم‌زمان با روش بچ و سریال شمارش شود.');
+        }
+
+        $tracked = $currentRows !== [] || $scans !== [];
+        if (! $tracked) {
+            return ['tracked' => false, 'units' => []];
+        }
+
+        if (Decimal::compare($systemTraceableQuantity, $systemQuantity) !== 0) {
+            $this->invalid('تمام موجودی فعلی این کالا دارای بچ یا سریال ثبت‌شده نیست؛ پیش از جرد، مغایرت ردیابی را رفع کنید.');
+        }
+
+        if (Decimal::compare($totalScannedQuantity, $countedQuantity) !== 0) {
+            $this->invalid('جمع مقدار بچ‌ها و سریال‌های اسکن‌شده باید دقیقاً با مقدار شمارش‌شده کالا برابر باشد.');
+        }
+
+        $scannedByUnit = [];
+        foreach ($scanned as $entry) {
+            $unit = DB::table('operations_inventory_traceability_units')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $productId)
+                ->where('kind', $entry['kind'])
+                ->where('identifier_hash', $entry['hash'])
+                ->lockForUpdate()
+                ->first();
+
+            if ($unit) {
+                if ((string) $unit->identifier !== $entry['identifier']) {
+                    $this->invalid('شناسه ردیابی با مقدار دیگری در کاتالوگ برخورد کرده است.');
+                }
+                foreach ($entry['metadata'] as $field => $value) {
+                    $stored = $unit->{$field} === null ? null : (string) $unit->{$field};
+                    if ($stored !== $value) {
+                        $this->invalid('اطلاعات تاریخی بچ یا سریال تغییر کرده است؛ اصلاح تاریخچه قبلی مجاز نیست.');
+                    }
+                }
+            } else {
+                $unitId = (int) DB::table('operations_inventory_traceability_units')->insertGetId([
+                    'tenant_id' => $tenantId,
+                    'workspace_id' => $workspaceId,
+                    'product_id' => $productId,
+                    'kind' => $entry['kind'],
+                    'identifier' => $entry['identifier'],
+                    'identifier_hash' => $entry['hash'],
+                    ...$entry['metadata'],
+                    'created_by' => $actor->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $unit = (object) [
+                    'id' => $unitId,
+                    'kind' => $entry['kind'],
+                    'identifier' => $entry['identifier'],
+                ];
+            }
+
+            $unitId = (int) $unit->id;
+            if ($entry['kind'] === 'serial' && ! isset($currentById[$unitId])) {
+                $serialOnHand = DB::table('operations_inventory_movement_traceability as allocations')
+                    ->join('operations_inventory_movements as movements', function ($join): void {
+                        $join->on('movements.id', '=', 'allocations.movement_id')
+                            ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                            ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                            ->on('movements.product_id', '=', 'allocations.product_id');
+                    })
+                    ->where('allocations.tenant_id', $tenantId)
+                    ->where('allocations.workspace_id', $workspaceId)
+                    ->where('allocations.product_id', $productId)
+                    ->where('allocations.traceability_unit_id', $unitId)
+                    ->selectRaw(
+                        'COALESCE(SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END), 0) as quantity',
+                    )
+                    ->value('quantity');
+
+                if (Decimal::compare((string) ($serialOnHand ?? '0'), '0') > 0) {
+                    $this->invalid('این شماره سریال در انبار دیگری موجود است؛ انتقال رسمی آن را ثبت کنید.');
+                }
+            }
+
+            $scannedByUnit[$unitId] = $entry['quantity'];
+            if (! isset($currentById[$unitId])) {
+                $currentById[$unitId] = [
+                    'traceability_unit_id' => $unitId,
+                    'kind' => $entry['kind'],
+                    'identifier' => $entry['identifier'],
+                    'system_quantity' => '0.0000',
+                    'counted_quantity' => '0.0000',
+                ];
+            }
+            $currentById[$unitId]['counted_quantity'] = $entry['quantity'];
+        }
+
+        $units = [];
+        foreach ($currentById as $unitId => $unit) {
+            $counted = $scannedByUnit[$unitId] ?? '0.0000';
+            $system = $unit['system_quantity'];
+            $difference = Decimal::add($counted, '-'.$system);
+
+            $units[] = [
+                'traceability_unit_id' => (int) $unitId,
+                'kind' => $unit['kind'],
+                'identifier' => $unit['identifier'],
+                'system_quantity' => $system,
+                'counted_quantity' => $counted,
+                'difference_quantity' => $difference,
+            ];
+        }
+
+        usort($units, static fn (array $left, array $right): int =>
+            $left['traceability_unit_id'] <=> $right['traceability_unit_id']
+        );
+
+        return [
+            'tracked' => true,
+            'units' => $units,
+        ];
+    }
+
+    /**
+     * Persist immutable count snapshots and movement allocations after the
+     * stocktake adjustment movements have been posted by the caller.
+     *
+     * @param  array{tracked: bool, units: list<array{traceability_unit_id: int, kind: string, identifier: string, system_quantity: string, counted_quantity: string, difference_quantity: string}>}  $prepared
+     * @param  array<int, int>  $movementIds  Traceability unit ID => movement ID
+     */
+    public function recordStocktakeSnapshot(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $stocktakeId,
+        int $stocktakeItemId,
+        User $actor,
+        array $prepared,
+        array $movementIds,
+    ): void {
+        if (! ($prepared['tracked'] ?? false)) {
+            return;
+        }
+
+        foreach ($prepared['units'] as $unit) {
+            $unitId = (int) $unit['traceability_unit_id'];
+            $difference = (string) $unit['difference_quantity'];
+            $movementId = $movementIds[$unitId] ?? null;
+
+            if (Decimal::compare($difference, '0') === 0 && $movementId !== null) {
+                $this->invalid('برای شناسه بدون اختلاف نباید گردش اصلاحی ثبت شود.');
+            }
+            if (Decimal::compare($difference, '0') !== 0 && (! is_int($movementId) || $movementId < 1)) {
+                $this->invalid('گردش اصلاح موجودی برای اختلاف بچ یا سریال پیدا نشد.');
+            }
+
+            DB::table('operations_stocktake_traceability_items')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'product_id' => $productId,
+                'stocktake_id' => $stocktakeId,
+                'stocktake_item_id' => $stocktakeItemId,
+                'traceability_unit_id' => $unitId,
+                'system_quantity' => $unit['system_quantity'],
+                'counted_quantity' => $unit['counted_quantity'],
+                'difference_quantity' => $difference,
+                'adjustment_movement_id' => $movementId,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+            ]);
+
+            if ($movementId !== null) {
+                $allocationQuantity = Decimal::compare($difference, '0') > 0
+                    ? $difference
+                    : substr($difference, 1);
+
+                DB::table('operations_inventory_movement_traceability')->insert([
+                    'tenant_id' => $tenantId,
+                    'workspace_id' => $workspaceId,
+                    'product_id' => $productId,
+                    'movement_id' => $movementId,
+                    'traceability_unit_id' => $unitId,
+                    'quantity' => $allocationQuantity,
+                    'created_by' => $actor->getKey(),
+                    'created_at' => now(),
+                ]);
+            }
+        }
+    }
+
     private function assertProductOwnsGtin(
         int $tenantId,
         int $workspaceId,
