@@ -8,6 +8,8 @@ return new class extends Migration
 {
     private const INSERT_TRIGGER = 'ops_purchase_return_receipt_scope_insert';
 
+    private const RETURN_INSERT_TRIGGER = 'ops_purchase_returns_ledger_initial_null';
+
     private const UPDATE_TRIGGER = 'ops_purchase_return_items_no_update';
 
     private const DELETE_TRIGGER = 'ops_purchase_return_items_no_delete';
@@ -39,14 +41,18 @@ return new class extends Migration
                     ->on('order_items.tenant_id', '=', 'return_items.tenant_id')
                     ->on('order_items.workspace_id', '=', 'return_items.workspace_id');
             })
-            ->whereNotNull('return_items.purchase_receipt_item_id')
             ->where(function ($query): void {
-                $query->whereNull('receipt_items.id')
-                    ->orWhereNull('receipts.id')
-                    ->orWhereNull('order_items.id')
-                    ->orWhereColumn('receipt_items.purchase_order_item_id', '<>', 'return_items.purchase_order_item_id')
-                    ->orWhereColumn('receipts.purchase_order_id', '<>', 'purchase_returns.purchase_order_id')
-                    ->orWhereColumn('order_items.purchase_order_id', '<>', 'purchase_returns.purchase_order_id');
+                $query->whereNull('order_items.id')
+                    ->orWhereColumn('order_items.purchase_order_id', '<>', 'purchase_returns.purchase_order_id')
+                    ->orWhere(function ($query): void {
+                        $query->whereNotNull('return_items.purchase_receipt_item_id')
+                            ->where(function ($query): void {
+                                $query->whereNull('receipt_items.id')
+                                    ->orWhereNull('receipts.id')
+                                    ->orWhereColumn('receipt_items.purchase_order_item_id', '<>', 'return_items.purchase_order_item_id')
+                                    ->orWhereColumn('receipts.purchase_order_id', '<>', 'purchase_returns.purchase_order_id');
+                            });
+                    });
             })
             ->exists();
 
@@ -63,32 +69,46 @@ return new class extends Migration
 CREATE TRIGGER ops_purchase_return_receipt_scope_insert
 BEFORE INSERT ON operations_purchase_return_items
 FOR EACH ROW
-WHEN NEW.purchase_receipt_item_id IS NOT NULL
-AND NOT EXISTS (
-    SELECT 1
-    FROM operations_purchase_returns AS purchase_returns
-    INNER JOIN operations_purchase_receipt_items AS receipt_items
-        ON receipt_items.id = NEW.purchase_receipt_item_id
-        AND receipt_items.tenant_id = NEW.tenant_id
-        AND receipt_items.workspace_id = NEW.workspace_id
-        AND receipt_items.purchase_order_item_id = NEW.purchase_order_item_id
-    INNER JOIN operations_purchase_receipts AS receipts
-        ON receipts.id = receipt_items.receipt_id
-        AND receipts.tenant_id = receipt_items.tenant_id
-        AND receipts.workspace_id = receipt_items.workspace_id
-    INNER JOIN operations_purchase_order_items AS order_items
-        ON order_items.id = NEW.purchase_order_item_id
-        AND order_items.tenant_id = NEW.tenant_id
-        AND order_items.workspace_id = NEW.workspace_id
-        AND order_items.purchase_order_id = purchase_returns.purchase_order_id
-    WHERE purchase_returns.id = NEW.purchase_return_id
-        AND purchase_returns.tenant_id = NEW.tenant_id
-        AND purchase_returns.workspace_id = NEW.workspace_id
-        AND receipts.purchase_order_id = purchase_returns.purchase_order_id
-)
 BEGIN
-    SELECT RAISE(ABORT, 'purchase return receipt allocation must match its purchase order and item');
+    IF NOT EXISTS (
+        SELECT 1
+        FROM operations_purchase_returns AS purchase_returns
+        INNER JOIN operations_purchase_order_items AS order_items
+            ON order_items.id = NEW.purchase_order_item_id
+            AND order_items.tenant_id = NEW.tenant_id
+            AND order_items.workspace_id = NEW.workspace_id
+            AND order_items.purchase_order_id = purchase_returns.purchase_order_id
+        WHERE purchase_returns.id = NEW.purchase_return_id
+            AND purchase_returns.tenant_id = NEW.tenant_id
+            AND purchase_returns.workspace_id = NEW.workspace_id
+            AND (
+                NEW.purchase_receipt_item_id IS NULL
+                OR EXISTS (
+                    SELECT 1
+                    FROM operations_purchase_receipt_items AS receipt_items
+                    INNER JOIN operations_purchase_receipts AS receipts
+                        ON receipts.id = receipt_items.receipt_id
+                        AND receipts.tenant_id = receipt_items.tenant_id
+                        AND receipts.workspace_id = receipt_items.workspace_id
+                        AND receipts.purchase_order_id = purchase_returns.purchase_order_id
+                    WHERE receipt_items.id = NEW.purchase_receipt_item_id
+                        AND receipt_items.tenant_id = NEW.tenant_id
+                        AND receipt_items.workspace_id = NEW.workspace_id
+                        AND receipt_items.purchase_order_item_id = NEW.purchase_order_item_id
+                )
+            )
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'purchase return line must match its purchase order, order item, and optional receipt item';
+    END IF;
 END
+SQL);
+
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_purchase_returns_ledger_initial_null
+BEFORE INSERT ON operations_purchase_returns
+FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'purchase return must be created without a financial journal link'
 SQL);
 
             DB::unprepared(<<<'SQL'
@@ -275,6 +295,7 @@ SQL);
 
         if ($driver === 'mysql' || $driver === 'sqlite') {
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::INSERT_TRIGGER);
+            DB::unprepared('DROP TRIGGER IF EXISTS '.self::RETURN_INSERT_TRIGGER);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::RETURN_UPDATE_TRIGGER);

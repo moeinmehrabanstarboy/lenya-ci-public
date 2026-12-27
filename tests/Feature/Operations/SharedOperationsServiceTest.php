@@ -7527,6 +7527,22 @@ class SharedOperationsServiceTest extends TestCase
         }
 
         try {
+            DB::table('operations_purchase_return_items')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'purchase_return_id' => $return->id,
+                'purchase_order_item_id' => $foreignItemId,
+                'purchase_receipt_item_id' => null,
+                'quantity' => '0.1000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('A return line from another purchase order must be rejected even when it has no receipt allocation.');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            $this->assertNotSame('', $exception->getMessage());
+        }
+
+        try {
             DB::table('operations_purchase_return_items')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())

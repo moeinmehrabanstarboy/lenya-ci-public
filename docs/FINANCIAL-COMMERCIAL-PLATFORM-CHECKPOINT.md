@@ -4672,3 +4672,10 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Added SQLite/MySQL guards preventing purchase return headers from being rebound, edited or deleted after creation. The sole allowed header update is the one-time `NULL → ledger_entry_id` transition when a matching immutable cash-refund or supplier-credit journal record already exists.
 - Added regression coverage proving an attempt to retarget an issued purchase return to a different valid purchase order in the same workspace is rejected and the original order/journal linkage remains unchanged.
 - This closes the parent-cascade loophole around immutable return-line evidence while preserving the financial posting sequence, which writes the verified journal link after the refund/credit evidence row exists.
+
+
+### Complete purchase return parent-scope guard — 2026-12-27
+
+- Expanded the database insert guard to validate every purchase return line, including cash-return lines without a receipt allocation: the order item must belong to the purchase order referenced by its return header. When a receipt ID is present, the receipt item must also belong to that same order and exact order item.
+- Added a header insert-state trigger so direct inserts cannot pre-forge `ledger_entry_id`; the only valid financial link remains the one-time verified update after an immutable refund/credit-note record is created.
+- Added a direct SQL regression for cross-order return-line insertion with a null receipt item, alongside the foreign receipt allocation case.
