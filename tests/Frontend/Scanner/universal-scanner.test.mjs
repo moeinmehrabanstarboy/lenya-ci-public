@@ -238,7 +238,8 @@ test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundari
             '7021': 'FUNCTIONAL-A',
             '7022': 'REVISION-02',
             '10': 'LOT-ITEM',
-        }    );
+        },
+    );
 
     assert.throws(() => parseGs1ElementString('(7020)REFURB-LOT-26'));
     assert.throws(() => parseGs1ElementString('(7020)REFURB-LOT-26(01)00036000291452'));
