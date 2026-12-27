@@ -503,7 +503,6 @@ class WorkspaceFixedAssetTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
-
     public function test_physical_stocktake_snapshots_assets_requires_discrepancy_review_and_never_posts_finance(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
