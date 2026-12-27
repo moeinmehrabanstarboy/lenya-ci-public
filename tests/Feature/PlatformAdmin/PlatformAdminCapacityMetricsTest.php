@@ -140,6 +140,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             ->where('status', 'pending')
             ->value('id');
         DB::table('payments')->where('id', $pendingId)->update([
+            'provider_withdrawal_id' => 'vandar-withdrawal-health-fixture',
             'created_at' => now()->subMinutes(45),
         ]);
 
@@ -211,6 +212,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
         $this->assertSame(1, $payments['pending_older_than_30m']);
         $this->assertSame(1, $payments['gateway_unknown_older_than_30m']);
+        $this->assertSame(1, $payments['vandar_withdrawals_awaiting_reconciliation']);
         $this->assertSame(1, $payments['failed_last_30d']);
         $this->assertSame(1, $payments['refund_review']);
         $this->assertNotNull($payments['last_paid_at']);
@@ -232,6 +234,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertSame([
             'pending_older_than_30m',
             'gateway_unknown_older_than_30m',
+            'vandar_withdrawals_awaiting_reconciliation',
             'failed_last_30d',
             'refund_review',
             'last_paid_at',
