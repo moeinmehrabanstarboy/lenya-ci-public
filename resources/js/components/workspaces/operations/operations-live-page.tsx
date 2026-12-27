@@ -1498,11 +1498,57 @@ export default function OperationsLivePage({
     const set = (name: string, value: string) =>
         setValues((old) => ({ ...old, [name]: value }));
 
+    const receiptTraceabilityFromScan = (
+        item: ScanQueueItem,
+    ): { raw_value: string; quantity: string; format: string | null } | null => {
+        if (!hasGs1SupplementalMetadata(item.gs1)) return null;
+
+        const metadata = item.gs1 ?? {};
+        const supportedAis = new Set([
+            '01', '02', '03', '10', '11', '13', '15', '16', '17', '21',
+        ]);
+        const unsupportedAis = Object.keys(metadata).some(
+            (ai) => !supportedAis.has(ai),
+        );
+        const hasProductGtin = Boolean(
+            metadata['01'] || metadata['02'] || metadata['03'],
+        );
+        const serial = metadata['21'];
+        const lot = metadata['10'];
+        const rawValue =
+            item.scannedCodes?.[0]?.value ?? item.lastBarcode ?? '';
+
+        if (unsupportedAis || (!serial && !lot) || !hasProductGtin || !rawValue) {
+            return null;
+        }
+
+        return {
+            raw_value: rawValue,
+            quantity: serial ? '1.0000' : String(item.quantity ?? '1'),
+            format: item.scannedCodes?.[0]?.format ?? item.format ?? null,
+        };
+    };
+
     const applyScannedLines = (scanned: ScanQueueItem[]): void => {
-        if (scanned.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
+        if (scannerTarget === 'receipt') {
+            const unsupportedTraceability = scanned.some(
+                (item) =>
+                    hasGs1SupplementalMetadata(item.gs1) &&
+                    receiptTraceabilityFromScan(item) === null,
+            );
+            if (unsupportedTraceability) {
+                setFeedbackType('alert');
+                setFeedback(
+                    'این رسید فقط بچ (10)، سریال (21)، GTIN و تاریخ‌های پشتیبانی‌شدهٔ GS1 را ثبت می‌کند؛ برای جلوگیری از حذف داده، هیچ مقداری اعمال نشد.',
+                );
+                setScannerOpen(false);
+                setScannerReceiptOrderId(null);
+                return;
+            }
+        } else if (scanned.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
             setFeedbackType('alert');
             setFeedback(
-                'این شناسه GS1 داده تکمیلی مانند بچ، سریال، انقضا یا وزن دارد؛ فرم فعلی آن را ذخیره نمی‌کند و هیچ مقداری اعمال نشد.',
+                'این فرم هنوز اطلاعات تکمیلی GS1 مانند بچ، سریال و انقضا را در گردش موجودی ثبت نمی‌کند؛ هیچ مقداری اعمال نشد.',
             );
             setScannerOpen(false);
             setScannerReceiptOrderId(null);
@@ -1589,6 +1635,7 @@ export default function OperationsLivePage({
             let ignoredLines = skipped;
             let cappedLines = 0;
             let weightLines = 0;
+            let traceabilityLines = 0;
 
             for (const item of matched) {
                 const orderLine = receiptLines.find(
@@ -1615,9 +1662,34 @@ export default function OperationsLivePage({
                 }
 
                 const draftKey = prefix + '_quantity';
+                const traceabilityKey = prefix + '_traceability';
+                const existingTraceability = (() => {
+                    try {
+                        const parsed = JSON.parse(val(traceabilityKey, '[]'));
+                        return Array.isArray(parsed)
+                            ? parsed as { raw_value: string; quantity: string; format: string | null }[]
+                            : [];
+                    } catch {
+                        return [];
+                    }
+                })();
+                const existingTraceabilityQuantity =
+                    sumDecimalAmounts(existingTraceability.map((entry) => entry.quantity)) ?? '0.0000';
+                const traceabilityScan = receiptTraceabilityFromScan(item);
                 const entered = Object.prototype.hasOwnProperty.call(values, draftKey)
                     ? values[draftKey]
                     : '0';
+                if (
+                    (existingTraceability.length > 0 || traceabilityScan !== null) &&
+                    compareDecimalAmounts(entered, existingTraceabilityQuantity) !== 0
+                ) {
+                    ignoredLines += 1;
+                    continue;
+                }
+                if (existingTraceability.length > 0 && traceabilityScan === null) {
+                    ignoredLines += 1;
+                    continue;
+                }
                 const scannedQuantity = compareDecimalAmounts(item.quantity, '0') === 1
                     ? item.quantity
                     : '1';
@@ -1629,10 +1701,33 @@ export default function OperationsLivePage({
                     ignoredLines += 1;
                     continue;
                 }
+                if (traceabilityScan !== null && remainingComparison > 0) {
+                    ignoredLines += 1;
+                    continue;
+                }
                 const accepted = remainingComparison > 0 ? remaining : requested;
 
                 if (remainingComparison > 0) cappedLines += 1;
                 set(draftKey, accepted);
+                if (traceabilityScan !== null) {
+                    set(
+                        traceabilityKey,
+                        JSON.stringify([...existingTraceability, traceabilityScan]),
+                    );
+                    const metadata = item.gs1 ?? {};
+                    const identityLabel = metadata['21']
+                        ? 'سریال ' + metadata['21']
+                        : 'بچ ' + metadata['10'];
+                    const expiryLabel = metadata['17']
+                        ? '؛ انقضا ' + metadata['17']
+                        : '';
+                    const previousSummary = val(prefix + '_traceability_summary');
+                    set(
+                        prefix + '_traceability_summary',
+                        [previousSummary, identityLabel + expiryLabel].filter(Boolean).join('، '),
+                    );
+                    traceabilityLines += 1;
+                }
                 clearOperationFieldError(
                     'operations.receipt.' + scannerReceiptOrderId + '.' + orderLine.id + '.quantity',
                     'receipt_' + orderLine.id + '_quantity',
@@ -1647,7 +1742,8 @@ export default function OperationsLivePage({
                           ' ردیف دریافت از روی اسکن تکمیل شد؛ مقادیر را بازبینی و دریافت را جداگانه تأیید کنید.' +
                           (cappedLines ? ' مقدار اسکن‌شده به سقف باقیمانده محدود شد.' : '') +
                           (ignoredLines ? ' برخی کدها با اقلام این سفارش تطبیق نداشتند.' : '') +
-                          (weightLines ? ' برای اقلام وزنی، وزن را دستی وارد کنید.' : '')
+                          (weightLines ? ' برای اقلام وزنی، وزن را دستی وارد کنید.' : '') +
+                          (traceabilityLines ? ' اطلاعات بچ/سریال و تاریخ GS1 نیز به رسید متصل شد.' : '')
                     : 'هیچ قلم قابل‌دریافتی با اسکن‌ها تطبیق داده نشد.' +
                           (weightLines ? ' اقلام وزنی نیازمند ورود دستی وزن هستند.' : ''),
             );
@@ -7415,6 +7511,11 @@ export default function OperationsLivePage({
                                                                                 'قلم سفارش',
                                                                             )}
                                                                         </p>
+                                                                        {val(prefix + '_traceability_summary') ? (
+                                                                            <p className="text-xs leading-5 text-muted-foreground">
+                                                                                شناسه‌های ردیابی: {val(prefix + '_traceability_summary')}
+                                                                            </p>
+                                                                        ) : null}
                                                                         {weightEnabled ? (
                                                                             <div className="grid gap-2 sm:grid-cols-2">
                                                                                 <SelectField
@@ -7844,6 +7945,16 @@ export default function OperationsLivePage({
                                                                                             ),
                                                                                         ) ??
                                                                                         '0.0000';
+                                                                                    const traceabilityRaw = val(prefix + '_traceability', '[]');
+                                                                                    let traceability: { raw_value: string; quantity: string; format: string | null }[] = [];
+                                                                                    try {
+                                                                                        const parsed = JSON.parse(traceabilityRaw);
+                                                                                        if (Array.isArray(parsed)) traceability = parsed;
+                                                                                    } catch {
+                                                                                        setFeedbackType('alert');
+                                                                                        setFeedback('اطلاعات ردیابی این رسید معتبر نیست؛ دوباره اسکن کنید.');
+                                                                                        return null;
+                                                                                    }
                                                                                     return {
                                                                                         order_item_id:
                                                                                             Number(
@@ -7857,6 +7968,7 @@ export default function OperationsLivePage({
                                                                                                           '_quantity',
                                                                                                       remaining,
                                                                                                   ),
+                                                                                        ...(traceability.length > 0 ? { traceability } : {}),
                                                                                         ...(method
                                                                                             ? {
                                                                                                   weight_method:
@@ -7903,7 +8015,8 @@ export default function OperationsLivePage({
                                                                                 (
                                                                                     line,
                                                                                 ) =>
-                                                                                    compareDecimalAmounts(
+                                                                                    line !== null &&
+                                                                                    (compareDecimalAmounts(
                                                                                         scalarString(
                                                                                             line.quantity ??
                                                                                                 '0',
@@ -7913,7 +8026,7 @@ export default function OperationsLivePage({
                                                                                         1 ||
                                                                                     Boolean(
                                                                                         line.weight_method,
-                                                                                    ),
+                                                                                    )),
                                                                             );
 
                                                                     if (
