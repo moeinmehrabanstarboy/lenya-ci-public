@@ -1841,6 +1841,12 @@ export default function OperationsLivePage({
             );
         } else {
             const stocktakeWarehouseId = Number(val('stocktake_warehouse_id'));
+            if (!Number.isSafeInteger(stocktakeWarehouseId) || stocktakeWarehouseId < 1) {
+                setFeedbackType('alert');
+                setFeedback('پیش از شروع شمارش با اسکنر، انبار موجودی‌گیری را انتخاب کنید.');
+                setScannerOpen(false);
+                return;
+            }
             const incomingKinds = new Map<number, Set<'plain' | 'lot' | 'serial'>>();
             let traceabilityConflict = false;
 
