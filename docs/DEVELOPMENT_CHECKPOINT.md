@@ -10452,3 +10452,15 @@ Six tests were added for:
 - Current `development`: `f47f8ed206f23f01cdc4417b02f09ad6599f71df`; compare remains diverged (296 ahead / 210 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - PR #181 remains open, unmerged, and still targets `main`; no retarget, rebase, merge or cherry-pick was performed.
 - NEXT: inspect exact-head CI and fix only evidence-backed failures; continue the remaining workflow/branch/privacy review and complete real-browser, Axe, camera/HID and physical-device acceptance. GS1 lot/serial genealogy remains explicitly open until inventory movement/stocktake contracts can persist it without data loss.
+
+
+## Universal Scanner — resolver response privacy allow-list — 2026-12-27
+
+- Latest implementation/test commit: `32c35a32108ffac1f4f082707aeda4a253bd4007` on `feature/lenya-universal-scanner`; previous branch HEAD: `6065256b5f60b0d84488a5ee85d3d1c350f302c2`.
+- Added a feature-level privacy contract for `SharedOperationsService::resolveProductBarcode()`. A matched resolver response is now pinned to the exact top-level shape `status, matched_by, product` and to the nine approved product summary fields only: `id, name, sku, type, unit, barcode, scanned_value, format, gs1`. The test explicitly rejects tenant/workspace/warehouse identifiers, stock balances and reservations, cost/price and financial-account fields.
+- This is an allow-list regression test; resolver behavior and returned payload were not changed.
+- Exact-head Actions for `32c35a3`: tests run `52102829332` pending; MySQL run `52102829342` pending; security run `52102829343` queued. No validation pass is claimed yet.
+- Current `development`: `030e8dce74bb9e798d288646104cfae4fb837f37`; compare remains diverged (298 ahead / 212 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #181 remains open, unmerged, and still targets `main`; no retarget, rebase, merge or cherry-pick was performed.
+- Inventory model review confirmed that `operations_inventory_movements` are immutable, with stock changes funneled through the transactional `applyStock()` helper plus a few explicit opening-valuation/manufacturing-reversal paths. Lot/serial genealogy must be implemented additively against those immutable movement references and all relevant receipt, stocktake, transfer, sale/consumption and reversal workflows; it must not overwrite movement history or add lot fields to product-wide aliases. This larger domain integration remains open.
+- NEXT: inspect exact-head CI and fix only reproducible issues; continue bounded review of inventory workflows and prepare an additive, fully testable lot/serial allocation design before coding it. Camera/HID physical device, real-browser/Axe and owner WAMP acceptance remain outstanding.
