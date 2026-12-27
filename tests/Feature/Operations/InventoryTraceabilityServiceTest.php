@@ -2382,4 +2382,116 @@ class InventoryTraceabilityServiceTest extends TestCase
             ->count());
     }
 
+
+    public function test_fefo_skips_expired_lots_and_blocks_sales_when_only_expired_stock_remains(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از فروش بچ منقضی');
+        $productId = $this->product($owner, $workspace, 'TRACE-EXPIRED-FEFO-001');
+        [$operations, $warehouseId, $purchaseOrderId, $purchaseItemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'EXPIRED-FEFO-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'trace-expired-fefo-receipt-001',
+            'items' => [[
+                'order_item_id' => $purchaseItemId,
+                'quantity' => '2.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-ALREADY-EXPIRED(17)261226',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-NOT-EXPIRED(17)261228',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'trace-expired-fefo-sale-001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '5.0000',
+            ]],
+        ]);
+        $saleItemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleOrderId)
+            ->value('id');
+
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+
+        $saleMovementId = (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'sale')
+            ->where('reference_type', 'sale_order')
+            ->where('reference_id', $saleOrderId)
+            ->where('idempotency_key', 'sale:'.$saleOrderId.':'.$saleItemId)
+            ->value('id');
+        self::assertGreaterThan(0, $saleMovementId);
+
+        $soldLots = DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_traceability_units as units', 'units.id', '=', 'allocations.traceability_unit_id')
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->where('allocations.movement_id', $saleMovementId)
+            ->pluck('units.identifier')
+            ->all();
+        self::assertSame(['LOT-NOT-EXPIRED'], $soldLots);
+
+        $secondSaleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'trace-expired-fefo-sale-002',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '5.0000',
+            ]],
+        ]);
+
+        try {
+            $operations->postSale($workspace->getKey(), $secondSaleId, $owner, []);
+            self::fail('A sale must not consume stock when every remaining lot is expired.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertDatabaseHas('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $secondSaleId,
+            'status' => 'draft',
+        ]);
+        self::assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'sale')
+            ->where('reference_type', 'sale_order')
+            ->where('reference_id', $secondSaleId)
+            ->count());
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '1.0000',
+        ]);
+    }
+
 }
