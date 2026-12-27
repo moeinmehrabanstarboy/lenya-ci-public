@@ -151,6 +151,7 @@ export default function UniversalScannerDialog({
     }));
     const recentCameraRef = useRef<Map<string, number>>(new Map());
     const pendingRef = useRef<Set<string>>(new Set());
+    const resolverControllersRef = useRef<Set<AbortController>>(new Set());
     const cameraGenerationRef = useRef(0);
     const sessionGenerationRef = useRef(0);
     const lastDecodeAtRef = useRef(0);
@@ -160,6 +161,12 @@ export default function UniversalScannerDialog({
         if (!session) return;
         setItems(session.queue as ScanQueueItem[]);
         setScannedCount(session.scannedCount);
+    };
+
+    const abortPendingResolvers = () => {
+        resolverControllersRef.current.forEach((controller) => controller.abort());
+        resolverControllersRef.current.clear();
+        pendingRef.current.clear();
     };
 
     const stopCamera = () => {
@@ -209,6 +216,8 @@ export default function UniversalScannerDialog({
         }
         if (pendingRef.current.has(identity)) return;
         pendingRef.current.add(identity);
+        const requestController = new AbortController();
+        resolverControllersRef.current.add(requestController);
         setBusy(true);
         setMessage('');
 
@@ -229,6 +238,7 @@ export default function UniversalScannerDialog({
                         ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
                     },
                     body: JSON.stringify({ value, format }),
+                    signal: requestController.signal,
                 },
             );
             const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
@@ -283,6 +293,7 @@ export default function UniversalScannerDialog({
             }
             setMessage(errorText);
         } finally {
+            resolverControllersRef.current.delete(requestController);
             if (
                 requestGeneration === sessionGenerationRef.current &&
                 sessionRef.current === requestSession
@@ -417,6 +428,7 @@ export default function UniversalScannerDialog({
 
     useEffect(() => {
         if (open) {
+            abortPendingResolvers();
             sessionGenerationRef.current += 1;
             sessionRef.current = new MultiScanSession({
                 duplicatePolicy,
@@ -440,14 +452,14 @@ export default function UniversalScannerDialog({
             setSource('camera');
         } else {
             sessionGenerationRef.current += 1;
-            pendingRef.current.clear();
+            abortPendingResolvers();
             stopCamera();
             setBusy(false);
         }
 
         return () => {
             sessionGenerationRef.current += 1;
-            pendingRef.current.clear();
+            abortPendingResolvers();
             stopCamera();
             sessionRef.current = null;
         };
