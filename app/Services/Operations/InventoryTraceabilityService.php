@@ -1100,8 +1100,18 @@ class InventoryTraceabilityService
         }
 
         if ($existingCurrent->isNotEmpty()) {
-            // Validate a retry against only the reversals that preceded this
-            // movement. Later reversals must not change its historical plan.
+            // Prior reversals are scoped to movements before this one, so
+            // retries remain stable even after later partial reversals exist.
+            $expectedById = collect($expected)->sortBy('traceability_unit_id')->values()->all();
+            $actualById = $existingCurrent->map(static fn (object $row): array => [
+                'traceability_unit_id' => (int) $row->traceability_unit_id,
+                'quantity' => Decimal::add((string) $row->quantity, '0'),
+            ])->values()->all();
+
+            if ($actualById !== $expectedById) {
+                $this->invalid('تخصیص تاریخی برگشت با برنامه FEFO همان برگشت سازگار نیست.');
+            }
+
             $originalById = $originalAllocations->keyBy(
                 static fn (object $row): string => (string) $row->traceability_unit_id,
             );
