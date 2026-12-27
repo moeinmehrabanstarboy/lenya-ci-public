@@ -688,7 +688,7 @@ test('stocktake scans reconcile each GS1 lot and serial through immutable moveme
     assert.match(scannerApply, /scannerTarget === 'receipt' \|\| scannerTarget === 'stocktake'/);
     assert.match(scannerApply, /const traceabilityScan = receiptTraceabilityFromScan\(scannedItem\)/);
     assert.match(scannerApply, /traceability_summary: traceabilityLabel \+ expiryLabel/);
-    assert.match(scannerApply, /\.\.\.\(line\.traceability[\s\S]*?\{ traceability: line\.traceability \}/);
+    assert.match(operationsPage, /\.\.\.\(line\.traceability[\s\S]*?\{ traceability: line\.traceability \}/);
     assert.match(operationsService, /prepareStocktakeCounts\(/);
     assert.match(operationsService, /recordStocktakeSnapshot\(/);
     assert.match(operationsService, /hasTraceableStock\(/);
