@@ -72,7 +72,7 @@ final class IndustryWorkflowCatalog
                 'service_order_reference', 'part_reference', 'requested_quantity', 'unit',
                 'required_by_stage',
             ],
-            'labor_entry' => [],
+            'labor_entry' => ['service_order_reference'],
         ],
         'sports_facility' => [
             'membership' => ['plan_name', 'start_date', 'end_date', 'sessions_included'],
