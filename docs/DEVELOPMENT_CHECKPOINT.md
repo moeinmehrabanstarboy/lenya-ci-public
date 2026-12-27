@@ -10284,3 +10284,18 @@ Six tests were added for:
 - No rename, URL copy, archive, validation, authorization or persistence behavior changed.
 - Exact-head formatter, frontend suite/build, Browser/Axe and Security must still be verified; no PR or merge; protected `main` unchanged.
 - NEXT_ACTION: continue contextual assistance and responsive/accessibility acceptance.
+
+
+## Assistant 2 UX — Workspace Members RBAC and 44px controls — 2026-12-27
+
+- Active branch: \`development\`; implementation commit: \`0e488e4c2bcaaacd208bc5982eadff3cbb9559e0\`; formatter commit and current code HEAD: \`72955c789733d6b025376221c5e395cad7d0322e\`.
+- Protected \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\` and was not modified. PR #182 remains open; no merge was performed.
+- Workspace Members now exposes a fourth RBAC Spotlight only when the server-provided \`canManageRoles\` capability is explicitly true. Read-only/unspecified users retain the existing three-step tour. The real RBAC section is the target; role/permission backend policies are unchanged.
+- Added the Workspace Members step 4 title/description in fa/en/zh/fr/ru and an executable route-resolver regression for default, denied and allowed capability states.
+- Raised the role and status native selectors on Workspace Members from 36px to 44px. Added regression coverage for both controls.
+- Also corrected the earlier frontend contracts discovered on \`0139988e699a88ae8761c08e6b737bb18c1ac305\`: contextual route permissions/branch report IDs, whitespace-tolerant locale calls, OrganizationSection target props, and Flame composer 44px contract. These fixes were committed in \`341541a567d8111393f55843314ee131cd7c2740\` and formatted on \`72955c789733d6b025376221c5e395cad7d0322e\`.
+- Files in the latest UX implementation slice: \`resources/js/lib/contextual-article-routes.ts\`, \`resources/js/components/contextual-help.tsx\`, \`resources/js/pages/workspaces/members/index.tsx\`, \`resources/js/lib/locale.ts\`, \`tests/Frontend/DesignSystem/contextual-help.test.mjs\`, \`tests/Frontend/DesignSystem/lenya-design-system.test.mjs\`, \`docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md\`.
+- Related earlier fixes also changed \`tests/Frontend/BusinessVerticals/vertical-contract.test.mjs\`, \`tests/Frontend/AI/flame-assistant-contract.test.mjs\`, and \`resources/js/components/ai/assistant-floating-panel.css\`.
+- Validation on current code HEAD \`72955c789733d6b025376221c5e395cad7d0322e\`: dependency vulnerability audit succeeded (run \`52101187740\`); Oxfmt succeeded and produced the formatter commit. MySQL run \`52101185120\` has completed migrations and is still running the full Laravel suite; frontend tests run \`52101182420\` is pending with no jobs started yet. Neither is marked successful. The previous exact-head test workflow on \`e025071d4314072b4c82543da1e23b8dd1733779\` remains in progress in the SQLite suite and its browser job was cancelled; no Browser/Axe pass is claimed for the current HEAD.
+- Known previous baseline: the frontend contract suite on \`0139988e699a88ae8761c08e6b737bb18c1ac305\` reported 7 stale/incorrect contract failures; the identified assertions have been corrected. The corrected contracts still require the queued exact-head run to finish.
+- Next: inspect the pending frontend run and active MySQL result, resolve any real failures, then continue the remaining contextual-help route, responsive, keyboard and WCAG acceptance work. Keep changes on \`development\`; do not merge PR #182 or touch \`main\`.
