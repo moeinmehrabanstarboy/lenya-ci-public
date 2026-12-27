@@ -10219,3 +10219,15 @@ Six tests were added for:
 - Only CSS size utilities changed. No branding/industry-pack business logic, permission, validation or persistence behavior changed.
 - Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security checks remain required.
 - NEXT_ACTION: continue the remaining workspace/admin route accessibility inventory. No PR or merge; `main` unchanged.
+
+
+## Assistant 2 UX — Workspace Branding and Industry Pack Spotlights — 2026-12-26
+
+- Active branch: `development`; base HEAD `ecbbf3acd70e2ea79da6bcefc79c5764653a8dd8`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added opt-in Spotlight anchors to the shared collapsible `OrganizationSection` component through an optional `tourTarget` prop. No behavior changes for other callers.
+- Workspace Branding now exposes stable overview/profile/assets targets and suppresses the profile-edit Spotlight for read-only users.
+- Workspace Industry Pack now exposes real overview/status/integrations/role-permissions/history targets; read-only users additionally receive required-modules and capabilities targets. Conditional settings and optional-module cards are not used as guaranteed targets.
+- Added frontend regression coverage for guide/article resolution, full/read-only target sets, and DOM/component target wiring.
+- No server-side permissions, branding, upload, industry-pack installation/configuration, or persistence logic changed.
+- Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security must still be verified. No PR or merge; protected `main` unchanged.
+- NEXT_ACTION: continue the remaining route, responsive, keyboard and accessibility audit.
