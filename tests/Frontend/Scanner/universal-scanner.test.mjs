@@ -554,6 +554,16 @@ test('GS1 internal company AIs are retained locally and redacted from resolver p
         prepareGs1ResolverValue('4006381333931', 'EAN-13'),
         { isGs1: false, resolverValue: '4006381333931', internalAis: [] },
     );
+    assert.deepEqual(
+        parseGs1ElementString('(90)' + 'A'.repeat(30)),
+        { '90': 'A'.repeat(30) },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(99)' + 'B'.repeat(90)),
+        { '99': 'B'.repeat(90) },
+    );
+    assert.throws(() => parseGs1ElementString('(90)' + 'A'.repeat(31)));
+    assert.throws(() => parseGs1ElementString('(99)' + 'B'.repeat(91)));
     assert.throws(() =>
         prepareGs1ResolverValue('(01)' + gtin + '(90)INVALID|PRIVATE', 'GS1-128'),
     );
