@@ -295,7 +295,7 @@ class BarcodeValueTest extends TestCase
                 '7022' => 'REVISION-02',
                 '10' => 'LOT-ITEM',
             ],
-            BarcodeValue::parseGs1("7020REFURB-LOT-26\x1D7021FUNCTIONAL-A\x1D7022REVISION-02\x1D10LOT-ITEM"),
+            BarcodeValue::parseGs1("010003600029145241695060001343597020REFURB-LOT-26\x1D7021FUNCTIONAL-A\x1D7022REVISION-02\x1D10LOT-ITEM"),
         );
 
         foreach ([
