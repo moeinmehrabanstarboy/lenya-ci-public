@@ -311,7 +311,11 @@ final class BarcodeValue
                 $offset = $end;
             }
 
-            return $parsed;
+            self::validateGs1Associations($parsed);
+
+            self::validateGs1Associations($parsed);
+
+        return $parsed;
         }
 
         $offset = 0;
@@ -365,6 +369,37 @@ final class BarcodeValue
         }
 
         return $parsed;
+    }
+
+    /**
+     * Enforce GS1 mandatory associations for the refurbishment/status AIs
+     * currently supported by the scanner. Attribute values are not meaningful
+     * without their required product or asset identifiers.
+     *
+     * @param  array<string, string>  $parsed
+     */
+    private static function validateGs1Associations(array $parsed): void
+    {
+        $hasTradeItemKey = isset($parsed['01']) || isset($parsed['8006']);
+
+        if (isset($parsed['7020'])
+            && (! isset($parsed['416']) || ! $hasTradeItemKey)) {
+            throw ValidationException::withMessages([
+                'value' => 'شناسه بازسازی GS1 باید همراه شناسه محل و GTIN یا شناسه قطعه کالا باشد.',
+            ]);
+        }
+
+        if (isset($parsed['7021']) && ! $hasTradeItemKey) {
+            throw ValidationException::withMessages([
+                'value' => 'وضعیت عملکرد GS1 باید همراه GTIN یا شناسه قطعه کالا باشد.',
+            ]);
+        }
+
+        if (isset($parsed['7022']) && (! isset($parsed['7021']) || ! $hasTradeItemKey)) {
+            throw ValidationException::withMessages([
+                'value' => 'وضعیت بازبینی GS1 باید همراه وضعیت عملکرد و GTIN یا شناسه قطعه کالا باشد.',
+            ]);
+        }
     }
 
     /**
