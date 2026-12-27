@@ -673,3 +673,33 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Official GS1 references: https://ref.gs1.org/ai/8010, https://ref.gs1.org/ai/8011, https://ref.gs1.org/ai/8012, https://ref.gs1.org/ai/8013, https://ref.gs1.org/ai/8005, https://ref.gs1.org/ai/7020, https://ref.gs1.org/ai/7021, https://ref.gs1.org/ai/7022, https://ref.gs1.org/ai/8019.
 - Static edits committed; runtime test result must be read from exact-head Actions. No local PHP/Node/browser/device suite was executed in this session.
 - Do not merge/rebase/cherry-pick or reconcile the feature branch against newer `development` commits without owner approval. `main` remains untouched.
+
+## GS1 ITIP content, digital signature and cancellable resolve lifecycle — 2026-12-26
+
+### GS1 AI 8026 — ITIP pieces in a logistic unit
+- JS parser commit `14fe8d1fa90f7a88cc778412125bad1f9415566f` and PHP parity commit `ca738373b2665dfda34bd33be595570dfcad0e7f` add AI8026 as fixed 18-digit data (`N14+N2+N2`); the embedded GTIN's first 14 digits are check-digit validated.
+- Mandatory associations are enforced in both runtimes: AI00 SSCC and AI37 count must be present; AI02 and AI8006 are invalid pairings.
+- AI8026 is preserved in GS1 traceability and marked as a unique scan identity (`2996a7693ecc042fd3aef864b73359ce10d3b672`): duplicate scans of the same piece are ignored, separate piece numbers within the same SSCC remain separate units. JS regression `f9313afd3ec499543fa4fe5895bf699c8a2df579`; PHP regression `aa33c19db586b0c99c106704373a7f42eb9e5924`.
+
+### GS1 AI 8030 — Digital Signature
+- JS parser adds Z-format `1–90` chars `[0-9A-Za-z_-]`, FNC1 termination, and mandatory exactly-one supported association: `(01+21)`, `(8006+21)`, `(8010+8011)`, or one of `8003`, `8004`, `8017`, `8018`, `00`, `253`, `255` (`14fe8d1fa90f7a88cc778412125bad1f9415566f`). PHP parity `ca738373b2665dfda34bd33be595570dfcad0e7f`.
+- UI shows raw AI8030 but explicitly states it is **not cryptographically verified** (`f622845403735fabe13f0b97d2f55a5b764e2699`). It is treated as source data only; no signature verification or financial/action side effects.
+- Parser tests cover accepted and rejected associations, Z character set and 90-character limit (JS `f9313afd3ec499543fa4fe5895bf699c8a2df579`; PHP `79c52645474c150e36fde74e41a35e59b8400779`). Integration assertions `ba9e96a554e9a0b6afc5451c5ee6d48357e57329`.
+
+### Resolver request cancellation
+- `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx` now keeps an `AbortController` for every pending resolver request and aborts all pending network requests when a scan session closes, is reconfigured or cleans up (`73bf388f7c1e7f9ffb11b679595d19a7dbc028fe`). Existing generation/session identity checks remain, so late results cannot alter a later session.
+- Frontend integration contract verifies controller registration, `fetch` signal and abort-on-cleanup (`61e49bf7cfa64fff08633005a994025135cf3f92`).
+
+### Exact-head validation
+- Exact current code/test SHA: `369d517c12b9e09843e8baae446d8ab20d555b94`.
+- Tests run `52032280667`: pending; no job rows surfaced yet.
+- Operations MySQL `52032280653`: in progress; currently still at container initialization; migrations, full suite and rollback/reapply remain pending.
+- Security Audit `52032280693`: in progress; Composer audit completed, npm audit is running.
+- Combined statuses are not yet green; no suite pass claimed. No local Node/PHPUnit/TypeScript/build/browser/device acceptance was executed in this GitHub connector-only session.
+- Static inspection: 48 JS test declarations and 24 PHP test methods, no duplicate names; scanner integration contract 341 lines. Static inspection is not execution.
+
+### Branch / next work
+- Current live compare: feature is **223 commits ahead / 50 behind** `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged; do not merge/rebase/cherry-pick without explicit authorization. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Weighted mission estimate approximately **87%**. Remaining: structured lot/serial/expiry allocation records linked to immutable stock movement IDs; exact-head CI completion and any necessary fixes; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: collect the exact-head CI result; continue scanner field/session/device hardening. Do not build a parallel stock genealogy schema on this stale, diverged branch; deep inventory traceability requires an owner-approved reconciliation plan against the newer immutable inventory contracts in development.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
