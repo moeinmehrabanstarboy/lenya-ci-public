@@ -10324,3 +10324,11 @@ Six tests were added for:
 - Current-slice formatter, frontend contracts/build, SQLite, MySQL, Browser/Axe and Security validation must be checked against the new exact HEAD. Full application keyboard, RTL/LTR, responsive and screen-reader acceptance remains open.
 - No AI/Flame paths changed. No PR merge; `main` remains untouched.
 - NEXT_ACTION: verify the exact-head CI for this permission-scope correction, resolve any real failures, then continue the remaining operational subpages and the wider 131-page UX/accessibility audit.
+
+
+## UX source correction — Inventory Spotlight route matcher — 2026-12-27
+
+- Follow-up source inspection caught an over-escaped route pattern in the inventory capability filter before the exact-head CI completed.
+- Corrected the path expression to a valid JavaScript regular-expression literal and corrected the new frontend assertions to use the intended single escape characters.
+- Correction commit: `dabcc62a9b9a1b3a9cdb68dedf656dbbdb16f6dd`; its parent is the initial inventory capability-scope commit `c1552d9f3bee27daeb1153df8cb51ca334d1e882`.
+- The role-scope behavior remains unchanged: explicit `canManageInventory === false` hides only the write-target; overview/navigation remain visible. Exact-head tests and formatting must validate the corrected source.
