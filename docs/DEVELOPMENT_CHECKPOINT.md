@@ -10128,3 +10128,14 @@ Six tests were added for:
 - Live branch compare: 232 ahead / 52 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; branch diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Progress estimate approximately 89%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer persistent lot genealogy until an explicitly owner-approved reconciliation approach with the newer immutable inventory contracts.
+
+
+## Universal Scanner — GS1 CPID serial leading-zero regression correction — 2026-12-26
+
+- Starting HEAD: `880c16a602568a37e8c496f0d51f25987b09e8d6`; development HEAD observed: `3f040ccfbb909f939fccc950d44b2abda2cf59e1`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Corrected PHP and JavaScript GS1 AI 8011 tests to match GS1 General Specifications Release 26.0, section 3.9.11: a CPID serial may not begin with zero unless the entire serial is exactly the single digit `0`. The false-positive `0123` fixture is now rejected; the valid single-zero exception remains asserted.
+- Official standard evidence: https://ref.gs1.org/standards/genspecs/ — lines 14812–14826 in the current Release 26.0 text specify numeric AI 8011 and the single-zero exception.
+- Production PHP/JS validators already implemented this rule; only the inconsistent regression expectations were corrected. Static content checks confirm 49 JS test declarations and 24 PHPUnit test methods.
+- No local Node/PHPUnit/type/build/browser/device suite was executed in this session. Exact-head CI after this commit is the validation gate; no pass is claimed here.
+- Branch comparison immediately before this commit remains diverged; reconcile only after explicit owner authorization. No merge/rebase/cherry-pick.
+- Continue only on `feature/lenya-universal-scanner`; main remains untouched.

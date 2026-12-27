@@ -431,10 +431,6 @@ class BarcodeValueTest extends TestCase
             BarcodeValue::parseGs1('(8010)CPID-ABC(8011)0'),
         );
         self::assertSame(
-            ['8010' => 'CPID-ABC', '8011' => '0123'],
-            BarcodeValue::parseGs1('(8010)CPID-ABC(8011)0123'),
-        );
-        self::assertSame(
             ['8013' => 'Model-Ref_02/abc'],
             BarcodeValue::parseGs1('(8013)Model-Ref_02/abc'),
         );
@@ -468,6 +464,7 @@ class BarcodeValueTest extends TestCase
             '(8005)123456',
             '(8010)cpid-lower',
             '(8011)12345',
+            '(8010)CPID-ABC(8011)0123',
             '(8012)VERSION-1',
         ] as $invalid) {
             try {

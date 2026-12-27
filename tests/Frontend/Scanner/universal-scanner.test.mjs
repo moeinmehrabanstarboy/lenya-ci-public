@@ -363,8 +363,8 @@ test('GS1 roll, price, component and model identifiers enforce format and associ
         { '8010': 'CPID-ABC', '8011': '12345' },
     );
     assert.deepEqual(
-        parseGs1ElementString('(8010)CPID-ABC(8011)0123'),
-        { '8010': 'CPID-ABC', '8011': '0123' },
+        parseGs1ElementString('(8010)CPID-ABC(8011)0'),
+        { '8010': 'CPID-ABC', '8011': '0' },
     );
     assert.deepEqual(
         parseGs1ElementString('(01)00036000291452(8012)VERSION-1'),
@@ -400,6 +400,7 @@ test('GS1 roll, price, component and model identifiers enforce format and associ
         '(01)00036000291452(8005)12345',
         '(8010)cpid-lower',
         '(8011)12345',
+        '(8010)CPID-ABC(8011)0123',
         '(8012)VERSION-1',
     ]) {
         assert.throws(() => parseGs1ElementString(invalid));
