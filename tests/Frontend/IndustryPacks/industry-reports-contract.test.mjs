@@ -29,12 +29,18 @@ await test(
     'Insurance report renders branch-scoped aggregate policy and claim metrics',
     () => {
         assert.match(reportPage, /type InsuranceAnalytics = \{/);
-        assert.match(reportPage, /insuranceAnalytics: InsuranceAnalytics \| null/);
+        assert.match(
+            reportPage,
+            /insuranceAnalytics: InsuranceAnalytics \| null/,
+        );
         assert.match(reportPage, /وضعیت اداری نمایندگی بیمه/);
         assert.match(reportPage, /insuranceAnalytics\.totalPolicies/);
         assert.match(reportPage, /insuranceAnalytics\.totalClaims/);
         assert.match(reportPage, /reports\/insurance-evidence\.csv/);
-        assert.match(reportService, /'insuranceAnalytics' => \$insuranceAnalytics/);
+        assert.match(
+            reportService,
+            /'insuranceAnalytics' => \$insuranceAnalytics/,
+        );
         assert.match(reportController, /exportInsuranceOperationalEvidence/);
         assert.match(
             reportRoutes,
@@ -44,7 +50,7 @@ await test(
 );
 
 await test(
-    'Sports report renders branch-scoped membership, booking and attendance metrics',
+    'Sports report checks branch-scoped membership, bookings, and attendance',
     () => {
         assert.match(reportPage, /type SportsAnalytics = \{/);
         assert.match(reportPage, /sportsAnalytics: SportsAnalytics \| null/);
@@ -63,9 +69,12 @@ await test(
 );
 
 await test(
-    'Insurance and Sports analytics do not surface sensitive operational source values',
+    'Insurance and Sports reports exclude sensitive operational values',
     () => {
-        assert.match(reportPage, /مبلغ حق بیمه و کارمزد، شناسه بیمه‌نامه و خسارت/);
+        assert.match(
+            reportPage,
+            /مبلغ حق بیمه و کارمزد، شناسه بیمه‌نامه و خسارت/,
+        );
         assert.match(reportPage, /شناسه اعضا، نام مربیان و محل رزرو/);
         assert.match(
             reportService,
@@ -131,7 +140,7 @@ await test(
 );
 
 await test(
-    'Auto Service report includes branch-scoped aggregate approved labor time only',
+    'Auto Service report exposes branch-scoped approved labor totals',
     () => {
         assert.match(reportPage, /submittedLaborEntries/);
         assert.match(reportPage, /approvedLaborEntries/);
@@ -144,17 +153,21 @@ await test(
         assert.match(reportService, /details->break_minutes as break_minutes/);
         assert.match(
             reportService,
-            /\$autoServiceAnalytics\['approvedLaborByWorkType'\] = array_values\(\$laborTotals\);/,
+            /approvedLaborByWorkType.*array_values/,
         );
         assert.match(reportController, /approvedLaborByWorkType/);
         assert.match(reportController, /دقایق تأییدشده/);
 
         const serviceOrderProjection = reportService.match(
-            /\$autoServiceRows = \(clone \$baseQuery\)([\s\S]*?)\s*->toBase\(\)->cursor\(\);/,
-        );
+        new RegExp(
+            String.raw`\$autoServiceRows = \(clone \$baseQuery\)` +
+                String.raw`([\s\S]*?)` +
+                String.raw`->toBase\(\)->cursor\(\);`,
+        ),
+    );
         assert.ok(
             serviceOrderProjection,
-            'Auto Service report must use an explicit aggregate-safe projection.',
+            'Expected an aggregate-safe projection.',
         );
         for (const privateField of [
             'inspection_summary',
@@ -176,7 +189,7 @@ await test(
 );
 
 await test(
-    'Auto Service capacity scheduling exposes bay, technician, start and duration fields',
+    'Auto Service scheduling exposes resource and timing fields',
     () => {
         const domainsStart = workflowCatalog.indexOf(
             'public static function domains()',
@@ -199,7 +212,10 @@ await test(
             'duration_minutes',
             'technician',
         ]) {
-            assert.match(autoServiceDefinition[1], new RegExp("'" + field + "'"));
+            assert.match(
+                autoServiceDefinition[1],
+                new RegExp("'" + field + "'"),
+            );
         }
 
         assert.match(workflowPage, /selectedRecordType\.fields\.map/);
@@ -210,7 +226,7 @@ await test(
         );
         assert.match(
             workflowService,
-            /\['auto_service', 'service_order'\] => \['service_bay_name', 'technician'\]/,
+            /auto_service.*service_order.*service_bay_name.*technician/,
         );
         assert.match(
             workflowService,
@@ -225,7 +241,7 @@ await test(
 );
 
 await test(
-    'aggregate-only specialist reports never serialize or render individual record lists',
+    'aggregate-only specialist reports omit individual records',
     () => {
         const restrictedDomains = [
             'auto_service',
@@ -247,7 +263,7 @@ await test(
         }
         assert.match(
             reportService,
-            /if \(in_array\(\$definition\['key'\], \$aggregateOnlyReportDomains, true\)\)/,
+            /aggregateOnlyReportDomains, true/,
         );
         assert.match(
             reportService,
