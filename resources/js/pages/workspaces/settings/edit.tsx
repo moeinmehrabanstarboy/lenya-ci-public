@@ -130,7 +130,10 @@ export default function EditWorkspaceSettings({
                 dir={direction}
                 className="workspace-command-page workspace-command-page--settings workspace-settings-page mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="workspace-settings-header space-y-2">
+                <header
+                    data-lenya-tour-target="workspace-settings-overview"
+                    className="workspace-settings-header space-y-2"
+                >
                     <Button variant="ghost" asChild className="-ms-3">
                         <Link href="/dashboard">
                             {direction === 'rtl' ? (
@@ -154,6 +157,7 @@ export default function EditWorkspaceSettings({
                         type="button"
                         variant="outline"
                         onClick={() => void copyWorkspaceLink()}
+                        data-lenya-tour-target="workspace-settings-copy-link"
                     >
                         <Copy aria-hidden="true" className="me-2 size-4" />
                         {translate(locale, 'workspace.settings.copyLink')}
@@ -176,6 +180,7 @@ export default function EditWorkspaceSettings({
                 >
                     <form
                         id="workspace-settings-form"
+                        data-lenya-tour-target="workspace-settings-rename"
                         noValidate
                         onSubmit={submit}
                         className="workspace-settings-form space-y-5"
@@ -257,6 +262,7 @@ export default function EditWorkspaceSettings({
                             </Button>
                             <Button
                                 type="submit"
+                                data-lenya-tour-target="workspace-settings-save"
                                 disabled={
                                     form.processing ||
                                     form.data.name.trim() === workspace.name
