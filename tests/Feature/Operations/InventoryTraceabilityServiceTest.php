@@ -1806,15 +1806,16 @@ class InventoryTraceabilityServiceTest extends TestCase
             880007,
             'traceability-partial-sale-return-0001',
         );
+        $purchaseMovementIdForTest = (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'purchase_receipt')
+            ->where('reference_id', $purchaseItemId)
+            ->value('id');
         $traceabilityUnitId = (int) DB::table('operations_inventory_movement_traceability')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('movement_id', $purchaseMovementIdForTest = DB::table('operations_inventory_movements')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('type', 'purchase_receipt')
-                ->where('reference_id', $purchaseItemId)
-                ->value('id'))
+            ->where('movement_id', $purchaseMovementIdForTest)
             ->value('traceability_unit_id');
         DB::table('operations_inventory_movement_traceability')->insert([
             'tenant_id' => $tenant->getKey(),
