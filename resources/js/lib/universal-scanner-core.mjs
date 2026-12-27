@@ -623,6 +623,31 @@ export function parseGs1ElementString(input, { currentYear = new Date().getUTCFu
     return result;
 }
 
+export function prepareGs1ResolverValue(input, format = null) {
+    if (!looksLikeGs1(input, format)) {
+        return { isGs1: false, resolverValue: input, internalAis: [] };
+    }
+
+    const parsed = parseGs1ElementString(input);
+    const entries = Object.entries(parsed);
+    const internalAis = entries
+        .filter(([ai]) => isGs1InternalAi(ai))
+        .map(([ai]) => ai);
+
+    if (internalAis.length === 0) {
+        return { isGs1: true, resolverValue: input, internalAis: [] };
+    }
+
+    const publicEntries = entries.filter(([ai]) => !isGs1InternalAi(ai));
+    return {
+        isGs1: true,
+        resolverValue: publicEntries.length
+            ? publicEntries.map(([ai, data]) => '(' + ai + ')' + data).join('')
+            : null,
+        internalAis,
+    };
+}
+
 export function validateScanValue(input, format = null) {
     const value = normalizeScanValue(input);
     const canonical = canonicalBarcodeFormat(format);
