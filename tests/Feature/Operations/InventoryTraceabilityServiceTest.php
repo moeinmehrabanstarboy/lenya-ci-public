@@ -354,6 +354,139 @@ class InventoryTraceabilityServiceTest extends TestCase
         self::assertSame($expectedSecondTransfer, $readAllocations($secondInId));
     }
 
+    public function test_untraced_outbound_workflows_cannot_silently_consume_lot_tracked_stock(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از خروج بدون ردیابی بچ');
+        $productId = $this->product($owner, $workspace, 'TRACE-OUTFLOW-GUARD-001');
+        [$operations, $warehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'OUTFLOW-GUARD-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'traceability-outflow-receipt-01',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '2.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-OUTFLOW-GUARD',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        try {
+            $operations->returnPurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => 'traceability-unallocated-return-01',
+                'reason' => 'مرجوعی تا اتصال ردیابی',
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => '1.0000',
+                ]],
+            ]);
+            self::fail('An outbound movement without traceability allocation must not consume lot-tracked stock.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        self::assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('type', 'purchase_return')
+            ->count());
+        self::assertSame(0, DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->count());
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+    }
+
+    public function test_serial_number_traceability_is_carried_through_warehouse_transfers(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('انتقال سریال بین انبارها');
+        $productId = $this->product($owner, $workspace, 'TRACE-TRANSFER-SERIAL-001');
+        [$operations, $sourceWarehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'TRANSFER-SERIAL-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'traceability-transfer-serial-receipt',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '2.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(21)SERIAL-TRANSFER-001',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(21)SERIAL-TRANSFER-002',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $destinationWarehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-SERIAL-DEST-001',
+            'name' => 'انبار مقصد سریال',
+        ]);
+        $transferId = $operations->transferInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'from_warehouse_id' => $sourceWarehouseId,
+            'to_warehouse_id' => $destinationWarehouseId,
+            'quantity' => '1.0000',
+            'idempotency_key' => 'traceability-transfer-serial-01',
+        ]);
+
+        $outMovementId = (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'warehouse_transfer')
+            ->where('reference_id', $transferId)
+            ->where('type', 'transfer_out')
+            ->value('id');
+        $inMovementId = (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'warehouse_transfer')
+            ->where('reference_id', $transferId)
+            ->where('type', 'transfer_in')
+            ->value('id');
+
+        foreach ([$outMovementId, $inMovementId] as $movementId) {
+            self::assertSame(
+                ['SERIAL-TRANSFER-001'],
+                DB::table('operations_inventory_movement_traceability as allocations')
+                    ->join('operations_inventory_traceability_units as units', 'units.id', '=', 'allocations.traceability_unit_id')
+                    ->where('allocations.tenant_id', $tenant->getKey())
+                    ->where('allocations.workspace_id', $workspace->getKey())
+                    ->where('allocations.movement_id', $movementId)
+                    ->pluck('units.identifier')
+                    ->all(),
+            );
+        }
+    }
+
     public function test_serial_numbers_are_unique_per_catalog_product_and_cannot_be_received_twice(): void
     {
         [$owner, $tenant, $workspace] = $this->business('ردیابی سریال کالا');
