@@ -5057,6 +5057,7 @@ class SharedOperationsService
             ]);
 
             $adjustedCount = 0;
+            $traceabilityInitializedCount = 0;
             $traceabilityService = app(InventoryTraceabilityService::class);
 
             foreach ($items as $item) {
@@ -5132,6 +5133,94 @@ class SharedOperationsService
 
                 $movementIds = [];
                 $adjustments = [];
+
+                if (($traceabilityPlan['baseline_initialization'] ?? false) === true) {
+                    if (($balance->average_unit_cost === null) !== ($balance->valuation_currency === null)) {
+                        throw ValidationException::withMessages([
+                            'unit_cost' => 'ارزش‌گذاری افتتاحیهٔ موجودی با ارز یا بهای ناقص قابل بازطبقه‌بندی نیست.',
+                        ]);
+                    }
+
+                    $openingUnitCost = $balance->average_unit_cost !== null
+                        ? (string) $balance->average_unit_cost
+                        : null;
+                    $openingCurrency = $balance->valuation_currency !== null
+                        ? (string) $balance->valuation_currency
+                        : null;
+                    $openingKey = hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId.':traceability-opening');
+                    $this->applyStock(
+                        $tenant->id,
+                        $workspace->id,
+                        $productId,
+                        $warehouseId,
+                        $systemQuantity,
+                        $openingKey,
+                        $actor->id,
+                        'stocktake_adjustment',
+                        'stocktake_traceability_opening',
+                        $stocktakeId,
+                        $reason,
+                        $openingUnitCost,
+                        $openingCurrency,
+                        $systemQuantity,
+                        (int) $lockedProducts[$productId]->unit_id,
+                        '1.0000000000',
+                        allowTraceabilityInflow: true,
+                    );
+
+                    $openingMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $openingKey)
+                        ->value('id');
+                    if ($openingMovementId < 1) {
+                        throw ValidationException::withMessages([
+                            'items' => 'گردش افتتاحیه ردیابی موجودی پیدا نشد.',
+                        ]);
+                    }
+
+                    $traceabilityService->attachStocktakeOpeningMovement(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $productId,
+                        $openingMovementId,
+                        $stocktakeId,
+                        $actor,
+                        $item['traceability'],
+                    );
+
+                    // Counter-movement keeps physical quantity and valuation
+                    // unchanged while the positive immutable movement becomes
+                    // the source of the opening lot/serial allocations.
+                    $offsetKey = hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId.':traceability-offset');
+                    $this->applyStock(
+                        $tenant->id,
+                        $workspace->id,
+                        $productId,
+                        $warehouseId,
+                        '-'.$systemQuantity,
+                        $offsetKey,
+                        $actor->id,
+                        'stocktake_adjustment',
+                        'stocktake_traceability_offset',
+                        $stocktakeId,
+                        $reason,
+                        allowTraceabilityReconciliation: true,
+                    );
+
+                    $offsetMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $offsetKey)
+                        ->value('id');
+                    if ($offsetMovementId < 1) {
+                        throw ValidationException::withMessages([
+                            'items' => 'گردش جبرانی افتتاحیه ردیابی موجودی پیدا نشد.',
+                        ]);
+                    }
+
+                    $traceabilityInitializedCount++;
+                }
 
                 if (($traceabilityPlan['tracked'] ?? false) === true) {
                     foreach ($traceabilityPlan['units'] as $traceUnit) {
@@ -5226,6 +5315,7 @@ class SharedOperationsService
                 'branch_ids' => $branchIds,
                 'item_count' => $items->count(),
                 'adjusted_count' => $adjustedCount,
+                'traceability_initialized_count' => $traceabilityInitializedCount,
             ]);
 
             return $stocktakeId;
