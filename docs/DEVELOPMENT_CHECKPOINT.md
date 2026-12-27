@@ -10358,3 +10358,15 @@ Six tests were added for:
 - Corrected the patterns for the exact Parties, Catalog and Sales index routes to valid JavaScript regular-expression literals.
 - This is a source syntax correction only; permission-scoped target behavior is unchanged.
 - Exact-head formatting, frontend contracts/build, SQLite, MySQL and Security checks must validate the corrected source.
+
+
+## Assistant 2 UX — Store route permission alignment — 2026-12-27
+
+- Active branch: `development`; starting HEAD: `603e5beeede4e1aaaddd833535da440db005adcf`; `main` unchanged.
+- Audited `SharedOperationsController::storePage`: Store Products, Inventory, Purchases, Sales, Returns, Orders, Customers and Suppliers reuse the corresponding Operations live page sections and the same server-calculated capabilities.
+- Extended read-only Spotlight filtering to suppress only the matching disabled primary write panel on all seven non-inventory Store aliases; overview/navigation remain.
+- Extended the inventory capability filter to the Store Inventory alias, using the same `canManageInventory` boolean emitted by `SharedOperationsService::pageData`.
+- Expanded regression coverage for all Store aliases, managers/read-only/default behavior, and both inventory route families.
+- No server routes, policies, form submission behavior, persistence or financial processing changed.
+- Exact-head formatting, frontend contracts/build, SQLite, MySQL and Security validation remain required.
+- NEXT_ACTION: verify exact-head CI, then continue the remaining contextual guidance and wider responsive/accessibility acceptance.

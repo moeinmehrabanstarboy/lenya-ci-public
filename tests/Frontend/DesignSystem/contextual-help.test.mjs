@@ -4367,6 +4367,34 @@ void test('Read-only operations Spotlights do not lead to disabled create forms'
             path: '/workspaces/12/operations/sales',
             writeTarget: 'operations-sales-primary-task',
         },
+        {
+            path: '/workspaces/12/store/products',
+            writeTarget: 'operations-catalog-primary-task',
+        },
+        {
+            path: '/workspaces/12/store/purchases',
+            writeTarget: 'operations-purchasing-primary-task',
+        },
+        {
+            path: '/workspaces/12/store/sales',
+            writeTarget: 'operations-pos-primary-task',
+        },
+        {
+            path: '/workspaces/12/store/returns',
+            writeTarget: 'operations-sales-primary-task',
+        },
+        {
+            path: '/workspaces/12/store/orders',
+            writeTarget: 'operations-sales-primary-task',
+        },
+        {
+            path: '/workspaces/12/store/customers',
+            writeTarget: 'operations-parties-primary-task',
+        },
+        {
+            path: '/workspaces/12/store/suppliers',
+            writeTarget: 'operations-parties-primary-task',
+        },
     ];
 
     for (const { path, writeTarget } of cases) {
@@ -4410,7 +4438,10 @@ void test('Inventory Spotlight hides the write target without inventory manageme
         'data:text/javascript;base64,' +
         Buffer.from(articleModule.outputText).toString('base64');
     const { resolveContextualSpotlightTargets } = await import(moduleUrl);
-    const path = '/workspaces/12/operations/inventory';
+    const paths = [
+        '/workspaces/12/operations/inventory',
+        '/workspaces/12/store/inventory',
+    ];
     const targets = [
         'operations-inventory-overview',
         'operations-inventory-navigation',
@@ -4418,19 +4449,21 @@ void test('Inventory Spotlight hides the write target without inventory manageme
     ];
     const readOnlyTargets = targets.slice(0, 2);
 
-    assert.deepEqual(resolveContextualSpotlightTargets(path), targets);
-    assert.deepEqual(
-        resolveContextualSpotlightTargets(path, {
-            canManageInventory: false,
-        }),
-        readOnlyTargets,
-    );
-    assert.deepEqual(
-        resolveContextualSpotlightTargets(path, {
-            canManageInventory: true,
-        }),
-        targets,
-    );
+    for (const path of paths) {
+        assert.deepEqual(resolveContextualSpotlightTargets(path), targets);
+        assert.deepEqual(
+            resolveContextualSpotlightTargets(path, {
+                canManageInventory: false,
+            }),
+            readOnlyTargets,
+        );
+        assert.deepEqual(
+            resolveContextualSpotlightTargets(path, {
+                canManageInventory: true,
+            }),
+            targets,
+        );
+    }
     assert.deepEqual(
         resolveContextualSpotlightTargets(path, {
             canManage: true,

@@ -801,7 +801,9 @@ export function resolveContextualSpotlightTargets(
     }
 
     if (
-        /^\/workspaces\/[^/]+\/operations\/inventory$/.test(path) &&
+        /^\/workspaces\/[^/]+\/(?:operations\/inventory|store\/inventory)$/.test(
+            path,
+        ) &&
         permissions.canManageInventory === false
     ) {
         return targets.filter(
@@ -825,6 +827,26 @@ export function resolveContextualSpotlightTargets(
             {
                 pattern: /^\/workspaces\/[^/]+\/operations\/sales$/,
                 target: 'operations-sales-primary-task',
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/store\/products$/,
+                target: 'operations-catalog-primary-task',
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/store\/purchases$/,
+                target: 'operations-purchasing-primary-task',
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/store\/sales$/,
+                target: 'operations-pos-primary-task',
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/store\/(?:returns|orders)$/,
+                target: 'operations-sales-primary-task',
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/store\/(?:customers|suppliers)$/,
+                target: 'operations-parties-primary-task',
             },
         ];
         const writeTarget = operationsWriteTargets.find(({ pattern }) =>
