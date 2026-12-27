@@ -4547,3 +4547,10 @@ Latest branch topology:
 - Main and development were not changed by this continuation. No PR retarget, rebase, merge, cherry-pick or force-push was performed.
 
 Next action: collect exact-head SQLite and MySQL suite results and the final migration rollback/reapply outcomes. Fix only reproduced failures. After validation, complete the documented remaining cross-module reconciliation cases and obtain owner-approved official provider/tax/KMS, legal-retention, real backup-restore/RPO/RTO and support/SLA evidence. Branch synchronization and PR-base correction remain owner-gated; do not merge without explicit approval.
+
+
+### Exact provider payout reference case-sensitivity regression — 2026-12-26
+
+- Extended \`test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten\` with a bank CSV fixture whose external payout reference differs from the immutable settlement batch only by letter case.
+- A direct database insert into \`financial_commerce_settlement_bank_matches\` must be rejected before the supported exact-reference \`linkBankPayout()\` path is exercised. This specifically guards against a case-insensitive MySQL text collation weakening provider-reference comparison.
+- Validation is pending on GitHub Actions for the resulting code commit. No SQLite/MySQL execution result is claimed until current-head workflows finish.

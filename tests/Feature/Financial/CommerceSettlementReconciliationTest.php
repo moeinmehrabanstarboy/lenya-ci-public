@@ -1561,7 +1561,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
                 'locked-settlement-payout.csv',
                 implode("\n", [
                     'date,amount,currency,description,reference',
-                    $date.',9.0000,USD,واریز تسویه کانال فروش,'.$payoutReference,
+                    $date.',9.0000,USD,واریز تسویه کانال فروش,'.strtolower($payoutReference),
                 ]),
             ),
             (int) $account->getKey(),
@@ -1572,6 +1572,27 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ->where('import_id', $import['importId'])
             ->value('id');
         $this->assertGreaterThan(0, $bankTransactionId);
+
+        try {
+            DB::table('financial_commerce_settlement_bank_matches')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'batch_id' => $batch['id'],
+                'bank_transaction_id' => $bankTransactionId,
+                'financial_account_id' => $account->getKey(),
+                'matched_amount' => '9.0000',
+                'currency' => 'USD',
+                'matched_by' => $owner->getKey(),
+                'matched_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('The database must compare provider payout references byte-for-byte, not with a case-insensitive collation.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('scope or payout mismatch', strtolower($exception->getMessage()));
+        }
+
+        $this->assertDatabaseCount('financial_commerce_settlement_bank_matches', 0);
 
         $settlements->linkBankPayout(
             (int) $workspace->getKey(),
