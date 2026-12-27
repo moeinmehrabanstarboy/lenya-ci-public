@@ -187,7 +187,10 @@ export default function EditWorkspaceBrand({
                 dir="rtl"
                 className="workspace-command-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header
+                    data-lenya-tour-target="workspace-branding-overview"
+                    className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                >
                     <div className="space-y-2">
                         <p className="text-sm text-muted-foreground">
                             Lenya · Powered by Lenya
@@ -231,6 +234,7 @@ export default function EditWorkspaceBrand({
                 )}
 
                 <OrganizationSection
+                    tourTarget="workspace-branding-profile"
                     title="پروفایل برند"
                     description="این اطلاعات در فضای کاری و بخش‌های مجاز نمایش داده می‌شوند."
                 >
@@ -402,6 +406,7 @@ export default function EditWorkspaceBrand({
                 </OrganizationSection>
 
                 <OrganizationSection
+                    tourTarget="workspace-branding-assets"
                     title="لوگو و نشان"
                     description="تصویرها در فضای خصوصی ذخیره و هنگام بارگذاری بازرمزگذاری می‌شوند. نسخه‌های قبلی برای حفظ تاریخچه حذف نمی‌شوند."
                 >
