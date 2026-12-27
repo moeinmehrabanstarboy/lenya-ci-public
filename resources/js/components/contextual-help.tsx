@@ -39,6 +39,7 @@ type ContextualHelpPageProps = {
     canManageFinancials?: boolean;
     canManage?: boolean;
     canManageConfiguration?: boolean;
+    canCreate?: boolean;
     uxPreferences?: {
         contextualHelpDismissed?: string[];
     };
@@ -149,6 +150,7 @@ export default function ContextualHelp() {
         {
             canManage: props.canManage,
             canManageConfiguration: props.canManageConfiguration,
+            canCreate: props.canCreate,
         },
     );
     const isProcurementPage = guideId === 'procurement';
