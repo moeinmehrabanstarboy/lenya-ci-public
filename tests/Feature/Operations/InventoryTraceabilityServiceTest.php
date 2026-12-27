@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -151,7 +152,7 @@ class InventoryTraceabilityServiceTest extends TestCase
 
         self::assertCount(2, $allocations);
         self::assertSame(['2.0000', '3.0000'], $allocations->pluck('quantity')->map(
-            static fn ($value): string => (string) $value,
+            static fn ($value): string => Decimal::add((string) $value, '0'),
         )->all());
 
         self::assertDatabaseHas('operations_inventory_traceability_units', [
@@ -190,7 +191,7 @@ class InventoryTraceabilityServiceTest extends TestCase
             ->values();
         self::assertSame(['LOT-ALPHA', 'LOT-BETA'], $visibleTraceabilityBalances->pluck('identifier')->all());
         self::assertSame(['2.0000', '3.0000'], $visibleTraceabilityBalances->pluck('on_hand_quantity')->map(
-            static fn ($value): string => (string) $value,
+            static fn ($value): string => Decimal::add((string) $value, '0'),
         )->all());
 
         self::assertDatabaseHas('operations_stock_balances', [
@@ -306,7 +307,7 @@ class InventoryTraceabilityServiceTest extends TestCase
                 ->get(['units.identifier', 'allocations.quantity'])
                 ->map(static fn ($row): array => [
                     'identifier' => (string) $row->identifier,
-                    'quantity' => (string) $row->quantity,
+                    'quantity' => Decimal::add((string) $row->quantity, '0'),
                 ])
                 ->all();
         };
@@ -368,7 +369,7 @@ class InventoryTraceabilityServiceTest extends TestCase
             ->values();
         self::assertSame(['LOT-EARLY', 'LOT-LATE'], $destinationTraceability->pluck('identifier')->all());
         self::assertSame(['2.0000', '3.0000'], $destinationTraceability->pluck('on_hand_quantity')->map(
-            static fn ($value): string => (string) $value,
+            static fn ($value): string => Decimal::add((string) $value, '0'),
         )->all());
         self::assertSame(
             0,
