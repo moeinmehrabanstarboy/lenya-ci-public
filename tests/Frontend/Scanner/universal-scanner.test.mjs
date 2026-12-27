@@ -341,6 +341,77 @@ test('empty optional GS1 potency remains part of scan identity', () => {
     assert.equal(session.uniqueCount, 2);
 });
 
+test('GS1 roll, price, component and model identifiers enforce format and associations', () => {
+    assert.deepEqual(
+        parseGs1ElementString('(01)00036000291452(8001)12345678901234'),
+        { '01': '00036000291452', '8001': '12345678901234' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(01)00036000291452(8005)123456'),
+        { '01': '00036000291452', '8005': '123456' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(8010)CPID-ABC'),
+        { '8010': 'CPID-ABC' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(8010)CPID-ABC(8011)12345'),
+        { '8010': 'CPID-ABC', '8011': '12345' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(01)00036000291452(8012)VERSION-1'),
+        { '01': '00036000291452', '8012': 'VERSION-1' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(8013)MODEL-2026'),
+        { '8013': 'MODEL-2026' },
+    );
+
+    const separated = parseGs1ElementString(
+        ']C10100036000291452800112345678901234\x1d8005123456\x1d8010CPID-ABC\x1d801112345\x1d8012VERSION-1\x1d8013MODEL-2026',
+    );
+    assert.equal(separated['8001'], '12345678901234');
+    assert.equal(separated['8005'], '123456');
+    assert.equal(separated['8010'], 'CPID-ABC');
+    assert.equal(separated['8011'], '12345');
+    assert.equal(separated['8012'], 'VERSION-1');
+    assert.equal(separated['8013'], 'MODEL-2026');
+
+    for (const invalid of [
+        '(01)00036000291452(8001)1234567890123',
+        '(01)00036000291452(8005)12345',
+        '(8010)cpid-lower',
+        '(8011)12345',
+        '(8010)CPID-ABC(8011)0123',
+        '(8012)VERSION-1',
+    ]) {
+        assert.throws(() => parseGs1ElementString(invalid));
+    }
+});
+
+test('GS1 CPID serial numbers are individual serialized scan units', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 8011, sku: 'CPID-8011', name: 'Serialized component' },
+    };
+    const firstValue = '8010CPID-ABC\x1d801112345';
+    const secondValue = '8010CPID-ABC\x1d801112346';
+
+    const first = session.add({ value: firstValue, format: 'GS1-128', source: 'usb' }, product, 100);
+    const repeated = session.add({ value: firstValue, format: 'GS1-128', source: 'usb' }, product, 200);
+    const second = session.add({ value: secondValue, format: 'GS1-128', source: 'usb' }, product, 300);
+
+    assert.equal(first.status, 'added');
+    assert.equal(first.line.serialized, true);
+    assert.equal(repeated.status, 'duplicate-ignored');
+    assert.equal(second.status, 'added');
+    assert.equal(session.uniqueCount, 2);
+    assert.equal(session.queue[0].quantity, '1');
+    assert.equal(session.queue[1].gs1['8011'], '12346');
+    assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
