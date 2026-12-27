@@ -563,6 +563,22 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_company_internal_gs1_ais_are_rejected_by_the_server_resolver_parser(): void
+    {
+        foreach ([
+            '(90)PRIVATE-ORG-DATA',
+            '(91)PRIVATE-ORG-DATA',
+            '(99)PRIVATE-ORG-DATA',
+        ] as $internalValue) {
+            try {
+                BarcodeValue::parseGs1($internalValue);
+                self::fail('Company-internal GS1 AIs must not be accepted by the shared server resolver.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
