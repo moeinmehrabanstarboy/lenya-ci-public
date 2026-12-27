@@ -2000,17 +2000,19 @@ void test('contextual help resolves Workspace vertical routes to published guide
         assert.deepEqual(
             resolveContextualSpotlightTargets(path, { canManage: false }),
             expectedTargets,
-            'Read-only guidance must not spotlight disabled create/action forms: ' + path,
+            'Read-only guidance must not spotlight disabled create/action forms: ' +
+                path,
         );
         assert.ok(
-            resolveContextualSpotlightTargets(path, { canManage: true })?.length >
-                expectedTargets.length,
+            resolveContextualSpotlightTargets(path, { canManage: true })
+                ?.length > expectedTargets.length,
             'Managers must retain the full operational Spotlight: ' + path,
         );
         assert.deepEqual(
             resolveContextualSpotlightTargets(path),
             resolveContextualSpotlightTargets(path, { canManage: true }),
-            'Missing permission data must preserve the existing default guide: ' + path,
+            'Missing permission data must preserve the existing default guide: ' +
+                path,
         );
     }
 

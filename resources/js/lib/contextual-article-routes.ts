@@ -746,7 +746,8 @@ export function resolveContextualSpotlightTargets(
     if (permissions.canManage === false) {
         const readOnlyTargets = [
             {
-                pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/reservations$/,
+                pattern:
+                    /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/reservations$/,
                 targets: [
                     'restaurant-reservations-overview',
                     'restaurant-reservations-list',
@@ -754,15 +755,21 @@ export function resolveContextualSpotlightTargets(
                 ],
             },
             {
-                pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/reservations\/new$/,
+                pattern:
+                    /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/reservations\/new$/,
                 targets: ['hospitality-reservation-wizard-overview'],
             },
             {
-                pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/reservations$/,
-                targets: ['gaming-reservations-overview', 'gaming-reservations-list'],
+                pattern:
+                    /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/reservations$/,
+                targets: [
+                    'gaming-reservations-overview',
+                    'gaming-reservations-list',
+                ],
             },
             {
-                pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/waitlist$/,
+                pattern:
+                    /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/waitlist$/,
                 targets: ['gaming-waitlist-overview', 'gaming-waitlist-queue'],
             },
         ];
