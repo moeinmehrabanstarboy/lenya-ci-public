@@ -3832,7 +3832,6 @@ void test('Manufacturing order Spotlights hide schedule editing from read-only u
     }
 });
 
-
 void test('Project detail Spotlights hide WBS editing from read-only users', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {
@@ -3845,11 +3844,7 @@ void test('Project detail Spotlights hide WBS editing from read-only users', asy
         Buffer.from(articleModule.outputText).toString('base64');
     const { resolveContextualSpotlightTargets } = await import(moduleUrl);
     const path = '/workspaces/12/projects/42';
-    const allTargets = [
-        'project-overview',
-        'project-wbs',
-        'project-progress',
-    ];
+    const allTargets = ['project-overview', 'project-wbs', 'project-progress'];
 
     assert.deepEqual(resolveContextualSpotlightTargets(path), allTargets);
     assert.deepEqual(
