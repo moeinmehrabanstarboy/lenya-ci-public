@@ -305,11 +305,18 @@ await test(
 await test(
     'Car Wash report hides private vehicle and staff details',
     () => {
-        const carWashReport = reportService.match(
-            new RegExp(
-                String.raw`if \(\$definition\['key'\] === 'car_wash'\) \{` +
-                    String.raw`([\s\S]*?)if \(\$definition\['key'\] === 'distribution'\) \{`,
-            ),
+        const carWashStart = reportService.indexOf(
+            "if ($definition['key'] === 'car_wash')",
+        );
+        const distributionStart = reportService.indexOf(
+            "if ($definition['key'] === 'distribution')",
+            carWashStart,
+        );
+        assert.ok(carWashStart >= 0);
+        assert.ok(distributionStart > carWashStart);
+        const carWashReport = reportService.slice(
+            carWashStart,
+            distributionStart,
         );
         assert.ok(carWashReport, 'Expected the Car Wash analytics block.');
         assert.match(carWashReport[1], /'status'/);
