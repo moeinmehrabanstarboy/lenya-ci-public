@@ -4709,3 +4709,19 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 
 - Final code review found the receipt-item join in `postPurchaseReturnSupplierCreditNote` referenced the selected `$payable` inside a PHP closure without capturing it. The closure now explicitly captures the selected payable; this prevents an undefined-variable failure while preserving the exact receipt scope.
 - The outgoing multi-payable cheque regression was added in the preceding commit. The current exact-head workflow run is being refreshed after this runtime correction; no new test pass is claimed until it finishes.
+
+
+### Purchase-return idempotency regression repair and exact-head validation — 2026-12-27
+
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Source implementation commit: `7d3a1ad0326b878f5ad11bbed37518ad7f1385e3`.
+- Fixed `SharedOperationsService::returnPurchase`: the tenant/workspace-scoped idempotency lookup and payload-hash comparison now run immediately after the purchase-order scope/status check and before looking up the selected supplier payable or receipt. An exact retry is acknowledged without depending on mutable payable status; a changed payload using the same key reliably returns an `idempotency_key` validation error, even when its changed payable reference is invalid.
+- Changed source: `app/Services/Operations/SharedOperationsService.php`. Existing regression: `tests/Feature/Operations/SharedOperationsServiceTest.php::test_purchase_return_supplier_credit_note_reduces_the_matching_payable_and_posts_wac_journal_once`.
+- Root-cause evidence on prior exact HEAD `d457bf470bc1dfb3e6cec5d02063ebc24e6399f2`: SQLite full suite failed only this regression (2,160 passed, 32 skipped, 1 failed); MySQL 8.4 full suite also failed the same assertion (2,157 passed, 3 skipped, 1 failed; 25,204 assertions). The assertion expected the changed request to fail under `idempotency_key`, but payable lookup ran first and returned the wrong validation field.
+- Exact-head security audits for `7d3a1ad0326b878f5ad11bbed37518ad7f1385e3`: push run `52099996603` and follow-up security run `52099999664` both **success**.
+- Exact-head application validation at checkpoint time: SQLite test run `52099996611` was still running its full PHPUnit suite; MySQL 8.4 run `52099996656` was still running the full Laravel suite. No pass is claimed until both complete. The test/format and MySQL workflows are path-filtered to source/test files; this checkpoint-only update does not change application sources.
+- Branch governance snapshot: `development` = `0139988e699a88ae8761c08e6b737bb18c1ac305`; `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged); feature HEAD = `7d3a1ad0326b878f5ad11bbed37518ad7f1385e3`.
+- Comparison with current development: **1,765 ahead / 1,684 behind**, status `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, merge, cherry-pick or force-push was performed.
+- PR #180 remains open and unmerged, but currently targets `main` rather than `development`; it lists 1,136 changed files. Do not merge it. The PR target and large divergence must be explicitly reconciled before any integration; a green test run alone does not make this branch merge-ready.
+- Conservative mission estimate remains **75% overall** (Financial 97%, Commercial 68%, Integrations 92%, Platform 42%). Remaining work includes the cross-module commercial reconciliation/concurrency matrix, genuinely verified provider sandboxes/adapters, production restore/RPO/RTO evidence, approved retention/legal and support/SLA policies, and complete current-head SQLite/MySQL/frontend/browser validation.
+- Next: collect the exact-head SQLite/MySQL outcomes; fix only reproduced failures; append the results here; then finish the remaining commercial and platform-owned tasks. Keep `main` and `development` untouched and do not merge without explicit owner approval.
