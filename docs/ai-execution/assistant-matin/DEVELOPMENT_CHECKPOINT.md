@@ -1099,3 +1099,17 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Current `development`: `e025071d4314072b4c82543da1e23b8dd1733779`. Compare remains diverged: 287 ahead / 205 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`. Reconciliation is deliberately deferred; do not merge, rebase or cherry-pick.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #181 remains open against `main`, untouched and unmerged.
 - NEXT: inspect exact-head CI results, run frontend scanner contracts and build, complete route-to-domain coverage review, then perform browser/camera/HID/Axe and physical-device acceptance. Do not claim end-to-end completeness until these acceptance gates pass. Persistent lot/serial genealogy remains outside this tranche until it can be attached safely to the immutable inventory movement/stocktake model.
+
+
+## Universal Scanner — catalog primary barcode registry synchronization — 2026-12-27
+
+- Implementation commit: `b67670e3a447165d71854765671fb06b52bde891` on `feature/lenya-universal-scanner`; previous HEAD: `3d2239563fa8b6fcd70c88463219fb9ee688870d`.
+- Existing product creation now registers a non-empty legacy primary barcode in `operations_product_barcodes` inside the same transaction, using the existing collision, immutability and idempotent reconciliation path.
+- Product edits now reconcile a changed primary barcode through the same registry service. Existing active identifiers are retained as secondary aliases; new primary identifiers are checked against all aliases in the workspace so direct catalog create/update cannot make a second product claim a registered alias.
+- Clearing the primary field marks its former active primary alias inactive, records an immutable `barcode_removed` event and audit entry, and leaves unrelated aliases untouched.
+- Added feature regressions for creation registration, changing primary to an existing alias, cross-product collision prevention on create/update, and clearing the primary while preserving alternate aliases. The legacy fallback test now explicitly simulates a pre-registry product row.
+- Changed files: `app/Services/Operations/SharedOperationsService.php` and `tests/Feature/Operations/UniversalScannerServiceTest.php`.
+- Exact-head CI for `b67670e`: tests run `52100933755` pending; MySQL run `52100933767` pending; security audit `52100933855` queued at last poll. No result is claimed as passing yet.
+- Current `development`: `e025071d4314072b4c82543da1e23b8dd1733779`. Compare remains diverged (289 ahead / 205 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). No history reconciliation, rebase or cherry-pick.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #181 remains open against `main`, untouched and unmerged.
+- NEXT: verify exact-head CI and static quality; review direct Store variant barcode writes against the same registry boundary; inspect resolver/UI privacy, branch scopes and accessibility; complete browser/HID/camera/Axe/device acceptance. Persistent lot/serial genealogy remains an explicit open domain integration, not something silently written into product-wide identifiers.
