@@ -4398,6 +4398,7 @@ final class WorkspaceIndustryWorkflowService
             ['beauty_clinic', 'appointment'] => ['room_name', 'specialist_name'],
             ['hair_salon', 'appointment'] => ['staff_name', 'staff_schedule_reference'],
             ['auto_service', 'service_order'] => ['service_bay_name', 'technician'],
+            ['car_wash', 'service_order'] => ['bay_name', 'wash_staff_reference'],
             default => [],
         };
 
@@ -4406,23 +4407,34 @@ final class WorkspaceIndustryWorkflowService
         $rawDuration = $details['duration_minutes'] ?? null;
         $hasDuration = is_numeric($rawDuration) && (int) $rawDuration > 0;
         $isAutoServiceOrder = $domain === 'auto_service' && $recordType === 'service_order';
+        $isCarWashServiceOrder = $domain === 'car_wash' && $recordType === 'service_order';
+        $requiresScheduledResources = $isAutoServiceOrder || $isCarWashServiceOrder;
 
-        if ($isAutoServiceOrder && $hasScheduledAt !== $hasDuration) {
+        if ($requiresScheduledResources && $hasScheduledAt !== $hasDuration) {
+            $slotLabel = $isAutoServiceOrder ? 'سرویس' : 'شست‌وشو';
+
             throw ValidationException::withMessages([
-                'details.scheduled_at' => 'برای برنامه‌ریزی سرویس، زمان و مدت باید با هم ثبت شوند.',
-                'details.duration_minutes' => 'برای برنامه‌ریزی سرویس، زمان و مدت باید با هم ثبت شوند.',
+                'details.scheduled_at' => "برای برنامه‌ریزی {$slotLabel}، زمان و مدت باید با هم ثبت شوند.",
+                'details.duration_minutes' => "برای برنامه‌ریزی {$slotLabel}، زمان و مدت باید با هم ثبت شوند.",
             ]);
         }
 
         $durationMinutes = (int) ($rawDuration ?? 0);
 
-        if ($isAutoServiceOrder && $hasScheduledAt && $hasDuration) {
+        if ($requiresScheduledResources && $hasScheduledAt && $hasDuration) {
             $hasAssignedResource = collect($resourceFields)
                 ->contains(static fn (string $field): bool => trim((string) ($details[$field] ?? '')) !== '');
 
             if (! $hasAssignedResource) {
+                $resourceErrorField = $isAutoServiceOrder
+                    ? 'details.service_bay_name'
+                    : 'details.bay_name';
+                $resourceLabel = $isAutoServiceOrder
+                    ? 'باکس یا تکنسین مسئول'
+                    : 'جایگاه یا مرجع مسئول شست‌وشو';
+
                 throw ValidationException::withMessages([
-                    'details.service_bay_name' => 'برای رزرو زمان سرویس، باکس یا تکنسین مسئول را مشخص کنید.',
+                    $resourceErrorField => "برای رزرو زمان، {$resourceLabel} را مشخص کنید.",
                 ]);
             }
         }
