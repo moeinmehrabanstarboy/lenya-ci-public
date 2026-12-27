@@ -4695,3 +4695,11 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Added a feature regression with a posted customer sale, successful return/credit note, a second sale in the same workspace, and direct SQL attempts to add a foreign order item, rewrite/delete return lines, retarget/delete the return header. Each attempt must fail and the original evidence must remain intact.
 - Exact-head SQLite/MySQL workflows and migration rollback/reapply are required before counting this stage as validated. No local PHP/database runtime was available in this session.
 - Prior exact-head financial-return guard migration 7d90b9eb45a34d0cc790ec76210fec71efd666f2 had MySQL initial migrations passing; full Laravel suite and rollback/reapply were still running at time this stage was prepared and are not represented as a pass for this new stage.
+
+
+### Outgoing multi-payable cheque regression — 2026-12-26
+
+- Added an end-to-end feature test for an issued outgoing cheque allocating 8.00 USD across two posted supplier payables (5.00 + 3.00).
+- The regression verifies both payable balances and the two payment rows after settlement, then reverses the cheque settlement, retries the exact reversal, and verifies both payable balances return to zero with both payment records marked reversed.
+- This test adds explicit outgoing direction coverage alongside the existing incoming multi-document and multi-reversal cheque scenarios.
+- Validation status for previous HEAD \`be9b01296320cbe8756fab8c50c6cf3f52085fdb\`: security audit succeeded; full Tests and Operations MySQL workflows were still in progress at last poll. This new regression has not yet been executed; exact-head CI is required.

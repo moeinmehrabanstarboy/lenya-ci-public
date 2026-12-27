@@ -1885,6 +1885,178 @@ class ChequeManagementTest extends TestCase
         $this->assertDatabaseCount('financial_bank_cheque_reconciliation_items', 2);
     }
 
+    public function test_outgoing_cheque_partially_settles_and_reverses_multiple_payables_atomically(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('تسویه چندسندی چک صادره');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'rounding_mode' => 'half_up']);
+
+        $operations = app(SharedOperationsService::class);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده چک صادره',
+            'type' => 'supplier',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'outgoing-cheque-multi-product-0001',
+            'sku' => 'OUT-CHQ-MULTI-001',
+            'name' => 'خدمت خریداری‌شده',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'OUT-CHQ-MULTI-WH',
+            'name' => 'انبار چک صادره',
+            'branch_id' => $branch->id,
+        ]);
+
+        $payableIds = [];
+        foreach ([10, 5] as $index => $amount) {
+            $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+                'party_id' => $supplierId,
+                'warehouse_id' => $warehouseId,
+                'currency' => 'USD',
+                'idempotency_key' => 'outgoing-cheque-purchase-000'.($index + 1),
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '1.0000',
+                    'unit_price' => number_format((float) $amount, 4, '.', ''),
+                ]],
+            ]);
+            $orderItemId = (int) DB::table('operations_purchase_order_items')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('purchase_order_id', $purchaseId)
+                ->value('id');
+
+            $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
+                'idempotency_key' => 'outgoing-cheque-receipt-000'.($index + 1),
+                'items' => [['order_item_id' => $orderItemId, 'quantity' => '1.0000']],
+            ]);
+
+            $payableId = (int) DB::table('financial_payables')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('purchase_order_id', $purchaseId)
+                ->value('id');
+            $this->assertGreaterThan(0, $payableId);
+
+            app(FinancialDocumentService::class)->postPayable(
+                $workspace->getKey(),
+                $payableId,
+                $owner,
+                [],
+            );
+            $payableIds[] = $payableId;
+        }
+
+        $this->assertCount(2, $payableIds);
+        $this->assertNotSame($payableIds[0], $payableIds[1]);
+
+        $cheques = app(ChequeManagementService::class);
+        $bookId = $cheques->createBook($workspace->getKey(), $owner, [
+            'financial_account_id' => $account->id,
+            'branch_id' => $branch->id,
+            'bank_name' => 'بانک آزمایشی',
+            'account_reference' => 'ACCT-1234',
+            'series' => 'OUT-MULTI',
+            'first_number' => 100,
+            'last_number' => 199,
+        ]);
+        $chequeId = $cheques->register($workspace->getKey(), $owner, [
+            'direction' => 'outgoing',
+            'financial_account_id' => $account->id,
+            'branch_id' => $branch->id,
+            'cheque_book_id' => $bookId,
+            'cheque_number' => '100',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'تأمین‌کننده چک صادره',
+            'amount' => '8.0000',
+            'currency' => 'USD',
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(3)->toDateString(),
+            'payable_id' => $payableIds[0],
+            'idempotency_key' => 'outgoing-cheque-multi-0001',
+        ]);
+
+        $cheques->transition(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'issued',
+        );
+
+        $settledAllocationCount = $cheques->settleWithAllocations(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            [
+                ['document_id' => $payableIds[0], 'amount' => '5.0000'],
+                ['document_id' => $payableIds[1], 'amount' => '3.0000'],
+            ],
+            app(FinancialDocumentService::class),
+        );
+
+        $this->assertSame(2, $settledAllocationCount);
+        $this->assertDatabaseCount('financial_cheque_settlement_allocations', 2);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'direction' => 'outgoing',
+            'status' => 'cleared',
+            'settlement_revision' => 1,
+        ]);
+        $this->assertSame(
+            '5.0000',
+            Decimal::add('0.0000', (string) DB::table('financial_payables')->where('id', $payableIds[0])->value('paid_amount')),
+        );
+        $this->assertSame(
+            '3.0000',
+            Decimal::add('0.0000', (string) DB::table('financial_payables')->where('id', $payableIds[1])->value('paid_amount')),
+        );
+        $this->assertSame(2, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->whereIn('payable_id', $payableIds)
+            ->count());
+
+        $reversalReason = 'برگشت آزمایشی تسویه چندسندی چک صادره';
+        $reversalId = $cheques->reverseSettlement(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            $reversalReason,
+        );
+        $this->assertGreaterThan(0, $reversalId);
+        $this->assertSame(
+            $reversalId,
+            $cheques->reverseSettlement(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                $reversalReason,
+            ),
+            'An exact outgoing-cheque reversal retry must return the original reversal.',
+        );
+
+        $this->assertDatabaseCount('financial_cheque_settlement_reversals', 2);
+        $this->assertSame(
+            '0.0000',
+            Decimal::add('0.0000', (string) DB::table('financial_payables')->where('id', $payableIds[0])->value('paid_amount')),
+        );
+        $this->assertSame(
+            '0.0000',
+            Decimal::add('0.0000', (string) DB::table('financial_payables')->where('id', $payableIds[1])->value('paid_amount')),
+        );
+        $this->assertSame(2, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->whereIn('payable_id', $payableIds)
+            ->whereNotNull('reversed_at')
+            ->count());
+    }
+
     public function test_bank_csv_preserves_identical_statement_rows_and_deduplicates_reuploads(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('ورود تکراری تراکنش بانکی');
