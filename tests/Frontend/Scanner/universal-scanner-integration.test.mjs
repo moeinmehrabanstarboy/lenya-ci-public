@@ -769,3 +769,14 @@ test('legacy stocktake can initialize lot genealogy without changing physical qu
     assert.match(operationsService, /'traceability_initialized_count' => \$traceabilityInitializedCount/);
     assert.match(stocktakeTraceabilityMigration, /NEW\.adjustment_movement_id IS NULL/);
 });
+
+
+test('stocktake scans cannot mix ordinary counts with lot or serial traceability', () => {
+    assert.match(operationsPage, /پیش از شروع شمارش با اسکنر، انبار موجودی‌گیری را انتخاب کنید/);
+    assert.match(operationsPage, /incomingKinds = new Map<number, Set<'plain' \| 'lot' \| 'serial'>>/);
+    assert.match(operationsPage, /traceabilityConflict/);
+    assert.match(operationsPage, /currentTraceableBalance = traceabilityBalances\.some/);
+    assert.match(operationsPage, /hasUnmatchedManualCount/);
+    assert.match(operationsPage, /traceability_kind: metadata\['21'\] \? 'serial' : 'lot'/);
+    assert.match(operationsPage, /شمارش عادی و بچ\/سریال یا نوع‌های متفاوت ردیابی را برای یک کالا ترکیب نکنید/);
+});
