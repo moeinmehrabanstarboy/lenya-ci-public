@@ -611,3 +611,14 @@
 - No item behavior, selection semantics, keyboard handling, state, routes or business logic changed.
 - Exact-head formatting, frontend tests/build, Browser/Axe, MySQL and Security still require verification.
 - NEXT_ACTION: continue the shared component accessibility inventory and route-level visual acceptance.
+
+
+## Assistant 2 UX — Feature Discovery search normalization — 2026-12-26
+
+- Moved local Feature Discovery text normalization into `resources/js/lib/search-normalization.ts`.
+- Normalization now equates Arabic/Persian Yeh and Kaf, removes tatweel/diacritics and invisible direction/zero-width characters, and strips Latin combining accents while preserving word spaces.
+- Added runtime tests for Persian keyboard differences, zero-width non-joiner, Arabic vowel marks and French accented words.
+- Added the missing `node:assert/strict` and TypeScript imports to the Feature Discovery accessibility test so assertions execute.
+- Search matching uses the same normalization for query, group title/description, item title/description and keywords. No permissions, route list, ranking, pin or usage behavior changed.
+- Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security remain to be verified.
+- NEXT_ACTION: continue the remaining search, responsive and accessibility gaps.
