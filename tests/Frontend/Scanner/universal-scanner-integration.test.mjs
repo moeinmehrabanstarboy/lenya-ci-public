@@ -141,6 +141,18 @@ test('closed scanner sessions ignore stale resolver responses and isolate pendin
     assert.match(scannerDialog, /sessionGenerationRef\.current \+= 1/);
 });
 
+test('GS1 internal AIs remain local and are excluded from resolver network payloads', () => {
+    assert.match(scannerCore, /GS1_INTERNAL_AIS = new Set\(\['90', '91', '92', '93', '94', '95', '96', '97', '98', '99'\]\)/);
+    assert.match(scannerCore, /export function prepareGs1ResolverValue\(input, format = null\)/);
+    assert.match(scannerDialog, /prepareGs1ResolverValue\(value, format\)/);
+    assert.match(scannerDialog, /body: JSON\.stringify\(\{ value: resolverValue, format \}\)/);
+    assert.match(scannerDialog, /if \(internalAis\.length > 0\)/);
+    assert.match(scannerDialog, /if \(resolverValue === ''\)/);
+    assert.match(scannerDialog, /requestSession\.add\(\s*\{ value, format: format \?\? undefined, source: scanSource \}/);
+    assert.match(scannerDialog, /isGs1InternalAi\(ai\)/);
+    assert.match(scannerDialog, /فیلدهای اختصاصی ۹۰ تا ۹۹ فقط در صف محلی نگه داشته می‌شوند/);
+});
+
 test('resolver requests have a bounded timeout and clear the timer after completion', () => {
     assert.match(scannerDialog, /RESOLVER_TIMEOUT_MS = 15000/);
     assert.match(scannerDialog, /const timeoutId = window\.setTimeout\(\(\) => \{\s*timedOut = true;\s*requestController\.abort\(\)/);
