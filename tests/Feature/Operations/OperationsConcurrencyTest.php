@@ -1061,6 +1061,154 @@ class OperationsConcurrencyTest extends TestCase
             ->count());
     }
 
+    public function test_supplier_credit_note_and_payable_payment_race_never_overconsume_open_payable_balance(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $cashAccountId, , $currency] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent supplier credit race',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'idempotency_key' => 'supplier-credit-race-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'supplier-credit-race-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $this->assertGreaterThan(0, $payableId);
+
+        app(FinancialDocumentService::class)->postPayable(
+            (int) $workspace->getKey(),
+            $payableId,
+            $owner,
+            [],
+        );
+
+        // Both operations are valid against the original 8.0000 balance, but
+        // their combined 9.0000 consumption must serialize and reject one side.
+        $logs = $this->runWorkers(
+            'mixed',
+            (int) $tenant->getKey(),
+            (int) $owner->getKey(),
+            (int) $workspace->getKey(),
+            [
+                [
+                    '_scenario' => 'purchase-return',
+                    'order_id' => $purchaseOrderId,
+                    'return' => [
+                        'idempotency_key' => 'concurrent-supplier-credit-return-0001',
+                        'reason' => 'Concurrent supplier credit return',
+                        'supplier_credit_note_payable_id' => $payableId,
+                        'items' => [[
+                            'order_item_id' => $orderItemId,
+                            'quantity' => '1.0000',
+                        ]],
+                    ],
+                ],
+                [
+                    '_scenario' => 'payable-payment',
+                    'payable_id' => $payableId,
+                    'payment' => [
+                        'amount' => '5.0000',
+                        'financial_account_id' => $cashAccountId,
+                        'idempotency_key' => 'concurrent-supplier-credit-payment-0001',
+                    ],
+                ],
+            ],
+        );
+
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Only one operation may consume the initially available payable balance: '.implode('---', $logs),
+        );
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT')),
+            'The competing operation must be rejected without a deadlock: '.implode('---', $logs),
+        );
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->firstOrFail();
+        $this->assertSame('8.0000', (string) $payable->total_amount === '8.0000' ? '8.0000' : '4.0000');
+        $this->assertGreaterThanOrEqual(
+            0,
+            Decimal::compare(
+                Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+                '0.0000',
+            ),
+            'A concurrent return credit and payment must never create a negative payable balance.',
+        );
+
+        $creditNoteCount = DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', function ($query) use ($tenant, $workspace, $purchaseOrderId): void {
+                $query->select('id')
+                    ->from('operations_purchase_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $purchaseOrderId)
+                    ->limit(1);
+            })
+            ->count();
+        $paymentCount = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payableId)
+            ->where('idempotency_key', 'concurrent-supplier-credit-payment-0001')
+            ->count();
+
+        $this->assertSame(1, $creditNoteCount + $paymentCount);
+        if ($creditNoteCount === 1) {
+            $this->assertSame('4.0000', (string) $payable->total_amount);
+            $this->assertSame('0.0000', (string) $payable->paid_amount);
+            $this->assertSame('open', $payable->status);
+            $this->assertSame(1, DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->count());
+        } else {
+            $this->assertSame('8.0000', (string) $payable->total_amount);
+            $this->assertSame('5.0000', (string) $payable->paid_amount);
+            $this->assertSame('partially_paid', $payable->status);
+            $this->assertSame(0, DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->count());
+        }
+    }
+
     public function test_receivable_payment_serializes_with_cash_shift_close_without_deadlock(): void
     {
         [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $accountId, , $currency] = $this->createScenario();
