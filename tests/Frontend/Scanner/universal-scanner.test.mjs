@@ -218,16 +218,16 @@ test('GS1 sector date AIs honor FNC1 termination between attributes', () => {
 
 test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundaries', () => {
     assert.deepEqual(
-        parseGs1ElementString('(7020)REFURB-LOT-26'),
-        { '7020': 'REFURB-LOT-26' },
+        parseGs1ElementString('(01)00036000291452(416)9506000134359(7020)REFURB-LOT-26'),
+        { '01': '00036000291452', '416': '9506000134359', '7020': 'REFURB-LOT-26' },
     );
     assert.deepEqual(
-        parseGs1ElementString('(7021)FUNCTIONAL-A'),
-        { '7021': 'FUNCTIONAL-A' },
+        parseGs1ElementString('(01)00036000291452(7021)FUNCTIONAL-A'),
+        { '01': '00036000291452', '7021': 'FUNCTIONAL-A' },
     );
     assert.deepEqual(
-        parseGs1ElementString('(7022)REVISION-02'),
-        { '7022': 'REVISION-02' },
+        parseGs1ElementString('(01)00036000291452(7021)FUNCTIONAL-A(7022)REVISION-02'),
+        { '01': '00036000291452', '7021': 'FUNCTIONAL-A', '7022': 'REVISION-02' },
     );
     assert.deepEqual(
         parseGs1ElementString('7020REFURB-LOT-26\x1d7021FUNCTIONAL-A\x1d7022REVISION-02\x1d10LOT-ITEM'),
@@ -239,7 +239,11 @@ test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundari
         },
     );
 
-    assert.throws(() => parseGs1ElementString('(7020)'));
+    assert.throws(() => parseGs1ElementString('(7020)REFURB-LOT-26'));
+    assert.throws(() => parseGs1ElementString('(7020)REFURB-LOT-26(01)00036000291452'));
+    assert.throws(() => parseGs1ElementString('(7021)FUNCTIONAL-A'));
+    assert.throws(() => parseGs1ElementString('(7022)REVISION-02(01)00036000291452'));
+    assert.throws(() => parseGs1ElementString('(7022)REVISION-02(7021)FUNCTIONAL-A(01)00036000291452'));
     assert.throws(() => parseGs1ElementString('(7021)STATUS|INVALID'));
     assert.throws(() => parseGs1ElementString('(7022)123456789012345678901'));
 });
