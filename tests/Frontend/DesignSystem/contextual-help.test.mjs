@@ -3769,3 +3769,42 @@ void test('Gaming tariff guidance matches prorated billing and is announced by e
         'The server-side prorated billing regression must remain present',
     );
 });
+
+
+void test('Manufacturing order Spotlights hide schedule editing from read-only users', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets } = await import(moduleUrl);
+    const path = '/workspaces/12/manufacturing/orders/42';
+    const allTargets = [
+        'manufacturing-order-overview',
+        'manufacturing-order-progress',
+        'manufacturing-order-schedule',
+    ];
+
+    assert.deepEqual(resolveContextualSpotlightTargets(path), allTargets);
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canManage: true }),
+        allTargets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canManage: false }),
+        ['manufacturing-order-overview', 'manufacturing-order-progress'],
+    );
+
+    for (const target of allTargets) {
+        assert.ok(
+            manufacturingOrderPage.includes(
+                'data-lenya-tour-target="' + target + '"',
+            ),
+            'Missing real Manufacturing Order Spotlight target: ' + target,
+        );
+    }
+});
