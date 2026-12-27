@@ -2575,7 +2575,7 @@ export default function ManufacturingOrderPage() {
                     workspaceId={props.workspaceId}
                     title={scannerMode === 'output' ? 'اسکن بچ و سریال محصول نهایی' : 'اسکن ماده اولیه برای مصرف سفارش'}
                     entityLabel={scannerMode === 'output' ? 'محصول نهایی' : 'ماده اولیه'}
-                    resolveEndpoint={orderUrl + '/scanner/resolve'}
+                    resolveEndpoint={orderUrl + (scannerMode === 'output' ? '/output-scanner/resolve' : '/scanner/resolve')}
                     duplicatePolicy="increment"
                     quantityEnabled
                     onApply={scannerMode === 'output' ? applyScannedOutputTraceability : applyScannedMaterials}
