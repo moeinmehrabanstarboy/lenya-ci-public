@@ -939,7 +939,7 @@ class InventoryTraceabilityService
             ->where('type', 'manufacturing_output_reversal')
             ->where('reference_type', 'manufacturing_output_reversal')
             ->where('reference_id', $outputId)
-            ->where('id', '!=', $reversalMovementId)
+            ->where('id', '<', $reversalMovementId)
             ->orderBy('id')
             ->lockForUpdate()
             ->get(['id', 'quantity']);
@@ -1063,15 +1063,38 @@ class InventoryTraceabilityService
             $this->invalid('مقدار برگشت از موجودی بچ‌ها یا سریال‌های تولیدشده بیشتر است.');
         }
 
-        $expectedById = collect($expected)->sortBy('traceability_unit_id')->values()->all();
         if ($existingCurrent->isNotEmpty()) {
-            $actual = $existingCurrent->map(static fn (object $row): array => [
-                'traceability_unit_id' => (int) $row->traceability_unit_id,
-                'quantity' => Decimal::add((string) $row->quantity, '0'),
-            ])->values()->all();
+            // Validate a retry against only the reversals that preceded this
+            // movement. Later reversals must not change its historical plan.
+            $originalById = $originalAllocations->keyBy(
+                static fn (object $row): string => (string) $row->traceability_unit_id,
+            );
+            $currentTotal = '0.0000';
+            $seenCurrent = [];
 
-            if ($actual !== $expectedById) {
-                $this->invalid('تخصیص ردیابی برگشت قبلی با برگشت فعلی خروجی تولید یکسان نیست.');
+            foreach ($existingCurrent as $actual) {
+                $unitId = (string) $actual->traceability_unit_id;
+                $originalUnit = $originalById->get($unitId);
+                $quantity = Decimal::add((string) $actual->quantity, '0');
+                $alreadyReversed = $priorAllocations[$unitId] ?? '0.0000';
+
+                if (! $originalUnit
+                    || isset($seenCurrent[$unitId])
+                    || Decimal::compare($quantity, '0') <= 0
+                    || Decimal::compare(
+                        Decimal::add($alreadyReversed, $quantity),
+                        (string) $originalUnit->quantity,
+                    ) > 0
+                    || ($originalUnit->kind === 'serial' && Decimal::compare($quantity, '1.0000') !== 0)) {
+                    $this->invalid('تخصیص تاریخی برگشت تولید با رسید اصلی یا برگشت‌های قبلی سازگار نیست.');
+                }
+
+                $seenCurrent[$unitId] = true;
+                $currentTotal = Decimal::add($currentTotal, $quantity);
+            }
+
+            if (Decimal::compare($currentTotal, $currentReversalQuantity) !== 0) {
+                $this->invalid('جمع تخصیص ردیابی برگشت با مقدار گردش برگشت تولید برابر نیست.');
             }
 
             return;
