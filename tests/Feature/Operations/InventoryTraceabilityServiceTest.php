@@ -1709,4 +1709,153 @@ class InventoryTraceabilityServiceTest extends TestCase
     }
 
 
+
+    public function test_untraced_legacy_returns_reversals_and_manual_inflows_fail_closed_after_traceability_history(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از برگشت و ورود بدون ردیابی');
+        $productId = $this->product($owner, $workspace, 'TRACE-LEGACY-RETURN-GUARD-001');
+        [$operations, $warehouseId, $purchaseOrderId, $purchaseItemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '4.0000',
+            'LEGACY-RETURN-GUARD-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'traceability-legacy-return-guard-receipt',
+            'items' => [[
+                'order_item_id' => $purchaseItemId,
+                'quantity' => '4.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-LEGACY-RETURN-GUARD(17)271231',
+                    'quantity' => '4.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        $insertMovement = static function (
+            string $type,
+            string $quantity,
+            string $referenceType,
+            int $referenceId,
+            string $idempotencyKey,
+        ) use ($tenant, $workspace, $productId, $warehouseId, $owner): int {
+            return (int) DB::table('operations_inventory_movements')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'product_id' => $productId,
+                'type' => $type,
+                'reason' => 'گردش تاریخی بدون تخصیص ردیابی',
+                'quantity' => $quantity,
+                'reference_type' => $referenceType,
+                'reference_id' => $referenceId,
+                'idempotency_key' => $idempotencyKey,
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        };
+
+        $saleMovementId = $insertMovement(
+            'sale',
+            '-1.0000',
+            'sale_order',
+            880001,
+            'sale:880001:880002',
+        );
+        $saleReturnMovementId = $insertMovement(
+            'sale_return',
+            '1.0000',
+            'sale_return',
+            880003,
+            'traceability-legacy-sale-return-0001',
+        );
+
+        try {
+            app(InventoryTraceabilityService::class)->restoreSaleReturnMovement(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                880001,
+                880002,
+                $saleMovementId,
+                880003,
+                $saleReturnMovementId,
+                $owner,
+            );
+            self::fail('A historical sale without lot allocations must not return unlabelled stock into a traceability-managed warehouse.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        $issueMovementId = $insertMovement(
+            'manufacturing_consumption',
+            '-1.0000',
+            'manufacturing_order',
+            880004,
+            'traceability-legacy-manufacturing-issue-0001',
+        );
+        $issueReversalMovementId = $insertMovement(
+            'manufacturing_consumption_reversal',
+            '1.0000',
+            'manufacturing_material_issue_reversal',
+            880005,
+            'traceability-legacy-manufacturing-reversal-0001',
+        );
+
+        try {
+            app(InventoryTraceabilityService::class)->mirrorReversalAllocations(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                $issueMovementId,
+                $issueReversalMovementId,
+                $owner,
+                'manufacturing_consumption',
+                'manufacturing_consumption_reversal',
+                'manufacturing_material_issue_reversal',
+                880005,
+            );
+            self::fail('A historical manufacturing issue without lot allocations must not restore unlabelled stock into a traceability-managed warehouse.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        try {
+            $operations->adjustInventory($workspace->getKey(), $owner, [
+                'product_id' => $productId,
+                'warehouse_id' => $warehouseId,
+                'direction' => 'in',
+                'quantity' => '1.0000',
+                'idempotency_key' => 'traceability-legacy-adjustment-in-0001',
+            ]);
+            self::fail('A manual positive adjustment must not add unlabelled stock after traceability history exists.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        self::assertSame(4, DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('movement_id', DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('type', 'purchase_receipt')
+                ->where('reference_id', $purchaseItemId)
+                ->value('id'))
+            ->count());
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '4.0000',
+        ]);
+    }
+
 }
