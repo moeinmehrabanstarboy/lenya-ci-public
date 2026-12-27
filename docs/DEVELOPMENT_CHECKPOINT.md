@@ -10058,3 +10058,15 @@ Six tests were added for:
 - Changed files: `resources/js/lib/contextual-help-routes.ts`, `resources/js/lib/contextual-article-routes.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
 - Formatter on the corrected SHA passed. Exact frontend/PHP/DB/Security/Browser validation on the latest formatted head is still pending. Local WAMP, mobile, keyboard and screen-reader review has not run.
 - NEXT: poll latest Tests/MySQL/Security workflows, update this checkpoint with results; fix only evidence-backed failures, then continue remaining vertical workflow/form accessibility.
+
+
+## Assistant 2 UX — Permission-aware operational Spotlights — 2026-12-26
+
+- Active branch: `development`; implementation/test commit: `99ac0aa665f270adc271438b3f75858f0f6bc82a`; latest Oxfmt commit observed: `114f11f02479afbd5189afc5241b070cef545976`.
+- Protected `main` last verified at `0339f608ea3055254128e7008210a1311838a14d`; no main write, PR, rebase or merge.
+- Contextual Spotlight now respects the current page's `canManage` capability for Restaurant Reservations, Hospitality Reservation Wizard, Gaming Reservations and Gaming Waitlist. Read-only users receive overview/records/queue targets rather than action/create targets; managers retain the original flow; missing permission data preserves default behavior.
+- Changed files: `resources/js/lib/contextual-article-routes.ts`, `resources/js/components/contextual-help.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- Regression contracts cover all four read-only routes, manager routes, default behavior and permission wiring.
+- Formatter is running/has produced its formatting commit; Security Audit for implementation SHA `99ac0aa` passed. Tests on that SHA were cancelled by the subsequent formatter push; fresh Tests and MySQL runs for the formatted HEAD `114f11f` are pending/queued. Do not treat prior baseline test results as exact-head acceptance.
+- No local WAMP/mobile/keyboard/screen-reader review has been run.
+- NEXT: poll the exact formatted HEAD Tests/MySQL/Formatter/Security workflows; fix only evidence-backed failures; continue remaining UX capability work and final 131-page visual/accessibility inventory.
