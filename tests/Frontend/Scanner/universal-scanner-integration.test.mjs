@@ -788,3 +788,12 @@ test('lot and serial tracking mode stays consistent for a product across all war
     assert.match(inventoryTraceabilityService, /count\(\$historyKinds \+ \$currentKinds \+ \$countedKinds\) > 1/);
     assert.match(inventoryTraceabilityService, /نوع ردیابی این کالا در تاریخچه لات\/سریال مشخص شده است/);
 });
+
+
+test('FEFO outbound allocation never consumes expired or past-sell-by lots', () => {
+    assert.match(inventoryTraceabilityService, /\$dateFields = \['expiry_ai'\]/);
+    assert.match(inventoryTraceabilityService, /if \(\$expectedType === 'sale'\)/);
+    assert.match(inventoryTraceabilityService, /\$dateFields\[\] = 'sell_by_ai'/);
+    assert.match(inventoryTraceabilityService, /if \(\$dateKey < \$today\)/);
+    assert.match(inventoryTraceabilityService, /موجودی قابل فروش فقط شامل بچ‌های منقضی یا گذشته از تاریخ Sell-By است/);
+});
