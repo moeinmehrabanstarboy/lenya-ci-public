@@ -40,6 +40,10 @@ Route::middleware(['auth', 'tenant.current', 'workspace.profile:industrial,manuf
             ->whereNumber('order')
             ->middleware('throttle:120,1')
             ->name('orders.scanner.resolve');
+        Route::post('/orders/{order}/output-scanner/resolve', [ManufacturingController::class, 'resolveOutputScan'])
+            ->whereNumber('order')
+            ->middleware('throttle:120,1')
+            ->name('orders.output-scanner.resolve');
         Route::post('/orders/{order}/materials/{material}/consume', [ManufacturingController::class, 'consumeMaterial'])
             ->whereNumber('order')->whereNumber('material')->name('orders.materials.consume');
         Route::post('/orders/{order}/outputs', [ManufacturingController::class, 'recordOutput'])->whereNumber('order')->name('orders.outputs.store');
