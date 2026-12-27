@@ -475,6 +475,30 @@ test('GS1 ITIP content AI8026 requires SSCC and count and validates its embedded
     );
 });
 
+test('GS1 ITIP piece identifiers are unique non-incrementable scan units', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 8026, sku: 'ITIP-8026', name: 'Piece-tracked trade item' },
+    };
+    const sscc = '123456789012345675';
+    const firstValue = '00' + sscc + '37' + '2' + '8026' + '000360002914520102';
+    const secondValue = '00' + sscc + '37' + '2' + '8026' + '000360002914520202';
+
+    const first = session.add({ value: firstValue, format: 'GS1-128', source: 'usb' }, product, 100);
+    const repeated = session.add({ value: firstValue, format: 'GS1-128', source: 'usb' }, product, 200);
+    const second = session.add({ value: secondValue, format: 'GS1-128', source: 'usb' }, product, 300);
+
+    assert.equal(first.status, 'added');
+    assert.equal(first.line.serialized, true);
+    assert.equal(repeated.status, 'duplicate-ignored');
+    assert.equal(second.status, 'added');
+    assert.equal(session.uniqueCount, 2);
+    assert.equal(session.queue[0].quantity, '1');
+    assert.equal(session.queue[1].gs1['8026'], '000360002914520202');
+    assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
+});
+
 test('GS1 digital signature AI8030 validates Z data and exactly one supported association', () => {
     const gtin = '00036000291452';
     const serial = 'SERIAL-01';
