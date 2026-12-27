@@ -58,6 +58,16 @@ class UniversalScannerServiceTest extends TestCase
         $service = app(SharedOperationsService::class);
         $productId = $this->product($owner, $workspace, 'SCANNER-001', '036000291452');
 
+        $registeredPrimary = DB::table('operations_product_barcodes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('value', '036000291452')
+            ->first();
+        self::assertNotNull($registeredPrimary);
+        self::assertSame('active', $registeredPrimary->status);
+        self::assertTrue((bool) $registeredPrimary->is_primary);
+
         self::assertSame(
             $productId,
             $service->resolveProductBarcode($workspace->getKey(), $owner, '036000291452', 'UPC-A')['product']['id'],
@@ -355,11 +365,144 @@ class UniversalScannerServiceTest extends TestCase
         );
     }
 
+
+    public function test_product_primary_barcode_changes_reconcile_the_registry_without_dropping_old_aliases(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('همگام‌سازی بارکد اصلی');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-SYNC-001', '036000291452');
+
+        $aliasId = $service->addProductBarcode($workspace->getKey(), $productId, $owner, [
+            'value' => '5901234123457',
+            'format' => 'EAN-13',
+            'idempotency_key' => 'scanner-sync-alias-0001',
+        ]);
+
+        $service->updateProduct($workspace->getKey(), $productId, $owner, [
+            'idempotency_key' => 'scanner-sync-update-0001',
+            'name' => 'کالای قابل ویرایش',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => '5901234123457',
+        ]);
+
+        $rows = collect($service->productBarcodes($workspace->getKey(), $productId, $owner));
+        $oldPrimary = $rows->firstWhere('value', '036000291452');
+        $newPrimary = $rows->firstWhere('value', '5901234123457');
+
+        self::assertNotNull($oldPrimary);
+        self::assertNotNull($newPrimary);
+        self::assertSame('active', $oldPrimary['status']);
+        self::assertFalse($oldPrimary['is_primary']);
+        self::assertSame($aliasId, (int) $newPrimary['id']);
+        self::assertTrue($newPrimary['is_primary']);
+        self::assertSame(
+            $productId,
+            $service->resolveProductBarcode($workspace->getKey(), $owner, '5901234123457', 'EAN-13')['product']['id'],
+        );
+        self::assertSame(
+            $productId,
+            $service->resolveProductBarcode($workspace->getKey(), $owner, '036000291452', 'UPC-A')['product']['id'],
+        );
+        self::assertSame('5901234123457', DB::table('operations_products')->where('id', $productId)->value('barcode'));
+    }
+
+    public function test_catalog_product_create_and_update_cannot_claim_another_products_registered_alias(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از تداخل بارکد کاتالوگ');
+        $service = app(SharedOperationsService::class);
+        $firstProduct = $this->product($owner, $workspace, 'SCANNER-ALIAS-OWNER', null);
+
+        $service->addProductBarcode($workspace->getKey(), $firstProduct, $owner, [
+            'value' => '4006381333931',
+            'format' => 'EAN-13',
+            'idempotency_key' => 'scanner-alias-owner-0001',
+        ]);
+
+        try {
+            $service->storeProduct($workspace->getKey(), $owner, [
+                'idempotency_key' => 'scanner-alias-create-conflict',
+                'name' => 'کالای دارای بارکد تکراری',
+                'type' => 'product',
+                'unit' => 'عدد',
+                'track_inventory' => true,
+                'barcode' => '4006381333931',
+            ]);
+            self::fail('A new primary barcode must not claim another product alias.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('value', $exception->errors());
+        }
+
+        $secondProduct = $this->product($owner, $workspace, 'SCANNER-ALIAS-UPDATE', null);
+        try {
+            $service->updateProduct($workspace->getKey(), $secondProduct, $owner, [
+                'idempotency_key' => 'scanner-alias-update-conflict',
+                'name' => 'کالای دوم',
+                'type' => 'product',
+                'unit' => 'عدد',
+                'track_inventory' => true,
+                'barcode' => '4006381333931',
+            ]);
+            self::fail('An existing product update must not claim another product alias.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('value', $exception->errors());
+        }
+
+        self::assertNull(DB::table('operations_products')->where('id', $secondProduct)->value('barcode'));
+        self::assertSame(
+            $firstProduct,
+            $service->resolveProductBarcode($workspace->getKey(), $owner, '4006381333931', 'EAN-13')['product']['id'],
+        );
+    }
+
+    public function test_clearing_the_primary_product_barcode_deactivates_it_but_keeps_other_aliases(): void
+    {
+        [$owner, , $workspace] = $this->business('پاک‌کردن بارکد اصلی');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-CLEAR-001', '036000291452');
+
+        $aliasId = $service->addProductBarcode($workspace->getKey(), $productId, $owner, [
+            'value' => '5901234123457',
+            'format' => 'EAN-13',
+            'idempotency_key' => 'scanner-clear-alias-0001',
+        ]);
+
+        $service->updateProduct($workspace->getKey(), $productId, $owner, [
+            'idempotency_key' => 'scanner-clear-primary-01',
+            'name' => 'کالای بدون بارکد اصلی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => null,
+        ]);
+
+        $rows = collect($service->productBarcodes($workspace->getKey(), $productId, $owner));
+        $oldPrimary = $rows->firstWhere('value', '036000291452');
+        $remainingAlias = $rows->firstWhere('value', '5901234123457');
+
+        self::assertSame('inactive', $oldPrimary['status']);
+        self::assertFalse($oldPrimary['is_primary']);
+        self::assertSame($aliasId, (int) $remainingAlias['id']);
+        self::assertSame('active', $remainingAlias['status']);
+        self::assertFalse($remainingAlias['is_primary']);
+        self::assertSame('inactive', $service->resolveProductBarcode($workspace->getKey(), $owner, '036000291452', 'UPC-A')['status']);
+        self::assertSame($productId, $service->resolveProductBarcode($workspace->getKey(), $owner, '5901234123457', 'EAN-13')['product']['id']);
+        self::assertNull(DB::table('operations_products')->where('id', $productId)->value('barcode'));
+    }
+
     public function test_unregistered_legacy_primary_is_visible_and_reconciled_when_an_alias_is_added(): void
     {
         [$owner, , $workspace] = $this->business('سازگاری بارکد قدیمی');
         $service = app(SharedOperationsService::class);
         $productId = $this->product($owner, $workspace, 'SCANNER-006', '036000291452');
+
+        // Simulate a legacy deployment that has the primary column but not its registry row.
+        DB::table('operations_product_barcodes')
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('value', '036000291452')
+            ->delete();
 
         $legacy = collect($service->productBarcodes($workspace->getKey(), $productId, $owner))
             ->firstWhere('value', '036000291452');
