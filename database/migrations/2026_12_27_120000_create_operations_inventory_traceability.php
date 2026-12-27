@@ -65,6 +65,13 @@ return new class extends Migration
 
     public function up(): void
     {
+        Schema::table('operations_inventory_movements', function (Blueprint $table): void {
+            $table->unique(
+                ['tenant_id', 'workspace_id', 'product_id', 'id'],
+                'ops_movements_trace_scope_unique',
+            );
+        });
+
         Schema::create('operations_inventory_traceability_units', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
@@ -94,6 +101,10 @@ return new class extends Migration
                 ['tenant_id', 'workspace_id', 'product_id', 'kind', 'identifier_hash'],
                 'ops_trace_units_identity_unique',
             );
+            $table->unique(
+                ['tenant_id', 'workspace_id', 'product_id', 'id'],
+                'ops_trace_units_scope_id_unique',
+            );
             $table->index(
                 ['tenant_id', 'workspace_id', 'product_id', 'kind'],
                 'ops_trace_units_product_kind_index',
@@ -113,12 +124,12 @@ return new class extends Migration
             $table->unsignedBigInteger('created_by');
             $table->timestamp('created_at');
 
-            $table->foreign('movement_id', 'ops_movement_trace_movement_fk')
-                ->references('id')
+            $table->foreign(['tenant_id', 'workspace_id', 'product_id', 'movement_id'], 'ops_movement_trace_movement_fk')
+                ->references(['tenant_id', 'workspace_id', 'product_id', 'id'])
                 ->on('operations_inventory_movements')
                 ->restrictOnDelete();
-            $table->foreign('traceability_unit_id', 'ops_movement_trace_unit_fk')
-                ->references('id')
+            $table->foreign(['tenant_id', 'workspace_id', 'product_id', 'traceability_unit_id'], 'ops_movement_trace_unit_fk')
+                ->references(['tenant_id', 'workspace_id', 'product_id', 'id'])
                 ->on('operations_inventory_traceability_units')
                 ->restrictOnDelete();
             $table->foreign('created_by', 'ops_movement_trace_creator_fk')
@@ -163,5 +174,8 @@ return new class extends Migration
 
         Schema::dropIfExists('operations_inventory_movement_traceability');
         Schema::dropIfExists('operations_inventory_traceability_units');
+        Schema::table('operations_inventory_movements', function (Blueprint $table): void {
+            $table->dropUnique('ops_movements_trace_scope_unique');
+        });
     }
 };
