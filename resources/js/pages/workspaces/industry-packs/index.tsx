@@ -399,7 +399,7 @@ export default function WorkspaceIndustryPackIndex({
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                                                 >
                                                     {(field.values ?? []).map(
                                                         (value) => (
