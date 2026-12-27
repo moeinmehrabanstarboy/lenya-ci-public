@@ -340,7 +340,6 @@ class InventoryTraceabilityService
             ->selectRaw(
                 'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as available_quantity',
             )
-            ->lockForUpdate()
             ->get();
 
         $remaining = (string) $destinationMovement->quantity;
