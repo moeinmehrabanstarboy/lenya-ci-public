@@ -606,7 +606,7 @@ export default function StorePurchasePayments() {
                                                                     ),
                                                                 )
                                                             }
-                                                            className="h-10 rounded-md border bg-background px-3"
+                                                            className="h-11 rounded-md border bg-background px-3"
                                                         >
                                                             <option value="">
                                                                 انتخاب حساب
@@ -697,7 +697,7 @@ export default function StorePurchasePayments() {
                                                                     ),
                                                                 )
                                                             }
-                                                            className="h-10 rounded-md border bg-background px-3"
+                                                            className="h-11 rounded-md border bg-background px-3"
                                                         >
                                                             <option value="">
                                                                 انتخاب دسته
@@ -789,7 +789,7 @@ export default function StorePurchasePayments() {
                                                                 )
                                                             }
                                                             placeholder="اختیاری"
-                                                            className="h-10 rounded-md border bg-background px-3"
+                                                            className="h-11 rounded-md border bg-background px-3"
                                                         />
                                                         <InputError
                                                             id={
