@@ -71,6 +71,37 @@ class InventoryTraceabilityService
     }
 
     /**
+     * Initialize a legacy aggregate-only balance from a full stocktake scan.
+     *
+     * The paired physical offset movement keeps the warehouse quantity
+     * unchanged. This movement alone establishes the opening lot/serial ledger.
+     *
+     * @param  array<int, array{raw_value: string, quantity: string, format?: string|null}>  $scans
+     */
+    public function attachStocktakeOpeningMovement(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $movementId,
+        int $stocktakeId,
+        User $actor,
+        array $scans,
+    ): void {
+        $this->attachInboundMovement(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $movementId,
+            $actor,
+            $scans,
+            'stocktake_adjustment',
+            'stocktake_traceability_opening',
+            $stocktakeId,
+            allowLegacyStocktakeOpening: true,
+        );
+    }
+
+    /**
      * Attach validated identifiers to a scoped positive stock movement.
      *
      * @param  array<int, array{raw_value: string, quantity: string, format?: string|null}>  $scans
@@ -129,6 +160,7 @@ class InventoryTraceabilityService
         string $expectedMovementType,
         string $expectedReferenceType,
         ?int $expectedReferenceId,
+        bool $allowLegacyStocktakeOpening = false,
     ): void {
         if ($scans === []) {
             return;
@@ -154,13 +186,41 @@ class InventoryTraceabilityService
             $this->invalid('گردش ورود برای ثبت شناسه‌های ردیابی معتبر نیست.');
         }
 
-        $this->assertInboundTraceabilityBaseline(
-            $tenantId,
-            $workspaceId,
-            $productId,
-            (int) $movement->warehouse_id,
-            (string) $movement->quantity,
-        );
+        if ($allowLegacyStocktakeOpening) {
+            $balance = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $movement->warehouse_id)
+                ->lockForUpdate()
+                ->first(['quantity']);
+
+            if (! $balance
+                || $this->hasTraceabilityHistory(
+                    $tenantId,
+                    $workspaceId,
+                    $productId,
+                    (int) $movement->warehouse_id,
+                )) {
+                $this->invalid('موجودی افتتاحیه ردیابی فقط برای انبار قدیمیِ بدون سابقه بچ یا سریال مجاز است.');
+            }
+
+            $physicalBefore = Decimal::subtract(
+                (string) $balance->quantity,
+                (string) $movement->quantity,
+            );
+            if (Decimal::compare($physicalBefore, (string) $movement->quantity) !== 0) {
+                $this->invalid('مقدار شمارش‌شده باید دقیقاً با موجودی فیزیکی قبل از آغاز ردیابی برابر باشد.');
+            }
+        } else {
+            $this->assertInboundTraceabilityBaseline(
+                $tenantId,
+                $workspaceId,
+                $productId,
+                (int) $movement->warehouse_id,
+                (string) $movement->quantity,
+            );
+        }
 
         $allocations = [];
         $totalQuantity = '0.0000';
