@@ -3957,4 +3957,89 @@ class SharedOperationsServiceTest extends TestCase
             'activeParties' => 1,
         ], $page['guideCounts']);
     }
+
+    public function test_store_catalog_base_and_variant_barcodes_reject_supplemental_gs1_metadata(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی بارکد تنوع فروشگاهی');
+        $operations = app(SharedOperationsService::class);
+        $catalog = app(StoreCatalogExtensionService::class);
+        $baseProductId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'scanner-store-gs1-base-0001',
+            'sku' => 'SCANNER-STORE-GS1-BASE',
+            'name' => 'کالای پایه بارکددار',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+
+        $supplementalValues = [
+            '(01)00036000291452(10)LOT-42',
+            '(01)00036000291452(17)251231',
+            '(01)00036000291452(21)SERIAL-001',
+        ];
+
+        foreach ($supplementalValues as $index => $value) {
+            try {
+                $catalog->createVariant($workspace->getKey(), $baseProductId, $owner, [
+                    'name' => 'تنوع غیرمجاز '.$index,
+                    'barcode' => $value,
+                    'attributes' => ['index' => (string) $index],
+                    'idempotency_key' => 'scanner-store-variant-create-'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT),
+                ]);
+                $this->fail('A lot-, expiry- or serial-specific GS1 value cannot be a variant product barcode.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('barcode', $exception->errors());
+            }
+        }
+
+        $variantId = $catalog->createVariant($workspace->getKey(), $baseProductId, $owner, [
+            'name' => 'قرمز',
+            'barcode' => null,
+            'attributes' => ['color' => 'red'],
+            'idempotency_key' => 'scanner-store-variant-create-valid-001',
+        ]);
+
+        foreach ($supplementalValues as $index => $value) {
+            try {
+                $catalog->updateBaseProduct($workspace->getKey(), $baseProductId, $owner, 1, [
+                    'idempotency_key' => 'scanner-store-base-update-'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT),
+                    'name' => 'کالای پایه بارکددار',
+                    'sku' => 'SCANNER-STORE-GS1-BASE',
+                    'barcode' => $value,
+                    'unit' => 'عدد',
+                    'category_id' => null,
+                    'attributes' => [],
+                ]);
+                $this->fail('A lot-, expiry- or serial-specific GS1 value cannot replace the base product barcode.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('barcode', $exception->errors());
+            }
+
+            try {
+                $catalog->updateVariant($workspace->getKey(), $variantId, $owner, 1, [
+                    'idempotency_key' => 'scanner-store-variant-update-'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT),
+                    'name' => 'قرمز',
+                    'barcode' => $value,
+                    'attributes' => ['color' => 'red'],
+                ]);
+                $this->fail('A lot-, expiry- or serial-specific GS1 value cannot replace the variant product barcode.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('barcode', $exception->errors());
+            }
+        }
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $baseProductId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'barcode' => null,
+        ]);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $variantId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'barcode' => null,
+        ]);
+    }
+
 }

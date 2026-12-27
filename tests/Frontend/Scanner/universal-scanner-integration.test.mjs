@@ -89,6 +89,10 @@ const productBarcodeManager = readFileSync(
     new URL('../../../resources/js/components/workspaces/operations/product-barcode-manager.tsx', import.meta.url),
     'utf8',
 );
+const storeCatalogService = readFileSync(
+    new URL('../../../app/Services/Operations/StoreCatalogExtensionService.php', import.meta.url),
+    'utf8',
+);
 const operationsService = readFileSync(
     new URL('../../../app/Services/Operations/SharedOperationsService.php', import.meta.url),
     'utf8',
@@ -507,4 +511,18 @@ test('legacy create and update product forms validate product GTIN semantics in 
     assert.match(operationsService.slice(updateStart, updateEnd), /BarcodeValue::assertProductIdentifier\(\$rawBarcode, null, 'barcode'\)/);
     assert.match(operationsService.slice(addStart, addEnd), /BarcodeValue::assertProductIdentifier\([\s\S]{0,180}'value'/);
     assert.match(operationsService, /public static function assertProductIdentifier/);
+});
+
+
+test('store catalog base products and variants share the server-side GTIN-only barcode boundary', () => {
+    for (const methodName of ['createVariant', 'updateBaseProduct', 'updateVariant']) {
+        const start = storeCatalogService.indexOf('public function ' + methodName + '(');
+        const end = storeCatalogService.indexOf('public function ', start + 30);
+        assert.ok(start >= 0 && end > start, 'Missing catalog method: ' + methodName);
+        const method = storeCatalogService.slice(start, end);
+        const replayGuard = method.indexOf('if ($existing');
+        const validation = method.indexOf("BarcodeValue::assertProductIdentifier($barcode, null, 'barcode')");
+        assert.ok(replayGuard >= 0 && validation > replayGuard, 'Exact idempotent replay must remain stable: ' + methodName);
+        assert.match(method, /BarcodeValue::assertProductIdentifier\(\$barcode, null, 'barcode'\)/);
+    }
 });

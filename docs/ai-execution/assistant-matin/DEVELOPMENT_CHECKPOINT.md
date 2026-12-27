@@ -1002,3 +1002,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Static source declarations now: 28 BarcodeValue unit methods, 15 scanner service feature methods, and 36 frontend scanner integration tests. These are counts only; no local test suite has run.
 - Existing draft guards remain until operational forms can persist supplemental GS1 data. Persistent lot/serial inventory genealogy, exact-head CI and physical browser/device/accessibility acceptance are still open. No merge/rebase/cherry-pick.
 - Development observed while preparing: `1cc7a39b01478add4e6b831c7a327b0beeaf412f`; main: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+
+
+## Universal Scanner — Store catalog barcode boundary — 2026-12-26
+
+- Starting HEAD: `2a3c855013ad1bb616e19db116f60b1e867bc676`; branch: `feature/lenya-universal-scanner`.
+- Closed the remaining direct barcode-write paths in `StoreCatalogExtensionService`: variant creation, base-product edits, and variant edits now use `BarcodeValue::assertProductIdentifier()` before any new persistence. Store catalog writes now share the same GTIN-only product identity rule as the shared catalog API.
+- Exact prior idempotency replays are checked before normalization, preserving the original request payload hash and replay behavior. New persistence stores the normalized product GTIN. Lot, expiry and serial GS1 payloads are rejected before writes.
+- Added a PHP feature test covering all three mutation paths and verifying no product barcode was written, plus a frontend source contract for the service boundary.
+- Static declarations: 56 scanner-core JS tests, 37 scanner integration contracts, 15 scanner service feature tests, 28 BarcodeValue unit tests, and 58 shared operations feature tests. These are source counts, not executed results.
+- CI on the preceding exact HEAD: security audit succeeded; quality tests and MySQL Laravel suite were in progress at last check. This commit requires new exact-head CI.
+- Development observed while preparing: `12b39971a0d665c2cd15421fa2f62fb777ed1d59`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`. Feature history is still diverged; no rebase, merge or cherry-pick.

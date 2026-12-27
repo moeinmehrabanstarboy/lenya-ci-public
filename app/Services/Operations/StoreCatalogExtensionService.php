@@ -1527,6 +1527,10 @@ class StoreCatalogExtensionService
                 return (int) $existing->id;
             }
 
+            if ($barcode !== '') {
+                $barcode = BarcodeValue::assertProductIdentifier($barcode, null, 'barcode');
+            }
+
             $sku = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -1721,6 +1725,10 @@ class StoreCatalogExtensionService
                 }
 
                 return;
+            }
+
+            if ($barcode !== '') {
+                $barcode = BarcodeValue::assertProductIdentifier($barcode, null, 'barcode');
             }
 
             if ((int) $product->revision !== $expectedRevision) {
@@ -2043,6 +2051,10 @@ class StoreCatalogExtensionService
                 }
 
                 return;
+            }
+
+            if ($barcode !== '') {
+                $barcode = BarcodeValue::assertProductIdentifier($barcode, null, 'barcode');
             }
 
             if ((int) $variant->revision !== $expectedRevision) {

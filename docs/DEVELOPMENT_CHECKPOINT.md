@@ -10327,3 +10327,10 @@ Six tests were added for:
 - Primary product barcode creation/update and alias registration now share a PHP product identifier validator. GS1 with only AI 01/02/03 is normalized to GTIN; lot/serial/expiry/supplemental fields are rejected at the service boundary. DataBar GTIN-14 AIM fallback and ordinary barcodes remain supported.
 - Added PHP unit, scanner service feature and frontend integration coverage. Static source counts: 28, 15, 36; these are not test execution results.
 - Persistent inventory lot/serial allocations, exact-head CI and physical device/browser accessibility acceptance remain open. No merge/rebase/cherry-pick. Main unchanged.
+
+
+## Universal Scanner — Store catalog barcode boundary — 2026-12-26
+
+- Protected Store catalog variant creation, base product edits and variant edits from persisting lot/expiry/serial GS1 values as product-wide barcodes. New writes share `BarcodeValue::assertProductIdentifier()`; exact idempotent replays remain unchanged.
+- Added a PHP service feature test and frontend source contract. Static count: 58 shared operations feature tests; 37 scanner frontend integration tests. No runtime result is implied.
+- Exact-head security, tests, MySQL rollback/reapply and manual camera/HID/browser/accessibility acceptance remain required. Branch stays separate and divergent; main unchanged.
