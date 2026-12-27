@@ -473,7 +473,7 @@ class UniversalScannerServiceTest extends TestCase
             ]);
             self::fail('A new primary barcode must not claim another product alias.');
         } catch (ValidationException $exception) {
-            self::assertArrayHasKey('value', $exception->errors());
+            self::assertArrayHasKey('barcode', $exception->errors());
         }
 
         $secondProduct = $this->product($owner, $workspace, 'SCANNER-ALIAS-UPDATE', null);

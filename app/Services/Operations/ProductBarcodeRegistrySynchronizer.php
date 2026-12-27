@@ -58,13 +58,13 @@ class ProductBarcodeRegistrySynchronizer
 
         if ($existing && (int) $existing->product_id !== (int) $product->id) {
             throw ValidationException::withMessages([
-                'value' => 'بارکد اصلی این کالا به محصول دیگری اختصاص یافته است.',
+                'barcode' => 'بارکد اصلی این کالا به محصول دیگری اختصاص یافته است.',
             ]);
         }
 
         if ($existing && $existing->status !== 'active') {
             throw ValidationException::withMessages([
-                'value' => 'بارکد اصلی این کالا قبلاً غیرفعال شده است.',
+                'barcode' => 'بارکد اصلی این کالا قبلاً غیرفعال شده است.',
             ]);
         }
 

@@ -4042,7 +4042,7 @@ class SharedOperationsServiceTest extends TestCase
             ]);
             self::fail('A Store variant must not claim a base product secondary barcode alias.');
         } catch (ValidationException $exception) {
-            self::assertArrayHasKey('value', $exception->errors());
+            self::assertArrayHasKey('barcode', $exception->errors());
         }
     }
 
