@@ -2938,3 +2938,12 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Supporting checkpoint commits immediately preceding this snapshot: `903df96a11d80bf3d29b7dc8e43077e131bbcd6a` and `7a094f858ad82f18aa251a90f2148a3e01b3de65`.
 - Verified evidence: security audit passed; AI load-runner subtests passed 11/11; full PHPUnit stopped in the unrelated AI extension registry test; MySQL 8.4 failed on the traceability migration and rollback retry. No full-suite or exact-head MySQL success is claimed.
 - No application/runtime source code was changed in this snapshot. Development and main remain untouched; PR #174 remains Draft and unmerged. Continue with the migration CI re-run and the isolated AI registry test investigation.
+
+## Inventory migration retry-safety continuation — 2026-12-26
+
+- Code commit 54184d8feb95ced06a86a3822398b23ad5d76422 makes 2026_12_21_090000_enable_standalone_inventory_reservations.php recoverable after partial MySQL DDL: it inspects the named FK and index, checks optional columns, applies nullable change as a repeatable step, and makes rollback steps conditional. Existing protection against rolling back while standalone reservation rows exist is preserved.
+- Code commit 95392a48493b775ffc48f4ba87d13d2eb8b45aad makes 2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php safe to re-enter after a successful table create but a failed trigger create: it guards table creation, resets then recreates the immutable-trigger pair, and guards missing-table rollback while retaining the no-data-loss condition for allocation evidence.
+- The previously corrected 2026_12_21_080000_create_operations_inventory_traceability.php remains retry-safe for partially persisted product columns and no longer duplicates the movement-scope key owned by the earlier manufacturing cost-link migration.
+- No migration, PHPUnit, frontend, or browser tests were executed in this continuation; validation remains deliberately at the final implementation stage. Do not mark the fixes verified until SQLite + MySQL 8.4 apply/rollback/reapply checks complete.
+- The AI registry full-suite process termination is still unresolved. The exact Actions log ends with PHPUnit's generic premature-process message and provides no OOM/SIGKILL/root-cause evidence; do not make a speculative runtime change. Isolate that test with a focused execution and runner diagnostics during final validation.
+- Only the Industry Pack feature branch was changed. Do not merge or rebase. development and main remain outside this work.
