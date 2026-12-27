@@ -195,7 +195,10 @@ export default function WorkspaceIndustryPackIndex({
                 dir="rtl"
                 className="workspace-command-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header
+                    data-lenya-tour-target="industry-pack-overview"
+                    className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                >
                     <div className="space-y-2">
                         <p className="text-sm text-muted-foreground">
                             Lenya · Workspace OS
@@ -219,6 +222,7 @@ export default function WorkspaceIndustryPackIndex({
                 </header>
 
                 <OrganizationSection
+                    tourTarget="industry-pack-status"
                     title="مشخصات بسته"
                     description="ترکیب قابلیت‌ها از پروفایل ثبت‌شده فضای کاری و manifest نسخه‌بندی‌شده سرور خوانده می‌شود."
                 >
@@ -457,6 +461,7 @@ export default function WorkspaceIndustryPackIndex({
                 )}
 
                 <OrganizationSection
+                    tourTarget="industry-pack-required-modules"
                     title="ماژول‌های مورد نیاز"
                     description="ماژول‌های الزامی پروفایل فعلی."
                 >
@@ -474,6 +479,7 @@ export default function WorkspaceIndustryPackIndex({
 
                 {pack.optionalModules.length > 0 && (
                     <OrganizationSection
+                    tourTarget="industry-pack-optional-modules"
                         title="ماژول‌های اختیاری"
                         description="این قابلیت‌ها در صورت نیاز قابل فعال یا غیرفعال‌سازی هستند. ماژول‌های الزامی بسته همیشه فعال می‌مانند."
                     >
@@ -541,6 +547,7 @@ export default function WorkspaceIndustryPackIndex({
                 )}
 
                 <OrganizationSection
+                    tourTarget="industry-pack-capabilities"
                     title="قابلیت‌های ثبت‌شده"
                     description="کلیدهای قابلیت داده‌شده به این نسخه از بسته."
                 >
@@ -557,6 +564,7 @@ export default function WorkspaceIndustryPackIndex({
                 </OrganizationSection>
 
                 <OrganizationSection
+                    tourTarget="industry-pack-integrations"
                     title="مشارکت‌های متصل به Lenya"
                     description="این فهرست از کاتالوگ مجاز سرور ساخته شده و مسیرها، گروه‌های ناوبری، مجوزها، نقش‌ها و گزارش‌های فعلی را مشخص می‌کند."
                 >
@@ -596,6 +604,7 @@ export default function WorkspaceIndustryPackIndex({
                 </OrganizationSection>
 
                 <OrganizationSection
+                    tourTarget="industry-pack-role-permissions"
                     title="ماتریس دسترسی نقش‌ها"
                     description="مجوزهای هر نقش از سیاست دسترسی داخلی Lenya خوانده شده و فقط قابلیت‌های همین بسته را نمایش می‌دهد."
                 >
@@ -637,6 +646,7 @@ export default function WorkspaceIndustryPackIndex({
                 </OrganizationSection>
 
                 <OrganizationSection
+                    tourTarget="industry-pack-history"
                     title="تاریخچه بسته"
                     description="رویدادهای نصب، سازگارسازی، فعال‌سازی و غیرفعال‌سازی ثبت‌شده."
                 >
