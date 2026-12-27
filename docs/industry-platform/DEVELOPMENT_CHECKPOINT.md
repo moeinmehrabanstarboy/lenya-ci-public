@@ -2905,3 +2905,17 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - PHPUnit workflow run 52032382552 remains pending without a materialized job. Industry Pack validation run 52032382531 also remains pending without jobs. No corrected SQLite test result is available yet.
 - The previous log-backed SQLite failure was in the role-permission test's order-sensitive assertion. The test fix sorts expected and actual permission sets; no production permission code was changed. Do not mark the fix as verified until the new PHPUnit run executes.
 - Continue to keep this branch separate from development/main. PR #174 remains Draft and unmerged.
+
+
+## Auto Service frontend contract correction — 2026-12-26
+
+- Current implementation/test source commit: `c6e5e6e3201017075e57c1f0b617cbfb9a4784e0`; branch: `feature/lenya-industry-pack-platform`.
+- The exact-head predecessor run `52032382531` completed its focused SQLite Industry Pack/Workflow PHPUnit job successfully. Its Static/Frontend/Build job failed two Node contract assertions in `tests/Frontend/IndustryPacks/industry-reports-contract.test.mjs`:
+  1. The test expected the obsolete array-return expression `'approvedLaborByWorkType' => array_values($laborTotals)`; the service correctly assigns the result to `$autoServiceAnalytics['approvedLaborByWorkType']`.
+  2. Two multi-line regexes for the Auto Service domain slice and the aggregate-safe query projection used over-escaped `\\s`/`\\S` character classes, so they could not span the source block.
+- Corrected only the frontend contract test: it now asserts the real service assignment and uses the proper `[\s\S]` source-spanning pattern. No production service, controller, UI or schema behavior changed.
+- CI on corrected source/test head `c6e5e6e...`: tests run `52032870482` pending; security audit `52032870546` in progress; MySQL 8.4 run `52032870454` queued; Industry validation `52032870450` pending. These are not passing results yet.
+- The previous MySQL run `52032382584` applied migrations successfully on the predecessor source, but its full Laravel suite was cancelled after the new commit was pushed. Do not treat that run as a full-suite result or as rollback/reapply proof. The corrected-head MySQL job must complete all three stages.
+- Current live compare at checkpoint: feature is 1,917 commits ahead / 3,844 behind `development` SHA `cf3ce77dda2a9f814666413b4559c3228f39a243`; merge base remains `5025b7206f11cd52b054680de421aea2e1bd0200`. PR #174 remains open, Draft, unmerged, and based on old `development` SHA `4abfec3d804688cd7e00721346ae2904976e0114`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither `development` nor `main` was changed. No rebase, merge, cherry-pick or force update was performed.
+- Next: inspect the corrected-head frontend contracts, full SQLite/PHPUnit, MySQL 8.4 full suite and migration rollback/reapply, and security audit. Fix only failures confirmed by logs; keep browser/WAMP RTL, responsive, keyboard and accessibility acceptance outstanding until performed. PR #174 remains Draft and the branch is not merge-ready.
