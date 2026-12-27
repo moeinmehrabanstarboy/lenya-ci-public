@@ -5,6 +5,7 @@ namespace Tests\Feature\Operations;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Operations\InventoryTraceabilityService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -1166,6 +1167,152 @@ class InventoryTraceabilityServiceTest extends TestCase
             'product_id' => $productId,
             'quantity' => '3.0000',
         ]);
+    }
+
+
+    public function test_manufacturing_issue_reversal_mirrors_the_exact_original_lot_allocation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بازیابی بچ مصرف‌شده در تولید');
+        $productId = $this->product($owner, $workspace, 'TRACE-MFG-ISSUE-REVERSAL-001');
+        [$operations, $warehouseId, $purchaseOrderId, $purchaseItemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'MFG-ISSUE-REVERSAL-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'traceability-mfg-issue-receipt',
+            'items' => [[
+                'order_item_id' => $purchaseItemId,
+                'quantity' => '2.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-MFG-ISSUE-REVERSAL',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        $traceability = app(InventoryTraceabilityService::class);
+        $originalMovementId = 0;
+        $reversalMovementId = 0;
+
+        DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $warehouseId,
+            $productId,
+            $owner,
+            $traceability,
+            &$originalMovementId,
+            &$reversalMovementId,
+        ): void {
+            $originalMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'product_id' => $productId,
+                'type' => 'manufacturing_consumption',
+                'reason' => 'مصرف مواد اولیه آزمون',
+                'quantity' => '-1.0000',
+                'reference_type' => 'manufacturing_order',
+                'reference_id' => 991001,
+                'unit_cost' => '2.0000',
+                'total_cost' => '2.0000',
+                'valuation_currency' => 'USD',
+                'idempotency_key' => 'traceability-mfg-original-consumption-001',
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $traceability->allocateOutboundMovementByFefo(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                $originalMovementId,
+                $owner,
+                'manufacturing_consumption',
+            );
+
+            $reversalMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'product_id' => $productId,
+                'type' => 'manufacturing_consumption_reversal',
+                'reason' => 'برگشت مصرف مواد آزمون',
+                'quantity' => '1.0000',
+                'reference_type' => 'manufacturing_material_issue_reversal',
+                'reference_id' => 991002,
+                'unit_cost' => '2.0000',
+                'total_cost' => '2.0000',
+                'valuation_currency' => 'USD',
+                'idempotency_key' => 'traceability-mfg-reversal-movement-001',
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $traceability->mirrorReversalAllocations(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                $originalMovementId,
+                $reversalMovementId,
+                $owner,
+                'manufacturing_consumption',
+                'manufacturing_consumption_reversal',
+                'manufacturing_material_issue_reversal',
+                991002,
+            );
+        });
+
+        $read = static function (int $movementId) use ($tenant, $workspace): array {
+            return DB::table('operations_inventory_movement_traceability as allocations')
+                ->join('operations_inventory_traceability_units as units', 'units.id', '=', 'allocations.traceability_unit_id')
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->where('allocations.movement_id', $movementId)
+                ->orderBy('units.identifier')
+                ->get(['units.identifier', 'allocations.quantity'])
+                ->map(static fn (object $row): array => [
+                    'identifier' => (string) $row->identifier,
+                    'quantity' => Decimal::add((string) $row->quantity, '0'),
+                ])
+                ->all();
+        };
+
+        $expected = [[
+            'identifier' => 'LOT-MFG-ISSUE-REVERSAL',
+            'quantity' => '1.0000',
+        ]];
+        self::assertSame($expected, $read($originalMovementId));
+        self::assertSame($expected, $read($reversalMovementId));
+
+        // A retry with the exact same immutable mapping is idempotent.
+        $traceability->mirrorReversalAllocations(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $productId,
+            $warehouseId,
+            $originalMovementId,
+            $reversalMovementId,
+            $owner,
+            'manufacturing_consumption',
+            'manufacturing_consumption_reversal',
+            'manufacturing_material_issue_reversal',
+            991002,
+        );
+        self::assertSame(1, DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('movement_id', $reversalMovementId)
+            ->count());
     }
 
 }
