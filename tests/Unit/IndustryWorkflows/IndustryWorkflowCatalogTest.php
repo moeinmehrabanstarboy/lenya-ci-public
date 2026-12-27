@@ -204,6 +204,35 @@ final class IndustryWorkflowCatalogTest extends TestCase
     }
 
     #[Test]
+    public function auto_service_labor_entries_are_bounded_manager_approved_and_excluded_from_exports(): void
+    {
+        $record = IndustryWorkflowCatalog::forRecordType('auto_service', 'labor_entry');
+
+        $this->assertSame('draft', $record['initial_status']);
+        $this->assertSame(['submitted', 'cancelled'], $record['transitions']['draft']);
+        $this->assertSame(['approved', 'rejected'], $record['transitions']['submitted']);
+        $this->assertSame([], $record['transitions']['approved']);
+
+        foreach ([
+            'service_order_reference',
+            'technician',
+            'work_type',
+            'started_at',
+            'ended_at',
+            'break_minutes',
+            'work_summary',
+        ] as $field) {
+            $this->assertArrayHasKey($field, $record['fields']);
+        }
+
+        $rules = IndustryWorkflowCatalog::createRules('auto_service', 'labor_entry');
+        $this->assertSame(['prohibited'], $rules['title']);
+        $this->assertSame(['prohibited'], $rules['contact_name']);
+        $this->assertSame(['prohibited'], $rules['contact_phone']);
+        $this->assertSame([], IndustryWorkflowCatalog::reportExportFields('auto_service', 'labor_entry'));
+    }
+
+    #[Test]
     public function currency_service_catalog_does_not_expose_exchange_execution_or_settlement(): void
     {
         $definition = IndustryWorkflowCatalog::forRecordType('currency_exchange', 'exchange_service_case');
