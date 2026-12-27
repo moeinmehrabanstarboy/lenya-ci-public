@@ -385,24 +385,6 @@ class BranchOperationTransferTest extends TestCase
             ->where('id', $transferId)
             ->value('transit_warehouse_id');
 
-        $traceIds = static function (string $type) use ($tenant, $workspace, $transferId): array {
-            $movementId = (int) DB::table('operations_inventory_movements')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('reference_type', 'branch_operation_transfer')
-                ->where('reference_id', $transferId)
-                ->where('type', $type)
-                ->value('id');
-
-            return DB::table('operations_inventory_movement_traceability as allocations')
-                ->join('operations_inventory_traceability_units as units', 'units.id', '=', 'allocations.traceability_unit_id')
-                ->where('allocations.tenant_id', $tenant->getKey())
-                ->where('allocations.workspace_id', $workspace->getKey())
-                ->where('allocations.movement_id', $movementId)
-                ->pluck('units.identifier')
-                ->all();
-        };
-
         $transferService->receive($destination, $admin, $transferId);
 
         $items = DB::table('branch_operation_transfer_items')
@@ -449,27 +431,52 @@ class BranchOperationTransferTest extends TestCase
                 ->all());
         }
 
-        self::assertSame(['LOT-DEST-LATE'], DB::table('operations_inventory_traceability_units as units')
-            ->join('operations_inventory_movement_traceability as allocations', 'allocations.traceability_unit_id', '=', 'units.id')
-            ->join('operations_inventory_movements as movements', 'movements.id', '=', 'allocations.movement_id')
-            ->where('units.tenant_id', $tenant->getKey())
-            ->where('units.workspace_id', $workspace->getKey())
-            ->where('units.product_id', $product)
-            ->where('movements.warehouse_id', $destinationLate)
-            ->where('movements.quantity', '>', '0')
-            ->whereNotExists(function ($query) use ($tenant, $workspace, $destinationLate): void {
-                $query->selectRaw('1')
-                    ->from('operations_inventory_movements as later')
-                    ->join('operations_inventory_movement_traceability as later_allocations', 'later_allocations.movement_id', '=', 'later.id')
-                    ->whereColumn('later_allocations.traceability_unit_id', 'units.id')
-                    ->where('later.tenant_id', $tenant->getKey())
-                    ->where('later.workspace_id', $workspace->getKey())
-                    ->where('later.warehouse_id', $destinationLate)
-                    ->where('later.quantity', '<', '0');
+        $finalTraceabilityBalances = DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_traceability_units as units', function ($join): void {
+                $join->on('units.id', '=', 'allocations.traceability_unit_id')
+                    ->on('units.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('units.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('units.product_id', '=', 'allocations.product_id');
             })
-            ->distinct()
-            ->pluck('units.identifier')
-            ->all());
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->where('allocations.product_id', $product)
+            ->groupBy('movements.warehouse_id', 'units.identifier')
+            ->select(['movements.warehouse_id', 'units.identifier'])
+            ->selectRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as quantity',
+            )
+            ->havingRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) > 0',
+            )
+            ->orderBy('movements.warehouse_id')
+            ->orderBy('units.identifier')
+            ->get()
+            ->map(static fn ($row): array => [
+                'warehouse_id' => (int) $row->warehouse_id,
+                'identifier' => (string) $row->identifier,
+                'quantity' => \\App\\Support\\Operations\\Decimal::add((string) $row->quantity, '0'),
+            ])
+            ->all();
+
+        self::assertSame([
+            [
+                'warehouse_id' => $destinationLate,
+                'identifier' => 'LOT-DEST-LATE',
+                'quantity' => '2.0000',
+            ],
+            [
+                'warehouse_id' => $destinationEarly,
+                'identifier' => 'LOT-DEST-EARLY',
+                'quantity' => '2.0000',
+            ],
+        ], $finalTraceabilityBalances);
 
         self::assertSame([], DB::table('operations_stock_balances')
             ->where('tenant_id', $tenant->getKey())
