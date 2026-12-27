@@ -679,7 +679,10 @@ test('warehouse transfers carry FEFO lot and serial allocations while unsupporte
     assert.match(operationsService, /این انبار موجودی دارای بچ یا سریال دارد/);
     assert.match(operationsService, /\$traceabilityBalancesQuery/);
     assert.match(operationsService, /whereIn\('movements\.warehouse_id', \$visibleWarehouseIds\)/);
-    assert.match(operationsService, /برگشت خروجی تولید تا اتصال تخصیص بچ و سریال پشتیبانی نمی‌شود/);
+    assert.match(inventoryTraceabilityService, /public function hasTraceabilityHistory/);
+    assert.match(operationsService, /hasTraceabilityHistory\(/);
+    assert.match(inventoryTraceabilityService, /public function restoreManufacturingOutputReversal/);
+    assert.match(operationsService, /restoreManufacturingOutputReversal\(/);
     assert.match(operationsPage, /traceabilityBalances = rows\(records\.traceabilityBalances\)/);
     assert.match(operationsPage, /موجودی ردیابی‌شده به تفکیک بچ و سریال/);
 });
@@ -691,7 +694,7 @@ test('stocktake scans reconcile each GS1 lot and serial through immutable moveme
     assert.match(operationsPage, /\.\.\.\(line\.traceability[\s\S]*?\{ traceability: line\.traceability \}/);
     assert.match(operationsService, /prepareStocktakeCounts\(/);
     assert.match(operationsService, /recordStocktakeSnapshot\(/);
-    assert.match(operationsService, /hasTraceableStock\(/);
+    assert.match(operationsService, /hasTraceabilityHistory\(/);
     assert.match(operationsService, /\$unitId !== null/);
     assert.match(inventoryTraceabilityService, /public function prepareStocktakeCounts/);
     assert.match(inventoryTraceabilityService, /public function recordStocktakeSnapshot/);
