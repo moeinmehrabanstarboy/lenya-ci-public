@@ -100,6 +100,9 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '7006': { min: 6, max: 6, numeric: true, validLengths: [6], date: true },
     '7007': { min: 6, max: 12, numeric: true, validLengths: [6, 12], datePair: true },
     '7011': { min: 6, max: 10, numeric: true, validLengths: [6, 10], dateTime: true },
+    '7020': { min: 1, max: 20, characterSet: 'x' },
+    '7021': { min: 1, max: 20, characterSet: 'x' },
+    '7022': { min: 1, max: 20, characterSet: 'x' },
     '8002': { min: 1, max: 20, characterSet: 'x' },
     '8003': { min: 14, max: 30, numericPrefix: 14, prefixStartsWith: '0', suffixCharacterSet: 'x', checkDigitLength: 14 },
     '8004': { min: 1, max: 30, characterSet: 'x' },
@@ -119,7 +122,7 @@ const GS1_X82_REGEX = /^[!%-?A-Z_a-z"]+$/u;
 const GS1_DATE_AIS = new Set(['11', '12', '13', '15', '16', '17']);
 const GS1_TRACEABILITY_AIS = Object.freeze([
     '00', '10', '11', '13', '15', '16', '17', '20', '21', '22', '250',
-    '7003', '7006', '7007', '7011',
+    '7003', '7006', '7007', '7011', '7020', '7021', '7022',
     '8002', '8003', '8004', '8006', '8008', '8017', '8018',
 ]);
 
