@@ -7408,6 +7408,32 @@ class SharedOperationsServiceTest extends TestCase
             ->where('purchase_order_item_id', $itemId)
             ->value('id');
 
+        $foreignPurchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'supplier-credit-receipt-allocation-foreign-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $foreignItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $foreignPurchaseId)
+            ->value('id');
+        $operations->receivePurchase($workspace->getKey(), $foreignPurchaseId, $owner, [
+            'idempotency_key' => 'supplier-credit-receipt-allocation-foreign-receipt',
+            'items' => [['order_item_id' => $foreignItemId, 'quantity' => '1.0000']],
+        ]);
+        $foreignReceiptItemId = (int) DB::table('operations_purchase_receipt_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_item_id', $foreignItemId)
+            ->value('id');
+
         $pageData = $operations->pageData($workspace->getKey(), $owner, 'purchasing');
         $eligiblePayables = collect($pageData['records']['supplierPayables']);
         $this->assertCount(2, $eligiblePayables);
@@ -7483,6 +7509,39 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', (int) $secondPayable->id)
             ->value('total_amount')));
+
+        try {
+            DB::table('operations_purchase_return_items')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'purchase_return_id' => $return->id,
+                'purchase_order_item_id' => $itemId,
+                'purchase_receipt_item_id' => $foreignReceiptItemId,
+                'quantity' => '0.1000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('A receipt item from another purchase order must be rejected by the database guard.');
+        } catch (\\Illuminate\\Database\\QueryException $exception) {
+            $this->assertNotSame('', $exception->getMessage());
+        }
+
+        try {
+            DB::table('operations_purchase_return_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $returnItem->id)
+                ->update(['purchase_receipt_item_id' => null]);
+            $this->fail('Receipt allocation evidence must not be cleared or rewritten.');
+        } catch (\\Illuminate\\Database\\QueryException $exception) {
+            $this->assertNotSame('', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('operations_purchase_return_items', [
+            'id' => $returnItem->id,
+            'purchase_receipt_item_id' => $firstReceiptItemId,
+            'quantity' => '0.5000',
+        ]);
     }
 
     public function test_purchase_return_credit_note_rejects_a_payable_from_another_supplier(): void

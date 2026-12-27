@@ -4652,3 +4652,11 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 ### Receipt option grouping correction — 2026-12-27
 
 - Preserved the receipt identifier in each mapped receipt-item row before grouping the collection by receipt ID. Without the grouping key, the query would have returned empty receipt-item arrays for each payable despite valid SQL results; the multi-receipt regression now exercises this data contract.
+
+
+### Database-enforced purchase return allocation provenance — 2026-12-27
+
+- Added MySQL 8.4 and SQLite insert triggers that require a non-null receipt allocation to point to a receipt item whose order item and parent receipt belong to the same purchase order as the return header; installation first checks existing allocation rows.
+- Purchase return item rows are now append-only immutable stock/accounting evidence at database level on both supported engines. The rollback path refuses to remove the guards while any return item row remains.
+- Extended the multi-receipt regression with a second purchase order and an attempted direct SQL cross-order receipt allocation, plus a direct attempt to clear the persisted receipt link. Both must fail at the database layer, leaving the original allocation unchanged.
+- Exact-head MySQL/SQLite tests and migration rollback/reapply are pending. The preceding code head `39d9716c2004781e70d926c8088e610ede09db5a` has MySQL initial migrations passing and full Laravel suite in progress; its results do not validate this new migration/trigger stage.
