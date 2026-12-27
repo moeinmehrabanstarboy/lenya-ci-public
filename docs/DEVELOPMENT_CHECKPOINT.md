@@ -10173,3 +10173,14 @@ Six tests were added for:
 - Exact-head CI before this declaration-only follow-up: Tests `52033449422` pending; Operations MySQL `52033449429` queued; Security Audit `52033449442` in progress. These do not validate this new commit.
 - Current compare before this commit: 246 ahead / 61 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch remains diverged; no merge/rebase/cherry-pick.
 - Work only on `feature/lenya-universal-scanner`; main unchanged; no merge or PR merge without explicit authorization.
+
+
+## Universal Scanner — FNC1-aware resolver privacy serialization — 2026-12-26
+
+- Feature branch code/test commit: `08eea17eb64b0c0248970afd43b4431a062379a2` (`fix(scanner): preserve GS1 FNC1 boundaries after redaction`).
+- After excluding private GS1 AIs 90–99, the resolver payload is now rebuilt as a raw GS1 element string with FNC1 inserted after variable-length public fields whenever another public AI follows. This retains valid data content containing AI-like parenthesized sequences and prevents accidental AI-boundary reinterpretation.
+- Added a JS regression that re-parses the sanitized payload and proves public X82 text `LOT(21)ALPHA` remains intact while internal AI 90 stays absent; updated the frontend integration contract.
+- Exact-head GitHub Actions for `08eea17eb64b0c0248970afd43b4431a062379a2`: Tests `52034016748` pending; Operations MySQL `52034016743` pending; Security Audit `52034016840` in progress. No runtime pass claimed. No local Node/PHPUnit/browser/device tests were run.
+- Current compare at verification: feature branch 251 ahead / 73 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch stays separate; no merge/rebase/cherry-pick is authorized. `main` unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Persistent lot/serial allocation schema remains deferred until the owner explicitly approves reconciliation with newer inventory contracts; do not build a parallel stock ledger.
+- Next: collect exact-head CI results, continue isolated scanner correctness and accessibility work, and complete physical camera/HID plus browser/mobile acceptance.
