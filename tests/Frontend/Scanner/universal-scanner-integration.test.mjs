@@ -545,3 +545,16 @@ test('legacy supplemental GS1 values cannot bypass the product identifier regist
     assert.match(barcodeRegistryMigration, /BarcodeValue::assertProductIdentifier\(\(string\) \$product->barcode\)/);
     assert.match(barcodeRegistryMigration, /catch \(ValidationException\)[\s\S]{0,180}continue;/);
 });
+
+
+test('manufacturing scan resolver rejects private GS1 AIs before any lookup', () => {
+    const start = manufacturingService.indexOf('public function resolveOrderMaterialScan(');
+    const end = manufacturingService.indexOf('public function ', start + 40);
+    assert.ok(start >= 0 && end > start);
+    const resolver = manufacturingService.slice(start, end);
+    const prepare = resolver.indexOf('BarcodeValue::prepareGs1ResolverValue($value, $format)');
+    const lookup = resolver.indexOf("DB::table('manufacturing_production_orders')");
+    assert.ok(prepare >= 0 && lookup > prepare);
+    assert.match(resolver, /\$value = \$prepared\['resolver_value'\] \?\? ''/);
+    assert.match(resolver, /BarcodeValue::parseGs1\(\$value\)/);
+});

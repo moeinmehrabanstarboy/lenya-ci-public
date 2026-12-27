@@ -10349,3 +10349,10 @@ Six tests were added for:
 - Registry migration backfill now rejects invalid product identifiers rather than creating active aliases. Added PHP and frontend regressions, including a manufacturing collision test.
 - Static counts: 16 scanner service feature tests and 38 scanner integration tests. Not runtime results.
 - Exact-head CI and MySQL verification remain required. Branch stays separate and divergent; no history operation or merge. Main unchanged.
+
+
+## Universal Scanner — manufacturing private-GS1 API boundary — 2026-12-27
+
+- Manufacturing material resolution now invokes the shared PHP GS1 resolver sanitizer before any barcode/SKU DB lookup. Direct AI 90–99 or malformed GS1 requests are rejected and cannot be echoed through resolver results; DataBar GTIN-only normalization remains supported.
+- Added PHP regression and frontend source contract. Static count: 31 manufacturing feature test methods; 39 scanner frontend integration tests; not runtime results.
+- Previous exact-head: security-audit passed, SQLite/MySQL suites were running. New exact-head CI still required. No merge or history sync; main unchanged.

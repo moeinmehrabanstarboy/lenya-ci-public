@@ -3957,7 +3957,6 @@ final class ManufacturingService
     ): array {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, false);
         $value = BarcodeValue::assertValid($rawValue, $format);
-        $canonicalFormat = BarcodeValue::canonicalFormat($format);
 
         if (str_starts_with(strtoupper($value), 'LENYA-PRODUCT:')) {
             $value = substr($value, strlen('LENYA-PRODUCT:'));
@@ -3965,17 +3964,18 @@ final class ManufacturingService
             $value = substr($value, strlen('LENYA-SKU:'));
         }
 
-        $gs1 = [];
-        if (BarcodeValue::looksLikeGs1($value, $format)) {
-            try {
-                $gs1 = BarcodeValue::parseGs1($value);
-            } catch (ValidationException) {
-                if (preg_match('/^\\d{14}$/', $value) === 1
-                    && BarcodeValue::hasValidMod10CheckDigit($value)) {
-                    $gs1 = ['01' => $value];
-                }
-            }
+        // Match the shared operations resolver's trust boundary: invalid/private
+        // GS1 AIs are rejected before any barcode/SKU lookup or response payload.
+        $prepared = BarcodeValue::prepareGs1ResolverValue($value, $format);
+        $value = $prepared['resolver_value'] ?? '';
+        if ($value === '') {
+            return ['status' => 'unknown'];
         }
+
+        $canonicalFormat = BarcodeValue::canonicalFormat($format);
+        $gs1 = ($prepared['is_gs1'] ?? false) === true
+            ? BarcodeValue::parseGs1($value)
+            : [];
 
         $lookupValues = [$value];
         $gtin = $gs1['01'] ?? $gs1['02'] ?? null;

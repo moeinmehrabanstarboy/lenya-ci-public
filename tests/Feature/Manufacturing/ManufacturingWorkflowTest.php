@@ -4997,6 +4997,18 @@ class ManufacturingWorkflowTest extends TestCase
         self::assertSame('LOT-RAW-001', $gs1Result['product']['gs1']['10']);
         self::assertSame('260101', $gs1Result['product']['gs1']['17']);
 
+        try {
+            $service->resolveOrderMaterialScan(
+                $workspace->getKey(),
+                $orderId,
+                $owner,
+                $lotSpecificLegacyCode.'(91)PRIVATE-ORG-DATA',
+                'GS1-128',
+            );
+            self::fail('Private company GS1 AIs must be rejected before manufacturing resolver lookup.');
+        } catch (ValidationException) {
+            self::assertTrue(true);
+        }
 
         $movementCount = DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->getKey())

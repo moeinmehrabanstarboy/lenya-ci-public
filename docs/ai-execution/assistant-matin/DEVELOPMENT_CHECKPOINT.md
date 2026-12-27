@@ -1035,3 +1035,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Added PHP feature coverage for migration backfill, legacy resolver behavior, historical alias status and manufacturing collision, plus a frontend contract for both resolver boundaries and migration guard.
 - Static declarations: 16 universal scanner service feature tests and 38 scanner frontend integration tests; not execution results. No parser rules were relaxed.
 - Previous exact-head Actions are still running on `e18770d`; this new commit will require a fresh exact-head run. Development observed: `a2698014ed4d7526a1a4996b4cc75e2956358113`; main unchanged: `0339f608ea3055254128e7008210a1311838a14d`. No rebase, merge or cherry-pick.
+
+
+## Universal Scanner — manufacturing private-GS1 API boundary — 2026-12-27
+
+- Starting HEAD: `bb7f85a13f9e20edf2f0b7d7fe7d5be6a8a75ef0`; branch: `feature/lenya-universal-scanner`.
+- Manufacturing material scan resolution now runs `BarcodeValue::prepareGs1ResolverValue()` before querying product aliases or legacy SKUs, aligning its server trust boundary with the shared operations resolver. Private organization GS1 AIs (90–99) and malformed GS1 values are rejected instead of being swallowed by a parser catch and retained in lookup/response data.
+- GTIN-only DataBar handling uses the same canonical prepared value as the shared resolver. Public GS1 lot/expiry/serial attributes remain available to the local manufacturing scan queue.
+- Added a PHP regression asserting a direct server request with AI 91 is rejected, plus a frontend contract proving the sanitizer runs before the first DB lookup.
+- Static declarations: 31 ManufacturingWorkflowTest methods and 39 scanner frontend integration tests. These are counts from source, not execution results.
+- Last exact HEAD `bb7f85a`: security audit passed; SQLite full suite and MySQL full suite were still in progress at last poll. This commit requires fresh exact-head CI. No local execution claimed.
+- Development observed while preparing: `16dec1c5974c89e0157cee49624592ce995e6c23`; main unchanged: `0339f608ea3055254128e7008210a1311838a14d`. No rebase, merge or cherry-pick.
