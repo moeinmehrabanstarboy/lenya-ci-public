@@ -242,6 +242,16 @@ type AutoServiceAnalytics = {
     overduePromisedOrders: number;
     missingPromisedDate: number;
     invalidPromisedDate: number;
+    submittedLaborEntries: number;
+    approvedLaborEntries: number;
+    approvedLaborMinutes: number;
+    invalidApprovedLaborEntries: number;
+    approvedLaborByWorkType: Array<{
+        workType: string;
+        label: string;
+        approvedEntries: number;
+        approvedMinutes: number;
+    }>;
 };
 type AfterSalesAnalytics = {
     totalCases: number;
@@ -852,6 +862,32 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                                 {autoServiceAnalytics.invalidPromisedDate.toLocaleString('fa-IR')} تاریخ وعده تحویل نامعتبر در سوابق قدیمی شناسایی شد.
                             </p>
                         )}
+                        <div className="space-y-3 rounded-xl border p-3">
+                            <div>
+                                <h3 className="text-sm font-semibold">گزارش تجمیعی زمان نیروی کار</h3>
+                                <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                    فقط ثبت‌های ارسال‌شده و تأییدشده همین شعبه محاسبه می‌شوند؛ نام تکنسین، متن کار و شناسه سفارش در گزارش نمایش داده نمی‌شود.
+                                </p>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <Metric label="در انتظار تأیید" value={autoServiceAnalytics.submittedLaborEntries} icon={<CalendarClock className="size-4" />} />
+                                <Metric label="ثبت تأییدشده" value={autoServiceAnalytics.approvedLaborEntries} icon={<ClipboardList className="size-4" />} />
+                                <Metric label="سوابق تأییدشده نامعتبر" value={autoServiceAnalytics.invalidApprovedLaborEntries} icon={<AlertCircle className="size-4" />} />
+                            </div>
+                            <p className="text-sm">
+                                مجموع زمان تأییدشده: <strong>{Math.floor(autoServiceAnalytics.approvedLaborMinutes / 60).toLocaleString('fa-IR')} ساعت و {(autoServiceAnalytics.approvedLaborMinutes % 60).toLocaleString('fa-IR')} دقیقه</strong>
+                            </p>
+                            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                                {autoServiceAnalytics.approvedLaborByWorkType.map((workType) => (
+                                    <div key={workType.workType} className="rounded-lg bg-muted/50 px-3 py-2 text-sm">
+                                        <p className="font-medium">{workType.label}</p>
+                                        <p className="mt-1 text-muted-foreground">
+                                            {workType.approvedEntries.toLocaleString('fa-IR')} ثبت · {Math.floor(workType.approvedMinutes / 60).toLocaleString('fa-IR')} ساعت و {(workType.approvedMinutes % 60).toLocaleString('fa-IR')} دقیقه
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
                     </section>
                 ) : null}
 
