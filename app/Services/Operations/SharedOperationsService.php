@@ -3118,9 +3118,37 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['quantity' => 'بهای مثبت و معتبر موجودی این کالا مشخص نیست؛ پیش از مصرف تولید، ارزش‌گذاری افتتاحیه یا دریافت خرید معتبر ثبت کنید.']);
             }
             DB::table('operations_stock_balances')->where('id', $balance->id)->update(['reserved_quantity' => Decimal::subtract((string) $balance->reserved_quantity, $quantity), 'updated_at' => now()]);
-            $this->applyStock((int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId, '-'.$quantity, $idempotencyKey, (int) $actor->getKey(), 'manufacturing_consumption', 'manufacturing_order', $productionOrderId, $reason);
+            $this->applyStock(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                '-'.$quantity,
+                $idempotencyKey,
+                (int) $actor->getKey(),
+                'manufacturing_consumption',
+                'manufacturing_order',
+                $productionOrderId,
+                $reason,
+                allowTraceabilityReconciliation: true,
+            );
+            $movementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->value('id');
 
-            return (int) DB::table('operations_inventory_movements')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', $idempotencyKey)->value('id');
+            app(InventoryTraceabilityService::class)->allocateOutboundMovementByFefo(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                $movementId,
+                $actor,
+                'manufacturing_consumption',
+            );
+
+            return $movementId;
         });
     }
 
@@ -4236,6 +4264,22 @@ class SharedOperationsService
                         'restaurant_order',
                         $orderId,
                         'مصرف مواد اولیه سفارش رستوران #'.$orderId,
+                        allowTraceabilityReconciliation: true,
+                    );
+                    $movementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $movementKey)
+                        ->value('id');
+
+                    app(InventoryTraceabilityService::class)->allocateOutboundMovementByFefo(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $reservation->product_id,
+                        (int) $reservation->warehouse_id,
+                        $movementId,
+                        $actor,
+                        'restaurant_consumption',
                     );
                 }
 
@@ -5999,13 +6043,14 @@ class SharedOperationsService
                 }
 
                 if ($product->track_inventory) {
+                    $movementKey = 'sale:'.$orderId.':'.$line->id;
                     $this->applyStock(
                         $tenant->id,
                         $workspace->id,
                         (int) $line->product_id,
                         (int) $order->warehouse_id,
                         '-'.$line->quantity,
-                        'sale:'.$orderId.':'.$line->id,
+                        $movementKey,
                         $actor->id,
                         'sale',
                         'sale_order',
@@ -6016,6 +6061,22 @@ class SharedOperationsService
                         $line->entered_quantity !== null ? (string) $line->entered_quantity : (string) $line->quantity,
                         $line->entered_unit_id !== null ? (int) $line->entered_unit_id : (int) $product->unit_id,
                         $line->unit_conversion_factor !== null ? (string) $line->unit_conversion_factor : '1.0000',
+                        allowTraceabilityReconciliation: true,
+                    );
+                    $movementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $movementKey)
+                        ->value('id');
+
+                    app(InventoryTraceabilityService::class)->allocateOutboundMovementByFefo(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $line->product_id,
+                        (int) $order->warehouse_id,
+                        $movementId,
+                        $actor,
+                        'sale',
                     );
                 }
             }
@@ -6176,11 +6237,28 @@ class SharedOperationsService
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) {
+                    $movementKey = hash('sha256', $idempotencyKey.':'.$item->id);
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
-                        '-'.$line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id), $actor->id,
+                        '-'.$line['quantity'], $movementKey, $actor->id,
                         'purchase_return', 'purchase_return', $returnId, $reason, null, null,
                         (string) $line['quantity'], $product->unit_id !== null ? (int) $product->unit_id : null, '1.0000000000',
+                        allowTraceabilityReconciliation: true,
+                    );
+                    $movementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $movementKey)
+                        ->value('id');
+
+                    app(InventoryTraceabilityService::class)->allocateOutboundMovementByFefo(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $item->product_id,
+                        (int) $order->warehouse_id,
+                        $movementId,
+                        $actor,
+                        'purchase_return',
                     );
                 }
                 DB::table('operations_purchase_order_items')
