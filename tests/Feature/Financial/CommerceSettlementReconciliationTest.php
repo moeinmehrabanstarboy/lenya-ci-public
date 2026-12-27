@@ -1521,6 +1521,105 @@ final class CommerceSettlementReconciliationTest extends TestCase
         $this->assertDatabaseCount('financial_commerce_settlement_bank_matches', 0);
     }
 
+    public function test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createWorkspace();
+        $date = now('UTC')->toDateString();
+        $payoutReference = 'PAYOUT-LOCKED-SETTLEMENT-0001';
+        $settlements = app(WorkspaceCommerceSettlementService::class);
+
+        $batch = $settlements->ingest(
+            (int) $workspace->getKey(),
+            $owner,
+            $this->batchPayload(
+                (int) $account->getKey(),
+                $date,
+                [[
+                    'line_type' => 'sale',
+                    'line_reference' => 'LOCKED-SALE-001',
+                    'external_order_reference' => 'EXT-LOCKED-SALE-001',
+                    'gross_amount' => '10.0000',
+                    'fee_amount' => '1.0000',
+                ]],
+                [
+                    'gross_total' => '10.0000',
+                    'discount_total' => '0.0000',
+                    'fee_total' => '1.0000',
+                    'refund_total' => '0.0000',
+                    'adjustment_total' => '0.0000',
+                    'net_payout' => '9.0000',
+                ],
+                'locked-settlement-bank-match-0001',
+                $payoutReference,
+            ),
+        );
+
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent(
+                'locked-settlement-payout.csv',
+                implode("\n", [
+                    'date,amount,currency,description,reference',
+                    $date.',9.0000,USD,واریز تسویه کانال فروش,'.$payoutReference,
+                ]),
+            ),
+            (int) $account->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+        $this->assertGreaterThan(0, $bankTransactionId);
+
+        $settlements->linkBankPayout(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $bankTransactionId,
+            $owner,
+        );
+
+        try {
+            app(FinancialDocumentService::class)->ignoreBankTransaction(
+                (int) $workspace->getKey(),
+                $bankTransactionId,
+                $owner,
+                'پیشگیری از نادیده‌گرفتن تسویه ثبت‌شده',
+            );
+            $this->fail('A bank transaction linked to immutable settlement evidence must not be ignored.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('transaction', $exception->errors());
+        }
+
+        foreach ([
+            ['status' => 'ignored'],
+            ['amount' => '10.0000'],
+            ['external_reference' => 'PAYOUT-TAMPERED-0001'],
+        ] as $mutation) {
+            try {
+                DB::table('financial_bank_transactions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $bankTransactionId)
+                    ->update([...$mutation, 'updated_at' => now()]);
+                $this->fail('Linked bank transaction financial evidence must reject protected updates.');
+            } catch (QueryException $exception) {
+                $this->assertStringContainsString('linked commerce settlement bank transaction is immutable', strtolower($exception->getMessage()));
+            }
+        }
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'amount' => '9.0000',
+            'currency' => 'USD',
+            'external_reference' => $payoutReference,
+            'status' => 'unmatched',
+        ]);
+    }
+
     private function batchPayload(
         int $financialAccountId,
         string $date,

@@ -3888,48 +3888,48 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 ## Continuation — exact decimal analytics cash/bank balances — 2026-12-26
 
-- Active branch: \`feature/lenya-financial-commercial-platform\`.
-- Latest implementation/test HEAD: \`3e267f421e387d307072c2a5a1261e190bcc73d3\`.
-- This tranche identified that the workspace financial analytics endpoint still had five SQL \`SUM(account_amount)\` source subqueries, even though the bank-period close path had already moved to exact Decimal folding. This could reintroduce SQLite floating-point residue in the dashboard balance.
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Latest implementation/test HEAD: `3e267f421e387d307072c2a5a1261e190bcc73d3`.
+- This tranche identified that the workspace financial analytics endpoint still had five SQL `SUM(account_amount)` source subqueries, even though the bank-period close path had already moved to exact Decimal folding. This could reintroduce SQLite floating-point residue in the dashboard balance.
 - Replaced the analytics SQL aggregation joins with tenant/workspace/date/branch-scoped source-row reads and a shared exact Decimal fold keyed by journal entry + financial account. The implementation preserves source precedence (AP, AR, customer credit refunds, immediate credit-note refunds, supplier purchase-return refunds, then ledger-line fallback), reads original decimal columns, accounts for recorded reversal journals, and applies the same account-currency selection rule.
 - The scoped raw movement reader uses a correlated ledger-line existence check to avoid materializing source rows unrelated to an actual cash/bank ledger line; it streams rows with a LazyCollection before folding the per-key decimal map.
-- Extended \`test_bank_ledger_balance_sums_multiple_payment_rows_for_one_journal_with_exact_decimals\`: in addition to the closed bank reconciliation snapshot asserting \`99.7000\`, it now calls financial analytics and asserts that \`bankBalances\` reports the same exact \`99.7000\` account balance from the two source payment rows (\`0.1000 + 0.2000\`).
+- Extended `test_bank_ledger_balance_sums_multiple_payment_rows_for_one_journal_with_exact_decimals`: in addition to the closed bank reconciliation snapshot asserting `99.7000`, it now calls financial analytics and asserts that `bankBalances` reports the same exact `99.7000` account balance from the two source payment rows (`0.1000 + 0.2000`).
 - Changed files in this tranche:
-  - \`app/Services/Financial/FinancialDocumentService.php\`
-  - \`tests/Feature/Financial/BankReconciliationPeriodCloseTest.php\`
+  - `app/Services/Financial/FinancialDocumentService.php`
+  - `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`
   - This checkpoint.
-- Commits: analytics exact-decimal implementation \`f473ca4fa1ff1c67ba2e9388b3d42448b07f4dfd\`; regression extension \`3e267f421e387d307072c2a5a1261e190bcc73d3\`.
-- Static source review confirms no SQL \`SUM(\` remains in the \`analytics()\` method's bank-balance calculation. The change has not yet been executed locally; this runtime has no checked-out working tree or PHP/MySQL/SQLite toolchain.
-- Exact-head GitHub Actions for \`3e267f421e387d307072c2a5a1261e190bcc73d3\` at latest poll:
-  - Tests run \`51943838543\`: pending.
-  - MySQL 8.4 run \`51943838519\`: in progress.
-  - Security audit run \`51943838573\`: queued.
+- Commits: analytics exact-decimal implementation `f473ca4fa1ff1c67ba2e9388b3d42448b07f4dfd`; regression extension `3e267f421e387d307072c2a5a1261e190bcc73d3`.
+- Static source review confirms no SQL `SUM(` remains in the `analytics()` method's bank-balance calculation. The change has not yet been executed locally; this runtime has no checked-out working tree or PHP/MySQL/SQLite toolchain.
+- Exact-head GitHub Actions for `3e267f421e387d307072c2a5a1261e190bcc73d3` at latest poll:
+  - Tests run `51943838543`: pending.
+  - MySQL 8.4 run `51943838519`: in progress.
+  - Security audit run `51943838573`: queued.
   No passing result is claimed.
-- Current observed \`development\` HEAD: \`ee725d29b6c7ec5c4555c88f5de0d0ab3bac111b\`; current observed \`main\` HEAD: \`0339f608ea3055254128e7008210a1311838a14d\`.
-- Current feature-vs-development comparison is still heavily diverged (feature 1541 ahead / 1379 behind; merge base \`abdd55484c8502d63508554e6a93f324cce50d04\`). No rebase, merge, cherry-pick or PR was performed. Neither \`development\` nor \`main\` was changed.
+- Current observed `development` HEAD: `ee725d29b6c7ec5c4555c88f5de0d0ab3bac111b`; current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
+- Current feature-vs-development comparison is still heavily diverged (feature 1541 ahead / 1379 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`). No rebase, merge, cherry-pick or PR was performed. Neither `development` nor `main` was changed.
 - Overall mission estimate remains at the last documented 73%; it is not recomputed from this single tranche and is not a test/readiness percentage.
 - Next: collect exact-head SQLite/MySQL/security results, repair only reproduced failures, then continue remaining customer/supplier settlement cross-module cases and platform-readiness evidence. Live provider connectivity, legal retention policy, production restore RPO/RTO and support/SLA remain evidence- or owner-gated.
 
 
 ## Continuation — database-level uniqueness for settlement refund sources — 2026-12-26
 
-- Active branch: \`feature/lenya-financial-commercial-platform\`.
-- Latest implementation/test HEAD at this checkpoint: \`2d0f787f9502e8420a2abbe52a92365dd8bb3286\`.
-- Hardened immutable settlement matching against cross-batch races. Added migration \`2026_12_26_000100_add_unique_commerce_settlement_refund_source_matches.php\` with Workspace-scoped unique indexes for \`credit_note_id\` and \`credit_note_refund_id\` on \`financial_commerce_settlement_line_matches\`.
+- Active branch: `feature/lenya-financial-commercial-platform`.
+- Latest implementation/test HEAD at this checkpoint: `2d0f787f9502e8420a2abbe52a92365dd8bb3286`.
+- Hardened immutable settlement matching against cross-batch races. Added migration `2026_12_26_000100_add_unique_commerce_settlement_refund_source_matches.php` with Workspace-scoped unique indexes for `credit_note_id` and `credit_note_refund_id` on `financial_commerce_settlement_line_matches`.
 - Migration checks for pre-existing duplicate source evidence before adding indexes and fails safely with an explicit reconciliation message; it does not delete or rewrite historical evidence. Nullable source columns preserve multiple unrelated/sale matches.
 - Extended both whole-credit-note and separate-refund-record settlement tests to attempt a raw second insert from a different batch/line and assert that the database rejects it, in addition to the service-level validation checks.
 - Changed files:
-  - \`database/migrations/2026_12_26_000100_add_unique_commerce_settlement_refund_source_matches.php\` (new)
-  - \`tests/Feature/Financial/CommerceSettlementReconciliationTest.php\`
+  - `database/migrations/2026_12_26_000100_add_unique_commerce_settlement_refund_source_matches.php` (new)
+  - `tests/Feature/Financial/CommerceSettlementReconciliationTest.php`
   - This checkpoint.
-- Commits: migration \`67c570b579ed4b147abbcfe0c9d2eb9993d10b97\`; duplicate-source regressions \`c58ef3fbad4c2701d4bd236db99256aed560d51f\`; correction to fully qualified QueryException catches \`2d0f787f9502e8420a2abbe52a92365dd8bb3286\`.
-- Exact-head GitHub Actions for \`2d0f787f9502e8420a2abbe52a92365dd8bb3286\` at latest poll:
-  - Tests run \`51944070750\`: pending.
-  - MySQL 8.4 run \`51944070752\`: in progress.
-  - Security audit run \`51944070766\`: in progress.
+- Commits: migration `67c570b579ed4b147abbcfe0c9d2eb9993d10b97`; duplicate-source regressions `c58ef3fbad4c2701d4bd236db99256aed560d51f`; correction to fully qualified QueryException catches `2d0f787f9502e8420a2abbe52a92365dd8bb3286`.
+- Exact-head GitHub Actions for `2d0f787f9502e8420a2abbe52a92365dd8bb3286` at latest poll:
+  - Tests run `51944070750`: pending.
+  - MySQL 8.4 run `51944070752`: in progress.
+  - Security audit run `51944070766`: in progress.
   No passing result is claimed yet; the previous code/test candidate's workflows were superseded by these commits.
-- Current observed \`development\` HEAD: \`ee725d29b6c7ec5c4555c88f5de0d0ab3bac111b\`; current observed \`main\` HEAD: \`0339f608ea3055254128e7008210a1311838a14d\`.
-- Feature-vs-development comparison: diverged, feature 1547 ahead / 1379 behind, merge base \`abdd55484c8502d63508554e6a93f324cce50d04\`, 300 changed files. No rebase, merge, cherry-pick or PR was performed. Neither \`development\` nor \`main\` was changed.
+- Current observed `development` HEAD: `ee725d29b6c7ec5c4555c88f5de0d0ab3bac111b`; current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature-vs-development comparison: diverged, feature 1547 ahead / 1379 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`, 300 changed files. No rebase, merge, cherry-pick or PR was performed. Neither `development` nor `main` was changed.
 - Next: collect the exact-head SQLite/MySQL/security results, fix only reproduced failures, then continue the remaining cross-module supplier/customer settlement and operational-readiness evidence. External provider connectivity, legal retention choices, production backup restore RPO/RTO and support/SLA remain evidence- or owner-gated.
 
 
@@ -4479,11 +4479,21 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 ### Fixed-asset event history and commerce settlement database isolation — 2026-12-26
 
-- Added \`database/migrations/2026_12_26_000300_enforce_fixed_asset_event_immutability.php\`; SQLite/MySQL reject direct updates/deletes of fixed-asset event history. Rollback refuses while event evidence exists.
+- Added `database/migrations/2026_12_26_000300_enforce_fixed_asset_event_immutability.php`; SQLite/MySQL reject direct updates/deletes of fixed-asset event history. Rollback refuses while event evidence exists.
 - Corrected the fixed-asset regression test block after an earlier commit accidentally placed a method declaration inside the revision assertion array. The test now independently verifies foreign-tenant asset isolation and event-history update/delete protection.
-- Added \`database/migrations/2026_12_26_000400_enforce_commerce_settlement_bank_scope.php\`. It preflights existing immutable matches and adds SQLite/MySQL insert guards requiring the settlement batch, bank transaction and match row to share tenant, Workspace, financial account, currency and exact payout amount, with date-window and non-ignored-status checks.
-- Added \`test_database_rejects_cross_tenant_commerce_settlement_bank_match\`, which imports a bank transaction under a second tenant and proves a direct attempt to attach it to the first tenant's batch is rejected by the database.
-- Files changed: \`tests/Feature/Financial/FixedAssetRegisterTest.php\`, \`database/migrations/2026_12_26_000400_enforce_commerce_settlement_bank_scope.php\`, \`tests/Feature/Financial/CommerceSettlementReconciliationTest.php\`, this checkpoint.
+- Added `database/migrations/2026_12_26_000400_enforce_commerce_settlement_bank_scope.php`. It preflights existing immutable matches and adds SQLite/MySQL insert guards requiring the settlement batch, bank transaction and match row to share tenant, Workspace, financial account, currency and exact payout amount, with date-window and non-ignored-status checks.
+- Added `test_database_rejects_cross_tenant_commerce_settlement_bank_match`, which imports a bank transaction under a second tenant and proves a direct attempt to attach it to the first tenant's batch is rejected by the database.
+- Files changed: `tests/Feature/Financial/FixedAssetRegisterTest.php`, `database/migrations/2026_12_26_000400_enforce_commerce_settlement_bank_scope.php`, `tests/Feature/Financial/CommerceSettlementReconciliationTest.php`, this checkpoint.
 - Validation at commit creation: source-level review only; no local PHP/PHPUnit/MySQL/SQLite runtime is available. Exact-head GitHub Actions must validate the migration triggers and regression tests; no pass is claimed until finished.
-- Refs observed before this continuation: feature \`f9391a04b963f8dae18dad2fc61eb77a3951b8c2\`, development \`efdfbb62b4b479bbda50b841719279b5a3279ba6\`, main \`0339f608ea3055254128e7008210a1311838a14d\`. PR #180 remains open against \`main\`; no retarget, rebase or merge is performed. Protected branches remain untouched.
+- Refs observed before this continuation: feature `f9391a04b963f8dae18dad2fc61eb77a3951b8c2`, development `efdfbb62b4b479bbda50b841719279b5a3279ba6`, main `0339f608ea3055254128e7008210a1311838a14d`. PR #180 remains open against `main`; no retarget, rebase or merge is performed. Protected branches remain untouched.
 - Next: collect current-head SQLite and MySQL tests, then finish the financial/commercial integration matrix and reconcile branch divergence/PR base only with explicit owner authorization.
+
+
+### Commerce settlement payout evidence lifecycle guard — 2026-12-26
+
+- Extended \`2026_12_26_000400_enforce_commerce_settlement_bank_scope.php\` so provider payout references are compared byte-exactly when present (including MySQL binary comparison), as well as tenant/Workspace/account, currency, amount and payout period.
+- Added a SQLite/MySQL update guard on linked bank transactions. Once immutable settlement evidence references a bank transaction, its tenant, Workspace, account, date, amount, currency and external reference cannot be changed, and the transaction cannot be marked ignored. Normal matching-status and ledger-match metadata updates remain permitted.
+- \`FinancialDocumentService::ignoreBankTransaction()\` now rejects attempts to ignore a transaction already linked to commerce settlement evidence, while the database trigger protects direct writes and races.
+- Added \`test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten\`, covering the service rejection and direct database attempts to change status, amount and payout reference.
+- Validation: source review only; latest exact-head PHPUnit, MySQL 8.4 and Security Audit runs are required before claiming success. No local PHP runtime is available.
+- Next: collect exact-head CI and continue remaining cross-module settlement/concurrency checks. Preserve \`main\`; no PR retarget or merge is authorized by this task.

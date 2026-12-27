@@ -7,9 +7,11 @@ return new class extends Migration
 {
     private const INSERT_TRIGGER = 'fin_commerce_settlement_bank_scope_insert';
 
+    private const TRANSACTION_UPDATE_TRIGGER = 'fin_commerce_settlement_bank_transaction_update';
+
     public function up(): void
     {
-        $invalidEvidenceExists = DB::table('financial_commerce_settlement_bank_matches as matches')
+        $invalidEvidenceQuery = DB::table('financial_commerce_settlement_bank_matches as matches')
             ->join('financial_commerce_settlement_batches as batches', function ($join): void {
                 $join->on('batches.id', '=', 'matches.batch_id')
                     ->on('batches.tenant_id', '=', 'matches.tenant_id')
@@ -29,8 +31,19 @@ return new class extends Migration
                     ->orWhereColumn('transactions.transaction_date', '<', 'batches.period_start')
                     ->orWhereColumn('transactions.transaction_date', '>', 'batches.period_end')
                     ->orWhere('transactions.status', 'ignored');
-            })
-            ->exists();
+            });
+
+        if (DB::getDriverName() === 'mysql') {
+            $invalidEvidenceQuery->orWhereRaw(
+                'batches.payout_reference IS NOT NULL AND (transactions.external_reference IS NULL OR BINARY transactions.external_reference <> BINARY batches.payout_reference)',
+            );
+        } elseif (DB::getDriverName() === 'sqlite') {
+            $invalidEvidenceQuery->orWhereRaw(
+                'batches.payout_reference IS NOT NULL AND (transactions.external_reference IS NULL OR transactions.external_reference COLLATE BINARY <> batches.payout_reference COLLATE BINARY)',
+            );
+        }
+
+        $invalidEvidenceExists = $invalidEvidenceQuery->exists();
 
         if ($invalidEvidenceExists) {
             throw new RuntimeException(
@@ -63,8 +76,61 @@ BEGIN
             AND transactions.transaction_date >= batches.period_start
             AND transactions.transaction_date <= batches.period_end
             AND transactions.status <> 'ignored'
+            AND (
+                batches.payout_reference IS NULL
+                OR transactions.external_reference COLLATE BINARY = batches.payout_reference COLLATE BINARY
+            )
     );
 END;
+SQL);
+
+CREATE TRIGGER fin_commerce_settlement_bank_transaction_update
+BEFORE UPDATE ON financial_bank_transactions
+WHEN EXISTS (
+    SELECT 1
+    FROM financial_commerce_settlement_bank_matches AS matches
+    WHERE matches.bank_transaction_id = OLD.id
+        AND matches.tenant_id = OLD.tenant_id
+        AND matches.workspace_id = OLD.workspace_id
+)
+AND (
+    NEW.tenant_id <> OLD.tenant_id
+    OR NEW.workspace_id <> OLD.workspace_id
+    OR NEW.financial_account_id <> OLD.financial_account_id
+    OR NEW.transaction_date <> OLD.transaction_date
+    OR NEW.amount <> OLD.amount
+    OR NEW.currency <> OLD.currency
+    OR NEW.external_reference IS NOT OLD.external_reference
+    OR NEW.status = 'ignored'
+)
+BEGIN
+    SELECT RAISE(ABORT, 'linked commerce settlement bank transaction is immutable');
+END;
+SQL
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER fin_commerce_settlement_bank_transaction_update
+BEFORE UPDATE ON financial_bank_transactions
+WHEN EXISTS (
+    SELECT 1
+    FROM financial_commerce_settlement_bank_matches AS matches
+    WHERE matches.bank_transaction_id = OLD.id
+        AND matches.tenant_id = OLD.tenant_id
+        AND matches.workspace_id = OLD.workspace_id
+)
+AND (
+    NEW.tenant_id <> OLD.tenant_id
+    OR NEW.workspace_id <> OLD.workspace_id
+    OR NEW.financial_account_id <> OLD.financial_account_id
+    OR NEW.transaction_date <> OLD.transaction_date
+    OR NEW.amount <> OLD.amount
+    OR NEW.currency <> OLD.currency
+    OR NEW.external_reference IS NOT OLD.external_reference
+    OR NEW.status = 'ignored'
+)
+BEGIN
+    SELECT RAISE(ABORT, 'linked commerce settlement bank transaction is immutable');
+END;
+SQL
 SQL);
         } elseif (DB::getDriverName() === 'mysql') {
             DB::unprepared(<<<'SQL'
@@ -91,6 +157,10 @@ BEGIN
             AND transactions.transaction_date >= batches.period_start
             AND transactions.transaction_date <= batches.period_end
             AND transactions.status <> 'ignored'
+            AND (
+                batches.payout_reference IS NULL
+                OR BINARY transactions.external_reference = BINARY batches.payout_reference
+            )
     ) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'commerce settlement bank match scope or payout mismatch';
@@ -104,6 +174,7 @@ SQL);
     {
         if (DB::getDriverName() === 'sqlite' || DB::getDriverName() === 'mysql') {
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::INSERT_TRIGGER);
+            DB::unprepared('DROP TRIGGER IF EXISTS '.self::TRANSACTION_UPDATE_TRIGGER);
         }
     }
 };
