@@ -908,3 +908,13 @@ This section records work performed after the original isolated-branch implement
 - Added both real pages to the shared 44px source contract.
 - Only existing sizing utilities changed. Branding upload/activation, industry-pack configuration, permissions, validation and persistence behavior remain unchanged.
 - Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required.
+
+
+## Assistant 2 UX — Workspace branding and industry-pack Spotlights — 2026-12-26
+
+- Added an optional `tourTarget` prop to the shared collapsible `OrganizationSection` card and surfaced it as a stable `data-lenya-tour-target` anchor; existing consumers remain unchanged when the prop is omitted.
+- Workspace Branding now has page overview, brand profile and logo/assets targets. Read-only users receive overview and assets only; the profile form target is reserved for managers.
+- Workspace Industry Pack now has stable targets for overview, status, required modules, capabilities, connected integrations, role permissions and history. Manager Spotlight uses only always-rendered overview/status/integrations/role-matrix/history sections; the read-only Spotlight additionally directs users to required modules and capabilities. Conditional settings and optional-module panels are intentionally not used as required targets.
+- Added exact route/article/guide and manager/read-only target regression coverage, including assertions that each target is attached to a real page element and the shared card root.
+- No server authorization, workspace branding, logo upload, industry-pack configuration, subscription, role, or persistence behavior changed.
+- Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required before this UX slice is accepted.
