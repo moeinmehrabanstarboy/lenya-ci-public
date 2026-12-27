@@ -540,7 +540,7 @@ class UniversalScannerServiceTest extends TestCase
             ]);
             self::fail('An existing product update must not claim another product alias.');
         } catch (ValidationException $exception) {
-            self::assertArrayHasKey('value', $exception->errors());
+            self::assertArrayHasKey('barcode', $exception->errors());
         }
 
         self::assertNull(DB::table('operations_products')->where('id', $secondProduct)->value('barcode'));

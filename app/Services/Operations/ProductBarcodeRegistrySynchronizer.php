@@ -25,6 +25,14 @@ class ProductBarcodeRegistrySynchronizer
             return;
         }
 
+        try {
+            // A legacy products.barcode value is still a product-wide identifier.
+            // Never promote lot, expiry, serial or supplemental GS1 data to an alias.
+            $value = BarcodeValue::assertProductIdentifier($value);
+        } catch (ValidationException) {
+            return;
+        }
+
         if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
             throw ValidationException::withMessages([
                 'idempotency_key' => 'شناسه یکتای همگام‌سازی بارکد معتبر نیست.',
@@ -134,7 +142,7 @@ class ProductBarcodeRegistrySynchronizer
             ];
             $eventKey = $primaryChanged
                 ? hash('sha256', 'primary-change|'.$tenantId.'|'.$workspaceId.'|'.$product->id.'|'.$idempotencyKey.'|'.$barcodeId)
-                : hash('sha256', 'legacy-primary|'.$tenantId.'|'.$workspaceId.'|'.$product->id.'|'.$valueHash);
+                : hash('sha256', 'legacy-primary|'.$tenantId.'|'.$workspaceId.'|'.$product->id.'|'.$valueHash.'|'.$barcodeId);
             $payloadHash = hash('sha256', json_encode($eventPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existingEvent = DB::table('operations_product_barcode_events')
