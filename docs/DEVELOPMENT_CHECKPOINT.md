@@ -10178,3 +10178,13 @@ Six tests were added for:
 - Only client-side contextual target selection changed; server-side project permissions and all workflows remain unchanged.
 - Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security must still be verified.
 - NEXT_ACTION: continue permission-aware contextual guidance and accessibility inventory. No PR or merge; main untouched.
+
+
+## Assistant 2 UX — Branch Members permission-aware Spotlight — 2026-12-26
+
+- Active branch: `development`; base HEAD `c40498a3568d43ad9ae4a1c55ee92cc0e8a9638f`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch Members read-only users now see the member list target only; the add-member form target is shown only when the page is manageable. Unspecified capability keeps existing default behavior.
+- Added frontend contract coverage for route resolution, manager/read-only target sets and the real list/form target IDs.
+- Only client-side contextual target selection changed. Server-side membership permissions, role assignment and persistence remain untouched.
+- Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security must be verified before acceptance.
+- NEXT_ACTION: continue the permission-aware contextual-help inventory. No PR or merge; `main` remains untouched.
