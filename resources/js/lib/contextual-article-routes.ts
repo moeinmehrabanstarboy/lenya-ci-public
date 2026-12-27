@@ -735,6 +735,7 @@ export function resolveContextualSpotlightTargets(
     permissions: {
         canManage?: boolean;
         canManageConfiguration?: boolean;
+        canCreate?: boolean;
     } = {},
 ): string[] | null {
     const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
@@ -755,6 +756,22 @@ export function resolveContextualSpotlightTargets(
             },
         ];
         const scopedTargets = configurationTargets.find(({ pattern }) =>
+            pattern.test(path),
+        )?.targets;
+
+        if (scopedTargets) {
+            return [...scopedTargets];
+        }
+    }
+
+    if (permissions.canCreate === false) {
+        const createRestrictedTargets = [
+            {
+                pattern: /^\/branches\/\d+\/transfers$/,
+                targets: ['workspace-overview', 'workspace-list'],
+            },
+        ];
+        const scopedTargets = createRestrictedTargets.find(({ pattern }) =>
             pattern.test(path),
         )?.targets;
 
@@ -810,7 +827,7 @@ export function resolveContextualSpotlightTargets(
             },
             {
                 pattern: /^\/branches\/\d+\/members$/,
-                targets: ['workspace-members'],
+                targets: ['workspace-overview', 'workspace-members'],
             },
         ];
         const scopedTargets = readOnlyTargets.find(({ pattern }) =>
