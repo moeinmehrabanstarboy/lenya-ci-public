@@ -10019,3 +10019,13 @@ Six tests were added for:
 - Live branch comparison: 156 commits ahead / 36 behind current `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. This is diverged. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - Weighted mission estimate approximately 83%. Remaining: structured lot/serial/expiry allocations linked to immutable stock movements; GS1 mandatory associations/applicability and remaining sector AIs; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Continue only on `feature/lenya-universal-scanner`; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer deep lot-genealogy persistence until owner-approved reconciliation with newer inventory contracts.
+
+
+## Universal Scanner — camera privacy lifecycle hardening — 2026-12-26
+
+- Feature implementation/test head: 428bfc370e769d97474309283efc366a3d1f881e; scanner checkpoint sync: 908c5c5092a9c1819700f50cfa8192ce4ce1395d.
+- Camera stream now stops when the page becomes hidden and will not auto-restart when the page returns. Starting the camera while hidden is blocked; existing HID scanner path remains available. Added integration contract for this lifecycle.
+- Exact-head CI for 428bfc370e769d97474309283efc366a3d1f881e: Tests pending, Security Audit queued, Operations MySQL pending. Static source verification only; no runtime suite pass claimed.
+- Live comparison at implementation time: 160 ahead / 36 behind development; common base 750458485f80ac9a5798574208905e6bccbc0843. development observed at 6706a85bc2f6bd7095e5687a796df487a44424ff. main unchanged at 0339f608ea3055254128e7008210a1311838a14d.
+- Remaining acceptance: exact-head CI green; divergence reconciliation with explicit authorization; real camera and USB/Bluetooth HID tests on desktop/mobile browsers; accessibility/keyboard/screen-reader review; no physical device acceptance claimed.
+- Work only on feature/lenya-universal-scanner; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
