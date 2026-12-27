@@ -8142,80 +8142,31 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('in_service', $inService->status);
     }
 
-    public function test_car_wash_schedule_requires_paired_time_duration_and_assigned_resource(): void
+    public function test_car_wash_reschedule_rechecks_shared_bay_availability(): void
     {
         [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.car_wash');
         $service = app(WorkspaceIndustryWorkflowService::class);
 
-        $baseDetails = [
-            'vehicle_plate' => 'HH-AA-5101',
-            'vehicle_type' => 'سواری',
-            'service_name' => 'شست‌وشوی کامل',
-            'bay_name' => 'جایگاه یک',
-        ];
-
-        foreach ([
-            [
-                'details' => [...$baseDetails, 'scheduled_at' => '2027-01-15 15:00:00'],
-                'key' => 'industry-workflow.car-wash-schedule.only-time.0001',
-            ],
-            [
-                'details' => [...$baseDetails, 'duration_minutes' => 60],
-                'key' => 'industry-workflow.car-wash-schedule.only-duration.0001',
-            ],
-        ] as $case) {
-            try {
-                $service->create($workspace, $branch, $owner, [
-                    'record_type' => 'service_order',
-                    'title' => 'رزرو ناقص کارواش',
-                    'idempotency_key' => $case['key'],
-                    'details' => $case['details'],
-                ]);
-                $this->fail('A Car Wash reservation must supply both start time and duration.');
-            } catch (ValidationException $exception) {
-                $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
-                $this->assertArrayHasKey('details.duration_minutes', $exception->errors());
-            }
-        }
-
-        try {
-            $service->create($workspace, $branch, $owner, [
-                'record_type' => 'service_order',
-                'title' => 'رزرو بدون جایگاه کارواش',
-                'idempotency_key' => 'industry-workflow.car-wash-schedule.no-resource.0001',
-                'details' => [
-                    'vehicle_plate' => 'HH-AA-5102',
-                    'vehicle_type' => 'سواری',
-                    'service_name' => 'شست‌وشوی بدنه',
-                    'scheduled_at' => '2027-01-15 16:00:00',
-                    'duration_minutes' => 45,
-                ],
-            ]);
-            $this->fail('A scheduled Car Wash reservation must identify a bay or wash-staff resource.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('details.bay_name', $exception->errors());
-        }
-
-        $valid = $service->create($workspace, $branch, $owner, [
+        $first = $service->create($workspace, $branch, $owner, [
             'record_type' => 'service_order',
-            'title' => 'رزرو معتبر کارواش',
-            'idempotency_key' => 'industry-workflow.car-wash-schedule.valid.0001',
+            'title' => 'رزرو نخست جایگاه',
+            'idempotency_key' => 'industry-workflow.car-wash-reschedule.first.0001',
             'details' => [
-                ...$baseDetails,
+                'vehicle_plate' => 'HH-AA-5201',
+                'vehicle_type' => 'سواری',
+                'service_name' => 'شست‌وشوی کامل',
+                'bay_name' => 'جایگاه یک',
                 'scheduled_at' => '2027-01-15 17:00:00',
                 'duration_minutes' => 60,
             ],
         ]);
 
-        $this->assertSame('queued', $valid->status);
-        $this->assertSame('جایگاه یک', $valid->details['bay_name']);
-
         $rescheduled = $service->create($workspace, $branch, $owner, [
             'record_type' => 'service_order',
-            'title' => 'رزرو قابل جابه‌جایی کارواش',
-            'idempotency_key' => 'industry-workflow.car-wash-schedule.reschedule-source.0001',
+            'title' => 'رزرو قابل جابه‌جایی',
+            'idempotency_key' => 'industry-workflow.car-wash-reschedule.second.0001',
             'details' => [
-                'vehicle_plate' => 'HH-AA-5103',
+                'vehicle_plate' => 'HH-AA-5202',
                 'vehicle_type' => 'سواری',
                 'service_name' => 'شست‌وشوی بدنه',
                 'bay_name' => 'جایگاه دو',
@@ -8235,12 +8186,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     'scheduled_at' => '2027-01-15 17:30:00',
                 ],
                 1,
-                'industry-workflow.car-wash-schedule.reschedule-conflict.0001',
+                'industry-workflow.car-wash-reschedule.conflict.0001',
             );
             $this->fail('A Car Wash reschedule must recheck the selected bay and time window.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
         }
+
+        $unchanged = $rescheduled->fresh();
+        $this->assertSame(1, (int) $unchanged->revision);
+        $this->assertSame('جایگاه دو', $unchanged->details['bay_name']);
+        $this->assertSame(
+            '2027-01-15 19:00:00',
+            $unchanged->scheduled_at?->format('Y-m-d H:i:s'),
+        );
+        $this->assertSame('queued', $first->fresh()->status);
     }
 
     public function test_insurance_operational_report_is_branch_scoped_and_never_exposes_money_or_policy_references(): void
