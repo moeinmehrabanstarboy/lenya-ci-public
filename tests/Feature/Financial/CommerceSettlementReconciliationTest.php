@@ -1583,7 +1583,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
                 'locked-settlement-payout.csv',
                 implode("\n", [
                     'date,amount,currency,description,reference',
-                    $date.',9.0000,USD,واریز تسویه کانال فروش,'.strtolower($payoutReference),
+                    $date.',9.0000,USD,واریز تسویه کانال فروش,'.$payoutReference,
                 ]),
             ),
             (int) $account->getKey(),
@@ -1594,6 +1594,12 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ->where('import_id', $import['importId'])
             ->value('id');
         $this->assertGreaterThan(0, $bankTransactionId);
+
+        DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $bankTransactionId)
+            ->update(['external_reference' => strtolower($payoutReference)]);
 
         try {
             DB::table('financial_commerce_settlement_bank_matches')->insert([
@@ -1615,6 +1621,12 @@ final class CommerceSettlementReconciliationTest extends TestCase
         }
 
         $this->assertDatabaseCount('financial_commerce_settlement_bank_matches', 0);
+
+        DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $bankTransactionId)
+            ->update(['external_reference' => $payoutReference]);
 
         $settlements->linkBankPayout(
             (int) $workspace->getKey(),
@@ -1639,6 +1651,7 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ['status' => 'ignored'],
             ['amount' => '10.0000'],
             ['external_reference' => 'PAYOUT-TAMPERED-0001'],
+            ['external_reference' => strtolower($payoutReference)],
         ] as $mutation) {
             try {
                 DB::table('financial_bank_transactions')

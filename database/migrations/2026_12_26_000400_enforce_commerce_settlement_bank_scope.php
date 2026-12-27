@@ -203,7 +203,7 @@ AND (
     OR NEW.transaction_date <> OLD.transaction_date
     OR NEW.amount <> OLD.amount
     OR NEW.currency <> OLD.currency
-    OR NEW.external_reference IS NOT OLD.external_reference
+    OR (NEW.external_reference COLLATE BINARY) IS NOT (OLD.external_reference COLLATE BINARY)
     OR NEW.status = 'ignored'
 )
 BEGIN
@@ -264,7 +264,7 @@ BEGIN
         OR NOT (NEW.transaction_date <=> OLD.transaction_date)
         OR NOT (NEW.amount <=> OLD.amount)
         OR NOT (NEW.currency <=> OLD.currency)
-        OR NOT (NEW.external_reference <=> OLD.external_reference)
+        OR NOT (BINARY NEW.external_reference <=> BINARY OLD.external_reference)
         OR NEW.status = 'ignored'
     ) THEN
         SIGNAL SQLSTATE '45000'

@@ -4562,3 +4562,10 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - The migration preflights existing data and fails closed if both representations are already linked. Rollback keeps the additional trigger while any settlement evidence exists and only drops it after the evidence tables are empty.
 - Extended `test_refund_record_settlement_match_is_safe_to_retry` with a direct database insert attempt that bypasses the service and tries to match the parent credit note after its refund record is linked. The database must reject this duplicate representation.
 - Exact-head SQLite, MySQL 8.4 and Security Audit are required; source inspection alone is not a pass.
+
+
+### Exact payout-reference mutation and fixture correction — 2026-12-26
+
+- Corrected the case-sensitivity regression fixture so it temporarily changes the imported bank reference to a lowercase variant, proves a direct settlement-bank-match insert is rejected, restores the exact original reference, and then exercises the successful service link. The successful-link flow no longer receives the intentionally mismatched reference.
+- Hardened linked-bank update triggers to compare external references byte-for-byte on both SQLite and MySQL. Added a case-only mutation attempt after settlement linking so a case-insensitive MySQL collation cannot weaken immutable payout provenance.
+- Exact-head CI for the previous commit is superseded by this correction; all full-suite and migration rollback/reapply results must be collected again for the new head.
