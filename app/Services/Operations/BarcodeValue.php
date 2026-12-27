@@ -63,10 +63,16 @@ final class BarcodeValue
         '7020' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
         '7021' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
         '7022' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
+        '8001' => ['min' => 14, 'max' => 14, 'numeric' => true, 'valid_lengths' => [14]],
         '8002' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
         '8003' => ['min' => 14, 'max' => 30, 'numeric_prefix' => 14, 'prefix_starts_with' => '0', 'suffix_character_set' => 'x', 'check_digit_length' => 14],
         '8004' => ['min' => 1, 'max' => 30, 'character_set' => 'x'],
+        '8005' => ['min' => 6, 'max' => 6, 'numeric' => true, 'valid_lengths' => [6]],
         '8008' => ['min' => 8, 'max' => 12, 'numeric' => true, 'valid_lengths' => [8, 10, 12], 'date_time' => true],
+        '8010' => ['min' => 5, 'max' => 30, 'character_set' => 'y'],
+        '8011' => ['min' => 1, 'max' => 12, 'numeric' => true, 'no_leading_zero' => true],
+        '8012' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
+        '8013' => ['min' => 1, 'max' => 25, 'character_set' => 'x'],
     ];
 
     private const GS1_MEASURE_AI_PREFIXES = [
@@ -421,6 +427,22 @@ final class BarcodeValue
                 'value' => 'وضعیت بازبینی GS1 باید همراه وضعیت عملکرد و GTIN یا شناسه قطعه کالا باشد.',
             ]);
         }
+
+        if (isset($parsed['8001']) && ! isset($parsed['01'])) {
+            throw ValidationException::withMessages(['value' => 'ابعاد رول GS1 باید همراه GTIN کالا باشد.']);
+        }
+
+        if (isset($parsed['8005']) && ! $hasGtin) {
+            throw ValidationException::withMessages(['value' => 'قیمت به‌ازای واحد GS1 باید همراه GTIN یا شناسه محتویات واحد لجستیکی باشد.']);
+        }
+
+        if (isset($parsed['8011']) && ! isset($parsed['8010'])) {
+            throw ValidationException::withMessages(['value' => 'شماره سریال قطعه GS1 باید همراه شناسه قطعه باشد.']);
+        }
+
+        if (isset($parsed['8012']) && ! $hasTradeItemKey) {
+            throw ValidationException::withMessages(['value' => 'نسخه نرم‌افزار GS1 باید همراه GTIN یا شناسه قطعه کالا باشد.']);
+        }
     }
 
     /**
@@ -504,6 +526,7 @@ final class BarcodeValue
                 'valid_lengths' => $rule['valid_lengths'] ?? null,
                 'date_time' => ($rule['date_time'] ?? false) === true,
                 'date_pair' => ($rule['date_pair'] ?? false) === true,
+                'no_leading_zero' => ($rule['no_leading_zero'] ?? false) === true,
             ];
         }
 
@@ -559,7 +582,8 @@ final class BarcodeValue
      *   character_set: string|null,
      *   check_digit_length: int,
      *   date: bool,
-     *   date_pair: bool
+     *   date_pair: bool,
+     *   no_leading_zero: bool
      * } $meta
      */
     private static function validateGs1AiData(string $ai, string $data, array $meta, int $currentYear): void
@@ -595,6 +619,13 @@ final class BarcodeValue
         } elseif ($meta['character_set'] === 'x'
             && preg_match('/^[!%-?A-Z_a-z"]+$/', $data) !== 1) {
             throw ValidationException::withMessages(['value' => 'داده متنی GS1 دارای نویسه غیرمجاز است.']);
+        } elseif ($meta['character_set'] === 'y'
+            && preg_match('/^[A-Z0-9\/#-]{5,30}$/', $data) !== 1) {
+            throw ValidationException::withMessages(['value' => 'شناسه قطعه GS1 باید فقط حروف بزرگ، ارقام یا نویسه‌های مجاز داشته باشد.']);
+        }
+
+        if ($meta['no_leading_zero'] && strlen($data) > 1 && str_starts_with($data, '0')) {
+            throw ValidationException::withMessages(['value' => 'شماره سریال قطعه GS1 نباید با صفر آغاز شود.']);
         }
 
         if ($meta['check_digit_length'] > 0
