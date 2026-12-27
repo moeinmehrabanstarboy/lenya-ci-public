@@ -768,6 +768,205 @@ class InventoryTraceabilityService
     }
 
     /**
+     * Restore the exact lot/serial identities from the original sale movement.
+     * Previous returns for the same order item are subtracted before allocating
+     * the new positive movement, so partial returns cannot restore stock twice.
+     */
+    public function restoreSaleReturnMovement(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+        int $saleOrderId,
+        int $saleOrderItemId,
+        int $originalSaleMovementId,
+        int $returnId,
+        int $returnMovementId,
+        User $actor,
+    ): void {
+        $origin = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('id', $originalSaleMovementId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
+
+        $returned = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('id', $returnMovementId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
+
+        if (! $origin || $origin->type !== 'sale'
+            || $origin->reference_type !== 'sale_order'
+            || (int) $origin->reference_id !== $saleOrderId
+            || Decimal::compare((string) $origin->quantity, '0') >= 0
+            || ! $returned || $returned->type !== 'sale_return'
+            || $returned->reference_type !== 'sale_return'
+            || (int) $returned->reference_id !== $returnId
+            || Decimal::compare((string) $returned->quantity, '0') <= 0) {
+            $this->invalid('گردش فروش یا مرجوعی برای بازگرداندن شناسه‌های ردیابی معتبر نیست.');
+        }
+
+        if (DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('movement_id', $returnMovementId)
+            ->exists()) {
+            $this->invalid('ردیابی این گردش مرجوعی قبلاً ثبت شده است.');
+        }
+
+        $soldAllocations = DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('movement_id', $originalSaleMovementId)
+            ->orderBy('id')
+            ->get(['traceability_unit_id', 'quantity']);
+
+        // Sales finalized before lot/serial support can legitimately have no
+        // traceability allocations. Never manufacture an identity on return.
+        if ($soldAllocations->isEmpty()) {
+            return;
+        }
+
+        $returnHeader = DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $returnId)
+            ->where('sale_order_id', $saleOrderId)
+            ->first(['id', 'idempotency_key']);
+
+        if (! $returnHeader) {
+            $this->invalid('سند اصلی مرجوعی فروش برای بازیابی ردیابی پیدا نشد.');
+        }
+
+        $priorReturns = DB::table('operations_sales_return_items as items')
+            ->join('operations_sales_returns as returns', function ($join): void {
+                $join->on('returns.id', '=', 'items.sale_return_id')
+                    ->on('returns.tenant_id', '=', 'items.tenant_id')
+                    ->on('returns.workspace_id', '=', 'items.workspace_id');
+            })
+            ->where('items.tenant_id', $tenantId)
+            ->where('items.workspace_id', $workspaceId)
+            ->where('items.sale_order_item_id', $saleOrderItemId)
+            ->where('returns.sale_order_id', $saleOrderId)
+            ->where('returns.id', '!=', $returnId)
+            ->orderBy('returns.id')
+            ->get(['returns.id', 'returns.idempotency_key']);
+
+        $priorMovementIds = [];
+        foreach ($priorReturns as $priorReturn) {
+            $priorKey = hash(
+                'sha256',
+                (string) $priorReturn->idempotency_key.':'.$saleOrderItemId,
+            );
+            $priorMovementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->where('type', 'sale_return')
+                ->where('reference_type', 'sale_return')
+                ->where('reference_id', $priorReturn->id)
+                ->where('idempotency_key', $priorKey)
+                ->value('id');
+
+            if ($priorMovementId > 0) {
+                $priorMovementIds[] = $priorMovementId;
+            }
+        }
+
+        $alreadyReturned = [];
+        if ($priorMovementIds !== []) {
+            $previous = DB::table('operations_inventory_movement_traceability')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $productId)
+                ->whereIn('movement_id', $priorMovementIds)
+                ->get(['traceability_unit_id', 'quantity']);
+
+            foreach ($previous as $allocation) {
+                $unitId = (int) $allocation->traceability_unit_id;
+                $alreadyReturned[$unitId] = Decimal::add(
+                    $alreadyReturned[$unitId] ?? '0.0000',
+                    (string) $allocation->quantity,
+                );
+            }
+        }
+
+        $remaining = Decimal::add((string) $returned->quantity, '0');
+        $allocations = [];
+
+        foreach ($soldAllocations as $sold) {
+            if (Decimal::compare($remaining, '0') <= 0) {
+                break;
+            }
+
+            $unitId = (int) $sold->traceability_unit_id;
+            $soldQuantity = Decimal::add((string) $sold->quantity, '0');
+            $returnedQuantity = $alreadyReturned[$unitId] ?? '0.0000';
+            $available = Decimal::subtract($soldQuantity, $returnedQuantity);
+
+            if (Decimal::compare($available, '0') < 0) {
+                $this->invalid('تاریخچه مرجوعی از مقدار ردیابی‌شده فروش اصلی بیشتر است.');
+            }
+            if (Decimal::compare($available, '0') === 0) {
+                continue;
+            }
+
+            $unitKind = DB::table('operations_inventory_traceability_units')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $productId)
+                ->where('id', $unitId)
+                ->value('kind');
+
+            if ($unitKind === 'serial') {
+                if (Decimal::compare($available, '1.0000') !== 0) {
+                    $this->invalid('مقدار قابل مرجوعی شماره سریال با تاریخچه فروش سازگار نیست.');
+                }
+                if (Decimal::compare($remaining, '1.0000') < 0) {
+                    $this->invalid('مرجوعی بخشی از یک واحد دارای شماره سریال مجاز نیست.');
+                }
+                $allocationQuantity = '1.0000';
+            } else {
+                $allocationQuantity = Decimal::compare($available, $remaining) <= 0
+                    ? $available
+                    : $remaining;
+            }
+
+            $allocations[] = [
+                'traceability_unit_id' => $unitId,
+                'quantity' => $allocationQuantity,
+            ];
+            $remaining = Decimal::subtract($remaining, $allocationQuantity);
+        }
+
+        if (Decimal::compare($remaining, '0') !== 0) {
+            $this->invalid('مقدار مرجوعی از شناسه‌های ردیابی باقی‌مانده در فروش اصلی بیشتر است.');
+        }
+
+        foreach ($allocations as $allocation) {
+            DB::table('operations_inventory_movement_traceability')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'product_id' => $productId,
+                'movement_id' => $returnMovementId,
+                'traceability_unit_id' => $allocation['traceability_unit_id'],
+                'quantity' => $allocation['quantity'],
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+            ]);
+        }
+    }
+
+    /**
      * Prepare an exact lot/serial reconciliation for one stocktake product row.
      *
      * The caller must pass quantities already converted to the product stock
