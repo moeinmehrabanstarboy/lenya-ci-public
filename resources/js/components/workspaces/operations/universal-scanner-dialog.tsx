@@ -11,6 +11,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { KeyboardWedgeAdapter, MultiScanSession } from '@/lib/universal-scanner-core.mjs';
+import { formatDecimalAmount, sumDecimalAmounts } from '@/lib/finance';
 
 export type ScanQueueItem = {
     id: string;
@@ -253,6 +254,8 @@ export default function UniversalScannerDialog({
                 );
             } else if (result?.status === 'queue-limit') {
                 setMessage('ظرفیت صف اسکن پر شده است؛ ابتدا اقلام را اعمال یا حذف کنید.');
+            } else if (result?.status === 'quantity-limit') {
+                setMessage('مقدار این قلم به سقف مجاز رسیده است؛ مقدار را بازبینی یا یک ردیف جداگانه ثبت کنید.');
             }
         } catch (error) {
             const errorText = error instanceof Error ? error.message : 'ارتباط با سرویس شناسایی بارکد برقرار نشد.';
@@ -518,7 +521,7 @@ export default function UniversalScannerDialog({
 
     const knownItems = items.filter((item) => item.status === 'matched');
     const unknownItems = items.filter((item) => item.status !== 'matched');
-    const totalQuantity = items.reduce((sum, item) => sum + Number(item.quantity), 0);
+    const totalQuantity = sumDecimalAmounts(items.map((item) => item.quantity)) ?? '0.0000';
 
     return (
         <Dialog
@@ -671,7 +674,7 @@ export default function UniversalScannerDialog({
                     </div>
                     <span className="text-xs tabular-nums text-muted-foreground">
                         {quantityEnabled ? 'مجموع تعداد: ' : 'تعداد موارد: '}
-                        {(quantityEnabled ? totalQuantity : items.length).toLocaleString('fa-IR')}
+                        {quantityEnabled ? formatDecimalAmount(totalQuantity) : items.length.toLocaleString('fa-IR')}
                     </span>
                 </div>
 
