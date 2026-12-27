@@ -307,3 +307,11 @@ test('GS1 traceability fields are displayed and serial line quantity remains fix
     assert.match(scannerCore, /GS1_SERIAL_AIS = new Set\(\['21', '250', '8002', '8004', '8006'\]\)/);
     assert.match(scannerCore, /graiHasSerial = typeof gs1\?\.\['8003'\] === 'string' && gs1\['8003'\]\.length > 14/);
 });
+
+
+test('camera capture stops when the document is hidden and requires an explicit restart', () => {
+    assert.match(scannerDialog, /addEventListener\('visibilitychange', handleVisibilityChange\)/);
+    assert.match(scannerDialog, /document\.visibilityState !== 'hidden'/);
+    assert.match(scannerDialog, /stopCamera\(\);\s*setMessage\('برای حفظ حریم خصوصی/);
+    assert.match(scannerDialog, /if \(document\.visibilityState === 'hidden'\)[\s\S]*?return;/);
+});
