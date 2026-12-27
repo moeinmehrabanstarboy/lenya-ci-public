@@ -264,8 +264,9 @@ final class BarcodeValue
      *
      * @return array<string, string>
      */
-    public static function parseGs1(string $value): array
+    public static function parseGs1(string $value, ?int $currentYear = null): array
     {
+        $currentYear ??= (int) gmdate('Y');
         $value = self::normalize($value);
         foreach ([']C1', ']d2', ']Q3', ']e0'] as $symbologyIdentifier) {
             if (str_starts_with($value, $symbologyIdentifier)) {
@@ -278,12 +279,12 @@ final class BarcodeValue
         }
 
         $parsed = [];
-        $addElement = static function (string $ai, string $data) use (&$parsed): void {
+        $addElement = static function (string $ai, string $data) use (&$parsed, $currentYear): void {
             if (array_key_exists($ai, $parsed)) {
                 throw ValidationException::withMessages(['value' => 'شناسه کاربردی تکراری در داده GS1 مجاز نیست.']);
             }
 
-            self::validateGs1AiData($ai, $data, self::gs1AiMetadata($ai));
+            self::validateGs1AiData($ai, $data, self::gs1AiMetadata($ai), $currentYear);
             $parsed[$ai] = $data;
         };
 
@@ -494,7 +495,7 @@ final class BarcodeValue
      *   date: bool
      * } $meta
      */
-    private static function validateGs1AiData(string $ai, string $data, array $meta): void
+    private static function validateGs1AiData(string $ai, string $data, array $meta, int $currentYear): void
     {
         $length = strlen($data);
         if ($length < $meta['min'] || $length > $meta['max']
@@ -534,7 +535,7 @@ final class BarcodeValue
             throw ValidationException::withMessages(['value' => 'رقم کنترلی شناسه کاربردی GS1 معتبر نیست.']);
         }
 
-        if ($meta['date'] && ! self::isValidGs1Date($data)) {
+        if ($meta['date'] && ! self::isValidGs1Date($data, $currentYear)) {
             throw ValidationException::withMessages(['value' => 'تاریخ شناسه کاربردی GS1 معتبر نیست.']);
         }
 
@@ -547,7 +548,7 @@ final class BarcodeValue
             $minute = $length >= 10 ? (int) substr($data, 8, 2) : 0;
             $second = $length >= 12 ? (int) substr($data, 10, 2) : 0;
             if (
-                ! self::isValidGs1Date(substr($data, 0, 6))
+                ! self::isValidGs1Date(substr($data, 0, 6), $currentYear)
                 || $hour > 23
                 || $minute > 59
                 || $second > 59
@@ -557,13 +558,24 @@ final class BarcodeValue
         }
     }
 
-    private static function isValidGs1Date(string $value): bool
+    private static function isValidGs1Date(string $value, int $currentYear): bool
     {
         if (preg_match('/^\\d{6}$/', $value) !== 1) {
             return false;
         }
 
-        $year = 2000 + (int) substr($value, 0, 2);
+        $twoDigitYear = (int) substr($value, 0, 2);
+        $difference = $twoDigitYear - ($currentYear % 100);
+        $year = intdiv($currentYear, 100) * 100 + $twoDigitYear;
+
+        // GS1 General Specifications §7.12: the encoded year is interpreted
+        // relative to the current year within a 49-year past / 50-year future
+        // window, rather than always assuming the 2000–2099 century.
+        if ($difference >= 51) {
+            $year -= 100;
+        } elseif ($difference <= -50) {
+            $year += 100;
+        }
         $month = (int) substr($value, 2, 2);
         $day = (int) substr($value, 4, 2);
 
