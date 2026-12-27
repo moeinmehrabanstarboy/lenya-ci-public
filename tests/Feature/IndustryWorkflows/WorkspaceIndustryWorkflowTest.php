@@ -987,6 +987,52 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ],
                 '2027-01-15 14:00:00',
             ],
+            [
+                'commercial.car_wash',
+                'service_order',
+                [
+                    'vehicle_plate' => 'HH-AA-3001',
+                    'vehicle_type' => 'سواری',
+                    'service_name' => 'شست‌وشوی کامل',
+                    'bay_name' => 'جایگاه کارواش یک',
+                    'wash_staff_reference' => 'WASH-STAFF-A',
+                    'scheduled_at' => '2027-01-15 15:00:00',
+                    'duration_minutes' => 60,
+                ],
+                [
+                    'vehicle_plate' => 'HH-AA-3002',
+                    'vehicle_type' => 'سواری',
+                    'service_name' => 'شست‌وشوی بدنه',
+                    'bay_name' => 'جایگاه کارواش یک',
+                    'wash_staff_reference' => 'WASH-STAFF-B',
+                    'scheduled_at' => '2027-01-15 15:30:00',
+                    'duration_minutes' => 30,
+                ],
+                '2027-01-15 16:00:00',
+            ],
+            [
+                'commercial.car_wash',
+                'service_order',
+                [
+                    'vehicle_plate' => 'HH-AA-3003',
+                    'vehicle_type' => 'شاسی‌بلند',
+                    'service_name' => 'شست‌وشوی کامل',
+                    'bay_name' => 'جایگاه کارواش دو',
+                    'wash_staff_reference' => 'WASH-STAFF-C',
+                    'scheduled_at' => '2027-01-15 17:00:00',
+                    'duration_minutes' => 60,
+                ],
+                [
+                    'vehicle_plate' => 'HH-AA-3004',
+                    'vehicle_type' => 'شاسی‌بلند',
+                    'service_name' => 'شست‌وشوی بدنه',
+                    'bay_name' => 'جایگاه کارواش سه',
+                    'wash_staff_reference' => 'WASH-STAFF-C',
+                    'scheduled_at' => '2027-01-15 17:30:00',
+                    'duration_minutes' => 30,
+                ],
+                '2027-01-15 18:00:00',
+
         ];
 
         $expectedTotal = 0;
@@ -12384,4 +12430,83 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ];
     }
+
+    public function test_car_wash_planned_orders_require_a_complete_slot_and_assigned_resource(): void
+    {
+        [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.car_wash');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $baseDetails = [
+            'vehicle_plate' => 'HH-AA-4001',
+            'vehicle_type' => 'سواری',
+            'service_name' => 'شست‌وشوی کامل',
+        ];
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'service_order',
+                'title' => 'نوبت ناقص بدون مدت',
+                'idempotency_key' => 'industry-workflow.car-wash-slot.missing-duration.0001',
+                'details' => [
+                    ...$baseDetails,
+                    'bay_name' => 'جایگاه کارواش چهار',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                ],
+            ]);
+            $this->fail('A scheduled car-wash order must include its duration.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.duration_minutes', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'service_order',
+                'title' => 'نوبت ناقص بدون زمان',
+                'idempotency_key' => 'industry-workflow.car-wash-slot.missing-start.0001',
+                'details' => [
+                    ...$baseDetails,
+                    'bay_name' => 'جایگاه کارواش چهار',
+                    'duration_minutes' => 45,
+                ],
+            ]);
+            $this->fail('A car-wash duration must have a scheduled start.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'service_order',
+                'title' => 'نوبت بدون منبع',
+                'idempotency_key' => 'industry-workflow.car-wash-slot.missing-resource.0001',
+                'details' => [
+                    ...$baseDetails,
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 45,
+                ],
+            ]);
+            $this->fail('A scheduled car-wash order must identify its bay or wash-staff reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.bay_name', $exception->errors());
+        }
+
+        $scheduled = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'service_order',
+            'title' => 'نوبت با مسئول مشخص',
+            'idempotency_key' => 'industry-workflow.car-wash-slot.staff-only.0001',
+            'details' => [
+                ...$baseDetails,
+                'wash_staff_reference' => 'WASH-STAFF-ONLY-001',
+                'scheduled_at' => '2027-01-15 10:00:00',
+                'duration_minutes' => 45,
+            ],
+        ]);
+
+        $this->assertSame(
+            '2027-01-15 10:00:00',
+            $scheduled->scheduled_at?->format('Y-m-d H:i:s'),
+        );
+        $this->assertSame(45, (int) $scheduled->details['duration_minutes']);
+    }
+
+
 }
