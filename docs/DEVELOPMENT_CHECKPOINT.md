@@ -10476,3 +10476,16 @@ Six tests were added for:
 - Current `development`: `cf6bd68a21addeb577d85fd72d3226de75b93df5`; compare remains diverged (301 ahead / 213 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - PR #181 remains open, unmerged, and still targets `main`; no retarget, rebase, merge or cherry-pick was performed.
 - NEXT: inspect exact-head CI and fix only evidence-backed failures; continue the additive lot/serial allocation design against the immutable `applyStock()` movement path; complete camera/HID browser, Axe and owner-side WAMP acceptance. GS1 supplementary data remains protected from product-wide alias storage and is not yet persisted as inventory genealogy.
+
+
+## Universal Scanner — legacy supplemental GS1 regression fixture correction — 2026-12-27
+
+- Latest code/test commit: `fd82589b64d916a46081e7cc22ad1e7a3dfa511c` on `feature/lenya-universal-scanner`; previous HEAD: `98a0445e8aedc9a37f97f1ddc00b696e56fb90a3`.
+- Exact-head CI for `98a0445`: SQLite suite failed only at `test_legacy_supplemental_gs1_values_are_not_backfilled_or_resolved_as_product_barcodes` (2,058 tests, 1 failure); MySQL suite had the same one failure (2,055 passed, 1 failed); security audit passed on push and pull-request runs.
+- Root cause was a test-fixture mismatch, not a resolver defect: the test created a product with a legitimate UPC-A primary identifier (which is correctly registered as an active alias), then directly rewrote only the legacy `operations_products.barcode` column to a GS1 lot payload. Resolver behavior correctly continued to find the still-valid GTIN alias, contrary to the test's expected `unknown`.
+- Corrected the legacy-only fixture to create the product without a primary barcode before injecting the historical supplemental GS1 value. This isolates the intended assertion: a full GS1 lot payload stored only in the legacy product column is not backfilled or treated as a product-wide identifier. Existing positive coverage for a GS1 scan resolving through a separately registered GTIN alias remains intact.
+- Changed file: `tests/Feature/Operations/UniversalScannerServiceTest.php`. No production behavior changed in this correction.
+- Exact-head CI for `fd82589` must be checked before claiming a pass; local PHP/Node/browser/device tests were not run in this environment.
+- At review time, `development` was `cf6bd68a21addeb577d85fd72d3226de75b93df5`; compare was diverged (303 ahead / 213 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). No history reconciliation is permitted without a deliberate plan.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #181 remains open against `main`; it was not retargeted, modified, or merged. No rebase, merge, cherry-pick or force push was performed.
+- NEXT: inspect exact-head CI for `fd82589`; after it is green, continue the documented remaining lot/serial inventory genealogy design and implementation against immutable inventory movement references, followed by browser/Axe/camera/HID and owner-side WAMP acceptance.
