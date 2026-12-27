@@ -7163,7 +7163,7 @@ final class WorkspaceIndustryWorkflowService
 
                     try {
                         CarbonImmutable::parse($scheduledAt);
-                    } catch (\\Throwable) {
+                    } catch (\Throwable) {
                         throw ValidationException::withMessages([
                             'details.scheduled_at' => 'زمان برنامه‌ریزی کارواش معتبر نیست.',
                         ]);
