@@ -3436,6 +3436,8 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['Announcement inbox', announcementInboxPage],
         ['Account privacy', accountPrivacyPage],
         ['AI assistant composer', assistantComposer],
+        ['Store purchase payments', storePurchasePaymentsPage],
+        ['Payroll reports', payrollReportsPage],
         ['Budgets', budgetsPage],
         ['Data exchange import', dataExchangeImportPage],
         ['Data exchange', dataExchangePage],
