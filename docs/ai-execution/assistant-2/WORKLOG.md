@@ -622,3 +622,13 @@
 - Search matching uses the same normalization for query, group title/description, item title/description and keywords. No permissions, route list, ranking, pin or usage behavior changed.
 - Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security remain to be verified.
 - NEXT_ACTION: continue the remaining search, responsive and accessibility gaps.
+
+
+## Assistant 2 UX — Branch report route-specific Spotlight — 2026-12-26
+
+- Replaced generic workspace targets on the branch report page with dedicated overview, filters and results IDs.
+- Updated the exact `/workspaces/{workspace}/branch-reports` resolver entry and retained the existing `financial-reports-and-data` article mapping.
+- Added frontend coverage for resolver output, article slug, Laravel GET route existence and the three real page targets.
+- No report filters, queries, aggregation, permission, tenant isolation, export or persistence behavior changed.
+- Exact-head formatting, frontend suite/build, Browser/Axe and Security still require verification.
+- NEXT_ACTION: continue the remaining route-specific guide and accessibility audit.
