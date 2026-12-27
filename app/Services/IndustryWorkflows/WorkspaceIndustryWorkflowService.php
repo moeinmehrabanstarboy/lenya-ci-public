@@ -3644,7 +3644,6 @@ final class WorkspaceIndustryWorkflowService
         $selectColumns = [
             'record_type',
             'reference',
-            'title',
             'status',
             'scheduled_at',
             'due_on',
