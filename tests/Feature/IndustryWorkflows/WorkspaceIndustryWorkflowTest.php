@@ -8190,7 +8190,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             return $item->refresh();
         };
 
-        $makeOrder('IN-SERVICE', 'in_service', [
+        $inServiceOrder = $makeOrder('IN-SERVICE', 'in_service', [
             'promised_date' => now()->subDay()->toDateString(),
         ]);
         $makeOrder('READY', 'ready', [
@@ -8211,12 +8211,98 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'promised_date' => now()->subDays(2)->toDateString(),
         ]);
 
+        $makeLabor = function (
+            string $suffix,
+            $targetBranch,
+            string $parentReference,
+            string $workType,
+            string $technician,
+            string $startedAt,
+            string $endedAt,
+            int $breakMinutes,
+            string $status,
+        ) use ($service, $workspace, $owner): IndustryWorkflowItem {
+            $labor = $service->create($workspace, $targetBranch, $owner, [
+                'record_type' => 'labor_entry',
+                'idempotency_key' => 'industry-workflow.auto-service-report-labor-'.$suffix.'.0001',
+                'details' => [
+                    'service_order_reference' => $parentReference,
+                    'technician' => $technician,
+                    'work_type' => $workType,
+                    'started_at' => $startedAt,
+                    'ended_at' => $endedAt,
+                    'break_minutes' => $breakMinutes,
+                    'work_summary' => 'PRIVATE-LABOR-SUMMARY-'.$suffix,
+                ],
+            ]);
+
+            DB::table('industry_workflow_items')
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $targetBranch->getKey())
+                ->where('id', $labor->getKey())
+                ->update(['status' => $status, 'updated_at' => now()]);
+
+            return $labor->refresh();
+        };
+
+        $makeLabor(
+            'APPROVED-INSPECTION',
+            $branch,
+            $inServiceOrder->reference,
+            'inspection',
+            'PRIVATE-LABOR-TECHNICIAN-ONE',
+            now()->subHours(8)->format('Y-m-d H:i:s'),
+            now()->subHours(7)->format('Y-m-d H:i:s'),
+            0,
+            'approved',
+        );
+        $makeLabor(
+            'APPROVED-REPAIR',
+            $branch,
+            $inServiceOrder->reference,
+            'repair',
+            'PRIVATE-LABOR-TECHNICIAN-TWO',
+            now()->subHours(5)->format('Y-m-d H:i:s'),
+            now()->subHours(3)->format('Y-m-d H:i:s'),
+            15,
+            'approved',
+        );
+        $makeLabor(
+            'PENDING-TEST',
+            $branch,
+            $inServiceOrder->reference,
+            'testing',
+            'PRIVATE-LABOR-TECHNICIAN-THREE',
+            now()->subHours(2)->format('Y-m-d H:i:s'),
+            now()->subMinutes(90)->format('Y-m-d H:i:s'),
+            0,
+            'submitted',
+        );
+
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دیگر خدمات خودرو',
             'code' => 'AUTOSERVICEANALYTICS02',
         ]);
         $otherData = $this->autoServiceCaseData('industry-workflow.auto-service-report-other-branch.0001');
-        $service->create($workspace, $otherBranch, $owner, $otherData);
+        $otherOrder = $service->create($workspace, $otherBranch, $owner, $otherData);
+        DB::table('industry_workflow_items')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $otherBranch->getKey())
+            ->where('id', $otherOrder->getKey())
+            ->update(['status' => 'in_service', 'updated_at' => now()]);
+        $makeLabor(
+            'OTHER-BRANCH',
+            $otherBranch,
+            $otherOrder->reference,
+            'diagnosis',
+            'PRIVATE-OTHER-BRANCH-TECHNICIAN',
+            now()->subHours(4)->format('Y-m-d H:i:s'),
+            now()->subHours(3)->format('Y-m-d H:i:s'),
+            0,
+            'approved',
+        );
 
         $report = $service->reportData($workspace, $branch, $owner);
         $analytics = $report['autoServiceAnalytics'];
@@ -8233,6 +8319,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(1, $analytics['missingQualityCheckReference']);
         $this->assertSame(0, $analytics['missingDeliveryEvidence']);
         $this->assertSame(1, $analytics['overduePromisedOrders']);
+        $this->assertSame(1, $analytics['submittedLaborEntries']);
+        $this->assertSame(2, $analytics['approvedLaborEntries']);
+        $this->assertSame(165, $analytics['approvedLaborMinutes']);
+        $this->assertSame(0, $analytics['invalidApprovedLaborEntries']);
+        $laborByType = collect($analytics['approvedLaborByWorkType'])->keyBy('workType');
+        $this->assertSame(1, $laborByType['inspection']['approvedEntries']);
+        $this->assertSame(60, $laborByType['inspection']['approvedMinutes']);
+        $this->assertSame(1, $laborByType['repair']['approvedEntries']);
+        $this->assertSame(105, $laborByType['repair']['approvedMinutes']);
+        $this->assertSame(0, $laborByType['diagnosis']['approvedEntries']);
+        $this->assertSame(0, $laborByType['testing']['approvedEntries']);
 
         $encoded = json_encode($analytics, JSON_THROW_ON_ERROR);
         foreach ([
@@ -8241,6 +8338,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'مشتری آزمون',
             'PRIVATE-INSPECTION-SUMMARY',
             'PRIVATE-TECHNICIAN-NAME',
+            'PRIVATE-LABOR-TECHNICIAN-ONE',
+            'PRIVATE-LABOR-TECHNICIAN-TWO',
+            'PRIVATE-LABOR-SUMMARY-APPROVED-INSPECTION',
+            'PRIVATE-OTHER-BRANCH-TECHNICIAN',
             'AUTOSERVICEANALYTICS02',
         ] as $privateValue) {
             $this->assertStringNotContainsString($privateValue, $encoded);
@@ -8256,6 +8357,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertPrivateNoStoreHeaders($csvResponse);
         $csv = $csvResponse->streamedContent();
         $this->assertStringContainsString('موعد تحویل گذشته', $csv);
+        $this->assertStringContainsString('ثبت زمان تأییدشده', $csv);
+        $this->assertStringContainsString('دقایق تأییدشده', $csv);
+        $this->assertStringContainsString('بازرسی', $csv);
         $this->assertStringNotContainsString('PRIVATE', $csv);
         foreach ([
             'HH-AB-1234',
