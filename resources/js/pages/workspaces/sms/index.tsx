@@ -124,7 +124,7 @@ function SmsTemplateCard({
                         onChange={(event) =>
                             form.setData('category', event.target.value)
                         }
-                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                     >
                         <option value="transactional">تراکنشی</option>
                         <option value="marketing">بازاریابی</option>
@@ -581,7 +581,7 @@ export default function SmsIndex({
                                             e.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     <option value="transactional">
                                         تراکنشی
@@ -645,7 +645,7 @@ export default function SmsIndex({
                                 onChange={(e) =>
                                     sendForm.setData('party_id', e.target.value)
                                 }
-                                className="h-10 w-full rounded-md border bg-background px-3"
+                                className="h-11 w-full rounded-md border bg-background px-3"
                                 required
                             >
                                 <option value="">انتخاب مشتری</option>
@@ -666,7 +666,7 @@ export default function SmsIndex({
                                 onChange={(e) =>
                                     sendForm.setData('category', e.target.value)
                                 }
-                                className="h-10 w-full rounded-md border bg-background px-3"
+                                className="h-11 w-full rounded-md border bg-background px-3"
                             >
                                 <option value="transactional">تراکنشی</option>
                                 <option value="marketing">تبلیغاتی</option>
@@ -732,7 +732,7 @@ export default function SmsIndex({
                                 onChange={(e) =>
                                     bulkForm.setData('category', e.target.value)
                                 }
-                                className="h-10 w-full rounded-md border bg-background px-3"
+                                className="h-11 w-full rounded-md border bg-background px-3"
                             >
                                 <option value="marketing">تبلیغاتی</option>
                                 <option value="transactional">تراکنشی</option>

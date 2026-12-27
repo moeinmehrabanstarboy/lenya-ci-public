@@ -444,7 +444,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 !schemaApprovalForm.data
                                     .confirm_official_schema_review
                             }
-                            className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {schemaApprovalForm.processing
                                 ? 'در حال ثبت تأیید…'
@@ -557,7 +557,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         onChange={(event) =>
                                             selectCredential(event.target.value)
                                         }
-                                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                                     >
                                         <option value="">
                                             انتخاب حافظه و اعتبارنامه
@@ -617,7 +617,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         assignmentForm.processing ||
                                         !assignmentForm.data.tax_credential_id
                                     }
-                                    className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {assignmentForm.processing
                                         ? 'در حال ثبت اتصال…'
@@ -812,7 +812,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     <option value="correction">
                                         اصلاحی (ins=2)
@@ -840,7 +840,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 font-mono"
+                                    className="h-11 w-full rounded-md border bg-background px-3 font-mono"
                                 />
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -854,7 +854,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 font-mono"
+                                    className="h-11 w-full rounded-md border bg-background px-3 font-mono"
                                 />
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -870,7 +870,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 font-mono"
+                                    className="h-11 w-full rounded-md border bg-background px-3 font-mono"
                                 />
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -897,7 +897,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             <button
                                 type="submit"
                                 disabled={lifecycleForm.processing}
-                                className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50"
+                                className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50"
                             >
                                 {lifecycleForm.processing
                                     ? 'در حال ثبت…'

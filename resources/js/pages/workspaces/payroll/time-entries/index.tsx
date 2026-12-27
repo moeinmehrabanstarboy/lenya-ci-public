@@ -199,7 +199,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                 دوره حقوق
                                 <select
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.period_id}
                                     onChange={(event) =>
                                         form.setData(
@@ -223,7 +223,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                 پرسنل
                                 <select
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.employee_id}
                                     onChange={(event) =>
                                         form.setData(
@@ -246,7 +246,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                             <label className="space-y-1 text-sm">
                                 نوع ورودی
                                 <select
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.entry_type}
                                     onChange={(event) =>
                                         form.setData(
@@ -270,7 +270,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                 <PersianDateInput
                                     required
                                     type="date"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.entry_date}
                                     onChange={(event) =>
                                         form.setData(
@@ -287,7 +287,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     type="number"
                                     min={1}
                                     max={1440}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.minutes}
                                     onChange={(event) =>
                                         form.setData(
@@ -302,7 +302,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     <label className="space-y-1 text-sm">
                                         نوع مرخصی
                                         <select
-                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                            className="h-11 w-full rounded-md border bg-background px-3"
                                             value={form.data.leave_type}
                                             onChange={(event) => {
                                                 const leaveType =
@@ -356,7 +356,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                 توضیحات
                                 <input
                                     maxLength={255}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.note}
                                     onChange={(event) =>
                                         form.setData('note', event.target.value)

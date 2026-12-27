@@ -243,7 +243,7 @@ export default function FiscalMemoriesPage(props: Props) {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                                         required
                                     >
                                         <option value="">انتخاب پروفایل</option>

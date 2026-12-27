@@ -92,6 +92,22 @@ const payrollCorrectionsPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/payroll/corrections/index.tsx'),
     'utf8',
 );
+const payrollTimeEntriesPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/payroll/time-entries/index.tsx'),
+    'utf8',
+);
+const workspaceSmsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/sms/index.tsx'),
+    'utf8',
+);
+const fiscalMemoriesPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx'),
+    'utf8',
+);
+const taxSubmissionPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/tax-invoices/submissions/show.tsx'),
+    'utf8',
+);
 const financialAccountsPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/financial-accounts/index.tsx',
@@ -3423,6 +3439,10 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['Cheque reminders', chequeRemindersPage],
         ['Payroll contract revisions', payrollContractRevisionsPage],
         ['Payroll corrections', payrollCorrectionsPage],
+        ['Payroll time entries', payrollTimeEntriesPage],
+        ['SMS settings', workspaceSmsPage],
+        ['Fiscal memories', fiscalMemoriesPage],
+        ['Tax submission', taxSubmissionPage],
     ];
     const interactiveTags = new Set([
         'input',
