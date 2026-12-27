@@ -4492,6 +4492,12 @@ final class ManufacturingService
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $quantity = $this->positiveQuantity($data['quantity'] ?? null);
             $scrap = $this->nonNegativeQuantity($data['scrap_quantity'] ?? '0', 'scrap_quantity');
+            $traceability = $data['traceability'] ?? [];
+            if (! is_array($traceability) || count($traceability) > 100) {
+                throw ValidationException::withMessages([
+                    'traceability' => 'برای هر رسید تولید حداکثر ۱۰۰ شناسه ردیابی مجاز است.',
+                ]);
+            }
             if (Decimal::compare($scrap, '0') < 0) {
                 throw ValidationException::withMessages(['scrap_quantity' => 'مقدار ضایعات نمی‌تواند منفی باشد.']);
             }
@@ -4506,7 +4512,10 @@ final class ManufacturingService
                 (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
                 (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
             );
-            $hash = hash('sha256', json_encode([$orderId, $quantity, $scrap], JSON_THROW_ON_ERROR));
+            $hash = hash('sha256', json_encode(
+                [$orderId, $quantity, $scrap, $traceability],
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+            ));
             $existing = DB::table('manufacturing_production_outputs')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('idempotency_key', $key)->first();
@@ -4577,6 +4586,7 @@ final class ManufacturingService
                 $movementKey,
                 $orderId,
                 'رسید محصول سفارش '.$order->order_number,
+                $traceability,
             );
 
             $movement = DB::table('operations_inventory_movements')
