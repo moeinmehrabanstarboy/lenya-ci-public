@@ -434,6 +434,19 @@ function validateGs1Data(ai, value, metadata, currentYear) {
 
 function validateGs1Associations(parsed) {
     const hasTradeItemKey = Object.hasOwn(parsed, '01') || Object.hasOwn(parsed, '8006');
+    const hasGtin = Object.hasOwn(parsed, '01') || Object.hasOwn(parsed, '02');
+
+    for (const ai of ['7003', '7005', '7006', '7007', '7008', '7009', '7010', '7011']) {
+        if (Object.hasOwn(parsed, ai) && !hasGtin) {
+            throw new Error('This GS1 attribute requires a GTIN or logistic-unit content identifier.');
+        }
+    }
+
+    if (Object.hasOwn(parsed, '7004') && (
+        !Object.hasOwn(parsed, '01') || !Object.hasOwn(parsed, '10')
+    )) {
+        throw new Error('GS1 active potency requires a GTIN and batch or lot number.');
+    }
 
     if (Object.hasOwn(parsed, '7020') && (
         !Object.hasOwn(parsed, '416') || !hasTradeItemKey
