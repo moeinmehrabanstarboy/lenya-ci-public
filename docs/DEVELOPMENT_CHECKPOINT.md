@@ -10273,3 +10273,14 @@ Six tests were added for:
 - No authorization, organization fields, business rules, validation, currency, rounding, status, update or persistence logic changed.
 - Exact-head formatter, frontend suite/build, Browser/Axe and Security must still be verified; no PR or merge; protected `main` remains untouched.
 - NEXT_ACTION: continue route-level UX and accessibility coverage.
+
+
+## Assistant 2 UX — Workspace Settings contextual Spotlights — 2026-12-26
+
+- Active branch: `development`; base HEAD `a278b56ff6607565c81050b995c95069ad05b103`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added four live route targets on `/workspaces/{workspace}/settings`: overview, copy-link, rename form and save action.
+- Workspace archiving is intentionally excluded from contextual guided actions because it is destructive and owner-only; the existing confirmation dialog and server capability enforcement are preserved.
+- Added frontend regression checks for help/article mapping, real GET route registration, `assertCanManage`, owner-only archive rendering and the four rendered targets.
+- No rename, URL copy, archive, validation, authorization or persistence behavior changed.
+- Exact-head formatter, frontend suite/build, Browser/Axe and Security must still be verified; no PR or merge; protected `main` unchanged.
+- NEXT_ACTION: continue contextual assistance and responsive/accessibility acceptance.
