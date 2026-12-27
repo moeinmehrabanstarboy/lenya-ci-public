@@ -967,7 +967,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
                 ->component('workspaces/rental/index')
                 ->where('calendar.month', '2027-02')
                 ->where('calendar.truncated', false)
-                ->where('calendar.items', fn (array $items): bool => count($items) === 2
+                ->where('calendar.items', fn ($items): bool => collect($items)->count() === 2
                     && collect($items)->contains(fn (array $item): bool => $item['type'] === 'booking'
                         && $item['startDate'] === '2027-01-30'
                         && $item['endDate'] === '2027-02-03'
