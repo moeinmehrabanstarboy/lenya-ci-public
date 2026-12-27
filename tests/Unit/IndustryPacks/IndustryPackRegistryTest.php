@@ -798,21 +798,40 @@ final class IndustryPackRegistryTest extends TestCase
     #[Test]
     public function manifest_publishes_role_specific_permissions_from_the_existing_workspace_policy(): void
     {
-        $manifest = app(IndustryPackRegistry::class)
-            ->forProfile('commercial.retail')
-            ->toArray();
+        $registry = app(IndustryPackRegistry::class);
 
-        $this->assertSame($manifest['roles'], array_keys($manifest['role_permissions']));
-        $this->assertSame($manifest['permissions'], $manifest['role_permissions']['owner']);
-        $this->assertSame($manifest['permissions'], $manifest['role_permissions']['admin']);
-        $this->assertContains('store.manage', $manifest['role_permissions']['manager']);
-        $this->assertContains('store.view', $manifest['role_permissions']['member']);
-        $this->assertNotContains('store.manage', $manifest['role_permissions']['member']);
+        foreach ($registry->all() as $profileId => $registeredManifest) {
+            $manifest = $registeredManifest->toArray();
+            $modules = [
+                ...$registeredManifest->requiredModules(),
+                ...$registeredManifest->optionalModules(),
+            ];
+            $expected = IndustryPackContributionCatalog::forModules($modules);
 
-        foreach ($manifest['role_permissions'] as $role => $permissions) {
+            $this->assertSame(
+                $expected['roles'],
+                $manifest['roles'],
+                "Profile [{$profileId}] must expose the server-owned Workspace roles.",
+            );
+            $this->assertSame(
+                $expected['role_permissions'],
+                $manifest['role_permissions'],
+                "Profile [{$profileId}] role permissions must match the central Workspace policy.",
+            );
+        }
+
+        $retail = $registry->forProfile('commercial.retail')->toArray();
+        $this->assertSame($retail['roles'], array_keys($retail['role_permissions']));
+        $this->assertSame($retail['permissions'], $retail['role_permissions']['owner']);
+        $this->assertSame($retail['permissions'], $retail['role_permissions']['admin']);
+        $this->assertContains('store.manage', $retail['role_permissions']['manager']);
+        $this->assertContains('store.view', $retail['role_permissions']['member']);
+        $this->assertNotContains('store.manage', $retail['role_permissions']['member']);
+
+        foreach ($retail['role_permissions'] as $role => $permissions) {
             $this->assertSame(
                 [],
-                array_values(array_diff($permissions, $manifest['permissions'])),
+                array_values(array_diff($permissions, $retail['permissions'])),
                 "Role [{$role}] cannot receive permissions outside this pack.",
             );
         }
