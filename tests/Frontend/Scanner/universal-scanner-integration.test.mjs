@@ -90,6 +90,7 @@ test('camera selector targets enumerated video inputs and the torch is capabilit
 test('camera disconnect and stale async startup release the active stream safely', () => {
     assert.match(scannerDialog, /activeTrack\?\.addEventListener\('ended'/);
     assert.match(scannerDialog, /اتصال دوربین قطع شد/);
+    assert.match(scannerDialog, /await createCameraBarcodeDecoder\(\);\s*if \(generation !== cameraGenerationRef\.current\) \{\s*decoder\.dispose\?\.\(\);\s*return;\s*\}/);
     assert.match(scannerDialog, /if \(generation !== cameraGenerationRef\.current\) return;\s*setCameraRunning\(true\)/);
     assert.match(scannerDialog, /await videoRef\.current\.play\(\);\s*\}\s*if \(generation !== cameraGenerationRef\.current\) return;/);
 });
