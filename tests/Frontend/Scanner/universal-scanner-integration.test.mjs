@@ -299,5 +299,6 @@ test('GS1 traceability fields are displayed and serial line quantity remains fix
     assert.match(scannerDialog, /item\.serialized/);
     assert.match(scannerDialog, /item\.status !== 'matched' \|\| item\.serialized/);
     assert.match(scannerCore, /'8003'/);
-    assert.match(scannerCore, /GS1_SERIAL_AIS = new Set/);
+    assert.match(scannerCore, /GS1_SERIAL_AIS = new Set\(\['21', '250', '8002', '8004', '8006'\]\)/);
+    assert.match(scannerCore, /graiHasSerial = typeof gs1\?\.\['8003'\] === 'string' && gs1\['8003'\]\.length > 14/);
 });
