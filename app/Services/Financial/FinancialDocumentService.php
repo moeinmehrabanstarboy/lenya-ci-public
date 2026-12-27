@@ -1135,7 +1135,7 @@ class FinancialDocumentService
                         ->on('products.tenant_id', '=', 'order_items.tenant_id')
                         ->on('products.workspace_id', '=', 'order_items.workspace_id');
                 })
-                ->join('operations_purchase_receipt_items as receipt_items', function ($join): void {
+                ->join('operations_purchase_receipt_items as receipt_items', function ($join) use ($payable): void {
                     $join->on('receipt_items.id', '=', 'return_items.purchase_receipt_item_id')
                         ->on('receipt_items.tenant_id', '=', 'return_items.tenant_id')
                         ->on('receipt_items.workspace_id', '=', 'return_items.workspace_id')

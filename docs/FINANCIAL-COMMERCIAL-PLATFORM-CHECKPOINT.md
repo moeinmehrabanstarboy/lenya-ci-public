@@ -4703,3 +4703,9 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - The regression verifies both payable balances and the two payment rows after settlement, then reverses the cheque settlement, retries the exact reversal, and verifies both payable balances return to zero with both payment records marked reversed.
 - This test adds explicit outgoing direction coverage alongside the existing incoming multi-document and multi-reversal cheque scenarios.
 - Validation status for previous HEAD \`be9b01296320cbe8756fab8c50c6cf3f52085fdb\`: security audit succeeded; full Tests and Operations MySQL workflows were still in progress at last poll. This new regression has not yet been executed; exact-head CI is required.
+
+
+### Supplier-credit posting closure fix — 2026-12-26
+
+- Final code review found the receipt-item join in `postPurchaseReturnSupplierCreditNote` referenced the selected `$payable` inside a PHP closure without capturing it. The closure now explicitly captures the selected payable; this prevents an undefined-variable failure while preserving the exact receipt scope.
+- The outgoing multi-payable cheque regression was added in the preceding commit. The current exact-head workflow run is being refreshed after this runtime correction; no new test pass is claimed until it finishes.
