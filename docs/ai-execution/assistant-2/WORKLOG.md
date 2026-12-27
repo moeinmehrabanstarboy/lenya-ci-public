@@ -568,3 +568,13 @@
 - This is sizing-only. Payment processing, payroll calculation, report filtering/export, validation, authorization and persistence remain unchanged.
 - Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security still require verification.
 - NEXT_ACTION: continue the residual 131-page responsive and accessibility scan.
+
+
+## Assistant 2 UX — Branch Members and Transfers Spotlights — 2026-12-26
+
+- Branch Members read-only view now keeps overview and members while suppressing the form target controlled by `canManage`.
+- Branch Transfers now consumes the page's dedicated `canCreate` capability; only users allowed to create see the transfer-creation Spotlight, while read-only users are guided to overview and history.
+- Extended `ContextualHelpPageProps` and the resolver permission contract with optional `canCreate`, passed through from Inertia.
+- Regression tests cover default, allowed and denied behavior and verify the corresponding real page anchors.
+- No backend authorization, transfer, inventory, approvals, or persistence logic changed. Exact-head tests/build/browser/MySQL/security remain to be verified.
+- NEXT_ACTION: continue the remaining route-role inventory and real browser acceptance.
