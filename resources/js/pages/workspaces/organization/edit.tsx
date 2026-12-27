@@ -179,7 +179,10 @@ export default function EditOrganization({ workspace, organization }: Props) {
         form.data,
         {
             name: {
-                label: translate(locale, 'workspace.create.field.organizationName'),
+                label: translate(
+                    locale,
+                    'workspace.create.field.organizationName',
+                ),
                 required: true,
                 maxLength: 150,
             },
@@ -193,7 +196,10 @@ export default function EditOrganization({ workspace, organization }: Props) {
                 maxLength: 50,
             },
             registration_number: {
-                label: translate(locale, 'workspace.create.field.registrationNumber'),
+                label: translate(
+                    locale,
+                    'workspace.create.field.registrationNumber',
+                ),
                 maxLength: 100,
             },
             tax_id: {
@@ -306,14 +312,19 @@ export default function EditOrganization({ workspace, organization }: Props) {
                             required={field.required}
                             value={form.data.business_type ?? ''}
                             onChange={(event) => {
-                                form.setData('business_type', event.target.value);
+                                form.setData(
+                                    'business_type',
+                                    event.target.value,
+                                );
                                 form.clearErrors('business_type');
                                 validation.clearFieldError('business_type');
                             }}
-                            onBlur={() => validation.validateField('business_type')}
+                            onBlur={() =>
+                                validation.validateField('business_type')
+                            }
                             aria-invalid={Boolean(
                                 form.errors.business_type ??
-                                    validation.errors.business_type,
+                                validation.errors.business_type,
                             )}
                             aria-describedby={
                                 form.errors.business_type ||
@@ -359,7 +370,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                             onBlur={() => validation.validateField(field.name)}
                             aria-invalid={Boolean(
                                 form.errors[field.name] ??
-                                    validation.errors[field.name],
+                                validation.errors[field.name],
                             )}
                             aria-describedby={
                                 form.errors[field.name] ||
@@ -464,12 +475,16 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                     form.clearErrors('address');
                                     validation.clearFieldError('address');
                                 }}
-                                onBlur={() => validation.validateField('address')}
+                                onBlur={() =>
+                                    validation.validateField('address')
+                                }
                                 aria-invalid={Boolean(
-                                    form.errors.address ?? validation.errors.address,
+                                    form.errors.address ??
+                                    validation.errors.address,
                                 )}
                                 aria-describedby={
-                                    form.errors.address || validation.errors.address
+                                    form.errors.address ||
+                                    validation.errors.address
                                         ? 'address-error'
                                         : undefined
                                 }
@@ -512,14 +527,18 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                             Number(event.target.value),
                                         );
                                         form.clearErrors('currency_precision');
-                                        validation.clearFieldError('currency_precision');
+                                        validation.clearFieldError(
+                                            'currency_precision',
+                                        );
                                     }}
                                     onBlur={() =>
-                                        validation.validateField('currency_precision')
+                                        validation.validateField(
+                                            'currency_precision',
+                                        )
                                     }
                                     aria-invalid={Boolean(
                                         form.errors.currency_precision ??
-                                            validation.errors.currency_precision,
+                                        validation.errors.currency_precision,
                                     )}
                                     aria-describedby={
                                         form.errors.currency_precision ||
