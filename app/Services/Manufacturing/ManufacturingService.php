@@ -4077,7 +4077,7 @@ final class ManufacturingService
                 && ! (
                     $hasSupplementalGs1Metadata
                     && (string) ($product->barcode ?? '') === $value
-                )
+                ))
                 ->values();
 
             if ($legacyMatches->count() > 1) {

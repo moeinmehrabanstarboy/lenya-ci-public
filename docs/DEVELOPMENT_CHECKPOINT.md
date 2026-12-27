@@ -10371,3 +10371,10 @@ Six tests were added for:
 - Corrected the changed-PHP formatter findings in ManufacturingService, SharedOperationsService, UniversalScannerServiceTest and BarcodeValueTest. No behavior changes.
 - Previous exact-head security audit passed; quality had stopped at formatter; MySQL was still running. Fresh exact-head CI required.
 - Feature branch remains separate; no merge/rebase; main unchanged.
+
+
+## Universal Scanner — manufacturing resolver parse correction — 2026-12-27
+
+- Fixed one missing parenthesis in the manufacturing legacy barcode filter. The exact-head PHPUnit run showed a ParseError at ManufacturingService line 4081, cascading to 215 errors/60 failures.
+- Security audit passed; MySQL was still running at last poll. Fresh exact-head SQLite/MySQL verification required.
+- No merge, rebase or history sync; main unchanged.

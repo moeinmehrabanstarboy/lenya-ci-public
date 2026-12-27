@@ -1065,3 +1065,12 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Applied the exact formatting changes reported by `composer ci:check:static` in the four affected PHP files (arrow-function wrapping, concatenation spacing and excess blank lines). No runtime behavior or GS1 rules changed.
 - Parent exact-head quality job failed only at the changed-PHP formatter stage. Security audit passed. PHPUnit and MySQL verification remain separate and must finish green on a fresh exact-head run.
 - Development observed while preparing: `0139988e699a88ae8761c08e6b737bb18c1ac305`; main unchanged: `0339f608ea3055254128e7008210a1311838a14d`. No rebase, merge or cherry-pick.
+
+
+## Universal Scanner — manufacturing resolver syntax fix — 2026-12-27
+
+- Starting HEAD: `ae71f4ff58e7c8f2ef4c2dc6ed89f41e0749b670`; branch: `feature/lenya-universal-scanner`.
+- Fixed the missing closing parenthesis in the legacy product candidate filter in `ManufacturingService::resolveOrderMaterialScan()`. This was the root ParseError at line 4081 and caused cascading failures across the SQLite PHPUnit suite.
+- No resolver behavior changed: the callback still permits exact barcode/SKU matches and excludes a raw lot-specific barcode match when supplemental GS1 metadata is present.
+- Parent exact-head quality run `52040101510` failed with 215 Errors / 60 Failures; the log identified this single parse error as the cause for dependent tests. Exact-head test rerun is required after this fix. Security audit passed; MySQL run `52040101524` was still running when checked.
+- Development observed while preparing: `0139988e699a88ae8761c08e6b737bb18c1ac305`; main unchanged: `0339f608ea3055254128e7008210a1311838a14d`. No rebase, merge or cherry-pick.
