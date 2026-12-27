@@ -4877,3 +4877,18 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Feature vs development remains `diverged`: **1,792 ahead / 1,709 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub reports 300 changed files.
 - PR #180 remains open and unmerged, targets `main`, and has feature head `88dbd99`; no retarget/rebase/merge was performed.
 - Continue to protect `development` and `main`; no change was made to either branch. Keep merge readiness blocked on an owner-approved integration plan, severe history divergence and the incorrect PR target.
+
+### CI follow-up after exact SQLite failure diagnosis — 2026-12-27
+
+- Code/test head remains `88dbd994424553d4db9949dc00508ec13d2a5451`; current feature ref includes the checkpoint-only commit immediately after it.
+- SQLite Tests run `52165667017` on `2cdeb867ce91e9c8e2fc05c2bc8cdadcb4a19b22` completed: **2,165 tests, 25,677 assertions, 1 failure, 33 skipped**. The one failure was `gateway_unknown_older_than_30m` returning 0 instead of 1 because Eloquent fixture timestamp fields were not retained as stale values.
+- The cause is addressed in `88dbd99` by persisting the gateway-unknown fixture `created_at` and `updated_at` directly through the query builder. The metric remains based on the actual database `updated_at` age, so production logic was not weakened.
+- Exact `88dbd99` current validation:
+  - Tests run `52166703833`: pending.
+  - Operations MySQL 8.4 run `52166703904`: in progress; MySQL service initialized and PHP application installed; migration validation was active at last poll.
+  - Security Audit run `52166703886`: **success**.
+- Previous exact-`e61d858` SQLite run `52166149966` was still running when the timestamp fixture was corrected and therefore cannot validate the fix. Its MySQL run `52166149938` was cancelled when `88dbd99` was pushed; do not treat it as a pass.
+- The POS channel-settlement regression remains included in `e61d858` and therefore in `88dbd99`: exact external order reference, bank payout evidence, idempotent replay and no duplicate ledger posting.
+- Latest observed refs before this checkpoint update: feature code/test `88dbd994424553d4db9949dc00508ec13d2a5451`; development `9f68d816429f2f4a9a3c22eb231129befa314e3e`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development remains `diverged`: **1,792 ahead / 1,709 behind**, common merge base `abdd55484c8502d63508554e6a93f324cce50d04`; 300 changed files. PR #180 remains open/unmerged and points to `main`. No protected-branch writes or integration actions occurred.
+- Next: require exact-`88dbd99` SQLite and MySQL completion before any further feature commit; then re-evaluate frontend formatting and update this checkpoint with final results.
