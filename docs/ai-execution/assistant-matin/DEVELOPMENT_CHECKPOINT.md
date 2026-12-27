@@ -487,3 +487,15 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - No local Node/PHPUnit/typecheck/build/browser/device execution is available in this connector-only session. Physical scanner acceptance remains unverified.
 - Progress estimate remains approximately **82%**. Next: collect exact-head CI outcomes; continue GS1 parser parity/edge fixtures and scanner accessibility/device recovery; do not introduce a parallel lot/serial/expiry ledger while branch history is 28 commits behind the current immutable inventory contracts. Lot genealogy requires an owner-approved reconciliation strategy first.
 - Invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## GS1 harvest-date range ordering hardening — 2026-12-26
+
+- Latest implementation/test head before checkpoint sync: 8565bbc3aaf32294098cc54f06ce8cecd5d57924.
+- GS1 AI 7007 now validates not only both dates but also that the optional range end is strictly later than the start. Comparison uses the same GS1 49-years-past/50-years-future century window as date validation, including year rollover and GS1 day-00 normalization. JavaScript and PHP implementations are kept in parity.
+- Added JavaScript and PHPUnit regression cases for a valid cross-year range (2026-12-31 → 2027-01-01), reversed dates, and identical endpoints.
+- Specification basis: GS1 AI 7007 uses YYMMDD[YYMMDD]; the GS1 reference page identifies the two-date format and required association with AI 01 or 02: https://ref.gs1.org/ai/7007. GS1 General Specifications state the end date must be later for multi-day harvest periods.
+- Exact-head Actions on 8565bbc3aaf32294098cc54f06ce8cecd5d57924: Tests 52029985624 pending; Security Audit 52029985638 pending; Operations MySQL 52029985641 queued. No passing result claimed. Local runtime tests were not run.
+- Live branch comparison: 146 ahead / 30 behind development, merge base 750458485f80ac9a5798574208905e6bccbc0843; current development observed at 59e7d83ae509cc15cfb89cbdd5493b8b3b6c4f4d. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
+- Progress estimate remains approximately 82%. The immutable inventory traceability ledger remains deferred until the branch can be reconciled with current inventory contracts under explicit owner authorization. Hardware/browser/accessibility acceptance and exact-head CI remain outstanding.
+- Continue only on feature/lenya-universal-scanner; no main changes, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
