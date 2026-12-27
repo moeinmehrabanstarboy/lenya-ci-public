@@ -549,7 +549,10 @@ export default function RestaurantReservations() {
                                 role="note"
                                 className="mb-3 text-sm leading-6 text-muted-foreground"
                             >
-                                {translate(locale, 'restaurant.reservationCreateHint')}
+                                {translate(
+                                    locale,
+                                    'restaurant.reservationCreateHint',
+                                )}
                             </p>
                             <form
                                 onSubmit={createReservation}
@@ -698,7 +701,10 @@ export default function RestaurantReservations() {
                                 role="note"
                                 className="mb-3 text-sm leading-6 text-muted-foreground"
                             >
-                                {translate(locale, 'restaurant.waitlistCreateHint')}
+                                {translate(
+                                    locale,
+                                    'restaurant.waitlistCreateHint',
+                                )}
                             </p>
                             <form
                                 onSubmit={createWaitlistEntry}

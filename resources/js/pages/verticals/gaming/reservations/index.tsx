@@ -413,13 +413,13 @@ export default function GamingReservations() {
                     </CardHeader>
                     <CardContent>
                         <p
-                                id="gaming-reservation-create-guidance"
-                                role="note"
-                                className="mb-3 text-sm leading-6 text-muted-foreground"
-                            >
-                                {translate(locale, 'gaming.reservationCreateHint')}
-                            </p>
-                            <form
+                            id="gaming-reservation-create-guidance"
+                            role="note"
+                            className="mb-3 text-sm leading-6 text-muted-foreground"
+                        >
+                            {translate(locale, 'gaming.reservationCreateHint')}
+                        </p>
+                        <form
                             onSubmit={createReservation}
                             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                         >

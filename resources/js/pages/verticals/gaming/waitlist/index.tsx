@@ -371,13 +371,13 @@ export default function GamingWaitlist() {
                     </CardHeader>
                     <CardContent>
                         <p
-                                id="gaming-waitlist-create-guidance"
-                                role="note"
-                                className="mb-3 text-sm leading-6 text-muted-foreground"
-                            >
-                                {translate(locale, 'gaming.waitlistCreateHint')}
-                            </p>
-                            <form
+                            id="gaming-waitlist-create-guidance"
+                            role="note"
+                            className="mb-3 text-sm leading-6 text-muted-foreground"
+                        >
+                            {translate(locale, 'gaming.waitlistCreateHint')}
+                        </p>
+                        <form
                             onSubmit={createEntry}
                             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                         >

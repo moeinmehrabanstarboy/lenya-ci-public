@@ -3590,7 +3590,6 @@ void test('Gaming station forms meet the 44px control target minimum', () => {
     assert.match(createForm, /className="min-h-11 w-full"/);
 });
 
-
 void test('Gaming and restaurant reservation guidance is localized and announced by every form field', () => {
     const cases = [
         [
@@ -3623,7 +3622,13 @@ void test('Gaming and restaurant reservation guidance is localized and announced
         ],
     ];
 
-    for (const [source, handler, noteId, localeKey, expectedControls] of cases) {
+    for (const [
+        source,
+        handler,
+        noteId,
+        localeKey,
+        expectedControls,
+    ] of cases) {
         assert.equal(
             localeMessages.split("'" + localeKey + "':").length - 1,
             supportedLocales.length,
