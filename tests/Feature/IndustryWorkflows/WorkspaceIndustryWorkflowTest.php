@@ -12761,6 +12761,4 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertArrayHasKey('duration_minutes', $exportFields);
         $this->assertArrayNotHasKey('wash_staff_reference', $exportFields);
     }
-
-
 }
