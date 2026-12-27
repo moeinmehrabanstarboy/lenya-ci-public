@@ -5,7 +5,7 @@ const SCAN_QUANTITY_SCALE = 10000n;
 const MAX_SCAN_QUANTITY_UNITS = 1000000000n * SCAN_QUANTITY_SCALE;
 
 function scanQuantityUnits(value) {
-    const match = /^(\d+)(?:\.(\d{1,4}))?$/u.exec(String(value).trim());
+    const match = /^(\d{1,10})(?:\.(\d{1,4}))?$/u.exec(String(value).trim());
     if (!match) return null;
 
     const units =
