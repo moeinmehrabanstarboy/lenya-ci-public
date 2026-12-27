@@ -391,6 +391,7 @@ export default function UniversalScannerDialog({
                             await handleValue(detection.rawValue, detectedFormat, 'camera');
                         }
                     } catch {
+                        if (generation !== cameraGenerationRef.current) return;
                         setMessage('خواندن تصویر دوربین ناموفق بود. فاصله و نور محیط را تغییر دهید.');
                     }
                 }
@@ -452,13 +453,22 @@ export default function UniversalScannerDialog({
         const track = streamRef.current?.getVideoTracks()[0];
         if (!track || !torchSupported) return;
 
+        const generation = cameraGenerationRef.current;
         const nextEnabled = !torchEnabled;
         try {
             await track.applyConstraints({
                 advanced: [{ torch: nextEnabled } as unknown as MediaTrackConstraintSet],
             });
+            if (
+                generation !== cameraGenerationRef.current ||
+                streamRef.current?.getVideoTracks()[0] !== track
+            ) return;
             setTorchEnabled(nextEnabled);
         } catch {
+            if (
+                generation !== cameraGenerationRef.current ||
+                streamRef.current?.getVideoTracks()[0] !== track
+            ) return;
             setTorchSupported(false);
             setTorchEnabled(false);
             setMessage('کنترل فلاش در این دوربین قابل اعمال نیست.');
