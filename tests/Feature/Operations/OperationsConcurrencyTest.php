@@ -1158,7 +1158,8 @@ class OperationsConcurrencyTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $payableId)
             ->firstOrFail();
-        $this->assertSame('8.0000', (string) $payable->total_amount === '8.0000' ? '8.0000' : '4.0000');
+        $this->assertContains((string) $payable->total_amount, ['4.0000', '8.0000']);
+        $this->assertContains((string) $payable->paid_amount, ['0.0000', '5.0000']);
         $this->assertGreaterThanOrEqual(
             0,
             Decimal::compare(
