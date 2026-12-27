@@ -194,6 +194,7 @@ test('fractional scan quantity increments remain exact and enforce the per-line 
     const product = { status: 'matched', product: { id: 880, sku: 'QTY-880', name: 'Fractional product' } };
     const first = session.add({ value: 'QTY-880-A', source: 'usb' }, product, 100).line;
     assert.equal(session.setQuantity(first.id, '0.1'), true);
+    assert.throws(() => session.setQuantity(first.id, '1234567890123456789012345'));
 
     const incremented = session.add({ value: 'QTY-880-B', source: 'usb' }, product, 200);
     assert.equal(incremented.status, 'incremented');
