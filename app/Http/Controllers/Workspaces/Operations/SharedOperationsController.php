@@ -438,6 +438,11 @@ class SharedOperationsController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.order_item_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required_without:items.*.weight_method', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'items.*.traceability' => ['sometimes', 'array', 'max:100'],
+            'items.*.traceability.*' => ['required', 'array:raw_value,quantity,format'],
+            'items.*.traceability.*.raw_value' => ['required', 'string', 'max:512'],
+            'items.*.traceability.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'items.*.traceability.*.format' => ['nullable', 'string', 'max:32'],
             ...$this->weightRules(),
         ]);
         $this->operations->receivePurchase($workspace, $order, $request->user(), $data);
