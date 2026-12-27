@@ -4343,6 +4343,64 @@ void test('Workspace member RBAC Spotlight follows the server-provided role-mana
     );
 });
 
+void test('Inventory Spotlight hides the write target without inventory management capability', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets } = await import(moduleUrl);
+    const path = '/workspaces/12/operations/inventory';
+    const targets = [
+        'operations-inventory-overview',
+        'operations-inventory-navigation',
+        'operations-inventory-primary-task',
+    ];
+    const readOnlyTargets = targets.slice(0, 2);
+
+    assert.deepEqual(resolveContextualSpotlightTargets(path), targets);
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, {
+            canManageInventory: false,
+        }),
+        readOnlyTargets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, {
+            canManageInventory: true,
+        }),
+        targets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, {
+            canManage: true,
+            canManageInventory: false,
+        }),
+        readOnlyTargets,
+        'Generic workspace management must not override the inventory-specific write capability',
+    );
+
+    assert.match(
+        guide,
+        /canManageInventory\\?: boolean/,
+        'Contextual help must accept the live inventory capability',
+    );
+    assert.match(
+        guide,
+        /canManageInventory: props\\.canManageInventory/,
+        'Contextual help must pass the live capability into the route resolver',
+    );
+    assert.match(
+        operationsLivePage,
+        /disabled=\\{!canManageInventory \\|\\| processing\\}/,
+        'The write task target must match the capability used by live inventory forms',
+    );
+});
+
 void test('Workspace Organization Spotlights cover all real form sections', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {

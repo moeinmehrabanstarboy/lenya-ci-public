@@ -10311,3 +10311,16 @@ Six tests were added for:
 - Current pre-fix run on `030e8dce74bb9e798d288646104cfae4fb837f37`: frontend tests `52102778897` were pending; MySQL `52102780873` was in progress; dependency audit `52102783385` succeeded. These results are not a pass for this new checkpoint source; rerun exact-head validation after commit.
 - PR #182 remains open and unmerged. No change was made to `main`.
 - Next: run exact-head frontend contracts/build, SQLite and MySQL migrations/suites, security and Browser/Axe; fix any remaining genuine failures. Continue remaining UX inventory only after recording these results. Do not merge without explicit permission.
+
+
+## Assistant 2 UX — Inventory Spotlight permission alignment — 2026-12-27
+
+- Active branch: `development`; starting HEAD: `cf6bd68a21addeb577d85fd72d3226de75b93df5`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Confirmed `SharedOperationsController` supplies the live `canManageInventory` page capability. Inventory write controls in `operations-live-page.tsx` are disabled when that capability is false.
+- The shared contextual route resolver now removes only `operations-inventory-primary-task` when `canManageInventory === false`; overview and navigation remain available. Unspecified capability preserves existing target behavior.
+- `ContextualHelp` now accepts and forwards the capability. The rule intentionally does not let generic `canManage` override an explicit inventory denial, matching the actual inventory form controls.
+- Added frontend regression coverage for unspecified, explicitly denied, explicitly allowed and generic-manage/explicit-inventory-denied cases, plus source checks tying the tour to the live capability.
+- The parent exact-head validation on `cf6bd68a21addeb577d85fd72d3226de75b93df5` passed: SQLite/frontend/build quality run `52102986220`, MySQL 8.4 run `52102986168`, frontend formatter run `52102986184`, and Security runs `52102986176` / `52102993531`. These results do not validate this new commit.
+- Current-slice formatter, frontend contracts/build, SQLite, MySQL, Browser/Axe and Security validation must be checked against the new exact HEAD. Full application keyboard, RTL/LTR, responsive and screen-reader acceptance remains open.
+- No AI/Flame paths changed. No PR merge; `main` remains untouched.
+- NEXT_ACTION: verify the exact-head CI for this permission-scope correction, resolve any real failures, then continue the remaining operational subpages and the wider 131-page UX/accessibility audit.

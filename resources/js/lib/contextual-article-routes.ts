@@ -781,6 +781,7 @@ export function resolveContextualSpotlightTargets(
         canManageConfiguration?: boolean;
         canCreate?: boolean;
         canManageRoles?: boolean;
+        canManageInventory?: boolean;
     } = {},
 ): string[] | null {
     const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
@@ -797,6 +798,15 @@ export function resolveContextualSpotlightTargets(
         permissions.canManageRoles === true
     ) {
         return [...targets, 'workspace-access-roles'];
+    }
+
+    if (
+        /^\\/workspaces\\/[^/]+\\/operations\\/inventory$/.test(path) &&
+        permissions.canManageInventory === false
+    ) {
+        return targets.filter(
+            (target) => target !== 'operations-inventory-primary-task',
+        );
     }
 
     if (permissions.canManageConfiguration === false) {
