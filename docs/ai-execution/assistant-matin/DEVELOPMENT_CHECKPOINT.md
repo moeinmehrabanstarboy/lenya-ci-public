@@ -824,3 +824,18 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Static edits only at this stage; exact-head Actions are required. No local Node/PHPUnit/browser/device tests were executed in this connector-only session.
 - Feature/development compare: `250` ahead / `72` behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`. No merge/rebase/cherry-pick is authorized. Do not start persistent inventory allocations until the owner explicitly approves reconciliation with current inventory contracts.
 - Next: verify current exact-head CI; continue independent scanner privacy/correctness and accessibility work. `main` unchanged.
+
+## Universal Scanner — GS1 local trust boundary and camera lifecycle hardening — 2026-12-26
+
+- Reviewed branch HEAD: `546abbd7b19a96ccf19095a7aa799c5e84c94852`; active branch: `feature/lenya-universal-scanner`.
+- GS1 resolver privacy: internal AIs 90–99 are filtered out of resolver-supplied product metadata before scan queue construction. These fields are retained only when present in the locally scanned raw GS1 value. This prevents stale or untrusted server metadata from injecting organization-private fields into the local review queue (`5b0c88fc22a0e8b93ac2d6a6912ab3ff10ec476f`).
+- Resolver payload reconstruction after private-AI removal preserves the original public GS1 data boundaries: FNC1 is reinserted where a variable-length public element must terminate before another public AI. This avoids interpreting AI-like text inside a public value as a new element (`08eea17eb64b0c0248970afd43b4431a062379a2`).
+- Regression coverage added for resolver metadata attempting to inject AI 91, both at the scanner-core unit layer (`e868e442c8d948b2ad92fd7788e62b9fe48b9a00`) and frontend integration contract layer (`546abbd7b19a96ccf19095a7aa799c5e84c94852`).
+- Additional hardening in the reviewed commit range: background/hidden-tab camera cleanup only acts on an active stream (`378f6b1f251bf692c5ac40902d4f6510ff722e68`), with visibility lifecycle contract coverage (`279b4cc4ae32a9d0e3735ced871e7a8576006380`); GS1 internal AI 90/99 boundary lengths are covered by regressions (`b23947cf43b482cf8ecf24fab9521387ff55294c`).
+- Static source counts at this HEAD: 53 JavaScript scanner-core unit tests, 24 PHP BarcodeValue test methods, and 28 scanner integration contract tests. These are source counts, not executed test results.
+- Exact-head GitHub Actions for `546abbd7b19a96ccf19095a7aa799c5e84c94852` at checkpoint time: Tests run `52034158105` pending; Operations MySQL run `52034157998` in progress; Security Audit run `52034158014` in progress. No CI pass is claimed; local Node/PHPUnit/type/build/browser/device suites were not run in this connector-only session.
+- Live comparison at review: feature branch 255 commits ahead / 74 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. Branch remains diverged. Do not reconcile it with newer inventory contracts without owner-approved scope.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Mission estimate: approximately 91%. Remaining gates: exact-head CI completion and evidence-backed fixes; safe lot/serial/expiry allocation against the current immutable inventory model (deferred pending authorized reconciliation); real camera, USB and Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader review.
+- Next: verify current Actions and address only reproduced failures, then complete device/browser/accessibility acceptance. Continue only on `feature/lenya-universal-scanner`; no main changes, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
