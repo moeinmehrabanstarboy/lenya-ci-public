@@ -1811,10 +1811,25 @@ class InventoryTraceabilityService
 
         $tracked = $currentRows !== [] || $scans !== [];
         if (! $tracked) {
-            return ['tracked' => false, 'units' => []];
+            return ['tracked' => false, 'baseline_initialization' => false, 'units' => []];
         }
 
-        if (Decimal::compare($systemTraceableQuantity, $systemQuantity) !== 0) {
+        $hasHistory = $this->hasTraceabilityHistory(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $warehouseId,
+        );
+        $legacyBaselineInitialization = $currentRows === []
+            && ! $hasHistory
+            && $scans !== []
+            && Decimal::compare($systemQuantity, '0') > 0;
+
+        if ($legacyBaselineInitialization) {
+            if (Decimal::compare($systemQuantity, $countedQuantity) !== 0) {
+                $this->invalid('برای آغاز ردیابی موجودی قدیمی، ابتدا جرد عادی را انجام دهید؛ سپس مقدار دقیق موجودی فیزیکی را با بچ‌ها یا سریال‌ها ثبت کنید.');
+            }
+        } elseif (Decimal::compare($systemTraceableQuantity, $systemQuantity) !== 0) {
             $this->invalid('تمام موجودی فعلی این کالا دارای بچ یا سریال ثبت‌شده نیست؛ پیش از جرد، مغایرت ردیابی را رفع کنید.');
         }
 
@@ -1896,6 +1911,9 @@ class InventoryTraceabilityService
                     'counted_quantity' => '0.0000',
                 ];
             }
+            if ($legacyBaselineInitialization) {
+                $currentById[$unitId]['system_quantity'] = $entry['quantity'];
+            }
             $currentById[$unitId]['counted_quantity'] = $entry['quantity'];
         }
 
@@ -1921,6 +1939,7 @@ class InventoryTraceabilityService
 
         return [
             'tracked' => true,
+            'baseline_initialization' => $legacyBaselineInitialization,
             'units' => $units,
         ];
     }
