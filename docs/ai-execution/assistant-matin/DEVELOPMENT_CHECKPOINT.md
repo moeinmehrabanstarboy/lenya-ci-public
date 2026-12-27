@@ -866,3 +866,31 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Mission estimate approximately **91%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Persistent inventory genealogy remains deferred until the owner authorizes a reconciliation approach with current `development` immutable inventory contracts. Continue self-contained scanner fixes only.
 - Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## GS1 internal-company privacy boundary and scanner throughput controls — 2026-12-26
+
+### Internal GS1 AIs 90–99
+- Core recognizes AI90 (X82, max 30 characters) and AI91–99 (X82, max 90). They are retained in local scan data and included in local identity/deduplication.
+- `prepareGs1ResolverValue()` parses GS1 locally. If internal AIs are present, only public GS1 AIs are reconstructed in the outbound resolver payload; the raw scan remains local. An internal-only scan creates a local unknown queue item and does not issue a network request. Invalid GS1 is rejected locally.
+- The scanner dialog sends only `resolverValue` to the resolver. Internal data returned by a stale/unexpected server response is filtered out; only the internal attributes from the current local scan are retained.
+- The review UI labels AI90–99 as organization-private/local and explicitly states they are not sent for server resolution. Queue-full, duplicate and closed-session outcomes report accurately.
+- Server-side `BarcodeValue` tests explicitly reject company-internal AIs at the shared resolver parser boundary as defense in depth.
+- GS1 privacy detection requires recognizable GS1 framing: symbology identifier (such as ]C1), FNC1/GS separator, parenthesized HRI or an explicit GS1 format. If a HID scanner strips all GS1 framing and omits symbology, an internal AI payload can be indistinguishable from an ordinary barcode; physical device acceptance must verify that the scanner preserves GS1 framing.
+
+### Scanner reliability
+- Resolver network concurrency is capped at 16 in-flight requests. Internal-only scans are processed locally before this cap and do not consume network slots.
+- Camera is stopped when the page becomes hidden only if a camera stream is active; HID-only mode is not disturbed. Camera restart requires an explicit user action.
+- HID inter-key delay remains clamped to 20–1000ms; invalid timestamps reset the wedge buffer. Resolver requests have a 15-second timeout and are aborted on session close/reconfiguration.
+
+### Exact-head static review and CI
+- Code/test head reviewed: `db7888a49ddb1688d88ec5192ce06bd15e455210`.
+- Static inspection: 53 JS test declarations (0 duplicate-name groups); 25 PHP test methods (0 duplicate-name groups); 29 integration test declarations.
+- Exact-head Actions: security-audit in_progress [52034488946]; tests pending [52034488907]; operations-mysql in_progress [52034488935].
+- No local Node/PHPUnit/TypeScript/build/browser/hardware execution is claimed. No full test-suite pass is claimed unless a successful completed run is observed.
+- Branch compare: 261 ahead / 83 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch remains diverged; no merge/rebase/cherry-pick is authorized.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+
+### Remaining work
+- Mission estimate approximately **91%**. Remaining: structured lot/serial/expiry allocations linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Persistent inventory genealogy remains deferred until the owner authorizes reconciliation with current `development` immutable inventory contracts. Continue self-contained scanner fixes only.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
