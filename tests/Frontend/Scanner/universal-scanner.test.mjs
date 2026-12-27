@@ -450,6 +450,56 @@ test('GS1 service relation instance numbers require a provider or recipient GSRN
     );
 });
 
+test('GS1 ITIP content AI8026 requires SSCC and count and validates its embedded GTIN', () => {
+    const sscc = '123456789012345675';
+    const itipContent = '000360002914520101';
+    assert.deepEqual(
+        parseGs1ElementString('(00)' + sscc + '(37)2(8026)' + itipContent),
+        { '00': sscc, '37': '2', '8026': itipContent },
+    );
+
+    assert.throws(() =>
+        parseGs1ElementString('(37)2(8026)' + itipContent),
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(00)' + sscc + '(8026)' + itipContent),
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(00)' + sscc + '(37)2(02)00036000291452(8026)' + itipContent),
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(00)' + sscc + '(37)2(8006)000360002914520001(8026)' + itipContent),
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(00)' + sscc + '(37)2(8026)000360002914530101'),
+    );
+});
+
+test('GS1 digital signature AI8030 validates Z data and exactly one supported association', () => {
+    const gtin = '00036000291452';
+    const serial = 'SERIAL-01';
+    const signature = 'Sig_09-ABC';
+    assert.deepEqual(
+        parseGs1ElementString('(01)' + gtin + '(21)' + serial + '(8030)' + signature),
+        { '01': gtin, '21': serial, '8030': signature },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(8010)CPID-ABC(8011)12345(8030)A1_b-2'),
+        { '8010': 'CPID-ABC', '8011': '12345', '8030': 'A1_b-2' },
+    );
+
+    assert.throws(() => parseGs1ElementString('(8030)SIG-ONLY'));
+    assert.throws(() =>
+        parseGs1ElementString('(01)' + gtin + '(21)' + serial + '(8003)' + gtin + '(8030)' + signature),
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(01)' + gtin + '(21)' + serial + '(8030)INVALID.SIGNATURE'),
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(01)' + gtin + '(21)' + serial + '(8030)' + 'A'.repeat(91)),
+    );
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
