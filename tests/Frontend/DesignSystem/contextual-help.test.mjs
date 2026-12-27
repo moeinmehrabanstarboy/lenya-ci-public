@@ -4207,7 +4207,6 @@ void test('Workspace branding and industry-pack Spotlights use role-safe real ta
     );
 });
 
-
 void test('Branch report Spotlights identify overview, filters and comparison results', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {
@@ -4228,10 +4227,7 @@ void test('Branch report Spotlights identify overview, filters and comparison re
     ];
 
     assert.deepEqual(resolveContextualSpotlightTargets(path), targets);
-    assert.equal(
-        resolveContextualArticle(path),
-        'financial-reports-and-data',
-    );
+    assert.equal(resolveContextualArticle(path), 'financial-reports-and-data');
     assert.ok(
         webRoutes.includes(
             "Route::get('/workspaces/{workspace}/branch-reports'",
