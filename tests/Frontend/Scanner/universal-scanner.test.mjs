@@ -191,10 +191,7 @@ test('GS1 sector date AIs parse optional dates and validate date-time fields', (
         '(7011)2603012460',
         '(7011)260301123',
     ]) {
-        assert.throws(
-            () => parseGs1ElementString(invalid, { currentYear }),
-            'Malformed sector-specific GS1 date values must be rejected: ' + invalid,
-        );
+        assert.throws(() => parseGs1ElementString(invalid, { currentYear }));
     }
 });
 
