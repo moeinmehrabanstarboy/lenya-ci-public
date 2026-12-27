@@ -516,6 +516,24 @@ test('GS1 serial numbers stay as individual units and repeated serial scans neve
     assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
 });
 
+test('GRAI without an individual serial extension remains quantity-based', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 504, sku: 'RETURNABLE-504', name: 'Returnable asset type' },
+    };
+    const grai = '(8003)00036000291452';
+
+    const first = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 100);
+    const repeated = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 200);
+
+    assert.equal(first.status, 'added');
+    assert.equal(first.line.serialized, false);
+    assert.equal(repeated.status, 'incremented');
+    assert.equal(repeated.line.quantity, '2');
+    assert.equal(session.uniqueCount, 1);
+});
+
 test('GRAI returnable assets are serialized units in the scan queue', () => {
     const session = new MultiScanSession();
     const product = {
