@@ -52,8 +52,13 @@ final class BarcodeValue
         '423' => ['min' => 4, 'max' => 15, 'numeric' => true],
         '427' => ['min' => 1, 'max' => 3, 'character_set' => 'x'],
         '7003' => ['min' => 10, 'max' => 10, 'numeric' => true, 'valid_lengths' => [10], 'date_time' => true],
+        '7004' => ['min' => 0, 'max' => 4, 'numeric' => true],
+        '7005' => ['min' => 1, 'max' => 12, 'character_set' => 'x'],
         '7006' => ['min' => 6, 'max' => 6, 'numeric' => true, 'valid_lengths' => [6], 'date' => true],
         '7007' => ['min' => 6, 'max' => 12, 'numeric' => true, 'valid_lengths' => [6, 12], 'date_pair' => true],
+        '7008' => ['min' => 1, 'max' => 3, 'character_set' => 'x'],
+        '7009' => ['min' => 1, 'max' => 10, 'character_set' => 'x'],
+        '7010' => ['min' => 1, 'max' => 2, 'character_set' => 'x'],
         '7011' => ['min' => 6, 'max' => 10, 'numeric' => true, 'valid_lengths' => [6, 10], 'date_time' => true],
         '7020' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
         '7021' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
@@ -551,7 +556,7 @@ final class BarcodeValue
             ]);
         }
 
-        if ($meta['numeric'] && preg_match('/^\\d+$/', $data) !== 1) {
+        if ($meta['numeric'] && $data !== '' && preg_match('/^\\d+$/', $data) !== 1) {
             throw ValidationException::withMessages([
                 'value' => 'داده عددی شناسه کاربردی GS1 فقط باید رقم داشته باشد.',
             ]);
