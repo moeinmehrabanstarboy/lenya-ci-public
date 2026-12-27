@@ -200,43 +200,44 @@ class BarcodeValueTest extends TestCase
     public function test_gs1_sector_date_application_identifiers_validate_optional_dates_and_times(): void
     {
         $currentYear = 2026;
+        $gtin = '00036000291452';
 
         self::assertSame(
-            ['7003' => '2603011430'],
-            BarcodeValue::parseGs1('(7003)2603011430', $currentYear),
+            ['01' => $gtin, '7003' => '2603011430'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7003)2603011430', $currentYear),
         );
         self::assertSame(
-            ['7006' => '260301'],
-            BarcodeValue::parseGs1('(7006)260301', $currentYear),
+            ['01' => $gtin, '7006' => '260301'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7006)260301', $currentYear),
         );
         self::assertSame(
-            ['7007' => '260301260331'],
-            BarcodeValue::parseGs1('(7007)260301260331', $currentYear),
+            ['01' => $gtin, '7007' => '260301260331'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7007)260301260331', $currentYear),
         );
         self::assertSame(
-            ['7007' => '260301'],
-            BarcodeValue::parseGs1('(7007)260301', $currentYear),
+            ['01' => $gtin, '7007' => '260301'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7007)260301', $currentYear),
         );
         self::assertSame(
-            ['7011' => '2603011430'],
-            BarcodeValue::parseGs1('(7011)2603011430', $currentYear),
+            ['01' => $gtin, '7011' => '2603011430'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7011)2603011430', $currentYear),
         );
         self::assertSame(
-            ['7011' => '260301'],
-            BarcodeValue::parseGs1('(7011)260301', $currentYear),
+            ['01' => $gtin, '7011' => '260301'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7011)260301', $currentYear),
         );
         self::assertSame(
-            ['7007' => '260301260331', '10' => 'LOT-7007'],
-            BarcodeValue::parseGs1("7007260301260331\x1D10LOT-7007", $currentYear),
+            ['01' => $gtin, '7007' => '260301260331', '10' => 'LOT-7007'],
+            BarcodeValue::parseGs1("01000360002914527007260301260331\x1D10LOT-7007", $currentYear),
         );
 
         foreach ([
-            '(7003)2603012460',
-            '(7006)260229',
-            '(7007)260301260229',
-            '(7007)26030126033',
-            '(7011)2603012460',
-            '(7011)260301123',
+            '(01)00036000291452(7003)2603012460',
+            '(01)00036000291452(7006)260229',
+            '(01)00036000291452(7007)260301260229',
+            '(01)00036000291452(7007)26030126033',
+            '(01)00036000291452(7011)2603012460',
+            '(01)00036000291452(7011)260301123',
         ] as $invalid) {
             try {
                 BarcodeValue::parseGs1($invalid, $currentYear);
@@ -250,23 +251,24 @@ class BarcodeValueTest extends TestCase
     public function test_gs1_sector_date_application_identifiers_require_fnc1_before_following_attributes(): void
     {
         $currentYear = 2026;
+        $gtin = '00036000291452';
 
         self::assertSame(
-            ['7006' => '260301', '10' => 'LOT-FROZEN'],
-            BarcodeValue::parseGs1("7006260301\x1D10LOT-FROZEN", $currentYear),
+            ['01' => $gtin, '7006' => '260301', '10' => 'LOT-FROZEN'],
+            BarcodeValue::parseGs1("01000360002914527006260301\x1D10LOT-FROZEN", $currentYear),
         );
         self::assertSame(
-            ['7003' => '2603011430', '10' => 'LOT-EXPIRY'],
-            BarcodeValue::parseGs1("70032603011430\x1D10LOT-EXPIRY", $currentYear),
+            ['01' => $gtin, '7003' => '2603011430', '10' => 'LOT-EXPIRY'],
+            BarcodeValue::parseGs1("010003600029145270032603011430\x1D10LOT-EXPIRY", $currentYear),
         );
         self::assertSame(
-            ['7011' => '2603011430', '10' => 'LOT-TEST'],
-            BarcodeValue::parseGs1("70112603011430\x1D10LOT-TEST", $currentYear),
+            ['01' => $gtin, '7011' => '2603011430', '10' => 'LOT-TEST'],
+            BarcodeValue::parseGs1("010003600029145270112603011430\x1D10LOT-TEST", $currentYear),
         );
 
         try {
-            BarcodeValue::parseGs1('700626030110LOT-FROZEN', $currentYear);
-            self::fail('AI 7006 must be terminated before the next GS1 attribute.');
+            BarcodeValue::parseGs1('0100036000291452701126030110LOT-FROZEN', $currentYear);
+            self::fail('AI 7011 must be terminated before the next variable-length GS1 attribute.');
         } catch (ValidationException) {
             self::assertTrue(true);
         }
@@ -319,37 +321,71 @@ class BarcodeValueTest extends TestCase
 
     public function test_gs1_seafood_and_production_application_identifiers_validate_numeric_and_x82_bounds(): void
     {
-        self::assertSame(['7004' => '1234'], BarcodeValue::parseGs1('(7004)1234'));
-        self::assertSame(['7004' => ''], BarcodeValue::parseGs1('(7004)'));
-        self::assertSame(['7005' => 'AREA-27'], BarcodeValue::parseGs1('(7005)AREA-27'));
-        self::assertSame(['7008' => 'COD'], BarcodeValue::parseGs1('(7008)COD'));
-        self::assertSame(['7009' => 'TRAWL-01'], BarcodeValue::parseGs1('(7009)TRAWL-01'));
-        self::assertSame(['7010' => '03'], BarcodeValue::parseGs1('(7010)03'));
+        $gtin = '00036000291452';
+
+        self::assertSame(
+            ['01' => $gtin, '10' => 'LOT-FOOD', '7004' => '1234'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(10)LOT-FOOD(7004)1234'),
+        );
+        self::assertSame(
+            ['01' => $gtin, '10' => 'LOT-FOOD', '7004' => ''],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(10)LOT-FOOD(7004)'),
+        );
+        self::assertSame(
+            ['01' => $gtin, '7005' => 'AREA-27'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7005)AREA-27'),
+        );
+        self::assertSame(
+            ['01' => $gtin, '7008' => 'COD'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7008)COD'),
+        );
+        self::assertSame(
+            ['01' => $gtin, '7009' => 'TRAWL-01'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7009)TRAWL-01'),
+        );
+        self::assertSame(
+            ['01' => $gtin, '7010' => '03'],
+            BarcodeValue::parseGs1('(01)'.$gtin.'(7010)03'),
+        );
 
         self::assertSame(
             [
+                '01' => $gtin,
+                '10' => 'LOT-FOOD',
                 '7004' => '',
                 '7005' => 'AREA-27',
                 '7008' => 'COD',
                 '7009' => 'TRAWL-01',
                 '7010' => '03',
-                '10' => 'LOT-FOOD',
             ],
-            BarcodeValue::parseGs1("7004\x1D7005AREA-27\x1D7008COD\x1D7009TRAWL-01\x1D701003\x1D10LOT-FOOD"),
+            BarcodeValue::parseGs1("010003600029145210LOT-FOOD\x1D7004\x1D7005AREA-27\x1D7008COD\x1D7009TRAWL-01\x1D701003"),
         );
 
         foreach ([
-            '(7004)12345',
-            '(7004)12A',
-            '(7005)AREA-TOO-LONG-123',
-            '(7005)AREA|INVALID',
-            '(7008)CODX',
-            '(7009)TOO-LONG-GEAR-01',
-            '(7010)ABC',
+            '(01)00036000291452(10)LOT-FOOD(7004)12345',
+            '(01)00036000291452(10)LOT-FOOD(7004)12A',
+            '(01)00036000291452(7005)AREA-TOO-LONG-123',
+            '(01)00036000291452(7005)AREA|INVALID',
+            '(01)00036000291452(7008)CODX',
+            '(01)00036000291452(7009)TOO-LONG-GEAR-01',
+            '(01)00036000291452(7010)ABC',
         ] as $invalid) {
             try {
                 BarcodeValue::parseGs1($invalid);
                 self::fail('Out-of-range GS1 seafood or production data must be rejected: '.$invalid);
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+
+        foreach ([
+            '(7004)1234(10)LOT-FOOD(01)00036000291452',
+            '(7005)AREA-27',
+            '(7008)COD',
+        ] as $missingAssociation) {
+            try {
+                BarcodeValue::parseGs1($missingAssociation);
+                self::fail('GS1 sector attributes must include their mandatory association.');
             } catch (ValidationException) {
                 self::assertTrue(true);
             }
