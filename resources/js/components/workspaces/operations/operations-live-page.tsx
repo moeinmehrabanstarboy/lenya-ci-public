@@ -1685,7 +1685,18 @@ export default function OperationsLivePage({
                 const existingTraceabilityQuantity =
                     sumDecimalAmounts(existingTraceability.map((entry) => entry.quantity)) ?? '0.0000';
                 const traceabilityScan = receiptTraceabilityFromScan(item);
+                const traceabilityKindKey = prefix + '_traceability_kind';
+                const currentTraceabilityKind = readReceiptDraft(traceabilityKindKey);
+                const nextTraceabilityKind = item.gs1?.['21'] ? 'serial' : 'lot';
                 const entered = readReceiptDraft(draftKey, '0');
+                if (
+                    traceabilityScan !== null &&
+                    currentTraceabilityKind !== '' &&
+                    currentTraceabilityKind !== nextTraceabilityKind
+                ) {
+                    ignoredLines += 1;
+                    continue;
+                }
                 if (
                     (existingTraceability.length > 0 || traceabilityScan !== null) &&
                     compareDecimalAmounts(entered, existingTraceabilityQuantity) !== 0
@@ -1721,6 +1732,7 @@ export default function OperationsLivePage({
                         traceabilityKey,
                         JSON.stringify([...existingTraceability, traceabilityScan]),
                     );
+                    writeReceiptDraft(traceabilityKindKey, nextTraceabilityKind);
                     const metadata = item.gs1 ?? {};
                     const identityLabel = metadata['21']
                         ? 'سریال ' + metadata['21']
