@@ -589,3 +589,35 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Live compare: 190 ahead / 39 behind development; merge base 750458485f80ac9a5798574208905e6bccbc0843. development observed at f56cb172f35ca4e46a74374233d278498b5d37e1. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
 - Remaining: CI green on final exact head; branch reconciliation against 39 newer development commits (no merge/rebase performed without explicit authorization); persistent lot/serial/expiry allocation linked to immutable stock movements; physical camera/HID and browser/mobile/Axe/screen-reader acceptance.
 - Continue only on feature/lenya-universal-scanner; no main edits, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+## GS1 seafood/production AIs and empty AI 7004 identity preservation — 2026-12-26
+
+### Seafood and production identifiers
+- JS parser commit `f537accf55fde64db4479de8e68633dcfb2b77fa` and PHP parity commit `2f321bd943b36a9ab231f4de18968e3efd201345` add GS1 AI 7004 (active potency, numeric 0–4 digits, including empty data), AI 7005 (catch area X82 1–12), AI 7008 (fish species X82 1–3), AI 7009 (fishing gear type X82 1–10), and AI 7010 (production method X82 1–2). Existing association validation requires GTIN 01 or content identifier 02 for 7005/7008/7009/7010; AI7004 requires GTIN 01 and batch/lot AI10.
+- Scanner review display commit `5f5ea2abb15e968d844c169d7f3a7be707b89dd9` shows AI 7004/7005/7008/7009/7010 and prior sector/date/status fields.
+- JS regression `6ad8b52b76fbc9a0e0598ef6c8f4cd658d979e76` and PHP regression `0a333a8921f70a2f5b6d387474d9f761832b4aa1` cover valid values, zero-length AI7004, FNC1 boundaries, numeric/X82 restrictions, and upper length bounds.
+- Frontend integration contract updated in `41342e4bbcbbc2d5b57a9b0529c22347a4c07e4c` to assert the UI renders all five new attributes and the GS1 traceability allow-list includes them.
+
+### Empty-value scan identity
+- Found edge case: AI 7004 permits an empty numeric payload. The `MultiScanSession` traceability identity extraction previously dropped every empty string, which made a scan explicitly containing AI7004 with empty value share the same dedupe identity as an otherwise identical scan with no AI7004.
+- Fix commit `5d6f18c741a002ab2d58234df1755f91a76a59ee`: include all string-valued GS1 traceability fields in the identity tuple even when their value is empty.
+- Regression commit `e849dcb6846c9d2bc142e5483222087b1efe4f85`: valid scan with GTIN+lot+empty AI7004 and same product scan without AI7004 remain separate queue lines; both keep the scanner's manual confirmation flow.
+
+### Existing mandatory GS1 relationships
+- The branch now has PHP/JS parity in `validateGs1Associations`: AIs 7003/7005/7006/7007/7008/7009/7010/7011 require GTIN AI01 or content identifier AI02; AI7004 requires GTIN AI01 + batch/lot AI10; AI7020 requires production location AI416 and AI01 or AI8006; AI7021 requires AI01 or AI8006; AI7022 requires AI7021 plus AI01 or AI8006.
+- These rules remain parser validation only; full downstream inventory lot/serial allocation persistence is not implemented.
+
+### Current exact-head CI and static review
+- Exact current code/test SHA: `e849dcb6846c9d2bc142e5483222087b1efe4f85`.
+- Tests run `52030904164`: pending; no job rows surfaced yet.
+- Operations MySQL `52030904153`: pending.
+- Security Audit `52030904142`: in progress.
+- Combined commit statuses: no status rows. No suite pass claimed.
+- Static inspection: `tests/Frontend/Scanner/universal-scanner.test.mjs` 800 lines / 42 unique declarations; `tests/Unit/Operations/BarcodeValueTest.php` 477 lines / 20 unique methods; no duplicate test names. `universal-scanner-integration.test.mjs` 326 lines. Static only, not runtime validation.
+- No local Node/PHPUnit/TypeScript/build/browser/device acceptance was executed in the connector-only session.
+
+### Branch / next work
+- Current live compare: feature branch is **194 commits ahead / 41 behind** `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged; no merge/rebase/cherry-pick is authorized. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Weighted mission estimate approximately **85%**. Remaining: structured lot/serial/expiry allocations linked to immutable stock movement IDs; broader mandatory association/applicability validation and more verified AI support; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: collect exact-head CI outcomes; continue GS1 accepted-AI/applicability review and camera/HID/accessibility hardening. Do not create a parallel stock lot ledger while this feature branch is 41 commits behind current development. Persistent genealogy must wait for an owner-approved reconciliation approach that respects newer immutable stock movement contracts.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
