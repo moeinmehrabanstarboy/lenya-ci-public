@@ -10441,3 +10441,14 @@ Six tests were added for:
 - Current `development`: `e5eaa9097311632e523904caef32f61e7f10339c`; compare remains diverged (294 ahead / 209 behind, base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - PR #181 remains open, unmerged, and still targets `main`; no PR retarget, rebase, merge or cherry-pick was performed.
 - NEXT: inspect exact-head CI and resolve only reproducible failures; continue the remaining workflow/branch/privacy and device/browser accessibility review; keep the scanner separate until there is an explicit integration plan. Lot/serial genealogy and physical camera/HID/Axe acceptance remain open acceptance gates.
+
+
+## Universal Scanner — route throttling regression coverage — 2026-12-27
+
+- Latest implementation/test commit: `37fb509ae53d46d062c3225a48c3f4e74e323f90` on `feature/lenya-universal-scanner`; previous code commit: `364b5cb46ab3e37d1eeeec7512b8ce69879f3eaf`.
+- Added scanner integration contracts for all three server resolver families: Operations scanner and product barcode aliases, Finance fixed-asset scans, and Manufacturing order-material scans. The contract pins workspace/module profile middleware, numeric order binding, and 120/min resolver throttles; catalog alias list/create/deactivate endpoints retain 60/30/20 per-minute throttles.
+- The preceding code commit also aligned registry conflict errors to the existing catalog `barcode` form field and updated regression expectations. Primary transition history remains immutable and idempotency-keyed.
+- Exact-head Actions for `37fb509`: tests run `52102308355` pending; MySQL run `52102308340` pending; security run `52102308323` in progress and duplicate run `52102314318` queued. No exact-head pass is claimed. On previous `364b5cb`, security succeeded; tests were pending and MySQL was in progress at the last poll.
+- Current `development`: `f47f8ed206f23f01cdc4417b02f09ad6599f71df`; compare remains diverged (296 ahead / 210 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #181 remains open, unmerged, and still targets `main`; no retarget, rebase, merge or cherry-pick was performed.
+- NEXT: inspect exact-head CI and fix only evidence-backed failures; continue the remaining workflow/branch/privacy review and complete real-browser, Axe, camera/HID and physical-device acceptance. GS1 lot/serial genealogy remains explicitly open until inventory movement/stocktake contracts can persist it without data loss.
