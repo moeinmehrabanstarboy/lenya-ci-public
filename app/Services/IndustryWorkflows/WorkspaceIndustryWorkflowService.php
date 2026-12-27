@@ -1687,6 +1687,7 @@ final class WorkspaceIndustryWorkflowService
 
         $aggregateOnlyReportDomains = [
             'auto_service',
+            'car_wash',
             'after_sales',
             'insurance_agency',
             'sports_facility',
@@ -1746,6 +1747,7 @@ final class WorkspaceIndustryWorkflowService
         $printAnalytics = null;
         $cateringAnalytics = null;
         $hvacAnalytics = null;
+        $carWashAnalytics = null;
         $afterSalesAnalytics = null;
         $autoServiceAnalytics = null;
         $bakeryAnalytics = null;
@@ -3201,6 +3203,93 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($definition['key'] === 'car_wash') {
+            $carWashAnalytics = [
+                'totalOrders' => 0,
+                'queuedOrders' => 0,
+                'assignedOrders' => 0,
+                'inServiceOrders' => 0,
+                'qualityCheckOrders' => 0,
+                'readyOrders' => 0,
+                'deliveredOrders' => 0,
+                'cancelledOrders' => 0,
+                'overdueScheduledOrders' => 0,
+                'upcoming7Days' => 0,
+                'missingScheduledAtAfterAssignment' => 0,
+                'scheduledWithoutDuration' => 0,
+            ];
+
+            $scheduleRelevantStatuses = ['queued', 'assigned', 'in_service', 'quality_check', 'ready'];
+            $assignmentStatuses = ['assigned', 'in_service', 'quality_check', 'ready'];
+
+            // Keep the projection aggregate-safe: never select plate, bay,
+            // staff, customer, service description or free-form detail values.
+            $carWashRows = (clone $baseQuery)
+                ->where('record_type', 'service_order')
+                ->orderBy('id')
+                ->select([
+                    'status',
+                    'scheduled_at',
+                    'details->duration_minutes as duration_minutes',
+                ])
+                ->toBase()->cursor();
+
+            foreach ($carWashRows as $carWashRow) {
+                $carWashAnalytics['totalOrders']++;
+                $status = (string) $carWashRow->status;
+
+                if ($status === 'queued') {
+                    $carWashAnalytics['queuedOrders']++;
+                } elseif ($status === 'assigned') {
+                    $carWashAnalytics['assignedOrders']++;
+                } elseif ($status === 'in_service') {
+                    $carWashAnalytics['inServiceOrders']++;
+                } elseif ($status === 'quality_check') {
+                    $carWashAnalytics['qualityCheckOrders']++;
+                } elseif ($status === 'ready') {
+                    $carWashAnalytics['readyOrders']++;
+                } elseif ($status === 'delivered') {
+                    $carWashAnalytics['deliveredOrders']++;
+                } elseif ($status === 'cancelled') {
+                    $carWashAnalytics['cancelledOrders']++;
+                }
+
+                if (! in_array($status, $scheduleRelevantStatuses, true)) {
+                    continue;
+                }
+
+                if ($carWashRow->scheduled_at === null) {
+                    if (in_array($status, $assignmentStatuses, true)) {
+                        $carWashAnalytics['missingScheduledAtAfterAssignment']++;
+                    }
+
+                    continue;
+                }
+
+                $rawDuration = trim((string) ($carWashRow->duration_minutes ?? ''));
+                if (! is_numeric($rawDuration) || (int) $rawDuration < 1) {
+                    $carWashAnalytics['scheduledWithoutDuration']++;
+                }
+
+                try {
+                    $scheduledOn = CarbonImmutable::parse((string) $carWashRow->scheduled_at)->startOfDay();
+
+                    if ($scheduledOn->lt($today)) {
+                        $carWashAnalytics['overdueScheduledOrders']++;
+                    } elseif (
+                        $scheduledOn->gte($today)
+                        && $scheduledOn->lte($today->addDays(7))
+                    ) {
+                        $carWashAnalytics['upcoming7Days']++;
+                    }
+                } catch (\\Throwable) {
+                    // The dedicated scheduled_at column is a database date/time.
+                    // Keep a defensive guard for malformed legacy values.
+                    $carWashAnalytics['scheduledWithoutDuration']++;
+                }
+            }
+        }
+
         if ($definition['key'] === 'distribution') {
             $runStatusCounts = $statusCounts['delivery_run'] ?? [];
             $stopStatusCounts = $statusCounts['delivery_stop'] ?? [];
@@ -3449,6 +3538,7 @@ final class WorkspaceIndustryWorkflowService
             'printAnalytics' => $printAnalytics,
             'cateringAnalytics' => $cateringAnalytics,
             'hvacAnalytics' => $hvacAnalytics,
+            'carWashAnalytics' => $carWashAnalytics,
             'afterSalesAnalytics' => $afterSalesAnalytics,
             'autoServiceAnalytics' => $autoServiceAnalytics,
             'insuranceAnalytics' => $insuranceAnalytics,
