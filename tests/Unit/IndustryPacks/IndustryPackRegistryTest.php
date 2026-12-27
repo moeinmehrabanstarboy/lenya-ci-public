@@ -814,10 +814,22 @@ final class IndustryPackRegistryTest extends TestCase
                 "Profile [{$profileId}] must expose the server-owned Workspace roles.",
             );
             $this->assertSame(
-                $expected['role_permissions'],
-                $manifest['role_permissions'],
-                "Profile [{$profileId}] role permissions must match the central Workspace policy.",
+                array_keys($expected['role_permissions']),
+                array_keys($manifest['role_permissions']),
+                "Profile [{$profileId}] must expose every central Workspace role.",
             );
+
+            foreach ($expected['role_permissions'] as $role => $expectedPermissions) {
+                $actualPermissions = $manifest['role_permissions'][$role] ?? [];
+                sort($expectedPermissions, SORT_STRING);
+                sort($actualPermissions, SORT_STRING);
+
+                $this->assertSame(
+                    $expectedPermissions,
+                    $actualPermissions,
+                    "Profile [{$profileId}] role [{$role}] permissions must match the central Workspace policy.",
+                );
+            }
         }
 
         $retail = $registry->forProfile('commercial.retail')->toArray();
