@@ -8559,5 +8559,5 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('idempotency_key', 'receivable-fx-replay-payment-0001')
             ->count());
-      }
+    }
 }
