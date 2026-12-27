@@ -10430,3 +10430,14 @@ Six tests were added for:
 - Current `development`: `ada02403a2033c85058a8f270c8ef34dc2731f2c`. Compare remains diverged: 292 ahead / 208 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Do not reconcile the histories without an explicit plan; no merge/rebase/cherry-pick was performed.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #181 remains open against `main`, untouched and unmerged.
 - NEXT: inspect exact-head CI and correct any reproduced failures; finish audit of the scanner integrations and all remaining product barcode write paths; run browser/Axe and camera/HID device acceptance. Lot/serial genealogy remains an explicit open workflow/data-model task because product-level aliases are not a safe place to persist per-lot or per-unit metadata.
+
+
+## Universal Scanner — catalog validation field alignment — 2026-12-27
+
+- Implementation commit: `364b5cb46ab3e37d1eeeec7512b8ce69879f3eaf` on `feature/lenya-universal-scanner`; previous checkpoint HEAD: `7eb339756d9929ee0bc557443b539977cf0a5467`.
+- Product-level registry ownership/inactive-identifier conflicts now report validation under the catalog form field `barcode`, consistently for Operations products and Store base/variant records. This aligns server-side registry errors with each existing form rather than returning them as the generic scanner API's `value` field.
+- Updated both Operations scanner and Store catalog feature assertions to pin the field mapping. No resolver, registry identity, permission or persistence behavior changed.
+- Exact-head Actions for `364b5cb`: tests run `52102063020` pending; MySQL run `52102063035` in progress; security run `52102063003` succeeded and a duplicate security run `52102068202` is in progress. No full-suite or MySQL pass is claimed yet.
+- Current `development`: `e5eaa9097311632e523904caef32f61e7f10339c`; compare remains diverged (294 ahead / 209 behind, base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- PR #181 remains open, unmerged, and still targets `main`; no PR retarget, rebase, merge or cherry-pick was performed.
+- NEXT: inspect exact-head CI and resolve only reproducible failures; continue the remaining workflow/branch/privacy and device/browser accessibility review; keep the scanner separate until there is an explicit integration plan. Lot/serial genealogy and physical camera/HID/Axe acceptance remain open acceptance gates.
