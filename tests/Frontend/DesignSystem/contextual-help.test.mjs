@@ -4371,7 +4371,10 @@ void test('Read-only operations Spotlights do not lead to disabled create forms'
 
     for (const { path, writeTarget } of cases) {
         const defaultTargets = resolveContextualSpotlightTargets(path);
-        assert.ok(defaultTargets?.includes(writeTarget), path + ' should preserve its default write guide');
+        assert.ok(
+            defaultTargets?.includes(writeTarget),
+            path + ' should preserve its default write guide',
+        );
 
         const readOnlyTargets = resolveContextualSpotlightTargets(path, {
             canManage: false,
