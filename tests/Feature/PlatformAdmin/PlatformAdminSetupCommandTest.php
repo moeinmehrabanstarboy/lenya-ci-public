@@ -164,6 +164,49 @@ class PlatformAdminSetupCommandTest extends TestCase
         $this->assertSame($configuredContents, file_get_contents($path));
     }
 
+    public function test_allowlist_writer_rejects_an_invalid_user_id_without_modifying_the_file(): void
+    {
+        $path = $this->app->environmentFilePath();
+        $contents = file_get_contents($path);
+
+        try {
+            app(PlatformAdminAllowlistFile::class)->append(0, $path);
+            $this->fail('Invalid platform administrator IDs must be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('valid platform administrator', $exception->getMessage());
+        }
+
+        $this->assertSame($contents, file_get_contents($path));
+    }
+
+    public function test_allowlist_writer_refuses_a_missing_environment_file_without_creating_it(): void
+    {
+        $path = $this->environmentDirectory . DIRECTORY_SEPARATOR . 'missing.env';
+
+        try {
+            app(PlatformAdminAllowlistFile::class)->append(99, $path);
+            $this->fail('A missing environment file must not be created implicitly.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('missing or not writable', $exception->getMessage());
+        }
+
+        $this->assertFileDoesNotExist($path);
+    }
+
+    public function test_allowlist_writer_creates_a_missing_setting_and_deduplicates_configured_ids(): void
+    {
+        $path = $this->app->environmentFilePath();
+        $contents = "APP_ENV=testing\n# Preserve this comment\n";
+        file_put_contents($path, $contents);
+
+        app(PlatformAdminAllowlistFile::class)->append(99, $path, [17, '23', 17]);
+
+        $this->assertSame(
+            $contents . 'GROWTH_PLATFORM_ADMIN_IDS="17,23,99"' . PHP_EOL,
+            file_get_contents($path),
+        );
+    }
+
     public function test_growth_config_does_not_coerce_malformed_admin_ids_into_privileged_accounts(): void
     {
         $previousGetenv = getenv('GROWTH_PLATFORM_ADMIN_IDS');
