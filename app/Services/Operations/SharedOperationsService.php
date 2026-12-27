@@ -5329,6 +5329,12 @@ class SharedOperationsService
                     (int) $actor->getKey(),
                 );
                 $quantity = $weight['quantity'];
+                $traceabilityScans = is_array($line['traceability'] ?? null) ? $line['traceability'] : [];
+                if ($traceabilityScans !== [] && (! $product->track_inventory || $weight['weight_method'] !== null)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'ردیابی بچ و سریال فقط برای دریافت عادی کالای انباری پشتیبانی می‌شود.',
+                    ]);
+                }
                 $stockUnit = DB::table('operations_units')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -5349,13 +5355,37 @@ class SharedOperationsService
                     if ($organizationCurrency === '' || $receiptCurrency !== $organizationCurrency) {
                         throw ValidationException::withMessages(['currency' => 'دریافت خرید با ارز عملیاتی Workspace یکسان نیست؛ ثبت نرخ تبدیل تأییدشده هنوز در دسترس نیست.']);
                     }
+                    $movementKey = hash('sha256', $data['idempotency_key'].':'.$item->id);
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
-                        $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id),
+                        $quantity, $movementKey,
                         $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null,
                         (string) $item->unit_price, $receiptCurrency,
                         $quantity, (int) $stockUnit->id, '1.0000',
                     );
+
+                    if ($traceabilityScans !== []) {
+                        $movementId = (int) DB::table('operations_inventory_movements')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('idempotency_key', $movementKey)
+                            ->value('id');
+
+                        if ($movementId < 1) {
+                            throw ValidationException::withMessages([
+                                'items' => 'گردش ورود موجودی برای ثبت ردیابی پیدا نشد.',
+                            ]);
+                        }
+
+                        app(InventoryTraceabilityService::class)->attachPurchaseReceipt(
+                            (int) $tenant->getKey(),
+                            (int) $workspace->getKey(),
+                            (int) $item->product_id,
+                            $movementId,
+                            $actor,
+                            $traceabilityScans,
+                        );
+                    }
                 }
                 DB::table('operations_purchase_receipt_items')->insert([
                     'tenant_id' => $tenant->id,
