@@ -247,6 +247,31 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_sector_date_application_identifiers_require_fnc1_before_following_attributes(): void
+    {
+        $currentYear = 2026;
+
+        self::assertSame(
+            ['7006' => '260301', '10' => 'LOT-FROZEN'],
+            BarcodeValue::parseGs1("7006260301\x1D10LOT-FROZEN", $currentYear),
+        );
+        self::assertSame(
+            ['7003' => '2603011430', '10' => 'LOT-EXPIRY'],
+            BarcodeValue::parseGs1("70032603011430\x1D10LOT-EXPIRY", $currentYear),
+        );
+        self::assertSame(
+            ['7011' => '2603011430', '10' => 'LOT-TEST'],
+            BarcodeValue::parseGs1("70112603011430\x1D10LOT-TEST", $currentYear),
+        );
+
+        try {
+            BarcodeValue::parseGs1('700626030110LOT-FROZEN', $currentYear);
+            self::fail('AI 7006 must be terminated before the next GS1 attribute.');
+        } catch (ValidationException) {
+            self::assertTrue(true);
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
