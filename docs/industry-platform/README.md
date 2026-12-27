@@ -109,7 +109,7 @@ This is broad Lenya category support, not a claim of full vendor parity. Detaile
 
 The 72 selectable profile definitions were structurally cross-checked against the organization-type catalogues: 59 canonical commercial business-type values, 10 industrial-type values and three contracting-type values, with no missing or conflicting family mapping. All 65 workflow-bound profiles declare `industry_workflows` as a primary module and resolve to one of the 23 registered workflow domains. This source-catalogue consistency check does not substitute for executing the Unit and Feature suites.
 
-The authored test inventory is 22 Industry Pack Registry Unit methods, 15 Industry Workflow Catalog Unit methods, 27 Industry Workflow Feature methods and five Payroll schema Feature methods. Exact-head test execution remains pending.
+The current source test inventory is 44 Industry Pack Registry Unit methods, 20 Industry Workflow Catalog Unit methods, 85 Industry Workflow Feature methods, 13 Industry Pack Installation Feature methods, seven Industry Pack Management HTTP methods and five Payroll schema Feature methods. The frontend Industry Pack report contract currently contains seven Node tests. These are authored source counts, not pass results; exact-head CI remains a separate gate. Exact-head test execution remains pending.
 
 
 ### Generic occupation support
