@@ -4725,3 +4725,29 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR #180 remains open and unmerged, but currently targets `main` rather than `development`; it lists 1,136 changed files. Do not merge it. The PR target and large divergence must be explicitly reconciled before any integration; a green test run alone does not make this branch merge-ready.
 - Conservative mission estimate remains **75% overall** (Financial 97%, Commercial 68%, Integrations 92%, Platform 42%). Remaining work includes the cross-module commercial reconciliation/concurrency matrix, genuinely verified provider sandboxes/adapters, production restore/RPO/RTO evidence, approved retention/legal and support/SLA policies, and complete current-head SQLite/MySQL/frontend/browser validation.
 - Next: collect the exact-head SQLite/MySQL outcomes; fix only reproduced failures; append the results here; then finish the remaining commercial and platform-owned tasks. Keep `main` and `development` untouched and do not merge without explicit owner approval.
+
+
+### Cross-engine purchase-return receipt-allocation rollback correction — 2026-12-27
+
+- Active feature branch: `feature/lenya-financial-commercial-platform`; latest source HEAD at this checkpoint: `32105287b35078a294323d7fab6b64a152a54957`.
+- Related source commits:
+  - `7d3a1ad0326b878f5ad11bbed37518ad7f1385e3`: fixes purchase-return replay/idempotency validation ordering in `app/Services/Operations/SharedOperationsService.php`.
+  - `7ecb610891c6237bb7bd69cc30b3710755d2fe7b`: first makes the receipt-allocation FK rollback use column-based removal for SQLite.
+  - `444d049e79396d9744282760420f1a9cb7c6ad7e`: intermediate attempt to preserve MySQL's custom FK name; its Actions were cancelled when the follow-up correction was pushed. Do not treat it as validated.
+  - `32105287b35078a294323d7fab6b64a152a54957`: final driver-aware rollback correction and PHP syntax correction in `database/migrations/2026_12_27_000100_add_receipt_allocation_to_purchase_return_items.php`.
+- Final rollback strategy:
+  - SQLite removes the composite FK by constrained columns `tenant_id, workspace_id, purchase_receipt_item_id` because its grammar does not support dropping the custom FK by name.
+  - MySQL removes the FK by the exact custom name registered by `up()`: `ops_purchase_return_receipt_item_fk`. This avoids the convention-name mismatch that would occur if a columns array were passed to MySQL.
+  - Unsupported engines fail explicitly; the evidence-preservation guard still blocks rollback when receipt allocations exist.
+- Validation:
+  - Security Audit on exact final HEAD `32105287b35078a294323d7fab6b64a152a54957`: runs `52100911160` and `52100918247` both **success**.
+  - On preceding SQLite-compatible code HEAD `7ecb610891c6237bb7bd69cc30b3710755d2fe7b`, full SQLite PHPUnit suite and purchase-receipt integrity step both **success**. The SQLite branch of `down()` is unchanged in final HEAD `3210528`; the broader workflow regression step was still running when last checked, and SQLite migration rollback/reapply had not yet run.
+  - Exact final HEAD `3210528`: Operations MySQL run `52100911166` has initial MySQL 8.4 migrations **success** and the complete Laravel suite **in progress**; its migration rollback/reapply step has not yet run.
+  - Exact final HEAD `3210528`: Tests run `52100911299` is **pending**; no exact-HEAD full SQLite/quality/frontend/OpenAPI/build result is claimed.
+  - The intermediate `444d049` test/MySQL/security runs were cancelled by the subsequent syntax correction; they are not validation evidence.
+- Latest branch governance snapshot: feature HEAD `32105287b35078a294323d7fab6b64a152a54957`; `development` HEAD `72955c789733d6b025376221c5e395cad7d0322e`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to `development` or `main`.
+- Current comparison with development: **1,769 ahead / 1,688 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, merge, cherry-pick or force-push was performed.
+- PR #180 remains open and unmerged, points to the exact feature HEAD, but its base remains `main` instead of `development`; it lists 1,136 changed files. No target change or merge was performed.
+- Mission estimate remains **75% overall** (Financial 97%, Commercial 68%, Integrations 92%, Platform 42%); these are implementation estimates, not test coverage or readiness.
+- Remaining owner/environment gates: actual provider API/version selection and isolated Sandbox credentials; official tax/fiscal rulebook and conformance vectors; HSM/KMS custody and key-rotation approval; legal retention/hold policy; production encrypted backup/object-storage restore evidence with approved RPO/RTO; support/SLA ownership; local WAMP/browser RTL, responsive, keyboard and end-to-end acceptance.
+- Next: collect the final-HEAD `3210528` tests and MySQL 8.4 full-suite plus rollback/reapply results; fix only reproduced failures; then agree a safe integration plan for the severe history divergence and incorrect PR base. Keep `main` and `development` untouched; do not merge or retarget PR #180 without explicit owner approval.
