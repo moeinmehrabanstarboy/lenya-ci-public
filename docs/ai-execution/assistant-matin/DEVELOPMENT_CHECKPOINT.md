@@ -389,3 +389,21 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted mission estimate approximately **78%**. Remaining: structured lot/serial/expiry allocation persistence in the immutable stock ledger; complete GS1 accepted fixtures; exact-head CI; physical camera/HID device, WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: inspect the latest Actions; continue independent scanner lifecycle, device recovery, queue integrity and accessibility hardening. Defer deep lot-ledger schema until the diverged branch is reconciled with owner authorization.
 - Git invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Bounded camera duplicate history — 2026-12-26
+
+- Implementation commit `58b1c34ab7b70c17672ef8f5a665d71d838765b2`: cap the camera frame duplicate cache at 128 recent identities. On each accepted repeat outside the 850ms suppression window, refresh insertion order and evict oldest identities. The pending request set remains separately cleared in each resolver request's `finally` block.
+- Regression commit `37867a330a6829abba98f5fa6f23abf068a2c5b7`: frontend contract verifies explicit capacity, refresh order and oldest-key eviction.
+- Camera lifecycle improvements from prior commits: track `ended` event releases the stream; async generation guards after decoder initialization, device enumeration and `video.play()` prevent stale starts or permission prompts after dialog close/source switch. Decoder cadence is 120ms.
+- Scanner draft quantity arithmetic uses existing BigInt-backed finance helpers in receipt/order/stocktake apply paths. GS1 resolver evaluates exact and equivalent codes together and rejects cross-product ambiguity. HID scan input remains bounded at 512 characters.
+
+### Exact-head validation
+- Latest test SHA: `37867a330a6829abba98f5fa6f23abf068a2c5b7`.
+- Workflow/status query returned no runs/status rows at this moment; no pass/fail claimed. Previous SHA `cc94a1cbdf46cd3457a69733a836ea4c68aed340` had Tests `52028449153` pending, Security Audit `52028449149` pending and Operations MySQL `52028449092` queued.
+- Local Node/PHPUnit/type/build/device/browser commands were not executed in this environment.
+
+### Branch coordination and remaining work
+- Last live compare before latest commits: 96 commits ahead / 26 behind development; common base `750458485f80ac9a5798574208905e6bccbc0843`. Recheck before any integration. Branch remains diverged. Do not merge/rebase/cherry-pick without explicit authorization. `main` untouched.
+- Progress estimate approximately **79%**. Remaining: structured lot/serial/expiry stock allocation ledger; fuller GS1 fixtures/application identifiers; exact-head CI completion; physical camera/HID, WAMP/browser/mobile, Axe/screen-reader manual acceptance.
+- Next: verify current Actions as soon as runs are listed; fix only actual failures; continue independently on scanner lifecycle, duplicate queue/memory bounds, device recovery and accessibility. Do not mutate official immutable inventory ledgers or add an unreconciled traceability schema while this branch is divergent.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
