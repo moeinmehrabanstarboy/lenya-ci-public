@@ -1501,11 +1501,19 @@ export default function GamingLiveOperations() {
                                         onSubmit={createStation}
                                         className="space-y-3"
                                     >
+                                        <p
+                                            id="gaming-station-create-guidance"
+                                            role="note"
+                                            className="text-sm leading-6 text-muted-foreground"
+                                        >
+                                            {translate(locale, 'gaming.stationCreateHint')}
+                                        </p>
                                         <label className="grid gap-1 text-sm">
                                             نام ایستگاه
                                             <input
                                                 required
                                                 maxLength={120}
+                                                aria-describedby="gaming-station-create-guidance"
                                                 value={name}
                                                 onChange={(event) =>
                                                     setName(event.target.value)
@@ -1516,6 +1524,7 @@ export default function GamingLiveOperations() {
                                         <label className="grid gap-1 text-sm">
                                             نوع دستگاه
                                             <select
+                                                aria-describedby="gaming-station-create-guidance"
                                                 value={deviceType}
                                                 onChange={(event) =>
                                                     setDeviceType(
@@ -1548,6 +1557,7 @@ export default function GamingLiveOperations() {
                                                 type="number"
                                                 min={1}
                                                 max={50}
+                                                aria-describedby="gaming-station-create-guidance"
                                                 value={capacity}
                                                 onChange={(event) =>
                                                     setCapacity(
