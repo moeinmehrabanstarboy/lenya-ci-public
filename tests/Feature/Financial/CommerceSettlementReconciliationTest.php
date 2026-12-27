@@ -600,6 +600,177 @@ final class CommerceSettlementReconciliationTest extends TestCase
         );
     }
 
+    public function test_pos_sale_reconciles_to_channel_settlement_and_bank_payout_without_duplicate_ledger_posting(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $bankAccount, $warehouse, $product, $customer] = $this->createWorkspace();
+        $operations = app(SharedOperationsService::class);
+        $posAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'POS payment clearing account',
+            'type' => 'cash',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $sourceReference = 'EXT-POS-SETTLEMENT-0001';
+
+        // POS checkout uses the same posted sale source record, with its paid
+        // amount recorded immediately against the POS clearing account.
+        $saleId = $operations->createSale((int) $workspace->getKey(), $owner, [
+            'party_id' => $customer,
+            'warehouse_id' => $warehouse->id,
+            'currency' => 'USD',
+            'source_reference' => $sourceReference,
+            'idempotency_key' => 'commerce-settlement-pos-sale-0001',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $operations->postSale((int) $workspace->getKey(), $saleId, $owner, [
+            'payment_amount' => '10.0000',
+            'financial_account_id' => (int) $posAccount->getKey(),
+        ]);
+
+        $sale = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $saleId)
+            ->firstOrFail();
+        $this->assertSame('posted', $sale->status);
+        $this->assertSame($sourceReference, $sale->source_reference);
+        $this->assertNotNull($sale->ledger_entry_id);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+        $this->assertSame('10.0000', (string) $receivable->received_amount);
+        $this->assertSame('paid', $receivable->status);
+
+        $ledgerCountBeforeReconciliation = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $date = now('UTC')->toDateString();
+        $payload = $this->batchPayload(
+            (int) $bankAccount->id,
+            $date,
+            [[
+                'line_type' => 'sale',
+                'line_reference' => 'POS-SALE-LINE-001',
+                'external_order_reference' => $sourceReference,
+                'gross_amount' => '10.0000',
+                'discount_amount' => '0.0000',
+            ]],
+            [
+                'gross_total' => '10.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '10.0000',
+            ],
+            'settlement-idempotency-pos-0001',
+            'PAYOUT-POS-SETTLEMENT-0001',
+        );
+
+        $service = app(WorkspaceCommerceSettlementService::class);
+        $batch = $service->ingest((int) $workspace->getKey(), $owner, $payload);
+        $lineId = (int) DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch['id'])
+            ->where('line_reference', 'POS-SALE-LINE-001')
+            ->value('id');
+
+        $beforeMatch = $service->details(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $owner,
+        );
+        $posLine = collect($beforeMatch['lines'])->firstWhere('id', $lineId);
+        $this->assertNotNull($posLine);
+        $this->assertFalse($posLine['matched']);
+        $this->assertCount(1, $posLine['sale_candidates']);
+        $this->assertSame($saleId, $posLine['sale_candidates'][0]['id']);
+        $this->assertSame('10.0000', $posLine['sale_candidates'][0]['remaining_amount']);
+
+        $matchId = $service->matchSaleLine(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $lineId,
+            $saleId,
+            $owner,
+        );
+        $this->assertSame($matchId, $service->matchSaleLine(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $lineId,
+            $saleId,
+            $owner,
+        ));
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',10.0000,USD,واریز تسویه POS,PAYOUT-POS-SETTLEMENT-0001',
+        ]);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('pos-settlement-payout.csv', $csv),
+            (int) $bankAccount->id,
+        );
+        $bankTransaction = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->where('external_reference', 'PAYOUT-POS-SETTLEMENT-0001')
+            ->firstOrFail();
+
+        $bankMatchId = $service->linkBankPayout(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            (int) $bankTransaction->id,
+            $owner,
+        );
+        $this->assertSame($bankMatchId, $service->linkBankPayout(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            (int) $bankTransaction->id,
+            $owner,
+        ));
+
+        $this->assertDatabaseHas('financial_commerce_settlement_line_matches', [
+            'id' => $matchId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'settlement_line_id' => $lineId,
+            'source_type' => 'sale',
+            'sale_order_id' => $saleId,
+            'source_reference' => $sourceReference,
+            'matched_amount' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('financial_commerce_settlement_bank_matches', [
+            'id' => $bankMatchId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'batch_id' => $batch['id'],
+            'bank_transaction_id' => $bankTransaction->id,
+            'matched_amount' => '10.0000',
+            'currency' => 'USD',
+        ]);
+        $this->assertSame(
+            $ledgerCountBeforeReconciliation,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'POS settlement matching is evidence-only and must not post duplicate revenue.',
+        );
+    }
+
     public function test_settlement_line_and_bank_payout_cannot_cross_account_branches(): void
     {
         [$owner, $tenant, $workspace, $batchBranch, $batchAccount, $warehouse, $productId, $customerId] = $this->createWorkspace();
