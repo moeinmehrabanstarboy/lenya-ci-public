@@ -170,6 +170,35 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'status' => 'canceled',
+            'amount' => 250000,
+            'tax_amount' => 0,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_cancel_requested' => true,
+                'vandar_cancel_requested_at' => now()->subMinutes(31)->toIso8601String(),
+                'vandar_track_id' => 'vandar-cancel-health-fixture',
+            ],
+        ]);
+
+        // A terminal canceled payment without the durable cancellation-request marker
+        // is not part of the reconciliation backlog.
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'status' => 'canceled',
+            'amount' => 250000,
+            'tax_amount' => 0,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+        ]);
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
             'provider' => 'stripe',
             'status' => 'failed',
             'amount' => 500,
@@ -222,7 +251,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
 
         $this->assertSame(1, $payments['pending_older_than_30m']);
         $this->assertSame(1, $payments['gateway_unknown_older_than_30m']);
-        $this->assertSame(1, $payments['vandar_withdrawals_awaiting_reconciliation']);
+        $this->assertSame(2, $payments['vandar_withdrawals_awaiting_reconciliation']);
         $this->assertSame(1, $payments['failed_last_30d']);
         $this->assertSame(1, $payments['refund_review']);
         $this->assertNotNull($payments['last_paid_at']);
@@ -239,7 +268,8 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertSame('250000', $groups['vandar|IRR|pending']['total_amount_minor']);
         $this->assertSame('250000', $groups['vandar|IRR|refund_failed']['total_amount_minor']);
         $this->assertSame('250000', $groups['vandar|IRR|gateway_unknown']['total_amount_minor']);
-        $this->assertCount(5, $groups);
+        $this->assertSame('500000', $groups['vandar|IRR|canceled']['total_amount_minor']);
+        $this->assertCount(6, $groups);
 
         $this->assertSame([
             'pending_older_than_30m',

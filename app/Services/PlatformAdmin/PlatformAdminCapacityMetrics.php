@@ -281,8 +281,15 @@ final class PlatformAdminCapacityMetrics
             'vandar_withdrawals_awaiting_reconciliation' => Schema::hasColumn('payments', 'provider_withdrawal_id')
                 ? (int) DB::table('payments')
                     ->where('provider', 'vandar')
-                    ->whereNotNull('provider_withdrawal_id')
-                    ->whereIn('status', ['pending', 'gateway_unknown'])
+                    ->where(function ($query): void {
+                        $query->where(function ($knownWithdrawal): void {
+                            $knownWithdrawal->whereNotNull('provider_withdrawal_id')
+                                ->whereIn('status', ['pending', 'gateway_unknown']);
+                        })->orWhere(function ($pendingCancellation): void {
+                            $pendingCancellation->whereIn('status', ['pending', 'gateway_unknown', 'canceled'])
+                                ->whereJsonContains('tax_snapshot->vandar_cancel_requested', true);
+                        });
+                    })
                     ->count()
                 : 0,
             'failed_last_30d' => (int) DB::table('payments')

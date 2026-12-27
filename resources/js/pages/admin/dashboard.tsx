@@ -407,7 +407,7 @@ export default function PlatformAdminDashboard({
                                 overview.payments
                                     .vandar_withdrawals_awaiting_reconciliation
                             }
-                            detail="برداشت‌های دارای شناسه Provider با وضعیت نهایی‌نشده"
+                            detail="برداشت‌های دارای شناسه یا درخواست لغو حل‌نشده"
                             icon={<CreditCard aria-hidden="true" />}
                             tone="amber"
                         />

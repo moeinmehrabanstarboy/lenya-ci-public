@@ -119,6 +119,7 @@ void test('payment health maps ambiguous and terminal provider states to Persian
     assert.ok(dashboard.includes("'expired'"));
     assert.ok(dashboard.includes('نتیجه نامشخص درگاه'));
     assert.ok(dashboard.includes('بازپرداخت نیازمند بررسی'));
+    assert.ok(dashboard.includes('درخواست لغو حل‌نشده'));
 });
 
 void test('platform dashboard surfaces stale retention runs and unavailable queue telemetry explicitly', () => {
