@@ -288,6 +288,19 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/organization$/,
+        targets: [
+            'workspace-organization-overview',
+            'organization-identity',
+            'organization-contact',
+            'organization-address',
+            'organization-local-settings',
+            'organization-status',
+            'organization-review',
+            'organization-save',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/branding$/,
         targets: [
             'workspace-branding-overview',
