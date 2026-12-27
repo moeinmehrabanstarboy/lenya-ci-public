@@ -722,7 +722,25 @@ test('session total quantity sums four-decimal lines without float drift', () =>
     session.setQuantity(lines[0].id, '0.1');
     session.setQuantity(lines[1].id, '0.2');
     session.setQuantity(lines[2].id, '0.3');
-    assert.equal(session.totalQuantity, 0.6);
+    assert.equal(session.totalQuantity, '0.6');
+});
+
+test('session total quantity preserves four-decimal precision for large totals', () => {
+    const session = new MultiScanSession({ duplicatePolicy: 'separate' });
+    const first = session.add(
+        { value: 'LARGE-QTY-1', source: 'usb' },
+        { status: 'matched', product: { id: 9201, sku: 'LARGE-9201', name: 'Large quantity item' } },
+        100,
+    ).line;
+    const second = session.add(
+        { value: 'LARGE-QTY-2', source: 'usb' },
+        { status: 'matched', product: { id: 9202, sku: 'LARGE-9202', name: 'Large quantity item 2' } },
+        200,
+    ).line;
+
+    session.setQuantity(first.id, '999999999.9999');
+    session.setQuantity(second.id, '999999999.9999');
+    assert.equal(session.totalQuantity, '1999999999.9998');
 });
 
 test('quantity edits, item removal and multi-remove are undoable', () => {
