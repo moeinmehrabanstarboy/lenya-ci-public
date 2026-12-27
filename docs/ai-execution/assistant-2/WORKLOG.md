@@ -528,3 +528,13 @@
 - No message submission, draft, voice-session, permission or transport behavior changed.
 - Exact-head frontend formatter/contracts/build and Browser/Axe/Security results remain to be verified.
 - NEXT_ACTION: continue the component-level accessibility inventory.
+
+
+## Assistant 2 UX — Manufacturing order permission-aware Spotlight — 2026-12-26
+
+- Route: `/workspaces/{workspace}/manufacturing/orders/{order}`.
+- Users with `canManage=false` now see only order overview and production-progress Spotlights; the schedule-editing target is suppressed. Managers and unspecified capabilities retain the original three targets.
+- The resolver uses the existing page permission prop and current DOM target IDs. No backend authorization, manufacturing workflow or persistence behavior changed.
+- Added regression assertions for default, manager and read-only behavior. Route implementation commit: `708bc7c92dfff23d3296c35d24e0ccb6f0bf6eb2`.
+- Exact-head formatter, frontend contracts/build, Browser/Axe, MySQL and Security still require confirmation.
+- NEXT_ACTION: continue the remaining contextual-assistance route/role coverage.
