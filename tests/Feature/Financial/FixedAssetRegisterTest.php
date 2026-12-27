@@ -397,7 +397,7 @@ class FixedAssetRegisterTest extends TestCase
         try {
             (require database_path('migrations/2026_12_26_000300_enforce_fixed_asset_event_immutability.php'))->down();
             $this->fail('Retained fixed asset events must prevent rollback of their immutability guard.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable audit evidence', $exception->getMessage());
         }
     }
