@@ -225,6 +225,135 @@ class InventoryTraceabilityServiceTest extends TestCase
         }
     }
 
+    public function test_warehouse_transfers_move_fefo_lot_allocations_to_the_destination_warehouse(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('انتقال بچ بین انبارها');
+        $productId = $this->product($owner, $workspace, 'TRACE-TRANSFER-LOTS-001');
+        [$operations, $sourceWarehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '5.0000',
+            'TRANSFER-LOTS-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'traceability-transfer-receipt-001',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '5.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-EARLY(17)271231',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-LATE(17)280229',
+                        'quantity' => '3.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $destinationWarehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-TRANSFER-DEST-001',
+            'name' => 'انبار مقصد ردیابی',
+        ]);
+        $firstTransferId = $operations->transferInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'from_warehouse_id' => $sourceWarehouseId,
+            'to_warehouse_id' => $destinationWarehouseId,
+            'quantity' => '3.0000',
+            'idempotency_key' => 'traceability-transfer-lots-001',
+        ]);
+
+        $out = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'warehouse_transfer')
+            ->where('reference_id', $firstTransferId)
+            ->where('type', 'transfer_out')
+            ->first();
+        $in = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'warehouse_transfer')
+            ->where('reference_id', $firstTransferId)
+            ->where('type', 'transfer_in')
+            ->first();
+
+        self::assertNotNull($out);
+        self::assertNotNull($in);
+
+        $readAllocations = static function (int $movementId) use ($tenant, $workspace): array {
+            return DB::table('operations_inventory_movement_traceability as allocations')
+                ->join('operations_inventory_traceability_units as units', 'units.id', '=', 'allocations.traceability_unit_id')
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->where('allocations.movement_id', $movementId)
+                ->orderBy('units.expiry_ai')
+                ->orderBy('units.identifier')
+                ->get(['units.identifier', 'allocations.quantity'])
+                ->map(static fn ($row): array => [
+                    'identifier' => (string) $row->identifier,
+                    'quantity' => (string) $row->quantity,
+                ])
+                ->all();
+        };
+
+        $expectedFirstTransfer = [
+            ['identifier' => 'LOT-EARLY', 'quantity' => '2.0000'],
+            ['identifier' => 'LOT-LATE', 'quantity' => '1.0000'],
+        ];
+        self::assertSame($expectedFirstTransfer, $readAllocations((int) $out->id));
+        self::assertSame($expectedFirstTransfer, $readAllocations((int) $in->id));
+
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $sourceWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $destinationWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '3.0000',
+        ]);
+
+        $secondTransferId = $operations->transferInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'from_warehouse_id' => $sourceWarehouseId,
+            'to_warehouse_id' => $destinationWarehouseId,
+            'quantity' => '2.0000',
+            'idempotency_key' => 'traceability-transfer-lots-002',
+        ]);
+        $secondOutId = (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'warehouse_transfer')
+            ->where('reference_id', $secondTransferId)
+            ->where('type', 'transfer_out')
+            ->value('id');
+        $secondInId = (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'warehouse_transfer')
+            ->where('reference_id', $secondTransferId)
+            ->where('type', 'transfer_in')
+            ->value('id');
+
+        $expectedSecondTransfer = [
+            ['identifier' => 'LOT-LATE', 'quantity' => '2.0000'],
+        ];
+        self::assertSame($expectedSecondTransfer, $readAllocations($secondOutId));
+        self::assertSame($expectedSecondTransfer, $readAllocations($secondInId));
+    }
+
     public function test_serial_numbers_are_unique_per_catalog_product_and_cannot_be_received_twice(): void
     {
         [$owner, $tenant, $workspace] = $this->business('ردیابی سریال کالا');
