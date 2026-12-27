@@ -216,6 +216,7 @@ final class PlatformAdminCapacityMetrics
     {
         $empty = [
             'pending_older_than_30m' => 0,
+            'gateway_unknown_older_than_30m' => 0,
             'failed_last_30d' => 0,
             'refund_review' => 0,
             'last_paid_at' => null,
@@ -267,6 +268,12 @@ final class PlatformAdminCapacityMetrics
             'pending_older_than_30m' => (int) DB::table('payments')
                 ->where('status', 'pending')
                 ->where('created_at', '<=', $now->copy()->subMinutes(30))
+                ->count(),
+            // A gateway_unknown payment records an ambiguous provider outcome;
+            // it is not equivalent to a failed payment or a normal pending checkout.
+            'gateway_unknown_older_than_30m' => (int) DB::table('payments')
+                ->where('status', 'gateway_unknown')
+                ->where('updated_at', '<=', $now->copy()->subMinutes(30))
                 ->count(),
             'failed_last_30d' => (int) DB::table('payments')
                 ->where('status', 'failed')
