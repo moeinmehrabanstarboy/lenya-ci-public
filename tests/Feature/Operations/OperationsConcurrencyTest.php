@@ -1163,7 +1163,7 @@ class OperationsConcurrencyTest extends TestCase
         $this->assertGreaterThanOrEqual(
             0,
             Decimal::compare(
-                Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+                Decimal::subtractSigned((string) $payable->total_amount, (string) $payable->paid_amount),
                 '0.0000',
             ),
             'A concurrent return credit and payment must never create a negative payable balance.',
