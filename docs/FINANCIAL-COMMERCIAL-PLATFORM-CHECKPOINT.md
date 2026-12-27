@@ -4773,3 +4773,21 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR #180 remains open and unmerged, points at the feature branch, but still targets `main` rather than `development`; 1,136 changed files. No PR retarget or merge was performed.
 - Implementation estimate remains **75% overall** (Financial 97%, Commercial 68%, Integrations 92%, Platform 42%). External/owner-gated readiness remains: concrete external provider selection and Sandbox credentials; official tax/fiscal protocol and conformance vectors; HSM/KMS/key-custody and rotation approval; approved legal retention/hold policy; actual production encrypted backup/object-store restore with approved RPO/RTO; support/SLA ownership; local WAMP/browser RTL, responsive, keyboard and E2E sign-off.
 - Next: collect the exact-`489663b` SQLite quality and MySQL 8.4 full-suite/rollback outcomes; fix only reproducible regressions; then agree an owner-authorized integration plan for the severe history divergence and incorrect PR base. Keep `main` and `development` untouched; do not merge or retarget PR #180 without explicit approval.
+
+
+### Platform Admin allowlist failure-path regressions — 2026-12-27
+
+- Latest source/test commit: `4edd4017e0ab7f12b9465f604225f4f4d9c9bbf2`.
+- Extended `tests/Feature/PlatformAdmin/PlatformAdminSetupCommandTest.php` with three deterministic tests:
+  1. Reject invalid administrator ID `0` and preserve the original environment file byte-for-byte.
+  2. Reject a missing environment file without creating it.
+  3. Create a missing `GROWTH_PLATFORM_ADMIN_IDS` setting while preserving preceding environment content and deduplicating configured IDs before appending the new administrator ID.
+- The allowlist writer itself was not changed; existing validation and locking implementation remains under test.
+- Exact-head CI for `4edd4017e0ab7f12b9465f604225f4f4d9c9bbf2`:
+  - Security Audit runs `52101717633` and `52101713523` **success**.
+  - Tests run `52101713409` remained **pending/queued** at last poll.
+  - Operations MySQL run `52101713382` was in progress at its MySQL 8.4 migration step; no PHPUnit or rollback/reapply result yet.
+- Older, non-final evidence: SQLite PHPunit, purchase receipt, workflow regression and migration rollback/reapply passed on code HEAD `7ecb610`; static quality had only the subsequently fixed migration formatting failure. That run does not include these three new tests. The code-head `3210528` MySQL run's migration rollback/reapply step succeeded, but its full Laravel suite was cancelled before completion. The later exact `489663b` validation was cancelled when this test-only commit superseded it.
+- Governance: current feature HEAD `4edd4017e0ab7f12b9465f604225f4f4d9c9bbf2`; last confirmed `development` `72955c789733d6b025376221c5e395cad7d0322e`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison last returned **1,773 ahead / 1,689 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 remains open/unmerged and still targets `main` rather than `development`; no retarget, rebase or merge was performed.
+- Next: collect tests and MySQL results for `4edd401`; fix only reproduced failures. Keep the 75% implementation estimate conservative until further commercial/platform-owned implementation is complete. External integration, legal, key-custody, production recovery and support approvals remain owner-gated; branch is not merge-ready while validation, divergence and the wrong PR base remain unresolved.
