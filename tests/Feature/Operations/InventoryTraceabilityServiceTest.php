@@ -1,0 +1,367 @@
+<?php
+
+namespace Tests\Feature\Operations;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class InventoryTraceabilityServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function business(string $name): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $name],
+            ['name' => $name.' سازمان', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD']);
+
+        return [$owner, $tenant, $workspace];
+    }
+
+    private function product(User $owner, Workspace $workspace, string $sku): int
+    {
+        return app(SharedOperationsService::class)->storeProduct(
+            $workspace->getKey(),
+            $owner,
+            [
+                'idempotency_key' => 'traceability-product-'.$sku,
+                'sku' => $sku,
+                'name' => 'کالای قابل ردیابی '.$sku,
+                'type' => 'product',
+                'unit' => 'عدد',
+                'track_inventory' => true,
+                'barcode' => '036000291452',
+            ],
+        );
+    }
+
+    private function purchase(
+        User $owner,
+        Workspace $workspace,
+        int $productId,
+        string $quantity,
+        string $suffix,
+    ): array {
+        $operations = app(SharedOperationsService::class);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-WH-'.$suffix,
+            'name' => 'انبار ردیابی '.$suffix,
+        ]);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده ردیابی '.$suffix,
+            'type' => 'supplier',
+        ]);
+        $orderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'traceability-order-'.$suffix,
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => $quantity,
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        return [$operations, $warehouseId, $orderId, $itemId];
+    }
+
+    public function test_purchase_receipt_persists_multiple_lots_and_expiry_against_immutable_stock_movement(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ردیابی بچ‌های خرید');
+        $productId = $this->product($owner, $workspace, 'TRACE-LOTS-001');
+        [$operations, $warehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '5.0000',
+            'LOTS-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'traceability-receipt-lots-001',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '5.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-ALPHA(17)271231',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-BETA(17)280229',
+                        'quantity' => '3.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $movement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('type', 'purchase_receipt')
+            ->where('reference_id', $itemId)
+            ->first();
+
+        self::assertNotNull($movement);
+        self::assertSame('5.0000', (string) $movement->quantity);
+        self::assertSame(2, DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('kind', 'lot')
+            ->count());
+
+        $allocations = DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('movement_id', $movement->id)
+            ->orderBy('id')
+            ->get();
+
+        self::assertCount(2, $allocations);
+        self::assertSame(['2.0000', '3.0000'], $allocations->pluck('quantity')->map(
+            static fn ($value): string => (string) $value,
+        )->all());
+
+        self::assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'kind' => 'lot',
+            'identifier' => 'LOT-ALPHA',
+            'lot_code' => 'LOT-ALPHA',
+            'expiry_ai' => '271231',
+        ]);
+        self::assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'kind' => 'lot',
+            'identifier' => 'LOT-BETA',
+            'expiry_ai' => '280229',
+        ]);
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+        ]);
+    }
+
+    public function test_serial_numbers_are_unique_per_catalog_product_and_cannot_be_received_twice(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ردیابی سریال کالا');
+        $productId = $this->product($owner, $workspace, 'TRACE-SERIAL-001');
+        [$operations, , $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'SERIAL-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'traceability-receipt-serial-01',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '1.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(21)SERIAL-UNIT-001',
+                    'quantity' => '1.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        try {
+            $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => 'traceability-receipt-serial-02',
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => '1.0000',
+                    'traceability' => [[
+                        'raw_value' => '(01)00036000291452(21)SERIAL-UNIT-001',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ]],
+                ]],
+            ]);
+            self::fail('A serial already attached to an inbound movement must not be received again.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertSame(1, DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        self::assertSame(1, DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->count());
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'quantity' => '1.0000',
+        ]);
+    }
+
+    public function test_traceability_quantity_must_reconcile_exactly_to_the_receipt_movement_and_rolls_back(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق مقدار بچ با رسید');
+        $productId = $this->product($owner, $workspace, 'TRACE-QUANTITY-001');
+        [$operations, $warehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '5.0000',
+            'QUANTITY-001',
+        );
+
+        try {
+            $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => 'traceability-receipt-quantity-01',
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => '5.0000',
+                    'traceability' => [[
+                        'raw_value' => '(01)00036000291452(10)LOT-SHORT',
+                        'quantity' => '4.0000',
+                        'format' => 'GS1-128',
+                    ]],
+                ]],
+            ]);
+            self::fail('Traceability quantity must equal the actual inbound movement quantity.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertSame(0, DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->count());
+        self::assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('type', 'purchase_receipt')
+            ->count());
+        self::assertSame(0, DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+    public function test_gs1_gtin_must_belong_to_the_receipt_product_or_transaction_rolls_back(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق GTIN ردیابی');
+        $productId = $this->product($owner, $workspace, 'TRACE-GTIN-001');
+        [$operations, $warehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '1.0000',
+            'GTIN-001',
+        );
+
+        try {
+            $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => 'traceability-receipt-gtin-001',
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => '1.0000',
+                    'traceability' => [[
+                        'raw_value' => '(01)09506000134352(10)WRONG-GTIN-LOT',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ]],
+                ]],
+            ]);
+            self::fail('A GS1 GTIN that does not resolve to the receipt product must be rejected.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('type', 'purchase_receipt')
+            ->count());
+    }
+
+    public function test_serial_quantity_must_be_exactly_one_unit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مقدار سریال');
+        $productId = $this->product($owner, $workspace, 'TRACE-SERIAL-QTY-001');
+        [$operations, $warehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'SERIAL-QTY-001',
+        );
+
+        try {
+            $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => 'traceability-receipt-serial-qty-01',
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'quantity' => '2.0000',
+                    'traceability' => [[
+                        'raw_value' => '(01)00036000291452(21)SERIAL-QTY-001',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ]],
+                ]],
+            ]);
+            self::fail('One serial number must not represent multiple physical units.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('type', 'purchase_receipt')
+            ->count());
+    }
+}
