@@ -64,7 +64,8 @@ final class IndustryWorkflowCatalog
     private const REPORT_EXPORT_FIELD_ALLOWLISTS = [
         'auto_service' => [
             'service_order' => [
-                'vehicle_model', 'odometer', 'estimate_reference', 'customer_approval_reference',
+                'vehicle_model', 'odometer', 'service_bay_name', 'duration_minutes',
+                'estimate_reference', 'customer_approval_reference',
                 'quality_check_reference', 'manufacturing_order_reference', 'manufacturing_product_sku',
                 'delivery_reference', 'delivered_on', 'promised_date',
             ],
@@ -268,6 +269,9 @@ final class IndustryWorkflowCatalog
                             'customer_approval_reference' => ['label' => 'مرجع تأیید مشتری', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'labor_summary' => ['label' => 'خلاصه خدمات و نیروی کار', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1200']],
                             'technician' => ['label' => 'مسئول سفارش', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'service_bay_name' => ['label' => 'باکس یا جایگاه سرویس', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'scheduled_at' => ['label' => 'زمان برنامه‌ریزی سرویس', 'type' => 'datetime-local', 'required' => false, 'rules' => ['nullable', 'date']],
+                            'duration_minutes' => ['label' => 'مدت برنامه‌ریزی‌شده (دقیقه)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:1', 'max:1440']],
                             'quality_check_reference' => ['label' => 'مرجع کنترل کیفیت نهایی', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'manufacturing_order_reference' => ['label' => 'شماره سفارش در ماژول تولید لنیا', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:64']],
                             'manufacturing_product_sku' => ['label' => 'شناسه کالای سفارش تولید', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
