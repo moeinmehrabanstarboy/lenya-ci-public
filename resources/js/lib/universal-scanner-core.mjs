@@ -60,7 +60,7 @@ const GS1_FIXED_LENGTHS = Object.freeze({
     '410': 13, '411': 13, '412': 13, '413': 13,
     '414': 13, '415': 13, '416': 13, '417': 13,
     '422': 3, '424': 3, '425': 3, '426': 3,
-    '8006': 18, '8017': 18, '8018': 18,
+    '8006': 18, '8017': 18, '8018': 18, '8026': 18,
 });
 
 const GS1_VARIABLE_RULES = Object.freeze({
@@ -119,6 +119,7 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '8012': { min: 1, max: 20, characterSet: 'x' },
     '8013': { min: 1, max: 25, characterSet: 'x' },
     '8019': { min: 1, max: 10, numeric: true },
+    '8030': { min: 1, max: 90, characterSet: 'z' },
 });
 
 const GS1_MEASURE_AI_PREFIXES = Object.freeze([
@@ -132,12 +133,13 @@ const GS1_MEASURE_AI_PREFIXES = Object.freeze([
 
 const GS1_X82_REGEX = /^[!%-?A-Z_a-z"]+$/u;
 const GS1_Y_REGEX = /^[A-Z0-9/#-]{5,30}$/u;
+const GS1_Z_REGEX = /^[0-9A-Za-z_-]{1,90}$/u;
 const GS1_DATE_AIS = new Set(['11', '12', '13', '15', '16', '17']);
 const GS1_TRACEABILITY_AIS = Object.freeze([
     '00', '10', '11', '13', '15', '16', '17', '20', '21', '22', '250',
     '7003', '7004', '7005', '7006', '7007', '7008', '7009', '7010', '7011', '7020', '7021', '7022',
     '8001', '8002', '8003', '8004', '8005', '8006', '8008',
-    '8010', '8011', '8012', '8013', '8017', '8018', '8019',
+    '8010', '8011', '8012', '8013', '8017', '8018', '8019', '8026', '8030',
 ]);
 
 const GS1_SERIAL_AIS = new Set(['21', '250', '8002', '8004', '8006', '8011']);
@@ -239,7 +241,7 @@ function gs1Metadata(ai) {
             numericPrefix: 0,
             characterSet: null,
             suffixCharacterSet: null,
-            checkDigitLength: ai === '8006' ? 14 : (GS1_CHECK_DIGIT_AIS.has(ai) ? fixed : 0),
+            checkDigitLength: ai === '8006' || ai === '8026' ? 14 : (GS1_CHECK_DIGIT_AIS.has(ai) ? fixed : 0),
             date: GS1_DATE_AIS.has(ai),
             prefixStartsWith: null,
             validLengths: null,
@@ -399,6 +401,8 @@ function validateGs1Data(ai, value, metadata, currentYear) {
         throw new Error('Invalid GS1 alphanumeric data: ' + ai);
     } else if (metadata.characterSet === 'y' && !GS1_Y_REGEX.test(value)) {
         throw new Error('Invalid GS1 component/part identifier: ' + ai);
+    } else if (metadata.characterSet === 'z' && !GS1_Z_REGEX.test(value)) {
+        throw new Error('Invalid GS1 digital signature encoding: ' + ai);
     }
 
     if (metadata.noLeadingZero && value.length > 1 && value.startsWith('0')) {
@@ -500,6 +504,28 @@ function validateGs1Associations(parsed) {
         Object.hasOwn(parsed, '8017') === Object.hasOwn(parsed, '8018')
     )) {
         throw new Error('GS1 service relation instance number requires a provider or recipient GSRN.');
+    }
+
+    if (Object.hasOwn(parsed, '8026') && (
+        !Object.hasOwn(parsed, '00') ||
+        !Object.hasOwn(parsed, '37') ||
+        Object.hasOwn(parsed, '02') ||
+        Object.hasOwn(parsed, '8006')
+    )) {
+        throw new Error('GS1 ITIP content requires SSCC and count, and cannot be paired with AI02 or AI8006.');
+    }
+
+    if (Object.hasOwn(parsed, '8030')) {
+        const signatureAssociations = [
+            Object.hasOwn(parsed, '01') && Object.hasOwn(parsed, '21'),
+            Object.hasOwn(parsed, '8006') && Object.hasOwn(parsed, '21'),
+            Object.hasOwn(parsed, '8010') && Object.hasOwn(parsed, '8011'),
+            ...['8003', '8004', '8017', '8018', '00', '253', '255']
+                .map((ai) => Object.hasOwn(parsed, ai)),
+        ];
+        if (signatureAssociations.filter(Boolean).length !== 1) {
+            throw new Error('GS1 digital signature requires exactly one supported object identifier association.');
+        }
     }
 }
 
