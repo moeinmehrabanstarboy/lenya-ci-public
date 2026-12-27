@@ -40,7 +40,7 @@ return new class extends Migration
                 // MySQL must use the exact custom name registered by up().
                 $table->dropForeign('ops_purchase_return_receipt_item_fk');
             } else {
-                throw new \\RuntimeException('Purchase return receipt allocation rollback requires MySQL or SQLite.');
+                throw new RuntimeException('Purchase return receipt allocation rollback requires MySQL or SQLite.');
             }
 
             $table->dropColumn('purchase_receipt_item_id');
