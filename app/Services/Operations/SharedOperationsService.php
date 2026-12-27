@@ -1153,6 +1153,73 @@ class SharedOperationsService
             return $movement;
         });
 
+        $traceabilityBalancesQuery = DB::table('operations_inventory_traceability_units as units')
+            ->join('operations_inventory_movement_traceability as allocations', function ($join): void {
+                $join->on('allocations.traceability_unit_id', '=', 'units.id')
+                    ->on('allocations.tenant_id', '=', 'units.tenant_id')
+                    ->on('allocations.workspace_id', '=', 'units.workspace_id')
+                    ->on('allocations.product_id', '=', 'units.product_id');
+            })
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'units.product_id')
+                    ->on('products.tenant_id', '=', 'units.tenant_id')
+                    ->on('products.workspace_id', '=', 'units.workspace_id');
+            })
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'movements.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'movements.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'movements.workspace_id');
+            })
+            ->where('units.tenant_id', $tenant->getKey())
+            ->where('units.workspace_id', $workspace->getKey());
+        if ($allowedBranchIds !== null) {
+            $traceabilityBalancesQuery->whereIn('movements.warehouse_id', $visibleWarehouseIds);
+        }
+        $traceabilityBalances = $traceabilityBalancesQuery
+            ->select([
+                'units.id',
+                'units.product_id',
+                'units.kind',
+                'units.identifier',
+                'units.lot_code',
+                'units.expiry_ai',
+                'units.best_before_ai',
+                'products.name as product_name',
+                'products.sku',
+                'warehouses.id as warehouse_id',
+                'warehouses.name as warehouse_name',
+            ])
+            ->selectRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as on_hand_quantity',
+            )
+            ->groupBy(
+                'units.id',
+                'units.product_id',
+                'units.kind',
+                'units.identifier',
+                'units.lot_code',
+                'units.expiry_ai',
+                'units.best_before_ai',
+                'products.name',
+                'products.sku',
+                'warehouses.id',
+                'warehouses.name',
+            )
+            ->havingRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) > 0',
+            )
+            ->orderByRaw('CASE WHEN units.expiry_ai IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('units.expiry_ai')
+            ->orderBy('units.id')
+            ->paginate(50)
+            ->withQueryString();
+
         $purchaseOrdersQuery = DB::table('operations_purchase_orders')
             ->where('operations_purchase_orders.tenant_id', $tenant->id)
             ->where('operations_purchase_orders.workspace_id', $workspace->id)
@@ -1388,7 +1455,8 @@ class SharedOperationsService
             'guideCounts' => $guideCounts,
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
-                'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
+                'balances' => $balances, 'traceabilityBalances' => $traceabilityBalances,
+                'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
                 'transfers' => $transfers, 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
