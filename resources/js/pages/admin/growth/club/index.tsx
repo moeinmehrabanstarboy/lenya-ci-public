@@ -164,7 +164,7 @@ function PosterTemplateEditor({ template }: { template: PosterTemplate }) {
                     onChange={(event) =>
                         form.setData('title', event.target.value)
                     }
-                    className="h-10 rounded-lg border bg-background px-3"
+                    className="h-11 rounded-lg border bg-background px-3"
                 />
             </label>
             <label className="grid gap-1 text-sm">
@@ -175,7 +175,7 @@ function PosterTemplateEditor({ template }: { template: PosterTemplate }) {
                     onChange={(event) =>
                         form.setData('accent_color', event.target.value)
                     }
-                    className="h-10 w-full rounded-lg border bg-background p-1"
+                    className="h-11 w-full rounded-lg border bg-background p-1"
                 />
             </label>
             <label className="grid gap-1 text-sm sm:col-span-2">
@@ -199,7 +199,7 @@ function PosterTemplateEditor({ template }: { template: PosterTemplate }) {
                     onChange={(event) =>
                         form.setData('sort_order', event.target.value)
                     }
-                    className="h-10 rounded-lg border bg-background px-3"
+                    className="h-11 rounded-lg border bg-background px-3"
                 />
             </label>
             <div className="flex items-end">
@@ -263,7 +263,7 @@ function BadgeEditor({ badge }: { badge: Badge }) {
                     onChange={(event) =>
                         form.setData('title', event.target.value)
                     }
-                    className="h-10 rounded-lg border bg-background px-3"
+                    className="h-11 rounded-lg border bg-background px-3"
                 />
             </label>
             <label className="grid gap-1 text-sm">
@@ -273,7 +273,7 @@ function BadgeEditor({ badge }: { badge: Badge }) {
                     onChange={(event) =>
                         form.setData('icon', event.target.value)
                     }
-                    className="h-10 rounded-lg border bg-background px-3"
+                    className="h-11 rounded-lg border bg-background px-3"
                 />
             </label>
             <label className="grid gap-1 text-sm sm:col-span-2">
@@ -313,7 +313,7 @@ function BadgeEditor({ badge }: { badge: Badge }) {
                     onChange={(event) =>
                         form.setData('sort_order', event.target.value)
                     }
-                    className="h-10 rounded-lg border bg-background px-3"
+                    className="h-11 rounded-lg border bg-background px-3"
                 />
             </label>
             <div className="flex items-end">
@@ -394,7 +394,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                         onChange={(event) =>
                             form.setData('title', event.target.value)
                         }
-                        className="h-10 rounded-lg border bg-background px-3 disabled:opacity-60"
+                        className="h-11 rounded-lg border bg-background px-3 disabled:opacity-60"
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
@@ -429,7 +429,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                         onChange={(event) =>
                             form.setData('correct_option', event.target.value)
                         }
-                        className="h-10 rounded-lg border bg-background px-3 disabled:opacity-60"
+                        className="h-11 rounded-lg border bg-background px-3 disabled:opacity-60"
                     />
                 </label>
                 <label className="grid gap-1 text-sm">
@@ -443,7 +443,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                         onChange={(event) =>
                             form.setData('xp_reward', event.target.value)
                         }
-                        className="h-10 rounded-lg border bg-background px-3 disabled:opacity-60"
+                        className="h-11 rounded-lg border bg-background px-3 disabled:opacity-60"
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
@@ -494,7 +494,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                         onChange={(event) =>
                             form.setData('sort_order', event.target.value)
                         }
-                        className="h-10 rounded-lg border bg-background px-3"
+                        className="h-11 rounded-lg border bg-background px-3"
                     />
                 </label>
                 <div className="flex items-end">
@@ -533,7 +533,7 @@ function LevelEditor({ level }: { level: Level }) {
             <label className="space-y-1 text-sm">
                 <span>عنوان سطح</span>
                 <input
-                    className="h-10 w-full rounded-lg border bg-background px-3"
+                    className="h-11 w-full rounded-lg border bg-background px-3"
                     value={form.data.title}
                     onChange={(event) =>
                         form.setData('title', event.target.value)
@@ -545,7 +545,7 @@ function LevelEditor({ level }: { level: Level }) {
                 <input
                     type="number"
                     min="0"
-                    className="h-10 w-full rounded-lg border bg-background px-3"
+                    className="h-11 w-full rounded-lg border bg-background px-3"
                     value={form.data.min_xp}
                     onChange={(event) =>
                         form.setData('min_xp', event.target.value)
@@ -786,7 +786,7 @@ export default function LenyaClubAdmin({
                                     <input
                                         required
                                         pattern="[a-z][a-z0-9_]*"
-                                        className="h-10 w-full rounded-lg border bg-background px-3"
+                                        className="h-11 w-full rounded-lg border bg-background px-3"
                                         placeholder="innovator"
                                         value={newLevel.data.key}
                                         onChange={(event) =>
@@ -801,7 +801,7 @@ export default function LenyaClubAdmin({
                                     <span>عنوان فارسی</span>
                                     <input
                                         required
-                                        className="h-10 w-full rounded-lg border bg-background px-3"
+                                        className="h-11 w-full rounded-lg border bg-background px-3"
                                         value={newLevel.data.title}
                                         onChange={(event) =>
                                             newLevel.setData(
@@ -817,7 +817,7 @@ export default function LenyaClubAdmin({
                                         required
                                         type="number"
                                         min="0"
-                                        className="h-10 w-full rounded-lg border bg-background px-3"
+                                        className="h-11 w-full rounded-lg border bg-background px-3"
                                         value={newLevel.data.min_xp}
                                         onChange={(event) =>
                                             newLevel.setData(
@@ -971,7 +971,7 @@ export default function LenyaClubAdmin({
                                         type="number"
                                         min="0"
                                         max="500"
-                                        className="h-10 w-full rounded-lg border bg-background px-3"
+                                        className="h-11 w-full rounded-lg border bg-background px-3"
                                         value={
                                             settingForm.data
                                                 .daily_flame_lab_limit
@@ -990,7 +990,7 @@ export default function LenyaClubAdmin({
                                         type="number"
                                         min="0"
                                         max="1000000"
-                                        className="h-10 w-full rounded-lg border bg-background px-3"
+                                        className="h-11 w-full rounded-lg border bg-background px-3"
                                         value={settingForm.data.daily_xp_cap}
                                         onChange={(event) =>
                                             settingForm.setData(
@@ -1006,7 +1006,7 @@ export default function LenyaClubAdmin({
                                         type="number"
                                         min="0"
                                         max="5000000"
-                                        className="h-10 w-full rounded-lg border bg-background px-3"
+                                        className="h-11 w-full rounded-lg border bg-background px-3"
                                         value={settingForm.data.weekly_xp_cap}
                                         onChange={(event) =>
                                             settingForm.setData(
@@ -1073,7 +1073,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                         placeholder="daily-builder"
                                     />
                                 </label>
@@ -1088,7 +1088,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -1102,7 +1102,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm sm:col-span-2">
@@ -1210,7 +1210,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                         placeholder="inventory-seasonal-01"
                                     />
                                 </label>
@@ -1226,7 +1226,7 @@ export default function LenyaClubAdmin({
                                                     | 'financial',
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     >
                                         <option value="inventory">
                                             چالش انبار
@@ -1249,7 +1249,7 @@ export default function LenyaClubAdmin({
                                                     | 'advanced',
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     >
                                         <option value="easy">آسان</option>
                                         <option value="medium">متوسط</option>
@@ -1271,7 +1271,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm sm:col-span-2">
@@ -1285,7 +1285,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm sm:col-span-2">
@@ -1361,7 +1361,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -1377,7 +1377,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm sm:col-span-2">
@@ -1471,7 +1471,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                         placeholder="seasonal"
                                     />
                                 </label>
@@ -1486,7 +1486,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -1500,7 +1500,7 @@ export default function LenyaClubAdmin({
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 w-full rounded-lg border bg-background p-1"
+                                        className="h-11 w-full rounded-lg border bg-background p-1"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">

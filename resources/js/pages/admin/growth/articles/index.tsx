@@ -1506,7 +1506,7 @@ export default function AdminArticlesIndex({
                                                     )
                                                 }
                                                 maxLength={180}
-                                                className="h-10 rounded-lg border bg-background px-3"
+                                                className="h-11 rounded-lg border bg-background px-3"
                                                 placeholder="توصیف قابل فهم تصویر"
                                             />
                                         </label>
@@ -1521,7 +1521,7 @@ export default function AdminArticlesIndex({
                                                     )
                                                 }
                                                 maxLength={1000}
-                                                className="h-10 rounded-lg border bg-background px-3"
+                                                className="h-11 rounded-lg border bg-background px-3"
                                                 placeholder="توضیحی که زیر تصویر دیده می‌شود"
                                             />
                                         </label>
@@ -1589,7 +1589,7 @@ export default function AdminArticlesIndex({
                                                         )
                                                     }
                                                     maxLength={180}
-                                                    className="h-10 rounded-lg border bg-background px-3"
+                                                    className="h-11 rounded-lg border bg-background px-3"
                                                     placeholder={
                                                         form.data.title ||
                                                         'عنوان برای موتورهای جست‌وجو'
@@ -1645,7 +1645,7 @@ export default function AdminArticlesIndex({
                                                         )
                                                     }
                                                     maxLength={1000}
-                                                    className="h-10 rounded-lg border bg-background px-3 text-left"
+                                                    className="h-11 rounded-lg border bg-background px-3 text-left"
                                                     placeholder="https://example.com/original-article"
                                                 />
                                             </label>
@@ -1662,7 +1662,7 @@ export default function AdminArticlesIndex({
                                                         )
                                                     }
                                                     maxLength={180}
-                                                    className="h-10 rounded-lg border bg-background px-3"
+                                                    className="h-11 rounded-lg border bg-background px-3"
                                                     placeholder={
                                                         form.data.title
                                                     }
@@ -1719,7 +1719,7 @@ export default function AdminArticlesIndex({
                                                         .value as ArticleStatus,
                                                 )
                                             }
-                                            className="h-10 rounded-lg border bg-background px-3"
+                                            className="h-11 rounded-lg border bg-background px-3"
                                         >
                                             <option value="draft">
                                                 پیش‌نویس
@@ -2022,7 +2022,7 @@ export default function AdminArticlesIndex({
                             onChange={(event) =>
                                 setArticleSearch(event.target.value)
                             }
-                            className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm"
+                            className="h-11 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm"
                             placeholder="جست‌وجو در عنوان، نشانی یا خلاصه مقاله..."
                         />
                         <select
@@ -2033,7 +2033,7 @@ export default function AdminArticlesIndex({
                                         .value as Props['filters']['status'],
                                 )
                             }
-                            className="h-10 rounded-xl border bg-background px-3 text-sm"
+                            className="h-11 rounded-xl border bg-background px-3 text-sm"
                         >
                             <option value="all">همه وضعیت‌ها</option>
                             <option value="draft">پیش‌نویس‌ها</option>
