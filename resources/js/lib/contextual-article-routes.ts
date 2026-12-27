@@ -744,7 +744,11 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     },
     {
         pattern: /^\/workspaces\/[^/]+\/branch-reports$/,
-        targets: ['workspace-overview', 'workspace-actions', 'workspace-list'],
+        targets: [
+            'branch-reports-overview',
+            'branch-reports-filters',
+            'branch-reports-results',
+        ],
     },
 ];
 
