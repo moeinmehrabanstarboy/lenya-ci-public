@@ -10377,3 +10377,16 @@ Six tests were added for:
 - Moved the explicit inventory-capability precedence assertion inside the two-route loop, so it runs for both `operations/inventory` and `store/inventory`.
 - This corrects regression-test scope only; runtime behavior is unchanged.
 - Exact-head formatting and tests must run again after this correction.
+
+
+## Assistant 2 UX — Store / Operations permission alignment, exact-head handoff — 2026-12-27
+
+- Active branch: development; current HEAD: 72d40987f67f7db6adc923a9bda4adbe1b8ea18b.
+- Changes since inventory baseline: c49947c / 48d32a6 add read-only guidance scoping for Operations Parties/Catalog/Sales; 289da6e extends the same rule to Store Products/Purchases/Sales/Returns/Orders/Customers/Suppliers and Store Inventory's canManageInventory scope; 042e530 corrects the two-route inventory permission regression assertion; 72d4098 is the repository Oxfmt formatter commit.
+- Confirmed Store pages call SharedOperationsController::storePage and reuse SharedOperationsService::pageData; canManage and canManageInventory are returned by the service and consumed by the live controls. Party directory data has its own server-calculated canManage value.
+- Runtime route matcher and test source were reviewed after formatting. Tests cover read-only, manager/default behavior across Operations and Store aliases; inventory-specific denial overrides generic workspace management for both inventory routes.
+- Exact-head security audit passed: run 52165849168 on 72d40987f67f7db6adc923a9bda4adbe1b8ea18b.
+- Exact-head MySQL 8.4 run 52165846375 remains in progress; full tests run 52165843961 remains pending with no jobs started at last poll. Do not mark the slice fully validated until both finish successfully.
+- Formatter workflow run 52165756843 completed and generated the Oxfmt commit 72d4098; the formatter run source SHA preceded that bot commit.
+- Main remains 0339f608ea3055254128e7008210a1311838a14d; PR #182 remains open and unmerged. No AI/Flame paths were touched.
+- NEXT_ACTION: verify test/MySQL exact-head results, fix only evidence-backed failures, then continue remaining operational contextual guidance and the wider responsive/keyboard/WCAG acceptance inventory.
