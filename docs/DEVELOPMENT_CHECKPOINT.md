@@ -9943,3 +9943,14 @@ Six tests were added for:
 - Current branch compare: 96 commits ahead / 26 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Mission estimate approximately 78%. Major work remaining: persistent stock lot/serial/expiry allocation linked to immutable inventory movement rows; complete GS1 fixtures; exact-head CI; physical devices, WAMP/browser/mobile and accessibility acceptance.
 - Continue only on `feature/lenya-universal-scanner`. No merge/rebase/cherry-pick/PR merge/force-push/history rewrite, and no edits to `main`.
+
+## Assistant Matin — Universal Scanner camera cache and lifecycle follow-up — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; camera stream lifecycle implementation `2a06f90b54065ad05a113ba87c717e9fbd57bcc9`; track-disconnect/stale-start tests `48a84ee0c060c69bf71140cb0df51f930c39a666`; pre-permission cancellation implementation `be70dafe80843587bc351dd2c51513173e17913d`; cancellation test `cc94a1cbdf46cd3457a69733a836ea4c68aed340`; bounded duplicate cache implementation `58b1c34ab7b70c17672ef8f5a665d71d838765b2`; cache regression `37867a330a6829abba98f5fa6f23abf068a2c5b7`; scanner checkpoint sync `043450f8105d6b502734e7fc87755bc8f68b6920`.
+- Camera stream now recovers from native track `ended`; generation checks prevent stale async decoder initialization, device enumeration and video playback from reviving a closed session or issuing a delayed camera permission prompt.
+- Camera duplicate detection cache has a hard capacity of 128 and evicts its oldest identity while retaining the current 850ms suppression behavior. Pending in-flight resolver identities still clear in `finally`.
+- Other scanner work: camera WASM decode rate limited to 120ms; receipt/sales/stocktake scanner draft quantities use BigInt-backed exact decimals; GS1 equivalent aliases are checked together for ambiguity; HID payload hard max remains 512.
+- Latest test SHA `37867a330a6829abba98f5fa6f23abf068a2c5b7`: workflow/status query had not returned runs yet; no tests are claimed as passed. Earlier `cc94a1c` Actions: tests pending, security pending, MySQL queued. Local tests/build/device acceptance not performed.
+- Last live branch compare before latest commits: 96 ahead / 26 behind development, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Recheck before any integration; do not merge/rebase/cherry-pick without explicit permission. `main` untouched.
+- Mission estimate approximately 79%. Remaining: structured lot/serial/expiry allocation persistence in the immutable inventory ledger, broaden GS1 fixtures, exact-head CI completion, physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
