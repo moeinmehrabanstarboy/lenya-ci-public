@@ -218,7 +218,7 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 ## Exact feature-branch implementation snapshot — 2026-12-23
 
 - Trusted Industry Pack version: `1.26.26`; platform version: `1.0.0`.
-- Current source inventory: 72 selectable profile mappings; 44 Registry Unit test methods; 20 Industry Workflow Catalog Unit test methods; 88 Industry Workflow Feature test methods; 8 Node frontend report-contract tests.
+- Current source inventory: 72 selectable profile mappings; 44 Registry Unit test methods; 20 Industry Workflow Catalog Unit test methods; 87 Industry Workflow Feature test methods; 8 Node frontend report-contract tests.
 - Industry Workflow module has 19 named routes, including 13 report endpoints. All 19 are server-owned module contributions; every route inherits the Industry Workflow module entitlement gate. CSV exports are rate-limited, private/no-store and nosniff.
 - Restaurant, Gaming and Hospitality Branch route groups additionally enforce their exact Workspace profile middleware; Registry Unit tests assert the gate for every contributed route in those modules.
 - Latest exact-head CI is still in progress. Counts above are source inventory, not pass claims.
