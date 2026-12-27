@@ -9979,3 +9979,13 @@ Six tests were added for:
 - Feature branch currently 127 ahead / 28 behind `development`, base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Estimate about 82%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movements; broaden GS1 accepted-AI fixtures; exact-head CI completion; physical camera/HID, WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer deep lot-genealogy storage until the user authorizes reconciliation with newer inventory contracts on development.
+
+
+## Universal Scanner continuation — 2026-12-26
+
+- Feature branch HEAD before this checkpoint sync: `75c174a510804b46b9090e96cd39c68efb82dd9a`; scanner-specific checkpoint review commit: `d08304dd3a1df0aeee4b8ce76f16850f66b66814`.
+- GS1 AI 8003 behavior reviewed: the 14-character GRAI identifies the asset class and remains quantity-based; an optional serial extension makes it an individually serialized asset and duplicate scans are ignored. Existing core regression tests cover base GRAI, serialized GRAI, GIAI and ITIP. Latest integration test now asserts the exact classification contract.
+- Exact-head Actions on implementation SHA `75c174a510804b46b9090e96cd39c68efb82dd9a`: Tests pending, Security Audit pending, Operations MySQL in progress. No green result claimed; no local runtime or physical device tests were run.
+- Current branch comparison: 132 commits ahead / 28 behind `development` (merge base `750458485f80ac9a5798574208905e6bccbc0843`). Current `development`: `4bab722070b865a994a3d6d30b4acd6dfee16aa3`; `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Progress estimate approximately 82%. Outstanding: persistent lot/serial/expiry allocation linked to immutable inventory movements (blocked on owner-approved reconciliation because of branch divergence), broader GS1 edge fixtures, exact-head CI, and physical camera/HID plus browser/accessibility acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
