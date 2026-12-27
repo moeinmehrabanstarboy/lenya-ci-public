@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\\Database\\Migrations\\Migration;
+use Illuminate\\Database\\Schema\\Blueprint;
+use Illuminate\\Support\\Facades\\Schema;
 
 return new class extends Migration
 {
@@ -56,31 +56,17 @@ return new class extends Migration
             } else {
                 $table->dropForeign('proj_wbs_changes_stage_revision_fk');
             }
-
         });
 
-        if (! $sqlite) {
-            $indexForeignKeys = DB::select(
-                'SELECT TABLE_NAME AS table_name, CONSTRAINT_NAME AS constraint_name '
-                .'FROM information_schema.REFERENTIAL_CONSTRAINTS '
-                .'WHERE CONSTRAINT_SCHEMA = DATABASE() '
-                .'AND REFERENCED_TABLE_NAME = ? '
-                .'AND UNIQUE_CONSTRAINT_NAME = ?',
-                ['project_accounting_wbs_stage_changes', 'proj_wbs_changes_stage_revision_index'],
-            );
-
-            // Keep a parent index while a later migration still references it.
-            // Its owning table migration runs later in reverse order and removes
-            // the index with the table; up() safely reuses it on a partial reapply.
-            if ($indexForeignKeys === []) {
-                Schema::table('project_accounting_wbs_stage_changes', function (Blueprint $table): void {
-                    $table->dropIndex('proj_wbs_changes_stage_revision_index');
-                });
-            }
-        } else {
+        if ($sqlite) {
             Schema::table('project_accounting_wbs_stage_changes', function (Blueprint $table): void {
                 $table->dropIndex('proj_wbs_changes_stage_revision_index');
             });
         }
+
+        // On MySQL, keep the supporting index: another composite foreign key
+        // may rely on it as the child-side index. The earlier owning-table
+        // migration removes it when the table itself is rolled back. On a
+        // partial rollback, up() detects and safely reuses this index.
     }
 };
