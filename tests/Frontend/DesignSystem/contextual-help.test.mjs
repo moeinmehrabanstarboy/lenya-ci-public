@@ -3321,9 +3321,13 @@ void test('Growth campaign UTM fields remain optional and use native progressive
 
 void test('Restaurant, Hospitality and Gaming operational controls meet 44px touch targets', () => {
     const pages = [
-        ['Gaming', gamingOverviewPage],
-        ['Restaurant', restaurantOverviewPage],
-        ['Hospitality', hospitalityOverviewPage],
+        ['Gaming live operations', gamingOverviewPage],
+        ['Restaurant live operations', restaurantOverviewPage],
+        ['Hospitality live operations', hospitalityOverviewPage],
+        ['Restaurant reservations', restaurantReservationsPage],
+        ['Gaming reservations', gamingReservationsPage],
+        ['Gaming waitlist', gamingWaitlistPage],
+        ['Hospitality reservation wizard', hospitalityReservationWizardPage],
     ];
     const interactiveTags = new Set([
         'input',
@@ -3333,18 +3337,17 @@ void test('Restaurant, Hospitality and Gaming operational controls meet 44px tou
         'Button',
         'MoneyInput',
         'button',
+        'Link',
     ]);
 
     for (const [pageName, source] of pages) {
         const undersized = [];
         for (const match of source.matchAll(/className="([^"]*)"/g)) {
             const start = source.lastIndexOf('<', match.index ?? 0);
-            const tag = source
-                .slice(start, match.index ?? 0)
-                .match(/^<([\\w-]+)/)?.[1];
+            const tag = source.slice(start, match.index ?? 0).match(/^<([\w-]+)/)?.[1];
             if (
                 interactiveTags.has(tag) &&
-                /(?:^|\\s)h-10(?:\\s|$)/.test(match[1])
+                /(?:^|\s)(?:h-10|min-h-10)(?:\s|$)/.test(match[1])
             ) {
                 undersized.push({ tag, className: match[1] });
             }

@@ -917,7 +917,7 @@ export default function HospitalityReservationWizard() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Link
                         href={base + '/reservations'}
-                        className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
                         <ArrowRight className="size-4" />
                         بازگشت به رزروها
@@ -1862,7 +1862,7 @@ export default function HospitalityReservationWizard() {
                                                                         .value,
                                                                 )
                                                             }
-                                                            className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm font-normal"
+                                                            className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-normal"
                                                             required
                                                         >
                                                             <option value="">
