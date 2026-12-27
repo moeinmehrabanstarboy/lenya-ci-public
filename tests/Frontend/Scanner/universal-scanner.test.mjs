@@ -412,6 +412,24 @@ test('GS1 CPID serial numbers are individual serialized scan units', () => {
     assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
 });
 
+test('GS1 service relation instance numbers require a provider or recipient GSRN', () => {
+    const gsrn = '000000000000000000';
+
+    assert.deepEqual(
+        parseGs1ElementString('(8017)' + gsrn + '(8019)12345'),
+        { '8017': gsrn, '8019': '12345' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(8018)' + gsrn + '(8019)9876543210'),
+        { '8018': gsrn, '8019': '9876543210' },
+    );
+
+    assert.throws(() => parseGs1ElementString('(8019)12345'));
+    assert.throws(() =>
+        parseGs1ElementString('(8017)' + gsrn + '(8019)12345678901'),
+    );
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
