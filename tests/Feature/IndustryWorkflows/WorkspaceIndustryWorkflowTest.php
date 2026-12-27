@@ -5918,7 +5918,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNotNull($analytics);
         $this->assertSame(3, $analytics['totalOrders']);
         $this->assertSame(1, $analytics['overdueVisits']);
-        $this->assertSame(1, $analytics['upcoming7Days']);
+        $this->assertSame(2, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['missingScheduledAt']);
         $this->assertSame(0, $analytics['invalidScheduledAt']);
         $this->assertSame(2, $analytics['missingWarrantyReference']);
@@ -8240,6 +8240,13 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $makeOrder('PAST', $today->copy()->subDay()->toDateTimeString(), 45);
         $makeOrder('WEEK', $today->copy()->addDays(5)->toDateTimeString(), 60);
 
+        $legacyBadDuration = $makeOrder('BAD-DURATION', $today->copy()->addDays(3)->toDateTimeString(), 30);
+        $legacyDetails = $legacyBadDuration->details;
+        $legacyDetails['duration_minutes'] = '30.5';
+        DB::table('industry_workflow_items')
+            ->where('id', $legacyBadDuration->getKey())
+            ->update(['details' => json_encode($legacyDetails, JSON_THROW_ON_ERROR)]);
+
         $withoutSchedule = $makeOrder('ASSIGNED', null, null);
         $service->transition(
             $workspace,
@@ -8286,14 +8293,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $analytics = $report['carWashAnalytics'];
 
         $this->assertNotNull($analytics);
-        $this->assertSame(4, $analytics['totalOrders']);
-        $this->assertSame(2, $analytics['queuedOrders']);
+        $this->assertSame(5, $analytics['totalOrders']);
+        $this->assertSame(3, $analytics['queuedOrders']);
         $this->assertSame(1, $analytics['assignedOrders']);
         $this->assertSame(1, $analytics['cancelledOrders']);
         $this->assertSame(1, $analytics['overdueScheduledOrders']);
         $this->assertSame(1, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['missingScheduledAtAfterAssignment']);
-        $this->assertSame(0, $analytics['scheduledWithoutDuration']);
+        $this->assertSame(1, $analytics['scheduledWithoutDuration']);
         $this->assertSame(0, $analytics['invalidScheduledAt']);
 
         $analyticsJson = json_encode($analytics, JSON_THROW_ON_ERROR);
