@@ -1146,6 +1146,32 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_items', 1);
         $this->assertDatabaseCount('industry_workflow_events', 1);
 
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم خدمات خودرو',
+            'code' => 'AUTOSCHHTTP02',
+        ]);
+        $otherBranchData = $this->autoServiceCaseData('industry-workflow.auto-schedule.http-other-branch.0001');
+        $otherBranchData['details'] = [
+            ...$otherBranchData['details'],
+            'service_bay_name' => 'باکس یک',
+            'technician' => 'تکنسین الف',
+            'scheduled_at' => '2027-01-15 10:00:00',
+            'duration_minutes' => 120,
+        ];
+        $otherBranchParameters = [
+            'workspace' => $workspace->getKey(),
+            'branch' => $otherBranch->getKey(),
+        ];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.industry-workflows.items.store', $otherBranchParameters), $otherBranchData)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+
         $this->actingAs($owner)
             ->withSession($session)
             ->patch(route('workspaces.industry-workflows.items.update-details', [
@@ -1179,8 +1205,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->post(route('workspaces.industry-workflows.items.store', $routeParameters), $conflictingTechnician)
             ->assertSessionHasErrors(['details.scheduled_at']);
 
-        $this->assertDatabaseCount('industry_workflow_items', 1);
-        $this->assertDatabaseCount('industry_workflow_events', 2);
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
     }
 
     public function test_auto_service_planned_orders_require_a_complete_slot_and_an_assigned_resource(): void
