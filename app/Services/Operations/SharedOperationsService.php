@@ -5383,7 +5383,12 @@ class SharedOperationsService
                     (int) $actor->getKey(),
                 );
                 $quantity = $weight['quantity'];
-                $traceabilityScans = is_array($line['traceability'] ?? null) ? $line['traceability'] : [];
+                if (array_key_exists('traceability', $line) && ! is_array($line['traceability'])) {
+                    throw ValidationException::withMessages([
+                        'items' => 'ساختار اطلاعات ردیابی رسید معتبر نیست.',
+                    ]);
+                }
+                $traceabilityScans = $line['traceability'] ?? [];
                 if ($traceabilityScans !== [] && (! $product->track_inventory || $weight['weight_method'] !== null)) {
                     throw ValidationException::withMessages([
                         'items' => 'ردیابی بچ و سریال فقط برای دریافت عادی کالای انباری پشتیبانی می‌شود.',
