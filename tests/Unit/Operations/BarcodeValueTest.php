@@ -392,6 +392,76 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_roll_price_component_and_model_identifiers_enforce_format_and_associations(): void
+    {
+        self::assertSame(
+            ['01' => '00036000291452', '8001' => '12345678901234'],
+            BarcodeValue::parseGs1('(01)00036000291452(8001)12345678901234'),
+        );
+        self::assertSame(
+            ['01' => '00036000291452', '8005' => '123456'],
+            BarcodeValue::parseGs1('(01)00036000291452(8005)123456'),
+        );
+        self::assertSame(
+            ['8010' => 'CPID-ABC'],
+            BarcodeValue::parseGs1('(8010)CPID-ABC'),
+        );
+        self::assertSame(
+            ['8010' => 'CPID-ABC', '8011' => '12345'],
+            BarcodeValue::parseGs1('(8010)CPID-ABC(8011)12345'),
+        );
+        self::assertSame(
+            ['01' => '00036000291452', '8012' => 'VERSION-1'],
+            BarcodeValue::parseGs1('(01)00036000291452(8012)VERSION-1'),
+        );
+        self::assertSame(
+            ['8013' => 'MODEL-2026'],
+            BarcodeValue::parseGs1('(8013)MODEL-2026'),
+        );
+        self::assertSame(
+            ['8010' => 'CPID-ABC', '8011' => '0'],
+            BarcodeValue::parseGs1('(8010)CPID-ABC(8011)0'),
+        );
+
+        self::assertSame(
+            [
+                '01' => '00036000291452',
+                '8001' => '12345678901234',
+                '8005' => '123456',
+                '8010' => 'CPID-ABC',
+                '8011' => '12345',
+                '8012' => 'VERSION-1',
+                '8013' => 'MODEL-2026',
+            ],
+            BarcodeValue::parseGs1(
+                ']C10100036000291452800112345678901234' .
+                "\x1D" . '8005123456' .
+                "\x1D" . '8010CPID-ABC' .
+                "\x1D" . '801112345' .
+                "\x1D" . '8012VERSION-1' .
+                "\x1D" . '8013MODEL-2026',
+            ),
+        );
+
+        foreach ([
+            '(01)00036000291452(8001)1234567890123',
+            '(01)00036000291452(8005)12345',
+            '(8001)12345678901234',
+            '(8005)123456',
+            '(8010)cpid-lower',
+            '(8011)12345',
+            '(8010)CPID-ABC(8011)0123',
+            '(8012)VERSION-1',
+        ] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid);
+                self::fail('Invalid GS1 roll, price or component/part data must be rejected: '.$invalid);
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
