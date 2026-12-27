@@ -3249,7 +3249,6 @@ void test('contextual guide controls meet 44px touch targets', () => {
     assert.match(guide, /className="min-h-11 w-full justify-start"/);
 });
 
-
 void test('Hospitality shared-page aliases resolve the hospitality guide and live Spotlight targets', async () => {
     const helpModule = ts.transpileModule(contextualHelpRoutes, {
         compilerOptions: {
@@ -3297,7 +3296,8 @@ void test('Hospitality shared-page aliases resolve the hospitality guide and liv
         assert.deepEqual(
             resolveContextualSpotlightTargets(path),
             expectedTargets,
-            'Hospitality alias must expose the live shared-page targets: ' + path,
+            'Hospitality alias must expose the live shared-page targets: ' +
+                path,
         );
 
         for (const target of expectedTargets) {
