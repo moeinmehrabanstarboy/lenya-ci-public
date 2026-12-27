@@ -473,6 +473,12 @@ const workspaceIndustryPacksPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/industry-packs/index.tsx'),
     'utf8',
 );
+const organizationSection = readFileSync(
+    fromRoot(
+        '../../../resources/js/components/workspaces/core/OrganizationSection.tsx',
+    ),
+    'utf8',
+);
 const branchMembersPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/branches/members/index.tsx',
@@ -4076,5 +4082,131 @@ void test('Branch transfer Spotlights hide creation from users without create pe
     assert.ok(
         branchTransfersPage.includes('data-lenya-tour-target="workspace-list"'),
         'The transfer history must remain a real read-only target',
+    );
+});
+
+
+void test('Workspace branding and industry-pack Spotlights use role-safe real targets', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const articleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets, resolveContextualArticle } =
+        await import(articleUrl);
+
+    const helpModule = ts.transpileModule(contextualHelpRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const helpUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(helpModule.outputText).toString('base64');
+    const { resolveContextualHelpGuide } = await import(helpUrl);
+
+    const brandingPath = '/workspaces/12/branding';
+    const brandingTargets = [
+        'workspace-branding-overview',
+        'workspace-branding-profile',
+        'workspace-branding-assets',
+    ];
+
+    assert.equal(resolveContextualHelpGuide(brandingPath), 'workspace');
+    assert.equal(
+        resolveContextualArticle(brandingPath),
+        'workspaces-and-branches',
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(brandingPath),
+        brandingTargets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(brandingPath, { canManage: true }),
+        brandingTargets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(brandingPath, { canManage: false }),
+        ['workspace-branding-overview', 'workspace-branding-assets'],
+    );
+
+    for (const target of brandingTargets) {
+        assert.ok(
+            workspaceBrandingPage.includes(
+                'data-lenya-tour-target="' + target + '"',
+            ) ||
+                workspaceBrandingPage.includes(
+                    'tourTarget="' + target + '"',
+                ),
+            'Missing real Workspace Branding target: ' + target,
+        );
+    }
+
+    const industryPath = '/workspaces/12/industry-pack';
+    const industryTargets = [
+        'industry-pack-overview',
+        'industry-pack-status',
+        'industry-pack-integrations',
+        'industry-pack-role-permissions',
+        'industry-pack-history',
+    ];
+    const industryReadOnlyTargets = [
+        'industry-pack-overview',
+        'industry-pack-status',
+        'industry-pack-required-modules',
+        'industry-pack-capabilities',
+        'industry-pack-integrations',
+        'industry-pack-role-permissions',
+        'industry-pack-history',
+    ];
+
+    assert.equal(resolveContextualHelpGuide(industryPath), 'workspace');
+    assert.equal(
+        resolveContextualArticle(industryPath),
+        'workspaces-and-branches',
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(industryPath),
+        industryTargets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(industryPath, { canManage: true }),
+        industryTargets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(industryPath, { canManage: false }),
+        industryReadOnlyTargets,
+    );
+
+    for (const target of [
+        ...industryTargets,
+        'industry-pack-required-modules',
+        'industry-pack-capabilities',
+    ]) {
+        assert.ok(
+            workspaceIndustryPacksPage.includes(
+                'data-lenya-tour-target="' + target + '"',
+            ) ||
+                workspaceIndustryPacksPage.includes(
+                    'tourTarget="' + target + '"',
+                ),
+            'Missing real Industry Pack target: ' + target,
+        );
+    }
+
+    assert.match(
+        organizationSection,
+        /tourTarget\?: string/,
+        'OrganizationSection must expose the optional reusable Spotlight target',
+    );
+    assert.match(
+        organizationSection,
+        /data-lenya-tour-target=\{tourTarget\}/,
+        'OrganizationSection must put the target on its real card root',
     );
 });
