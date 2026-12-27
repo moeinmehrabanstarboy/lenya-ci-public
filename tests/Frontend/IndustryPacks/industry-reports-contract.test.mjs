@@ -260,6 +260,49 @@ await test(
 );
 
 await test(
+    'Car Wash scheduling exposes bay, staff and timing fields',
+    () => {
+        const domainsStart = workflowCatalog.indexOf(
+            'public static function domains()',
+        );
+        const carWashDefinition = workflowCatalog.slice(domainsStart).match(
+            /'car_wash' => \[([\s\S]*?)'wash_membership' => \[/,
+        );
+        assert.ok(
+            carWashDefinition,
+            'Car Wash service-order definition must remain registered.',
+        );
+
+        for (const field of [
+            'bay_name',
+            'wash_staff_reference',
+            'scheduled_at',
+            'duration_minutes',
+        ]) {
+            assert.match(
+                carWashDefinition[1],
+                new RegExp("'" + field + "'"),
+            );
+        }
+
+        assert.match(
+            workflowService,
+            /car_wash.*service_order.*bay_name.*wash_staff_reference/,
+        );
+        assert.match(workflowService, /\$isCarWashServiceOrder/);
+        assert.match(
+            workflowService,
+            /\$requiresScheduledResources && \$hasScheduledAt !== \$hasDuration/,
+        );
+        assert.match(
+            workflowService,
+            /\$requiresScheduledResources && \$hasScheduledAt && \$hasDuration/,
+        );
+        assert.match(workflowPage, /selectedRecordType\.fields\.map/);
+    },
+);
+
+await test(
     'aggregate-only specialist reports omit individual records',
     () => {
         const restrictedDomains = [
