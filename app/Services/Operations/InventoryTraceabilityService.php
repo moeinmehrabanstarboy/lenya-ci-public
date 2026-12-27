@@ -468,6 +468,26 @@ class InventoryTraceabilityService
                 ->orderBy('id')
                 ->get(['traceability_unit_id', 'quantity']);
 
+            $hasTraceabilityHistory = $this->hasTraceabilityHistory(
+                $tenantId,
+                $workspaceId,
+                $productId,
+                $fromWarehouseId,
+            ) || $this->hasTraceabilityHistory(
+                $tenantId,
+                $workspaceId,
+                $productId,
+                $toWarehouseId,
+            );
+            $shippedQuantity = '0.0000';
+            foreach ($shippedAllocations as $allocation) {
+                $shippedQuantity = Decimal::add($shippedQuantity, (string) $allocation->quantity);
+            }
+            if ($hasTraceabilityHistory
+                && Decimal::compare($shippedQuantity, (string) $destinationMovement->quantity) !== 0) {
+                $this->invalid('قلم انتقال بین‌شعبه‌ای با تاریخچه ردیابی باید به‌طور کامل با همان بچ‌ها/سریال‌ها منتقل شده باشد.');
+            }
+
             foreach ($shippedAllocations as $allocation) {
                 foreach ([$outMovementId, $inMovementId] as $movementId) {
                     DB::table('operations_inventory_movement_traceability')->insert([
@@ -591,6 +611,21 @@ class InventoryTraceabilityService
                 'quantity' => $allocationQuantity,
             ];
             $remaining = Decimal::subtract($remaining, $allocationQuantity);
+        }
+
+        $hasTraceabilityHistory = $this->hasTraceabilityHistory(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $fromWarehouseId,
+        ) || $this->hasTraceabilityHistory(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $toWarehouseId,
+        );
+        if ($hasTraceabilityHistory && Decimal::compare($remaining, '0') !== 0) {
+            $this->invalid('انتقال بخشی از موجودی ردیابی‌شده یا ورود موجودی بدون بچ/سریال به انبار ردیابی‌شده مجاز نیست.');
         }
 
         foreach ($allocations as $allocation) {
