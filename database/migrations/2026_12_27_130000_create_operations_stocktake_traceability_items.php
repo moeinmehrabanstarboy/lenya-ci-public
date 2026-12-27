@@ -39,7 +39,7 @@ return new class extends Migration
                 FOR EACH ROW
                 BEGIN
                     IF NEW.system_quantity < 0 OR NEW.counted_quantity < 0
-                       OR NEW.difference_quantity <> NEW.counted_quantity - NEW.system_quantity THEN
+                       OR ABS(NEW.difference_quantity - (NEW.counted_quantity - NEW.system_quantity)) > 0.00005 THEN
                         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Stocktake traceability quantities are inconsistent';
                     END IF;
 
@@ -122,7 +122,7 @@ return new class extends Migration
             FOR EACH ROW
             WHEN NEW.system_quantity < 0
               OR NEW.counted_quantity < 0
-              OR NEW.difference_quantity <> NEW.counted_quantity - NEW.system_quantity
+              OR ABS(NEW.difference_quantity - (NEW.counted_quantity - NEW.system_quantity)) > 0.00005
               OR NOT EXISTS (
                     SELECT 1 FROM operations_stocktakes
                     WHERE id = NEW.stocktake_id
