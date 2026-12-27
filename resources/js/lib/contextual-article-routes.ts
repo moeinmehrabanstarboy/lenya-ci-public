@@ -288,6 +288,15 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
         ],
     },
     {
+        pattern: /^\/workspaces\/[^/]+\/settings$/,
+        targets: [
+            'workspace-settings-overview',
+            'workspace-settings-copy-link',
+            'workspace-settings-rename',
+            'workspace-settings-save',
+        ],
+    },
+    {
         pattern: /^\/workspaces\/[^/]+\/organization$/,
         targets: [
             'workspace-organization-overview',
