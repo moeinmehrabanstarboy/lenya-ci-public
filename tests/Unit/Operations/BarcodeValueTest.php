@@ -167,6 +167,25 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_two_digit_dates_use_the_current_century_rolling_window(): void
+    {
+        self::assertSame(
+            ['17' => '000229'],
+            BarcodeValue::parseGs1('(17)000229', 2026),
+        );
+        self::assertSame(
+            ['17' => '760229'],
+            BarcodeValue::parseGs1('(17)760229', 2076),
+        );
+
+        try {
+            BarcodeValue::parseGs1('(17)000229', 2076);
+            self::fail('The year 00 resolves to 2100 in 2076 and must not accept February 29.');
+        } catch (ValidationException) {
+            self::assertTrue(true);
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
