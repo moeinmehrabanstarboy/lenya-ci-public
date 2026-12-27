@@ -883,3 +883,11 @@ This section records work performed after the original isolated-branch implement
 - Added a route/role regression contract against the real `/branches/{branch}/members` route and verifies the manager-only form and read-only list target IDs exist.
 - This changes only contextual navigation. Branch membership authorization, role assignment, elevated-role restrictions and persistence remain unchanged.
 - Exact-head formatting, frontend tests/build, Browser/Axe, MySQL and Security checks remain required.
+
+
+## Assistant 2 UX — Store payment and Payroll report touch targets — 2026-12-26
+
+- Standardized ten remaining 40px controls to 44px: three payment-entry controls on Store purchase payments (financial account, category, note) and seven filters/actions on Payroll Reports (date range, grouping, branch, cost center, apply, export).
+- Added both live routes to the shared 44px source contract.
+- Only existing control sizing utilities changed. Payment processing, payroll calculations, filters, permissions, report data and persistence are unchanged.
+- Exact-head formatting, frontend suite/build, Browser/Axe, MySQL and Security checks remain required.
