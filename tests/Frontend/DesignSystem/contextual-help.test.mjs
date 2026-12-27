@@ -3359,6 +3359,7 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['Workspace members', workspaceMembersPage],
         ['Announcement inbox', announcementInboxPage],
         ['Account privacy', accountPrivacyPage],
+        ['AI assistant composer', assistantComposer],
     ];
     const interactiveTags = new Set([
         'input',
