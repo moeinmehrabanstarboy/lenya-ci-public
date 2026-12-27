@@ -3353,6 +3353,9 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['Growth industries', growthIndustriesPage],
         ['Growth experiments', growthExperimentsPage],
         ['Growth media', growthMediaPage],
+        ['Workspace members', workspaceMembersPage],
+        ['Announcement inbox', announcementInboxPage],
+        ['Account privacy', accountPrivacyPage],
     ];
     const interactiveTags = new Set([
         'input',
