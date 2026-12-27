@@ -8561,5 +8561,4 @@ class SharedOperationsServiceTest extends TestCase
             ->count());
     }
 
-
 }
