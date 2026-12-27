@@ -3217,6 +3217,7 @@ final class WorkspaceIndustryWorkflowService
                 'upcoming7Days' => 0,
                 'missingScheduledAtAfterAssignment' => 0,
                 'scheduledWithoutDuration' => 0,
+                'invalidScheduledAt' => 0,
             ];
 
             $scheduleRelevantStatuses = ['queued', 'assigned', 'in_service', 'quality_check', 'ready'];
@@ -3282,10 +3283,10 @@ final class WorkspaceIndustryWorkflowService
                     ) {
                         $carWashAnalytics['upcoming7Days']++;
                     }
-                } catch (\\Throwable) {
+                } catch (\Throwable) {
                     // The dedicated scheduled_at column is a database date/time.
                     // Keep a defensive guard for malformed legacy values.
-                    $carWashAnalytics['scheduledWithoutDuration']++;
+                    $carWashAnalytics['invalidScheduledAt']++;
                 }
             }
         }
