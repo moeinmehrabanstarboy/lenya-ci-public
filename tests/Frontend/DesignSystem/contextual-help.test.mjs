@@ -4085,7 +4085,6 @@ void test('Branch transfer Spotlights hide creation from users without create pe
     );
 });
 
-
 void test('Workspace branding and industry-pack Spotlights use role-safe real targets', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {
@@ -4139,10 +4138,7 @@ void test('Workspace branding and industry-pack Spotlights use role-safe real ta
         assert.ok(
             workspaceBrandingPage.includes(
                 'data-lenya-tour-target="' + target + '"',
-            ) ||
-                workspaceBrandingPage.includes(
-                    'tourTarget="' + target + '"',
-                ),
+            ) || workspaceBrandingPage.includes('tourTarget="' + target + '"'),
             'Missing real Workspace Branding target: ' + target,
         );
     }
