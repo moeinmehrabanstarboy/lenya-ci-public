@@ -3630,6 +3630,20 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برگشت دیگری استفاده شده است.']);
                 }
 
+                app(InventoryTraceabilityService::class)->mirrorReversalAllocations(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $issue->product_id,
+                    (int) $issue->warehouse_id,
+                    (int) $movement->id,
+                    (int) $existingMovement->id,
+                    $actor,
+                    'manufacturing_consumption',
+                    'manufacturing_consumption_reversal',
+                    'manufacturing_material_issue_reversal',
+                    $issueId,
+                );
+
                 return (int) $existingMovement->id;
             }
 
@@ -3720,7 +3734,7 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
 
-            return (int) DB::table('operations_inventory_movements')->insertGetId([
+            $reversalMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'warehouse_id' => $issue->warehouse_id,
@@ -3738,6 +3752,22 @@ class SharedOperationsService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            app(InventoryTraceabilityService::class)->mirrorReversalAllocations(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $issue->product_id,
+                (int) $issue->warehouse_id,
+                (int) $movement->id,
+                $reversalMovementId,
+                $actor,
+                'manufacturing_consumption',
+                'manufacturing_consumption_reversal',
+                'manufacturing_material_issue_reversal',
+                $issueId,
+            );
+
+            return $reversalMovementId;
         });
     }
 
