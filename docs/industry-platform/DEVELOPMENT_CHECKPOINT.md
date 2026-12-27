@@ -3055,3 +3055,12 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Wrapped the new `indexOf`, `slice`, compound assertion and private-field list to the repository's 80-column formatting convention. No test semantics or application behavior changed.
 - Security audit run #13753 (`52104129816`) passed Composer and npm dependency audits. Focused MySQL and full Operations MySQL were still running when this formatting-only correction was prepared; their results are not claimed.
 - Next: rerun exact-head changed-file formatting, complete frontend contracts/OpenAPI/build, focused MySQL 8.4 and migration rollback/reapply; complete full SQLite and MySQL runs.
+
+## Current-head Car Wash CSV regression assertion correction — 2026-12-27
+
+- Working branch: `feature/lenya-industry-pack-platform`; parent HEAD: `264ecad18db896cd3dabba543b5382e47dcb5ca2`.
+- Industry validation run #308 (`52104568385`): focused SQLite passed; focused MySQL 8.4 reported 180 passed / 1 failed (8,161 assertions). The remaining failure was an older scheduling test still asserting that `bay_name` appeared in the CSV allowlist. This contradicted the newer privacy contract and has now been corrected: the underlying `service_order` schema must retain `bay_name` for resource scheduling, while `reportExportFields` must omit it.
+- Static frontend lint passed; changed-file formatting failed on the additional JavaScript source-inspection contract. That duplicate check was removed: the PHP feature test already exercises the real export allowlist and streamed CSV, so the brittle source-parsing test was unnecessary. The existing frontend contract for the aggregate Car Wash report remains unchanged.
+- The production privacy fix in `IndustryWorkflowCatalog::REPORT_EXPORT_FIELD_ALLOWLISTS` remains intact. No application behavior, schema, migration, resource scheduling or membership lifecycle was changed in this correction.
+- Operations MySQL run #11861 (`52104568422`) had initial migrations apply successfully and the full Laravel suite running when recorded; it is superseded by this follow-up and is not reported as a pass.
+- Next: exact-head SQLite, focused MySQL 8.4 and migration rollback/reapply, frontend lint/format/contracts/OpenAPI/build, full SQLite/MySQL and dependency audit.
