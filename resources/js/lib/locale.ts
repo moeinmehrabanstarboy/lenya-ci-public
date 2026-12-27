@@ -5085,7 +5085,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'operations.purchasing.returnHint':
             'Return only goods that have already been received. Enter a reason and quantity for each item; a financial refund requires an authorized account and permission.',
         'operations.order.weightEditHint':
-            'For a weight correction, choose either gross minus tare or direct net weight. In the first method, gross and tare must use the same unit and tare cannot exceed gross; in the second, enter only the net weight. The g/kg unit must match the product\'s weight unit. The server calculates and saves the net quantity and document quantity.',
+            "For a weight correction, choose either gross minus tare or direct net weight. In the first method, gross and tare must use the same unit and tare cannot exceed gross; in the second, enter only the net weight. The g/kg unit must match the product's weight unit. The server calculates and saves the net quantity and document quantity.",
         'operations.order.headerHint':
             'For purchases, select a supplier; for sales and POS, select a customer. Choose the warehouse where goods will actually be received or issued. Enter the three-letter ISO 4217 currency code. POS accepts only an active price list matching this warehouse and currency; selecting it locks listed line prices. Otherwise, enter each unit price explicitly.',
         'operations.order.lineHint':

@@ -1076,15 +1076,14 @@ void test('Standalone weight edit forms expose localized row-scoped accessible g
         key + ' must render exactly once in the reusable weight edit form',
     );
     assert.ok(
-        operationsLivePage.includes(
-            'id={`weight-edit-${item.id}-guidance`}',
-        ),
+        operationsLivePage.includes('id={`weight-edit-${item.id}-guidance`}'),
         'Every weight edit card must have a row-scoped guidance note',
     );
 
-    const references = operationsLivePage.match(
-        /describedBy=\{\s*`weight-edit-\$\{item\.id\}-guidance`\s*\}/g,
-    ) ?? [];
+    const references =
+        operationsLivePage.match(
+            /describedBy=\{\s*`weight-edit-\$\{item\.id\}-guidance`\s*\}/g,
+        ) ?? [];
     assert.equal(
         references.length,
         5,
