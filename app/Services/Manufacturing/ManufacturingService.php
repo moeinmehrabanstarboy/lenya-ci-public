@@ -4070,15 +4070,13 @@ final class ManufacturingService
                 })
                 ->limit(4)
                 ->get(['id', 'sku', 'barcode', 'status', 'type', 'track_inventory'])
-                ->filter(fn (object $product): bool =>
-                    (
-                        in_array((string) ($product->barcode ?? ''), $lookupValues, true)
-                        || (string) $product->sku === $value
-                    )
-                    && ! (
-                        $hasSupplementalGs1Metadata
-                        && (string) ($product->barcode ?? '') === $value
-                    )
+                ->filter(fn (object $product): bool => (
+                    in_array((string) ($product->barcode ?? ''), $lookupValues, true)
+                    || (string) $product->sku === $value
+                )
+                && ! (
+                    $hasSupplementalGs1Metadata
+                    && (string) ($product->barcode ?? '') === $value
                 )
                 ->values();
 
@@ -4141,8 +4139,7 @@ final class ManufacturingService
         }
 
         $eligibleMaterials = $materialRows
-            ->filter(fn (object $material): bool =>
-                $material->supply_mode === 'stock'
+            ->filter(fn (object $material): bool => $material->supply_mode === 'stock'
                 && Decimal::compare((string) $material->reserved_quantity, '0.0000') > 0
                 && Decimal::compare(
                     Decimal::subtract(

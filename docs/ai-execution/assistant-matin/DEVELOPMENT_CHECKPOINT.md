@@ -1057,3 +1057,11 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - The previous run also showed 13 errors and 1 failure, including the three issues above; no claim of passing tests. Exact-head tests and MySQL are still required.
 - Static declarations: 29 BarcodeValue unit methods, 16 universal scanner service feature methods, 56 scanner-core JS tests. Counts only.
 - Development observed while preparing: `ecee76bc316c7e136a622e4d7f0f3cfb83bd568d`; main unchanged: `0339f608ea3055254128e7008210a1311838a14d`. No history synchronization or merge.
+
+
+## Universal Scanner — static formatter corrections — 2026-12-27
+
+- Starting HEAD: `bad22643fece78133740460820aa6619aeccc8c3`; branch: `feature/lenya-universal-scanner`.
+- Applied the exact formatting changes reported by `composer ci:check:static` in the four affected PHP files (arrow-function wrapping, concatenation spacing and excess blank lines). No runtime behavior or GS1 rules changed.
+- Parent exact-head quality job failed only at the changed-PHP formatter stage. Security audit passed. PHPUnit and MySQL verification remain separate and must finish green on a fresh exact-head run.
+- Development observed while preparing: `0139988e699a88ae8761c08e6b737bb18c1ac305`; main unchanged: `0339f608ea3055254128e7008210a1311838a14d`. No rebase, merge or cherry-pick.

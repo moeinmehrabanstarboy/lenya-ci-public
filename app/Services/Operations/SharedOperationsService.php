@@ -6115,8 +6115,7 @@ class SharedOperationsService
             ->whereIn('value_hash', $candidateHashes)
             ->orderBy('id')
             ->get(['id', 'product_id', 'value', 'value_hash', 'format', 'status'])
-            ->reject(fn (object $row): bool =>
-                $hasSupplementalGs1Metadata && (string) $row->value === $value
+            ->reject(fn (object $row): bool => $hasSupplementalGs1Metadata && (string) $row->value === $value
             )
             ->values();
 
@@ -6132,8 +6131,7 @@ class SharedOperationsService
             ->whereNotNull('barcode')
             ->whereIn('barcode', $lookupValues)
             ->get(['id', 'tenant_id', 'workspace_id', 'sku', 'name', 'type', 'unit', 'barcode', 'status'])
-            ->filter(fn (object $row): bool =>
-                in_array((string) $row->barcode, $lookupValues, true)
+            ->filter(fn (object $row): bool => in_array((string) $row->barcode, $lookupValues, true)
                 && ! ($hasSupplementalGs1Metadata && (string) $row->barcode === $value)
             )
             ->values();
@@ -6626,7 +6624,6 @@ class SharedOperationsService
         });
     }
 
-
     /**
      * Reconcile the legacy primary barcode before adding aliases. This keeps
      * product forms that still write operations_products.barcode compatible.
@@ -6740,5 +6737,4 @@ class SharedOperationsService
             }
         }
     }
-
 }

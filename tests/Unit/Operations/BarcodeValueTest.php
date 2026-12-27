@@ -449,12 +449,12 @@ class BarcodeValueTest extends TestCase
                 '8013' => 'MODEL-2026',
             ],
             BarcodeValue::parseGs1(
-                ']C10100036000291452800112345678901299' .
-                "\x1D" . '8005123456' .
-                "\x1D" . '8010CPID-ABC' .
-                "\x1D" . '801112345' .
-                "\x1D" . '8012VERSION-1' .
-                "\x1D" . '8013MODEL-2026',
+                ']C10100036000291452800112345678901299'.
+                "\x1D".'8005123456'.
+                "\x1D".'8010CPID-ABC'.
+                "\x1D".'801112345'.
+                "\x1D".'8012VERSION-1'.
+                "\x1D".'8013MODEL-2026',
             ),
         );
 
@@ -581,7 +581,7 @@ class BarcodeValueTest extends TestCase
 
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
-        $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
+        $raw = ']C1010950600013435210LOT-42'."\x1D".'21SERIAL-01'."\x1D".'400PO-2026-001';
 
         self::assertSame([
             '01' => '09506000134352',
@@ -592,8 +592,8 @@ class BarcodeValueTest extends TestCase
 
         foreach ([
             '(01)09506000134352(01)09506000134352',
-            $raw . "\x1D",
-            "\x1D" . $raw,
+            $raw."\x1D",
+            "\x1D".$raw,
             '(17)251332',
             '(17)251231(17)260101',
             '(3931)840ABC',
@@ -743,7 +743,6 @@ class BarcodeValueTest extends TestCase
         }
     }
 
-
     public function test_supplemental_gs1_metadata_detects_non_gtin_values(): void
     {
         self::assertFalse(BarcodeValue::hasSupplementalGs1Metadata([]));
@@ -770,5 +769,4 @@ class BarcodeValueTest extends TestCase
             '3103' => '001250',
         ]));
     }
-
 }

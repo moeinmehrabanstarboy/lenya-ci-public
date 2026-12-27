@@ -415,9 +415,6 @@ class UniversalScannerServiceTest extends TestCase
         }
     }
 
-
-
-
     public function test_workspace_member_can_resolve_and_list_barcodes_but_cannot_manage_them(): void
     {
         [$owner, $tenant, $workspace] = $this->business('مجوزهای اسکنر');
@@ -468,7 +465,6 @@ class UniversalScannerServiceTest extends TestCase
 
         self::assertSame(1, count($service->productBarcodes($workspace->getKey(), $productId, $owner)));
     }
-
 
     public function test_product_barcode_registry_rejects_lot_expiry_and_serial_specific_gs1_values(): void
     {
@@ -545,7 +541,6 @@ class UniversalScannerServiceTest extends TestCase
         self::assertCount(1, $service->productBarcodes($workspace->getKey(), $productId, $owner));
     }
 
-
     public function test_legacy_supplemental_gs1_values_are_not_backfilled_or_resolved_as_product_barcodes(): void
     {
         [$owner, $tenant, $workspace] = $this->business('بارکد GS1 قدیمی دارای بچ');
@@ -597,5 +592,4 @@ class UniversalScannerServiceTest extends TestCase
             $service->resolveProductBarcode($workspace->getKey(), $owner, $legacyValue, 'GS1-128')['status'],
         );
     }
-
 }

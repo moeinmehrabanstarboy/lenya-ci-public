@@ -10364,3 +10364,10 @@ Six tests were added for:
 - Removed server-private AIs from a broad server parser fixture while retaining dedicated rejection coverage; fixed invalid AI7022 negative fixtures in PHP and JS to test missing association rather than arbitrary AI order.
 - Prior CI showed 13 errors and 1 failure; these fixes target the reported causes. No green test result yet.
 - Branch remains separate/diverged, main untouched, no rebase/merge.
+
+
+## Universal Scanner — static formatting cleanup — 2026-12-27
+
+- Corrected the changed-PHP formatter findings in ManufacturingService, SharedOperationsService, UniversalScannerServiceTest and BarcodeValueTest. No behavior changes.
+- Previous exact-head security audit passed; quality had stopped at formatter; MySQL was still running. Fresh exact-head CI required.
+- Feature branch remains separate; no merge/rebase; main unchanged.
