@@ -10150,3 +10150,15 @@ Six tests were added for:
 - Static verification: validator rule present in both PHP and JS; 49 JS test declarations and 24 PHPUnit test methods. No local runtime test suite was executed.
 - Exact-head CI after this change is required; no passing result claimed. Branch remains diverged from development; no merge/rebase/cherry-pick.
 - Work only on `feature/lenya-universal-scanner`; main untouched.
+
+## Assistant Matin — GS1 internal-company AI local-only handling — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test SHA before this checkpoint commit `d2f9069f4a1e96a9e688dfb6ef14b8ded61ca449`; assistant checkpoint sync `7432dcc8c14eeb50f4f96fcc3647d5b9bd65359f`.
+- GS1 internal AIs 90–99 are parsed and retained in local scan queue/identity, but are redacted from resolver payloads. Core helper `prepareGs1ResolverValue()` preserves public GS1 identifiers only in the outgoing request. An internal-only scan makes no resolver request and is kept as a local unknown item; malformed GS1 is rejected locally.
+- The scanner dialog sends `resolverValue` (sanitized), never raw value, to resolve. The original scan is used only for the local queue. UI labels internal AIs as company-only/local and says the values are not sent to server resolution. Queue-full, duplicate and inactive session outcomes display accurate feedback.
+- Changes: core helper/rules `1c1eaa8efe9e3d98bc94f8a3ef95fde73f8d6241`; dialog redaction/network boundary `ab9af72ee4ee007988d7c45b78bde50e7d200341`; UI privacy label `d26845e4003bdd112ace42a785ac3c3b0e0fd261`; accurate queue feedback `afbd1862d269917ed3a92b5b575242805c72a271`; JS unit tests `54eadfa9e282d62c8cc370b73b6efc109ef28b58`; integration contract `d2f9069f4a1e96a9e688dfb6ef14b8ded61ca449`.
+- Static inspection: 51 JS tests, 24 PHP test methods, no duplicate names; integration contract 370 lines / 25 declarations. Static only; no runtime tests executed locally.
+- Exact-head CI for `d2f9069f4a1e96a9e688dfb6ef14b8ded61ca449`: Tests `52033318503` pending; Operations MySQL `52033318486` in progress at container initialization; Security Audit `52033318490` in progress at checkout/PHP setup. No suite pass claimed.
+- Current compare: feature branch 244 ahead / 59 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission estimate approximately 90%. Remaining: structured lot/serial/expiry inventory allocation linked to immutable movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; do not modify `main`; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Persistent lot genealogy waits for owner-approved reconciliation with current development's immutable inventory contracts.
