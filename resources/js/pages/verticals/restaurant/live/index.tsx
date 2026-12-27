@@ -1329,7 +1329,7 @@ export default function RestaurantLiveOperations() {
                                             setCategoryName(event.target.value)
                                         }
                                         placeholder="نام دسته جدید"
-                                        className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <Button
                                         type="submit"
@@ -1468,7 +1468,7 @@ export default function RestaurantLiveOperations() {
                                             setItemName(event.target.value)
                                         }
                                         placeholder="نام قلم منو"
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <select
                                         aria-label="دسته قلم"
@@ -1477,7 +1477,7 @@ export default function RestaurantLiveOperations() {
                                         onChange={(event) =>
                                             setItemCategory(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">انتخاب دسته</option>
                                         {activeCategories.map((category) => (
@@ -1624,7 +1624,7 @@ export default function RestaurantLiveOperations() {
                                             setAreaName(event.target.value)
                                         }
                                         placeholder="نام سالن یا زون"
-                                        className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <Button
                                         type="submit"
@@ -1661,7 +1661,7 @@ export default function RestaurantLiveOperations() {
                                         onChange={(event) =>
                                             setTableArea(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">سالن</option>
                                         {areas.map((area) => (
@@ -1682,7 +1682,7 @@ export default function RestaurantLiveOperations() {
                                             setTableNumber(event.target.value)
                                         }
                                         placeholder="شماره میز"
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <input
                                         aria-label="ظرفیت میز"
@@ -1694,7 +1694,7 @@ export default function RestaurantLiveOperations() {
                                         onChange={(event) =>
                                             setTableCapacity(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <Button
                                         type="submit"
@@ -1920,7 +1920,7 @@ export default function RestaurantLiveOperations() {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">انتخاب انبار</option>
                                         {props.restaurantInventory.warehouses.map(
@@ -2043,7 +2043,7 @@ export default function RestaurantLiveOperations() {
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 rounded-md border bg-background px-3 text-sm"
                                         >
                                             <option value="">انتخاب غذا</option>
                                             {menuItems.map((item) => (
@@ -2073,7 +2073,7 @@ export default function RestaurantLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                             >
                                                 <option value="">
                                                     انتخاب کالا
@@ -2109,7 +2109,7 @@ export default function RestaurantLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                             />
                                         </label>
                                         <Button
@@ -2256,7 +2256,7 @@ export default function RestaurantLiveOperations() {
                                                     setRecipePreview(null);
                                                     setRecipePreviewError('');
                                                 }}
-                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                             />
                                         </label>
                                         <Button
@@ -2491,7 +2491,7 @@ export default function RestaurantLiveOperations() {
                                         setModifierGroupName(event.target.value)
                                     }
                                     placeholder="نام گروه"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm sm:col-span-2"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm sm:col-span-2"
                                 />
                                 <input
                                     aria-label="حداقل انتخاب"
@@ -2504,7 +2504,7 @@ export default function RestaurantLiveOperations() {
                                         setModifierMin(event.target.value)
                                     }
                                     placeholder="حداقل"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <input
                                     aria-label="حداکثر انتخاب"
@@ -2517,7 +2517,7 @@ export default function RestaurantLiveOperations() {
                                         setModifierMax(event.target.value)
                                     }
                                     placeholder="حداکثر"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <Button
                                     type="submit"
@@ -2553,7 +2553,7 @@ export default function RestaurantLiveOperations() {
                                     onChange={(event) =>
                                         setModifierGroupId(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">گروه گزینه</option>
                                     {activeModifierGroups.map((group) => (
@@ -2571,7 +2571,7 @@ export default function RestaurantLiveOperations() {
                                         setModifierName(event.target.value)
                                     }
                                     placeholder="نام گزینه"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <MoneyInput
                                     aria-label="مابه‌التفاوت قیمت افزودنی"
@@ -2618,7 +2618,7 @@ export default function RestaurantLiveOperations() {
                                     onChange={(event) =>
                                         setAttachItemId(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">قلم منو</option>
                                     {availableItems.map((item) => (
@@ -2634,7 +2634,7 @@ export default function RestaurantLiveOperations() {
                                     onChange={(event) =>
                                         setAttachGroupId(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">گروه افزودنی</option>
                                     {activeModifierGroups.map((group) => (
@@ -2891,7 +2891,7 @@ export default function RestaurantLiveOperations() {
                                         setOrderTable('');
                                         setOrderReservation('');
                                     }}
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="dine_in">سالن</option>
                                     <option value="takeaway">بیرون‌بر</option>
@@ -2917,7 +2917,7 @@ export default function RestaurantLiveOperations() {
                                                     : '',
                                             );
                                         }}
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">بدون رزرو حاضر</option>
                                         {arrivedReservations.map(
@@ -2947,7 +2947,7 @@ export default function RestaurantLiveOperations() {
                                             setOrderTable(event.target.value);
                                             setOrderReservation('');
                                         }}
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">
                                             انتخاب میز آزاد
@@ -2984,7 +2984,7 @@ export default function RestaurantLiveOperations() {
                                         setOrderMenuItem(event.target.value);
                                         setSelectedModifierIds([]);
                                     }}
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">انتخاب قلم منو</option>
                                     {availableItems.map((item) => (
@@ -3004,7 +3004,7 @@ export default function RestaurantLiveOperations() {
                                     onChange={(event) =>
                                         setQuantity(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <Button
                                     type="button"
@@ -3217,7 +3217,7 @@ export default function RestaurantLiveOperations() {
                                         setOrderNotes(event.target.value)
                                     }
                                     placeholder="یادداشت سفارش (اختیاری)"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm sm:col-span-2 xl:col-span-5"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm sm:col-span-2 xl:col-span-5"
                                 />
                                 <Button
                                     type="submit"
@@ -3718,7 +3718,7 @@ export default function RestaurantLiveOperations() {
                                                                                         }),
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             >
                                                                                 <option value="">
                                                                                     انتخاب
@@ -3776,7 +3776,7 @@ export default function RestaurantLiveOperations() {
                                                                                         }),
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             >
                                                                                 <option value="">
                                                                                     انتخاب
@@ -4036,7 +4036,7 @@ export default function RestaurantLiveOperations() {
                                                                                         },
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             />
                                                                         </label>
                                                                         <label className="grid gap-1 text-xs">
@@ -4062,7 +4062,7 @@ export default function RestaurantLiveOperations() {
                                                                                         },
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             >
                                                                                 <option value="none">
                                                                                     بدون
@@ -4135,7 +4135,7 @@ export default function RestaurantLiveOperations() {
                                                                                             },
                                                                                         )
                                                                                     }
-                                                                                    className="h-10 rounded-md border bg-background px-3 text-sm disabled:opacity-50"
+                                                                                    className="h-11 rounded-md border bg-background px-3 text-sm disabled:opacity-50"
                                                                                 />
                                                                             )}
                                                                         </label>
@@ -4167,7 +4167,7 @@ export default function RestaurantLiveOperations() {
                                                                                         },
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             />
                                                                         </label>
                                                                     </div>
@@ -4344,7 +4344,7 @@ export default function RestaurantLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     انتخاب حساب
@@ -4401,7 +4401,7 @@ export default function RestaurantLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     انتخاب دسته
@@ -4480,7 +4480,7 @@ export default function RestaurantLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     انتخاب حساب
@@ -4535,7 +4535,7 @@ export default function RestaurantLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     انتخاب دسته

@@ -3319,6 +3319,48 @@ void test('Growth campaign UTM fields remain optional and use native progressive
     assert.doesNotMatch(disclosure, /<details[^>]*open(?:=|\s|>)/);
 });
 
+void test('Restaurant, Hospitality and Gaming operational controls meet 44px touch targets', () => {
+    const pages = [
+        ['Gaming', gamingOverviewPage],
+        ['Restaurant', restaurantOverviewPage],
+        ['Hospitality', hospitalityOverviewPage],
+    ];
+    const interactiveTags = new Set([
+        'input',
+        'select',
+        'textarea',
+        'Input',
+        'Button',
+        'MoneyInput',
+        'button',
+    ]);
+
+    for (const [pageName, source] of pages) {
+        const undersized = [];
+        for (const match of source.matchAll(/className="([^"]*)"/g)) {
+            const start = source.lastIndexOf('<', match.index ?? 0);
+            const tag = source.slice(start, match.index ?? 0).match(/^<([\\w-]+)/)?.[1];
+            if (
+                interactiveTags.has(tag) &&
+                /(?:^|\\s)h-10(?:\\s|$)/.test(match[1])
+            ) {
+                undersized.push({ tag, className: match[1] });
+            }
+        }
+
+        assert.deepEqual(
+            undersized,
+            [],
+            pageName + ' controls must not use a 40px fixed touch target',
+        );
+        assert.doesNotMatch(
+            source,
+            /<summary[^>]*className="[^"]*min-h-10/,
+            pageName + ' disclosure summaries must meet the 44px minimum',
+        );
+    }
+});
+
 void test('contextual guide controls meet 44px touch targets', () => {
     const smallButtons = [...guide.matchAll(/size="sm"/g)];
     assert.equal(smallButtons.length, 4);

@@ -1764,7 +1764,7 @@ export default function HospitalityLiveOperations() {
                                         onChange={(event) =>
                                             setTypeName(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3"
+                                        className="h-11 rounded-md border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -1778,7 +1778,7 @@ export default function HospitalityLiveOperations() {
                                         onChange={(event) =>
                                             setTypeCapacity(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3"
+                                        className="h-11 rounded-md border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -1792,7 +1792,7 @@ export default function HospitalityLiveOperations() {
                                             )
                                         }
                                         placeholder="مثلاً یک تخت دونفره"
-                                        className="h-10 rounded-md border bg-background px-3"
+                                        className="h-11 rounded-md border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm sm:col-span-2">
@@ -1803,7 +1803,7 @@ export default function HospitalityLiveOperations() {
                                             setTypeAmenities(event.target.value)
                                         }
                                         placeholder="پارکینگ، صبحانه، اینترنت"
-                                        className="h-10 rounded-md border bg-background px-3"
+                                        className="h-11 rounded-md border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm sm:col-span-2">
@@ -1867,7 +1867,7 @@ export default function HospitalityLiveOperations() {
                                         onChange={(event) =>
                                             setRoomTypeId(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3"
+                                        className="h-11 rounded-md border bg-background px-3"
                                     >
                                         <option value="">انتخاب نوع</option>
                                         {props.roomTypes
@@ -1892,7 +1892,7 @@ export default function HospitalityLiveOperations() {
                                         onChange={(event) =>
                                             setRoomNumber(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3"
+                                        className="h-11 rounded-md border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -1903,7 +1903,7 @@ export default function HospitalityLiveOperations() {
                                         onChange={(event) =>
                                             setRoomFloor(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3"
+                                        className="h-11 rounded-md border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -1914,7 +1914,7 @@ export default function HospitalityLiveOperations() {
                                         onChange={(event) =>
                                             setRoomNote(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3"
+                                        className="h-11 rounded-md border bg-background px-3"
                                     />
                                 </label>
                                 <Button
@@ -2028,7 +2028,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             >
                                                 <option value="">
                                                     انتخاب نوع
@@ -2059,7 +2059,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2085,7 +2085,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2099,7 +2099,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2113,7 +2113,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2129,7 +2129,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <Button
@@ -2164,7 +2164,7 @@ export default function HospitalityLiveOperations() {
                                                     )
                                                 }
                                                 placeholder="نام، نوع اتاق، ارز یا تاریخ..."
-                                                className="h-10 min-w-0 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                className="h-11 min-w-0 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-xs">
@@ -2177,7 +2177,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                className="h-11 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             >
                                                 <option value="">
                                                     همه انواع اتاق
@@ -2308,7 +2308,7 @@ export default function HospitalityLiveOperations() {
                                 }
                                 className="rounded-xl border border-border/70 bg-background/50 p-3"
                             >
-                                <summary className="min-h-10 cursor-pointer py-2 text-sm font-medium text-muted-foreground select-none">
+                                <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-muted-foreground select-none">
                                     فرم تک‌صفحه‌ای قدیمی (روش جایگزین)
                                 </summary>
                                 <div className="pt-3">
@@ -2331,7 +2331,7 @@ export default function HospitalityLiveOperations() {
                                                     setReservationRoom('');
                                                     setReservationRate('');
                                                 }}
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2349,7 +2349,7 @@ export default function HospitalityLiveOperations() {
                                                     setReservationRoom('');
                                                     setReservationRate('');
                                                 }}
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2362,7 +2362,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2375,7 +2375,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2394,7 +2394,7 @@ export default function HospitalityLiveOperations() {
                                                     setReservationRoom('');
                                                     setReservationRate('');
                                                 }}
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <div className="flex items-end">
@@ -2435,7 +2435,7 @@ export default function HospitalityLiveOperations() {
                                                         );
                                                         setReservationRate('');
                                                     }}
-                                                    className="h-10 rounded-md border bg-background px-3"
+                                                    className="h-11 rounded-md border bg-background px-3"
                                                 >
                                                     <option value="">
                                                         انتخاب اتاق
@@ -2473,7 +2473,7 @@ export default function HospitalityLiveOperations() {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 rounded-md border bg-background px-3"
+                                                    className="h-11 rounded-md border bg-background px-3"
                                                 >
                                                     <option value="">
                                                         انتخاب تعرفه
@@ -2507,7 +2507,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2521,7 +2521,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -2534,7 +2534,7 @@ export default function HospitalityLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         {props.canSettle && (
@@ -2551,7 +2551,7 @@ export default function HospitalityLiveOperations() {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 rounded-md border bg-background px-3"
+                                                    className="h-11 rounded-md border bg-background px-3"
                                                 />
                                             </label>
                                         )}
@@ -2589,7 +2589,7 @@ export default function HospitalityLiveOperations() {
                                                                             .value,
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3"
+                                                                className="h-11 rounded-md border bg-background px-3"
                                                             >
                                                                 <option value="">
                                                                     انتخاب حساب
@@ -3757,7 +3757,7 @@ export default function HospitalityLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     حساب دریافت
@@ -4272,7 +4272,7 @@ export default function HospitalityLiveOperations() {
                                             }
                                             placeholder="عنوان، شماره اتاق یا شرح کار"
                                             aria-label="جست‌وجوی وظایف خانه‌داری"
-                                            className="h-10 rounded-xl"
+                                            className="h-11 rounded-xl"
                                         />
                                     </label>
                                     <label className="grid gap-1 text-xs">
@@ -4287,7 +4287,7 @@ export default function HospitalityLiveOperations() {
                                                 )
                                             }
                                             aria-label="فیلتر نوع وظیفه"
-                                            className="h-10 min-w-36 rounded-xl border border-border/70 bg-background px-3 text-sm"
+                                            className="h-11 min-w-36 rounded-xl border border-border/70 bg-background px-3 text-sm"
                                         >
                                             <option value="all">
                                                 همه انواع
@@ -4534,7 +4534,7 @@ export default function HospitalityLiveOperations() {
                                                                                     }),
                                                                                 )
                                                                             }
-                                                                            className="h-10 rounded-xl border border-border/70 bg-background px-3 text-sm"
+                                                                            className="h-11 rounded-xl border border-border/70 bg-background px-3 text-sm"
                                                                         >
                                                                             <option value="">
                                                                                 بدون
@@ -4634,7 +4634,7 @@ export default function HospitalityLiveOperations() {
                                                                                 )
                                                                             }
                                                                             placeholder="نتیجه بازرسی"
-                                                                            className="h-10 min-w-[12rem] flex-1 rounded-xl border border-border/70 bg-background px-3 text-xs"
+                                                                            className="h-11 min-w-[12rem] flex-1 rounded-xl border border-border/70 bg-background px-3 text-xs"
                                                                         />
                                                                     )}
                                                                     <Button

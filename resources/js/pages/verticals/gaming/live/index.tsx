@@ -1330,7 +1330,7 @@ export default function GamingLiveOperations() {
                                                                             }),
                                                                         );
                                                                     }}
-                                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                                 >
                                                                     <option value="">
                                                                         انتخاب
@@ -1413,7 +1413,7 @@ export default function GamingLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     بدون بسته
@@ -1615,7 +1615,7 @@ export default function GamingLiveOperations() {
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 rounded-md border bg-background px-3"
+                                            className="h-11 rounded-md border bg-background px-3"
                                         />
                                     </label>
                                     <label className="grid gap-1 text-sm">
@@ -1627,7 +1627,7 @@ export default function GamingLiveOperations() {
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 rounded-md border bg-background px-3"
+                                            className="h-11 rounded-md border bg-background px-3"
                                         >
                                             <option value="pc">کامپیوتر</option>
                                             <option value="console">
@@ -1668,7 +1668,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <p className="text-xs leading-5 text-muted-foreground">
@@ -1761,7 +1761,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             >
                                                 <option value="">
                                                     انتخاب تعرفه
@@ -1789,7 +1789,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <div className="grid grid-cols-2 gap-2">
@@ -1806,7 +1806,7 @@ export default function GamingLiveOperations() {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 rounded-md border bg-background px-3"
+                                                    className="h-11 rounded-md border bg-background px-3"
                                                 />
                                             </label>
                                             <label className="grid gap-1 text-sm">
@@ -1896,7 +1896,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <div className="grid grid-cols-2 gap-2">
@@ -1909,7 +1909,7 @@ export default function GamingLiveOperations() {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 rounded-md border bg-background px-3"
+                                                    className="h-11 rounded-md border bg-background px-3"
                                                 >
                                                     <option value="drink">
                                                         نوشیدنی
@@ -1939,7 +1939,7 @@ export default function GamingLiveOperations() {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 rounded-md border bg-background px-3"
+                                                    className="h-11 rounded-md border bg-background px-3"
                                                 />
                                             </label>
                                         </div>
@@ -1982,7 +1982,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -1997,7 +1997,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             >
                                                 <option value="all">
                                                     همه دسته‌ها
@@ -3524,7 +3524,7 @@ export default function GamingLiveOperations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 min-w-0 rounded-xl border bg-background px-3 text-sm"
+                                                        className="h-11 min-w-0 rounded-xl border bg-background px-3 text-sm"
                                                         disabled={
                                                             submitting ||
                                                             !props.canManage
@@ -3589,7 +3589,7 @@ export default function GamingLiveOperations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                        className="h-11 rounded-xl border bg-background px-3 text-sm"
                                                         disabled={
                                                             submitting ||
                                                             !props.canManage
@@ -3668,7 +3668,7 @@ export default function GamingLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-xl border bg-background px-3 text-sm"
                                                                 disabled={
                                                                     submitting ||
                                                                     !props.canManage
@@ -3702,7 +3702,7 @@ export default function GamingLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-xl border bg-background px-3 text-sm"
                                                                 disabled={
                                                                     submitting ||
                                                                     !props.canManage
@@ -3931,7 +3931,7 @@ export default function GamingLiveOperations() {
                                                                                 }),
                                                                             )
                                                                         }
-                                                                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                        className="h-11 rounded-xl border bg-background px-3 text-sm"
                                                                     >
                                                                         <option value="">
                                                                             انتخاب
