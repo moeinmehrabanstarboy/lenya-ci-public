@@ -43,6 +43,13 @@ test('scanner order and stocktake drafts accumulate four-decimal quantities with
     assert.doesNotMatch(scannerApply, /Number\(next\[index\]\.(quantity|counted_quantity)\)/);
 });
 
+test('camera duplicate suppression retains only a bounded recent-value history', () => {
+    assert.match(scannerDialog, /MAX_RECENT_CAMERA_VALUES = 128/);
+    assert.match(scannerDialog, /recentCameraRef\.current\.delete\(identity\);\s*recentCameraRef\.current\.set\(identity, now\)/);
+    assert.match(scannerDialog, /while \(recentCameraRef\.current\.size > MAX_RECENT_CAMERA_VALUES\)/);
+    assert.match(scannerDialog, /recentCameraRef\.current\.keys\(\)\.next\(\)\.value/);
+});
+
 test('scanner queues never bypass the existing operation confirmation flow', () => {
     assert.match(operationsPage, /submitOperationsValidated\(/);
     assert.match(operationsPage, /confirmAndSend\(/);
