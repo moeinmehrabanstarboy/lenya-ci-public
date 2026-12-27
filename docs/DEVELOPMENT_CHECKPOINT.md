@@ -3829,3 +3829,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Previous MySQL migration application succeeded, but the complete suite was cancelled by the subsequent push; full suite and migration rollback/reapply must be confirmed on the corrected head.
 - PR #174 is still open and Draft; the feature remains highly diverged from current `development`. `main` remains unchanged. Do not merge or rebase.
 - See `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md` for the detailed branch-specific record and next validation gates.
+
+
+## Industry Pack CI handoff — 2026-12-26
+
+- Branch: `feature/lenya-industry-pack-platform`; PR #174 remains Draft/open/unmerged. The branch is intentionally isolated. Do not merge or rebase into `development`; do not modify `main`.
+- On tested code SHA `f093838e226a3d6e5fef4ae2f785ea5fa307d278`, security audit passed (run `50955986670`); the full PHPUnit job failed at the unrelated AI extension registry test after 11/11 AI load-runner Node tests passed (run `50955986624`). MySQL 8.4 failed on duplicate movement-scope index during traceability migration, then retry failed on already-persisted product columns (run `50955986620`).
+- Current branch-ref traceability migration was inspected and contains `hasColumn` guards and no longer adds the movement-scope key already owned by the earlier manufacturing cost-link migration. A fresh exact-head MySQL run is still required; no green migration or full-suite result is claimed.
+- Detailed source/test evidence and next actions are recorded in `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`.
