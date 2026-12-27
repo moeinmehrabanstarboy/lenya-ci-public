@@ -1315,4 +1315,93 @@ class InventoryTraceabilityServiceTest extends TestCase
             ->count());
     }
 
+
+    public function test_manufacturing_finished_output_persists_scanned_lot_and_rolls_back_mismatched_quantity(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ردیابی محصول نهایی تولید');
+        $productId = $this->product($owner, $workspace, 'TRACE-MFG-OUTPUT-001');
+        [$operations, $warehouseId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'MFG-OUTPUT-001',
+        );
+
+        $movementId = $operations->receiveManufacturingStock(
+            $workspace->getKey(),
+            $owner,
+            $productId,
+            $warehouseId,
+            '2.0000',
+            '3.0000',
+            'USD',
+            'traceability-manufacturing-output-001',
+            880001,
+            'رسید محصول نهایی آزمون',
+            [[
+                'raw_value' => '(01)00036000291452(10)LOT-FINISHED-001(17)271231',
+                'quantity' => '2.0000',
+                'format' => 'GS1-128',
+            ]],
+        );
+
+        self::assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $movementId,
+            'type' => 'manufacturing_output',
+            'reference_type' => 'manufacturing_order',
+            'reference_id' => 880001,
+            'quantity' => '2.0000',
+        ]);
+
+        $allocation = DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_traceability_units as units', 'units.id', '=', 'allocations.traceability_unit_id')
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->where('allocations.movement_id', $movementId)
+            ->first(['units.identifier', 'units.expiry_ai', 'allocations.quantity']);
+        self::assertNotNull($allocation);
+        self::assertSame('LOT-FINISHED-001', $allocation->identifier);
+        self::assertSame('271231', $allocation->expiry_ai);
+        self::assertSame('2.0000', Decimal::add((string) $allocation->quantity, '0'));
+
+        try {
+            $operations->receiveManufacturingStock(
+                $workspace->getKey(),
+                $owner,
+                $productId,
+                $warehouseId,
+                '1.0000',
+                '3.0000',
+                'USD',
+                'traceability-manufacturing-output-002',
+                880002,
+                'رسید نامعتبر محصول نهایی',
+                [[
+                    'raw_value' => '(01)00036000291452(10)LOT-FINISHED-002',
+                    'quantity' => '0.5000',
+                    'format' => 'GS1-128',
+                ]],
+            );
+            self::fail('A manufacturing output must not commit when scanned traceability quantity differs from the output movement.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertDatabaseMissing('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'idempotency_key' => 'traceability-manufacturing-output-002',
+        ]);
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+    }
+
 }
