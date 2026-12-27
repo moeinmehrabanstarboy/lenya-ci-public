@@ -4665,3 +4665,10 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 ### Namespace syntax correction — 2026-12-27
 
 - Corrected doubled namespace separators in the new migration and its regression exception handlers before allowing CI to validate the stage. No runtime test result is claimed until the new exact-head workflows finish.
+
+
+### Purchase return header immutability — 2026-12-27
+
+- Added SQLite/MySQL guards preventing purchase return headers from being rebound, edited or deleted after creation. The sole allowed header update is the one-time `NULL → ledger_entry_id` transition when a matching immutable cash-refund or supplier-credit journal record already exists.
+- Added regression coverage proving an attempt to retarget an issued purchase return to a different valid purchase order in the same workspace is rejected and the original order/journal linkage remains unchanged.
+- This closes the parent-cascade loophole around immutable return-line evidence while preserving the financial posting sequence, which writes the verified journal link after the refund/credit evidence row exists.

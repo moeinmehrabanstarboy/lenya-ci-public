@@ -7542,6 +7542,23 @@ class SharedOperationsServiceTest extends TestCase
             'purchase_receipt_item_id' => $firstReceiptItemId,
             'quantity' => '0.5000',
         ]);
+
+        try {
+            DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $return->id)
+                ->update(['purchase_order_id' => $foreignPurchaseId]);
+            $this->fail('A posted purchase return must not be rebound to a different purchase order.');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            $this->assertNotSame('', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('operations_purchase_returns', [
+            'id' => $return->id,
+            'purchase_order_id' => $purchaseId,
+            'ledger_entry_id' => $creditNote->journal_entry_id,
+        ]);
     }
 
     public function test_purchase_return_credit_note_rejects_a_payable_from_another_supplier(): void

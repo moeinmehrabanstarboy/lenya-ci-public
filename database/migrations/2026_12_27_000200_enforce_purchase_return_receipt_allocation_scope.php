@@ -12,6 +12,10 @@ return new class extends Migration
 
     private const DELETE_TRIGGER = 'ops_purchase_return_items_no_delete';
 
+    private const RETURN_UPDATE_TRIGGER = 'ops_purchase_returns_link_once';
+
+    private const RETURN_DELETE_TRIGGER = 'ops_purchase_returns_no_delete';
+
     public function up(): void
     {
         $invalidAllocations = DB::table('operations_purchase_return_items as return_items')
@@ -105,6 +109,53 @@ BEGIN
 END
 SQL);
 
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_purchase_returns_link_once
+BEFORE UPDATE ON operations_purchase_returns
+FOR EACH ROW
+WHEN OLD.ledger_entry_id IS NOT NULL
+    OR NEW.ledger_entry_id IS NULL
+    OR NEW.id IS NOT OLD.id
+    OR NEW.tenant_id IS NOT OLD.tenant_id
+    OR NEW.workspace_id IS NOT OLD.workspace_id
+    OR NEW.purchase_order_id IS NOT OLD.purchase_order_id
+    OR NEW.idempotency_key IS NOT OLD.idempotency_key
+    OR NEW.request_payload_hash IS NOT OLD.request_payload_hash
+    OR NEW.reason IS NOT OLD.reason
+    OR NEW.created_by IS NOT OLD.created_by
+    OR NEW.created_at IS NOT OLD.created_at
+    OR (
+        NOT EXISTS (
+            SELECT 1
+            FROM financial_purchase_return_refunds AS refunds
+            WHERE refunds.tenant_id = NEW.tenant_id
+                AND refunds.workspace_id = NEW.workspace_id
+                AND refunds.purchase_return_id = NEW.id
+                AND refunds.journal_entry_id = NEW.ledger_entry_id
+        )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM financial_payable_credit_notes AS credit_notes
+            WHERE credit_notes.tenant_id = NEW.tenant_id
+                AND credit_notes.workspace_id = NEW.workspace_id
+                AND credit_notes.purchase_return_id = NEW.id
+                AND credit_notes.journal_entry_id = NEW.ledger_entry_id
+        )
+    )
+BEGIN
+    SELECT RAISE(ABORT, 'purchase return headers are immutable except for one verified financial journal link');
+END
+SQL);
+
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_purchase_returns_no_delete
+BEFORE DELETE ON operations_purchase_returns
+FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'purchase return history is immutable');
+END
+SQL);
+
             return;
         }
 
@@ -157,6 +208,54 @@ FOR EACH ROW
 SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'purchase return item evidence is immutable'
 SQL);
 
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_purchase_returns_link_once
+BEFORE UPDATE ON operations_purchase_returns
+FOR EACH ROW
+BEGIN
+    IF OLD.ledger_entry_id IS NOT NULL
+        OR NEW.ledger_entry_id IS NULL
+        OR NOT (NEW.id <=> OLD.id)
+        OR NOT (NEW.tenant_id <=> OLD.tenant_id)
+        OR NOT (NEW.workspace_id <=> OLD.workspace_id)
+        OR NOT (NEW.purchase_order_id <=> OLD.purchase_order_id)
+        OR NOT (NEW.idempotency_key <=> OLD.idempotency_key)
+        OR NOT (NEW.request_payload_hash <=> OLD.request_payload_hash)
+        OR NOT (NEW.reason <=> OLD.reason)
+        OR NOT (NEW.created_by <=> OLD.created_by)
+        OR NOT (NEW.created_at <=> OLD.created_at)
+        OR (
+            NOT EXISTS (
+                SELECT 1
+                FROM financial_purchase_return_refunds AS refunds
+                WHERE refunds.tenant_id = NEW.tenant_id
+                    AND refunds.workspace_id = NEW.workspace_id
+                    AND refunds.purchase_return_id = NEW.id
+                    AND refunds.journal_entry_id = NEW.ledger_entry_id
+            )
+            AND NOT EXISTS (
+                SELECT 1
+                FROM financial_payable_credit_notes AS credit_notes
+                WHERE credit_notes.tenant_id = NEW.tenant_id
+                    AND credit_notes.workspace_id = NEW.workspace_id
+                    AND credit_notes.purchase_return_id = NEW.id
+                    AND credit_notes.journal_entry_id = NEW.ledger_entry_id
+            )
+        )
+    THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'purchase return headers are immutable except for one verified financial journal link';
+    END IF;
+END
+SQL);
+
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_purchase_returns_no_delete
+BEFORE DELETE ON operations_purchase_returns
+FOR EACH ROW
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'purchase return history is immutable'
+SQL);
+
             return;
         }
 
@@ -178,6 +277,8 @@ SQL);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::INSERT_TRIGGER);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
+            DB::unprepared('DROP TRIGGER IF EXISTS '.self::RETURN_UPDATE_TRIGGER);
+            DB::unprepared('DROP TRIGGER IF EXISTS '.self::RETURN_DELETE_TRIGGER);
 
             return;
         }
