@@ -476,3 +476,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted progress estimate approximately **82%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movements; broaden GS1 accepted-AI fixtures and edge cases; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: inspect exact-head CI and repair reproduced failures; continue self-contained GS1, scan queue, HID, camera and accessibility improvements. Defer lot genealogy schema integration until the owner authorizes reconciliation with newer inventory contracts on `development`.
 - Git invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## Assistant continuation — GRAI serial-extension contract review — 2026-12-26
+
+- Reconciled the live branch head: `75c174a510804b46b9090e96cd39c68efb82dd9a` (test-only commit `test(scanner): enforce GRAI serial extension classification`). The branch exists and remains the only write target.
+- Reviewed the GS1 parser and multi-scan identity behavior. AI 8003 is treated as a serialized GRAI only when its optional serial extension is present (value length greater than the 14-character GRAI); a base GRAI without the extension remains quantity-based. Existing unit-level regression cases cover both behaviors, duplicate suppression, GIAI and ITIP individual identity. The latest integration contract now explicitly asserts the extension classification expression.
+- Exact-head GitHub Actions for `75c174a510804b46b9090e96cd39c68efb82dd9a`: Tests run `52029681831` pending; Security Audit `52029681828` pending; Operations MySQL `52029681902` in progress. No suite pass is claimed. Combined status has no status rows.
+- Live branch comparison against `development`: **132 ahead / 28 behind**, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch is still diverged. Current `development` is `4bab722070b865a994a3d6d30b4acd6dfee16aa3`; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not modified.
+- No local Node/PHPUnit/typecheck/build/browser/device execution is available in this connector-only session. Physical scanner acceptance remains unverified.
+- Progress estimate remains approximately **82%**. Next: collect exact-head CI outcomes; continue GS1 parser parity/edge fixtures and scanner accessibility/device recovery; do not introduce a parallel lot/serial/expiry ledger while branch history is 28 commits behind the current immutable inventory contracts. Lot genealogy requires an owner-approved reconciliation strategy first.
+- Invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
