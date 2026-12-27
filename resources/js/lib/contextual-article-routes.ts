@@ -808,6 +808,10 @@ export function resolveContextualSpotlightTargets(
                 pattern: /^\/workspaces\/[^/]+\/projects\/\d+$/,
                 targets: ['project-overview', 'project-progress'],
             },
+            {
+                pattern: /^\/branches\/\d+\/members$/,
+                targets: ['workspace-members'],
+            },
         ];
         const scopedTargets = readOnlyTargets.find(({ pattern }) =>
             pattern.test(path),
