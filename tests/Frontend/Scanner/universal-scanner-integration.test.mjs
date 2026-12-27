@@ -780,3 +780,11 @@ test('stocktake scans cannot mix ordinary counts with lot or serial traceability
     assert.match(operationsPage, /traceability_kind: metadata\['21'\] \? 'serial' : 'lot'/);
     assert.match(operationsPage, /شمارش عادی و بچ\/سریال یا نوع‌های متفاوت ردیابی را برای یک کالا ترکیب نکنید/);
 });
+
+
+test('lot and serial tracking mode stays consistent for a product across all warehouses', () => {
+    assert.match(inventoryTraceabilityService, /private function traceabilityHistoryKinds/);
+    assert.match(inventoryTraceabilityService, /count\(\$historyKinds \+ \$seenKinds\) > 1/);
+    assert.match(inventoryTraceabilityService, /count\(\$historyKinds \+ \$currentKinds \+ \$countedKinds\) > 1/);
+    assert.match(inventoryTraceabilityService, /نوع ردیابی این کالا در تاریخچه لات\/سریال مشخص شده است/);
+});
