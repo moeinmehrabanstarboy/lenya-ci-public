@@ -81,7 +81,7 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
 
     public function test_workspace_member_can_view_pack_metadata_but_cannot_manage_installation(): void
     {
-        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        [, $tenant, $workspace] = $this->createBusinessWorkspace();
         $member = $this->addMember($tenant, $workspace, 'pack-read-only-member');
 
         $session = ['current_tenant_id' => $tenant->getKey()];
@@ -142,6 +142,41 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
                 ->where('workspace_id', $workspace->getKey())
                 ->count(),
         );
+    }
+
+    public function test_tenant_user_without_workspace_membership_cannot_read_or_manage_a_pack(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $outsider = User::factory()->create([
+            'email' => 'pack-outsider@example.com',
+        ]);
+        $tenant->users()->attach($outsider->getKey(), ['role' => 'member']);
+
+        $session = ['current_tenant_id' => $tenant->getKey()];
+        $this->actingAs($outsider)
+            ->withSession($session)
+            ->get(route('workspaces.industry-packs.index', $workspace))
+            ->assertForbidden();
+
+        $this->actingAs($outsider)
+            ->withSession($session)
+            ->post(route('workspaces.industry-packs.disable', $workspace))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('industry_pack_installations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'pack_id' => 'commercial.retail',
+            'status' => 'active',
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
     }
 
     public function test_quota_read_only_workspace_hides_industry_pack_write_controls(): void
