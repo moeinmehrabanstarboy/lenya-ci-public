@@ -666,4 +666,9 @@ test('warehouse transfers carry FEFO lot and serial allocations while unsupporte
     assert.match(operationsService, /app\(InventoryTraceabilityService::class\)->mirrorWarehouseTransfer/);
     assert.match(operationsService, /Decimal::compare\(\$delta, '0'\) < 0 && \$type !== 'transfer_out'/);
     assert.match(operationsService, /این انبار موجودی دارای بچ یا سریال دارد/);
+    assert.match(operationsService, /\$traceabilityBalancesQuery/);
+    assert.match(operationsService, /whereIn\('movements\.warehouse_id', \$visibleWarehouseIds\)/);
+    assert.match(operationsService, /برگشت خروجی تولید تا اتصال تخصیص بچ و سریال پشتیبانی نمی‌شود/);
+    assert.match(operationsPage, /traceabilityBalances = rows\(records\.traceabilityBalances\)/);
+    assert.match(operationsPage, /موجودی ردیابی‌شده به تفکیک بچ و سریال/);
 });
