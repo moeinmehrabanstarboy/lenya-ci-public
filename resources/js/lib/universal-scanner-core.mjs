@@ -1,5 +1,7 @@
 const MAX_SCAN_LENGTH = 512;
 const CAMERA_DEDUPE_WINDOW_MS = 850;
+const MIN_HID_INTER_KEY_DELAY_MS = 20;
+const MAX_HID_INTER_KEY_DELAY_MS = 1000;
 const MAX_CAMERA_HISTORY_ENTRIES = 256;
 const SCAN_QUANTITY_SCALE = 10000n;
 const MAX_SCAN_QUANTITY_UNITS = 1000000000n * SCAN_QUANTITY_SCALE;
@@ -978,7 +980,13 @@ export class KeyboardWedgeAdapter {
             this.minLength,
             Math.min(requestedMaxLength, MAX_SCAN_LENGTH),
         );
-        this.maxInterKeyDelayMs = Math.max(20, Number(maxInterKeyDelayMs) || 100);
+        const requestedInterKeyDelayMs = Number(maxInterKeyDelayMs);
+        this.maxInterKeyDelayMs = Number.isFinite(requestedInterKeyDelayMs)
+            ? Math.min(
+                MAX_HID_INTER_KEY_DELAY_MS,
+                Math.max(MIN_HID_INTER_KEY_DELAY_MS, requestedInterKeyDelayMs || 100),
+            )
+            : 100;
         this.terminators = new Set(terminators);
         this.buffer = '';
         this.lastKeyAt = 0;
@@ -990,6 +998,11 @@ export class KeyboardWedgeAdapter {
     }
 
     push(key, timestamp = Date.now(), modifiers = {}) {
+        if (!Number.isFinite(timestamp) || timestamp < 0) {
+            this.reset();
+            return { handled: true, buffer: '', scan: null };
+        }
+
         // Ignore OS key-repeat events from a held key. A keyboard-wedge scan
         // is a sequence of discrete key presses; auto-repeat is not new data.
         if (modifiers.repeat) {
