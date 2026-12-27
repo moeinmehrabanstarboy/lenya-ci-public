@@ -1427,6 +1427,7 @@ class SharedOperationsService
                             : Decimal::subtract((string) $item->quantity, $alreadyReturned);
 
                         return [
+                            'receipt_id' => (int) $item->receipt_id,
                             'purchaseReceiptItemId' => (int) $item->purchase_receipt_item_id,
                             'orderItemId' => (int) $item->purchase_order_item_id,
                             'productId' => (int) $item->product_id,

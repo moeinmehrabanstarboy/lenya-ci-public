@@ -4647,3 +4647,8 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Page data now treats legacy return history as ambiguous when one receipt contains repeated rows for the same order item, matching the backend fail-closed behavior.
 - Changing the supplier payable selection now resets return quantities to the exact selected receipt's available balances (or aggregate availability when no supplier credit is selected), preventing stale quantities from a previous receipt selection.
 - The first corrected UI format job succeeded; the broader tests/MySQL jobs were cancelled when the formatter automation created its follow-up formatting commit. A fresh exact-head CI run is required after this hardening commit.
+
+
+### Receipt option grouping correction — 2026-12-27
+
+- Preserved the receipt identifier in each mapped receipt-item row before grouping the collection by receipt ID. Without the grouping key, the query would have returned empty receipt-item arrays for each payable despite valid SQL results; the multi-receipt regression now exercises this data contract.
