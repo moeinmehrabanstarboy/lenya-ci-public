@@ -3955,6 +3955,27 @@ final class ManufacturingService
         string $rawValue,
         ?string $format = null,
     ): array {
+        return $this->resolveOrderScan($workspaceId, $orderId, $actor, $rawValue, $format, false);
+    }
+
+    public function resolveOrderOutputScan(
+        int $workspaceId,
+        int $orderId,
+        User $actor,
+        string $rawValue,
+        ?string $format = null,
+    ): array {
+        return $this->resolveOrderScan($workspaceId, $orderId, $actor, $rawValue, $format, true);
+    }
+
+    private function resolveOrderScan(
+        int $workspaceId,
+        int $orderId,
+        User $actor,
+        string $rawValue,
+        ?string $format,
+        bool $outputOnly,
+    ): array {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, false);
         $value = BarcodeValue::assertValid($rawValue, $format);
 
@@ -4118,7 +4139,11 @@ final class ManufacturingService
             return ['status' => 'inactive'];
         }
 
-        if ((int) $product->id === (int) $order->product_id) {
+        if ($outputOnly) {
+            if ((int) $product->id !== (int) $order->product_id) {
+                return ['status' => 'unknown'];
+            }
+
             $remainingOutput = Decimal::subtract(
                 (string) $order->planned_quantity,
                 (string) $order->produced_quantity,
