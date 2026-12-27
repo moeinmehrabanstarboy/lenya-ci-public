@@ -907,7 +907,7 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
     assert.match(
         guide,
-        /resolveContextualSpotlightTargets\(\s*currentPath,\s*\{\s*canManage:\s*props\.canManage,\s*canManageConfiguration:\s*props\.canManageConfiguration,\s*canCreate:\s*props\.canCreate,\s*canManageRoles:\s*props\.canManageRoles,?\s*\}\s*\)/,
+        /resolveContextualSpotlightTargets\(\s*currentPath,\s*\{\s*canManage:\s*props\.canManage,\s*canManageConfiguration:\s*props\.canManageConfiguration,\s*canCreate:\s*props\.canCreate,\s*canManageRoles:\s*props\.canManageRoles,?\s*\}\s*,?\s*\)/,
         'Route Spotlights must use the active page management permission',
     );
     assert.match(guide, /canCreate:\s*props\.canCreate/);

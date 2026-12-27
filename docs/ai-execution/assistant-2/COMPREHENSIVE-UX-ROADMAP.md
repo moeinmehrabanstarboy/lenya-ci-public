@@ -973,3 +973,12 @@ This section records work performed after the original isolated-branch implement
 - Added localized step copy in fa/en/zh/fr/ru and an executable resolver regression for default, denied and allowed capability states.
 - Raised the two native member role/status selectors from 36px to 44px and locked their sizing with a shared Design System contract.
 - Exact-head formatting, frontend contracts/build, browser/Axe and MySQL/security validation remain pending. No PR or merge; protected `main` unchanged.
+
+
+## Assistant 2 UX — Frontend contract and destructive feedback accessibility follow-up — 2026-12-27
+
+- The workspace Spotlight permission assertion now accepts the trailing comma in the real multiline resolver call; it still checks the active management capability mapping and role-specific capability.
+- Fixed a low-contrast destructive AlertDescription by removing the `/80` opacity utility. Added a contrast regression using the actual Light/Dark semantic surface tokens and retained the white-on-destructive Button variant.
+- The targeted calculation confirms all checked AlertDescription combinations at or above 4.56:1 and destructive Button label combinations at or above 4.76:1.
+- The 4 frontend failures in the earlier run are now individually addressed (three stale source contracts, one test regex issue caused by trailing commas). Exact-head test/build/browser/axe/MySQL validation is pending on the updated source.
+- No backend authorization, financial calculations, or persisted application data changed. No PR merge; `main` remains untouched.

@@ -192,13 +192,13 @@
 
 ## Oxfmt correction and final verification continuation — 2026-12-18
 
-- Working branch: \`development\`. Pre-format HEAD: \`655af9e369acca781cf422db7471487bdf8ff00b\`.
-- Exact-head CI for \`655af9e...\`: SQLite full PHPUnit, purchase-receipt integrity, workflow regression and migration rollback/reapply all succeeded. MySQL 8.4 full Laravel suite and migration rollback/reapply succeeded. Security audit, Assistant 4 browser/axe, real browser-to-Laravel API/action/form lifecycle, Persian Piper/Whisper and live Qwen3.5 Persian generation/function-call tests succeeded.
-- The aggregate \`tests\` workflow failed only at Oxfmt changed-file formatting for \`resources/js/components/notification-center.tsx\` and \`tests/Frontend/Announcements/contract.test.mjs\`; the static check stopped before TypeScript, OpenAPI, frontend contract and build steps. The earlier Inertia v3 type error is addressed in source, but exact-head typecheck has not yet been reached.
-- Reformatted the two files to the repository Vite+ formatter settings (\`printWidth: 80\`, \`tabWidth: 4\`, \`singleQuote: true\`, \`semi: true\`, \`singleAttributePerLine: false\`). \`router.reload\` retains default state/scroll preservation; explicit read-all PATCH still uses \`preserveScroll: true\`.
-- Updated files: \`resources/js/components/notification-center.tsx\`, \`tests/Frontend/Announcements/contract.test.mjs\`, and this checkpoint.
+- Working branch: `development`. Pre-format HEAD: `655af9e369acca781cf422db7471487bdf8ff00b`.
+- Exact-head CI for `655af9e...`: SQLite full PHPUnit, purchase-receipt integrity, workflow regression and migration rollback/reapply all succeeded. MySQL 8.4 full Laravel suite and migration rollback/reapply succeeded. Security audit, Assistant 4 browser/axe, real browser-to-Laravel API/action/form lifecycle, Persian Piper/Whisper and live Qwen3.5 Persian generation/function-call tests succeeded.
+- The aggregate `tests` workflow failed only at Oxfmt changed-file formatting for `resources/js/components/notification-center.tsx` and `tests/Frontend/Announcements/contract.test.mjs`; the static check stopped before TypeScript, OpenAPI, frontend contract and build steps. The earlier Inertia v3 type error is addressed in source, but exact-head typecheck has not yet been reached.
+- Reformatted the two files to the repository Vite+ formatter settings (`printWidth: 80`, `tabWidth: 4`, `singleQuote: true`, `semi: true`, `singleAttributePerLine: false`). `router.reload` retains default state/scroll preservation; explicit read-all PATCH still uses `preserveScroll: true`.
+- Updated files: `resources/js/components/notification-center.tsx`, `tests/Frontend/Announcements/contract.test.mjs`, and this checkpoint.
 - Next: rerun exact-head CI and confirm Oxfmt, TypeScript, OpenAPI, frontend contracts/build, SQLite, MySQL, browser/API and security. Do not mark the frontend candidate merge-ready until all exact-head checks pass.
-- \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\`; feature branch \`feature/flame-full-application-intelligence\` remains untouched at \`aca7881bdc28be27468d42f97ec5ce34a8b91011\`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch `feature/flame-full-application-intelligence` remains untouched at `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
 
 
 ## Local review-account provisioning — 2026-12-18
@@ -957,15 +957,15 @@
 
 ## Local user directory export — 2026-12-18
 
-- Starting HEAD: \`6c7131bd42d9c79f3080024317c34171805ac35c\` on \`development\`; latest observed \`main\`: \`0339f608ea3055254128e7008210a1311838a14d\`. The immediately preceding development commit only hardened Growth article media delivery and editorial filters; this task does not touch those files.
-- Added the local-only Artisan command \`php artisan lenya:export-users\`. It exports every registered user to a UTF-8/BOM CSV under \`storage/app/private/exports\`, chunked in batches of 250.
+- Starting HEAD: `6c7131bd42d9c79f3080024317c34171805ac35c` on `development`; latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`. The immediately preceding development commit only hardened Growth article media delivery and editorial filters; this task does not touch those files.
+- Added the local-only Artisan command `php artisan lenya:export-users`. It exports every registered user to a UTF-8/BOM CSV under `storage/app/private/exports`, chunked in batches of 250.
 - CSV fields: user ID, name, email, email-verification state, creation date, platform-admin role, tenant roles (including personal ownership), workspace roles/status, and branch roles/status.
 - Passwords, password hashes, remember tokens, two-factor secrets and recovery codes are not exported. Passwords are stored as one-way hashes and cannot be recovered; the CSV explicitly marks this. Local test-account passwords must be set or rotated using the existing local-only review-account commands rather than exposing real users' credentials.
 - The command refuses non-local/non-testing environments, verifies required schema tables, writes only inside the private storage directory, uses a unique filename, restricts file mode where supported, escapes CSV values, and prefixes spreadsheet-formula-like cells to prevent formula injection. The generated export directory is git-ignored.
-- Added \`tests/Feature/UserDirectoryExportCommandTest.php\` covering all-user output, platform and tenant roles, missing password-hash exposure, and spreadsheet formula escaping.
-- Changed files: \`app/Console/Commands/ExportLocalUserDirectory.php\` (new), \`tests/Feature/UserDirectoryExportCommandTest.php\` (new), \`.gitignore\`, and this checkpoint.
-- Validation at commit creation: tests are added but have not yet been executed against the local WAMP database. Run \`php artisan test --filter=UserDirectoryExportCommandTest\`, \`vendor/bin/pint --test app/Console/Commands/ExportLocalUserDirectory.php tests/Feature/UserDirectoryExportCommandTest.php\`, then \`php artisan lenya:export-users\` locally after \`php artisan migrate\`. No test pass is claimed here.
-- Next: verify CI on the exact resulting development commit and have the local owner generate the CSV from the database containing the intended user population. Keep \`main\` unchanged; no merge or promotion.
+- Added `tests/Feature/UserDirectoryExportCommandTest.php` covering all-user output, platform and tenant roles, missing password-hash exposure, and spreadsheet formula escaping.
+- Changed files: `app/Console/Commands/ExportLocalUserDirectory.php` (new), `tests/Feature/UserDirectoryExportCommandTest.php` (new), `.gitignore`, and this checkpoint.
+- Validation at commit creation: tests are added but have not yet been executed against the local WAMP database. Run `php artisan test --filter=UserDirectoryExportCommandTest`, `vendor/bin/pint --test app/Console/Commands/ExportLocalUserDirectory.php tests/Feature/UserDirectoryExportCommandTest.php`, then `php artisan lenya:export-users` locally after `php artisan migrate`. No test pass is claimed here.
+- Next: verify CI on the exact resulting development commit and have the local owner generate the CSV from the database containing the intended user population. Keep `main` unchanged; no merge or promotion.
 
 
 ## Missions and rewards administration refinement — 2026-12-18
@@ -1889,14 +1889,14 @@
 
 ## Full application intelligence workstream — 2026-12-17
 
-- Dedicated branch: \`feature/flame-full-application-intelligence\`, based on \`0339f608ea3055254128e7008210a1311838a14d\`.
-- Detailed checkpoint: \`docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md\`.
+- Dedicated branch: `feature/flame-full-application-intelligence`, based on `0339f608ea3055254128e7008210a1311838a14d`.
+- Detailed checkpoint: `docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md`.
 - Implemented profile/permission-filtered navigation, signed owner-only private account navigation, three privacy-bounded vertical read tools (Hospitality/Restaurant/Gaming), and an isolated personal-finance read tool built on existing report services.
 - Reused current Core AI runtime, service layer, Workspace permissions, vertical branch authorization, and Action approval lifecycle. No unrestricted DB, shell, arbitrary URL or general-purpose executor was added.
 - Flame visual files and rendering were not changed.
-- Application candidate \`5d9da1e6fb9c51651d842ed60c1383c06fdd938c\`: Security Audit run \`50125627484\` passed; SQLite Tests run \`50125627599\` and MySQL 8.4 run \`50125627616\` were still in progress at the last poll. Dedicated AI browser/API run \`50126117027\` started after the workflow was enabled for this exact feature branch and remained in progress.
+- Application candidate `5d9da1e6fb9c51651d842ed60c1383c06fdd938c`: Security Audit run `50125627484` passed; SQLite Tests run `50125627599` and MySQL 8.4 run `50125627616` were still in progress at the last poll. Dedicated AI browser/API run `50126117027` started after the workflow was enabled for this exact feature branch and remained in progress.
 - No local WAMP acceptance yet. Full application access is still in progress; additional bounded vertical data coverage and final CI are outstanding.
-- \`development\` and \`main\` were both last verified unchanged at \`0339f608ea3055254128e7008210a1311838a14d\`. No PR/merge occurred.
+- `development` and `main` were both last verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No PR/merge occurred.
 
 ## Flame full-application intelligence — catalog and registry integration update (2026-12-17)
 
@@ -2743,41 +2743,41 @@
 
 ## Flame continuation — Decimal-safe finalized payroll report — 2026-12-18
 
-- Working branch: \`feature/flame-full-application-intelligence\`; baseline HEAD before this tranche: \`11a9345f46669e1515836519a705255f598c3809\`.
-- Added read-only \`workspace.payroll.finalized.report.read\` under \`payroll.compensation.view\`. It reuses the existing report-page query and Decimal-safe aggregation; it does not introduce a second calculation path.
+- Working branch: `feature/flame-full-application-intelligence`; baseline HEAD before this tranche: `11a9345f46669e1515836519a705255f598c3809`.
+- Added read-only `workspace.payroll.finalized.report.read` under `payroll.compensation.view`. It reuses the existing report-page query and Decimal-safe aggregation; it does not introduce a second calculation path.
 - Reads only issued payslips in locked payroll runs and locked periods, incorporates posted correction lines, groups by workspace/branch/cost center, keeps currency totals separate, and accepts a maximum of 93 calendar days inclusive.
 - Output is capped at 100 grouped rows and 20 currency totals. Employee names/rows, dimension and database IDs, slip line details, correction reasons, calculation snapshots and journal links are excluded. PayrollAuthorization rechecks the active Tenant/Workspace and branch scope.
 - Added regression coverage for exact Decimal addition, two currencies, branch-only report visibility and internal-identifier minimization. Added PromptComposer guidance and updated the Action Catalog, operation matrix and page inventory.
-- Exact-head validation on baseline \`11a9345f...\`: SQLite full PHPUnit, purchase receipt integrity, workflow regression and migration rollback/reapply passed; MySQL 8.4 full suite and migration rollback/reapply passed; Assistant 4 browser/accessibility, browser-to-Laravel API and action/form approval lifecycle passed; Security Audit passed. \`composer ci:check:static\` alone failed on an import-order issue in \`ProjectAccountingService.php\`; that formatter-only issue is corrected in this tranche. Frontend contract/build and separate Loyalty tests were skipped after the static step failed; live inference/load testing remained skipped by environment gates.
+- Exact-head validation on baseline `11a9345f...`: SQLite full PHPUnit, purchase receipt integrity, workflow regression and migration rollback/reapply passed; MySQL 8.4 full suite and migration rollback/reapply passed; Assistant 4 browser/accessibility, browser-to-Laravel API and action/form approval lifecycle passed; Security Audit passed. `composer ci:check:static` alone failed on an import-order issue in `ProjectAccountingService.php`; that formatter-only issue is corrected in this tranche. Frontend contract/build and separate Loyalty tests were skipped after the static step failed; live inference/load testing remained skipped by environment gates.
 - New exact-head CI must run after this commit. No local PHP/PHPUnit run is claimed.
 - Changed files: Payroll report controller/provider, PromptComposer, Payroll provider and prompt regression tests, Action Catalog, operation matrix, page inventory, and ProjectAccountingService import formatting; this checkpoint is appended to the repo and Flame handoff files.
 - Next: verify all exact-head checks; then continue remaining dashboard and page-level capability gaps. Human approval remains mandatory for payroll calculation, approval, posting, disbursement, corrections, contract lifecycle, and external/legal side effects.
-- Branch safety: keep \`main\` and \`development\` untouched; PR #166 remains OPEN / Draft / unmerged. This continuation is not merge authorization.
+- Branch safety: keep `main` and `development` untouched; PR #166 remains OPEN / Draft / unmerged. This continuation is not merge authorization.
 
 
 
 ## Flame exact-head CI review — 2026-12-18
 
-- Tested code commit: \`028c86b897a85d4edcb6130e6daa68dd034299e2\` on \`feature/flame-full-application-intelligence\`.
+- Tested code commit: `028c86b897a85d4edcb6130e6daa68dd034299e2` on `feature/flame-full-application-intelligence`.
 - SQLite full PHPUnit suite, SQLite purchase receipt integrity, workflow regression and migration rollback/reapply all passed. Frontend dependencies and Wayfinder generation passed.
 - Assistant 4 browser/accessibility, browser-to-Laravel API, and action/form approval lifecycle passed.
 - Composer/npm dependency security audit passed.
 - MySQL 8.4 schema migrations passed; the complete MySQL Laravel suite and MySQL rollback/reapply were still running/pending at the last check. Do not mark the MySQL suite green until the workflow reports success.
-- Static quality gate failed only on formatting in \`PayrollActionToolProvider.php\` and \`WorkspacePayrollReportController.php\`: PHPDoc spacing, string concatenation spacing, import order, and redundant blank lines. No application/test failure was reported by that step. A formatting-only correction is prepared on the same feature branch; exact-head static validation must be rerun.
+- Static quality gate failed only on formatting in `PayrollActionToolProvider.php` and `WorkspacePayrollReportController.php`: PHPDoc spacing, string concatenation spacing, import order, and redundant blank lines. No application/test failure was reported by that step. A formatting-only correction is prepared on the same feature branch; exact-head static validation must be rerun.
 - Since static quality failed, OpenAPI lint, frontend contract tests, frontend build and Loyalty regression stages were skipped. Live Qwen/Piper/Whisper and gated authenticated AI load tests remained environment-gated/skipped.
-- Current code SHA under review: \`028c86b897a85d4edcb6130e6daa68dd034299e2\`. Next: commit formatting correction using an expected-HEAD lease, rerun exact-head validation, then continue adding finance-authorized project portfolio metrics.
-- \`main\` and \`development\` were not changed. PR #166 remains OPEN / Draft / unmerged; no merge authorization has been granted.
+- Current code SHA under review: `028c86b897a85d4edcb6130e6daa68dd034299e2`. Next: commit formatting correction using an expected-HEAD lease, rerun exact-head validation, then continue adding finance-authorized project portfolio metrics.
+- `main` and `development` were not changed. PR #166 remains OPEN / Draft / unmerged; no merge authorization has been granted.
 
 
 
 ## Flame latest CI correction — 2026-12-18
 
-- Formatting-only commit \`e7152b464b17a17679a87abb70585ef09ea10b14\` fixed all reported style issues except one import-order difference in \`WorkspacePayrollReportController.php\`: Pint requires \`User\` before \`Workspace\`. This is corrected in the immediately following feature-branch commit.
-- On \`e7152b4\`, exact-head SQLite full PHPUnit, purchase receipt integrity, workflow regression and SQLite migration rollback/reapply passed. Assistant 4 browser/accessibility, browser-to-Laravel API and action/form lifecycle passed. Composer/npm security audits passed.
+- Formatting-only commit `e7152b464b17a17679a87abb70585ef09ea10b14` fixed all reported style issues except one import-order difference in `WorkspacePayrollReportController.php`: Pint requires `User` before `Workspace`. This is corrected in the immediately following feature-branch commit.
+- On `e7152b4`, exact-head SQLite full PHPUnit, purchase receipt integrity, workflow regression and SQLite migration rollback/reapply passed. Assistant 4 browser/accessibility, browser-to-Laravel API and action/form lifecycle passed. Composer/npm security audits passed.
 - Static quality reported exactly one remaining style issue (the import order above). Frontend contract/build steps were skipped because the static gate failed.
 - MySQL 8.4 migrations passed on the earlier code commit; the latest exact-head MySQL suite remains in progress and its final outcome must be checked before declaring MySQL green.
 - Next: verify static on the import-order correction and finish exact-head MySQL/browser runs; then continue finance-gated project portfolio dashboard metrics.
-- \`main\` unchanged; \`development\` is not being edited; PR #166 stays open/draft/unmerged.
+- `main` unchanged; `development` is not being edited; PR #166 stays open/draft/unmerged.
 
 
 
@@ -3083,16 +3083,16 @@
 
 ## Flame continuation — personal finance planning status actions — 2026-12-19
 
-- Working branch: \`feature/flame-full-application-intelligence\`; base target: \`development\`; PR #166 remains OPEN / Draft / unmerged.
-- Added two owner-only approval-gated operations: \`personal.finance.budget.status.update\` and \`personal.finance.goal.status.update\`. Both accept only active/inactive transitions for the authenticated owner's private personal workspace, require an exact selector plus expected current state, show a fresh preview, and require explicit owner approval.
-- Budget status uses \`SetFinancialBudgetStatus\` with an expected-state check under the locked budget row. Savings-goal status uses \`SetPersonalSavingGoalStatus\` with an expected-state check under lock, exact personal Tenant/Workspace ownership, finance entitlement/permission recheck and an audit event.
+- Working branch: `feature/flame-full-application-intelligence`; base target: `development`; PR #166 remains OPEN / Draft / unmerged.
+- Added two owner-only approval-gated operations: `personal.finance.budget.status.update` and `personal.finance.goal.status.update`. Both accept only active/inactive transitions for the authenticated owner's private personal workspace, require an exact selector plus expected current state, show a fresh preview, and require explicit owner approval.
+- Budget status uses `SetFinancialBudgetStatus` with an expected-state check under the locked budget row. Savings-goal status uses `SetPersonalSavingGoalStatus` with an expected-state check under lock, exact personal Tenant/Workspace ownership, finance entitlement/permission recheck and an audit event.
 - The actions change planning metadata only. They do not change budget/goal amounts, financial accounts, transactions, ledger entries, deposits, balances or move funds. Stale expected state is rejected.
-- Regression test added to \`PersonalFinanceActionLifecycleTest\` for catalog exposure, pending-before-approval, completed status changes, audit events and unchanged ledger count.
+- Regression test added to `PersonalFinanceActionLifecycleTest` for catalog exposure, pending-before-approval, completed status changes, audit events and unchanged ledger count.
 - Static provider inventory is updated from 209 to **211 unique keys across 28 providers**, with 90 read-only and 119 approval-gated writes plus one form-draft and one navigation helper. This is a source inventory; per-user catalog filtering/cap still applies.
-- Code files: \`PersonalFinanceActionToolProvider.php\`, \`SetFinancialBudgetStatus.php\`, \`SetPersonalSavingGoalStatus.php\`, \`PromptComposer.php\`; regression: \`PersonalFinanceActionLifecycleTest.php\`; docs: \`ACTION_CATALOG.md\`, \`OPERATION_COVERAGE_MATRIX.md\`, \`PAGE_CAPABILITY_INVENTORY.md\`.
+- Code files: `PersonalFinanceActionToolProvider.php`, `SetFinancialBudgetStatus.php`, `SetPersonalSavingGoalStatus.php`, `PromptComposer.php`; regression: `PersonalFinanceActionLifecycleTest.php`; docs: `ACTION_CATALOG.md`, `OPERATION_COVERAGE_MATRIX.md`, `PAGE_CAPABILITY_INVENTORY.md`.
 - Tests have not yet been executed for this new tranche. Run exact-head SQLite feature tests, full PHPUnit, Pint/static quality, OpenAPI/contract checks, MySQL 8.4 suite and the dedicated browser/API workflows. Do not mark the branch green until exact-head results finish.
-- Last observed protected branch refs before this tranche: \`development\` \`5e7530d7eb21a9bf0223f4d984ecbeec33f855ff\`; \`main\` \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified.
-- At the same checkpoint the feature was 1,328 commits ahead / 1,041 behind current development (merge-base \`0339f608ea334db1a9d4c89b1adb380a08eaf424\`). Do not merge, rebase or retarget to resolve this divergence. The user requested implementation and local testing, not integration.
+- Last observed protected branch refs before this tranche: `development` `5e7530d7eb21a9bf0223f4d984ecbeec33f855ff`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
+- At the same checkpoint the feature was 1,328 commits ahead / 1,041 behind current development (merge-base `0339f608ea334db1a9d4c89b1adb380a08eaf424`). Do not merge, rebase or retarget to resolve this divergence. The user requested implementation and local testing, not integration.
 - Owner-side WAMP acceptance remains pending. Keep payments, settlements, tax/legal submission, security credentials, account deletion and externally consequential actions under their established manual/explicit-confirmation boundaries.
 
 **Next:** run the new feature test and exact-head CI; fix only evidence-backed failures, then continue with the next safe capability.
@@ -3117,11 +3117,11 @@
 
 ## Flame CI acceptance checkpoint — 2026-12-19
 
-- **Branch:** \`feature/flame-full-application-intelligence\`
-- **Verified application/test head:** \`7ef7957a908b94b9a10614284fd732eb084eebe9\`
-- **PR:** #166, OPEN / Draft / unmerged / mergeable=false, target \`development\`.
-- **Branch relationship:** diverged from current \`development\`; latest compare reports 1,361 commits ahead / 1,043 behind with merge-base \`0339f608ea334db1a9d4c89b1adb380a08eaf424\`. Do not merge, rebase or retarget.
-- **Protected refs:** the last verified \`main\` ref remains \`0339f608ea3055254128e7008210a1311838a14d\`; \`development\` is read-only and its current tip is taken from the live PR base SHA when continuing. Neither branch was changed by this work.
+- **Branch:** `feature/flame-full-application-intelligence`
+- **Verified application/test head:** `7ef7957a908b94b9a10614284fd732eb084eebe9`
+- **PR:** #166, OPEN / Draft / unmerged / mergeable=false, target `development`.
+- **Branch relationship:** diverged from current `development`; latest compare reports 1,361 commits ahead / 1,043 behind with merge-base `0339f608ea334db1a9d4c89b1adb380a08eaf424`. Do not merge, rebase or retarget.
+- **Protected refs:** the last verified `main` ref remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is read-only and its current tip is taken from the live PR base SHA when continuing. Neither branch was changed by this work.
 - **SQLite:** full PHPUnit suite passed; purchase-receipt integrity, workflow regression and migration rollback/reapply passed; SQLite loyalty regression passed.
 - **MySQL 8.4:** migrations, complete Laravel suite and rollback/reapply passed.
 - **Security:** Composer and npm dependency audit passed.
@@ -3129,7 +3129,7 @@
 - **Not verified by this run:** live Qwen inference, live Piper/Faster-Whisper voice, authenticated AI staging/load tests (secret-gated); owner-side WAMP acceptance and visual interaction remain pending.
 - **Current feature scope:** 214 source keys across 29 providers (90 read-only, 122 approval-gated writes, one form-draft and one navigation helper); runtime remains context/permission filtered and capped at 192 definitions / 192,000 bytes.
 - **Personal Finance private actions:** account create/display-name rename/active status; budget and goal create/status; recurring income/expense reminder create, limited metadata update, pause/resume and due-occurrence review. All use owner-only private scope and preview/explicit approval; account/ledger/transaction mutation and money movement remain unavailable.
-- **Recent isolated provider change:** personal account writes live in \`PersonalFinanceAccountActionToolProvider.php\`; the original \`PersonalFinanceActionToolProvider.php\` was restored from the clean status-action version after a PHP parse regression, preventing future account additions from inflating the large provider file.
+- **Recent isolated provider change:** personal account writes live in `PersonalFinanceAccountActionToolProvider.php`; the original `PersonalFinanceActionToolProvider.php` was restored from the clean status-action version after a PHP parse regression, preventing future account additions from inflating the large provider file.
 - **Owner testing:** local WAMP preview and manual acceptance remain pending. Do not claim user-side acceptance from CI.
 - **Next:** continue with safe metadata-only updates to budgets/goals after inspecting their authoritative page/domain contracts; add exact owner, stale-revision, audit and no-ledger regressions. Keep account deletion, transaction posting/reversal, payments, settlement, transfer, tax/legal submission and credentials/security under manual or explicit confirmation boundaries.
 
@@ -4220,12 +4220,12 @@ app/Services/Operations/StoreCatalogExtensionService.php
 
 ## Industry platform continuation — fixed assets V1 and procurement V1 — 2026-12-19/20
 
-- Mission branch: \`feature/lenya-industry-pack-platform\`.
-- Branch HEAD before this root checkpoint append: \`2af0d3d696d7ae6ee8e6f51ed42842288f12788d\`.
-- \`development\`: \`7766a730eefefc40254e85b708f64104aa25b9a1\`.
-- \`main\`: \`0339f608ea3055254128e7008210a1311838a14d\` (unchanged).
-- Live compare: diverged, 141 ahead / 92 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`.
-- No merge, rebase, PR merge or changes to \`development\` / \`main\`.
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Branch HEAD before this root checkpoint append: `2af0d3d696d7ae6ee8e6f51ed42842288f12788d`.
+- `development`: `7766a730eefefc40254e85b708f64104aa25b9a1`.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Live compare: diverged, 141 ahead / 92 behind; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- No merge, rebase, PR merge or changes to `development` / `main`.
 
 ### Delivered candidate work
 - Fixed assets V1: dedicated Workspace/Tenant-scoped register, identity/acquisition/cost/currency, branch/custodian/location, transfer and lifecycle statuses, append-only event history, composite branch scope and authorization checks, UI and feature tests. Depreciation, tax book, insurance, stocktake, impairment/revaluation and automatic ledger posting remain excluded pending approved finance policy.
@@ -4235,23 +4235,23 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - Updated Spad map, gap matrix, roadmap, acceptance matrix, procurement domain spec and industry README.
 
 ### Test history / current proof
-- Exact-head SQLite suite at \`452160e097dedff8c207c4d5689071f682c6a646\`: 1,484 tests, 13 skips, one error in the branch-scope test because \`pageData()\` mapped \`warehouse_id\` without selecting it. Fixed by adding \`requests.warehouse_id\` to the projection in commit \`f2c6bc994d6fc7cfc65c52d2a2d8593aba5aa8ae\`.
-- Added budget commitment tests to the main procurement feature test class. Temporary duplicate test file was removed. Latest fixture import correction: \`233a89ef81463855c1bb3e78d2dd21af7918f0a2\`.
-- Exact-head CI for \`233a89ef81463855c1bb3e78d2dd21af7918f0a2\`:
-  - Tests run \`50561167337\`: pending / jobs not yet assigned when last checked.
-  - MySQL 8.4 run \`50561167313\`: in progress at migration step.
-  - Security audit run \`50561167396\`: success.
-- Prior MySQL run \`50560379424\` passed migrations but was still in its full Laravel suite; it is not final current-head proof.
+- Exact-head SQLite suite at `452160e097dedff8c207c4d5689071f682c6a646`: 1,484 tests, 13 skips, one error in the branch-scope test because `pageData()` mapped `warehouse_id` without selecting it. Fixed by adding `requests.warehouse_id` to the projection in commit `f2c6bc994d6fc7cfc65c52d2a2d8593aba5aa8ae`.
+- Added budget commitment tests to the main procurement feature test class. Temporary duplicate test file was removed. Latest fixture import correction: `233a89ef81463855c1bb3e78d2dd21af7918f0a2`.
+- Exact-head CI for `233a89ef81463855c1bb3e78d2dd21af7918f0a2`:
+  - Tests run `50561167337`: pending / jobs not yet assigned when last checked.
+  - MySQL 8.4 run `50561167313`: in progress at migration step.
+  - Security audit run `50561167396`: success.
+- Prior MySQL run `50560379424` passed migrations but was still in its full Laravel suite; it is not final current-head proof.
 - No WAMP, production build outside CI, browser RTL/responsive/keyboard/accessibility or visual acceptance is claimed.
 
 ### Next actions
-1. Poll exact-head SQLite and MySQL 8.4 results for \`233a89ef...\`; inspect logs, repair only evidence-backed failures and rerun.
+1. Poll exact-head SQLite and MySQL 8.4 results for `233a89ef...`; inspect logs, repair only evidence-backed failures and rerun.
 2. Confirm frontend format, TypeScript and production build checks; complete browser RTL/responsive/keyboard/accessibility acceptance.
 3. Add/verify commitment concurrency, ledger actual/reversal calculations, quote idempotency and stale-policy/revision tests.
 4. Procurement gaps: request consolidation, richer stock refresh/shortage path, delivery acceptance, category/cost-centre crosswalk, explicit threshold/quorum rules and commitment reconciliation with paid/posted purchases.
 5. Fixed-asset gaps: maintenance/insurance/stocktake, depreciation schedule, impairment/revaluation and a policy-controlled disposal/journal bridge.
 6. Continue detailed Holoo/Spad product/manual validation and remaining route/role/ledger coverage mapping.
-7. Keep this branch isolated; do not reconcile the 92 newer Development commits without explicit reviewed integration permission. Keep \`main\` unchanged.
+7. Keep this branch isolated; do not reconcile the 92 newer Development commits without explicit reviewed integration permission. Keep `main` unchanged.
 
 
 
@@ -10288,14 +10288,26 @@ Six tests were added for:
 
 ## Assistant 2 UX — Workspace Members RBAC and 44px controls — 2026-12-27
 
-- Active branch: \`development\`; implementation commit: \`0e488e4c2bcaaacd208bc5982eadff3cbb9559e0\`; formatter commit and current code HEAD: \`72955c789733d6b025376221c5e395cad7d0322e\`.
-- Protected \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\` and was not modified. PR #182 remains open; no merge was performed.
-- Workspace Members now exposes a fourth RBAC Spotlight only when the server-provided \`canManageRoles\` capability is explicitly true. Read-only/unspecified users retain the existing three-step tour. The real RBAC section is the target; role/permission backend policies are unchanged.
+- Active branch: `development`; implementation commit: `0e488e4c2bcaaacd208bc5982eadff3cbb9559e0`; formatter commit and current code HEAD: `72955c789733d6b025376221c5e395cad7d0322e`.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not modified. PR #182 remains open; no merge was performed.
+- Workspace Members now exposes a fourth RBAC Spotlight only when the server-provided `canManageRoles` capability is explicitly true. Read-only/unspecified users retain the existing three-step tour. The real RBAC section is the target; role/permission backend policies are unchanged.
 - Added the Workspace Members step 4 title/description in fa/en/zh/fr/ru and an executable route-resolver regression for default, denied and allowed capability states.
 - Raised the role and status native selectors on Workspace Members from 36px to 44px. Added regression coverage for both controls.
-- Also corrected the earlier frontend contracts discovered on \`0139988e699a88ae8761c08e6b737bb18c1ac305\`: contextual route permissions/branch report IDs, whitespace-tolerant locale calls, OrganizationSection target props, and Flame composer 44px contract. These fixes were committed in \`341541a567d8111393f55843314ee131cd7c2740\` and formatted on \`72955c789733d6b025376221c5e395cad7d0322e\`.
-- Files in the latest UX implementation slice: \`resources/js/lib/contextual-article-routes.ts\`, \`resources/js/components/contextual-help.tsx\`, \`resources/js/pages/workspaces/members/index.tsx\`, \`resources/js/lib/locale.ts\`, \`tests/Frontend/DesignSystem/contextual-help.test.mjs\`, \`tests/Frontend/DesignSystem/lenya-design-system.test.mjs\`, \`docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md\`.
-- Related earlier fixes also changed \`tests/Frontend/BusinessVerticals/vertical-contract.test.mjs\`, \`tests/Frontend/AI/flame-assistant-contract.test.mjs\`, and \`resources/js/components/ai/assistant-floating-panel.css\`.
-- Validation on current code HEAD \`72955c789733d6b025376221c5e395cad7d0322e\`: dependency vulnerability audit succeeded (run \`52101187740\`); Oxfmt succeeded and produced the formatter commit. MySQL run \`52101185120\` has completed migrations and is still running the full Laravel suite; frontend tests run \`52101182420\` is pending with no jobs started yet. Neither is marked successful. The previous exact-head test workflow on \`e025071d4314072b4c82543da1e23b8dd1733779\` remains in progress in the SQLite suite and its browser job was cancelled; no Browser/Axe pass is claimed for the current HEAD.
-- Known previous baseline: the frontend contract suite on \`0139988e699a88ae8761c08e6b737bb18c1ac305\` reported 7 stale/incorrect contract failures; the identified assertions have been corrected. The corrected contracts still require the queued exact-head run to finish.
-- Next: inspect the pending frontend run and active MySQL result, resolve any real failures, then continue the remaining contextual-help route, responsive, keyboard and WCAG acceptance work. Keep changes on \`development\`; do not merge PR #182 or touch \`main\`.
+- Also corrected the earlier frontend contracts discovered on `0139988e699a88ae8761c08e6b737bb18c1ac305`: contextual route permissions/branch report IDs, whitespace-tolerant locale calls, OrganizationSection target props, and Flame composer 44px contract. These fixes were committed in `341541a567d8111393f55843314ee131cd7c2740` and formatted on `72955c789733d6b025376221c5e395cad7d0322e`.
+- Files in the latest UX implementation slice: `resources/js/lib/contextual-article-routes.ts`, `resources/js/components/contextual-help.tsx`, `resources/js/pages/workspaces/members/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`.
+- Related earlier fixes also changed `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`, `tests/Frontend/AI/flame-assistant-contract.test.mjs`, and `resources/js/components/ai/assistant-floating-panel.css`.
+- Validation on current code HEAD `72955c789733d6b025376221c5e395cad7d0322e`: dependency vulnerability audit succeeded (run `52101187740`); Oxfmt succeeded and produced the formatter commit. MySQL run `52101185120` has completed migrations and is still running the full Laravel suite; frontend tests run `52101182420` is pending with no jobs started yet. Neither is marked successful. The previous exact-head test workflow on `e025071d4314072b4c82543da1e23b8dd1733779` remains in progress in the SQLite suite and its browser job was cancelled; no Browser/Axe pass is claimed for the current HEAD.
+- Known previous baseline: the frontend contract suite on `0139988e699a88ae8761c08e6b737bb18c1ac305` reported 7 stale/incorrect contract failures; the identified assertions have been corrected. The corrected contracts still require the queued exact-head run to finish.
+- Next: inspect the pending frontend run and active MySQL result, resolve any real failures, then continue the remaining contextual-help route, responsive, keyboard and WCAG acceptance work. Keep changes on `development`; do not merge PR #182 or touch `main`.
+
+
+## UX — final frontend contract corrections and destructive alert contrast — 2026-12-27
+
+- Active branch: `development`. Source parent before this checkpoint slice: `030e8dce74bb9e798d288646104cfae4fb837f37`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Corrected the contextual-help contract assertion to accept the trailing comma after the resolver's object argument. The runtime resolver call and capability mapping are unchanged.
+- Fixed destructive AlertDescription contrast by removing the 80% text opacity. The destructive Button keeps white text on the red semantic surface; both real compositions are now covered with computed contrast regression tests for Light/Dark.
+- Measured contrast from the actual OKLCH tokens: destructive alert text is 4.56–4.76:1 on Light background/card/popover/sidebar and 4.69–5.18:1 on Dark surfaces. White destructive-button labels are 4.76:1 (Light) and 10.06:1 (Dark).
+- Prior exact-head frontend CI on `72955c789733d6b025376221c5e395cad7d0322e` passed the 2,003-test SQLite PHPUnit suite but failed four frontend contract checks (760/764). Three specific assertions have been corrected: multiline locale calls with trailing commas (Restaurant/Hospitality), the role-gated fourth Workspace Members step's ternary assertion, and this resolver-call trailing comma assertion.
+- Current pre-fix run on `030e8dce74bb9e798d288646104cfae4fb837f37`: frontend tests `52102778897` were pending; MySQL `52102780873` was in progress; dependency audit `52102783385` succeeded. These results are not a pass for this new checkpoint source; rerun exact-head validation after commit.
+- PR #182 remains open and unmerged. No change was made to `main`.
+- Next: run exact-head frontend contracts/build, SQLite and MySQL migrations/suites, security and Browser/Axe; fix any remaining genuine failures. Continue remaining UX inventory only after recording these results. Do not merge without explicit permission.
