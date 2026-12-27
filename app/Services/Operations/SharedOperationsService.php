@@ -4233,6 +4233,30 @@ class SharedOperationsService
         if (! $product->track_inventory) {
             throw ValidationException::withMessages(['product_id' => 'برای خدمت بدون موجودی امکان گردش انبار وجود ندارد.']);
         }
+        if (Decimal::compare($delta, '0') < 0 && $type !== 'transfer_out') {
+            $traceableOnHand = DB::table('operations_inventory_movement_traceability as allocations')
+                ->join('operations_inventory_movements as tracked_movements', function ($join): void {
+                    $join->on('tracked_movements.id', '=', 'allocations.movement_id')
+                        ->on('tracked_movements.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('tracked_movements.workspace_id', '=', 'allocations.workspace_id')
+                        ->on('tracked_movements.product_id', '=', 'allocations.product_id');
+                })
+                ->where('allocations.tenant_id', $tenantId)
+                ->where('allocations.workspace_id', $workspaceId)
+                ->where('allocations.product_id', $productId)
+                ->where('tracked_movements.warehouse_id', $warehouseId)
+                ->selectRaw(
+                    'COALESCE(SUM(CASE WHEN tracked_movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END), 0) as quantity',
+                )
+                ->value('quantity');
+
+            if (Decimal::compare((string) ($traceableOnHand ?? '0'), '0') > 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'این انبار موجودی دارای بچ یا سریال دارد؛ خروج آن تا اتصال گردش به شناسه‌های ردیابی مجاز نیست.',
+                ]);
+            }
+        }
+
         $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('product_id', $productId)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
         if (! $balance) {
             DB::table('operations_stock_balances')->insert(['tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'product_id' => $productId, 'warehouse_id' => $warehouseId, 'quantity' => 0, 'created_at' => now(), 'updated_at' => now()]);
