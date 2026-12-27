@@ -124,7 +124,7 @@ export default function MissionsUserDetail({
                                     type="number"
                                     min="-100000000"
                                     max="100000000"
-                                    className="h-10 w-full rounded-xl border bg-background px-3"
+                                    className="h-11 w-full rounded-xl border bg-background px-3"
                                     value={form.data.points}
                                     onChange={(event) =>
                                         form.setData(
@@ -140,7 +140,7 @@ export default function MissionsUserDetail({
                                     required
                                     minLength={5}
                                     maxLength={500}
-                                    className="h-10 w-full rounded-xl border bg-background px-3"
+                                    className="h-11 w-full rounded-xl border bg-background px-3"
                                     value={form.data.reason}
                                     onChange={(event) =>
                                         form.setData(
@@ -161,7 +161,7 @@ export default function MissionsUserDetail({
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-xl border bg-background px-3"
+                                    className="h-11 w-full rounded-xl border bg-background px-3"
                                 />
                             </label>
                             <div className="flex items-end">

@@ -285,7 +285,7 @@ function ReviewCard({ item }: { item: Submission }) {
                     }}
                 >
                     <select
-                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                        className="h-11 rounded-xl border bg-background px-3 text-sm"
                         value={form.data.decision}
                         onChange={(event) =>
                             form.setData('decision', event.target.value)
@@ -295,7 +295,7 @@ function ReviewCard({ item }: { item: Submission }) {
                         <option value="reject">رد درخواست</option>
                     </select>
                     <input
-                        className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm"
+                        className="h-11 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm"
                         placeholder="علت رد (در صورت رد الزامی)"
                         value={form.data.reason}
                         onChange={(event) =>
@@ -396,7 +396,7 @@ function MissionRow({ item }: { item: Mission }) {
                     <label className="space-y-1 text-sm">
                         <span>عنوان</span>
                         <input
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.title}
                             onChange={(e) =>
                                 form.setData('title', e.target.value)
@@ -408,7 +408,7 @@ function MissionRow({ item }: { item: Mission }) {
                         <input
                             type="number"
                             min="1"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.points_reward}
                             onChange={(e) =>
                                 form.setData('points_reward', e.target.value)
@@ -421,7 +421,7 @@ function MissionRow({ item }: { item: Mission }) {
                             type="number"
                             min="0"
                             max="1000000"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.xp_reward}
                             onChange={(e) =>
                                 form.setData('xp_reward', e.target.value)
@@ -452,7 +452,7 @@ function MissionRow({ item }: { item: Mission }) {
                     <label className="space-y-1 text-sm">
                         <span>دسته</span>
                         <input
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.category}
                             onChange={(e) =>
                                 form.setData('category', e.target.value)
@@ -463,7 +463,7 @@ function MissionRow({ item }: { item: Mission }) {
                         <span>تکرار</span>
                         <select
                             disabled={item.mission_type === 'event'}
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.recurrence}
                             onChange={(e) => {
                                 form.setData('recurrence', e.target.value);
@@ -484,7 +484,7 @@ function MissionRow({ item }: { item: Mission }) {
                         <input
                             type="number"
                             min="0"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.per_user_limit}
                             onChange={(e) =>
                                 form.setData('per_user_limit', e.target.value)
@@ -496,7 +496,7 @@ function MissionRow({ item }: { item: Mission }) {
                         <input
                             type="number"
                             min="1"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.max_completions}
                             onChange={(e) =>
                                 form.setData('max_completions', e.target.value)
@@ -508,7 +508,7 @@ function MissionRow({ item }: { item: Mission }) {
                         <input
                             type="number"
                             min="0"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.cooldown_hours}
                             onChange={(e) =>
                                 form.setData('cooldown_hours', e.target.value)
@@ -520,7 +520,7 @@ function MissionRow({ item }: { item: Mission }) {
                         <input
                             type="number"
                             min="1"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.points_expire_days}
                             onChange={(e) =>
                                 form.setData(
@@ -553,7 +553,7 @@ function MissionRow({ item }: { item: Mission }) {
                             <label className="space-y-1 text-sm">
                                 <span>عنوان مدرک درخواستی</span>
                                 <input
-                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    className="h-11 w-full rounded-lg border bg-background px-3"
                                     value={form.data.evidence_title}
                                     onChange={(e) =>
                                         form.setData(
@@ -566,7 +566,7 @@ function MissionRow({ item }: { item: Mission }) {
                             <label className="space-y-1 text-sm">
                                 <span>راهنمای ارسال مدرک</span>
                                 <input
-                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    className="h-11 w-full rounded-lg border bg-background px-3"
                                     value={form.data.evidence_hint}
                                     onChange={(e) =>
                                         form.setData(
@@ -602,7 +602,7 @@ function MissionRow({ item }: { item: Mission }) {
                                 <span>شروع انتشار</span>
                                 <Input
                                     type="datetime-local"
-                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    className="h-11 w-full rounded-lg border bg-background px-3"
                                     value={form.data.starts_at}
                                     onChange={(e) =>
                                         form.setData(
@@ -616,7 +616,7 @@ function MissionRow({ item }: { item: Mission }) {
                                 <span>پایان انتشار</span>
                                 <Input
                                     type="datetime-local"
-                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    className="h-11 w-full rounded-lg border bg-background px-3"
                                     value={form.data.ends_at}
                                     onChange={(e) =>
                                         form.setData('ends_at', e.target.value)
@@ -630,7 +630,7 @@ function MissionRow({ item }: { item: Mission }) {
                         <input
                             type="number"
                             min="1"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.evidence_retention_days}
                             onChange={(e) =>
                                 form.setData(
@@ -723,7 +723,7 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                     <label className="space-y-1 text-sm sm:col-span-2">
                         <span>عنوان</span>
                         <input
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.title}
                             onChange={(e) =>
                                 form.setData('title', e.target.value)
@@ -744,7 +744,7 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                         <span>پلن هدف</span>
                         <select
                             required
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.target_plan_id}
                             onChange={(e) =>
                                 form.setData('target_plan_id', e.target.value)
@@ -771,7 +771,7 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                         <input
                             type="number"
                             min="1"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.points_cost}
                             onChange={(e) =>
                                 form.setData('points_cost', e.target.value)
@@ -784,7 +784,7 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                             type="number"
                             min="1"
                             max="365"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.duration_days}
                             onChange={(e) =>
                                 form.setData('duration_days', e.target.value)
@@ -804,7 +804,7 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                                 <input
                                     type="number"
                                     min="1"
-                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    className="h-11 w-full rounded-lg border bg-background px-3"
                                     value={form.data.max_total_redemptions}
                                     onChange={(e) =>
                                         form.setData(
@@ -818,7 +818,7 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                                 <span>شروع ارائه</span>
                                 <Input
                                     type="datetime-local"
-                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    className="h-11 w-full rounded-lg border bg-background px-3"
                                     value={form.data.starts_at}
                                     onChange={(e) =>
                                         form.setData(
@@ -832,7 +832,7 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                                 <span>پایان ارائه</span>
                                 <Input
                                     type="datetime-local"
-                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    className="h-11 w-full rounded-lg border bg-background px-3"
                                     value={form.data.ends_at}
                                     onChange={(e) =>
                                         form.setData('ends_at', e.target.value)
@@ -846,7 +846,7 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                         <input
                             type="number"
                             min="0"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.max_per_user}
                             onChange={(e) =>
                                 form.setData('max_per_user', e.target.value)
@@ -858,7 +858,7 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                         <input
                             type="number"
                             min="1"
-                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.max_total_redemptions}
                             onChange={(e) =>
                                 form.setData(
@@ -1031,7 +1031,7 @@ export default function MissionsAdminIndex({
                                     <input
                                         required
                                         maxLength={180}
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.title}
                                         onChange={(e) =>
                                             mission.setData(
@@ -1074,7 +1074,7 @@ export default function MissionsAdminIndex({
                                     <input
                                         type="number"
                                         min="1"
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.points_reward}
                                         onChange={(e) =>
                                             mission.setData(
@@ -1092,7 +1092,7 @@ export default function MissionsAdminIndex({
                                         type="number"
                                         min="0"
                                         max="1000000"
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.xp_reward}
                                         onChange={(e) =>
                                             mission.setData(
@@ -1105,7 +1105,7 @@ export default function MissionsAdminIndex({
                                 <label className="space-y-1 text-sm">
                                     <span>دسته</span>
                                     <input
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.category}
                                         onChange={(e) =>
                                             mission.setData(
@@ -1118,7 +1118,7 @@ export default function MissionsAdminIndex({
                                 <label className="space-y-1 text-sm">
                                     <span>نوع مأموریت</span>
                                     <select
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.mission_type}
                                         onChange={(e) => {
                                             mission.setData(
@@ -1162,7 +1162,7 @@ export default function MissionsAdminIndex({
                                             mission.data.mission_type !==
                                             'event'
                                         }
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.event_key}
                                         onChange={(e) =>
                                             mission.setData(
@@ -1197,7 +1197,7 @@ export default function MissionsAdminIndex({
                                             mission.data.mission_type ===
                                             'event'
                                         }
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.recurrence}
                                         onChange={(e) => {
                                             mission.setData(
@@ -1223,7 +1223,7 @@ export default function MissionsAdminIndex({
                                     <input
                                         type="number"
                                         min="0"
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.per_user_limit}
                                         onChange={(e) =>
                                             mission.setData(
@@ -1238,7 +1238,7 @@ export default function MissionsAdminIndex({
                                     <input
                                         type="number"
                                         min="1"
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.points_expire_days}
                                         onChange={(e) =>
                                             mission.setData(
@@ -1273,7 +1273,7 @@ export default function MissionsAdminIndex({
                                                 عنوان مدرکی که از کاربر می‌خواهید
                                             </span>
                                             <input
-                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                className="h-11 w-full rounded-xl border bg-background px-3"
                                                 value={
                                                     mission.data.evidence_title
                                                 }
@@ -1289,7 +1289,7 @@ export default function MissionsAdminIndex({
                                         <label className="space-y-1 text-sm">
                                             <span>راهنمای مدرک برای کاربر</span>
                                             <input
-                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                className="h-11 w-full rounded-xl border bg-background px-3"
                                                 value={
                                                     mission.data.evidence_hint
                                                 }
@@ -1333,7 +1333,7 @@ export default function MissionsAdminIndex({
                                         جدا کن)
                                     </span>
                                     <input
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         placeholder="مثلاً 12, 35, 48"
                                         value={mission.data.target_user_ids.join(
                                             ', ',
@@ -1373,7 +1373,7 @@ export default function MissionsAdminIndex({
                                             <input
                                                 type="number"
                                                 min="1"
-                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                className="h-11 w-full rounded-xl border bg-background px-3"
                                                 value={
                                                     mission.data.max_completions
                                                 }
@@ -1389,7 +1389,7 @@ export default function MissionsAdminIndex({
                                             <span>شروع انتشار</span>
                                             <Input
                                                 type="datetime-local"
-                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                className="h-11 w-full rounded-xl border bg-background px-3"
                                                 value={mission.data.starts_at}
                                                 onChange={(e) =>
                                                     mission.setData(
@@ -1403,7 +1403,7 @@ export default function MissionsAdminIndex({
                                             <span>پایان انتشار</span>
                                             <Input
                                                 type="datetime-local"
-                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                className="h-11 w-full rounded-xl border bg-background px-3"
                                                 value={mission.data.ends_at}
                                                 onChange={(e) =>
                                                     mission.setData(
@@ -1428,7 +1428,7 @@ export default function MissionsAdminIndex({
                                             <input
                                                 type="number"
                                                 min="1"
-                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                className="h-11 w-full rounded-xl border bg-background px-3"
                                                 value={
                                                     reward.data
                                                         .max_total_redemptions
@@ -1445,7 +1445,7 @@ export default function MissionsAdminIndex({
                                             <span>شروع ارائه</span>
                                             <Input
                                                 type="datetime-local"
-                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                className="h-11 w-full rounded-xl border bg-background px-3"
                                                 value={reward.data.starts_at}
                                                 onChange={(e) =>
                                                     reward.setData(
@@ -1459,7 +1459,7 @@ export default function MissionsAdminIndex({
                                             <span>پایان ارائه</span>
                                             <Input
                                                 type="datetime-local"
-                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                className="h-11 w-full rounded-xl border bg-background px-3"
                                                 value={reward.data.ends_at}
                                                 onChange={(e) =>
                                                     reward.setData(
@@ -1474,7 +1474,7 @@ export default function MissionsAdminIndex({
                                 <label className="space-y-1 text-sm">
                                     <span>وضعیت اولیه</span>
                                     <select
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.status}
                                         onChange={(e) =>
                                             mission.setData(
@@ -1543,7 +1543,7 @@ export default function MissionsAdminIndex({
                                     <span>عنوان پاداش</span>
                                     <input
                                         required
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={reward.data.title}
                                         onChange={(e) =>
                                             reward.setData(
@@ -1570,7 +1570,7 @@ export default function MissionsAdminIndex({
                                     <span>پلن هدف</span>
                                     <select
                                         required
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={reward.data.target_plan_id}
                                         onChange={(e) =>
                                             reward.setData(
@@ -1604,7 +1604,7 @@ export default function MissionsAdminIndex({
                                     <input
                                         type="number"
                                         min="1"
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={reward.data.points_cost}
                                         onChange={(e) =>
                                             reward.setData(
@@ -1620,7 +1620,7 @@ export default function MissionsAdminIndex({
                                         type="number"
                                         min="1"
                                         max="365"
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={reward.data.duration_days}
                                         onChange={(e) =>
                                             reward.setData(
@@ -1635,7 +1635,7 @@ export default function MissionsAdminIndex({
                                     <input
                                         type="number"
                                         min="0"
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={reward.data.max_per_user}
                                         onChange={(e) =>
                                             reward.setData(
@@ -1648,7 +1648,7 @@ export default function MissionsAdminIndex({
                                 <label className="space-y-1 text-sm">
                                     <span>وضعیت اولیه</span>
                                     <select
-                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={reward.data.status}
                                         onChange={(e) =>
                                             reward.setData(
@@ -1725,7 +1725,7 @@ export default function MissionsAdminIndex({
                         }}
                     >
                         <input
-                            className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm sm:max-w-md"
+                            className="h-11 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm sm:max-w-md"
                             value={submissionSearch}
                             onChange={(event) =>
                                 setSubmissionSearch(event.target.value)

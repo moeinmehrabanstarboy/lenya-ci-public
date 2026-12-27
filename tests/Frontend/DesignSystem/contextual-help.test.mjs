@@ -134,6 +134,14 @@ const growthClubPage = readFileSync(
     fromRoot('../../../resources/js/pages/admin/growth/club/index.tsx'),
     'utf8',
 );
+const adminMissionsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/missions/index.tsx'),
+    'utf8',
+);
+const adminUserMissionsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/missions/user.tsx'),
+    'utf8',
+);
 const financialAccountsPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/financial-accounts/index.tsx',
@@ -3452,6 +3460,8 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['Growth media', growthMediaPage],
         ['Growth articles', growthArticlesPage],
         ['Growth Club administration', growthClubPage],
+        ['Admin missions', adminMissionsPage],
+        ['Admin user missions', adminUserMissionsPage],
         ['Workspace members', workspaceMembersPage],
         ['Announcement inbox', announcementInboxPage],
         ['Account privacy', accountPrivacyPage],
