@@ -12,6 +12,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\FixedAssets\WorkspaceFixedAssetService;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -347,7 +348,61 @@ class FixedAssetRegisterTest extends TestCase
                 'id' => $asset->getKey(),
                 'tenant_id' => $tenant->getKey(),
                 'name' => 'دارایی ایزوله',
+                'revision'    public function test_database_rejects_mutation_and_deletion_of_fixed_asset_event_history(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $asset = app(WorkspaceFixedAssetService::class)->create(
+            $workspace,
+            $owner,
+            $this->assetData($branch),
+        );
+        $event = DB::table('fixed_asset_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('fixed_asset_id', $asset->getKey())
+            ->firstOrFail();
+
+        try {
+            DB::table('fixed_asset_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $event->id)
+                ->update(['event_type' => 'tampered']);
+            $this->fail('Fixed asset event history must reject direct database updates.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('fixed_asset_events', [
+                'id' => $event->id,
+                'event_type' => 'registered',
                 'revision' => 1,
+            ]);
+        }
+
+        try {
+            DB::table('fixed_asset_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $event->id)
+                ->delete();
+            $this->fail('Fixed asset event history must reject direct database deletes.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('fixed_asset_events', [
+                'id' => $event->id,
+                'event_type' => 'registered',
+                'revision' => 1,
+            ]);
+        }
+
+        try {
+            (require database_path('migrations/2026_12_26_000300_enforce_fixed_asset_event_immutability.php'))->down();
+            $this->fail('Retained fixed asset events must prevent rollback of their immutability guard.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable audit evidence', $exception->getMessage());
+        }
+    }
+
+ => 1,
             ]);
         }
     }
