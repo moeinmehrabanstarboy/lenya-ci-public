@@ -148,6 +148,10 @@ const gamingOverviewPage = readFileSync(
     fromRoot('../../../resources/js/pages/verticals/gaming/live/index.tsx'),
     'utf8',
 );
+const gamingSessionWorkflowTests = readFileSync(
+    fromRoot('../../../tests/Feature/Gaming/GamingSessionWorkflowTest.php'),
+    'utf8',
+);
 const restaurantOrdersPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/verticals/restaurant/orders/index.tsx',
@@ -3684,4 +3688,49 @@ void test('Gaming and restaurant reservation guidance is localized and announced
             'Every interactive field must announce ' + localeKey,
         );
     }
+});
+
+
+void test('Gaming tariff guidance matches prorated billing and is announced by each configuration field', () => {
+    const key = 'gaming.tariffBillingHint';
+    assert.equal(
+        localeMessages.split("'" + key + "':").length - 1,
+        supportedLocales.length,
+        'Gaming tariff billing guidance must exist in every supported locale',
+    );
+    assert.ok(
+        gamingOverviewPage.includes("translate(locale, '" + key + "')"),
+        'Tariff guidance must be rendered on the actual configuration page',
+    );
+
+    const cardStart = gamingOverviewPage.indexOf(
+        'data-lenya-tour-target="gaming-tariffs-configuration"',
+    );
+    const formStart = gamingOverviewPage.indexOf('<form', cardStart);
+    const formEnd = gamingOverviewPage.indexOf('</form>', formStart);
+    const card = gamingOverviewPage.slice(cardStart, formStart);
+    const form = gamingOverviewPage.slice(formStart, formEnd);
+
+    assert.match(card, /id="gaming-tariff-billing-guidance"/);
+    assert.match(card, /role="note"/);
+    assert.doesNotMatch(
+        card,
+        /هر واحد آغازشده به واحد کامل محاسبه/,
+        'Tariff copy must not claim full-unit rounding when sessions are prorated',
+    );
+    assert.equal(
+        [...form.matchAll(/aria-describedby="gaming-tariff-billing-guidance"/g)].length,
+        4,
+        'Name, device, unit price and unit duration must announce the billing guidance',
+    );
+    assert.equal(
+        [...form.matchAll(/<(?:input|select|MoneyInput)\b/g)].length,
+        4,
+        'The tariff form currently exposes exactly four configurable fields',
+    );
+    assert.match(
+        gamingSessionWorkflowTests,
+        /test_hourly_tariff_is_prorated_to_actual_seconds_instead_of_charging_a_full_minimum_unit/,
+        'The server-side prorated billing regression must remain present',
+    );
 });

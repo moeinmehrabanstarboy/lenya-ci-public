@@ -1592,10 +1592,11 @@ export default function GamingLiveOperations() {
                     <Card data-lenya-tour-target="gaming-tariffs-configuration">
                         <CardHeader>
                             <CardTitle>تعریف تعرفه زمانی</CardTitle>
-                            <CardDescription>
-                                نرخ هر واحد، طول واحد و حداقل تعداد واحد را
-                                تعیین کنید. هر واحد آغازشده به واحد کامل محاسبه
-                                می‌شود.
+                            <CardDescription
+                                id="gaming-tariff-billing-guidance"
+                                role="note"
+                            >
+                                {translate(locale, 'gaming.tariffBillingHint')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-3 md:grid-cols-2">
@@ -1609,6 +1610,7 @@ export default function GamingLiveOperations() {
                                         <input
                                             required
                                             maxLength={120}
+                                            aria-describedby="gaming-tariff-billing-guidance"
                                             value={tariffName}
                                             onChange={(event) =>
                                                 setTariffName(
@@ -1621,6 +1623,7 @@ export default function GamingLiveOperations() {
                                     <label className="grid gap-1 text-sm">
                                         نوع دستگاه
                                         <select
+                                            aria-describedby="gaming-tariff-billing-guidance"
                                             value={tariffDevice}
                                             onChange={(event) =>
                                                 setTariffDevice(
@@ -1647,6 +1650,7 @@ export default function GamingLiveOperations() {
                                     <label className="grid gap-1 text-sm">
                                         نرخ هر واحد ({workspace.currency})
                                         <MoneyInput
+                                            aria-describedby="gaming-tariff-billing-guidance"
                                             value={tariffRate}
                                             onValueChange={setTariffRate}
                                             currency={workspace.currency}
@@ -1662,6 +1666,7 @@ export default function GamingLiveOperations() {
                                                 type="number"
                                                 min={1}
                                                 max={1440}
+                                                aria-describedby="gaming-tariff-billing-guidance"
                                                 value={billingUnitMinutes}
                                                 onChange={(event) =>
                                                     setBillingUnitMinutes(
@@ -1671,12 +1676,6 @@ export default function GamingLiveOperations() {
                                                 className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
-                                        <p className="text-xs leading-5 text-muted-foreground">
-                                            هزینه بر اساس ثانیه‌های واقعی استفاده
-                                            محاسبه می‌شود؛ کمتر از یک واحد کامل
-                                            هم فقط به نسبت زمان مصرف‌شده هزینه
-                                            دارد.
-                                        </p>
                                     </div>
                                     <Button
                                         type="submit"

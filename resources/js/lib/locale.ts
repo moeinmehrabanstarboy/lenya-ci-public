@@ -3947,6 +3947,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.view': 'مشاهده اطلاعات رستوران',
         'workspace.rbac.permission.restaurant.manage': 'مدیریت عملیات رستوران',
         'workspace.rbac.permission.gaming.view': 'مشاهده مرکز بازی',
+        'gaming.tariffBillingHint': "هزینه نشست بر اساس ثانیه‌های واقعی استفاده و متناسب با طول هر واحد محاسبه می‌شود؛ شروع یک واحد به‌تنهایی به معنی دریافت مبلغ کامل آن نیست.",
         'gaming.reservationCreateHint':
             'این فرم یک درخواست رزرو ثبت می‌کند؛ تأیید نهایی، قفل ایستگاه و بررسی هم‌پوشانی در سرور انجام می‌شود. ایستگاه ترجیحی تضمین تخصیص نیست.',
         'gaming.waitlistCreateHint':
@@ -8084,6 +8085,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Manage restaurant operations',
         'workspace.rbac.permission.gaming.view': 'View gaming center',
+        'gaming.tariffBillingHint': "Session charges are prorated to actual elapsed seconds against the unit length; starting a unit does not automatically bill a full unit.",
         'gaming.reservationCreateHint':
             'This form submits a reservation request. Final confirmation, station locking and overlap checks happen on the server; a preferred station is not a guaranteed assignment.',
         'gaming.waitlistCreateHint':
@@ -11780,6 +11782,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.view': '查看餐厅信息',
         'workspace.rbac.permission.restaurant.manage': '管理餐厅运营',
         'workspace.rbac.permission.gaming.view': '查看游戏中心',
+        'gaming.tariffBillingHint': "会话费用按实际使用秒数与计费单位时长的比例计算；开始一个计费单位并不意味着自动收取完整单位费用。",
         'gaming.reservationCreateHint':
             '此表单仅提交预约申请。最终确认、设备锁定和时间冲突检查由服务器完成；首选设备不保证一定分配。',
         'gaming.waitlistCreateHint':
@@ -16112,6 +16115,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Gérer les opérations du restaurant',
         'workspace.rbac.permission.gaming.view': 'Afficher le centre de jeux',
+        'gaming.tariffBillingHint': "Le coût de la session est calculé au prorata des secondes réellement utilisées par rapport à la durée de l’unité ; commencer une unité ne déclenche pas automatiquement son tarif complet.",
         'gaming.reservationCreateHint':
             "Ce formulaire envoie une demande de réservation. La confirmation finale, le verrouillage de la station et la vérification des chevauchements sont effectués par le serveur ; une station préférée n'est pas garantie.",
         'gaming.waitlistCreateHint':
@@ -20337,6 +20341,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Управление работой ресторана',
         'workspace.rbac.permission.gaming.view': 'Просмотр игрового центра',
+        'gaming.tariffBillingHint': "Стоимость сеанса рассчитывается пропорционально фактически использованным секундам относительно длительности единицы; начало единицы не означает автоматическое списание полной стоимости.",
         'gaming.reservationCreateHint':
             'Эта форма отправляет запрос на бронирование. Окончательное подтверждение, блокировка станции и проверка пересечений выполняются сервером; предпочтительная станция не гарантируется.',
         'gaming.waitlistCreateHint':
