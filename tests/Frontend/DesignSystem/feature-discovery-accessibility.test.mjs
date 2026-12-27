@@ -10,7 +10,11 @@ const searchNormalization = read('resources/js/lib/search-normalization.ts');
 void test('feature discovery announces the currently filtered result count', () => {
     const page = read('resources/js/pages/features/index.tsx');
 
-    assert.ok(page.includes("import { normalizeSearchText } from '@/lib/search-normalization'"));
+    assert.ok(
+        page.includes(
+            "import { normalizeSearchText } from '@/lib/search-normalization'",
+        ),
+    );
     assert.ok(page.includes('const visibleItemCount = visibleGroups.reduce('));
     assert.ok(page.includes('total + group.items.length'));
     assert.ok(page.includes('[groups, locale, searchTerm, selectedGroup]'));
@@ -126,13 +130,10 @@ void test('shared clipboard hook is SSR-safe and ignores stale concurrent comple
     assert.ok(!clipboardHook.includes('console.warn'));
 });
 
-
 void test('feature discovery interactive elements meet 44px touch targets and retain keyboard focus', () => {
     const page = read('resources/js/pages/features/index.tsx');
 
-    assert.ok(
-        page.includes('className="inline-flex min-h-11 items-center'),
-    );
+    assert.ok(page.includes('className="inline-flex min-h-11 items-center'));
     assert.ok(page.includes('className="size-11"'));
     assert.ok(page.includes('className="size-11 shrink-0"'));
     assert.equal(
@@ -150,9 +151,8 @@ void test('feature discovery async pin and copy controls expose busy state', () 
     assert.ok(page.includes('aria-busy={pinPending}'));
     assert.ok(page.includes('aria-pressed={pinned}'));
     assert.ok(page.includes("aria-pressed={selectedGroup === 'all'}"));
-    assert.ok(page.includes("aria-pressed={selectedGroup === group.id}"));
+    assert.ok(page.includes('aria-pressed={selectedGroup === group.id}'));
 });
-
 
 void test('featureDiscovery search normalizes Persian keyboard variants and diacritics', async () => {
     const module = ts.transpileModule(searchNormalization, {
