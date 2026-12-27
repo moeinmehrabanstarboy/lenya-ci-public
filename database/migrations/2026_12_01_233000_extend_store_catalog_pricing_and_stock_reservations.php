@@ -140,8 +140,8 @@ return new class extends Migration
         Schema::dropIfExists('operations_stock_reservations');
 
         Schema::table('operations_sales_orders', function (Blueprint $table): void {
-            $table->dropIndex('ops_sales_price_list_index');
             $table->dropForeign('ops_sales_price_list_fk');
+            $table->dropIndex('ops_sales_price_list_index');
             $table->dropColumn('price_list_id');
         });
 
