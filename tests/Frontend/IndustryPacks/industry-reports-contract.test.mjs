@@ -84,6 +84,21 @@ await test('Medical and beauty reports remain administrative-only and aggregate-
 });
 
 
+await test('Auto Service report includes branch-scoped aggregate approved labor time only', () => {
+    assert.match(reportPage, /submittedLaborEntries/);
+    assert.match(reportPage, /approvedLaborEntries/);
+    assert.match(reportPage, /approvedLaborMinutes/);
+    assert.match(reportPage, /approvedLaborByWorkType\.map/);
+    assert.match(reportPage, /نام تکنسین، متن کار و شناسه سفارش/);
+    assert.match(reportService, /details->work_type as work_type/);
+    assert.match(reportService, /details->started_at as started_at/);
+    assert.match(reportService, /details->ended_at as ended_at/);
+    assert.match(reportService, /details->break_minutes as break_minutes/);
+    assert.match(reportService, /'approvedLaborByWorkType' => array_values\(\$laborTotals\)/);
+    assert.match(reportController, /approvedLaborByWorkType/);
+    assert.match(reportController, /دقایق تأییدشده/);
+});
+
 await test('aggregate-only specialist reports never serialize or render individual record lists', () => {
     const restrictedDomains = [
         'auto_service',
