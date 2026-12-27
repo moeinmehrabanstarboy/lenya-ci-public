@@ -538,3 +538,13 @@
 - Added regression assertions for default, manager and read-only behavior. Route implementation commit: `708bc7c92dfff23d3296c35d24e0ccb6f0bf6eb2`.
 - Exact-head formatter, frontend contracts/build, Browser/Axe, MySQL and Security still require confirmation.
 - NEXT_ACTION: continue the remaining contextual-assistance route/role coverage.
+
+
+## Assistant 2 UX — Project detail permission-aware Spotlight — 2026-12-26
+
+- Route: `/workspaces/{workspace}/projects/{project}`.
+- Users with `canManage=false` see project overview and progress Spotlights; the WBS editing target is suppressed. Managers and unspecified capabilities retain all three current targets.
+- Added regression assertions for default, manager and read-only behavior, with checks against the three real target IDs.
+- No project authorization, WBS, progress, approval, finance, validation or persistence logic changed.
+- Route implementation and test commits are recorded in the sequential development history. Exact-head formatter and CI validation remain required.
+- NEXT_ACTION: continue the remaining contextual-assistance permission map.
