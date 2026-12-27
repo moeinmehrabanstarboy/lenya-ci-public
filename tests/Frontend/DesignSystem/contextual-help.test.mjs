@@ -38,6 +38,10 @@ const contextualHelpRoutes = readFileSync(
     fromRoot('../../../resources/js/lib/contextual-help-routes.ts'),
     'utf8',
 );
+const bankReconciliationPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/bank-reconciliation/index.tsx'),
+    'utf8',
+);
 const financialAccountsPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/financial-accounts/index.tsx',
@@ -3336,6 +3340,11 @@ void test('Operational and finance controls meet 44px touch targets', () => {
         ['Tax invoices', financialTaxInvoicesPage],
         ['Payroll', payrollPage],
         ['Projects', projectIndexPage],
+        ['Bank reconciliation', bankReconciliationPage],
+        ['Branches', branchIndexPage],
+        ['Branch members', branchMembersPage],
+        ['Branch transfers', branchTransfersPage],
+        ['Branch reports', branchReportsPage],
     ];
     const interactiveTags = new Set([
         'input',

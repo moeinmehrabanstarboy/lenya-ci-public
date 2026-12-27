@@ -1039,7 +1039,7 @@ export default function WorkspaceBranches({
                                             .value as typeof statusFilter,
                                     )
                                 }
-                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                className="h-11 rounded-md border bg-background px-3 text-sm"
                             >
                                 <option value="all">
                                     {translate(
@@ -1220,7 +1220,7 @@ export default function WorkspaceBranches({
                                                 : '',
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">
                                         {translate(

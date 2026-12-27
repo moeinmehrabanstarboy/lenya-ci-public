@@ -338,7 +338,7 @@ export default function OrganizationBranchReport({
                                         ),
                                     )
                                 }
-                                className="min-h-10 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-sm"
                                 aria-describedby="branch-report-branches-help"
                             >
                                 {availableBranches.map((branch) => (
@@ -384,7 +384,7 @@ export default function OrganizationBranchReport({
                                             .value as typeof form.data.status,
                                     )
                                 }
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                             >
                                 <option value="all">
                                     {translate(locale, 'branch.report.all')}
@@ -410,7 +410,7 @@ export default function OrganizationBranchReport({
                                 onChange={(event) =>
                                     form.setData('per_page', event.target.value)
                                 }
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                             >
                                 <option value="15">{formatNumber(15)}</option>
                                 <option value="30">{formatNumber(30)}</option>

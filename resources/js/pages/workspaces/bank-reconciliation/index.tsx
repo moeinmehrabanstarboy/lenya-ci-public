@@ -465,7 +465,7 @@ export default function BankReconciliationPage() {
                                 <select
                                     id="bank-reconciliation-account"
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={upload.data.financial_account_id}
                                     onChange={(event) => {
                                         upload.setData(
@@ -533,7 +533,7 @@ export default function BankReconciliationPage() {
                                             ? 'bank-reconciliation-file-error'
                                             : undefined
                                     }
-                                    className="block h-10 w-full rounded-md border bg-background p-2 text-sm"
+                                    className="block h-11 w-full rounded-md border bg-background p-2 text-sm"
                                     onChange={(event) => {
                                         const selectedFile =
                                             event.target.files?.[0] ?? null;
@@ -584,7 +584,7 @@ export default function BankReconciliationPage() {
                 >
                     <select
                         aria-label="فیلتر بر اساس حساب بانکی"
-                        className="h-10 rounded-md border bg-background px-3"
+                        className="h-11 rounded-md border bg-background px-3"
                         value={String(props.filters.account_id ?? '')}
                         onChange={(e) =>
                             router.get(
@@ -608,7 +608,7 @@ export default function BankReconciliationPage() {
                     </select>
                     <select
                         aria-label="فیلتر بر اساس وضعیت تطبیق"
-                        className="h-10 rounded-md border bg-background px-3"
+                        className="h-11 rounded-md border bg-background px-3"
                         value={props.filters.status}
                         onChange={(e) =>
                             router.get(
@@ -719,7 +719,7 @@ export default function BankReconciliationPage() {
                                             pattern="[1-9][0-9]*"
                                             required
                                             placeholder="شناسه سند دفترکل"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             value={entryIds[item.id] ?? ''}
                                             onChange={(event) => {
                                                 setEntryIds((current) => ({

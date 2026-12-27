@@ -485,7 +485,7 @@ export default function BranchMembersPage({
                                             'user_id',
                                         );
                                     }}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     required
                                 >
                                     <option value="">
@@ -546,7 +546,7 @@ export default function BranchMembersPage({
                                         addForm.clearErrors('role');
                                         addValidation.clearFieldError('role');
                                     }}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     {assignableRoles.map((item) => (
                                         <option
@@ -656,7 +656,7 @@ export default function BranchMembersPage({
                                         event.target.value as typeof status,
                                     )
                                 }
-                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                className="h-11 rounded-md border bg-background px-3 text-sm"
                             >
                                 <option value="active">
                                     {translate(locale, 'branchMembers.active')}
@@ -695,7 +695,7 @@ export default function BranchMembersPage({
                                 onChange={(event) =>
                                     setDestinationBranchId(event.target.value)
                                 }
-                                className="mt-2 h-10 w-full max-w-md rounded-md border bg-background px-3 text-sm"
+                                className="mt-2 h-11 w-full max-w-md rounded-md border bg-background px-3 text-sm"
                             >
                                 <option value="">
                                     {translate(
@@ -975,7 +975,7 @@ export default function BranchMembersPage({
                                                                         .value as Role,
                                                                 )
                                                             }
-                                                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                            className="h-11 rounded-md border bg-background px-3 text-sm"
                                                         >
                                                             {assignableRoles.map(
                                                                 (item) => (

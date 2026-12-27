@@ -669,7 +669,7 @@ export default function BranchTransfersPage({
                                                 ? 'transfer-destination-error'
                                                 : undefined
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">
                                             {translate(
@@ -981,7 +981,7 @@ export default function BranchTransfersPage({
                                                                 : undefined
                                                         }
                                                         required
-                                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
                                                             {translate(
@@ -1061,7 +1061,7 @@ export default function BranchTransfersPage({
                                                                 : undefined
                                                         }
                                                         required
-                                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
                                                             {translate(
@@ -1147,7 +1147,7 @@ export default function BranchTransfersPage({
                                                             !form.data
                                                                 .destination_branch_id
                                                         }
-                                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
                                                             {translate(
@@ -1326,7 +1326,7 @@ export default function BranchTransfersPage({
                                         event.target.value as Status | 'all',
                                     )
                                 }
-                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                className="h-11 rounded-md border bg-background px-3 text-sm"
                             >
                                 <option value="all">
                                     {translate(
