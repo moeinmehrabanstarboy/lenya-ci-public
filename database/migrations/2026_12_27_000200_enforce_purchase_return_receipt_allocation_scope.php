@@ -20,7 +20,7 @@ return new class extends Migration
 
     public function up(): void
     {
-        $invalidAllocations = DB::table('operations_purchase_return_items as return_items')
+        $invalidRows = DB::table('operations_purchase_return_items as return_items')
             ->join('operations_purchase_returns as purchase_returns', function ($join): void {
                 $join->on('purchase_returns.id', '=', 'return_items.purchase_return_id')
                     ->on('purchase_returns.tenant_id', '=', 'return_items.tenant_id')
@@ -56,9 +56,9 @@ return new class extends Migration
             })
             ->exists();
 
-        if ($invalidAllocations) {
+        if ($invalidRows) {
             throw new RuntimeException(
-                'Purchase return receipt allocations must reference a receipt item and order item from the same purchase order before database guards can be installed.',
+                'Existing purchase return rows must keep their order and receipt evidence within the same purchase order before database guards can be installed.',
             );
         }
 
@@ -69,38 +69,36 @@ return new class extends Migration
 CREATE TRIGGER ops_purchase_return_receipt_scope_insert
 BEFORE INSERT ON operations_purchase_return_items
 FOR EACH ROW
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM operations_purchase_returns AS purchase_returns
-        INNER JOIN operations_purchase_order_items AS order_items
-            ON order_items.id = NEW.purchase_order_item_id
-            AND order_items.tenant_id = NEW.tenant_id
-            AND order_items.workspace_id = NEW.workspace_id
-            AND order_items.purchase_order_id = purchase_returns.purchase_order_id
-        WHERE purchase_returns.id = NEW.purchase_return_id
-            AND purchase_returns.tenant_id = NEW.tenant_id
-            AND purchase_returns.workspace_id = NEW.workspace_id
-            AND (
-                NEW.purchase_receipt_item_id IS NULL
-                OR EXISTS (
-                    SELECT 1
-                    FROM operations_purchase_receipt_items AS receipt_items
-                    INNER JOIN operations_purchase_receipts AS receipts
-                        ON receipts.id = receipt_items.receipt_id
-                        AND receipts.tenant_id = receipt_items.tenant_id
-                        AND receipts.workspace_id = receipt_items.workspace_id
-                        AND receipts.purchase_order_id = purchase_returns.purchase_order_id
-                    WHERE receipt_items.id = NEW.purchase_receipt_item_id
-                        AND receipt_items.tenant_id = NEW.tenant_id
-                        AND receipt_items.workspace_id = NEW.workspace_id
-                        AND receipt_items.purchase_order_item_id = NEW.purchase_order_item_id
-                )
+WHEN NOT EXISTS (
+    SELECT 1
+    FROM operations_purchase_returns AS purchase_returns
+    INNER JOIN operations_purchase_order_items AS order_items
+        ON order_items.id = NEW.purchase_order_item_id
+        AND order_items.tenant_id = NEW.tenant_id
+        AND order_items.workspace_id = NEW.workspace_id
+        AND order_items.purchase_order_id = purchase_returns.purchase_order_id
+    WHERE purchase_returns.id = NEW.purchase_return_id
+        AND purchase_returns.tenant_id = NEW.tenant_id
+        AND purchase_returns.workspace_id = NEW.workspace_id
+        AND (
+            NEW.purchase_receipt_item_id IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM operations_purchase_receipt_items AS receipt_items
+                INNER JOIN operations_purchase_receipts AS receipts
+                    ON receipts.id = receipt_items.receipt_id
+                    AND receipts.tenant_id = receipt_items.tenant_id
+                    AND receipts.workspace_id = receipt_items.workspace_id
+                    AND receipts.purchase_order_id = purchase_returns.purchase_order_id
+                WHERE receipt_items.id = NEW.purchase_receipt_item_id
+                    AND receipt_items.tenant_id = NEW.tenant_id
+                    AND receipt_items.workspace_id = NEW.workspace_id
+                    AND receipt_items.purchase_order_item_id = NEW.purchase_order_item_id
             )
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'purchase return line must match its purchase order, order item, and optional receipt item';
-    END IF;
+        )
+)
+BEGIN
+    SELECT RAISE(ABORT, 'purchase return line must match its purchase order, order item, and optional receipt item');
 END
 SQL);
 
@@ -108,7 +106,10 @@ SQL);
 CREATE TRIGGER ops_purchase_returns_ledger_initial_null
 BEFORE INSERT ON operations_purchase_returns
 FOR EACH ROW
-SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'purchase return must be created without a financial journal link'
+WHEN NEW.ledger_entry_id IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT, 'purchase return must be created without a financial journal link');
+END
 SQL);
 
             DB::unprepared(<<<'SQL'
@@ -185,31 +186,48 @@ CREATE TRIGGER ops_purchase_return_receipt_scope_insert
 BEFORE INSERT ON operations_purchase_return_items
 FOR EACH ROW
 BEGIN
-    IF NEW.purchase_receipt_item_id IS NOT NULL
-        AND NOT EXISTS (
-            SELECT 1
-            FROM operations_purchase_returns AS purchase_returns
-            INNER JOIN operations_purchase_receipt_items AS receipt_items
-                ON receipt_items.id = NEW.purchase_receipt_item_id
-                AND receipt_items.tenant_id = NEW.tenant_id
-                AND receipt_items.workspace_id = NEW.workspace_id
-                AND receipt_items.purchase_order_item_id = NEW.purchase_order_item_id
-            INNER JOIN operations_purchase_receipts AS receipts
-                ON receipts.id = receipt_items.receipt_id
-                AND receipts.tenant_id = receipt_items.tenant_id
-                AND receipts.workspace_id = receipt_items.workspace_id
-            INNER JOIN operations_purchase_order_items AS order_items
-                ON order_items.id = NEW.purchase_order_item_id
-                AND order_items.tenant_id = NEW.tenant_id
-                AND order_items.workspace_id = NEW.workspace_id
-                AND order_items.purchase_order_id = purchase_returns.purchase_order_id
-            WHERE purchase_returns.id = NEW.purchase_return_id
-                AND purchase_returns.tenant_id = NEW.tenant_id
-                AND purchase_returns.workspace_id = NEW.workspace_id
-                AND receipts.purchase_order_id = purchase_returns.purchase_order_id
-        ) THEN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM operations_purchase_returns AS purchase_returns
+        INNER JOIN operations_purchase_order_items AS order_items
+            ON order_items.id = NEW.purchase_order_item_id
+            AND order_items.tenant_id = NEW.tenant_id
+            AND order_items.workspace_id = NEW.workspace_id
+            AND order_items.purchase_order_id = purchase_returns.purchase_order_id
+        WHERE purchase_returns.id = NEW.purchase_return_id
+            AND purchase_returns.tenant_id = NEW.tenant_id
+            AND purchase_returns.workspace_id = NEW.workspace_id
+            AND (
+                NEW.purchase_receipt_item_id IS NULL
+                OR EXISTS (
+                    SELECT 1
+                    FROM operations_purchase_receipt_items AS receipt_items
+                    INNER JOIN operations_purchase_receipts AS receipts
+                        ON receipts.id = receipt_items.receipt_id
+                        AND receipts.tenant_id = receipt_items.tenant_id
+                        AND receipts.workspace_id = receipt_items.workspace_id
+                        AND receipts.purchase_order_id = purchase_returns.purchase_order_id
+                    WHERE receipt_items.id = NEW.purchase_receipt_item_id
+                        AND receipt_items.tenant_id = NEW.tenant_id
+                        AND receipt_items.workspace_id = NEW.workspace_id
+                        AND receipt_items.purchase_order_item_id = NEW.purchase_order_item_id
+                )
+            )
+    ) THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'purchase return receipt allocation must match its purchase order and item';
+            SET MESSAGE_TEXT = 'purchase return line must match its purchase order, order item, and optional receipt item';
+    END IF;
+END
+SQL);
+
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_purchase_returns_ledger_initial_null
+BEFORE INSERT ON operations_purchase_returns
+FOR EACH ROW
+BEGIN
+    IF NEW.ledger_entry_id IS NOT NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'purchase return must be created without a financial journal link';
     END IF;
 END
 SQL);
@@ -284,10 +302,14 @@ SQL);
 
     public function down(): void
     {
-        if (Schema::hasTable('operations_purchase_return_items')
-            && DB::table('operations_purchase_return_items')->exists()) {
+        $hasReturnItems = Schema::hasTable('operations_purchase_return_items')
+            && DB::table('operations_purchase_return_items')->exists();
+        $hasReturns = Schema::hasTable('operations_purchase_returns')
+            && DB::table('operations_purchase_returns')->exists();
+
+        if ($hasReturnItems || $hasReturns) {
             throw new RuntimeException(
-                'Purchase return item rows are immutable stock and accounting evidence; retain or export them before removing their database guards.',
+                'Purchase return headers and lines are immutable stock and accounting evidence; retain or export them before removing their database guards.',
             );
         }
 

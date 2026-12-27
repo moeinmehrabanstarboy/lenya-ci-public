@@ -4679,3 +4679,9 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Expanded the database insert guard to validate every purchase return line, including cash-return lines without a receipt allocation: the order item must belong to the purchase order referenced by its return header. When a receipt ID is present, the receipt item must also belong to that same order and exact order item.
 - Added a header insert-state trigger so direct inserts cannot pre-forge `ledger_entry_id`; the only valid financial link remains the one-time verified update after an immutable refund/credit-note record is created.
 - Added a direct SQL regression for cross-order return-line insertion with a null receipt item, alongside the foreign receipt allocation case.
+
+
+### Engine-specific trigger SQL correction — 2026-12-27
+
+- Replaced the prior assembled trigger block with explicit SQLite and MySQL implementations. SQLite now uses `WHEN ... BEGIN SELECT RAISE(...)`, while MySQL uses `BEGIN IF ... SIGNAL ... END IF; END`; the scope rule is identical on both engines and applies to all return lines, whether or not a receipt item is supplied.
+- Added a direct regression for an unallocated line that references an order item from a different purchase order. This fix supersedes the earlier mixed-engine SQL in commit `5ebf15cbb6882b0e8c3b28858b73a4ab6fb0ee94`; no tests are claimed for that intermediate migration.
