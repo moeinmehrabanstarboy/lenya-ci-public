@@ -165,6 +165,17 @@ test('continuous scans increment matching products and suppress duplicate camera
     assert.equal(session.queue[0].quantity, '2');
 });
 
+test('session camera frame history has a hard capacity under rapid unique detections', () => {
+    const session = new MultiScanSession({ maxEntries: 400, dedupeWindowMs: 850 });
+
+    for (let index = 0; index < 300; index += 1) {
+        session.add({ value: 'CAMERA-UNIQUE-' + index, source: 'camera' }, { status: 'unknown' }, 1000 + index);
+    }
+
+    assert.equal(session.recentCameraValues.size, 256);
+    assert.equal(session.scannedCount, 300);
+});
+
 test('unknown products remain visible and undo restores the exact previous queue', () => {
     const session = new MultiScanSession();
     const known = { status: 'matched', product: { id: 11, sku: 'SKU-11', name: 'Known' } };
@@ -178,7 +189,354 @@ test('unknown products remain visible and undo restores the exact previous queue
     assert.equal(session.scannedCount, 1);
 });
 
+test('fractional scan quantity increments remain exact and enforce the per-line ceiling', () => {
+    const session = new MultiScanSession();
+    const product = { status: 'matched', product: { id: 880, sku: 'QTY-880', name: 'Fractional product' } };
+    const first = session.add({ value: 'QTY-880-A', source: 'usb' }, product, 100).line;
+    assert.equal(session.setQuantity(first.id, '0.1'), true);
+
+    const incremented = session.add({ value: 'QTY-880-B', source: 'usb' }, product, 200);
+    assert.equal(incremented.status, 'incremented');
+    assert.equal(incremented.line.quantity, '1.1');
+
+    assert.equal(session.setQuantity(first.id, '999999999.9999'), true);
+    const capped = session.add({ value: 'QTY-880-C', source: 'usb' }, product, 300);
+    assert.equal(capped.status, 'quantity-limit');
+    assert.equal(capped.line.quantity, '999999999.9999');
+    assert.equal(session.queue[0].quantity, '999999999.9999');
+});
+
+test('session total quantity sums four-decimal lines without float drift', () => {
+    const session = new MultiScanSession({ duplicatePolicy: 'separate' });
+    const lines = [10, 11, 12].map((id, index) => session.add(
+        { value: 'QTY-TOTAL-' + id, source: 'usb' },
+        { status: 'matched', product: { id, sku: 'QTY-' + id, name: 'Quantity ' + id } },
+        100 + index,
+    ).line);
+
+    session.setQuantity(lines[0].id, '0.1');
+    session.setQuantity(lines[1].id, '0.2');
+    session.setQuantity(lines[2].id, '0.3');
+    assert.equal(session.totalQuantity, 0.6);
+});
+
 test('quantity edits, item removal and multi-remove are undoable', () => {
+    const session = new MultiScanSession({ duplicatePolicy: 'separate' });
+    const first = session.add({ value: '001', source: 'usb' }, null, 1).line;
+    const second = session.add({ value: '002', source: 'usb' }, null, 2).line;
+    assert.equal(session.setQuantity(first.id, '2.5'), true);
+    assert.throws(() => session.setQuantity(first.id, '0.00001'));
+    assert.equal(session.totalQuantity, 3.5);
+    assert.equal(session.remove(second.id), true);
+    assert.equal(session.uniqueCount, 1);
+    assert.equal(session.undo(), true);
+    assert.equal(session.uniqueCount, 2);
+    assert.equal(session.queue[0].quantity, '2.5');
+    assert.equal(session.removeMany([first.id, second.id]), 2);
+    assert.equal(session.uniqueCount, 0);
+});
+
+test('pause, resume, cancel and apply control session lifecycle', () => {
+    const paused = new MultiScanSession();
+    paused.pause();
+    assert.equal(paused.add({ value: 'ABC', source: 'usb' }).status, 'inactive');
+    paused.resume();
+    paused.add({ value: 'ABC', source: 'usb' });
+    const applied = paused.complete();
+    assert.equal(applied.length, 1);
+    assert.equal(paused.add({ value: 'DEF', source: 'usb' }).status, 'inactive');
+    const cancelled = new MultiScanSession();
+    cancelled.add({ value: 'ABC', source: 'usb' });
+    assert.equal(cancelled.cancel(), true);
+    assert.equal(cancelled.complete(), null);
+    assert.equal(cancelled.uniqueCount, 0);
+});
+
+import { KeyboardWedgeAdapter } from '../../../resources/js/lib/universal-scanner-core.mjs';
+
+test('keyboard wedge adapter requires its own field and a configured terminator', () => {
+    const adapter = new KeyboardWedgeAdapter({ minLength: 4, maxInterKeyDelayMs: 100 });
+
+    assert.equal(adapter.push('0', 100).buffer, '0');
+    assert.equal(adapter.push('0', 120).buffer, '00');
+    assert.equal(adapter.push('1', 140).buffer, '001');
+    assert.equal(adapter.push('2', 160).buffer, '0012');
+    assert.equal(adapter.push('Enter', 180).scan, '0012');
+    assert.equal(adapter.buffer, '');
+});
+
+test('keyboard wedge adapter maps Ctrl+] to the GS1 FNC1 separator', () => {
+    const adapter = new KeyboardWedgeAdapter({ minLength: 4, maxInterKeyDelayMs: 100 });
+    const prefix = ']C1010003600029145210LOT-42';
+
+    let timestamp = 100;
+    for (const character of prefix) {
+        adapter.push(character, timestamp);
+        timestamp += 10;
+    }
+
+    const separator = adapter.push(']', timestamp, { ctrlKey: true });
+    assert.equal(separator.handled, true);
+    assert.equal(separator.buffer, prefix + '\x1d');
+
+    const date = '17251231';
+    for (const character of date) {
+        adapter.push(character, timestamp += 10);
+    }
+
+    const expected = prefix + '\x1d' + date;
+    assert.equal(adapter.push('Enter', timestamp + 10).scan, expected);
+    assert.equal(adapter.buffer, '');
+});
+
+test('keyboard wedge adapter resets human-paced or modifier key sequences', () => {
+    const adapter = new KeyboardWedgeAdapter({ maxInterKeyDelayMs: 80 });
+    adapter.push('A', 100);
+    assert.equal(adapter.push('B', 250).buffer, 'B');
+    assert.equal(adapter.push('C', 270, { ctrlKey: true }).buffer, '');
+    assert.equal(adapter.push('Tab', 300).scan, null);
+});
+
+test('keyboard wedge adapter clamps oversized minimum and maximum payload lengths', () => {
+    const adapter = new KeyboardWedgeAdapter({ minLength: 600, maxLength: 700 });
+
+    assert.equal(adapter.minLength, 512);
+    assert.equal(adapter.maxLength, 512);
+
+    for (let index = 0; index < 512; index += 1) {
+        assert.equal(adapter.push('A', 100 + index).overflow, undefined);
+    }
+
+    assert.equal(adapter.push('B', 612).overflow, true);
+});
+
+test('keyboard wedge adapter caps payload length and supports suffix terminators', () => {
+    const adapter = new KeyboardWedgeAdapter({ minLength: 3, maxLength: 4, terminators: ['Enter', 'Tab'] });
+    for (let index = 0; index < 4; index += 1) adapter.push(String(index), 100 + index * 10);
+    assert.equal(adapter.push('5', 150).overflow, true);
+
+    adapter.push('A', 200);
+    adapter.push('B', 210);
+    adapter.push('C', 220);
+    assert.equal(adapter.push('Tab', 230).scan, 'ABC');
+});
+
+
+test('continuous scans collect every distinct barcode for the same product', () => {
+    const session = new MultiScanSession();
+    const product = { status: 'matched', product: { id: 21, sku: 'SKU-21', name: 'Multi-code item' } };
+    const first = session.add({ value: '0001', source: 'usb' }, product, 100).line;
+    const second = session.add({ value: '0002', source: 'usb' }, product, 200);
+
+    assert.equal(second.status, 'incremented');
+    assert.deepEqual(second.line.scannedValues, ['0001', '0002']);
+    assert.equal(second.line.quantity, '2');
+    assert.deepEqual(session.undo() ? session.queue[0].scannedValues : [], ['0001']);
+});
+
+
+test('continuous scans preserve the detected format for each barcode on one product', () => {
+    const session = new MultiScanSession();
+    const product = { status: 'matched', product: { id: 22, sku: 'SKU-22', name: 'Multi-format item' } };
+    session.add({ value: '5901234123457', format: 'EAN-13', source: 'usb' }, product, 100);
+    const second = session.add({ value: '036000291452', format: 'UPC-A', source: 'usb' }, product, 200);
+
+    assert.deepEqual(second.line.scannedCodes, [
+        { value: '5901234123457', format: 'EAN-13' },
+        { value: '036000291452', format: 'UPC-A' },
+    ]);
+});
+
+
+test('incrementing a production material scan refreshes the latest server allowance', () => {
+    const session = new MultiScanSession();
+    const first = session.add(
+        { value: '036000291452', format: 'UPC-A', source: 'usb' },
+        { status: 'matched', product: { id: 700, name: 'Raw material', remaining_quantity: '10.0000' } },
+        100,
+    );
+    const second = session.add(
+        { value: '036000291452', format: 'UPC-A', source: 'usb' },
+        { status: 'matched', product: { id: 700, name: 'Raw material', remaining_quantity: '7.0000' } },
+        200,
+    );
+
+    assert.equal(first.line.remainingQuantity, '10.0000');
+    assert.equal(second.line.quantity, '2');
+    assert.equal(second.line.remainingQuantity, '7.0000');
+});
+
+
+test('ZXing reader formats are accepted and retain canonical names', () => {
+    const cases = [
+        ['Code 93', 'Code 93', 'CODE93-ITEM-01'],
+        ['MicroQRCode', 'Micro QR Code', 'MICRO-QR-0001'],
+        ['PDF417', 'PDF417', 'PDF417-ITEM-01'],
+        ['Aztec', 'Aztec', 'AZTEC-ITEM-01'],
+        ['DataBar', 'GS1 DataBar', '09506000134352'],
+        ['DataBarExp', 'GS1 DataBar Expanded', '09506000134352'],
+        ['DataBar Expanded', 'GS1 DataBar Expanded', '09506000134352'],
+        ['DataBarLtd', 'GS1 DataBar Limited', '09506000134352'],
+        ['DataBar Limited', 'GS1 DataBar Limited', '09506000134352'],
+        ['GS1 DataBar', 'GS1 DataBar', '09506000134352'],
+        ['GS1 DataBar Expanded', 'GS1 DataBar Expanded', '09506000134352'],
+        ['GS1 DataBar Limited', 'GS1 DataBar Limited', '09506000134352'],
+    ];
+
+    for (const [inputFormat, expectedFormat, value] of cases) {
+        const result = validateScanValue(value, inputFormat);
+        assert.equal(result.format, expectedFormat);
+    }
+    assert.equal(validateScanValue('PDF417-ITEM-01', 'PDF417').kind, 'opaque-payload');
+    assert.equal(validateScanValue('CODE93-ITEM-01', 'Code 93').kind, 'product-code');
+});
+
+
+test('GS1 lot, expiry, serial and GTIN metadata survives in the scan queue', () => {
+    const session = new MultiScanSession();
+    const raw = ']C1010003600029145210LOT-42\x1d17251231\x1d21SERIAL-001';
+    const metadata = {
+        '01': '00036000291452',
+        '10': 'LOT-42',
+        '17': '251231',
+        '21': 'SERIAL-001',
+    };
+    const first = session.add(
+        { value: raw, format: 'GS1-128', source: 'camera' },
+        {
+            status: 'matched',
+            matched_by: 'gs1_gtin',
+            product: {
+                id: 501,
+                sku: 'SKU-501',
+                name: 'Traceable item',
+                gs1: metadata,
+            },
+        },
+        100,
+    );
+    assert.deepEqual(first.line.gs1, metadata);
+    assert.equal(first.line.matchedBy, 'gs1_gtin');
+
+    const second = session.add(
+        { value: raw, format: 'GS1-128', source: 'hid' },
+        {
+            status: 'matched',
+            matched_by: 'gs1_gtin',
+            product: {
+                id: 501,
+                sku: 'SKU-501',
+                name: 'Traceable item',
+                gs1: { ...metadata, '10': 'LOT-43' },
+            },
+        },
+        200,
+    );
+    assert.equal(second.line.gs1['10'], 'LOT-43');
+    assert.equal(second.line.quantity, '2');
+});
+
+
+test('GS1 lot and expiry attributes keep separate product batches in the scan queue', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 501, sku: 'RAW-501', name: 'Raw material' },
+    };
+    const lotA = '(01)09506000134352(10)LOT-A(17)260101';
+    const lotB = '(01)09506000134352(10)LOT-B(17)260201';
+
+    const first = session.add({ value: lotA, format: 'GS1-128', source: 'usb' }, product, 100);
+    const second = session.add({ value: lotB, format: 'GS1-128', source: 'usb' }, product, 200);
+    const repeated = session.add({ value: lotA, format: 'GS1-128', source: 'usb' }, product, 300);
+
+    assert.equal(first.status, 'added');
+    assert.equal(second.status, 'added');
+    assert.equal(repeated.status, 'incremented');
+    assert.equal(session.uniqueCount, 2);
+    assert.deepEqual(session.queue.map((line) => line.gs1['10']), ['LOT-A', 'LOT-B']);
+    assert.equal(session.queue[0].quantity, '2');
+});
+
+test('GS1 serial numbers stay as individual units and repeated serial scans never increment quantity', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 502, sku: 'SERIAL-502', name: 'Serialized item' },
+    };
+    const serialOne = '(01)09506000134352(21)SERIAL-0001';
+    const serialTwo = '(01)09506000134352(21)SERIAL-0002';
+
+    const first = session.add({ value: serialOne, format: 'GS1-128', source: 'usb' }, product, 100);
+    const repeated = session.add({ value: serialOne, format: 'GS1-128', source: 'usb' }, product, 200);
+    const second = session.add({ value: serialTwo, format: 'GS1-128', source: 'usb' }, product, 300);
+
+    assert.equal(first.status, 'added');
+    assert.equal(repeated.status, 'duplicate-ignored');
+    assert.equal(second.status, 'added');
+    assert.equal(session.uniqueCount, 2);
+    assert.equal(session.queue[0].serialized, true);
+    assert.equal(session.queue[0].quantity, '1');
+    assert.equal(session.queue[1].gs1['21'], 'SERIAL-0002');
+    assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
+});
+
+test('GRAI returnable assets are serialized units in the scan queue', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 503, sku: 'RETURNABLE-503', name: 'Returnable asset' },
+    };
+    const grai = '(8003)00036000291452ASSET-RETURN-01';
+
+    const first = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 100);
+    const repeated = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 200);
+
+    assert.equal(first.status, 'added');
+    assert.equal(first.line.serialized, true);
+    assert.equal(repeated.status, 'duplicate-ignored');
+    assert.equal(session.uniqueCount, 1);
+    assert.equal(session.queue[0].quantity, '1');
+    assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
+});
+
+test('unknown GS1 scans retain their parsed traceability attributes for review', () => {
+    const session = new MultiScanSession();
+    const raw = '(01)09506000134352(10)UNMATCHED-LOT(17)260301';
+    const result = session.add(
+        { value: raw, format: 'GS1-128', source: 'usb' },
+        { status: 'unknown' },
+        100,
+    );
+
+    assert.equal(result.status, 'unknown');
+    assert.equal(result.line.gs1['10'], 'UNMATCHED-LOT');
+    assert.equal(result.line.gs1['17'], '260301');
+});
+
+
+test('GS1 GRAI/GIAI/ITIP identifiers preserve individual asset and piece identity', () => {
+    const session = new MultiScanSession();
+    const product = { status: 'matched', product: { id: 700, sku: 'ASSET-700', name: 'Tracked asset' } };
+    const grai = '(01)00036000291452(8003)00036000291452ASSET-01';
+    const giai = '(01)00036000291452(8004)ASSET-INDIVIDUAL-01';
+    const itip = '(8006)000360002914520001';
+
+    const first = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 100);
+    const repeated = session.add({ value: grai, format: 'GS1-128', source: 'usb' }, product, 200);
+    const second = session.add({ value: giai, format: 'GS1-128', source: 'usb' }, product, 300);
+    const third = session.add({ value: itip, format: 'GS1-128', source: 'usb' }, product, 400);
+
+    assert.equal(first.status, 'added');
+    assert.equal(repeated.status, 'duplicate-ignored');
+    assert.equal(second.status, 'added');
+    assert.equal(third.status, 'added');
+    assert.equal(session.uniqueCount, 3);
+    assert.equal(session.queue[0].serialized, true);
+    assert.equal(session.queue[1].serialized, true);
+    assert.equal(session.queue[2].serialized, true);
+});
+
     const session = new MultiScanSession({ duplicatePolicy: 'separate' });
     const first = session.add({ value: '001', source: 'usb' }, null, 1).line;
     const second = session.add({ value: '002', source: 'usb' }, null, 2).line;
