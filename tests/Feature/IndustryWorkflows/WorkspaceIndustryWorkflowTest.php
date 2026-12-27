@@ -1032,7 +1032,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     'duration_minutes' => 30,
                 ],
                 '2027-01-15 18:00:00',
-
+            ],
         ];
 
         $expectedTotal = 0;
