@@ -249,11 +249,11 @@ await test(
         );
         assert.match(
             workflowService,
-            /\$isAutoServiceOrder && \$hasScheduledAt !== \$hasDuration/,
+            /\$requiresScheduledResources && \$hasScheduledAt !== \$hasDuration/,
         );
         assert.match(
             workflowService,
-            /\$isAutoServiceOrder && \$hasScheduledAt && \$hasDuration/,
+            /\$requiresScheduledResources && \$hasScheduledAt && \$hasDuration/,
         );
         assert.match(workflowService, /'scheduled_at' => \$updatedScheduledAt/);
     },
