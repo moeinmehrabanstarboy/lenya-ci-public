@@ -79,6 +79,71 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
         ]);
     }
 
+    public function test_workspace_member_can_view_pack_metadata_but_cannot_manage_installation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $member = $this->addMember($tenant, $workspace, 'pack-read-only-member');
+
+        $session = ['current_tenant_id' => $tenant->getKey()];
+        $this->actingAs($member)
+            ->withSession($session)
+            ->get(route('workspaces.industry-packs.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-packs/index')
+                ->where('pack.id', 'commercial.retail')
+                ->where('installation.status', 'active')
+                ->where('canManage', false)
+            );
+
+        $eventCount = DB::table('industry_pack_installation_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $this->actingAs($member)
+            ->withSession($session)
+            ->patch(route('workspaces.industry-packs.settings', $workspace), [
+                'settings' => [
+                    'default_period' => 'quarter',
+                    'compare_previous_period' => true,
+                ],
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($member)
+            ->withSession($session)
+            ->patch(route('workspaces.industry-packs.configure', $workspace), [
+                'optional_modules' => [],
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($member)
+            ->withSession($session)
+            ->post(route('workspaces.industry-packs.enable', $workspace))
+            ->assertForbidden();
+
+        $this->actingAs($member)
+            ->withSession($session)
+            ->post(route('workspaces.industry-packs.disable', $workspace))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('industry_pack_installations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'pack_id' => 'commercial.retail',
+            'status' => 'active',
+            'revision' => 1,
+        ]);
+        $this->assertSame(
+            $eventCount,
+            DB::table('industry_pack_installation_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+    }
+
     public function test_quota_read_only_workspace_hides_industry_pack_write_controls(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
@@ -194,6 +259,22 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
                 ->where('pack.id', 'commercial.retail')
                 ->where('installation.status', 'active')
             );
+    }
+
+    private function addMember($tenant, $workspace, string $suffix): User
+    {
+        $member = User::factory()->create([
+            'email' => $suffix.'@example.com',
+        ]);
+
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        return $member;
     }
 
     private function createBusinessWorkspace(): array
