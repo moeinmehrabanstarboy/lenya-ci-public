@@ -461,11 +461,13 @@ test('multi-scan barcode registration reports partial failures and refreshes the
     const batch = productBarcodeManager.slice(start, end);
 
     assert.match(batch, /if \(!canManage \|\| busy\) return/);
+    assert.match(productBarcodeManager, /prepareProductBarcode\(barcodeValue, barcodeFormat\)/);
     assert.match(batch, /const failures: string\[\] = \[\]/);
     assert.match(batch, /for \(const scanned of unique\.values\(\)\)/);
     assert.match(batch, /await request\(endpoint, 'POST'/);
+    assert.match(batch, /prepareProductBarcode\(scanned\.value, scanned\.format\)/);
     assert.match(batch, /const payload = await request\(endpoint, 'GET'\)/);
-    assert.match(batch, /failures\.slice\(0, 3\)/);
+    assert.match(batch, /distinctFailures\.slice\(0, 3\)/);
     assert.match(batch, /refreshFailed/);
     assert.doesNotMatch(batch, /await addBarcode\(/);
 });
