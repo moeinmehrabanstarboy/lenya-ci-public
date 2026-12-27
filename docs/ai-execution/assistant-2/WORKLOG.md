@@ -599,3 +599,15 @@
 - No backend authorization, branding, upload, industry-pack installation/configuration, or persistence changed.
 - Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security validation remain required.
 - NEXT_ACTION: continue the remaining workspace/admin route and accessible interaction audit.
+
+
+## Assistant 2 UX — Shared menu, navigation and toggle targets — 2026-12-26
+
+- Added 44px minimum height to Dropdown Menu item, checkbox item, radio item and submenu trigger.
+- Added 44px minimum height to SelectItem and both Select overflow controls.
+- Added 44px minimum height to Navigation Menu triggers and links.
+- Added 44px minimum height and width to the shared Toggle base so ToggleGroup items inherit the target.
+- Extended `lenya-design-system.test.mjs` to assert source-level sizing contracts for all affected shared primitives.
+- No item behavior, selection semantics, keyboard handling, state, routes or business logic changed.
+- Exact-head formatting, frontend tests/build, Browser/Axe, MySQL and Security still require verification.
+- NEXT_ACTION: continue the shared component accessibility inventory and route-level visual acceptance.
