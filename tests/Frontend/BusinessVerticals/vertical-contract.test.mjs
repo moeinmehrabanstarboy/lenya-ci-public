@@ -1482,7 +1482,7 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.match(financeKit, /return\s*\(\s*<Card/);
     assert.match(
         organizationSection,
-        /<Card\s+forceCollapsible/,
+        /<Card\s+data-lenya-tour-target=\{tourTarget\}\s+forceCollapsible/,
         'Organization cards must remain collapsible when their form is owned by a parent.',
     );
     assert.match(card, /forceCollapsible=\{forceCollapsible\}/);

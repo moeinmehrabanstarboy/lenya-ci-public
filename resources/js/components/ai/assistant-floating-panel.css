@@ -319,8 +319,8 @@
 }
 
 .flame-assistant-panel__chat #ai-message-composer {
-    height: 40px;
-    min-height: 40px;
+    height: 44px;
+    min-height: 44px;
     max-height: 144px;
     overflow-y: hidden;
     line-height: 1.6;
@@ -727,7 +727,7 @@
 }
 
 .flame-assistant-panel__chat #ai-message-composer {
-    min-height: 42px;
+    min-height: 44px;
     padding: 10px 14px;
 }
 
@@ -794,7 +794,7 @@
     }
 
     .flame-assistant-panel__chat #ai-message-composer {
-        min-height: 38px;
+        min-height: 44px;
         max-height: 104px;
         padding: 8px 11px;
         font-size: 13px;

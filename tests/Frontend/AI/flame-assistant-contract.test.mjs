@@ -171,14 +171,14 @@ void test('launcher flame and microphone have separate spacing', () => {
 void test('text composer stays compact and expands without growing past its limit', () => {
     assert.ok(composer.includes('rows={1}'));
     assert.ok(composer.includes('textarea.scrollHeight'));
-    assert.ok(composer.includes('min-h-10'));
+    assert.ok(composer.includes('min-h-11'));
     assert.ok(composer.includes('max-h-36'));
     const resizeLogic = composer.slice(
         composer.indexOf('const nextHeight'),
         composer.indexOf('textarea.style.overflowY'),
     );
     assert.ok(resizeLogic.includes('144'));
-    assert.ok(panelStyles.includes('height: 40px;'));
+    assert.ok(panelStyles.includes('height: 44px;'));
     assert.ok(panelStyles.includes('max-height: 144px;'));
     assert.ok(composer.includes('rounded-[1.25rem]'));
     assert.ok(composer.includes('text-[13px]'));

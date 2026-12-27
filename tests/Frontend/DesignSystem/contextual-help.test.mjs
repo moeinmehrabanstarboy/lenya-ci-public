@@ -907,7 +907,7 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
     assert.match(
         guide,
-        /resolveContextualSpotlightTargets\(\s*currentPath,\s*\{\s*canManage:\s*props\.canManage,?\s*\}\s*\)/,
+        /resolveContextualSpotlightTargets\(\s*currentPath,\s*\{\s*canManage:\s*props\.canManage,\s*canManageConfiguration:\s*props\.canManageConfiguration,\s*canCreate:\s*props\.canCreate,?\s*\}\s*\)/,
         'Route Spotlights must use the active page management permission',
     );
     assert.match(guide, /canCreate:\s*props\.canCreate/);
@@ -2840,7 +2840,11 @@ void test('contextual help resolves Workspace vertical routes to published guide
         ],
         [
             '/workspaces/12/branch-reports?period=month',
-            ['workspace-overview', 'workspace-actions', 'workspace-list'],
+            [
+                'branch-reports-overview',
+                'branch-reports-filters',
+                'branch-reports-results',
+            ],
             branchReportsPage,
         ],
         [
@@ -3427,15 +3431,15 @@ void test('branch pages expose targets for contextual workspace spotlights', () 
 
     assert.match(
         branchReportsPage,
-        /<header[^>]*data-lenya-tour-target="workspace-overview"/,
+        /<header[^>]*data-lenya-tour-target="branch-reports-overview"/,
     );
     assert.match(
         branchReportsPage,
-        /<form[^>]*data-lenya-tour-target="workspace-actions"/,
+        /<form[^>]*data-lenya-tour-target="branch-reports-filters"/,
     );
     assert.match(
         branchReportsPage,
-        /<section[^>]*data-lenya-tour-target="workspace-list"/,
+        /<section[^>]*data-lenya-tour-target="branch-reports-results"/,
     );
 });
 
@@ -3820,8 +3824,9 @@ void test('Gaming and restaurant reservation guidance is localized and announced
             supportedLocales.length,
             localeKey + ' must exist in every supported locale',
         );
-        assert.ok(
-            source.includes("translate(locale, '" + localeKey + "')"),
+        assert.match(
+            source,
+            new RegExp("translate\\(\\s*locale,\\s*['\"]" + localeKey.replaceAll('.', '\\.') + "['\"]\\s*\\)"),
             localeKey + ' must be rendered on the actual page',
         );
 
@@ -4035,10 +4040,9 @@ void test('Hospitality room setup and nightly rate guidance is localized and ass
             supportedLocales.length,
             localeKey + ' must exist in every supported locale',
         );
-        assert.ok(
-            hospitalityOverviewPage.includes(
-                "translate(locale, '" + localeKey + "')",
-            ),
+        assert.match(
+            hospitalityOverviewPage,
+            new RegExp("translate\\(\\s*locale,\\s*['\"]" + localeKey.replaceAll('.', '\\.') + "['\"]\\s*\\)"),
             localeKey + ' must render on the real Hospitality page',
         );
         const handlerAt = hospitalityOverviewPage.indexOf(
