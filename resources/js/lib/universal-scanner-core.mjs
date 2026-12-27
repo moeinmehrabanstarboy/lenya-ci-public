@@ -480,8 +480,7 @@ export function parseGs1ElementString(input, { currentYear = new Date().getUTCFu
             offset = end;
         }
         validateGs1Associations(result);
-        validateGs1Associations(result);
-    return result;
+        return result;
     }
 
     let offset = 0;
@@ -515,6 +514,7 @@ export function parseGs1ElementString(input, { currentYear = new Date().getUTCFu
 
         addElement(ai, data);
     }
+    validateGs1Associations(result);
     return result;
 }
 
