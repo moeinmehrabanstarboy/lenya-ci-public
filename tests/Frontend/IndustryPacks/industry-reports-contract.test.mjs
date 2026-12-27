@@ -319,9 +319,10 @@ await test(
             distributionStart,
         );
         assert.ok(carWashReport, 'Expected the Car Wash analytics block.');
-        assert.match(carWashReport[1], /'status'/);
-        assert.match(carWashReport[1], /'scheduled_at'/);
-        assert.match(carWashReport[1], /details->duration_minutes/);
+        assert.ok(carWashReport.length > 0, 'Expected a non-empty Car Wash analytics block.');
+        assert.match(carWashReport, /'status'/);
+        assert.match(carWashReport, /'scheduled_at'/);
+        assert.match(carWashReport, /details->duration_minutes/);
         for (const privateField of [
             'vehicle_plate',
             'vehicle_type',
@@ -331,7 +332,7 @@ await test(
             'contact_name',
             'contact_phone',
         ]) {
-            assert.doesNotMatch(carWashReport[1], new RegExp(privateField));
+            assert.doesNotMatch(carWashReport, new RegExp(privateField));
         }
 
         const aggregateDomains = reportService.match(
