@@ -341,6 +341,7 @@ await test(
     () => {
         const restrictedDomains = [
             'auto_service',
+            'car_wash',
             'after_sales',
             'insurance_agency',
             'sports_facility',
