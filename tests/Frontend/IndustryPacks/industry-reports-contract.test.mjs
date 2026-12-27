@@ -9,6 +9,9 @@ const reportPage = read('resources/js/pages/workspaces/industry-workflows/report
 const reportService = read('app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php');
 const reportRoutes = read('routes/industry-workflows.php');
 const reportController = read('app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php');
+const workflowPage = read('resources/js/pages/workspaces/industry-workflows/index.tsx');
+const workflowCatalog = read('app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php');
+const workflowService = read('app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php');
 
 await test('Insurance report renders branch-scoped aggregate policy and claim metrics', () => {
     assert.match(reportPage, /type InsuranceAnalytics = \{/);
@@ -115,6 +118,24 @@ await test('Auto Service report includes branch-scoped aggregate approved labor 
     }
     assert.match(serviceOrderProjection[1], /promised_date/);
     assert.match(reportService, /countMissingServiceEvidence/);
+});
+
+await test('Auto Service capacity scheduling exposes bay, technician, start and duration fields', () => {
+    const autoServiceDefinition = workflowCatalog.match(
+        /'auto_service' => \{([\\s\\S]*?)'sports_facility' => \{/,
+    );
+    assert.ok(autoServiceDefinition, 'Auto Service workflow definition must remain registered.');
+    for (const field of ['service_bay_name', 'scheduled_at', 'duration_minutes', 'technician']) {
+        assert.match(autoServiceDefinition[1], new RegExp("'" + field + "'"));
+    }
+
+    assert.match(workflowPage, /selectedRecordType\.fields\.map/);
+    assert.match(workflowPage, /field\.type/);
+    assert.match(workflowPage, /updateDetail\(field\.key, event\.target\.value\)/);
+    assert.match(workflowService, /\['auto_service', 'service_order'\] => \['service_bay_name', 'technician'\]/);
+    assert.match(workflowService, /\$isAutoServiceOrder && \$hasScheduledAt !== \$hasDuration/);
+    assert.match(workflowService, /\$isAutoServiceOrder && \$hasScheduledAt && \$hasDuration/);
+    assert.match(workflowService, /'scheduled_at' => \$updatedScheduledAt/);
 });
 
 await test('aggregate-only specialist reports never serialize or render individual record lists', () => {
