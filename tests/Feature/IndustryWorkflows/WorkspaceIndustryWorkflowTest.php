@@ -941,6 +941,52 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ],
                 '2027-01-15 10:45:00',
             ],
+            [
+                'commercial.auto_service',
+                'service_order',
+                [
+                    'vehicle_plate' => 'HH-AA-1001',
+                    'vehicle_model' => 'خودروی نمونه یک',
+                    'service_summary' => 'سرویس دوره‌ای',
+                    'service_bay_name' => 'باکس یک',
+                    'technician' => 'تکنسین الف',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 120,
+                ],
+                [
+                    'vehicle_plate' => 'HH-AA-1002',
+                    'vehicle_model' => 'خودروی نمونه دو',
+                    'service_summary' => 'بازرسی ترمز',
+                    'service_bay_name' => 'باکس یک',
+                    'technician' => 'تکنسین ب',
+                    'scheduled_at' => '2027-01-15 11:00:00',
+                    'duration_minutes' => 30,
+                ],
+                '2027-01-15 12:00:00',
+            ],
+            [
+                'commercial.auto_service',
+                'service_order',
+                [
+                    'vehicle_plate' => 'HH-AA-2001',
+                    'vehicle_model' => 'خودروی نمونه سه',
+                    'service_summary' => 'سرویس موتور',
+                    'service_bay_name' => 'باکس دو',
+                    'technician' => 'تکنسین مشترک',
+                    'scheduled_at' => '2027-01-15 13:00:00',
+                    'duration_minutes' => 60,
+                ],
+                [
+                    'vehicle_plate' => 'HH-AA-2002',
+                    'vehicle_model' => 'خودروی نمونه چهار',
+                    'service_summary' => 'بازبینی سیستم تعلیق',
+                    'service_bay_name' => 'باکس سه',
+                    'technician' => 'تکنسین مشترک',
+                    'scheduled_at' => '2027-01-15 13:30:00',
+                    'duration_minutes' => 30,
+                ],
+                '2027-01-15 14:00:00',
+            ],
         ];
 
         $expectedTotal = 0;
@@ -1034,6 +1080,38 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertDatabaseCount('industry_workflow_items', $expectedTotal);
             $this->assertDatabaseCount('industry_workflow_events', $expectedEvents);
         }
+    }
+
+    public function test_auto_service_planned_orders_require_a_complete_slot_and_an_assigned_resource(): void
+    {
+        [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $data = $this->autoServiceCaseData('industry-workflow.auto-schedule.required-fields.0001');
+        $data['details']['scheduled_at'] = '2027-01-15 10:00:00';
+
+        try {
+            $service->create($workspace, $branch, $owner, $data);
+            $this->fail('A planned Auto Service order must provide its duration together with its start time.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
+            $this->assertArrayHasKey('details.duration_minutes', $exception->errors());
+        }
+
+        $data['details']['duration_minutes'] = 60;
+
+        try {
+            $service->create($workspace, $branch, $owner, $data);
+            $this->fail('A planned Auto Service order must reserve a bay or an assigned technician.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.service_bay_name', $exception->errors());
+        }
+
+        $data['details']['technician'] = 'تکنسین برنامه‌ریزی‌شده';
+        $planned = $service->create($workspace, $branch, $owner, $data);
+
+        $this->assertSame('received', $planned->status);
+        $this->assertSame('2027-01-15 10:00:00', $planned->scheduled_at?->format('Y-m-d H:i:s'));
+        $this->assertSame('تکنسین برنامه‌ریزی‌شده', $planned->details['technician']);
     }
 
     public function test_insurance_claim_requires_a_same_branch_policy_and_an_in_period_report_date(): void
