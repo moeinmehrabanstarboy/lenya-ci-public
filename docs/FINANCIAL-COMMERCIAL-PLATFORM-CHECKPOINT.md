@@ -4685,3 +4685,13 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 
 - Replaced the prior assembled trigger block with explicit SQLite and MySQL implementations. SQLite now uses `WHEN ... BEGIN SELECT RAISE(...)`, while MySQL uses `BEGIN IF ... SIGNAL ... END IF; END`; the scope rule is identical on both engines and applies to all return lines, whether or not a receipt item is supplied.
 - Added a direct regression for an unallocated line that references an order item from a different purchase order. This fix supersedes the earlier mixed-engine SQL in commit `5ebf15cbb6882b0e8c3b28858b73a4ab6fb0ee94`; no tests are claimed for that intermediate migration.
+
+
+### Sales return database evidence protection — 2026-12-27
+
+- Added MySQL/SQLite preflight and database guards for sales-return lines: each line must point to a sale-order item belonging to its parent sales order; line updates/deletes are blocked.
+- Sales-return headers now reject pre-forged ledger links, edits to identity/order/idempotency/reason/actor/time fields, and deletion. The only permitted financial linkage is a one-time NULL-to-journal transition when an exact immutable financial_receivable_credit_notes row already references that return and journal.
+- Preserved the existing two-step sale-return accounting flow: a single first allocation of order_discount_amount is accepted while the header is unposted/unlinked, and a later verified journal link is accepted. Subsequent discount edits or journal rewrites are rejected.
+- Added a feature regression with a posted customer sale, successful return/credit note, a second sale in the same workspace, and direct SQL attempts to add a foreign order item, rewrite/delete return lines, retarget/delete the return header. Each attempt must fail and the original evidence must remain intact.
+- Exact-head SQLite/MySQL workflows and migration rollback/reapply are required before counting this stage as validated. No local PHP/database runtime was available in this session.
+- Prior exact-head financial-return guard migration 7d90b9eb45a34d0cc790ec76210fec71efd666f2 had MySQL initial migrations passing; full Laravel suite and rollback/reapply were still running at time this stage was prepared and are not represented as a pass for this new stage.
