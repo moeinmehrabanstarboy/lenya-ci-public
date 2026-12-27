@@ -571,3 +571,21 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted mission estimate approximately **84%**. Remaining: structured lot/serial/expiry allocations linked to immutable stock movement IDs; broader mandatory association/sector applicability validation and further verified GS1 AIs; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: collect current exact-head CI, continue standards-backed GS1 asset/traceability fields and scanner accessibility/device recovery, then finish the immutable inventory hand-off after owner-approved reconciliation with newer inventory contracts.
 - Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## GS1 mandatory-association parity — 2026-12-26
+
+- Implementation/test HEAD before checkpoint sync: d0e2f2a2c793b0052c7b4b716a45a51514aa966e.
+- Added identical PHP and JavaScript GS1 association checks:
+  - AI 7003, 7005, 7006, 7007, 7008, 7009, 7010 and 7011 require GTIN AI 01 or content identifier AI 02.
+  - AI 7004 requires GTIN AI 01 and batch/lot AI 10.
+  - AI 7020 requires production/service location AI 416 and either AI 01 or AI 8006.
+  - AI 7021 requires AI 01 or AI 8006.
+  - AI 7022 requires AI 7021 and either AI 01 or AI 8006.
+- Updated PHP and JS tests to use associated identifiers for valid sector data, reject missing associations, and preserve FNC1/parenthesized parsing. The empty numeric field in AI 7004 remains allowed per its official GS1 expression; its mandatory associations are still enforced.
+- Official GS1 references: AI 7003/7006/7007/7011 and their one-of GTIN/content association: https://ref.gs1.org/ai/7003, https://ref.gs1.org/ai/7006, https://ref.gs1.org/ai/7007, https://ref.gs1.org/ai/7011. AI 7004 requires GTIN plus batch/lot: https://ref.gs1.org/ai/7004. AI 7008/7009/7010 require GTIN/content association: https://ref.gs1.org/ai/7008, https://ref.gs1.org/ai/7009, https://ref.gs1.org/ai/7010. AI 7020/7021/7022 relationships: https://ref.gs1.org/ai/7020, https://ref.gs1.org/ai/7021, https://ref.gs1.org/ai/7022.
+- Static verification: both runtimes contain the association validator; frontend UI already displays AI 7004/7005/7008/7009/7010/7020/7021/7022. No local runtime test has been executed.
+- Exact-head Actions on d0e2f2a2c793b0052c7b4b716a45a51514aa966e: Tests 52030797542 pending; Operations MySQL 52030797558 pending; Security Audit 52030797551 pending/in progress. No suite pass claimed.
+- Live compare: 190 ahead / 39 behind development; merge base 750458485f80ac9a5798574208905e6bccbc0843. development observed at f56cb172f35ca4e46a74374233d278498b5d37e1. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
+- Remaining: CI green on final exact head; branch reconciliation against 39 newer development commits (no merge/rebase performed without explicit authorization); persistent lot/serial/expiry allocation linked to immutable stock movements; physical camera/HID and browser/mobile/Axe/screen-reader acceptance.
+- Continue only on feature/lenya-universal-scanner; no main edits, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
