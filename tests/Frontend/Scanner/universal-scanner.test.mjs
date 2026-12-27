@@ -311,6 +311,36 @@ test('GS1 seafood and production AIs validate numeric and X82 field bounds', () 
     assert.throws(() => parseGs1ElementString('(7008)COD'));
 });
 
+test('empty optional GS1 potency remains part of scan identity', () => {
+    const session = new MultiScanSession();
+    const product = {
+        status: 'matched',
+        product: { id: 7004, sku: 'SEAFOOD-7004', name: 'Seafood product' },
+    };
+    const gtin = '00036000291452';
+    const batch = 'LOT-FOOD';
+    const withEmptyPotency = ']C101' + gtin + '10' + batch + '\x1d7004';
+    const withoutPotency = ']C101' + gtin + '10' + batch;
+
+    const first = session.add(
+        { value: withEmptyPotency, format: 'GS1-128', source: 'usb' },
+        product,
+        100,
+    );
+    const second = session.add(
+        { value: withoutPotency, format: 'GS1-128', source: 'usb' },
+        product,
+        200,
+    );
+
+    assert.equal(first.status, 'added');
+    assert.equal(first.line.gs1['7004'], '');
+    assert.equal(second.status, 'added');
+    assert.equal(Object.hasOwn(second.line.gs1 ?? {}, '7004'), false);
+    assert.notEqual(first.line.identity, second.line.identity);
+    assert.equal(session.uniqueCount, 2);
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
