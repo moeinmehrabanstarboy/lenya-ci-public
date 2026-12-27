@@ -15,6 +15,7 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -1295,6 +1296,154 @@ final class CommerceSettlementReconciliationTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('credit_note_refund_id', $refundId)
             ->count());
+    }
+
+    public function test_database_rejects_mutation_and_deletion_of_all_settlement_evidence(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account, $warehouse, $product, $customer] = $this->createWorkspace();
+        $saleId = $this->createPostedSale(
+            $owner,
+            $workspace,
+            $warehouse,
+            $product,
+            $customer,
+            'EXT-ORDER-IMMUTABLE-SETTLEMENT-01',
+            'commerce-immutable-settlement-sale-0001',
+        );
+
+        $date = now('UTC')->toDateString();
+        $service = app(WorkspaceCommerceSettlementService::class);
+        $batch = $service->ingest((int) $workspace->getKey(), $owner, $this->batchPayload(
+            (int) $account->id,
+            $date,
+            [[
+                'line_type' => 'sale',
+                'line_reference' => 'IMMUTABLE-SALE-LINE-01',
+                'external_order_reference' => 'EXT-ORDER-IMMUTABLE-SETTLEMENT-01',
+                'gross_amount' => '10.0000',
+                'discount_amount' => '0.0000',
+            ]],
+            [
+                'gross_total' => '10.0000',
+                'discount_total' => '0.0000',
+                'fee_total' => '0.0000',
+                'refund_total' => '0.0000',
+                'adjustment_total' => '0.0000',
+                'net_payout' => '10.0000',
+            ],
+            'immutable-settlement-import-0001',
+            'IMMUTABLE-PAYOUT-REF-01',
+        ));
+
+        $lineId = (int) DB::table('financial_commerce_settlement_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('batch_id', $batch['id'])
+            ->where('line_reference', 'IMMUTABLE-SALE-LINE-01')
+            ->value('id');
+        $lineMatchId = $service->matchSaleLine(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $lineId,
+            $saleId,
+            $owner,
+        );
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',10.0000,USD,واریز تسویه تغییرناپذیر,IMMUTABLE-PAYOUT-REF-01',
+        ]);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('immutable-commerce-settlement-payout.csv', $csv),
+            (int) $account->id,
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        $bankMatchId = $service->linkBankPayout(
+            (int) $workspace->getKey(),
+            (int) $batch['id'],
+            $bankTransactionId,
+            $owner,
+        );
+
+        $evidence = [
+            [
+                'table' => 'financial_commerce_settlement_batches',
+                'id' => (int) $batch['id'],
+                'column' => 'net_payout',
+                'original' => '10.0000',
+                'tampered' => '99.0000',
+            ],
+            [
+                'table' => 'financial_commerce_settlement_lines',
+                'id' => $lineId,
+                'column' => 'net_amount',
+                'original' => '10.0000',
+                'tampered' => '99.0000',
+            ],
+            [
+                'table' => 'financial_commerce_settlement_line_matches',
+                'id' => $lineMatchId,
+                'column' => 'matched_amount',
+                'original' => '10.0000',
+                'tampered' => '99.0000',
+            ],
+            [
+                'table' => 'financial_commerce_settlement_bank_matches',
+                'id' => $bankMatchId,
+                'column' => 'matched_amount',
+                'original' => '10.0000',
+                'tampered' => '99.0000',
+            ],
+        ];
+
+        foreach ($evidence as $record) {
+            try {
+                DB::table($record['table'])
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $record['id'])
+                    ->update([$record['column'] => $record['tampered']]);
+                $this->fail($record['table'].' must reject direct updates.');
+            } catch (QueryException) {
+                $this->assertDatabaseHas($record['table'], [
+                    'id' => $record['id'],
+                    $record['column'] => $record['original'],
+                ]);
+            }
+
+            try {
+                DB::table($record['table'])
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $record['id'])
+                    ->delete();
+                $this->fail($record['table'].' must reject direct deletion.');
+            } catch (QueryException) {
+                $this->assertDatabaseHas($record['table'], ['id' => $record['id']]);
+            }
+        }
+
+        try {
+            (require database_path('migrations/2026_12_24_001100_create_financial_commerce_settlement_evidence.php'))->down();
+            $this->fail('Settlement evidence must prevent rollback of its immutable storage migration.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable financial data', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('financial_commerce_settlement_batches', [
+            'id' => $batch['id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertDatabaseHas('financial_commerce_settlement_line_matches', ['id' => $lineMatchId]);
+        $this->assertDatabaseHas('financial_commerce_settlement_bank_matches', ['id' => $bankMatchId]);
     }
 
     private function batchPayload(
