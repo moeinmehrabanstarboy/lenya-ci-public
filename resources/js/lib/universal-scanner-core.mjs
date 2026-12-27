@@ -55,7 +55,7 @@ const FORMAT_ALIASES = new Map([
 
 const GS1_FIXED_LENGTHS = Object.freeze({
     '00': 18, '01': 14, '02': 14, '03': 14,
-    '11': 6, '12': 6, '13': 6, '15': 6, '16': 6, '17': 6,
+    '11': 6, '12': 6, '13': 6, '15': 6, '16': 6, '17': 6, '7006': 6,
     '20': 2, '402': 17,
     '410': 13, '411': 13, '412': 13, '413': 13,
     '414': 13, '415': 13, '416': 13, '417': 13,
@@ -96,6 +96,9 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '421': { min: 4, max: 12, numericPrefix: 3, suffixCharacterSet: 'x' },
     '423': { min: 4, max: 15, numeric: true },
     '427': { min: 1, max: 3, characterSet: 'x' },
+    '7003': { min: 10, max: 10, numeric: true, validLengths: [10], dateTime: true },
+    '7007': { min: 6, max: 12, numeric: true, validLengths: [6, 12], datePair: true },
+    '7011': { min: 6, max: 10, numeric: true, validLengths: [6, 10], dateTime: true },
     '8002': { min: 1, max: 20, characterSet: 'x' },
     '8003': { min: 14, max: 30, numericPrefix: 14, prefixStartsWith: '0', suffixCharacterSet: 'x', checkDigitLength: 14 },
     '8004': { min: 1, max: 30, characterSet: 'x' },
@@ -112,9 +115,10 @@ const GS1_MEASURE_AI_PREFIXES = Object.freeze([
 ]);
 
 const GS1_X82_REGEX = /^[!%-?A-Z_a-z"]+$/u;
-const GS1_DATE_AIS = new Set(['11', '12', '13', '15', '16', '17']);
+const GS1_DATE_AIS = new Set(['11', '12', '13', '15', '16', '17', '7006']);
 const GS1_TRACEABILITY_AIS = Object.freeze([
     '00', '10', '11', '13', '15', '16', '17', '20', '21', '22', '250',
+    '7003', '7006', '7007', '7011',
     '8002', '8003', '8004', '8006', '8008', '8017', '8018',
 ]);
 
@@ -222,6 +226,7 @@ function gs1Metadata(ai) {
             prefixStartsWith: null,
             validLengths: null,
             dateTime: false,
+            datePair: false,
         };
     }
 
@@ -240,6 +245,7 @@ function gs1Metadata(ai) {
             prefixStartsWith: rule.prefixStartsWith ?? null,
             validLengths: rule.validLengths ?? null,
             dateTime: rule.dateTime === true,
+            datePair: rule.datePair === true,
         };
     }
 
@@ -259,6 +265,7 @@ function gs1Metadata(ai) {
             prefixStartsWith: null,
             validLengths: null,
             dateTime: false,
+            datePair: false,
         };
     }
 
@@ -276,6 +283,7 @@ function gs1Metadata(ai) {
             prefixStartsWith: null,
             validLengths: null,
             dateTime: false,
+            datePair: false,
         };
     }
 
@@ -370,6 +378,13 @@ function validateGs1Data(ai, value, metadata, currentYear) {
 
     if (metadata.date && !isValidGs1Date(value, currentYear)) {
         throw new Error('Invalid GS1 calendar date: ' + ai);
+    }
+
+    if (metadata.datePair) {
+        const dates = length === 12 ? [value.slice(0, 6), value.slice(6, 12)] : [value];
+        if (dates.some((date) => !isValidGs1Date(date, currentYear))) {
+            throw new Error('Invalid GS1 date range: ' + ai);
+        }
     }
 
     if (metadata.validLengths && !metadata.validLengths.includes(length)) {
