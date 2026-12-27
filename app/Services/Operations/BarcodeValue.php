@@ -313,9 +313,7 @@ final class BarcodeValue
 
             self::validateGs1Associations($parsed);
 
-            self::validateGs1Associations($parsed);
-
-        return $parsed;
+            return $parsed;
         }
 
         $offset = 0;
@@ -367,6 +365,8 @@ final class BarcodeValue
 
             $addElement($ai, $data);
         }
+
+        self::validateGs1Associations($parsed);
 
         return $parsed;
     }
