@@ -979,6 +979,48 @@ class InventoryTraceabilityService
         }
 
         $currentYear = (int) gmdate('Y');
+        $today = gmdate('Ymd');
+        $availableUnits = array_values(array_filter(
+            $availableUnits,
+            function (object $unit) use ($expectedType, $currentYear, $today): bool {
+                $dateFields = ['expiry_ai'];
+                if ($expectedType === 'sale') {
+                    $dateFields[] = 'sell_by_ai';
+                }
+
+                foreach ($dateFields as $field) {
+                    $encoded = $unit->{$field};
+                    if (! is_string($encoded) || $encoded === '') {
+                        continue;
+                    }
+
+                    try {
+                        $dateKey = BarcodeValue::gs1DateSortKey($encoded, $currentYear);
+                    } catch (\Throwable) {
+                        $this->invalid('تاریخ انقضای یکی از بچ‌های موجودی معتبر نیست؛ تا رفع مغایرت، خروج خودکار متوقف شد.');
+                    }
+
+                    if ($dateKey < $today) {
+                        return false;
+                    }
+                }
+
+                return true;
+            },
+        ));
+
+        if ($availableUnits === []) {
+            if ($this->hasTraceabilityHistory($tenantId, $workspaceId, $productId, $warehouseId)) {
+                $this->invalid(
+                    $expectedType === 'sale'
+                        ? 'موجودی قابل فروش فقط شامل بچ‌های منقضی یا گذشته از تاریخ Sell-By است.'
+                        : 'موجودی قابل مصرف فقط شامل بچ‌های منقضی است.',
+                );
+            }
+
+            return;
+        }
+
         usort($availableUnits, static function (object $left, object $right) use ($currentYear): int {
             $dateKey = static function (object $unit) use ($currentYear): string {
                 $keys = [];
