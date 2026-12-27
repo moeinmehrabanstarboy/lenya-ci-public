@@ -157,6 +157,16 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             'updated_at' => now()->subMinutes(40),
         ]);
 
+        $gatewayUnknownId = (int) DB::table('payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('provider', 'vandar')
+            ->where('status', 'gateway_unknown')
+            ->value('id');
+        DB::table('payments')->where('id', $gatewayUnknownId)->update([
+            'created_at' => now()->subMinutes(45),
+            'updated_at' => now()->subMinutes(45),
+        ]);
+
         Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => $plan->getKey(),
