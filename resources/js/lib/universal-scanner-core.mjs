@@ -299,9 +299,24 @@ function gs1Metadata(ai) {
     throw new Error('Unsupported GS1 application identifier: ' + ai);
 }
 
-function isValidGs1Date(value) {
+function resolveGs1CalendarYear(twoDigitYear, currentYear) {
+    const currentTwoDigitYear = currentYear % 100;
+    const difference = twoDigitYear - currentTwoDigitYear;
+    let year = Math.floor(currentYear / 100) * 100 + twoDigitYear;
+
+    // GS1 General Specifications §7.12: the two-digit year is interpreted
+    // relative to the current year, within a 49-year past / 50-year future
+    // window. A difference of +51..+99 means previous century; -50..-99
+    // means next century.
+    if (difference >= 51) year -= 100;
+    else if (difference <= -50) year += 100;
+
+    return year;
+}
+
+function isValidGs1Date(value, currentYear) {
     if (!/^\d{6}$/u.test(value)) return false;
-    const year = 2000 + Number(value.slice(0, 2));
+    const year = resolveGs1CalendarYear(Number(value.slice(0, 2)), currentYear);
     const month = Number(value.slice(2, 4));
     const day = Number(value.slice(4, 6));
     if (month < 1 || month > 12 || day > 31) return false;
@@ -312,7 +327,7 @@ function isValidGs1Date(value) {
         date.getUTCDate() === day;
 }
 
-function validateGs1Data(ai, value, metadata) {
+function validateGs1Data(ai, value, metadata, currentYear) {
     const length = value.length;
     if (
         length < metadata.min ||
@@ -353,7 +368,7 @@ function validateGs1Data(ai, value, metadata) {
         throw new Error('Invalid GS1 check digit: ' + ai);
     }
 
-    if (metadata.date && !isValidGs1Date(value)) {
+    if (metadata.date && !isValidGs1Date(value, currentYear)) {
         throw new Error('Invalid GS1 calendar date: ' + ai);
     }
 
@@ -366,7 +381,7 @@ function validateGs1Data(ai, value, metadata) {
         const minute = length >= 10 ? Number(value.slice(8, 10)) : 0;
         const second = length >= 12 ? Number(value.slice(10, 12)) : 0;
         if (
-            !isValidGs1Date(value.slice(0, 6)) ||
+            !isValidGs1Date(value.slice(0, 6), currentYear) ||
             hour > 23 ||
             minute > 59 ||
             second > 59
@@ -376,7 +391,7 @@ function validateGs1Data(ai, value, metadata) {
     }
 }
 
-export function parseGs1ElementString(input) {
+export function parseGs1ElementString(input, { currentYear = new Date().getUTCFullYear() } = {}) {
     let value = normalizeScanValue(input);
     for (const prefix of [']C1', ']d2', ']Q3', ']e0']) {
         if (value.startsWith(prefix)) {
@@ -391,7 +406,7 @@ export function parseGs1ElementString(input) {
         if (Object.hasOwn(result, ai)) {
             throw new Error('Duplicate GS1 application identifier: ' + ai);
         }
-        validateGs1Data(ai, data, gs1Metadata(ai));
+        validateGs1Data(ai, data, gs1Metadata(ai), currentYear);
         result[ai] = data;
     };
 
