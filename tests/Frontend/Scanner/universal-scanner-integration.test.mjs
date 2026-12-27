@@ -112,6 +112,12 @@ test('camera disconnect and stale async startup release the active stream safely
 test('stale camera startup failures cannot stop a newer active camera session', () => {
     assert.match(scannerDialog, /catch \(error\) \{\s*if \(generation !== cameraGenerationRef\.current\) return;\s*stopCamera\(\)/);
     assert.match(scannerDialog, /await decoderRef\.current\.detect\(video\);\s*if \(generation !== cameraGenerationRef\.current\) return;/);
+    assert.match(scannerDialog, /catch \{\s*if \(generation !== cameraGenerationRef\.current\) return;\s*setMessage\('خواندن تصویر دوربین ناموفق بود/);
+});
+
+test('torch completion is ignored when the active camera stream changes', () => {
+    assert.match(scannerDialog, /const generation = cameraGenerationRef\.current;\s*const nextEnabled = !torchEnabled/);
+    assert.match(scannerDialog, /generation !== cameraGenerationRef\.current \|\|\s*streamRef\.current\?\.getVideoTracks\(\)\[0\] !== track/);
 });
 
 test('closed scanner sessions ignore stale resolver responses and isolate pending identities', () => {
