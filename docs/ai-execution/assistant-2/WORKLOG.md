@@ -548,3 +548,13 @@
 - No project authorization, WBS, progress, approval, finance, validation or persistence logic changed.
 - Route implementation and test commits are recorded in the sequential development history. Exact-head formatter and CI validation remain required.
 - NEXT_ACTION: continue the remaining contextual-assistance permission map.
+
+
+## Assistant 2 UX — Branch Members permission-aware Spotlight — 2026-12-26
+
+- Route: `/branches/{branch}/members`.
+- Users with `canManage=false` now receive only the member-list Spotlight; the add-member action is hidden from the guide. Manager and unspecified-capability behavior preserves the original target list.
+- Added frontend regression assertions for default, manager and read-only behavior and confirmed the underlying DOM targets.
+- No branch membership permissions, role assignments, elevated-role checks or persistence behavior changed.
+- Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security still need verification.
+- NEXT_ACTION: continue the residual permission-aware route coverage.
