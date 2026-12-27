@@ -118,6 +118,7 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '8011': { min: 1, max: 12, numeric: true, noLeadingZero: true },
     '8012': { min: 1, max: 20, characterSet: 'x' },
     '8013': { min: 1, max: 25, characterSet: 'x' },
+    '8019': { min: 1, max: 10, numeric: true },
 });
 
 const GS1_MEASURE_AI_PREFIXES = Object.freeze([
@@ -136,7 +137,7 @@ const GS1_TRACEABILITY_AIS = Object.freeze([
     '00', '10', '11', '13', '15', '16', '17', '20', '21', '22', '250',
     '7003', '7004', '7005', '7006', '7007', '7008', '7009', '7010', '7011', '7020', '7021', '7022',
     '8001', '8002', '8003', '8004', '8005', '8006', '8008',
-    '8010', '8011', '8012', '8013', '8017', '8018',
+    '8010', '8011', '8012', '8013', '8017', '8018', '8019',
 ]);
 
 const GS1_SERIAL_AIS = new Set(['21', '250', '8002', '8004', '8006', '8011']);
@@ -493,6 +494,12 @@ function validateGs1Associations(parsed) {
 
     if (Object.hasOwn(parsed, '8012') && !hasTradeItemKey) {
         throw new Error('GS1 software version requires a GTIN or ITIP identifier.');
+    }
+
+    if (Object.hasOwn(parsed, '8019') && (
+        !Object.hasOwn(parsed, '8017') && !Object.hasOwn(parsed, '8018')
+    )) {
+        throw new Error('GS1 service relation instance number requires a provider or recipient GSRN.');
     }
 }
 
