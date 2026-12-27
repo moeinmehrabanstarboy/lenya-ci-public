@@ -10115,3 +10115,16 @@ Six tests were added for:
 - Current compare: feature branch 227 ahead / 51 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Mission estimate approximately 88%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated failure fixes; camera/USB/Bluetooth physical acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Persistent lot genealogy must wait for owner-approved reconciliation with newer immutable inventory contracts.
+
+## Assistant Matin — Universal Scanner resolver timeout and HID timing hardening — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test SHA `ebcb1ad57059b938b0bbfb03916bb1a1edc34c8d`; assistant checkpoint sync `0a4d26fb9492d59af15cba324449f3e73446982d`.
+- Resolver lifecycle: active fetch requests are tracked with `AbortController` and cancelled on scanner session close/reconfiguration/cleanup. Each request also has a 15-second timeout covering response/body read; timeout displays retry guidance and timer is always cleared in `finally`.
+- HID keyboard wedge: max inter-key delay is clamped to 20–1000ms; non-finite configuration defaults to 100ms; invalid/negative timestamps reset and reject the buffer. Regression tests cover Infinity, oversized delay and invalid timestamps.
+- GS1 AI8026 ITIP: embedded GTIN check digit, SSCC AI00 + count AI37 required; AI02 and AI8006 combinations rejected. ITIP piece identities are treated as serialized unique scan units so repeated piece scans are ignored.
+- GS1 AI8030 DigSig: Z charset 1–90, one supported object association required; UI shows raw data and explicitly notes that cryptographic verification is not performed.
+- Exact-head Actions on `ebcb1ad57059b938b0bbfb03916bb1a1edc34c8d`: Tests `52032720693` pending/no job rows; Operations MySQL `52032720642` initializing containers; Security Audit `52032720619` in PHP setup before dependency audits. No suite pass claimed; no local tests/build/typecheck/browser/hardware run claimed.
+- Static inspection: 49 JS test declarations, 24 PHP test methods, no duplicate names; scanner integration contract 355 lines.
+- Live branch compare: 232 ahead / 52 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; branch diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Progress estimate approximately 89%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer persistent lot genealogy until an explicitly owner-approved reconciliation approach with the newer immutable inventory contracts.
