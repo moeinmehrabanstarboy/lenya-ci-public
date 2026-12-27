@@ -10390,3 +10390,14 @@ Six tests were added for:
 - Formatter workflow run 52165756843 completed and generated the Oxfmt commit 72d4098; the formatter run source SHA preceded that bot commit.
 - Main remains 0339f608ea3055254128e7008210a1311838a14d; PR #182 remains open and unmerged. No AI/Flame paths were touched.
 - NEXT_ACTION: verify test/MySQL exact-head results, fix only evidence-backed failures, then continue remaining operational contextual guidance and the wider responsive/keyboard/WCAG acceptance inventory.
+
+
+## Assistant 2 UX — Purchase-payment Spotlight permission alignment — 2026-12-27
+
+- Active branch: development; starting HEAD: adc576d355d5a3cad05a75696de9392c758eb2db.
+- The live Store Purchase Payments page receives a server-provided canPay boolean and renders the payment form / purchase-payments-entry target only when canPay is true and an order can record a ledger payment.
+- ContextualHelp now forwards canPay to the shared route resolver. Explicit canPay=false removes only purchase-payments-entry; overview and order-list targets remain. Undefined capability preserves previous default behavior.
+- Added regression coverage for unspecified, permitted and denied capability states, and ties the target to the real conditional payment form.
+- No payment route, ledger posting, financial authorization or persistence logic changed.
+- Exact-head formatting, frontend contracts/build, SQLite, MySQL and Security validation remain required.
+- NEXT_ACTION: verify exact-head CI and continue remaining operation/vertical guidance and accessibility review.

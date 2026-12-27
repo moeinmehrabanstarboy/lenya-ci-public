@@ -782,6 +782,7 @@ export function resolveContextualSpotlightTargets(
         canCreate?: boolean;
         canManageRoles?: boolean;
         canManageInventory?: boolean;
+        canPay?: boolean;
     } = {},
 ): string[] | null {
     const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
@@ -857,6 +858,15 @@ export function resolveContextualSpotlightTargets(
         if (writeTarget) {
             return targets.filter((target) => target !== writeTarget);
         }
+    }
+
+    if (
+        /^\/workspaces\/[^/]+\/store\/purchase-payments$/.test(path) &&
+        permissions.canPay === false
+    ) {
+        return targets.filter(
+            (target) => target !== 'purchase-payments-entry',
+        );
     }
 
     if (permissions.canManageConfiguration === false) {

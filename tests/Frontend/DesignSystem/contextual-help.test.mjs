@@ -4343,6 +4343,51 @@ void test('Workspace member RBAC Spotlight follows the server-provided role-mana
     );
 });
 
+void test('Purchase payment Spotlight follows the page canPay capability', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets } = await import(moduleUrl);
+    const path = '/workspaces/12/store/purchase-payments';
+    const targets = [
+        'purchase-payments-overview',
+        'purchase-payments-orders',
+        'purchase-payments-entry',
+    ];
+
+    assert.deepEqual(resolveContextualSpotlightTargets(path), targets);
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canPay: true }),
+        targets,
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(path, { canPay: false }),
+        targets.slice(0, 2),
+    );
+
+    assert.match(
+        guide,
+        /canPay\?: boolean/,
+        'Contextual help must accept the live payment capability',
+    );
+    assert.match(
+        guide,
+        /canPay: props\.canPay/,
+        'Contextual help must forward the payment capability',
+    );
+    assert.match(
+        storePurchasePaymentsPage,
+        /props\.canPay\s*&&[\s\S]*data-lenya-tour-target="purchase-payments-entry"/,
+        'The payment Spotlight target must exist only alongside the permitted payment form',
+    );
+});
+
 void test('Read-only operations Spotlights do not lead to disabled create forms', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {
