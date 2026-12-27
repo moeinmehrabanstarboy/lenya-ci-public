@@ -864,7 +864,7 @@ export default function FinancialPayablesPage() {
                                 ایجاد می‌شوند.
                             </p>
                             <Link
-                                className="mt-4 inline-flex h-10 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted"
+                                className="mt-4 inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted"
                                 href={
                                     '/workspaces/' +
                                     props.workspace.id +
@@ -1042,7 +1042,7 @@ export default function FinancialPayablesPage() {
                                                             );
                                                         }}
                                                         placeholder="مثلاً 1.0000"
-                                                        className="h-10 rounded-md border bg-background px-3"
+                                                        className="h-11 rounded-md border bg-background px-3"
                                                     />
                                                     <InputError
                                                         id={`payable-${item.id}-post-exchange_rate-error`}
@@ -1463,7 +1463,7 @@ export default function FinancialPayablesPage() {
                                                                 'account_exchange_rate',
                                                             );
                                                         }}
-                                                        className="h-10 rounded-md border bg-background px-3"
+                                                        className="h-11 rounded-md border bg-background px-3"
                                                     >
                                                         <option value="">
                                                             انتخاب حساب
@@ -1641,7 +1641,7 @@ export default function FinancialPayablesPage() {
                                                                             ? `payable-${item.id}-payment-account_exchange_rate-error`
                                                                             : undefined
                                                                     }
-                                                                    className="h-10 rounded-md border bg-background px-3"
+                                                                    className="h-11 rounded-md border bg-background px-3"
                                                                 />
                                                                 <InputError
                                                                     id={`payable-${item.id}-payment-account_exchange_rate-error`}
@@ -1715,7 +1715,7 @@ export default function FinancialPayablesPage() {
                                                             );
                                                         }}
                                                         placeholder="در صورت نیاز"
-                                                        className="h-10 rounded-md border bg-background px-3"
+                                                        className="h-11 rounded-md border bg-background px-3"
                                                     />
                                                     <InputError
                                                         id={`payable-${item.id}-payment-exchange_rate-error`}
@@ -1778,7 +1778,7 @@ export default function FinancialPayablesPage() {
                                                             );
                                                         }}
                                                         placeholder="اختیاری"
-                                                        className="h-10 rounded-md border bg-background px-3"
+                                                        className="h-11 rounded-md border bg-background px-3"
                                                     />
                                                     <InputError
                                                         id={`payable-${item.id}-payment-note-error`}
