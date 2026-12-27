@@ -63,6 +63,7 @@ type TorchTrackCapabilities = MediaTrackCapabilities & {
 
 const CAMERA_DECODE_INTERVAL_MS = 120;
 const RESOLVER_TIMEOUT_MS = 15000;
+const MAX_PENDING_RESOLVER_REQUESTS = 16;
 const MAX_RECENT_CAMERA_VALUES = 128;
 
 const detectorFormat = (format: string, value: string): string | null => {
@@ -261,6 +262,10 @@ export default function UniversalScannerDialog({
         }
 
         if (pendingRef.current.has(identity)) return;
+        if (pendingRef.current.size >= MAX_PENDING_RESOLVER_REQUESTS) {
+            setMessage('تعداد درخواست‌های شناسایی هم‌زمان به سقف رسیده است؛ پس از تکمیل درخواست‌های قبلی دوباره اسکن کنید.');
+            return;
+        }
         pendingRef.current.add(identity);
         const requestController = new AbortController();
         resolverControllersRef.current.add(requestController);
