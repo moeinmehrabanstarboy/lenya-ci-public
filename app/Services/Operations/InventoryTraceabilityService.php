@@ -75,7 +75,7 @@ class InventoryTraceabilityService
 
             try {
                 $quantity = Decimal::add(trim((string) $scan['quantity']), '0');
-            } catch (\\InvalidArgumentException) {
+            } catch (\InvalidArgumentException) {
                 $this->invalid('مقدار ردیابی باید یک عدد معتبر با حداکثر چهار رقم اعشار باشد.');
             }
 
