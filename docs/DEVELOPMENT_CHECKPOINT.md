@@ -10168,3 +10168,13 @@ Six tests were added for:
 - Only client-side contextual target selection changed; server-side authorization and all manufacturing operations remain unchanged.
 - Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security must still be verified. No PR or merge; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - NEXT_ACTION: continue contextual-help and accessibility coverage.
+
+
+## Assistant 2 UX — Project detail permission-aware Spotlight — 2026-12-26
+
+- Active branch: `development`; base HEAD `be82d7d3bdd6c94de9ddcfa8bd889ab207d3d4ca`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Project detail pages now suppress the WBS-editing Spotlight for users with `canManage=false`; overview and progress remain available. Manager and unspecified-permission behavior preserves the original three targets.
+- Added frontend regression coverage for all three permission states and verifies the IDs exist in the Project Details page.
+- Only client-side contextual target selection changed; server-side project permissions and all workflows remain unchanged.
+- Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security must still be verified.
+- NEXT_ACTION: continue permission-aware contextual guidance and accessibility inventory. No PR or merge; main untouched.
