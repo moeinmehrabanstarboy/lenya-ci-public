@@ -4255,7 +4255,6 @@ void test('Branch report Spotlights identify overview, filters and comparison re
     }
 });
 
-
 void test('Workspace Organization Spotlights cover all real form sections', async () => {
     const articleModule = ts.transpileModule(contextualArticleRoutes, {
         compilerOptions: {
@@ -4296,9 +4295,7 @@ void test('Workspace Organization Spotlights cover all real form sections', asyn
     assert.equal(resolveContextualArticle(path), 'workspaces-and-branches');
     assert.deepEqual(resolveContextualSpotlightTargets(path), targets);
     assert.ok(
-        webRoutes.includes(
-            "Route::get('/workspaces/{workspace}/organization'",
-        ),
+        webRoutes.includes("Route::get('/workspaces/{workspace}/organization'"),
         'Workspace organization Spotlight must follow its real GET route',
     );
     assert.match(
