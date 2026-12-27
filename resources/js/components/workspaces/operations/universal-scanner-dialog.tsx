@@ -753,6 +753,10 @@ export default function UniversalScannerDialog({
                                         {item.gs1['15'] ? <span>بهترین زمان مصرف (YYMMDD): <bdi dir="ltr">{item.gs1['15']}</bdi></span> : null}
                                         {item.gs1['16'] ? <span>فروش تا (YYMMDD): <bdi dir="ltr">{item.gs1['16']}</bdi></span> : null}
                                         {item.gs1['17'] ? <span>انقضا (YYMMDD): <bdi dir="ltr">{item.gs1['17']}</bdi></span> : null}
+                                        {item.gs1['7003'] ? <span>زمان انقضا (YYMMDDhhmm): <bdi dir="ltr">{item.gs1['7003']}</bdi></span> : null}
+                                        {item.gs1['7006'] ? <span>تاریخ نخستین انجماد (YYMMDD): <bdi dir="ltr">{item.gs1['7006']}</bdi></span> : null}
+                                        {item.gs1['7007'] ? <span>تاریخ برداشت (YYMMDD[YYMMDD]): <bdi dir="ltr">{item.gs1['7007']}</bdi></span> : null}
+                                        {item.gs1['7011'] ? <span>مهلت آزمون (YYMMDD[hhmm]): <bdi dir="ltr">{item.gs1['7011']}</bdi></span> : null}
                                         {item.gs1['21'] ? <span>سریال: <bdi dir="ltr">{item.gs1['21']}</bdi></span> : null}
                                         {item.gs1['30'] ? <span>تعداد بسته (AI 30): <bdi dir="ltr">{item.gs1['30']}</bdi></span> : null}
                                         {item.gs1['37'] ? <span>تعداد اقلام (AI 37): <bdi dir="ltr">{item.gs1['37']}</bdi></span> : null}
