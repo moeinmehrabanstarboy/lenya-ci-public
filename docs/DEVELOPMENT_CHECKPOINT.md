@@ -10158,3 +10158,13 @@ Six tests were added for:
 - Only CSS minimum-height utilities changed. No chat, draft, voice, authorization or persistence behavior changed.
 - Exact-head formatter, frontend suite/build, Browser/Axe and Security checks remain required.
 - NEXT_ACTION: audit shared design-system and accessibility components. No PR or merge; main untouched.
+
+
+## Assistant 2 UX — Permission-aware Manufacturing order guidance — 2026-12-26
+
+- Active branch: `development`; route implementation commit: `708bc7c92dfff23d3296c35d24e0ccb6f0bf6eb2`; base before route change: `708bc7c92dfff23d3296c35d24e0ccb6f0bf6eb2`.
+- Added read-only filtering for the real Manufacturing order route: when `canManage=false`, the Spotlight includes order overview and production progress but omits the schedule-editing panel. Manager and unspecified-permission behavior retains all three current targets.
+- Added a frontend regression test for read-only, manager and default behavior, including target-ID existence in the page.
+- Only client-side contextual target selection changed; server-side authorization and all manufacturing operations remain unchanged.
+- Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security must still be verified. No PR or merge; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- NEXT_ACTION: continue contextual-help and accessibility coverage.
