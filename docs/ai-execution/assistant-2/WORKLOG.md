@@ -427,3 +427,15 @@
 - Changed files: `resources/js/lib/contextual-help-routes.ts`, `resources/js/lib/contextual-article-routes.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
 - Initial SHA formatter failed; security audit on it succeeded; corrected SHA formatter passed. Exact frontend/PHP/DB/browser acceptance on latest formatted HEAD remains unverified.
 - NEXT_ACTION: inspect the latest Tests/MySQL/Security results; fix only reproducible regressions; then continue remaining operational contextual guidance and owner browser/accessibility acceptance.
+
+
+## 2026-12-26 — Permission-aware operational contextual guidance
+
+- Branch: `development`; base: `661a7d5aeedbc8b19e44ff830734a15165c66db5`; code/test commit: `99ac0aa665f270adc271438b3f75858f0f6bc82a`.
+- Extended `resolveContextualSpotlightTargets` with optional page capability context and connected `ContextualHelp` to the current page's `canManage` flag.
+- For read-only users, Restaurant Reservations skips the disabled create card; Hospitality Reservation Wizard exposes only its overview; Gaming Reservations and Waitlist skip create/action targets and retain read-only records/queue targets. Managers retain all prior targets; undefined permission data preserves default behavior.
+- Added regression assertions for all four route/permission combinations and for wiring the page permission into the resolver.
+- Changed files: `resources/js/lib/contextual-article-routes.ts`, `resources/js/components/contextual-help.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- No backend authorization, page visibility, business workflows or persistence changed.
+- Exact-head CI results pending.
+- NEXT_ACTION: poll formatter, tests/build/Browser-Axe, MySQL and Security; continue page-level form accessibility and RTL/mobile acceptance.

@@ -767,3 +767,15 @@ This section records work performed after the original isolated-branch implement
 - منطق کسب‌وکار، رزرو، check-in، نرخ، اتاق، حسابداری، مجوز و persistence تغییر نکرد.
 - اجرای دقیق تست‌ها و CI روی HEAD فعلی و پذیرش واقعی مرورگر/موبایل/صفحه‌کلید/صفحه‌خوان همچنان باز است.
 - NEXT: تأیید formatter، frontend contracts/build، SQLite/MySQL، Security و Browser/Axe روی HEAD فعلی؛ سپس ادامه پوشش فرم‌ها و زیرصفحه‌های عملیاتی باقی‌مانده.
+
+
+## Assistant 2 UX — Permission-aware operational Spotlights — 2026-12-26
+
+- Contextual Spotlight now receives the page-level `canManage` capability instead of resolving route targets without permission context.
+- Read-only users no longer get directed to action/create targets on Restaurant Reservations, Hospitality Reservation Wizard, Gaming Reservations and Gaming Waitlist. Each route keeps its overview and useful read-only records/queue targets; Hospitality wizard reduces to its safe overview step.
+- Managers retain the existing full target sequences. Missing permission data preserves the existing default behavior rather than assuming read-only.
+- Added behavior contracts for all four routes, checking both read-only and manager paths, plus a source contract ensuring the active permission is passed from the page.
+- Commit: `99ac0aa665f270adc271438b3f75858f0f6bc82a`.
+- Tests/Formatter/Build/Security/MySQL exact-head workflows have just been triggered; no success is claimed yet.
+- No role checks, route guards, API authorization, business rules or persistence behavior were changed; this adjusts only the contextual help targets.
+- NEXT: inspect exact-head CI and continue remaining UX page/form coverage and accessibility acceptance.
