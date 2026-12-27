@@ -727,3 +727,32 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Mission estimate approximately **88%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated failures; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: verify current CI; continue standards-backed GS1 and scanner reliability. Defer persistent lot genealogy until an owner-approved branch reconciliation strategy with current immutable inventory contracts.
 - Git invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Resolver timeout and HID timing hardening — 2026-12-26
+
+### Resolver request lifecycle
+- `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx` adds `RESOLVER_TIMEOUT_MS = 15000`; each resolver request is aborted after 15 seconds if response headers/body have not completed. Timeout is detected even if `response.json()` rejects after abort; the UI presents a retry message, and the timeout handle is cleared in `finally` (`1d05b1a4ae5fdf53b077e6897f3569ae76b9140a`).
+- Session cleanup still aborts all active controllers and clears pending identities; the session generation/session-object guards still prevent stale network results from mutating a later scanner session.
+- Contract test `520df8ad41fc30101b8ff36f9f1f130e2b6d6c28` covers timeout duration, abort and timer cleanup.
+
+### HID timing hardening
+- `resources/js/lib/universal-scanner-core.mjs` now clamps configured `maxInterKeyDelayMs` to 20–1000ms, defaults non-finite values to 100ms, and clears/rejects buffered input if a timestamp is non-finite or negative (`ba6c9d8350e1475738e34fec9f12595b829230b4`).
+- JS unit regression `d4139701c4f9e4376badcdc44c14330691ce0bc0` covers infinite and oversized timing settings plus invalid timestamps. Integration contract `ebcb1ad57059b938b0bbfb03916bb1a1edc34c8d` asserts the timing bounds.
+
+### GS1 additions retained
+- AI8026 ITIP content validates embedded GTIN and mandatory SSCC+count association; invalid AI02/AI8006 pairings are rejected. Each piece identity is serialized/non-incrementable; duplicate scans do not increase quantity.
+- AI8030 DigSig validates `Z..90` data and exactly one allowed object association; the UI displays it as raw data, explicitly unverified cryptographically.
+- The parser/association work is in JS `14fe8d1fa90f7a88cc778412125bad1f9415566f` and PHP `ca738373b2665dfda34bd33be595570dfcad0e7f`; UI `f622845403735fabe13f0b97d2f55a5b764e2699`; ITIP unique-piece behavior `2996a7693ecc042fd3aef864b73359ce10d3b672`; latest ITIP/8026 integration test `369d517c12b9e09843e8baae446d8ab20d555b94`.
+
+### Exact-head validation
+- Latest feature code/test SHA: `ebcb1ad57059b938b0bbfb03916bb1a1edc34c8d`.
+- Tests run `52032720693`: pending; no job rows surfaced yet.
+- Operations MySQL `52032720642`: in progress at container initialization; checkout/migration/full Laravel suite/rollback-reapply still pending.
+- Security Audit `52032720619`: in progress; currently PHP setup, Composer and npm audits not yet complete.
+- Static inspection: 49 JS unit tests and 24 PHP unit test methods, no duplicate names; scanner integration contract 355 lines. Static only; no local Node/PHPUnit/TypeScript/build/browser/device acceptance was executed in this session.
+
+### Branch / next work
+- Current live compare: feature branch **232 commits ahead / 52 behind** `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged; no merge/rebase/cherry-pick is authorized. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Weighted mission estimate approximately **89%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: collect exact-head CI and correct failures if reproduced; continue scanner input/lifecycle/GS1 and accessibility hardening. Do not build a parallel stock genealogy schema on this stale, diverged branch; deep inventory traceability requires owner-authorized reconciliation with newer immutable inventory contracts.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
