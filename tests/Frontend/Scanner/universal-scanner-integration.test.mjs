@@ -113,6 +113,10 @@ const inventoryTraceabilityMigration = readFileSync(
     new URL('../../../database/migrations/2026_12_27_120000_create_operations_inventory_traceability.php', import.meta.url),
     'utf8',
 );
+const stocktakeTraceabilityMigration = readFileSync(
+    new URL('../../../database/migrations/2026_12_27_130000_create_operations_stocktake_traceability_items.php', import.meta.url),
+    'utf8',
+);
 
 const scannerCoreTypes = readFileSync(
     new URL('../../../resources/js/lib/universal-scanner-core.d.mts', import.meta.url),
@@ -678,4 +682,21 @@ test('warehouse transfers carry FEFO lot and serial allocations while unsupporte
     assert.match(operationsService, /برگشت خروجی تولید تا اتصال تخصیص بچ و سریال پشتیبانی نمی‌شود/);
     assert.match(operationsPage, /traceabilityBalances = rows\(records\.traceabilityBalances\)/);
     assert.match(operationsPage, /موجودی ردیابی‌شده به تفکیک بچ و سریال/);
+});
+
+test('stocktake scans reconcile each GS1 lot and serial through immutable movement adjustments', () => {
+    assert.match(scannerApply, /scannerTarget === 'receipt' \|\| scannerTarget === 'stocktake'/);
+    assert.match(scannerApply, /const traceabilityScan = receiptTraceabilityFromScan\(scannedItem\)/);
+    assert.match(scannerApply, /traceability_summary: traceabilityLabel \+ expiryLabel/);
+    assert.match(scannerApply, /\.\.\.\(line\.traceability[\s\S]*?\{ traceability: line\.traceability \}/);
+    assert.match(operationsService, /prepareStocktakeCounts\(/);
+    assert.match(operationsService, /recordStocktakeSnapshot\(/);
+    assert.match(operationsService, /hasTraceableStock\(/);
+    assert.match(operationsService, /\$unitId !== null/);
+    assert.match(inventoryTraceabilityService, /public function prepareStocktakeCounts/);
+    assert.match(inventoryTraceabilityService, /public function recordStocktakeSnapshot/);
+    assert.match(inventoryTraceabilityService, /این شماره سریال در انبار دیگری موجود است/);
+    assert.match(stocktakeTraceabilityMigration, /ops_stocktake_traceability_validate_insert/);
+    assert.match(stocktakeTraceabilityMigration, /ops_stocktake_traceability_immutable_update/);
+    assert.match(stocktakeTraceabilityMigration, /adjustment_movement_id/);
 });
