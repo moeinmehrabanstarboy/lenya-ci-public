@@ -768,6 +768,121 @@ class InventoryTraceabilityService
     }
 
     /**
+     * Mirror an immutable outbound allocation set onto its exact positive reversal.
+     * Material-issue reversals are full reversals, so their original allocations
+     * must be restored verbatim instead of selecting newly available FEFO stock.
+     */
+    public function mirrorReversalAllocations(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+        int $originalMovementId,
+        int $reversalMovementId,
+        User $actor,
+        string $originalType,
+        string $reversalType,
+        string $reversalReferenceType,
+        int $reversalReferenceId,
+    ): void {
+        $allowedPairs = [
+            'manufacturing_consumption' => 'manufacturing_consumption_reversal',
+        ];
+        if (($allowedPairs[$originalType] ?? null) !== $reversalType) {
+            $this->invalid('نوع گردش‌های اصلی و برگشت برای بازیابی ردیابی معتبر نیست.');
+        }
+
+        $original = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('id', $originalMovementId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'quantity']);
+
+        $reversal = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('id', $reversalMovementId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
+
+        if (! $original || $original->type !== $originalType
+            || Decimal::compare((string) $original->quantity, '0') >= 0
+            || ! $reversal || $reversal->type !== $reversalType
+            || Decimal::compare((string) $reversal->quantity, '0') <= 0
+            || Decimal::compare(
+                substr((string) $original->quantity, 1),
+                (string) $reversal->quantity,
+            ) !== 0
+            || $reversal->reference_type !== $reversalReferenceType
+            || (int) $reversal->reference_id !== $reversalReferenceId) {
+            $this->invalid('گردش اصلی و برگشت برای بازیابی دقیق بچ و سریال سازگار نیستند.');
+        }
+
+        $originalAllocations = DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('movement_id', $originalMovementId)
+            ->orderBy('traceability_unit_id')
+            ->get(['traceability_unit_id', 'quantity']);
+
+        if ($originalAllocations->isEmpty()) {
+            return;
+        }
+
+        $allocatedQuantity = '0.0000';
+        foreach ($originalAllocations as $allocation) {
+            $allocatedQuantity = Decimal::add($allocatedQuantity, (string) $allocation->quantity);
+        }
+        if (Decimal::compare($allocatedQuantity, substr((string) $original->quantity, 1)) !== 0) {
+            $this->invalid('تخصیص ردیابی مصرف اصلی کامل نیست؛ بازیابی خودکار امکان‌پذیر نیست.');
+        }
+
+        $existing = DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('movement_id', $reversalMovementId)
+            ->orderBy('traceability_unit_id')
+            ->get(['traceability_unit_id', 'quantity']);
+
+        if ($existing->isNotEmpty()) {
+            $expected = $originalAllocations->map(static fn (object $row): array => [
+                'traceability_unit_id' => (int) $row->traceability_unit_id,
+                'quantity' => Decimal::add((string) $row->quantity, '0'),
+            ])->values()->all();
+            $actual = $existing->map(static fn (object $row): array => [
+                'traceability_unit_id' => (int) $row->traceability_unit_id,
+                'quantity' => Decimal::add((string) $row->quantity, '0'),
+            ])->values()->all();
+
+            if ($actual !== $expected) {
+                $this->invalid('تخصیص ردیابی برگشت قبلاً با مقدار دیگری ثبت شده است.');
+            }
+
+            return;
+        }
+
+        foreach ($originalAllocations as $allocation) {
+            DB::table('operations_inventory_movement_traceability')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'product_id' => $productId,
+                'movement_id' => $reversalMovementId,
+                'traceability_unit_id' => (int) $allocation->traceability_unit_id,
+                'quantity' => Decimal::add((string) $allocation->quantity, '0'),
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+            ]);
+        }
+    }
+
+    /**
      * Restore the exact lot/serial identities from the original sale movement.
      * Previous returns for the same order item are subtracted before allocating
      * the new positive movement, so partial returns cannot restore stock twice.
