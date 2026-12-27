@@ -3031,3 +3031,12 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Development head observed before this patch: `cf6bd68a21addeb577d85fd72d3226de75b93df5`; main remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was changed; no rebase, merge, cherry-pick or force update. PR #174 remains open, Draft, unmerged; do not merge.
 - The CSV privacy gap is corrected at the allowlist, while the membership-redemption gap remains policy-gated: no remaining-visit calculation, visit reservation/consumption, expiry auto-transition, cancellation reversal, recurring charge, commission or ledger posting may be introduced without approved owner rules.
 - Next: verify all exact-head CI on this privacy fix, then continue with policy-independent branch-safe reporting and the remaining verified occupational gaps. Owner WAMP/browser RTL, responsive, keyboard and accessibility acceptance remains outstanding.
+
+## Current-head static-contract test correction — 2026-12-27
+
+- Working branch: `feature/lenya-industry-pack-platform`; parent HEAD: `494ce4b0a56f79894ecab71492fd92330e76da84`.
+- Industry validation run #305 (`52103408538`) confirmed focused SQLite passed and MySQL migrations applied; the static/frontend quality job failed only because two newly-added regex literals in `tests/Frontend/IndustryPacks/industry-reports-contract.test.mjs` were over-escaped and could not be parsed.
+- Replaced those regex literals with direct `indexOf`/`slice` extraction of the server-owned `REPORT_EXPORT_FIELD_ALLOWLISTS` block and Car Wash service-order subsection. The contract still explicitly asserts that `vehicle_plate`, `bay_name` and `wash_staff_reference` are absent from the CSV allowlist.
+- The production privacy correction remains in `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`: `bay_name` is excluded from Car Wash CSV fields. The feature test verifies the allowlist and that the emitted CSV does not contain the private bay sentinel. No workflow scheduling or stored business data changed.
+- Exact focused MySQL result on #305 was not yet final when this correction was staged; the full Operations MySQL run #11857 was also still active and is superseded by this follow-up. Do not mark the new HEAD green before exact-head CI.
+- Next: verify static/frontend contract, focused MySQL 8.4, full SQLite/full MySQL and migration rollback/reapply on the new HEAD.

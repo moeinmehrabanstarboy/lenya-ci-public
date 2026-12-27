@@ -335,16 +335,18 @@ await test(
             assert.doesNotMatch(carWashReport, new RegExp(privateField));
         }
 
-        const exportAllowlist = workflowCatalog.match(
-            /private const REPORT_EXPORT_FIELD_ALLOWLISTS = \\[([\\s\\S]*?)\\n    \\];/,
+        const allowlistStart = workflowCatalog.indexOf(
+            'private const REPORT_EXPORT_FIELD_ALLOWLISTS = [',
         );
-        assert.ok(exportAllowlist, 'Expected the server-owned CSV export allowlist.');
-        const carWashExportFields = exportAllowlist[1].match(
-            /'car_wash' => \\[\\s*'service_order' => \\[([\\s\\S]*?)\\],\\s*'wash_membership'/,
-        );
-        assert.ok(carWashExportFields, 'Expected the Car Wash service-order CSV allowlist.');
+        const allowlistEnd = workflowCatalog.indexOf('\n    ];', allowlistStart);
+        assert.ok(allowlistStart >= 0 && allowlistEnd > allowlistStart);
+        const exportAllowlist = workflowCatalog.slice(allowlistStart, allowlistEnd);
+        const carWashStart = exportAllowlist.indexOf("'car_wash' => [");
+        const washMembershipStart = exportAllowlist.indexOf("'wash_membership' =>", carWashStart);
+        assert.ok(carWashStart >= 0 && washMembershipStart > carWashStart);
+        const carWashExportFields = exportAllowlist.slice(carWashStart, washMembershipStart);
         for (const privateField of ['vehicle_plate', 'bay_name', 'wash_staff_reference']) {
-            assert.doesNotMatch(carWashExportFields[1], new RegExp(privateField));
+            assert.doesNotMatch(carWashExportFields, new RegExp(privateField));
         }
 
         const aggregateDomains = reportService.match(
