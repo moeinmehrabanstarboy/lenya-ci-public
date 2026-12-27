@@ -820,9 +820,14 @@ export class MultiScanSession {
               ? 'error'
               : 'unknown';
 
-        let gs1 = matchedProduct?.gs1 && typeof matchedProduct.gs1 === 'object'
-            ? { ...matchedProduct.gs1 }
+        const serverGs1 = matchedProduct?.gs1 && typeof matchedProduct.gs1 === 'object'
+            ? matchedProduct.gs1
             : {};
+        // Internal company AIs are trusted only from the locally scanned value,
+        // never from a resolver response or cached server-side metadata.
+        let gs1 = Object.fromEntries(
+            Object.entries(serverGs1).filter(([ai]) => !isGs1InternalAi(ai)),
+        );
         const isGs1Value = looksLikeGs1(normalized.value, normalized.format);
         if (isGs1Value) {
             try {
