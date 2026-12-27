@@ -91,6 +91,18 @@ const selectPrimitive = readFileSync(
     fromRoot('../../../resources/js/components/ui/select.tsx'),
     'utf8',
 );
+const dropdownMenuPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/dropdown-menu.tsx'),
+    'utf8',
+);
+const navigationMenuPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/navigation-menu.tsx'),
+    'utf8',
+);
+const togglePrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/toggle.tsx'),
+    'utf8',
+);
 
 void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
     assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
@@ -544,4 +556,31 @@ void test('shared interactive primitives preserve 44px targets at every breakpoi
         'Shared SelectTrigger must keep a 44px minimum for both size variants',
     );
     assert.doesNotMatch(selectPrimitive, /sm:min-h-0/);
+    assert.match(
+        selectPrimitive,
+        /min-h-11 w-full cursor-default/,
+        'Select menu options must retain a 44px minimum target',
+    );
+    assert.equal(
+        (selectPrimitive.match(/min-h-11/g) ?? []).length,
+        4,
+        'Select triggers, options and both overflow controls must remain 44px high',
+    );
+
+    assert.equal(
+        (dropdownMenuPrimitive.match(/min-h-11/g) ?? []).length,
+        4,
+        'Dropdown action, checkbox, radio and submenu items must remain 44px high',
+    );
+    assert.match(dropdownMenuPrimitive, /min-h-11 cursor-default/);
+    assert.equal(
+        (navigationMenuPrimitive.match(/min-h-11/g) ?? []).length,
+        2,
+        'Navigation triggers and links must remain 44px high',
+    );
+    assert.match(
+        togglePrimitive,
+        /min-h-11 min-w-11/,
+        'Toggle and ToggleGroup items must preserve a 44px minimum hit area',
+    );
 });
