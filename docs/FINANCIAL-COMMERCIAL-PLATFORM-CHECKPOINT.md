@@ -4508,9 +4508,9 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 
 ### Settlement lifecycle rollback and authorization refinement — 2026-12-26
 
-- Moved the application-level settlement-link check in \`FinancialDocumentService::ignoreBankTransaction()\` after branch access validation, preventing a branch-restricted finance user from inferring settlement-link state for an inaccessible branch.
+- Moved the application-level settlement-link check in `FinancialDocumentService::ignoreBankTransaction()` after branch access validation, preventing a branch-restricted finance user from inferring settlement-link state for an inaccessible branch.
 - The settlement-scope migration now refuses rollback while any batch, line, line-match or bank-match evidence exists. Both SQLite/MySQL guard triggers remain installed until evidence is safely absent.
-- Extended \`test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten\` to assert that rollback cannot remove the database guards while linked evidence exists.
+- Extended `test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten` to assert that rollback cannot remove the database guards while linked evidence exists.
 - Validation remains pending on GitHub Actions for the latest branch head; no local test result is claimed.
 
 
@@ -4551,6 +4551,14 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 
 ### Exact provider payout reference case-sensitivity regression — 2026-12-26
 
-- Extended \`test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten\` with a bank CSV fixture whose external payout reference differs from the immutable settlement batch only by letter case.
-- A direct database insert into \`financial_commerce_settlement_bank_matches\` must be rejected before the supported exact-reference \`linkBankPayout()\` path is exercised. This specifically guards against a case-insensitive MySQL text collation weakening provider-reference comparison.
+- Extended `test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten` with a bank CSV fixture whose external payout reference differs from the immutable settlement batch only by letter case.
+- A direct database insert into `financial_commerce_settlement_bank_matches` must be rejected before the supported exact-reference `linkBankPayout()` path is exercised. This specifically guards against a case-insensitive MySQL text collation weakening provider-reference comparison.
 - Validation is pending on GitHub Actions for the resulting code commit. No SQLite/MySQL execution result is claimed until current-head workflows finish.
+
+
+### Cross-representation refund source integrity — 2026-12-26
+
+- Added a SQLite/MySQL insert trigger to the settlement line-match table that rejects matching a customer credit note when any of its immutable refund records are already matched, and rejects matching a refund record when its parent credit note has already been matched.
+- The migration preflights existing data and fails closed if both representations are already linked. Rollback keeps the additional trigger while any settlement evidence exists and only drops it after the evidence tables are empty.
+- Extended `test_refund_record_settlement_match_is_safe_to_retry` with a direct database insert attempt that bypasses the service and tries to match the parent credit note after its refund record is linked. The database must reject this duplicate representation.
+- Exact-head SQLite, MySQL 8.4 and Security Audit are required; source inspection alone is not a pass.

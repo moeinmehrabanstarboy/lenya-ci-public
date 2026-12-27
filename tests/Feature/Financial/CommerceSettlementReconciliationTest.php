@@ -1291,6 +1291,28 @@ final class CommerceSettlementReconciliationTest extends TestCase
                 ->count());
         }
 
+        try {
+            DB::table('financial_commerce_settlement_line_matches')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'batch_id' => $secondBatch['id'],
+                'settlement_line_id' => $secondLineId,
+                'source_type' => 'credit_note',
+                'sale_order_id' => null,
+                'credit_note_id' => $creditNote->id,
+                'credit_note_refund_id' => null,
+                'source_reference' => 'EXT-ORDER-REFUND-RECORD-0001',
+                'matched_amount' => '3.0000',
+                'matched_by' => $owner->getKey(),
+                'matched_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('The database must not allow the same refund to be matched both as a refund record and as its parent credit note.');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            $this->assertStringContainsString('commerce settlement refund source already matched', strtolower($exception->getMessage()));
+        }
+
         $this->assertSame(1, DB::table('financial_commerce_settlement_line_matches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
