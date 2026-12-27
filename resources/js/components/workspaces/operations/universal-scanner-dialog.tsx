@@ -296,6 +296,10 @@ export default function UniversalScannerDialog({
     const startCamera = async (requestedDeviceId?: string) => {
         stopCamera();
         setMessage('');
+        if (document.visibilityState === 'hidden') {
+            setMessage('برای حفظ حریم خصوصی، هنگام پنهان بودن صفحه دوربین متوقف است. پس از بازگشت، آن را دوباره راه‌اندازی کنید.');
+            return;
+        }
         if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
             setCameraSupported(false);
             setMessage('برای اسکن دوربین به اتصال امن (HTTPS یا localhost) و دسترسی رسانه نیاز است. از اسکنر USB یا Bluetooth نیز می‌توانید استفاده کنید.');
@@ -448,6 +452,19 @@ export default function UniversalScannerDialog({
             sessionRef.current = null;
         };
     }, [open, duplicatePolicy]);
+
+    useEffect(() => {
+        if (!open) return;
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState !== 'hidden') return;
+            stopCamera();
+            setMessage('برای حفظ حریم خصوصی، هنگام پنهان بودن صفحه دوربین متوقف شد. برای ادامه، دوربین را دوباره راه‌اندازی کنید.');
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }, [open]);
 
     const toggleTorch = async () => {
         const track = streamRef.current?.getVideoTracks()[0];
