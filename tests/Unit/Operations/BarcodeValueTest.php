@@ -272,6 +272,44 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_refurbishment_and_asset_status_identifiers_preserve_x82_data(): void
+    {
+        self::assertSame(
+            ['7020' => 'REFURB-LOT-26'],
+            BarcodeValue::parseGs1('(7020)REFURB-LOT-26'),
+        );
+        self::assertSame(
+            ['7021' => 'FUNCTIONAL-A'],
+            BarcodeValue::parseGs1('(7021)FUNCTIONAL-A'),
+        );
+        self::assertSame(
+            ['7022' => 'REVISION-02'],
+            BarcodeValue::parseGs1('(7022)REVISION-02'),
+        );
+        self::assertSame(
+            [
+                '7020' => 'REFURB-LOT-26',
+                '7021' => 'FUNCTIONAL-A',
+                '7022' => 'REVISION-02',
+                '10' => 'LOT-ITEM',
+            ],
+            BarcodeValue::parseGs1("7020REFURB-LOT-26\x1D7021FUNCTIONAL-A\x1D7022REVISION-02\x1D10LOT-ITEM"),
+        );
+
+        foreach ([
+            '(7020)',
+            '(7021)STATUS|INVALID',
+            '(7022)123456789012345678901',
+        ] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid);
+                self::fail('Invalid refurbishment/status values must be rejected: '.$invalid);
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
