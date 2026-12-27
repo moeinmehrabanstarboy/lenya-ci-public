@@ -2173,6 +2173,11 @@ final class WorkspaceIndustryWorkflowService
                 'overduePromisedOrders' => 0,
                 'missingPromisedDate' => 0,
                 'invalidPromisedDate' => 0,
+                'submittedLaborEntries' => 0,
+                'approvedLaborEntries' => 0,
+                'approvedLaborMinutes' => 0,
+                'invalidApprovedLaborEntries' => 0,
+                'approvedLaborByWorkType' => [],
             ];
 
             $autoServiceRows = (clone $baseQuery)
@@ -2269,6 +2274,89 @@ final class WorkspaceIndustryWorkflowService
                     $autoServiceAnalytics['invalidPromisedDate']++;
                 }
             }
+
+            // Technician reporting is aggregate-only. The query intentionally
+            // selects no technician identity, order reference or free-form notes.
+            $laborTypeLabels = [
+                'inspection' => 'بازرسی',
+                'diagnosis' => 'عیب‌یابی',
+                'repair' => 'تعمیر',
+                'testing' => 'آزمایش و کنترل',
+            ];
+            $laborTotals = [];
+            foreach ($laborTypeLabels as $workType => $label) {
+                $laborTotals[$workType] = [
+                    'workType' => $workType,
+                    'label' => $label,
+                    'approvedEntries' => 0,
+                    'approvedMinutes' => 0,
+                ];
+            }
+
+            $laborRows = (clone $baseQuery)
+                ->where('record_type', 'labor_entry')
+                ->whereIn('status', ['submitted', 'approved'])
+                ->orderBy('id')
+                ->select([
+                    'status',
+                    'details->work_type as work_type',
+                    'details->started_at as started_at',
+                    'details->ended_at as ended_at',
+                    'details->break_minutes as break_minutes',
+                ])
+                ->toBase()->cursor();
+
+            $nowForLabor = CarbonImmutable::now();
+            foreach ($laborRows as $laborRow) {
+                if ((string) $laborRow->status === 'submitted') {
+                    $autoServiceAnalytics['submittedLaborEntries']++;
+
+                    continue;
+                }
+
+                $autoServiceAnalytics['approvedLaborEntries']++;
+                $workType = (string) ($laborRow->work_type ?? '');
+                if (! isset($laborTotals[$workType])) {
+                    $autoServiceAnalytics['invalidApprovedLaborEntries']++;
+
+                    continue;
+                }
+
+                try {
+                    $startedAt = CarbonImmutable::parse((string) ($laborRow->started_at ?? ''));
+                    $endedAt = CarbonImmutable::parse((string) ($laborRow->ended_at ?? ''));
+                } catch (\Throwable) {
+                    $autoServiceAnalytics['invalidApprovedLaborEntries']++;
+
+                    continue;
+                }
+
+                $elapsedSeconds = $endedAt->getTimestamp() - $startedAt->getTimestamp();
+                $rawBreakMinutes = $laborRow->break_minutes;
+                $breakMinutes = $rawBreakMinutes === null || $rawBreakMinutes === ''
+                    ? 0
+                    : (ctype_digit((string) $rawBreakMinutes) ? (int) $rawBreakMinutes : -1);
+
+                if (
+                    $elapsedSeconds < 60
+                    || $elapsedSeconds > 86400
+                    || $endedAt->greaterThan($nowForLabor)
+                    || $breakMinutes < 0
+                    || $breakMinutes > 1440
+                    || ($breakMinutes * 60) >= $elapsedSeconds
+                ) {
+                    $autoServiceAnalytics['invalidApprovedLaborEntries']++;
+
+                    continue;
+                }
+
+                $workedMinutes = intdiv($elapsedSeconds - ($breakMinutes * 60), 60);
+                $autoServiceAnalytics['approvedLaborMinutes'] += $workedMinutes;
+                $laborTotals[$workType]['approvedEntries']++;
+                $laborTotals[$workType]['approvedMinutes'] += $workedMinutes;
+            }
+
+            $autoServiceAnalytics['approvedLaborByWorkType'] = array_values($laborTotals);
         }
 
         if ($definition['key'] === 'bakery_grains') {
