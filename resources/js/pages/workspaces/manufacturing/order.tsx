@@ -143,6 +143,11 @@ type OutputRow = {
     scrap_quantity: string;
     created_at: string;
 };
+type ManufacturingTraceabilityScan = {
+    raw_value: string;
+    quantity: string;
+    format: string | null;
+};
 type IssueRow = {
     id: number;
     product_id: number;
@@ -367,7 +372,9 @@ export default function ManufacturingOrderPage() {
         null,
     );
     const [materialScannerOpen, setMaterialScannerOpen] = useState(false);
+    const [scannerMode, setScannerMode] = useState<'material' | 'output'>('material');
     const [materialScanFeedback, setMaterialScanFeedback] = useState('');
+    const [outputScanFeedback, setOutputScanFeedback] = useState('');
     const base = '/workspaces/' + props.workspaceId + '/manufacturing';
     const orderUrl = base + '/orders/' + order.id;
 
@@ -393,6 +400,7 @@ export default function ManufacturingOrderPage() {
         quantity: '',
         scrap_quantity: '0',
         note: '',
+        traceability: [] as ManufacturingTraceabilityScan[],
         idempotency_key: key('mfg-output'),
     });
     const operationForm = useForm({
@@ -534,6 +542,8 @@ export default function ManufacturingOrderPage() {
             onSuccess: () => {
                 outputForm.reset('quantity', 'note');
                 outputForm.setData('scrap_quantity', '0');
+                outputForm.setData('traceability', []);
+                setOutputScanFeedback('');
                 outputForm.setData('idempotency_key', key('mfg-output'));
             },
         });
@@ -699,6 +709,74 @@ export default function ManufacturingOrderPage() {
         setMaterialScanFeedback(
             'ماده «' + material.product_name + '» به فرم مصرف منتقل شد. مقدار از مانده رزرو و سقف مصوب بیشتر نمی‌شود؛ ضایعات و یادداشت را بازبینی و مصرف را جداگانه ثبت کنید.' +
                 (accepted < requested ? ' مقدار اسکن‌شده به سقف مجاز محدود شد.' : ''),
+        );
+        setMaterialScannerOpen(false);
+    }
+
+    function applyScannedOutputTraceability(items: ScanQueueItem[]): void {
+        const supportedAis = new Set([
+            '01', '02', '03', '10', '11', '13', '15', '16', '17', '21',
+        ]);
+        const additions: ManufacturingTraceabilityScan[] = [];
+        let invalid = 0;
+
+        for (const item of items) {
+            if (
+                item.status !== 'matched' ||
+                Number(item.productId) !== Number(order.product_id)
+            ) {
+                invalid += 1;
+                continue;
+            }
+
+            const gs1 = item.gs1 ?? {};
+            const hasGtin = Boolean(gs1['01'] || gs1['02'] || gs1['03']);
+            const hasLotOrSerial = Boolean(gs1['10'] || gs1['21']);
+            const hasUnsupportedAi = Object.keys(gs1).some((ai) => !supportedAis.has(ai));
+            const rawValue = item.scannedCodes?.[0]?.value ?? item.lastBarcode ?? '';
+            if (!hasGtin || !hasLotOrSerial || hasUnsupportedAi || !rawValue) {
+                invalid += 1;
+                continue;
+            }
+
+            const serial = typeof gs1['21'] === 'string' && gs1['21'] !== '';
+            additions.push({
+                raw_value: rawValue,
+                quantity: serial ? '1.0000' : String(item.quantity || '1.0000'),
+                format: item.scannedCodes?.[0]?.format ?? item.format ?? null,
+            });
+        }
+
+        if (invalid > 0 || additions.length !== items.length || additions.length === 0) {
+            setOutputScanFeedback(
+                'همه اسکن‌ها باید محصول نهایی همین سفارش و شناسه GS1 دارای GTIN و بچ یا سریال باشند؛ هیچ تغییری اعمال نشد.',
+            );
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        const combined = [...outputForm.data.traceability, ...additions];
+        const quantity = combined.reduce(
+            (sum, item) => sum + quantityUnits(item.quantity),
+            0,
+        );
+        const remaining = Math.max(
+            0,
+            quantityUnits(order.planned_quantity) - quantityUnits(order.produced_quantity),
+        );
+        if (quantity <= 0 || quantity > remaining) {
+            setOutputScanFeedback(
+                'جمع مقدار بچ‌ها و سریال‌های اسکن‌شده از مانده قابل تولید سفارش بیشتر است؛ هیچ مقداری اعمال نشد.',
+            );
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        outputForm.setData('traceability', combined);
+        outputForm.setData('quantity', formatQuantityUnits(quantity));
+        setOutputScanFeedback(
+            additions.length.toLocaleString('fa-IR') +
+                ' شناسه بچ/سریال به رسید محصول نهایی اضافه شد. مقدار با جمع اسکن‌ها هماهنگ شد؛ رسید را بازبینی و جداگانه ثبت کنید.',
         );
         setMaterialScannerOpen(false);
     }
