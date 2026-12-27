@@ -931,4 +931,241 @@ class InventoryTraceabilityServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_sale_consumes_fefo_lots_and_partial_returns_restore_the_original_lots(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مصرف و مرجوعی بچ‌های فروش');
+        $productId = $this->product($owner, $workspace, 'TRACE-SALE-RETURN-001');
+        [$operations, $warehouseId, $purchaseOrderId, $purchaseItemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '5.0000',
+            'SALE-RETURN-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'traceability-sale-return-receipt',
+            'items' => [[
+                'order_item_id' => $purchaseItemId,
+                'quantity' => '5.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-SALE-EARLY(17)251231',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-SALE-LATE(17)261231',
+                        'quantity' => '3.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'traceability-fefo-sale-order-001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '3.0000',
+                'unit_price' => '5.0000',
+            ]],
+        ]);
+        $saleItemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleOrderId)
+            ->value('id');
+
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+
+        $saleMovementId = (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'sale')
+            ->where('reference_type', 'sale_order')
+            ->where('reference_id', $saleOrderId)
+            ->where('idempotency_key', 'sale:'.$saleOrderId.':'.$saleItemId)
+            ->value('id');
+
+        $readAllocations = static function (int $movementId) use ($tenant, $workspace): array {
+            return DB::table('operations_inventory_movement_traceability as allocations')
+                ->join('operations_inventory_traceability_units as units', function ($join): void {
+                    $join->on('units.id', '=', 'allocations.traceability_unit_id')
+                        ->on('units.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('units.workspace_id', '=', 'allocations.workspace_id')
+                        ->on('units.product_id', '=', 'allocations.product_id');
+                })
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->where('allocations.movement_id', $movementId)
+                ->orderBy('units.identifier')
+                ->get(['units.identifier', 'allocations.quantity'])
+                ->map(static fn (object $row): array => [
+                    'identifier' => (string) $row->identifier,
+                    'quantity' => Decimal::add((string) $row->quantity, '0'),
+                ])
+                ->all();
+        };
+
+        self::assertSame([
+            ['identifier' => 'LOT-SALE-EARLY', 'quantity' => '2.0000'],
+            ['identifier' => 'LOT-SALE-LATE', 'quantity' => '1.0000'],
+        ], $readAllocations($saleMovementId));
+
+        foreach ([
+            ['idempotency_key' => 'traceability-sale-return-partial-001', 'expected_lot' => 'LOT-SALE-EARLY'],
+            ['idempotency_key' => 'traceability-sale-return-partial-002', 'expected_lot' => 'LOT-SALE-EARLY'],
+            ['idempotency_key' => 'traceability-sale-return-partial-003', 'expected_lot' => 'LOT-SALE-LATE'],
+        ] as $index => $return) {
+            $operations->returnSale($workspace->getKey(), $saleOrderId, $owner, [
+                'idempotency_key' => $return['idempotency_key'],
+                'reason' => 'مرجوعی جزئی بچ فروخته‌شده',
+                'items' => [[
+                    'order_item_id' => $saleItemId,
+                    'quantity' => '1.0000',
+                ]],
+            ]);
+
+            $returnHeader = DB::table('operations_sales_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $return['idempotency_key'])
+                ->firstOrFail();
+            $returnMovementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('type', 'sale_return')
+                ->where('reference_type', 'sale_return')
+                ->where('reference_id', $returnHeader->id)
+                ->value('id');
+
+            self::assertSame([
+                ['identifier' => $return['expected_lot'], 'quantity' => '1.0000'],
+            ], $readAllocations($returnMovementId));
+        }
+
+        $balances = DB::table('operations_inventory_traceability_units as units')
+            ->join('operations_inventory_movement_traceability as allocations', function ($join): void {
+                $join->on('allocations.traceability_unit_id', '=', 'units.id')
+                    ->on('allocations.tenant_id', '=', 'units.tenant_id')
+                    ->on('allocations.workspace_id', '=', 'units.workspace_id')
+                    ->on('allocations.product_id', '=', 'units.product_id');
+            })
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->where('units.tenant_id', $tenant->getKey())
+            ->where('units.workspace_id', $workspace->getKey())
+            ->where('units.product_id', $productId)
+            ->where('movements.warehouse_id', $warehouseId)
+            ->groupBy('units.identifier')
+            ->orderBy('units.identifier')
+            ->select('units.identifier')
+            ->selectRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as quantity',
+            )
+            ->get()
+            ->map(static fn (object $row): array => [
+                'identifier' => (string) $row->identifier,
+                'quantity' => Decimal::add((string) $row->quantity, '0'),
+            ])
+            ->all();
+
+        self::assertSame([
+            ['identifier' => 'LOT-SALE-EARLY', 'quantity' => '2.0000'],
+            ['identifier' => 'LOT-SALE-LATE', 'quantity' => '3.0000'],
+        ], $balances);
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+        ]);
+    }
+
+    public function test_sale_cannot_consume_a_mix_of_traced_and_untraced_on_hand_quantity(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ممانعت از فروش موجودی مختلط ردیابی');
+        $productId = $this->product($owner, $workspace, 'TRACE-SALE-MIXED-001');
+        [$operations, $warehouseId, $purchaseOrderId, $purchaseItemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'SALE-MIXED-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'traceability-sale-mixed-receipt',
+            'items' => [[
+                'order_item_id' => $purchaseItemId,
+                'quantity' => '2.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-SALE-MIXED',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'traceability-sale-mixed-opening',
+        ]);
+
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'traceability-sale-mixed-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '3.0000',
+                'unit_price' => '5.0000',
+            ]],
+        ]);
+
+        try {
+            $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+            self::fail('A sale must not silently combine traced and untraced quantities.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertDatabaseHas('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $saleOrderId,
+            'status' => 'draft',
+        ]);
+        self::assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'sale')
+            ->where('reference_type', 'sale_order')
+            ->where('reference_id', $saleOrderId)
+            ->count());
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '3.0000',
+        ]);
+    }
+
 }
