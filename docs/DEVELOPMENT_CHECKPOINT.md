@@ -10332,3 +10332,9 @@ Six tests were added for:
 - Corrected the path expression to a valid JavaScript regular-expression literal and corrected the new frontend assertions to use the intended single escape characters.
 - Correction commit: `dabcc62a9b9a1b3a9cdb68dedf656dbbdb16f6dd`; its parent is the initial inventory capability-scope commit `c1552d9f3bee27daeb1153df8cb51ca334d1e882`.
 - The role-scope behavior remains unchanged: explicit `canManageInventory === false` hides only the write-target; overview/navigation remain visible. Exact-head tests and formatting must validate the corrected source.
+
+
+## Inventory Spotlight test assertion cleanup — 2026-12-27
+
+- After the automated Oxfmt commit `27f6e9964cb25ef7b4b095237222aa8de9544589`, removed the duplicated assertion-message arguments from the two new `assert.match` regression checks. Their intended messages remain in the proper third-argument position.
+- No production behavior changed. Exact-head frontend contracts, build, MySQL and Security checks remain required for the final commit.
