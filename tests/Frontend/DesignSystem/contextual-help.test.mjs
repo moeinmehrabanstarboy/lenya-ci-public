@@ -473,6 +473,16 @@ const workspaceIndustryPacksPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/industry-packs/index.tsx'),
     'utf8',
 );
+const workspaceOrganizationController = readFileSync(
+    fromRoot(
+        '../../../app/Http/Controllers/Workspaces/ShowWorkspaceOrganizationController.php',
+    ),
+    'utf8',
+);
+const workspaceOrganizationPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/organization/edit.tsx'),
+    'utf8',
+);
 const organizationSection = readFileSync(
     fromRoot(
         '../../../resources/js/components/workspaces/core/OrganizationSection.tsx',
@@ -4243,4 +4253,75 @@ void test('Branch report Spotlights identify overview, filters and comparison re
             'Missing real branch-report Spotlight target: ' + target,
         );
     }
+});
+
+
+void test('Workspace Organization Spotlights cover all real form sections', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets, resolveContextualArticle } =
+        await import(moduleUrl);
+
+    const helpModule = ts.transpileModule(contextualHelpRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const helpUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(helpModule.outputText).toString('base64');
+    const { resolveContextualHelpGuide } = await import(helpUrl);
+
+    const path = '/workspaces/12/organization';
+    const targets = [
+        'workspace-organization-overview',
+        'organization-identity',
+        'organization-contact',
+        'organization-address',
+        'organization-local-settings',
+        'organization-status',
+        'organization-review',
+        'organization-save',
+    ];
+
+    assert.equal(resolveContextualHelpGuide(path), 'workspace');
+    assert.equal(resolveContextualArticle(path), 'workspaces-and-branches');
+    assert.deepEqual(resolveContextualSpotlightTargets(path), targets);
+    assert.ok(
+        webRoutes.includes(
+            "Route::get('/workspaces/{workspace}/organization'",
+        ),
+        'Workspace organization Spotlight must follow its real GET route',
+    );
+    assert.match(
+        workspaceOrganizationController,
+        /assertCanManage\s*\(/,
+        'Full organization-edit guidance must remain behind workspace management authorization',
+    );
+
+    for (const target of targets) {
+        assert.ok(
+            workspaceOrganizationPage.includes(
+                'data-lenya-tour-target="' + target + '"',
+            ) ||
+                workspaceOrganizationPage.includes(
+                    'tourTarget="' + target + '"',
+                ),
+            'Missing real Workspace Organization target: ' + target,
+        );
+    }
+    assert.ok(
+        workspaceOrganizationPage.includes(
+            'data-lenya-tour-target="organization-save"',
+        ),
+        'The final save action must remain a Spotlight target',
+    );
 });
