@@ -4631,3 +4631,11 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Added a multi-receipt regression that posts two receipt payables, verifies both are selectable, rejects a cross-receipt allocation, and verifies a valid allocation reduces only the selected payable.
 - Exact-head application tests, MySQL migrations, and rollback/reapply are pending after this commit. No local PHP runtime was used; results will be recorded from CI.
 - Feature branch HEAD before the first part of this stage was \`46970895f5e733395f5700661fbf0ac3e976f581\`; current intermediate commits: \`477af705ae8cef9849df762f85a1f29ced10faf8\` and \`b3c183e2b1cbd61383424b654763e7bb4f28a9f6\`. Changes are confined to \`feature/lenya-financial-commercial-platform\`; \`main\` and \`development\` were not targeted. PR #180 remains open and unmerged with its existing base; no merge or PR retarget was performed.
+
+
+### UI and transaction-scope repair — 2026-12-27
+
+- Rebuilt the purchasing operations UI from the pre-stage file before applying receipt allocation changes. The first implementation had inserted a JSX fragment into the purchase-receipt workflow and a receipt field into the sales-return payload; both mistakes are removed.
+- The purchase-return quantity controls and submit payload now use the selected payable's receipt-item balances; sales-return behavior and purchase receiving/weight workflows are restored unchanged.
+- Captured the supplier-credit selection flag in the returnPurchase transaction closure so receipt allocation is actually reached without an undefined variable.
+- The initial frontend-format CI run on ef7e8a72d8af993739a78ca37632c66536c66549 failed to parse the malformed JSX (around line 4752). This repair is committed separately; exact-head CI is required to validate it.

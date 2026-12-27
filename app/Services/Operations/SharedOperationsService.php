@@ -6756,7 +6756,7 @@ class SharedOperationsService
             ]);
         }
 
-        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data, $hasSupplierCreditNote) {
             $this->assertUniqueOrderItemLines($data['items'] ?? []);
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
