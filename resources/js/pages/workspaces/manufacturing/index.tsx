@@ -388,7 +388,7 @@ function SelectField({
                         onEmptyClick();
                     }
                 }}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
                 <option value="">
                     {options.length === 0 && onEmptyClick
@@ -2825,7 +2825,7 @@ export default function ManufacturingIndex() {
                                                                             );
                                                                         }
                                                                     }}
-                                                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                                                                 >
                                                                     <option value="">
                                                                         بدون
@@ -3091,7 +3091,7 @@ export default function ManufacturingIndex() {
                                                                                 name="product_id"
                                                                                 required
                                                                                 defaultValue=""
-                                                                                className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm"
+                                                                                className="h-11 min-w-0 rounded-md border border-input bg-background px-3 text-sm"
                                                                             >
                                                                                 <option value="">
                                                                                     کالای
