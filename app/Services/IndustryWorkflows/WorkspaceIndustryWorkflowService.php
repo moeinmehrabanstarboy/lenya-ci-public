@@ -2183,15 +2183,11 @@ final class WorkspaceIndustryWorkflowService
             $autoServiceRows = (clone $baseQuery)
                 ->where('record_type', 'service_order')
                 ->orderBy('id')
+                // Evidence presence is counted by SQL below. Only the promised
+                // date is materialized; raw references and technician names stay
+                // outside the report process.
                 ->select([
                     'status',
-                    'details->inspection_summary as inspection_summary',
-                    'details->estimate_reference as estimate_reference',
-                    'details->customer_approval_reference as customer_approval_reference',
-                    'details->technician as technician',
-                    'details->quality_check_reference as quality_check_reference',
-                    'details->delivery_reference as delivery_reference',
-                    'details->delivered_on as delivered_on',
                     'details->promised_date as promised_date',
                 ])
                 ->toBase()->cursor();
@@ -2221,39 +2217,6 @@ final class WorkspaceIndustryWorkflowService
                     $autoServiceAnalytics['deliveredOrders']++;
                 }
 
-                if (in_array($status, $postInspectionStatuses, true)
-                    && trim((string) ($autoServiceRow->inspection_summary ?? '')) === '') {
-                    $autoServiceAnalytics['missingInspectionEvidence']++;
-                }
-
-                if (in_array($status, $postEstimateStatuses, true)
-                    && trim((string) ($autoServiceRow->estimate_reference ?? '')) === '') {
-                    $autoServiceAnalytics['missingEstimateReference']++;
-                }
-
-                if (in_array($status, $postApprovalStatuses, true)
-                    && trim((string) ($autoServiceRow->customer_approval_reference ?? '')) === '') {
-                    $autoServiceAnalytics['missingCustomerApprovalReference']++;
-                }
-
-                if (in_array($status, $postTechnicianStatuses, true)
-                    && trim((string) ($autoServiceRow->technician ?? '')) === '') {
-                    $autoServiceAnalytics['missingTechnicianReference']++;
-                }
-
-                if (in_array($status, $postQualityStatuses, true)
-                    && trim((string) ($autoServiceRow->quality_check_reference ?? '')) === '') {
-                    $autoServiceAnalytics['missingQualityCheckReference']++;
-                }
-
-                if ($status === 'delivered'
-                    && (
-                        trim((string) ($autoServiceRow->delivery_reference ?? '')) === ''
-                        || trim((string) ($autoServiceRow->delivered_on ?? '')) === ''
-                    )) {
-                    $autoServiceAnalytics['missingDeliveryEvidence']++;
-                }
-
                 if ($terminal) {
                     continue;
                 }
@@ -2274,6 +2237,47 @@ final class WorkspaceIndustryWorkflowService
                     $autoServiceAnalytics['invalidPromisedDate']++;
                 }
             }
+
+            $countMissingServiceEvidence = static function (array $statuses, string $field) use ($baseQuery): int {
+                $wrappedField = DB::query()->getGrammar()->wrap('details->'.$field);
+
+                return (clone $baseQuery)
+                    ->where('record_type', 'service_order')
+                    ->whereIn('status', $statuses)
+                    ->whereRaw("COALESCE(TRIM({$wrappedField}), '') = ''")
+                    ->count();
+            };
+
+            $autoServiceAnalytics['missingInspectionEvidence'] = $countMissingServiceEvidence(
+                $postInspectionStatuses,
+                'inspection_summary',
+            );
+            $autoServiceAnalytics['missingEstimateReference'] = $countMissingServiceEvidence(
+                $postEstimateStatuses,
+                'estimate_reference',
+            );
+            $autoServiceAnalytics['missingCustomerApprovalReference'] = $countMissingServiceEvidence(
+                $postApprovalStatuses,
+                'customer_approval_reference',
+            );
+            $autoServiceAnalytics['missingTechnicianReference'] = $countMissingServiceEvidence(
+                $postTechnicianStatuses,
+                'technician',
+            );
+            $autoServiceAnalytics['missingQualityCheckReference'] = $countMissingServiceEvidence(
+                $postQualityStatuses,
+                'quality_check_reference',
+            );
+
+            $deliveryReferenceField = DB::query()->getGrammar()->wrap('details->delivery_reference');
+            $deliveredOnField = DB::query()->getGrammar()->wrap('details->delivered_on');
+            $autoServiceAnalytics['missingDeliveryEvidence'] = (clone $baseQuery)
+                ->where('record_type', 'service_order')
+                ->where('status', 'delivered')
+                ->whereRaw(
+                    "(COALESCE(TRIM({$deliveryReferenceField}), '') = '' OR COALESCE(TRIM({$deliveredOnField}), '') = '')",
+                )
+                ->count();
 
             // Technician reporting is aggregate-only. The query intentionally
             // selects no technician identity, order reference or free-form notes.
