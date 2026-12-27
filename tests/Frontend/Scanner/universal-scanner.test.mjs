@@ -704,6 +704,21 @@ test('keyboard wedge adapter ignores OS auto-repeat instead of duplicating scan 
     assert.equal(adapter.push('B', 120).buffer, 'B');
 });
 
+test('keyboard wedge adapter bounds timing configuration and rejects invalid timestamps', () => {
+    const defaulted = new KeyboardWedgeAdapter({ maxInterKeyDelayMs: Number.POSITIVE_INFINITY });
+    const bounded = new KeyboardWedgeAdapter({ maxInterKeyDelayMs: 5000 });
+    assert.equal(defaulted.maxInterKeyDelayMs, 100);
+    assert.equal(bounded.maxInterKeyDelayMs, 1000);
+
+    const adapter = new KeyboardWedgeAdapter();
+    assert.equal(adapter.push('A', 100).buffer, 'A');
+    const invalidTime = adapter.push('B', Number.NaN);
+    assert.equal(invalidTime.handled, true);
+    assert.equal(invalidTime.buffer, '');
+    assert.equal(invalidTime.scan, null);
+    assert.equal(adapter.push('C', 120).buffer, 'C');
+});
+
 test('keyboard wedge adapter clamps oversized minimum and maximum payload lengths', () => {
     const adapter = new KeyboardWedgeAdapter({ minLength: 600, maxLength: 700 });
 
