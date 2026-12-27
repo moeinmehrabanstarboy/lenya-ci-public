@@ -1839,16 +1839,18 @@ class InventoryTraceabilityServiceTest extends TestCase
             self::assertArrayHasKey('quantity', $exception->errors());
         }
 
-        self::assertSame(4, DB::table('operations_inventory_movement_traceability')
+        $purchaseMovementId = (int) DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('movement_id', DB::table('operations_inventory_movements')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('type', 'purchase_receipt')
-                ->where('reference_id', $purchaseItemId)
-                ->value('id'))
-            ->count());
+            ->where('type', 'purchase_receipt')
+            ->where('reference_id', $purchaseItemId)
+            ->value('id');
+        $traceableQuantity = DB::table('operations_inventory_movement_traceability')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('movement_id', $purchaseMovementId)
+            ->sum('quantity');
+        self::assertSame('4.0000', Decimal::add((string) $traceableQuantity, '0'));
         self::assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
