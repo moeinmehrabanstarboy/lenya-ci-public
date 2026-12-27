@@ -351,6 +351,10 @@ test('GS1 roll, price, component and model identifiers enforce format and associ
         { '01': '00036000291452', '8005': '123456' },
     );
     assert.deepEqual(
+        parseGs1ElementString('(02)00036000291452(8005)123456'),
+        { '02': '00036000291452', '8005': '123456' },
+    );
+    assert.deepEqual(
         parseGs1ElementString('(8010)CPID-ABC'),
         { '8010': 'CPID-ABC' },
     );
@@ -359,12 +363,24 @@ test('GS1 roll, price, component and model identifiers enforce format and associ
         { '8010': 'CPID-ABC', '8011': '12345' },
     );
     assert.deepEqual(
+        parseGs1ElementString('(8010)CPID-ABC(8011)0123'),
+        { '8010': 'CPID-ABC', '8011': '0123' },
+    );
+    assert.deepEqual(
         parseGs1ElementString('(01)00036000291452(8012)VERSION-1'),
         { '01': '00036000291452', '8012': 'VERSION-1' },
     );
     assert.deepEqual(
+        parseGs1ElementString('(8006)000360002914520001(8012)VERSION-1'),
+        { '8006': '000360002914520001', '8012': 'VERSION-1' },
+    );
+    assert.deepEqual(
         parseGs1ElementString('(8013)MODEL-2026'),
         { '8013': 'MODEL-2026' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(8013)Model-Ref_02/abc'),
+        { '8013': 'Model-Ref_02/abc' },
     );
 
     const separated = parseGs1ElementString(
@@ -379,10 +395,11 @@ test('GS1 roll, price, component and model identifiers enforce format and associ
 
     for (const invalid of [
         '(01)00036000291452(8001)1234567890123',
+        '(01)00036000291452(02)00036000291452(8005)123456',
+        '(01)00036000291452(8006)000360002914520001(8012)VERSION-1',
         '(01)00036000291452(8005)12345',
         '(8010)cpid-lower',
         '(8011)12345',
-        '(8010)CPID-ABC(8011)0123',
         '(8012)VERSION-1',
     ]) {
         assert.throws(() => parseGs1ElementString(invalid));
@@ -425,6 +442,9 @@ test('GS1 service relation instance numbers require a provider or recipient GSRN
     );
 
     assert.throws(() => parseGs1ElementString('(8019)12345'));
+    assert.throws(() =>
+        parseGs1ElementString('(8017)' + gsrn + '(8018)' + gsrn + '(8019)12345'),
+    );
     assert.throws(() =>
         parseGs1ElementString('(8017)' + gsrn + '(8019)12345678901'),
     );

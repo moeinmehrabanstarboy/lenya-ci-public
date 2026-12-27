@@ -115,7 +115,7 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '8005': { min: 6, max: 6, numeric: true, validLengths: [6] },
     '8008': { min: 8, max: 12, numeric: true, validLengths: [8, 10, 12], dateTime: true },
     '8010': { min: 5, max: 30, characterSet: 'y' },
-    '8011': { min: 1, max: 12, numeric: true, noLeadingZero: true },
+    '8011': { min: 1, max: 12, numeric: true },
     '8012': { min: 1, max: 20, characterSet: 'x' },
     '8013': { min: 1, max: 25, characterSet: 'x' },
     '8019': { min: 1, max: 10, numeric: true },
@@ -449,8 +449,8 @@ function validateGs1Data(ai, value, metadata, currentYear) {
 }
 
 function validateGs1Associations(parsed) {
-    const hasTradeItemKey = Object.hasOwn(parsed, '01') || Object.hasOwn(parsed, '8006');
-    const hasGtin = Object.hasOwn(parsed, '01') || Object.hasOwn(parsed, '02');
+    const hasTradeItemKey = Object.hasOwn(parsed, '01') !== Object.hasOwn(parsed, '8006');
+    const hasGtin = Object.hasOwn(parsed, '01') !== Object.hasOwn(parsed, '02');
 
     for (const ai of ['7003', '7005', '7006', '7007', '7008', '7009', '7010', '7011']) {
         if (Object.hasOwn(parsed, ai) && !hasGtin) {
@@ -497,7 +497,7 @@ function validateGs1Associations(parsed) {
     }
 
     if (Object.hasOwn(parsed, '8019') && (
-        !Object.hasOwn(parsed, '8017') && !Object.hasOwn(parsed, '8018')
+        Object.hasOwn(parsed, '8017') === Object.hasOwn(parsed, '8018')
     )) {
         throw new Error('GS1 service relation instance number requires a provider or recipient GSRN.');
     }

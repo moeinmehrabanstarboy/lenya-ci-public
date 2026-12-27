@@ -403,6 +403,10 @@ class BarcodeValueTest extends TestCase
             BarcodeValue::parseGs1('(01)00036000291452(8005)123456'),
         );
         self::assertSame(
+            ['02' => '00036000291452', '8005' => '123456'],
+            BarcodeValue::parseGs1('(02)00036000291452(8005)123456'),
+        );
+        self::assertSame(
             ['8010' => 'CPID-ABC'],
             BarcodeValue::parseGs1('(8010)CPID-ABC'),
         );
@@ -415,12 +419,24 @@ class BarcodeValueTest extends TestCase
             BarcodeValue::parseGs1('(01)00036000291452(8012)VERSION-1'),
         );
         self::assertSame(
+            ['8006' => '000360002914520001', '8012' => 'VERSION-1'],
+            BarcodeValue::parseGs1('(8006)000360002914520001(8012)VERSION-1'),
+        );
+        self::assertSame(
             ['8013' => 'MODEL-2026'],
             BarcodeValue::parseGs1('(8013)MODEL-2026'),
         );
         self::assertSame(
             ['8010' => 'CPID-ABC', '8011' => '0'],
             BarcodeValue::parseGs1('(8010)CPID-ABC(8011)0'),
+        );
+        self::assertSame(
+            ['8010' => 'CPID-ABC', '8011' => '0123'],
+            BarcodeValue::parseGs1('(8010)CPID-ABC(8011)0123'),
+        );
+        self::assertSame(
+            ['8013' => 'Model-Ref_02/abc'],
+            BarcodeValue::parseGs1('(8013)Model-Ref_02/abc'),
         );
 
         self::assertSame(
@@ -445,12 +461,13 @@ class BarcodeValueTest extends TestCase
 
         foreach ([
             '(01)00036000291452(8001)1234567890123',
+            '(01)00036000291452(02)00036000291452(8005)123456',
+            '(01)00036000291452(8006)000360002914520001(8012)VERSION-1',
             '(01)00036000291452(8005)12345',
             '(8001)12345678901234',
             '(8005)123456',
             '(8010)cpid-lower',
             '(8011)12345',
-            '(8010)CPID-ABC(8011)0123',
             '(8012)VERSION-1',
         ] as $invalid) {
             try {
@@ -477,6 +494,7 @@ class BarcodeValueTest extends TestCase
 
         foreach ([
             '(8019)12345',
+            '(8017)'.$gsrn.'(8018)'.$gsrn.'(8019)12345',
             '(8017)'.$gsrn.'(8019)12345678901',
         ] as $invalid) {
             try {

@@ -70,7 +70,7 @@ final class BarcodeValue
         '8005' => ['min' => 6, 'max' => 6, 'numeric' => true, 'valid_lengths' => [6]],
         '8008' => ['min' => 8, 'max' => 12, 'numeric' => true, 'valid_lengths' => [8, 10, 12], 'date_time' => true],
         '8010' => ['min' => 5, 'max' => 30, 'character_set' => 'y'],
-        '8011' => ['min' => 1, 'max' => 12, 'numeric' => true, 'no_leading_zero' => true],
+        '8011' => ['min' => 1, 'max' => 12, 'numeric' => true],
         '8012' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
         '8013' => ['min' => 1, 'max' => 25, 'character_set' => 'x'],
         '8019' => ['min' => 1, 'max' => 10, 'numeric' => true],
@@ -392,8 +392,8 @@ final class BarcodeValue
      */
     private static function validateGs1Associations(array $parsed): void
     {
-        $hasTradeItemKey = isset($parsed['01']) || isset($parsed['8006']);
-        $hasGtin = isset($parsed['01']) || isset($parsed['02']);
+        $hasTradeItemKey = isset($parsed['01']) !== isset($parsed['8006']);
+        $hasGtin = isset($parsed['01']) !== isset($parsed['02']);
 
         foreach (['7003', '7005', '7006', '7007', '7008', '7009', '7010', '7011'] as $ai) {
             if (isset($parsed[$ai]) && ! $hasGtin) {
@@ -445,7 +445,7 @@ final class BarcodeValue
             throw ValidationException::withMessages(['value' => 'نسخه نرم‌افزار GS1 باید همراه GTIN یا شناسه قطعه کالا باشد.']);
         }
 
-        if (isset($parsed['8019']) && ! isset($parsed['8017']) && ! isset($parsed['8018'])) {
+        if (isset($parsed['8019']) && isset($parsed['8017']) === isset($parsed['8018'])) {
             throw ValidationException::withMessages(['value' => 'شماره نمونه خدمت GS1 باید همراه GSRN ارائه‌دهنده یا دریافت‌کننده باشد.']);
         }
     }

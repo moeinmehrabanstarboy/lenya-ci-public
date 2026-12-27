@@ -661,3 +661,15 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted mission estimate approximately **86%**. Remaining: structured lot/serial/expiry allocations linked to immutable stock movement IDs; wider GS1 mandatory association/applicability and remaining useful AI support; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: collect exact-head CI, continue standards-backed scanner formats and harden real-world camera/HID flows. Persistent inventory genealogy remains deferred until owner-authorized branch reconciliation with current immutable inventory contracts.
 - Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## Universal Scanner — GS1 one-of association and CPID serial parity — 2026-12-26
+
+- Current implementation base reviewed: `6572e5bccb44922ea735e0ad61f8031f8619f523` on `feature/lenya-universal-scanner`.
+- GS1 AI 8011 now accepts all numeric serial values of length 1–12, including leading zeroes, matching the registered expression `\d{1,12}`; CPID AI 8010 remains constrained to Y characters.
+- AI 8013 is already validated as X82 at this branch head; added an extended X82 regression using mixed case and permitted punctuation.
+- PHP and JS association validation now enforce exactly one of AI 01/02 for the sector AI group and AI 8005; exactly one of AI 01/8006 for AI 7020/7021/7022 and AI 8012; and exactly one of AI 8017/8018 for AI 8019. AI-specific additional requirements remain in place.
+- Added matching JS/PHP regressions for accepted leading-zero serials, extended GMN characters, valid alternate-key cases, and rejected dual-key combinations.
+- Official GS1 references: https://ref.gs1.org/ai/8010, https://ref.gs1.org/ai/8011, https://ref.gs1.org/ai/8012, https://ref.gs1.org/ai/8013, https://ref.gs1.org/ai/8005, https://ref.gs1.org/ai/7020, https://ref.gs1.org/ai/7021, https://ref.gs1.org/ai/7022, https://ref.gs1.org/ai/8019.
+- Static edits committed; runtime test result must be read from exact-head Actions. No local PHP/Node/browser/device suite was executed in this session.
+- Do not merge/rebase/cherry-pick or reconcile the feature branch against newer `development` commits without owner approval. `main` remains untouched.
