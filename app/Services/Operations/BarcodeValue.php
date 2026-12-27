@@ -15,7 +15,7 @@ final class BarcodeValue
         '410' => 13, '411' => 13, '412' => 13, '413' => 13,
         '414' => 13, '415' => 13, '416' => 13, '417' => 13,
         '422' => 3, '424' => 3, '425' => 3, '426' => 3,
-        '8006' => 18, '8017' => 18, '8018' => 18,
+        '8006' => 18, '8017' => 18, '8018' => 18, '8026' => 18,
     ];
 
     private const GS1_VARIABLE_RULES = [
@@ -74,6 +74,7 @@ final class BarcodeValue
         '8012' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
         '8013' => ['min' => 1, 'max' => 25, 'character_set' => 'x'],
         '8019' => ['min' => 1, 'max' => 10, 'numeric' => true],
+        '8030' => ['min' => 1, 'max' => 90, 'character_set' => 'z'],
     ];
 
     private const GS1_MEASURE_AI_PREFIXES = [
@@ -448,6 +449,31 @@ final class BarcodeValue
         if (isset($parsed['8019']) && isset($parsed['8017']) === isset($parsed['8018'])) {
             throw ValidationException::withMessages(['value' => 'شماره نمونه خدمت GS1 باید همراه GSRN ارائه‌دهنده یا دریافت‌کننده باشد.']);
         }
+
+        if (isset($parsed['8026']) && (
+            ! isset($parsed['00']) || ! isset($parsed['37'])
+            || isset($parsed['02']) || isset($parsed['8006'])
+        )) {
+            throw ValidationException::withMessages(['value' => 'محتوای ITIP به SSCC و تعداد نیاز دارد و با AI02 یا AI8006 سازگار نیست.']);
+        }
+
+        if (isset($parsed['8030'])) {
+            $signatureAssociations = [
+                isset($parsed['01']) && isset($parsed['21']),
+                isset($parsed['8006']) && isset($parsed['21']),
+                isset($parsed['8010']) && isset($parsed['8011']),
+                isset($parsed['8003']),
+                isset($parsed['8004']),
+                isset($parsed['8017']),
+                isset($parsed['8018']),
+                isset($parsed['00']),
+                isset($parsed['253']),
+                isset($parsed['255']),
+            ];
+            if (count(array_filter($signatureAssociations)) !== 1) {
+                throw ValidationException::withMessages(['value' => 'امضای دیجیتال GS1 باید دقیقاً با یکی از شناسه‌های شیء مجاز همراه باشد.']);
+            }
+        }
     }
 
     /**
@@ -506,7 +532,7 @@ final class BarcodeValue
                 'numeric_prefix' => 0,
                 'suffix_character_set' => null,
                 'character_set' => null,
-                'check_digit_length' => $ai === '8006' ? 14 : (in_array($ai, self::GS1_CHECK_DIGIT_AIS, true) ? $fixed : 0),
+                'check_digit_length' => in_array($ai, ['8006', '8026'], true) ? 14 : (in_array($ai, self::GS1_CHECK_DIGIT_AIS, true) ? $fixed : 0),
                 'date' => in_array($ai, self::GS1_DATE_AIS, true),
                 'prefix_starts_with' => null,
                 'valid_lengths' => null,
@@ -631,6 +657,9 @@ final class BarcodeValue
         } elseif ($meta['character_set'] === 'y'
             && preg_match('/^[A-Z0-9\/#-]{5,30}$/', $data) !== 1) {
             throw ValidationException::withMessages(['value' => 'شناسه قطعه GS1 باید فقط حروف بزرگ، ارقام یا نویسه‌های مجاز داشته باشد.']);
+        } elseif ($meta['character_set'] === 'z'
+            && preg_match('/^[0-9A-Za-z_-]{1,90}$/', $data) !== 1) {
+            throw ValidationException::withMessages(['value' => 'کد امضای دیجیتال GS1 دارای قالب نامعتبر است.']);
         }
 
         if ($meta['no_leading_zero'] && strlen($data) > 1 && str_starts_with($data, '0')) {
