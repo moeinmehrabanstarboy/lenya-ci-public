@@ -840,3 +840,11 @@ This section records work performed after the original isolated-branch implement
 - Extended the shared 44px contract to cover the real Workspace Members, Announcement Inbox and Account Privacy pages.
 - Only CSS size utilities changed. Member role assignment, announcement category filtering, privacy/security routes, access checks and persistence remain unchanged.
 - Exact-head formatting, frontend suite/build, Browser/Axe, MySQL and Security checks are required before acceptance.
+
+
+## Assistant 2 UX — Manufacturing and project detail touch targets — 2026-12-26
+
+- Standardized six remaining 40px controls to 44px across Manufacturing (3 selectors), Manufacturing Order (1 selector), and Project Details (2 selectors).
+- Extended the shared 44px source contract to cover all three existing pages.
+- Only control height utilities changed. Work-center selection, BOM/product assignment, project stage assignment, validation, permissions, costing and persistence remain unchanged.
+- Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required.
