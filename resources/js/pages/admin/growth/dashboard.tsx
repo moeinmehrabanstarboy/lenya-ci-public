@@ -155,7 +155,7 @@ export default function GrowthDashboard({
                             type="date"
                             value={from}
                             onChange={(event) => setFrom(event.target.value)}
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-2 text-sm">
@@ -164,7 +164,7 @@ export default function GrowthDashboard({
                             type="date"
                             value={to}
                             onChange={(event) => setTo(event.target.value)}
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-2 text-sm">
@@ -174,7 +174,7 @@ export default function GrowthDashboard({
                             onChange={(event) =>
                                 setIndustryId(event.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         >
                             <option value="">همه صنایع</option>
                             {industries.map((industry) => (
@@ -191,7 +191,7 @@ export default function GrowthDashboard({
                             onChange={(event) =>
                                 setCampaignId(event.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         >
                             <option value="">همه کمپین‌ها</option>
                             {campaigns.map((campaign) => (
