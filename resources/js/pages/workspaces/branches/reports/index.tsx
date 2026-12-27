@@ -209,7 +209,7 @@ export default function OrganizationBranchReport({
                 className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <header
-                    data-lenya-tour-target="workspace-overview"
+                    data-lenya-tour-target="branch-reports-overview"
                     className="workspace-branch-reports-header space-y-3"
                 >
                     <Link
@@ -269,7 +269,7 @@ export default function OrganizationBranchReport({
                         />
                     </div>
                     <form
-                        data-lenya-tour-target="workspace-actions"
+                        data-lenya-tour-target="branch-reports-filters"
                         onSubmit={submit}
                         className="grid gap-4 md:grid-cols-2 xl:grid-cols-6"
                     >
@@ -434,7 +434,7 @@ export default function OrganizationBranchReport({
                 </BusinessTaskSection>
 
                 <section
-                    data-lenya-tour-target="workspace-list"
+                    data-lenya-tour-target="branch-reports-results"
                     className="workspace-branch-reports-section space-y-3"
                 >
                     <h2 className="font-semibold">
