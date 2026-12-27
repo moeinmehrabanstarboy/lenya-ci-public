@@ -386,6 +386,22 @@ final class BarcodeValue
     private static function validateGs1Associations(array $parsed): void
     {
         $hasTradeItemKey = isset($parsed['01']) || isset($parsed['8006']);
+        $hasGtin = isset($parsed['01']) || isset($parsed['02']);
+
+        foreach (['7003', '7005', '7006', '7007', '7008', '7009', '7010', '7011'] as $ai) {
+            if (isset($parsed[$ai]) && ! $hasGtin) {
+                throw ValidationException::withMessages([
+                    'value' => 'این ویژگی GS1 باید همراه GTIN کالا یا محتویات واحد لجستیکی باشد.',
+                ]);
+            }
+        }
+
+        if (array_key_exists('7004', $parsed)
+            && (! isset($parsed['01']) || ! array_key_exists('10', $parsed))) {
+            throw ValidationException::withMessages([
+                'value' => 'توان فعال GS1 باید همراه GTIN و شماره بچ یا لات باشد.',
+            ]);
+        }
 
         if (isset($parsed['7020'])
             && (! isset($parsed['416']) || ! $hasTradeItemKey)) {
