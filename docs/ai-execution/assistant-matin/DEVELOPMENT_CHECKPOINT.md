@@ -548,3 +548,26 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Live compare: branch is 160 ahead / 36 behind development; common base 750458485f80ac9a5798574208905e6bccbc0843. development observed at 6706a85bc2f6bd7095e5687a796df487a44424ff. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
 - Scope still outstanding: CI green on latest exact head; branch divergence reconciliation (not performed without explicit merge/rebase authorization); manual camera + HID tests on supported desktop/mobile browsers; Axe/screen-reader/keyboard acceptance; physical device checks. No persistent lot genealogy schema is added because it needs a safe reconciliation plan with current inventory contracts.
 - Continue only on feature/lenya-universal-scanner. No main edits, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+## GS1 refurbishment lot and asset status AIs 7020/7021/7022 — 2026-12-26
+
+### Implementation
+- JavaScript parser commit `f468810de976dbfd034c0d48205103c54d17798a` and PHP parity commit `725f3d3427acf03f04da8d8532dcee7a14b5066f` add GS1 AI 7020 Refurbishment lot ID, AI 7021 Functional status and AI 7022 Revision status. Each is a variable-length X82 field from 1 to 20 characters and requires FNC1 termination when followed by another attribute.
+- Scanner review UI shows AI 7020/7021/7022, and all three are now retained in the GS1 traceability field allow-list. UI implementation commit `00631cb1ff00f3fa2a28bd359f23699a17312a8d`.
+- JavaScript regression commit `43a9454403cac0d81762ce32c90398da548ebd2e` covers each HRI identifier, concatenated FNC1-delimited attributes, empty values, disallowed characters and >20-character values. PHP regression commit `e2f034313eb2c246923f8982bf43d86a900d6324` mirrors these cases. Frontend contract commit `a18c6281d4b07a2765c82e13b7a7795ad01a0f80` asserts all three fields display and are in the traceability allow-list.
+- Previous sector date AI support remains: 7003 expiry date/time, 7006 first-freeze date, 7007 harvest date/range (including strictly later end date), and 7011 test-by date/time. AI7006 remains variable in the parser to honor required FNC1 termination. The scanner preserves raw values for review.
+
+### Regression inventory
+- Static inspection: `tests/Frontend/Scanner/universal-scanner.test.mjs` has 703 lines / 40 unique declarations; `tests/Unit/Operations/BarcodeValueTest.php` has 395 lines / 19 unique methods; no duplicate test names. `universal-scanner-integration.test.mjs` is 321 lines. This is not a test execution result.
+- GS1 official AI references: `https://ref.gs1.org/ai/7020` (X..20, FNC1 required), `https://ref.gs1.org/ai/7021` (X..20, FNC1 required), `https://ref.gs1.org/ai/7022` (X..20, FNC1 required). Mandatory associations are not yet enforced by this parser; the current work validates field structure and retains attributes only.
+
+### Exact-head CI and branch state
+- Exact current code/test SHA: `a18c6281d4b07a2765c82e13b7a7795ad01a0f80`.
+- Tests run `52030484636`: pending; no job rows surfaced yet.
+- Operations MySQL `52030484589`: in progress.
+- Security Audit `52030484550`: in progress (Composer dependency audit currently running).
+- No local Node/PHPUnit/TypeScript/build/browser/hardware command ran in this GitHub connector-only session; no passing test suite claimed.
+- Live compare: feature branch is **170 commits ahead / 36 behind** `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Weighted mission estimate approximately **84%**. Remaining: structured lot/serial/expiry allocations linked to immutable stock movement IDs; broader mandatory association/sector applicability validation and further verified GS1 AIs; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: collect current exact-head CI, continue standards-backed GS1 asset/traceability fields and scanner accessibility/device recovery, then finish the immutable inventory hand-off after owner-approved reconciliation with newer inventory contracts.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
