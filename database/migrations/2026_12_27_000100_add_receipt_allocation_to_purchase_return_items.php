@@ -29,10 +29,20 @@ return new class extends Migration
             );
         }
 
-        Schema::table('operations_purchase_return_items', function (Blueprint $table): void {
-            // SQLite resolves foreign-key drops by the constrained columns;
-            // dropping by the custom constraint name is unsupported by its grammar.
-            $table->dropForeign(['tenant_id', 'workspace_id', 'purchase_receipt_item_id']);
+        $driver = DB::connection()->getDriverName();
+
+        Schema::table('operations_purchase_return_items', function (Blueprint $table) use ($driver): void {
+            if ($driver === 'sqlite') {
+                // SQLite resolves foreign-key drops by constrained columns;
+                // dropping by the custom constraint name is unsupported.
+                $table->dropForeign(['tenant_id', 'workspace_id', 'purchase_receipt_item_id']);
+            } elseif ($driver === 'mysql') {
+                // MySQL must use the exact custom name registered by up().
+                $table->dropForeign('ops_purchase_return_receipt_item_fk');
+            } else {
+                throw new \\RuntimeException('Purchase return receipt allocation rollback requires MySQL or SQLite.');
+            }
+
             $table->dropColumn('purchase_receipt_item_id');
         });
     }
