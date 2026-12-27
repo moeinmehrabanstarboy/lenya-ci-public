@@ -134,6 +134,13 @@ test('closed scanner sessions ignore stale resolver responses and isolate pendin
     assert.match(scannerDialog, /sessionGenerationRef\.current \+= 1/);
 });
 
+test('resolver requests have a bounded timeout and clear the timer after completion', () => {
+    assert.match(scannerDialog, /RESOLVER_TIMEOUT_MS = 15000/);
+    assert.match(scannerDialog, /const timeoutId = window\.setTimeout\(\(\) => \{\s*timedOut = true;\s*requestController\.abort\(\)/);
+    assert.match(scannerDialog, /if \(timedOut\) throw new Error\('پاسخ سرویس شناسایی بارکد بیش از حد طول کشید/);
+    assert.match(scannerDialog, /window\.clearTimeout\(timeoutId\)/);
+});
+
 test('camera WASM decoding is rate-limited independently of display refresh rate', () => {
     assert.match(scannerDialog, /CAMERA_DECODE_INTERVAL_MS = 120/);
     assert.match(scannerDialog, /timestamp - lastDecodeAtRef\.current >= CAMERA_DECODE_INTERVAL_MS/);
