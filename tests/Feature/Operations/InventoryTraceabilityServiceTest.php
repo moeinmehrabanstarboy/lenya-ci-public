@@ -9,6 +9,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -177,6 +178,37 @@ class InventoryTraceabilityServiceTest extends TestCase
             'product_id' => $productId,
             'quantity' => '5.0000',
         ]);
+
+        $unitId = (int) DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('identifier', 'LOT-ALPHA')
+            ->value('id');
+        try {
+            DB::table('operations_inventory_traceability_units')
+                ->where('id', $unitId)
+                ->update(['lot_code' => 'TAMPERED']);
+            self::fail('Historical lot/expiry identity metadata must be immutable.');
+        } catch (QueryException) {
+            self::assertDatabaseHas('operations_inventory_traceability_units', [
+                'id' => $unitId,
+                'lot_code' => 'LOT-ALPHA',
+                'expiry_ai' => '271231',
+            ]);
+        }
+
+        try {
+            DB::table('operations_inventory_movement_traceability')
+                ->where('movement_id', $movement->id)
+                ->where('traceability_unit_id', $unitId)
+                ->delete();
+            self::fail('Historical movement-to-lot allocations must be immutable.');
+        } catch (QueryException) {
+            self::assertSame(2, DB::table('operations_inventory_movement_traceability')
+                ->where('movement_id', $movement->id)
+                ->count());
+        }
     }
 
     public function test_serial_numbers_are_unique_per_catalog_product_and_cannot_be_received_twice(): void
