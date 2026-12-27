@@ -123,7 +123,7 @@ export default function WorkspacePayrollReportsIndex({
                                     type="date"
                                     name="from"
                                     defaultValue={filters.from}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 />
                             </label>
                             <label className="space-y-2 text-sm">
@@ -132,7 +132,7 @@ export default function WorkspacePayrollReportsIndex({
                                     type="date"
                                     name="to"
                                     defaultValue={filters.to}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 />
                             </label>
                             <label className="space-y-2 text-sm">
@@ -140,7 +140,7 @@ export default function WorkspacePayrollReportsIndex({
                                 <select
                                     name="group_by"
                                     defaultValue={filters.groupBy}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     <option value="workspace">
                                         کل فضای کاری
@@ -158,7 +158,7 @@ export default function WorkspacePayrollReportsIndex({
                                 <select
                                     name="branch_id"
                                     defaultValue={filters.branchId ?? ''}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     <option value="">همه شعب مجاز</option>
                                     {branches.map((branch) => (
@@ -176,7 +176,7 @@ export default function WorkspacePayrollReportsIndex({
                                 <select
                                     name="cost_center_id"
                                     defaultValue={filters.costCenterId ?? ''}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     <option value="">همه مراکز مجاز</option>
                                     {costCenters.map((center) => (
@@ -192,14 +192,14 @@ export default function WorkspacePayrollReportsIndex({
                             <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-5">
                                 <button
                                     type="submit"
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                                    className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
                                 >
                                     <FileSpreadsheet className="size-4" />
                                     اعمال فیلتر
                                 </button>
                                 <Link
                                     href={reportUrl}
-                                    className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm hover:bg-accent"
+                                    className="inline-flex h-11 items-center justify-center rounded-md border px-4 text-sm hover:bg-accent"
                                 >
                                     پاک‌کردن فیلترها
                                 </Link>
