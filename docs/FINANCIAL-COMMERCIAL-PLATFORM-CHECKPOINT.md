@@ -4862,3 +4862,18 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Overall mission estimate remains conservatively **75%**: Financial 97%, Commercial 68%→approximately 70% implementation coverage after POS reconciliation tests, Integrations 92%, Platform 42%→approximately 45% after payment-health metrics. These are implementation estimates, not evidence of production readiness.
 - External provider sandbox credentials/adapters, approved statutory/tax rules, production backup/object restore and RPO/RTO evidence, HSM/KMS custody, legal retention/hold policy and support/SLA ownership remain owner-gated.
 - Next: collect the pending SQLite/MySQL results on exact `e61d858`; fix only reproduced failures; re-run the full checks after any fix. A branch integration plan is still required before the branch can truthfully be called merge-ready.
+
+### Follow-up: gateway-unknown timestamp fixture correction and exact-head rerun — 2026-12-27
+
+- Latest implementation/test commit: `88dbd994424553d4db9949dc00508ec13d2a5451`.
+- SQLite Tests run `52165667017` on `2cdeb867ce91eda1eae914fe23e6754851c38faa` completed with 2,165 tests, 25,677 assertions and one failure at `PlatformAdminCapacityMetricsTest::test_platform_capacity_reports_payment_health_as_currency_separated_aggregates_only`. The failed assertion was the expected stale `gateway_unknown` count: Eloquent fixture timestamp fields were not persisted as intended, so `updated_at` remained recent.
+- Corrective test-only change in `88dbd99`: after creating the gateway-unknown Payment, the fixture now sets `created_at` and `updated_at` directly through the query builder to guarantee a stale database timestamp. Production metric logic continues to count gateway_unknown rows older than 30 minutes from `updated_at`.
+- The new exact-`88dbd99` Actions:
+  - Tests run `52166703833`: pending.
+  - Operations MySQL 8.4 run `52166703904`: in progress.
+  - Security Audit runs `52166703886` and `52166708895`: **success**.
+- Exact-`e61d858` Tests `52166149966` and Operations MySQL `52166149938` were superseded/cancelled by the fixture correction commit; no pass is claimed for those runs.
+- Latest observed refs before this checkpoint update: feature `88dbd994424553d4db9949dc00508ec13d2a5451`; development `9f68d816429f2f4a9a3c22eb231129befa314e3e`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development remains `diverged`: **1,792 ahead / 1,709 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub reports 300 changed files.
+- PR #180 remains open and unmerged, targets `main`, and has feature head `88dbd99`; no retarget/rebase/merge was performed.
+- Continue to protect `development` and `main`; no change was made to either branch. Keep merge readiness blocked on an owner-approved integration plan, severe history divergence and the incorrect PR target.
