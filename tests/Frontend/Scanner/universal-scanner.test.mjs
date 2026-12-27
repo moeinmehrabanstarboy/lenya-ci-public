@@ -640,3 +640,17 @@ test('GS1 GRAI/GIAI/ITIP identifiers preserve individual asset and piece identit
     assert.equal(session.queue[1].serialized, true);
     assert.equal(session.queue[2].serialized, true);
 });
+
+
+test('GS1 harvest date ranges require a later end date across year boundaries', () => {
+    assert.deepEqual(
+        parseGs1ElementString('(7007)261231270101', { currentYear: 2026 }),
+        { '7007': '261231270101' },
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(7007)270101261231', { currentYear: 2026 }),
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(7007)260101260101', { currentYear: 2026 }),
+    );
+});
