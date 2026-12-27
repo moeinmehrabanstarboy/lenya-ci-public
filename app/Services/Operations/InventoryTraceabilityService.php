@@ -255,6 +255,74 @@ class InventoryTraceabilityService
         int $inMovementId,
         User $actor,
     ): void {
+        $this->mirrorInventoryTransfer(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $fromWarehouseId,
+            $toWarehouseId,
+            $outMovementId,
+            $inMovementId,
+            $actor,
+            'transfer_out',
+            'transfer_in',
+            'warehouse_transfer',
+        );
+    }
+
+    /**
+     * Mirror the shipped-to-transit or transit-to-destination pair of an
+     * approved branch transfer. The service caller controls the phase.
+     */
+    public function mirrorBranchTransfer(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $fromWarehouseId,
+        int $toWarehouseId,
+        int $outMovementId,
+        int $inMovementId,
+        User $actor,
+        string $phase,
+    ): void {
+        [$sourceType, $destinationType] = match ($phase) {
+            'ship' => ['branch_transfer_out', 'branch_transfer_in_transit'],
+            'receive' => ['branch_transfer_out_transit', 'branch_transfer_received'],
+            default => [null, null],
+        };
+
+        if (! is_string($sourceType) || ! is_string($destinationType)) {
+            $this->invalid('مرحله انتقال بین‌شعبه‌ای برای ثبت ردیابی معتبر نیست.');
+        }
+
+        $this->mirrorInventoryTransfer(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $fromWarehouseId,
+            $toWarehouseId,
+            $outMovementId,
+            $inMovementId,
+            $actor,
+            $sourceType,
+            $destinationType,
+            'branch_operation_transfer',
+        );
+    }
+
+    private function mirrorInventoryTransfer(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $fromWarehouseId,
+        int $toWarehouseId,
+        int $outMovementId,
+        int $inMovementId,
+        User $actor,
+        string $sourceMovementType,
+        string $destinationMovementType,
+        string $referenceType,
+    ): void {
         if ($fromWarehouseId === $toWarehouseId) {
             $this->invalid('انبارهای مبدأ و مقصد ردیابی باید متفاوت باشند.');
         }
@@ -278,16 +346,16 @@ class InventoryTraceabilityService
             ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
 
         if (! $sourceMovement || ! $destinationMovement
-            || $sourceMovement->type !== 'transfer_out'
-            || $destinationMovement->type !== 'transfer_in'
+            || $sourceMovement->type !== $sourceMovementType
+            || $destinationMovement->type !== $destinationMovementType
             || Decimal::compare((string) $sourceMovement->quantity, '0') >= 0
             || Decimal::compare((string) $destinationMovement->quantity, '0') <= 0
             || Decimal::compare(
                 substr((string) $sourceMovement->quantity, 1),
                 (string) $destinationMovement->quantity,
             ) !== 0
-            || $sourceMovement->reference_type !== 'warehouse_transfer'
-            || $destinationMovement->reference_type !== 'warehouse_transfer'
+            || $sourceMovement->reference_type !== $referenceType
+            || $destinationMovement->reference_type !== $referenceType
             || $sourceMovement->reference_id !== $destinationMovement->reference_id) {
             $this->invalid('گردش‌های خروج و ورود انتقال برای ردیابی معتبر نیستند.');
         }
