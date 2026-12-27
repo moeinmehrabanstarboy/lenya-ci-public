@@ -10252,3 +10252,13 @@ Six tests were added for:
 - No search permissions, catalogue contents, ranking, navigation preferences, pinning, recent-use or telemetry behavior changed.
 - Exact-head formatter, frontend suite/build, Browser/Axe and Security validation must still be checked. MySQL was not rerun by this frontend-only slice; do not infer a database pass.
 - NEXT_ACTION: continue the remaining cross-module search and accessibility work. No PR or merge; protected `main` unchanged.
+
+
+## Assistant 2 UX — Branch reporting contextual Spotlights — 2026-12-26
+
+- Active branch: `development`; base HEAD `16dec1c5974c89e0157cee49624592ce995e6c23`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch Reports now exposes meaningful `branch-reports-overview`, `branch-reports-filters` and `branch-reports-results` targets instead of reusing generic workspace Overview/Actions/List IDs.
+- Updated the exact workspace branch-report Spotlight mapping and added frontend regression coverage for its resolver, existing article, real Laravel GET route and rendered DOM targets.
+- Only client-side Spotlight target labels changed. Report calculations, filter request, branch/tenant scope, finance visibility, export and pagination remain unchanged.
+- Exact-head Oxfmt, frontend suite/build, Browser/Axe and Security must still be verified; no merge/PR and no main write.
+- NEXT_ACTION: continue route-level UX coverage and verify the exact development-head CI.
