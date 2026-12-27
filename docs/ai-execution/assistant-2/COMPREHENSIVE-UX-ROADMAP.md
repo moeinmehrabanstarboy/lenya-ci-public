@@ -814,3 +814,12 @@ This section records work performed after the original isolated-branch implement
 - Runtime business logic, validation, disabled states, request payloads, accounting, booking state transitions, permissions and persistence are unchanged.
 - Oxfmt completed successfully on `4bc3314` and produced `a38d8cd`. Tests, MySQL 8.4 and Security workflows have started for the formatted head; no exact-head success is claimed until each job completes.
 - NEXT: inspect exact-head SQLite/frontend build/MySQL/Security outcomes, fix reproducible failures, then continue the 44px audit on remaining pages and real mobile/keyboard/screen-reader acceptance.
+
+
+## Assistant 2 UX — Financial workflow touch targets — 2026-12-26
+
+- Standardized 51 undersized interactive controls to a minimum 44px target across five additional financial pages: reports (2), payables (6), receivables (7), cheques (34), and tax invoices (2).
+- The pass changes only existing control sizing classes. Payment, cheque, tax submission, accounting, validation, authorization, payload, and persistence behavior are unchanged.
+- Expanded the registered 44px source contract to cover these five screens plus the existing operations, reservation, and financial-accounts pages. The contract now recognizes native links and the shared PersianDateInput control as interactive targets.
+- Exact-head formatter, frontend contracts, production build, Browser/Axe, MySQL, and Security results must be checked before this slice is accepted. Static source changes are not a test pass.
+- NEXT: poll the exact development HEAD CI; continue the remaining route inventory, responsive/keyboard review, and owner-side WAMP/mobile/screen-reader acceptance.
