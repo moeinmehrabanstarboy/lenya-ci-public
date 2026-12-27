@@ -4923,3 +4923,25 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Feature vs development remains severely `diverged`: **1,798 ahead / 1,709 behind**, common merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub reports 300 changed files. PR #180 remains open/unmerged and still targets `main`, not `development`.
 - No writes were made to `development` or `main`. No PR retarget, rebase, merge or force-push was performed. Keep merge readiness blocked until the user authorizes an integration plan for the severe divergence and the incorrect PR target.
 - Overall implementation estimate remains conservatively **75%** until exact-head CI and remaining Platform Admin billing/reconciliation coverage are verified. Next implementation candidate: include Vandar cancellation-requested attempts still awaiting provider reconciliation in the aggregate backlog metric, while excluding finalized canceled payments; verify with both SQLite and MySQL JSON-column tests.
+
+### Vandar cancellation backlog scope, dashboard copy and Pint cleanup — 2026-12-27
+
+- Latest code/test commit: `30857bd0793ddca78ffc6c57180c026f3ca7802c`.
+- Platform Admin Vandar reconciliation backlog now includes:
+  - payments with a known `provider_withdrawal_id` and status `pending` or `gateway_unknown`;
+  - payments carrying the durable `tax_snapshot.vandar_cancel_requested=true` marker with status `pending`, `gateway_unknown` or `canceled`, including cancellation requests where the provider withdrawal ID has not yet been recovered.
+- A canceled payment without the cancellation-request marker is excluded as finalized. Query remains aggregate-only and does not expose provider IDs, payment IDs, tenant IDs or snapshot contents.
+- Regression fixture adds an unresolved cancellation-requested payment and an ordinary terminal canceled payment. Assertions cover the aggregate count and the combined `vandar|IRR|canceled` currency/status group, so SQLite/MySQL JSON filtering is tested.
+- Dashboard card detail and billing observability documentation now accurately describe both known withdrawals and unresolved cancellation requests. Frontend contract test asserts the updated Persian wording.
+- Corrected the three Pint-reported fully-qualified `Illuminate\\Database\\QueryException` catches to use the existing `QueryException` import in `tests/Feature/Financial/CommerceSettlementReconciliationTest.php`.
+- Prior exact `ee7535f` validation:
+  - SQLite PHPUnit, purchase-receipt integrity, workflow regression and SQLite migration rollback/reapply all **passed**.
+  - The aggregate Tests workflow failed only at static quality because of those three catch-format lines; frontend contract/build stages were skipped due to that gate.
+  - MySQL 8.4 run `52168028386` was still in the full Laravel suite at last poll and did not publish a final conclusion before the new commit. No MySQL pass is claimed.
+  - Security Audit on `ee7535f` succeeded.
+- New exact-head CI for `30857bd`: Frontend formatter `52169569699` queued; Tests `52169569715` queued; Operations MySQL `52169569707` pending; Security Audit `52169569719` queued. Final results are pending.
+- Latest observed refs before this checkpoint commit: feature code/test `30857bd0793ddca78ffc6c57180c026f3ca7802c`; development `9f68d816429f2f4a9a3c22eb231129befa314e3e`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development remains severely `diverged`: **1,800 ahead / 1,709 behind**, common merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub reports 300 changed files. PR #180 remains open/unmerged and still targets `main`, not `development`.
+- No writes were made to `development` or `main`. No PR target change, rebase, merge or force-push was performed. The branch is not merge-ready until exact-head CI passes and an owner-approved integration plan resolves the severe history divergence and incorrect PR base.
+- Overall implementation estimate remains conservatively **75%**. Provider sandbox credentials/adapters, statutory/tax approval, production recovery/RPO/RTO, key custody, legal retention and operational ownership remain owner-gated.
+- Next: collect the exact-`30857bd` frontend formatter, SQLite, MySQL 8.4 and Security Audit results. Fix only reproduced failures and append their real outcomes here.
