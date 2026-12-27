@@ -217,6 +217,7 @@ final class PlatformAdminCapacityMetrics
         $empty = [
             'pending_older_than_30m' => 0,
             'gateway_unknown_older_than_30m' => 0,
+            'vandar_withdrawals_awaiting_reconciliation' => 0,
             'failed_last_30d' => 0,
             'refund_review' => 0,
             'last_paid_at' => null,
@@ -275,6 +276,15 @@ final class PlatformAdminCapacityMetrics
                 ->where('status', 'gateway_unknown')
                 ->where('updated_at', '<=', $now->copy()->subMinutes(30))
                 ->count(),
+            // Vandar callbacks are reconciled from the durable Payment record,
+            // not payment_webhook_events. Count only known withdrawal IDs.
+            'vandar_withdrawals_awaiting_reconciliation' => Schema::hasColumn('payments', 'provider_withdrawal_id')
+                ? (int) DB::table('payments')
+                    ->where('provider', 'vandar')
+                    ->whereNotNull('provider_withdrawal_id')
+                    ->whereIn('status', ['pending', 'gateway_unknown'])
+                    ->count()
+                : 0,
             'failed_last_30d' => (int) DB::table('payments')
                 ->where('status', 'failed')
                 ->where('updated_at', '>=', $now->copy()->subDays(30))
