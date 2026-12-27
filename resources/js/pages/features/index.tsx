@@ -30,6 +30,7 @@ import {
     type ShortcutItem,
 } from '@/components/app-top-navigation';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { normalizeSearchText } from '@/lib/search-normalization';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import {
@@ -48,10 +49,6 @@ type PageProps = {
         navigation?: NavigationShortcutPreferences;
     };
 };
-
-function normalizeSearch(value: string, locale: string): string {
-    return value.trim().toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale);
-}
 
 export default function FeatureDiscoveryPage() {
     const { props } = usePage<PageProps>();
@@ -122,7 +119,7 @@ export default function FeatureDiscoveryPage() {
         )
         .slice(0, 6);
 
-    const searchTerm = normalizeSearch(search, locale);
+    const searchTerm = normalizeSearchText(search, locale);
     const visibleGroups = useMemo(() => {
         return groups
             .filter(
@@ -131,12 +128,12 @@ export default function FeatureDiscoveryPage() {
             )
             .map((group) => {
                 if (!searchTerm) return group;
-                const groupMatches = normalizeSearch(
+                const groupMatches = normalizeSearchText(
                     group.title + ' ' + group.description,
                     locale,
                 ).includes(searchTerm);
                 const items = group.items.filter((item) => {
-                    const content = normalizeSearch(
+                    const content = normalizeSearchText(
                         [
                             item.title,
                             item.description,
