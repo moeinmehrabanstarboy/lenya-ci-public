@@ -8067,6 +8067,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'default_period' => 'month',
             'compare_previous_period' => false,
             'require_bay_before_assignment' => true,
+            'require_schedule_before_service' => true,
             'require_wash_staff_before_service' => true,
             'require_service_price_reference_before_service' => true,
         ]);
@@ -8134,8 +8135,27 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ['service_price_reference' => 'WASH-PRICE-001'],
             4, 'industry-workflow.car-wash-settings.price.0001',
         );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $withPrice, $owner, 'in_service', 5,
+                'industry-workflow.car-wash-settings.missing-schedule.0001',
+            );
+            $this->fail('The configured schedule requirement must block service start.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
+        }
+
+        $withSchedule = $service->updateDetails(
+            $workspace, $branch, $withPrice, $owner,
+            [
+                'scheduled_at' => now()->addDay()->startOfHour()->toDateTimeString(),
+                'duration_minutes' => 60,
+            ],
+            5, 'industry-workflow.car-wash-settings.schedule.0001',
+        );
         $inService = $service->transition(
-            $workspace, $branch, $withPrice, $owner, 'in_service', 5,
+            $workspace, $branch, $withSchedule, $owner, 'in_service', 6,
             'industry-workflow.car-wash-settings.in-service.0001',
         );
 
