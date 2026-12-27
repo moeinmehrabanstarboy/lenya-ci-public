@@ -5359,7 +5359,7 @@ final class WorkspaceIndustryWorkflowService
             || ($breakMinutes * 60) >= $elapsedSeconds
         ) {
             throw ValidationException::withMessages([
-                'details.ended_at' => 'بازه ثبت‌شده باید مثبت، حداکثر ۲۴ ساعت و پایان‌یافته باشد؛ وقفه نیز باید از مدت کار کمتر باشد.',
+                'details.ended_at' => 'بازه ثبت‌شده باید مثبت، حداکثر ۲۴ ساعت، پایان‌یافته و با دقت یک دقیقه باشد؛ وقفه نیز باید از مدت کار کمتر باشد.',
                 'details.break_minutes' => 'مدت وقفه باید نامنفی و کمتر از بازه ثبت‌شده باشد.',
             ]);
         }
