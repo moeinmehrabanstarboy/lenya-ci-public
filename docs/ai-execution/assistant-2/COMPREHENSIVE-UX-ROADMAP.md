@@ -755,3 +755,15 @@ This section records work performed after the original isolated-branch implement
 - Implementation: `5e09b517ca42d3899ad2766e5d64bee93afad622`; contract test: `8f8a5cfafd46e60076cea710f470228fb23d017f`; checkpoint sync: `efdfbb62b4b479bbda50b841719279b5a3279ba6`.
 - CI for the code/test SHA: Security Audit succeeded. MySQL 8.4 was still running migrations; full suite and rollback/reapply had not started. Main tests and formatter were queued with no jobs yet. Documentation-only commits after that SHA do not count as exact-HEAD validation.
 - NEXT: wait for all exact-code checks, address only reproducible failures, and continue the outstanding 38-domain UX roadmap. Real WAMP/browser/mobile/keyboard/screen-reader acceptance remains mandatory before handoff.
+
+
+## Assistant 2 UX — Hospitality shared-page route aliases — 2026-12-26
+
+- چهار مسیر GET واقعی Hospitality یعنی `check-in`، `rates`، `rooms` و `room-types` همگی صفحه زنده مشترک را از `HospitalityController::show` ارائه می‌کنند.
+- Resolver راهنمای زمینه‌ای اصلاح شد تا این مسیرها به راهنمای Hospitality بروند، نه راهنمای عمومی Workspace.
+- Spotlightهای دقیق این چهار مسیر به سه هدف واقعی و موجود صفحه مشترک متصل شدند: overview، metrics و navigation؛ هیچ DOM هدف تکراری یا بخش ساختگی اضافه نشد.
+- قرارداد frontend، ثبت مسیر Laravel، انتخاب راهنما، هر سه Spotlight، وجود هدف‌ها در DOM و عدم نشت به مسیر ناشناخته تو‌در‌تو را بررسی می‌کند.
+- Commit کد/تست اولیه: `53db37d1bad35b5c0a096fa28e546eed3b0a0fcc`. CI همان SHA خطای escape در regex گزارش کرد؛ اصلاح در commit `7230b65a1ae8a891c4b4faaef9ddade3215cb06d` و formatter موفق در `f56cb172f35ca4e46a74374233d278498b5d37e1` ثبت شد.
+- منطق کسب‌وکار، رزرو، check-in، نرخ، اتاق، حسابداری، مجوز و persistence تغییر نکرد.
+- اجرای دقیق تست‌ها و CI روی HEAD فعلی و پذیرش واقعی مرورگر/موبایل/صفحه‌کلید/صفحه‌خوان همچنان باز است.
+- NEXT: تأیید formatter، frontend contracts/build، SQLite/MySQL، Security و Browser/Axe روی HEAD فعلی؛ سپس ادامه پوشش فرم‌ها و زیرصفحه‌های عملیاتی باقی‌مانده.

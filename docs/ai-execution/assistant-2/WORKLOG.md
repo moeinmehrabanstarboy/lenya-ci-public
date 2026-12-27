@@ -415,3 +415,15 @@
 - No POS pricing, amount calculation, posting, account eligibility, permission or persistence behavior changed.
 - Implementation commit: `5e09b517ca42d3899ad2766e5d64bee93afad622`; contract test commit: `8f8a5cfafd46e60076cea710f470228fb23d017f`.
 - Tests have not yet been executed for these exact commits in this environment. NEXT: verify formatter, frontend contract, build, Browser/Axe, MySQL and security workflows for the new head; then continue audit of remaining operational forms.
+
+
+## 2026-12-26 — Hospitality route aliases and regex correction
+
+- Branch: `development`.
+- Base HEAD: `6706a85bc2f6bd7095e5687a796df487a44424ff`.
+- Initial code/test commit: `53db37d1bad35b5c0a096fa28e546eed3b0a0fcc`.
+- CI formatter log for the initial commit exposed a malformed escaped regex. Corrected the regex literal and committed the correction as `7230b65a1ae8a891c4b4faaef9ddade3215cb06d`; source was fetched again to verify that the pattern now uses normal escaped-slash syntax. Formatter on that corrected SHA succeeded and produced Oxfmt commit `f56cb172f35ca4e46a74374233d278498b5d37e1`.
+- Four shared-page aliases (`check-in`, `rates`, `rooms`, `room-types`) now resolve to the Hospitality help guide and its existing overview/metrics/navigation targets. Added exact regression coverage for Laravel route registration, resolver behavior, DOM target existence and nested-route isolation.
+- Changed files: `resources/js/lib/contextual-help-routes.ts`, `resources/js/lib/contextual-article-routes.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- Initial SHA formatter failed; security audit on it succeeded; corrected SHA formatter passed. Exact frontend/PHP/DB/browser acceptance on latest formatted HEAD remains unverified.
+- NEXT_ACTION: inspect the latest Tests/MySQL/Security results; fix only reproducible regressions; then continue remaining operational contextual guidance and owner browser/accessibility acceptance.
