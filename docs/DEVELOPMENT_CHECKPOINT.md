@@ -10350,3 +10350,11 @@ Six tests were added for:
 - This is a client-side guidance correction only; server authorization, create/update endpoints, financial operations and data persistence were not changed.
 - Exact-head formatting, frontend contracts/build, SQLite, MySQL, Browser/Axe and Security validation must be checked for this commit. No merge or PR action; `main` untouched.
 - NEXT_ACTION: verify the exact-head CI and continue permission-aware contextual guidance across remaining operational routes.
+
+
+## Read-only Operations Spotlight matcher correction — 2026-12-27
+
+- Source review caught over-escaped path separators in the three newly added read-only Operations route patterns before validation completed.
+- Corrected the patterns for the exact Parties, Catalog and Sales index routes to valid JavaScript regular-expression literals.
+- This is a source syntax correction only; permission-scoped target behavior is unchanged.
+- Exact-head formatting, frontend contracts/build, SQLite, MySQL and Security checks must validate the corrected source.

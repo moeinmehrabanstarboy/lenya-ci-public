@@ -815,15 +815,15 @@ export function resolveContextualSpotlightTargets(
             target: string;
         }[] = [
             {
-                pattern: /^\\/workspaces\\/[^/]+\\/operations\\/parties$/,
+                pattern: /^\/workspaces\/[^/]+\/operations\/parties$/,
                 target: 'operations-parties-primary-task',
             },
             {
-                pattern: /^\\/workspaces\\/[^/]+\\/operations\\/catalog$/,
+                pattern: /^\/workspaces\/[^/]+\/operations\/catalog$/,
                 target: 'operations-catalog-primary-task',
             },
             {
-                pattern: /^\\/workspaces\\/[^/]+\\/operations\\/sales$/,
+                pattern: /^\/workspaces\/[^/]+\/operations\/sales$/,
                 target: 'operations-sales-primary-task',
             },
         ];
