@@ -955,3 +955,12 @@ This section records work performed after the original isolated-branch implement
 - Added regression coverage for guide/article resolution, exact route registration, every rendered target and the controller's existing `assertCanManage` guard.
 - No server authorization, organization fields, validation, currency policy, rounding, status, update payload or persistence behavior changed.
 - Exact-head formatting, frontend contracts/build, Browser/Axe and Security validation remain required.
+
+
+## Assistant 2 UX — Workspace Settings contextual Spotlights — 2026-12-26
+
+- Added safe route-specific guidance for the workspace overview, copy-link action, rename form and save action.
+- Excluded workspace archiving from the Spotlight because it is a destructive owner-only action; its existing confirmation and server capability gate remain unchanged.
+- Added regression coverage for guide/article resolution, exact GET route, existing management authorization, owner-only archive rendering and all four real DOM targets.
+- No archive, rename, URL generation, validation, permission or persistence behavior changed.
+- Exact-head formatting, frontend contracts/build, Browser/Axe and Security validation remain required.
