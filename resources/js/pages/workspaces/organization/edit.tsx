@@ -388,7 +388,10 @@ export default function EditOrganization({ workspace, organization }: Props) {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--organization workspace-organization-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="workspace-organization-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header
+                    data-lenya-tour-target="workspace-organization-overview"
+                    className="workspace-organization-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                >
                     <div>
                         <h1 className="text-2xl font-bold">تنظیمات سازمان</h1>
                         <p className="mt-1 text-sm text-muted-foreground">
@@ -422,6 +425,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     className="workspace-organization-form space-y-5"
                 >
                     <OrganizationSection
+                        tourTarget="organization-identity"
                         title="اطلاعات هویتی و حقوقی"
                         description="اطلاعات رسمی سازمان؛ فقط فیلدهای موجود در قرارداد فعلی ارسال می‌شوند."
                     >
@@ -431,6 +435,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-contact"
                         title="راه‌های تماس"
                         description="اطلاعات ارتباطی سازمان."
                     >
@@ -440,6 +445,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-address"
                         title="نشانی"
                         description="نشانی محل فعالیت سازمان."
                     >
@@ -481,6 +487,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-local-settings"
                         title="تنظیمات محلی و سیاست پولی"
                         description="منطقه زمانی، ارز مبنا، دقت اعشار و روش گردکردن اسناد مالی."
                     >
@@ -569,6 +576,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-status"
                         title="وضعیت سازمان"
                         description="تغییر وضعیت با همان فیلد فعلی Backend انجام می‌شود."
                     >
@@ -591,6 +599,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-review"
                         title="خلاصه پیش از ذخیره"
                         description="نمایی از مقادیر فعلی فرم برای بازبینی نهایی."
                     >
@@ -646,7 +655,11 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         </p>
                     )}
                     <div className="flex justify-end">
-                        <Button type="submit" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            disabled={form.processing}
+                            data-lenya-tour-target="organization-save"
+                        >
                             <Save aria-hidden="true" className="ml-2 size-4" />
                             {form.processing
                                 ? 'در حال ذخیره...'
