@@ -558,3 +558,13 @@
 - No branch membership permissions, role assignments, elevated-role checks or persistence behavior changed.
 - Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security still need verification.
 - NEXT_ACTION: continue the residual permission-aware route coverage.
+
+
+## Assistant 2 UX — Store payments and Payroll reports touch-target pass — 2026-12-26
+
+- Base HEAD: `ec6ee47a58bb9166bce73ed2abaa19070f60c756`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Updated three Store purchase-payment controls and seven Payroll Reports controls from 40px to 44px.
+- Extended `tests/Frontend/DesignSystem/contextual-help.test.mjs` to scan both real routes in the shared touch-target audit.
+- This is sizing-only. Payment processing, payroll calculation, report filtering/export, validation, authorization and persistence remain unchanged.
+- Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security still require verification.
+- NEXT_ACTION: continue the residual 131-page responsive and accessibility scan.
