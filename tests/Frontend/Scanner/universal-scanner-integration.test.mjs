@@ -126,6 +126,11 @@ test('closed scanner sessions ignore stale resolver responses and isolate pendin
     assert.match(scannerDialog, /requestGeneration !== sessionGenerationRef\.current \|\|\s*sessionRef\.current !== requestSession/);
     assert.match(scannerDialog, /requestGeneration === sessionGenerationRef\.current &&\s*sessionRef\.current === requestSession/);
     assert.match(scannerDialog, /pendingRef\.current\.delete\(identity\);\s*setBusy\(pendingRef\.current\.size > 0\)/);
+    assert.match(scannerDialog, /const resolverControllersRef = useRef<Set<AbortController>>\(new Set\(\)\)/);
+    assert.match(scannerDialog, /resolverControllersRef\.current\.add\(requestController\)/);
+    assert.match(scannerDialog, /signal: requestController\.signal/);
+    assert.match(scannerDialog, /resolverControllersRef\.current\.forEach\(\(controller\) => controller\.abort\(\)\)/);
+    assert.match(scannerDialog, /abortPendingResolvers\(\)/);
     assert.match(scannerDialog, /sessionGenerationRef\.current \+= 1/);
 });
 
