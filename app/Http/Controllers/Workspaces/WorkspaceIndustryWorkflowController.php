@@ -622,7 +622,6 @@ final class WorkspaceIndustryWorkflowController extends Controller
             fputcsv($stream, [
                 'نوع پرونده',
                 'کد مرجع',
-                'عنوان',
                 'وضعیت',
                 'زمان برنامه‌ریزی',
                 'سررسید',
@@ -653,7 +652,6 @@ final class WorkspaceIndustryWorkflowController extends Controller
                 fputcsv($stream, [
                     $safe($type['label'] ?? $item->record_type),
                     $safe($item->reference),
-                    $safe($item->title),
                     $safe($status),
                     $safe($item->scheduled_at),
                     $safe($item->due_on),
