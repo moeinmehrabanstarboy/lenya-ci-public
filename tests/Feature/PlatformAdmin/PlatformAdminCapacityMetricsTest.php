@@ -146,6 +146,19 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'status' => 'gateway_unknown',
+            'amount' => 250000,
+            'tax_amount' => 0,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'created_at' => now()->subMinutes(40),
+            'updated_at' => now()->subMinutes(40),
+        ]);
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
             'provider' => 'stripe',
             'status' => 'failed',
             'amount' => 500,
@@ -197,6 +210,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $payments = $metrics['payments'];
 
         $this->assertSame(1, $payments['pending_older_than_30m']);
+        $this->assertSame(1, $payments['gateway_unknown_older_than_30m']);
         $this->assertSame(1, $payments['failed_last_30d']);
         $this->assertSame(1, $payments['refund_review']);
         $this->assertNotNull($payments['last_paid_at']);
@@ -212,10 +226,12 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertSame('99', $groups['stripe|EUR|paid']['total_tax_minor']);
         $this->assertSame('250000', $groups['vandar|IRR|pending']['total_amount_minor']);
         $this->assertSame('250000', $groups['vandar|IRR|refund_failed']['total_amount_minor']);
-        $this->assertCount(4, $groups);
+        $this->assertSame('250000', $groups['vandar|IRR|gateway_unknown']['total_amount_minor']);
+        $this->assertCount(5, $groups);
 
         $this->assertSame([
             'pending_older_than_30m',
+            'gateway_unknown_older_than_30m',
             'failed_last_30d',
             'refund_review',
             'last_paid_at',
