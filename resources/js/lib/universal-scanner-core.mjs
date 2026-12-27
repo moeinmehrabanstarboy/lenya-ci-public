@@ -1,5 +1,35 @@
 const MAX_SCAN_LENGTH = 512;
 const CAMERA_DEDUPE_WINDOW_MS = 850;
+const MAX_CAMERA_HISTORY_ENTRIES = 256;
+const SCAN_QUANTITY_SCALE = 10000n;
+const MAX_SCAN_QUANTITY_UNITS = 1000000000n * SCAN_QUANTITY_SCALE;
+
+function scanQuantityUnits(value) {
+    const match = /^(\d+)(?:\.(\d{1,4}))?$/u.exec(String(value).trim());
+    if (!match) return null;
+
+    const units =
+        BigInt(match[1]) * SCAN_QUANTITY_SCALE +
+        BigInt((match[2] ?? '').padEnd(4, '0'));
+    return units <= MAX_SCAN_QUANTITY_UNITS ? units : null;
+}
+
+function scanQuantityFromUnits(units) {
+    const whole = units / SCAN_QUANTITY_SCALE;
+    const fraction = (units % SCAN_QUANTITY_SCALE)
+        .toString()
+        .padStart(4, '0')
+        .replace(/0+$/u, '');
+    return whole.toString() + (fraction ? '.' + fraction : '');
+}
+
+function incrementScanQuantity(value) {
+    const units = scanQuantityUnits(value);
+    if (units === null || units + SCAN_QUANTITY_SCALE > MAX_SCAN_QUANTITY_UNITS) {
+        return null;
+    }
+    return scanQuantityFromUnits(units + SCAN_QUANTITY_SCALE);
+}
 
 const FORMAT_ALIASES = new Map([
     ['EAN13', 'EAN-13'], ['EAN8', 'EAN-8'], ['UPCA', 'UPC-A'],
@@ -522,7 +552,11 @@ export class MultiScanSession {
     }
 
     get totalQuantity() {
-        return this.lines.reduce((total, line) => total + Number(line.quantity), 0);
+        const totalUnits = this.lines.reduce(
+            (total, line) => total + (scanQuantityUnits(line.quantity) ?? 0n),
+            0n,
+        );
+        return Number(totalUnits) / Number(SCAN_QUANTITY_SCALE);
     }
     get uniqueCount() {
         return this.lines.length;
@@ -551,13 +585,12 @@ export class MultiScanSession {
             if (previous !== undefined && now >= previous && now - previous < this.dedupeWindowMs) {
                 return { status: 'duplicate-frame' };
             }
+            this.recentCameraValues.delete(cameraIdentity);
             this.recentCameraValues.set(cameraIdentity, now);
-            if (this.recentCameraValues.size > 256) {
-                for (const [key, timestamp] of this.recentCameraValues) {
-                    if (now - timestamp > this.dedupeWindowMs * 2) {
-                        this.recentCameraValues.delete(key);
-                    }
-                }
+            while (this.recentCameraValues.size > MAX_CAMERA_HISTORY_ENTRIES) {
+                const oldestIdentity = this.recentCameraValues.keys().next().value;
+                if (oldestIdentity === undefined) break;
+                this.recentCameraValues.delete(oldestIdentity);
             }
         }
 
@@ -615,12 +648,18 @@ export class MultiScanSession {
         if (!existing && this.lines.length >= this.maxEntries) {
             return { status: 'queue-limit' };
         }
+        const incrementedQuantity = existing && this.duplicatePolicy === 'increment'
+            ? incrementScanQuantity(existing.quantity)
+            : null;
+        if (existing && this.duplicatePolicy === 'increment' && incrementedQuantity === null) {
+            return { status: 'quantity-limit', line: cloneLine(existing) };
+        }
 
         this.snapshot();
         this.sequence += 1;
         this.scannedCount += 1;
         if (existing && this.duplicatePolicy === 'increment') {
-            existing.quantity = String(Number(existing.quantity) + 1);
+            existing.quantity = incrementedQuantity;
             existing.lastScannedAt = now;
             existing.lastBarcode = normalized.value;
             if (matchedProduct?.remaining_quantity !== undefined) {
@@ -684,12 +723,9 @@ export class MultiScanSession {
         if (line.serialized && String(quantity) !== '1') {
             throw new RangeError('Serialized items must keep a quantity of one.');
         }
-        const numeric = Number(quantity);
-        if (!Number.isFinite(numeric) || numeric <= 0 || numeric > 1000000000) {
-            throw new RangeError('Quantity must be a positive finite number.');
-        }
-        if (!/^\d+(?:\.\d{1,4})?$/u.test(String(quantity))) {
-            throw new RangeError('Quantity supports at most four decimal places.');
+        const units = scanQuantityUnits(quantity);
+        if (units === null || units <= 0n) {
+            throw new RangeError('Quantity must be positive and no greater than one billion.');
         }
         this.snapshot();
         line.quantity = String(quantity);
