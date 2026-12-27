@@ -10081,3 +10081,14 @@ Six tests were added for:
 - Latest validation on exact formatted HEAD: frontend formatter succeeded; Security Audit succeeded; Tests workflow pending; MySQL 8.4 workflow in progress. No successful full SQLite/frontend/build/MySQL result is currently confirmed for this HEAD. Prior SHA runs were cancelled after subsequent commits and are not accepted as validation.
 - No destructive change, DB reset, public release, PR or merge. No local WAMP/browser/mobile/keyboard/screen-reader acceptance has been run.
 - NEXT: finish current exact-head CI; fix reproducible failures; continue the remaining 38 UX domains; hand off for owner-side review only when code, test evidence and acceptance are complete.
+
+
+## Assistant 2 UX — 44px operational touch-target pass — 2026-12-26
+
+- Active branch: `development`; implementation/test commit: `99f4655e5435223aa9bf25f8cc02044fd32a7ed0`.
+- Protected `main` last verified at `0339f608ea3055254128e7008210a1311838a14d`; no main write, PR, rebase or merge.
+- Updated 18 Gaming live, 35 Restaurant live and 33 Hospitality live 40px controls to 44px; raised the Hospitality legacy-form disclosure summary minimum to 44px. Existing business logic and validation are unchanged.
+- Added a frontend contract, but its generated regex escaping was found incorrect during review; it must be repaired and rerun. Do not treat the current contract as valid evidence yet.
+- Formatter run `52033068961` still processing this head; Security Audit passed; Tests pending; MySQL 8.4 in progress. No exact-head full test/build success claimed.
+- Changed files: three live vertical pages and `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- NEXT: verify Oxfmt, fix and test the source contract, extend 44px controls to dedicated reservation/waitlist screens, then update CI results and continue full mobile/keyboard/screen-reader acceptance.

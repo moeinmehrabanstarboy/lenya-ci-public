@@ -793,3 +793,13 @@ This section records work performed after the original isolated-branch implement
 - No backend authorization, gaming state transitions, capacity validation, tariff/session or payment logic changed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge.
 - NEXT: finish exact-head SQLite/frontend/build, Browser/Axe (where workflow gate permits), MySQL 8.4 and migration rollback/reapply; fix only evidence-backed failures, then continue remaining UX scopes and owner WAMP/mobile/keyboard/screen-reader acceptance.
+
+
+## Assistant 2 UX — 44px operational touch-target pass — 2026-12-26
+
+- Standardized 40px controls to 44px in the live Gaming, Restaurant and Hospitality operation pages: 18 Gaming controls, 35 Restaurant controls and 33 Hospitality controls; the Hospitality legacy-form disclosure summary is also now at least 44px.
+- The change is limited to sizing classes on existing interactive controls; no form payloads, validation, disabled states, route behavior, pricing, accounting or persistence changed.
+- Added a regression contract intended to reject remaining 40px fixed-height controls on those three pages. Review found its tag/whitespace regexes were over-escaped in the authored test source; fix this contract before treating the test as meaningful.
+- Implementation/test commit: `99f4655e5435223aa9bf25f8cc02044fd32a7ed0`.
+- Formatter run `52033068961` is processing this head; Security Audit succeeded; Tests are pending; MySQL 8.4 is running. Exact-head test/build acceptance is not yet available.
+- NEXT: wait for formatter output, correct and execute the contract, then extend the 44px audit to dedicated reservation/waitlist pages and owner-side mobile/browser checks.

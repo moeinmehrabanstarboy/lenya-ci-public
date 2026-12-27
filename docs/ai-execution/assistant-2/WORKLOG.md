@@ -451,3 +451,14 @@
 - Formatter succeeded on implementation commit `93ecc1752be97952bdbaf641bd3bfb6080ee94b8` and created formatting commit `d03d48971919bb9f65cc0a3be83657e3accd1cf4`. Security Audit on exact formatted HEAD passed. Tests are pending; MySQL 8.4 is in progress. No exact-head full-suite/build/browser pass is claimed yet.
 - Files changed in the implementation slice: `resources/js/lib/contextual-article-routes.ts`, `resources/js/components/contextual-help.tsx`, `resources/js/lib/locale.ts`, `resources/js/pages/verticals/gaming/live/index.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
 - NEXT_ACTION: poll the new exact-head tests/MySQL, record actual conclusions, then continue incomplete UX domains and manual owner acceptance.
+
+
+## 2026-12-26 — Operational 44px touch targets
+
+- Branch: `development`; implementation/test commit: `99f4655e5435223aa9bf25f8cc02044fd32a7ed0`.
+- Updated 18 fixed-height inputs/selects in Gaming live operations, 35 in Restaurant live operations and 33 in Hospitality live operations from 40px to 44px. The Hospitality legacy-form disclosure summary was raised from 40px minimum to 44px minimum.
+- Added a frontend source contract for these three pages. During review, identified that its authored tag/whitespace regexes contain doubled backslashes and therefore do not reliably detect the intended controls. This is an open test-quality defect and must be fixed before claiming this contract passes.
+- No server behavior, business validation, payloads, disabled state, accounting, operational transitions or persistence changed.
+- Formatter: run `52033068961` in progress. Security Audit on exact implementation SHA succeeded. Tests pending and MySQL 8.4 in progress; no full-suite/build result claimed yet.
+- Files: `resources/js/pages/verticals/gaming/live/index.tsx`, `resources/js/pages/verticals/restaurant/live/index.tsx`, `resources/js/pages/verticals/hospitality/live/index.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- NEXT_ACTION: verify formatter push; repair test regex using single escaped `\w` and `\s` patterns, add the dedicated reservation/waitlist page targets, rerun exact-head tests/build/MySQL/Security and continue manual accessibility review.
