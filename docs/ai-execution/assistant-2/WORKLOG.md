@@ -397,3 +397,12 @@
 - Files changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, roadmap, worklog and this checkpoint.
 - Protected main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push.
 - NEXT_ACTION: verify exact-head formatter, SQLite/frontend/build, Browser/Axe, MySQL and Security; continue remaining operational subpages and owner-side WAMP/accessibility review.
+
+
+## Assistant 2 UX — Resume verification checkpoint — 2026-12-26
+
+- Reconciled remote development at `4bab722070b865a994a3d6d30b4acd6dfee16aa3`; implementation parent `546ab5035b53a591124bf19f09c1f47272a26d1d` contains the localized standalone weight-edit guidance. Oxfmt completed successfully.
+- Security Audit on exact HEAD succeeded (run `52029317629`). MySQL 8.4 migrations succeeded; the complete Laravel suite remained in progress and rollback/reapply was pending (run `52029315574`). Main tests workflow was pending with no jobs reported yet (run `52029313446`). No exact-HEAD full test/build/browser success is claimed.
+- Previous completed baseline `07e89484` passed the recorded SQLite/frontend/build/Browser-Axe/MySQL/Security suites, but is not treated as validation of the current HEAD.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase or force-push. Local WAMP and owner-side mobile/keyboard/screen-reader review remain pending.
+- NEXT: poll exact-HEAD tests/MySQL, inspect and fix only evidence-backed failures, then continue remaining operational contextual guidance and browser/accessibility acceptance.
