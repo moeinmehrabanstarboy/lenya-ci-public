@@ -9933,3 +9933,13 @@ Six tests were added for:
 - Weighted mission estimate approximately 77%. Remaining: structured stock lot/serial/expiry allocation persistence and end-to-end genealogy, broaden GS1 acceptance fixtures, exact-head CI completion, physical camera/USB/Bluetooth scanner, local WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: inspect exact-head CI; repair actual failures; continue isolated scanner camera/keyboard/session and accessibility hardening. Do not integrate deep traceability schema into immutable stock ledgers until the user authorizes reconciling the diverged branch.
 - Continue only on `feature/lenya-universal-scanner`. No `main` edits, branch/PR merge, rebase, cherry-pick, force-push or history rewrite.
+
+## Assistant Matin — Universal Scanner camera lifecycle hardening — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; lifecycle implementation `2a06f90b54065ad05a113ba87c717e9fbd57bcc9`; lifecycle tests `48a84ee0c060c69bf71140cb0df51f930c39a666`; stale startup cancellation implementation `be70dafe80843587bc351dd2c51513173e17913d`; regression test `cc94a1cbdf46cd3457a69733a836ea4c68aed340`; scanner checkpoint sync `6f020211f103feaa7f6c85f3ba797fdbb5ba9688`.
+- Active camera track `ended` now stops/releases camera and reports a recovery message. Camera generation checks after awaited device enumeration and playback prevent stale sessions from reviving a stopped stream. A further guard after lazy WASM decoder initialization prevents calling `getUserMedia` after the dialog closed or source changed.
+- Regression contracts added for camera disconnection, stale async startup, and permission-request cancellation. Prior scanner updates: exact decimal accumulation for receipt/order/stocktake drafts; 120ms camera decode throttle; 512-character keyboard HID bound; cross-representation GS1 ambiguity detection.
+- Exact-head test SHA `cc94a1cbdf46cd3457a69733a836ea4c68aed340`: Tests `52028449153` pending; Security Audit `52028449149` pending; Operations MySQL `52028449092` queued. No full-suite pass claimed; no local tests/build/type check claimed.
+- Current branch compare: 96 commits ahead / 26 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission estimate approximately 78%. Major work remaining: persistent stock lot/serial/expiry allocation linked to immutable inventory movement rows; complete GS1 fixtures; exact-head CI; physical devices, WAMP/browser/mobile and accessibility acceptance.
+- Continue only on `feature/lenya-universal-scanner`. No merge/rebase/cherry-pick/PR merge/force-push/history rewrite, and no edits to `main`.
