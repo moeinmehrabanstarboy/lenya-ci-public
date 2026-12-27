@@ -919,6 +919,14 @@ class InventoryTraceabilityService
             if ($existingCurrent->isNotEmpty()) {
                 $this->invalid('برگشت تولید دارای ردیابی است اما رسید اصلی شناسه ردیابی ندارد.');
             }
+            if ($this->hasTraceableStock(
+                $tenantId,
+                $workspaceId,
+                (int) $output->product_id,
+                (int) $output->warehouse_id,
+            )) {
+                $this->invalid('رسید تولید بدون بچ/سریال در انبار دارای موجودی ردیابی‌شده است؛ برگشت خودکار مجاز نیست.');
+            }
 
             return;
         }
