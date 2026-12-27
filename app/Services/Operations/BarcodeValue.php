@@ -666,6 +666,11 @@ final class BarcodeValue
             throw ValidationException::withMessages(['value' => 'شماره سریال قطعه GS1 نباید با صفر آغاز شود.']);
         }
 
+        // AI 8001 N13: face-out (0), face-in (1) or undefined (9).
+        if ($ai === '8001' && ! in_array($data[12], ['0', '1', '9'], true)) {
+            throw ValidationException::withMessages(['value' => 'جهت پیچش رول GS1 فقط می‌تواند 0، 1 یا 9 باشد.']);
+        }
+
         if ($meta['check_digit_length'] > 0
             && ! self::hasValidMod10CheckDigit(substr($data, 0, $meta['check_digit_length']))) {
             throw ValidationException::withMessages(['value' => 'رقم کنترلی شناسه کاربردی GS1 معتبر نیست.']);

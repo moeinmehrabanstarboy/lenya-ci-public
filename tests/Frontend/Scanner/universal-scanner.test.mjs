@@ -73,18 +73,18 @@ test('GS1 element strings preserve the raw value and parse supported AIs', () =>
         '01': '09506000134352',
         '10': 'LOT-42',
     });
-    assert.throws(() => validateScanValue(']C188123456789012345678', 'GS1-128'));
+    assert.throws(() => validateScanValue(']C188123456789012995678', 'GS1-128'));
 });
 
 test('GS1 parser supports traceability, manufacturing and logistics AI families', () => {
     const parsed = parseGs1ElementString(
-        '(00)123456789012345675(01)09506000134352(03)09506000134352' +
+        '(00)123456789012995675(01)09506000134352(03)09506000134352' +
         '(10)LOT-42(11)250101(12)250201(13)250301(15)251231(16)251130(17)251231' +
         '(20)01(21)SERIAL-01(22)RED(30)12(37)24(90)PARTNER-REF(99)INTERNAL-REF' +
         '(235)TPX-REF(240)MFG-42(241)CUSTOMER-42(242)12345(243)PACK-01' +
         '(250)COMPONENT-01(251)SOURCE-01(253)1234567890128DOC-01' +
         '(254)WAREHOUSE-A(255)12345678901280001(400)PO-2026-001' +
-        '(401)CONSIGNMENT-01(402)12345678901234560(403)ROUTE-A' +
+        '(401)CONSIGNMENT-01(402)12345678901299560(403)ROUTE-A' +
         '(410)1234567890128(411)1234567890128(412)1234567890128' +
         '(413)1234567890128(414)1234567890128(415)1234567890128' +
         '(416)1234567890128(417)1234567890128(420)POST-001' +
@@ -92,14 +92,14 @@ test('GS1 parser supports traceability, manufacturing and logistics AI families'
         '(3103)001234(3202)000125(3902)12345(3912)84012345(3921)999(3931)840123'
     );
 
-    assert.equal(parsed['00'], '123456789012345675');
+    assert.equal(parsed['00'], '123456789012995675');
     assert.equal(parsed['01'], '09506000134352');
     assert.equal(parsed['10'], 'LOT-42');
     assert.equal(parsed['21'], 'SERIAL-01');
     assert.equal(parsed['235'], 'TPX-REF');
     assert.equal(parsed['253'], '1234567890128DOC-01');
     assert.equal(parsed['255'], '12345678901280001');
-    assert.equal(parsed['402'], '12345678901234560');
+    assert.equal(parsed['402'], '12345678901299560');
     assert.equal(parsed['421'], '27680314');
     assert.equal(parsed['3103'], '001234');
     assert.equal(parsed['3912'], '84012345');
@@ -112,7 +112,7 @@ test('GS1 asset and production identifiers validate their precise formats', () =
         '(8004)ASSET-INDIVIDUAL-001' +
         '(8006)000360002914520001' +
         '(8008)260126143015' +
-        '(8017)123456789012345675'
+        '(8017)123456789012995675'
     );
 
     assert.equal(parsed['8002'], 'MOBILE-ID-001');
@@ -120,13 +120,13 @@ test('GS1 asset and production identifiers validate their precise formats', () =
     assert.equal(parsed['8004'], 'ASSET-INDIVIDUAL-001');
     assert.equal(parsed['8006'], '000360002914520001');
     assert.equal(parsed['8008'], '260126143015');
-    assert.equal(parsed['8017'], '123456789012345675');
+    assert.equal(parsed['8017'], '123456789012995675');
 
     assert.throws(() => parseGs1ElementString('(8003)10036000291452ASSET-01'));
     assert.throws(() => parseGs1ElementString('(8006)000360002914530001'));
     assert.throws(() => parseGs1ElementString('(8008)260126241000'));
     assert.throws(() => parseGs1ElementString('(8008)260126146099'));
-    assert.throws(() => parseGs1ElementString('(8017)123456789012345676'));
+    assert.throws(() => parseGs1ElementString('(8017)123456789012995676'));
 });
 
 test('GS1 two-digit dates use the current-century rolling window', () => {
@@ -249,7 +249,7 @@ test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundari
     assert.throws(() => parseGs1ElementString('(7022)REVISION-02(01)00036000291452'));
     assert.throws(() => parseGs1ElementString('(7022)REVISION-02(7021)FUNCTIONAL-A(01)00036000291452'));
     assert.throws(() => parseGs1ElementString('(7021)STATUS|INVALID'));
-    assert.throws(() => parseGs1ElementString('(7022)123456789012345678901'));
+    assert.throws(() => parseGs1ElementString('(7022)123456789012995678901'));
 });
 
 test('GS1 seafood and production AIs validate numeric and X82 field bounds', () => {
@@ -342,10 +342,13 @@ test('empty optional GS1 potency remains part of scan identity', () => {
 });
 
 test('GS1 roll, price, component and model identifiers enforce format and associations', () => {
-    assert.deepEqual(
-        parseGs1ElementString('(01)00036000291452(8001)12345678901234'),
-        { '01': '00036000291452', '8001': '12345678901234' },
-    );
+    for (const [direction, splices] of [['0', '0'], ['1', '8'], ['9', '9']]) {
+        const dimensions = '123456789012' + direction + splices;
+        assert.deepEqual(
+            parseGs1ElementString('(01)00036000291452(8001)' + dimensions),
+            { '01': '00036000291452', '8001': dimensions },
+        );
+    }
     assert.deepEqual(
         parseGs1ElementString('(01)00036000291452(8005)123456'),
         { '01': '00036000291452', '8005': '123456' },
@@ -384,9 +387,9 @@ test('GS1 roll, price, component and model identifiers enforce format and associ
     );
 
     const separated = parseGs1ElementString(
-        ']C10100036000291452800112345678901234\x1d8005123456\x1d8010CPID-ABC\x1d801112345\x1d8012VERSION-1\x1d8013MODEL-2026',
+        ']C10100036000291452800112345678901299\x1d8005123456\x1d8010CPID-ABC\x1d801112345\x1d8012VERSION-1\x1d8013MODEL-2026',
     );
-    assert.equal(separated['8001'], '12345678901234');
+    assert.equal(separated['8001'], '12345678901299');
     assert.equal(separated['8005'], '123456');
     assert.equal(separated['8010'], 'CPID-ABC');
     assert.equal(separated['8011'], '12345');
@@ -395,6 +398,7 @@ test('GS1 roll, price, component and model identifiers enforce format and associ
 
     for (const invalid of [
         '(01)00036000291452(8001)1234567890123',
+        '(01)00036000291452(8001)12345678901289',
         '(01)00036000291452(02)00036000291452(8005)123456',
         '(01)00036000291452(8006)000360002914520001(8012)VERSION-1',
         '(01)00036000291452(8005)12345',
@@ -452,7 +456,7 @@ test('GS1 service relation instance numbers require a provider or recipient GSRN
 });
 
 test('GS1 ITIP content AI8026 requires SSCC and count and validates its embedded GTIN', () => {
-    const sscc = '123456789012345675';
+    const sscc = '123456789012995675';
     const itipContent = '000360002914520101';
     assert.deepEqual(
         parseGs1ElementString('(00)' + sscc + '(37)2(8026)' + itipContent),
@@ -482,7 +486,7 @@ test('GS1 ITIP piece identifiers are unique non-incrementable scan units', () =>
         status: 'matched',
         product: { id: 8026, sku: 'ITIP-8026', name: 'Piece-tracked trade item' },
     };
-    const sscc = '123456789012345675';
+    const sscc = '123456789012995675';
     const firstValue = '00' + sscc + '37' + '2' + '8026' + '000360002914520102';
     const secondValue = '00' + sscc + '37' + '2' + '8026' + '000360002914520202';
 
@@ -590,7 +594,7 @@ test('fractional scan quantity increments remain exact and enforce the per-line 
     const product = { status: 'matched', product: { id: 880, sku: 'QTY-880', name: 'Fractional product' } };
     const first = session.add({ value: 'QTY-880-A', source: 'usb' }, product, 100).line;
     assert.equal(session.setQuantity(first.id, '0.1'), true);
-    assert.throws(() => session.setQuantity(first.id, '1234567890123456789012345'));
+    assert.throws(() => session.setQuantity(first.id, '1234567890129956789012345'));
 
     const incremented = session.add({ value: 'QTY-880-B', source: 'usb' }, product, 200);
     assert.equal(incremented.status, 'incremented');

@@ -427,6 +427,11 @@ function validateGs1Data(ai, value, metadata, currentYear) {
         throw new Error('GS1 component/part serial numbers must not start with zero: ' + ai);
     }
 
+    // AI 8001 N13 is restricted to face-out (0), face-in (1) or undefined (9).
+    if (ai === '8001' && !['0', '1', '9'].includes(value[12])) {
+        throw new Error('GS1 roll winding direction must be 0, 1 or 9.');
+    }
+
     if (
         metadata.checkDigitLength > 0 &&
         !hasValidMod10CheckDigit(value.slice(0, metadata.checkDigitLength))

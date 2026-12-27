@@ -10139,3 +10139,14 @@ Six tests were added for:
 - No local Node/PHPUnit/type/build/browser/device suite was executed in this session. Exact-head CI after this commit is the validation gate; no pass is claimed here.
 - Branch comparison immediately before this commit remains diverged; reconcile only after explicit owner authorization. No merge/rebase/cherry-pick.
 - Continue only on `feature/lenya-universal-scanner`; main remains untouched.
+
+
+## Universal Scanner — GS1 AI 8001 roll winding-direction validation — 2026-12-26
+
+- Starting HEAD: `cf349568cc336b89f0b12f189315cdcbbd1611c7`; development HEAD observed: `99f4655e5435223aa9bf25f8cc02044fd32a7ed0`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PHP and JavaScript GS1 parsers now enforce AI 8001 N13 winding direction: only `0` (face out), `1` (face in), or `9` (undefined) is accepted. N14 remains the splice count (0–8 actual, 9 unknown).
+- Updated valid fixtures to use standards-compliant 14-digit roll dimensions; both test suites cover all three accepted directions with representative splice counts and reject direction 8.
+- Official GS1 General Specifications Release 26.0, section 3.9.1: https://ref.gs1.org/standards/genspecs/ (AI 8001 attributes and N13/N14 semantics, lines 14589–14608).
+- Static verification: validator rule present in both PHP and JS; 49 JS test declarations and 24 PHPUnit test methods. No local runtime test suite was executed.
+- Exact-head CI after this change is required; no passing result claimed. Branch remains diverged from development; no merge/rebase/cherry-pick.
+- Work only on `feature/lenya-universal-scanner`; main untouched.
