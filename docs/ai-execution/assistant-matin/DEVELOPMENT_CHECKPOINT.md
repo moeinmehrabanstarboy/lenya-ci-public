@@ -703,3 +703,27 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted mission estimate approximately **87%**. Remaining: structured lot/serial/expiry allocation records linked to immutable stock movement IDs; exact-head CI completion and any necessary fixes; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: collect the exact-head CI result; continue scanner field/session/device hardening. Do not build a parallel stock genealogy schema on this stale, diverged branch; deep inventory traceability requires an owner-approved reconciliation plan against the newer immutable inventory contracts in development.
 - Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## ITIP/DigSig parsing and resolver timeout hardening — 2026-12-26
+
+### GS1 additions
+- JS core commit `14fe8d1fa90f7a88cc778412125bad1f9415566f` and PHP parity `ca738373b2665dfda34bd33be595570dfcad0e7f` support AI8026 ITIP content (`N14+N2+N2`): embedded 14-digit GTIN check digit validated; mandatory AI00 SSCC + AI37 count; rejects AI02/AI8006 pairings.
+- ITIP piece identities are treated as unique serialized queue units in commit `2996a7693ecc042fd3aef864b73359ce10d3b672`: repeated scans of one piece are ignored; different piece numbers in the same SSCC create distinct entries. Tests `f9313afd3ec499543fa4fe5895bf699c8a2df579` and `aa33c19db586b0c99c106704373a7f42eb9e5924` cover ITIP association/validation and unique piece behavior.
+- AI8030 DigSig uses Z format `1–90` `[0-9A-Za-z_-]`, FNC1, and exactly one allowed object association; PHP/JS parity and association checks are in `14fe8d1fa90f7a88cc778412125bad1f9415566f` / `ca738373b2665dfda34bd33be595570dfcad0e7f`. Raw signature is displayed with explicit “not cryptographically verified” notice; no cryptographic validation or operation side effect is performed. Parser regressions are in JS `f9313afd3ec499543fa4fe5895bf699c8a2df579` and PHP `79c52645474c150e36fde74e41a35e59b8400779`.
+- Review UI changes: `f622845403735fabe13f0b97d2f55a5b764e2699`; ITIP/DigSig review contract `ba9e96a554e9a0b6afc5451c5ee6d48357e57329`; ITIP unique-piece integration assertion `369d517c12b9e09843e8baae446d8ab20d555b94`.
+
+### Resolver lifecycle hardening
+- `AbortController` set tracks in-flight resolver requests; all are aborted and cleared when a scanner session closes, reconfigures or cleans up (`73bf388f7c1e7f9ffb11b679595d19a7dbc028fe`). Existing generation/session checks prevent stale responses from modifying later sessions.
+- Added `RESOLVER_TIMEOUT_MS = 15000`; stalled response or response body parse is aborted and shows a retry message; timeout handle is cleared in `finally` (`1d05b1a4ae5fdf53b077e6897f3569ae76b9140a`). The regression checks cleanup and the 15-second contract (`520df8ad41fc30101b8ff36f9f1f130e2b6d6c28`).
+
+### Static review / exact-head CI
+- Latest feature code/test SHA: `520df8ad41fc30101b8ff36f9f1f130e2b6d6c28`.
+- Static inspection: 48 JS test declarations and 24 PHP test methods; no duplicate test names. Scanner integration contract 348 lines. Static only; no local tests executed.
+- Exact-head Actions: Tests `52032493727` pending/no job rows; Operations MySQL `52032493832` pending/no job rows; Security Audit `52032493686` queued. No test suite pass claimed.
+- No local Node/PHPUnit/TypeScript/build/browser/device acceptance was executed in the connector-only environment.
+
+### Branch / next work
+- Current live compare: feature branch **227 commits ahead / 51 behind** `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. Do not merge/rebase/cherry-pick without explicit authorization. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Mission estimate approximately **88%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated failures; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: verify current CI; continue standards-backed GS1 and scanner reliability. Defer persistent lot genealogy until an owner-approved branch reconciliation strategy with current immutable inventory contracts.
+- Git invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
