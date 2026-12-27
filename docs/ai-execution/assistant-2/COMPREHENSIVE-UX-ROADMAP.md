@@ -936,3 +936,12 @@ This section records work performed after the original isolated-branch implement
 - Corrected the Feature Discovery test module's missing strict-assert import so its assertions execute rather than failing with an undefined identifier.
 - Search ranking, route catalogue, permissions, shortcuts, pin/recent preferences and telemetry behavior remain unchanged.
 - Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required.
+
+
+## Assistant 2 UX — Branch reporting contextual Spotlights — 2026-12-26
+
+- Replaced generic workspace navigation labels on the branch reports page with report-specific overview, filters and results targets.
+- Matched the exact workspace branch-report route to those three existing live elements; the route continues to resolve to the published financial reports article.
+- Added a regression contract for route resolution, article selection, real Laravel GET route registration and all three rendered target IDs.
+- The change is limited to contextual guidance anchors. Report query, filtering, aggregation, branch isolation, financial visibility, export and pagination remain unchanged.
+- Exact-head formatter, frontend contracts/build, Browser/Axe and Security validation remain required.
