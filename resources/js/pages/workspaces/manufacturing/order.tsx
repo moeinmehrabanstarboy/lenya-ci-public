@@ -309,7 +309,7 @@ function SelectField({
                         onEmptyClick();
                     }
                 }}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
                 <option value="">
                     {options.length === 0 && onEmptyClick
