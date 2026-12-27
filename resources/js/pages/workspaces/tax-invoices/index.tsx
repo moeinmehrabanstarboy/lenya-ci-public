@@ -595,7 +595,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         >
                                             {props.canManageWorkspaceProfile ? (
                                                 <option value="">
@@ -1051,7 +1051,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">انتخاب Snapshot</option>
                                     {props.submissions
