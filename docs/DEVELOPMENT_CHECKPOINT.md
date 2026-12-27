@@ -10015,3 +10015,15 @@ Six tests were added for:
 - New weight guidance slice requires exact-head formatter, SQLite/frontend/build, Browser/Axe, MySQL and Security verification.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR/merge/rebase/force push. Local WAMP/mobile/keyboard/screen-reader acceptance remains pending.
 - NEXT_ACTION: validate this exact commit with all CI gates and continue remaining operations UX.
+
+
+## Assistant 2 UX — Resume verification checkpoint — 2026-12-26
+
+- Reconciled directly against GitHub: active branch `development`, current HEAD `4bab722070b865a994a3d6d30b4acd6dfee16aa3`; its parent is UX implementation commit `546ab5035b53a591124bf19f09c1f47272a26d1d` (localized standalone weight-edit guidance). The Oxfmt workflow produced the current HEAD; no stale commit was pushed.
+- Protected scope: `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR, merge, rebase, force-push or main write.
+- Exact current-HEAD validation snapshot: Security Audit run `52029317629` succeeded. MySQL 8.4 run `52029315574`: migrations succeeded; complete Laravel suite was still in progress and rollback/reapply had not started. Tests run `52029313446` was pending with no jobs reported yet. Therefore no full exact-head test/build/browser pass is claimed.
+- Formatter workflows for implementation SHA `546ab503` succeeded (`52029263211`, `52029263228`); the subsequent formatter commit advanced development to `4bab7220`.
+- Latest completed baseline before this slice: `07e89484` passed the recorded SQLite/frontend/build/Browser-Axe/MySQL/Security suites. That baseline does not substitute for validation of `4bab7220`.
+- No local WAMP, mobile-device, keyboard-only or screen-reader review has been run in this environment.
+- Files in the latest implementation slice: `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `docs/ai-execution/assistant-2/COMPREHENSIVE-UX-ROADMAP.md`, `docs/ai-execution/assistant-2/WORKLOG.md`, and this checkpoint.
+- NEXT_ACTION: poll the exact-head tests and MySQL suite; inspect any failing job logs and fix only reproducible regressions. Then continue route-aware operational form guidance and complete browser/Axe plus owner-side WAMP/mobile/keyboard/screen-reader acceptance. Do not mark the UX mission release-ready until those gates are complete.
