@@ -664,7 +664,7 @@ test('warehouse transfers carry FEFO lot and serial allocations while unsupporte
     assert.match(inventoryTraceabilityService, /BarcodeValue::gs1DateSortKey\(\$encoded, \$currentYear\)/);
     assert.match(inventoryTraceabilityService, /\['expiry_ai', 'best_before_ai', 'sell_by_ai'\]/);
     assert.match(inventoryTraceabilityService, /operations_inventory_movement_traceability/);
-    assert.match(operationsService, /public static function gs1DateSortKey/);
+    assert.match(inventoryTraceabilityService, /BarcodeValue::gs1DateSortKey/);
     assert.match(operationsService, /app\(InventoryTraceabilityService::class\)->mirrorWarehouseTransfer/);
     assert.match(operationsService, /Decimal::compare\(\$delta, '0'\) < 0 && \$type !== 'transfer_out'/);
     assert.match(operationsService, /این انبار موجودی دارای بچ یا سریال دارد/);
