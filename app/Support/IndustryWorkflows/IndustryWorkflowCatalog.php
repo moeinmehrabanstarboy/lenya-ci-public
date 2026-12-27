@@ -337,7 +337,7 @@ final class IndustryWorkflowCatalog
                             'break_minutes' => ['label' => 'وقفه (دقیقه)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:0', 'max:1440']],
                             'work_summary' => ['label' => 'خلاصه کار انجام‌شده', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1200']],
                         ],
-                    ],,
+                    ],
                 ],
             ],
             'sports_facility' => [
