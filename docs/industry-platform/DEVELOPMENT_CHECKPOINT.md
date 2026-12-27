@@ -2895,3 +2895,13 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - PR #174 remains open and Draft; based on \`development\` SHA \`4abfec3d804688cd7e00721346ae2904976e0114\`. At the latest comparison: 1,913 commits ahead / 3,842 behind, merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. Keep the branch independent; do not merge or rebase.
 - Only \`feature/lenya-industry-pack-platform\` was changed. Neither \`development\` nor \`main\` was modified; no merge, rebase, cherry-pick or force update was performed. The branch is not merge-ready pending corrected CI, MySQL rollback/reapply and owner browser acceptance.
 - Next: inspect logs from the current runs, fix only verified failures, update this checkpoint with actual outcomes, then proceed to the remaining evidence-backed platform gaps.
+
+
+## CI status refresh — 2026-12-26
+
+- Implementation/test source head remains \`54d40d80cad55dd7688d5d439db17aa28ed06b48\`; subsequent commits are checkpoint-only documentation.
+- Security audit run 52032382558 completed successfully (Composer and npm audit steps passed).
+- MySQL 8.4 run 52032382584 is still in progress at \`Run migrations against MySQL 8.4\`; the migration apply step has not reported completion yet, so the complete Laravel suite and rollback/reapply remain pending.
+- PHPUnit workflow run 52032382552 remains pending without a materialized job. Industry Pack validation run 52032382531 also remains pending without jobs. No corrected SQLite test result is available yet.
+- The previous log-backed SQLite failure was in the role-permission test's order-sensitive assertion. The test fix sorts expected and actual permission sets; no production permission code was changed. Do not mark the fix as verified until the new PHPUnit run executes.
+- Continue to keep this branch separate from development/main. PR #174 remains Draft and unmerged.
