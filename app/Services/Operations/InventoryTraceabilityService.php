@@ -100,7 +100,7 @@ class InventoryTraceabilityService
             ->where('product_id', $productId)
             ->where('id', $movementId)
             ->lockForUpdate()
-            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
+            ->first(['id', 'type', 'quantity', 'warehouse_id', 'reference_type', 'reference_id']);
 
         if (! $movement
             || $movement->type !== $expectedMovementType
@@ -108,6 +108,38 @@ class InventoryTraceabilityService
             || ($expectedReferenceId !== null && (int) $movement->reference_id !== $expectedReferenceId)
             || Decimal::compare((string) $movement->quantity, '0') <= 0) {
             $this->invalid('گردش ورود برای ثبت شناسه‌های ردیابی معتبر نیست.');
+        }
+
+        $balance = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $movement->warehouse_id)
+            ->lockForUpdate()
+            ->first(['quantity']);
+
+        if (! $balance) {
+            $this->invalid('مانده فیزیکی انبار برای تطبیق ردیابی موجود نیست.');
+        }
+
+        // applyStock has already added this inbound movement. Subtract it to
+        // compare the pre-existing physical pool with the lot/serial ledger.
+        $physicalBefore = Decimal::subtract(
+            (string) $balance->quantity,
+            (string) $movement->quantity,
+        );
+        $traceableBefore = '0.0000';
+        foreach ($this->traceabilityBalances(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            (int) $movement->warehouse_id,
+        ) as $unit) {
+            $traceableBefore = Decimal::add($traceableBefore, (string) $unit->system_quantity);
+        }
+
+        if (Decimal::compare($physicalBefore, $traceableBefore) !== 0) {
+            $this->invalid('مانده قبلی انبار با مانده لات/سریال برابر نیست؛ ابتدا مغایرت موجودی قدیمی را به‌صورت کنترل‌شده رفع کنید.');
         }
 
         $allocations = [];
