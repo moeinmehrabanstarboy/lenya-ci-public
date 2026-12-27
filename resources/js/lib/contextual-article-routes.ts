@@ -864,9 +864,7 @@ export function resolveContextualSpotlightTargets(
         /^\/workspaces\/[^/]+\/store\/purchase-payments$/.test(path) &&
         permissions.canPay === false
     ) {
-        return targets.filter(
-            (target) => target !== 'purchase-payments-entry',
-        );
+        return targets.filter((target) => target !== 'purchase-payments-entry');
     }
 
     if (permissions.canManageConfiguration === false) {
