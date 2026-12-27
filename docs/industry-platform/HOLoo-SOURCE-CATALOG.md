@@ -414,3 +414,27 @@ The official [Spad system catalogue](https://spad.ir/) was re-opened and the fol
 ### Help/manual evidence status
 
 The official [Holoo Help portal](https://help.holoo.co.ir/) exposes separate categories for SPAD, APEX and Android guides. The [SPAD category](https://help.holoo.co.ir/?knowledgebase_category=holoospad) currently renders an introduction article plus a general description of text/video guides; the APEX category did not render successfully in this browser pass. No complete versioned manual for the twelve SPAD systems was extracted. Manual-level workflows, exact approval matrices, calculation rules, API schemas and level-specific kits therefore remain open.
+
+## Official manufacturer Auto Service levels and feature boundaries — 2026-12-26
+
+The manufacturer-owned [Holoo APEX Auto Service product page](https://holoo.co.ir/product/%D9%86%D8%B1%D9%85-%D8%A7%D9%81%D8%B2%D8%A7%D8%B1-%D8%AD%D8%B3%D8%A7%D8%A8%D8%AF%D8%A7%D8%B1%DB%8C-%D8%A7%D8%AA%D9%88%D8%B3%D8%B1%D9%88%DB%8C%D8%B3-%D9%87%D9%84%D9%88-apex/) was opened directly and its public feature list inspected on 2026-12-26. It explicitly names five levels and their public product codes:
+
+| Manufacturer level | Public code | Publicly listed capability additions |
+|---|---:|---|
+| Simple Auto Service (اتوسرویس ساده) | `85431` | Warehouse, purchasing/sales, cheque and bank flows and automatic financial operations; customers and counterparties; product/brand/model information; vehicle colour, brand, plate and tags; service categories; service-specific customer invoice; tips by cash/card terminal; customer messages; vehicle/service reports; dedicated invoice design. |
+| Advanced Auto Service (اتوسرویس پیشرفته) | `85432` | Includes Simple; task-based user/access definition for sales and service staff; staff may be recorded as intermediaries and receive invoice commissions; inter-warehouse transfer; purchase/sales invoice costs and freight; reorder points; stocktake; seasonal invoice/tax reports; statistical and ledger reports; customer statement detail; SMS. |
+| Professional Auto Service (اتوسرویس حرفه‌ای) | `85433` | Includes Advanced; purchase-cost allocation to item price; multiple product prices; tiered commission; automatic receipt/payment journal creation with a chosen account heading; cheque maturity calculation; bank reconciliation; user invoice/report design; monetary product kardex; debtor reporting. |
+| Comprehensive Auto Service (اتوسرویس جامع) | `85441` | Includes Professional; dual inventory units; installments/installment reporting; bank reconciliation; purchase/sales history for products and counterparties; invoice/document summaries. |
+| Network Comprehensive Auto Service (اتوسرویس جامع شبکه) | `85444` | Includes Comprehensive and simultaneous network use by four users; the page says the concurrent-user count may be increased beyond four for an additional charge. |
+
+The same official page separately lists optional add-ons such as customer freight on invoices, dual inventory units, an inventory-scrap invoice posted to a selected account, partner transaction history and intermediary commission. These are recorded as add-ons, not assumed to be universally included in every level.
+
+### What the official page does and does not establish
+
+- It is direct manufacturer-published evidence for the public level names, codes and the features above; it is stronger evidence than the secondary reseller page cited in the older 2026-12-19 observation.
+- The listed service categories, vehicle attributes, dedicated service invoice and staff/commission features support the occupational context implemented in Lenya.
+- The page does **not** explicitly describe a technician timesheet/time-clock workflow, duration/break capture, technician overlap rules, labor approval states, workshop-capacity scheduling or an automatic labor-cost/payroll calculation. Lenya's `labor_entry` record and aggregate time report are therefore documented as Lenya capabilities, not claimed as exact Holoo parity.
+- The page does not provide a versioned technical manual, a complete vehicle repair-state graph, external warranty/provider API, or a full machine-readable edition-to-kit entitlement matrix. Do not infer those contracts from the public feature summary.
+- The published levels include accounting, commission and journal features, but Lenya must not post labor cost, payroll, invoice or ledger entries until its own explicit accounting policy and authorization are approved and tested.
+
+Source: [Holoo manufacturer — Auto Service APEX](https://holoo.co.ir/product/%D9%86%D8%B1%D9%85-%D8%A7%D9%81%D8%B2%D8%A7%D8%B1-%D8%AD%D8%B3%D8%A7%D8%A8%D8%AF%D8%A7%D8%B1%DB%8C-%D8%A7%D8%AA%D9%88%D8%B3%D8%B1%D9%88%DB%8C%D8%B3-%D9%87%D9%84%D9%88-apex/). The page's public descriptions are not a substitute for the versioned manuals, price/kit entitlement confirmation or a vendor technical integration contract.
