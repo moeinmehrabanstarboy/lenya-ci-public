@@ -214,7 +214,7 @@ function SelectField({
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}
                     onClick={onEmptyClick}
-                    className="flex h-10 w-full items-center justify-between gap-3 rounded-md border border-dashed border-primary/40 bg-primary/[0.035] px-3 text-start text-sm transition hover:border-primary hover:bg-primary/[0.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="flex h-11 w-full items-center justify-between gap-3 rounded-md border border-dashed border-primary/40 bg-primary/[0.035] px-3 text-start text-sm transition hover:border-primary hover:bg-primary/[0.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <span className="truncate text-muted-foreground">
                         {emptyLabel}
@@ -233,7 +233,7 @@ function SelectField({
                     value={value}
                     onBlur={onBlur}
                     onChange={(event) => onChange(event.target.value)}
-                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <option value="">{unselectedLabel}</option>
                     {options.map((option) => (

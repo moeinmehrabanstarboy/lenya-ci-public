@@ -3334,6 +3334,8 @@ void test('Operational and finance controls meet 44px touch targets', () => {
         ['Financial receivables', financialReceivablesPage],
         ['Cheques', financialChequesPage],
         ['Tax invoices', financialTaxInvoicesPage],
+        ['Payroll', payrollPage],
+        ['Projects', projectIndexPage],
     ];
     const interactiveTags = new Set([
         'input',

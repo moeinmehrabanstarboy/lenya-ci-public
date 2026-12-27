@@ -817,7 +817,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             </Label>
                                             <select
                                                 id="payroll-employee-branch"
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={
                                                     employeeForm.data.branch_id
                                                 }
@@ -847,7 +847,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             </Label>
                                             <select
                                                 id="payroll-employee-cost-center"
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={
                                                     employeeForm.data
                                                         .cost_center_id
@@ -918,7 +918,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <select
                                                 id="payroll-contract-employee"
                                                 required
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={
                                                     contractForm.data
                                                         .employee_id
@@ -1065,7 +1065,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 </Label>
                                                 <select
                                                     id="payroll-contract-cost-center"
-                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                     value={
                                                         contractForm.data
                                                             .cost_center_id
@@ -1140,7 +1140,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <select
                                                 id="payroll-contract-pay-frequency"
                                                 required
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={
                                                     contractForm.data
                                                         .pay_frequency
@@ -1338,7 +1338,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <select
                                                 id="payroll-period-pay-frequency"
                                                 required
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={
                                                     periodForm.data
                                                         .pay_frequency
@@ -1490,7 +1490,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <select
                                                 id="payroll-run-period"
                                                 required
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={runForm.data.period_id}
                                                 onChange={(event) =>
                                                     runForm.setData(
@@ -1530,7 +1530,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             </Label>
                                             <select
                                                 id="payroll-run-branch"
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={runForm.data.branch_id}
                                                 onChange={(event) =>
                                                     runForm.setData(
@@ -1870,7 +1870,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 'payroll-posting-account-' +
                                                 field
                                             }
-                                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 rounded-md border bg-background px-3 text-sm"
                                             value={posting[field]}
                                             onChange={(event) =>
                                                 setPosting((current) => ({
@@ -2015,7 +2015,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         </Label>
                                         <select
                                             id="payroll-rule-type"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             value={ruleForm.data.rule_type}
                                             onChange={(event) => {
                                                 const type = event.target.value;
