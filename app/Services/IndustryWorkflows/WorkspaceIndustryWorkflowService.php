@@ -3268,7 +3268,7 @@ final class WorkspaceIndustryWorkflowService
                 }
 
                 $rawDuration = trim((string) ($carWashRow->duration_minutes ?? ''));
-                if (! is_numeric($rawDuration) || (int) $rawDuration < 1) {
+                if (preg_match('/^\\d+$/D', $rawDuration) !== 1 || (int) $rawDuration < 1) {
                     $carWashAnalytics['scheduledWithoutDuration']++;
                 }
 
