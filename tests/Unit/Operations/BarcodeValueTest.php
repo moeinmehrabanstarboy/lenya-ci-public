@@ -275,19 +275,21 @@ class BarcodeValueTest extends TestCase
     public function test_gs1_refurbishment_and_asset_status_identifiers_preserve_x82_data(): void
     {
         self::assertSame(
-            ['7020' => 'REFURB-LOT-26'],
-            BarcodeValue::parseGs1('(7020)REFURB-LOT-26'),
+            ['01' => '00036000291452', '416' => '9506000134359', '7020' => 'REFURB-LOT-26'],
+            BarcodeValue::parseGs1('(01)00036000291452(416)9506000134359(7020)REFURB-LOT-26'),
         );
         self::assertSame(
-            ['7021' => 'FUNCTIONAL-A'],
-            BarcodeValue::parseGs1('(7021)FUNCTIONAL-A'),
+            ['01' => '00036000291452', '7021' => 'FUNCTIONAL-A'],
+            BarcodeValue::parseGs1('(01)00036000291452(7021)FUNCTIONAL-A'),
         );
         self::assertSame(
-            ['7022' => 'REVISION-02'],
-            BarcodeValue::parseGs1('(7022)REVISION-02'),
+            ['01' => '00036000291452', '7021' => 'FUNCTIONAL-A', '7022' => 'REVISION-02'],
+            BarcodeValue::parseGs1('(01)00036000291452(7021)FUNCTIONAL-A(7022)REVISION-02'),
         );
         self::assertSame(
             [
+                '01' => '00036000291452',
+                '416' => '9506000134359',
                 '7020' => 'REFURB-LOT-26',
                 '7021' => 'FUNCTIONAL-A',
                 '7022' => 'REVISION-02',
@@ -298,6 +300,11 @@ class BarcodeValueTest extends TestCase
 
         foreach ([
             '(7020)',
+            '(7020)REFURB-LOT-26',
+            '(7020)REFURB-LOT-26(01)00036000291452',
+            '(7021)FUNCTIONAL-A',
+            '(7022)REVISION-02(01)00036000291452',
+            '(7022)REVISION-02(7021)FUNCTIONAL-A(01)00036000291452',
             '(7021)STATUS|INVALID',
             '(7022)123456789012345678901',
         ] as $invalid) {
