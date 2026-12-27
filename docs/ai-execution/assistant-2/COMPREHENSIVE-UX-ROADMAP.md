@@ -900,3 +900,11 @@ This section records work performed after the original isolated-branch implement
 - Passed `canCreate` from Inertia page props into the shared contextual resolver and added default/allowed/denied regression contracts against real DOM targets.
 - No server authorization, branch membership, transfer state machine, inventory, approval or persistence behavior changed.
 - Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required.
+
+
+## Assistant 2 UX — Workspace configuration touch targets — 2026-12-26
+
+- Raised two remaining 40px selectors to 44px: workspace branding logo variant and industry-pack settings fields.
+- Added both real pages to the shared 44px source contract.
+- Only existing sizing utilities changed. Branding upload/activation, industry-pack configuration, permissions, validation and persistence behavior remain unchanged.
+- Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required.
