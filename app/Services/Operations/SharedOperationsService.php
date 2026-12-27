@@ -4425,7 +4425,7 @@ class SharedOperationsService
         }
     }
 
-    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null, ?string $enteredQuantity = null, ?int $enteredUnitId = null, ?string $conversionFactor = null, bool $allowTraceabilityReconciliation = false): void
+    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null, ?string $enteredQuantity = null, ?int $enteredUnitId = null, ?string $conversionFactor = null, bool $allowTraceabilityReconciliation = false, bool $allowTraceabilityInflow = false): void
     {
         if (DB::table('operations_inventory_movements')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('idempotency_key', $key)->exists()) {
             throw ValidationException::withMessages(['idempotency_key' => 'این درخواست قبلاً ثبت شده است.']);
@@ -4461,6 +4461,19 @@ class SharedOperationsService
         if (! $product->track_inventory) {
             throw ValidationException::withMessages(['product_id' => 'برای خدمت بدون موجودی امکان گردش انبار وجود ندارد.']);
         }
+        if (Decimal::compare($delta, '0') > 0
+            && ! $allowTraceabilityInflow
+            && app(InventoryTraceabilityService::class)->hasTraceabilityHistory(
+                $tenantId,
+                $workspaceId,
+                $productId,
+                $warehouseId,
+            )) {
+            throw ValidationException::withMessages([
+                'quantity' => 'این انبار سابقه بچ/سریال دارد؛ ورود بدون شناسه‌های ردیابی یا گردش انتقال متناظر مجاز نیست.',
+            ]);
+        }
+
         if (Decimal::compare($delta, '0') < 0
             && ! $allowTraceabilityReconciliation
             && ! in_array($type, ['transfer_out', 'branch_transfer_out', 'branch_transfer_out_transit'], true)) {
