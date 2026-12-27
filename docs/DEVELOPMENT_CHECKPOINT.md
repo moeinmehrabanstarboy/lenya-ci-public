@@ -10585,3 +10585,19 @@ Six tests were added for:
 - At review time, protected main remained 0339f608ea3055254128e7008210a1311838a14d; development remained 9f68d816429f2f4a9a3c22eb231129befa314e3e. Feature branch versus development remains diverged: 423 ahead / 228 behind, merge base 750458485f80ac9a5798574208905e6bccbc0843. PR #181 remains open against main, head feature/lenya-universal-scanner, and unmerged.
 - No changes were made to main or development; no PR retargeting, merge, rebase, cherry-pick or force push was performed.
 - NEXT: inspect exact-head CI for d733a9f, fix only reproduced failures, then continue test/build/Axe/device acceptance and review the complete feature diff before reporting merge readiness.
+
+
+## Universal Scanner — FEFO expiry and Sell-By enforcement — 2026-12-27
+
+- Latest code/test commit: 5b99c5dafe9819ab24658f3d9fecfdaf2c77494c (test(scanner): enforce GS1 sell-by date in FEFO sales), on feature/lenya-universal-scanner.
+- FEFO outbound allocation now excludes lots whose GS1 Expiration Date AI 17 is before the current UTC date for sales, manufacturing consumption and restaurant consumption. Sales also exclude lots whose Sell-By AI 16 is before the current UTC date. The date itself remains eligible through that date; AI 15 Best Before remains a sorting/quality hint rather than a hard expiry block. Supplier purchase returns can still remove expired stock for return to the supplier.
+- Expired lots remain in physical stock and traceability history for reporting, stocktake and controlled handling; they are not silently deleted or adjusted. When no eligible lot can satisfy an outbound movement, the existing transaction fails and the stock/order state rolls back.
+- Tests added:
+  - tests/Feature/Operations/InventoryTraceabilityServiceTest.php::test_fefo_skips_expired_lots_and_blocks_sales_when_only_expired_stock_remains verifies the earlier-expiry lot is not selected and the next sale fails while only expired stock remains.
+  - tests/Feature/Operations/InventoryTraceabilityServiceTest.php::test_fefo_blocks_sale_of_a_lot_past_its_gs1_sell_by_date verifies AI 16 is enforced for sales.
+  - tests/Frontend/Scanner/universal-scanner-integration.test.mjs pins expiry AI 17, Sell-By AI 16, and the outbound date guard.
+- Changed files in this tranche: app/Services/Operations/InventoryTraceabilityService.php, tests/Feature/Operations/InventoryTraceabilityServiceTest.php, tests/Frontend/Scanner/universal-scanner-integration.test.mjs, and this checkpoint.
+- Exact-head CI for 5b99c5d: tests run 52169805923 pending; MySQL run 52169805894 pending; security audits 52169805888 and 52169811658 queued. The prior 198e2e6 security audit succeeded, but its test suite was cancelled when 5b99c5d superseded it. No exact-head green full-suite result is recorded. Local PHP/PHPUnit, frontend contracts, TypeScript, build, browser/Axe and camera/HID device acceptance remain unrun here.
+- Protected main remained 0339f608ea3055254128e7008210a1311838a14d and development remained 9f68d816429f2f4a9a3c22eb231129befa314e3e at review. The feature branch is diverged from development by 428 commits ahead / 228 behind, with merge base 750458485f80ac9a5798574208905e6bccbc0843. PR #181 remains open against main and unmerged.
+- No changes were made to main/development; no PR retargeting, merge, rebase, cherry-pick or force push was performed.
+- NEXT: inspect exact-head CI for 5b99c5d, fix only reproduced failures, then continue remaining browser/Axe, TypeScript/build, camera/HID and local WAMP acceptance before final readiness review.
