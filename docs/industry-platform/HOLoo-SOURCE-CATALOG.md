@@ -438,3 +438,42 @@ The same official page separately lists optional add-ons such as customer freigh
 - The published levels include accounting, commission and journal features, but Lenya must not post labor cost, payroll, invoice or ledger entries until its own explicit accounting policy and authorization are approved and tested.
 
 Source: [Holoo manufacturer — Auto Service APEX](https://holoo.co.ir/product/%D9%86%D8%B1%D9%85-%D8%A7%D9%81%D8%B2%D8%A7%D8%B1-%D8%AD%D8%B3%D8%A7%D8%A8%D8%AF%D8%A7%D8%B1%DB%8C-%D8%A7%D8%AA%D9%88%D8%B3%D8%B1%D9%88%DB%8C%D8%B3-%D9%87%D9%84%D9%88-apex/). The page's public descriptions are not a substitute for the versioned manuals, price/kit entitlement confirmation or a vendor technical integration contract.
+
+## Vendor-published Spad inventory and trade workflows — additional source review — 2026-12-26
+
+### Source identity and evidence limits
+
+The public `@Holoo_Software` Telegram channel identifies itself as the Holoo information-technology group, links to `holoo.co.ir`, Holoostore and the Spad site, and contains posts describing Spad stock and trading operations. These are vendor-published feature descriptions, not versioned manuals, API contracts, a software-level/kit eligibility table, or confirmation that a specific customer has purchased a given system. The extracted channel page does not expose a reliable publication date for every post; this review therefore records the capture date, not an inferred post date.
+
+Source pages: [Holoo Software public channel — Spad trade and consignment posts](https://t.me/s/Holoo_Software?before=2398&q=%23%D8%A7%D8%B3%D9%BE%D8%A7%D8%AF) and [Holoo Software public channel — Spad warehouse posts](https://t.me/s/Holoo_Software?q=%23%D9%86%D8%B1%D9%85_%D8%A7%D9%81%D8%B2%D8%A7%D8%B1_%D8%A7%D9%86%D8%A8%D8%A7%D8%B1%D8%AF%D8%A7%D8%B1%DB%8C).
+
+### Spad quantity/value warehouse — capabilities explicitly described
+
+- Product master: minimum/maximum stock, blocked quantity and reorder point; hierarchical product classes/groups; alternate and opposing products; several simple/counting and calculated units; warehouse and warehouse-group hierarchy.
+- Document operations: configurable receipt, issue and request forms; document-level signer/authorization constraints; warehouse/product-group/counterparty restrictions; vendor-described defaults across 25 warehouse operation types, with examples including purchase receipt, sales-return receipt, sales issue, purchase-return issue and consumption issue.
+- Request workflow: inward/outward requests can be reviewed and converted to warehouse receipt/issue documents. The channel also describes non-final/final document conversion in both directions.
+- Stocktake and reporting: count sessions with configurable rounds/bases, hiding previous counts in later rounds, stocktake receipt/issue generation and variance valuation examples; quantity, value and document-linkage kardex/report forms.
+- Costing and issue selection: per-product or per-warehouse method selection is advertised for FIFO, LIFO, average and specific identification/expiry; quantity issue selection separately mentions FIFO/LIFO.
+- Access: the post describes quantity-only, value-only and combined user roles.
+
+### Spad trade — order workflow claims
+
+- Purchase and sales orders can be registered with advance payment/receipt, assigned to a marketing team, reviewed/approved by a manager and converted into invoices.
+- The post describes applying the order's advance/receipt against the resulting invoice, displaying the unfulfilled remainder, and order-linked sales reports.
+- These descriptions do not establish posting accounts, reversal semantics, tax treatment, partial invoice edge cases, concurrency rules or an API contract.
+
+### Spad consignment — separate lifecycle claims
+
+- The channel describes both incoming consigned goods (goods owned by another party and held by the Workspace) and outgoing consignments (the Workspace's goods held by another party).
+- It separately names incoming/outgoing consignment settlement and return flows, with supporting reports.
+- It does not disclose ownership transfer points, valuation basis, shortage/damage treatment, settlement documents, tax recognition, journal mappings or who bears inventory risk at each transition.
+
+### Lenya mapping and implementation guardrails
+
+- Existing Lenya foundations include branch-scoped Operations inventory movements, stocktake and staged-stocktake workflows, immutable lot/serial traceability, reservations, warehouse transfers, requisition/approval and Procurement receipt-inspection workflows. The exact workflow-to-source mapping still needs a controlled acceptance matrix; the channel posts are not proof of full Spad parity.
+- Existing Lenya weighted-average-cost policy remains authoritative. The vendor's advertised per-product/per-warehouse FIFO, LIFO and specific-identification methods are research findings only; do not add a valuation-method selector or change historical costing without an explicit finance-policy decision and a tested ledger/migration design.
+- Do not enable negative stock merely because it appears in the vendor list. Keep Lenya's existing fail-closed stock integrity unless product owner policy explicitly changes it.
+- Consignment is a genuine uncovered domain candidate. Do not model it as an ordinary purchase/sale or mutate stock/ledger through generic Industry Workflows. Before implementation, obtain a detailed consignment policy for owner/possessor, incoming/outgoing custody, movement states, returns, shortage/damage, settlement basis, tax, journal and branch transfers.
+- The advertised 25 document types and signer restrictions require the complete list, document state/approval semantics and role matrix. Do not infer the remaining types from the examples.
+- Product/warehouse alternatives and calculated units need concrete master-data and quantity-conversion contracts before adding them to canonical Inventory; preserve existing base-unit precision and traceability identity.
+- No runtime code, valuation rule, inventory posting, tax behavior or user role was changed as a result of this source review.
