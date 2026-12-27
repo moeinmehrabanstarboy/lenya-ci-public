@@ -1137,7 +1137,7 @@ class SharedOperationsService
                     'kind' => (string) $row->kind,
                     'identifier' => (string) $row->identifier,
                     'lot_code' => $row->lot_code !== null ? (string) $row->lot_code : null,
-                    'quantity' => (string) $row->quantity,
+                    'quantity' => Decimal::add((string) $row->quantity, '0'),
                     'expiry_ai' => $row->expiry_ai !== null ? (string) $row->expiry_ai : null,
                     'production_ai' => $row->production_ai !== null ? (string) $row->production_ai : null,
                     'packaging_ai' => $row->packaging_ai !== null ? (string) $row->packaging_ai : null,
