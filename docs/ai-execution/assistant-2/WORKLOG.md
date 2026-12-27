@@ -588,3 +588,14 @@
 - No branding upload, pack configuration, permission, validation or persistence behavior changed.
 - Exact-head frontend formatter/contracts/build, Browser/Axe, MySQL and Security still require confirmation.
 - NEXT_ACTION: continue the residual route/component inventory.
+
+
+## Assistant 2 UX — Workspace Branding and Industry Pack contextual targets — 2026-12-26
+
+- Added optional `tourTarget` to shared `OrganizationSection`; target is placed on its actual collapsible Card root and omitted for existing sections that do not opt in.
+- Workspace Branding targets: overview, profile, logo/assets. Read-only users see overview and assets; manager users see the profile form step too.
+- Industry Pack targets: overview, status, integrations, role permissions and history for all users; managers use that set, while read-only users are additionally directed to required modules and capabilities. Conditional schema settings and optional-module panels are not required Spotlight targets.
+- Added route/article/help-guide and role-aware resolver tests plus assertions for actual page and shared component target wiring.
+- No backend authorization, branding, upload, industry-pack installation/configuration, or persistence changed.
+- Exact-head Oxfmt, frontend suite/build, Browser/Axe, MySQL and Security validation remain required.
+- NEXT_ACTION: continue the remaining workspace/admin route and accessible interaction audit.
