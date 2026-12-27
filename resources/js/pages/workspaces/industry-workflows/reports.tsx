@@ -264,6 +264,21 @@ type AfterSalesAnalytics = {
     replacementCases: number;
     replacementMissingRmaReference: number;
 };
+type CarWashAnalytics = {
+    totalOrders: number;
+    queuedOrders: number;
+    assignedOrders: number;
+    inServiceOrders: number;
+    qualityCheckOrders: number;
+    readyOrders: number;
+    deliveredOrders: number;
+    cancelledOrders: number;
+    overdueScheduledOrders: number;
+    upcoming7Days: number;
+    missingScheduledAtAfterAssignment: number;
+    scheduledWithoutDuration: number;
+    invalidScheduledAt: number;
+};
 type HvacAnalytics = {
     totalOrders: number;
     overdueVisits: number;
@@ -305,6 +320,7 @@ type Props = {
     printAnalytics: PrintAnalytics | null;
     cateringAnalytics: CateringAnalytics | null;
     hvacAnalytics: HvacAnalytics | null;
+    carWashAnalytics: CarWashAnalytics | null;
     afterSalesAnalytics: AfterSalesAnalytics | null;
     autoServiceAnalytics: AutoServiceAnalytics | null;
     insuranceAnalytics: InsuranceAnalytics | null;
@@ -365,7 +381,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, bakeryAnalytics, woodMdfAnalytics, medicalAnalytics, beautyAnalytics, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, afterSalesAnalytics, autoServiceAnalytics, insuranceAnalytics, sportsAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, bakeryAnalytics, woodMdfAnalytics, medicalAnalytics, beautyAnalytics, foodRetailAnalytics, recyclingAnalytics, printAnalytics, cateringAnalytics, hvacAnalytics, carWashAnalytics, afterSalesAnalytics, autoServiceAnalytics, insuranceAnalytics, sportsAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
     const showRecordLists = ![
         'auto_service',
@@ -380,6 +396,7 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
         'recycling',
         'print_service',
         'hvac_service',
+        'car_wash',
         'catering_service',
     ].includes(definition.key);
 
@@ -591,6 +608,36 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         {(cateringAnalytics.invalidEventDate > 0 || cateringAnalytics.invalidGuestCount > 0) && (
                             <p className="text-xs text-destructive" role="status">
                                 سوابق قدیمی نامعتبر: {cateringAnalytics.invalidEventDate.toLocaleString('fa-IR')} تاریخ رویداد و {cateringAnalytics.invalidGuestCount.toLocaleString('fa-IR')} مقدار تعداد مهمان.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+
+                {carWashAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">وضعیت عملیاتی کارواش</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                گزارش به‌صورت تجمیعی و فقط برای همین شعبه است؛ پلاک خودرو، جایگاه، مرجع نیروی شست‌وشو و جزئیات سفارش خوانده یا نمایش داده نمی‌شوند.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل سفارش‌های شست‌وشو" value={carWashAnalytics.totalOrders} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="در صف" value={carWashAnalytics.queuedOrders} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="جایگاه تعیین‌شده" value={carWashAnalytics.assignedOrders} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="در حال شست‌وشو" value={carWashAnalytics.inServiceOrders} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="کنترل نهایی" value={carWashAnalytics.qualityCheckOrders} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="آماده تحویل" value={carWashAnalytics.readyOrders} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="تحویل‌شده" value={carWashAnalytics.deliveredOrders} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="لغوشده" value={carWashAnalytics.cancelledOrders} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="نوبت برنامه‌ریزی‌شده عقب‌افتاده" value={carWashAnalytics.overdueScheduledOrders} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="نوبت تا ۷ روز آینده" value={carWashAnalytics.upcoming7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="مرحله تخصیص‌یافته بدون زمان" value={carWashAnalytics.missingScheduledAtAfterAssignment} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="زمان ثبت‌شده بدون مدت معتبر" value={carWashAnalytics.scheduledWithoutDuration} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {carWashAnalytics.invalidScheduledAt > 0 && (
+                            <p className="text-xs text-destructive" role="status">
+                                {carWashAnalytics.invalidScheduledAt.toLocaleString('fa-IR')} زمان‌بندی نامعتبر در سوابق قدیمی شناسایی شد.
                             </p>
                         )}
                     </section>
