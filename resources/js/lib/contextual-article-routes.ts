@@ -845,7 +845,8 @@ export function resolveContextualSpotlightTargets(
                 target: 'operations-sales-primary-task',
             },
             {
-                pattern: /^\/workspaces\/[^/]+\/store\/(?:customers|suppliers)$/,
+                pattern:
+                    /^\/workspaces\/[^/]+\/store\/(?:customers|suppliers)$/,
                 target: 'operations-parties-primary-task',
             },
         ];
