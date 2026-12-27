@@ -216,6 +216,34 @@ test('GS1 sector date AIs honor FNC1 termination between attributes', () => {
     );
 });
 
+test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundaries', () => {
+    assert.deepEqual(
+        parseGs1ElementString('(7020)REFURB-LOT-26'),
+        { '7020': 'REFURB-LOT-26' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(7021)FUNCTIONAL-A'),
+        { '7021': 'FUNCTIONAL-A' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('(7022)REVISION-02'),
+        { '7022': 'REVISION-02' },
+    );
+    assert.deepEqual(
+        parseGs1ElementString('7020REFURB-LOT-26\x1d7021FUNCTIONAL-A\x1d7022REVISION-02\x1d10LOT-ITEM'),
+        {
+            '7020': 'REFURB-LOT-26',
+            '7021': 'FUNCTIONAL-A',
+            '7022': 'REVISION-02',
+            '10': 'LOT-ITEM',
+        },
+    );
+
+    assert.throws(() => parseGs1ElementString('(7020)'));
+    assert.throws(() => parseGs1ElementString('(7021)STATUS|INVALID'));
+    assert.throws(() => parseGs1ElementString('(7022)123456789012345678901'));
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
