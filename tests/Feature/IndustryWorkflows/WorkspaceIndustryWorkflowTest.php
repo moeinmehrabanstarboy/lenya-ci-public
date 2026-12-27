@@ -5929,7 +5929,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNotNull($analytics);
         $this->assertSame(3, $analytics['totalOrders']);
         $this->assertSame(1, $analytics['overdueVisits']);
-        $this->assertSame(1, $analytics['upcoming7Days']);
+        // Both scheduled future rows count as upcoming, including the row
+        // separately flagged for missing/invalid duration evidence.
+        $this->assertSame(2, $analytics['upcoming7Days']);
         $this->assertSame(1, $analytics['missingScheduledAt']);
         $this->assertSame(0, $analytics['invalidScheduledAt']);
         $this->assertSame(2, $analytics['missingWarrantyReference']);
@@ -8829,17 +8831,40 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'updated_at' => now(),
             ]);
 
-        $makeLabor(
+        // Persist an intentionally malformed legacy row directly. New writes
+        // correctly reject second-level labour precision at the service boundary.
+        $invalidSecondPrecisionLabor = $makeLabor(
             'INVALID-SECOND-PRECISION',
             $branch,
             $inServiceOrder->reference,
             'testing',
             'PRIVATE-LABOR-TECHNICIAN-SECOND-INVALID',
             $laborNow->copy()->subHours(6)->format('Y-m-d H:i:s'),
-            $laborNow->copy()->subHours(5)->addSeconds(30)->format('Y-m-d H:i:s'),
+            $laborNow->copy()->subHours(5)->format('Y-m-d H:i:s'),
             0,
             'approved',
         );
+        $invalidSecondPrecisionDetails = json_decode(
+            (string) DB::table('industry_workflow_items')
+                ->where('id', $invalidSecondPrecisionLabor->getKey())
+                ->value('details'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $invalidSecondPrecisionDetails['ended_at'] = $laborNow->copy()
+            ->subHours(5)
+            ->addSeconds(30)
+            ->format('Y-m-d H:i:s');
+        DB::table('industry_workflow_items')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('id', $invalidSecondPrecisionLabor->getKey())
+            ->update([
+                'details' => json_encode($invalidSecondPrecisionDetails, JSON_THROW_ON_ERROR),
+                'updated_at' => now(),
+            ]);
 
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دیگر خدمات خودرو',
