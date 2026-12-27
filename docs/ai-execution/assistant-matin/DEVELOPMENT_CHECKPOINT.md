@@ -949,3 +949,13 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Static test inventory: 12 methods in `UniversalScannerServiceTest`. No local PHPUnit suite was run; exact-head Actions are still the validation gate.
 - Branch was already diverged (272 ahead / 129 behind development, base `750458485f80ac9a5798574208905e6bccbc0843`). No merge/rebase/cherry-pick.
 - Work only on `feature/lenya-universal-scanner`; main untouched.
+
+
+## HID wedge input correction — preserve per-key entry, reject paste — 2026-12-26
+
+- Starting HEAD: `4772eb493f8917ad15c5b935be565699b201e216`; development HEAD observed: `c762519e4c57cd521731a87fe73b1428476557d1`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Fixed a HID input lifecycle regression: a controlled input's `onChange` fires on every typed character, so resetting the keyboard-wedge adapter there would empty its buffer after each key and prevent complete scans.
+- Removed the per-character reset. Incomplete input still resets on blur and source/dialog lifecycle changes. Paste is now explicitly prevented and clears the adapter buffer, keeping clipboard text out of the scan channel.
+- Updated the integration contract to assert that `onChange` does not reset the adapter and `onPaste` prevents clipboard input. Frontend integration contract count: 33.
+- Static code review only; no local Node, browser, physical HID or screen-reader run was performed. Exact-head CI is required.
+- Branch remains diverged from development; no merge/rebase/cherry-pick. Main untouched.

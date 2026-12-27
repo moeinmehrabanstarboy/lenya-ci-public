@@ -775,9 +775,11 @@ export default function UniversalScannerDialog({
                         <Input
                             id="universal-scanner-hid-input"
                             value={hidPreview}
-                            onChange={() => {
+                            onPaste={(event) => {
+                                event.preventDefault();
                                 adapterRef.current.reset();
                                 setHidPreview('');
+                                setMessage('ورودی چسبانده‌شده پذیرفته نیست؛ از اسکنر صفحه‌کلیدی استفاده کنید.');
                             }}
                             onBlur={() => {
                                 adapterRef.current.reset();

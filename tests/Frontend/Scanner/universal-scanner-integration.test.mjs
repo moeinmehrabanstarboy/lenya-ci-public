@@ -444,8 +444,9 @@ test('scanner mode controls and scan queue expose assistive technology semantics
 });
 
 
-test('HID partial buffers reset on blur, paste and scan-source lifecycle changes', () => {
+test('HID partial buffers reset on blur, rejected paste and scan-source lifecycle changes', () => {
     assert.match(scannerDialog, /onBlur=\{\(\) => \{\s*adapterRef\.current\.reset\(\);\s*setHidPreview\(''\);\s*\}\}/);
-    assert.match(scannerDialog, /onChange=\{\(\) => \{\s*adapterRef\.current\.reset\(\);\s*setHidPreview\(''\);\s*\}\}/);
+    assert.match(scannerDialog, /onPaste=\{\(event\) => \{\s*event\.preventDefault\(\);\s*adapterRef\.current\.reset\(\);\s*setHidPreview\(''\);/);
+    assert.doesNotMatch(scannerDialog, /onChange=\{\(\) => \{\s*adapterRef\.current\.reset\(\);/);
     assert.match(scannerDialog, /useEffect\(\(\) => \{\s*adapterRef\.current\.reset\(\);\s*setHidPreview\(''\);/);
 });
