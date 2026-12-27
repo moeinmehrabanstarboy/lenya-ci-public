@@ -303,10 +303,13 @@ await test(
 );
 
 await test(
-    'Car Wash report is branch-scoped, aggregate-only and excludes vehicle and staff values',
+    'Car Wash report hides private vehicle and staff details',
     () => {
         const carWashReport = reportService.match(
-            /if \(\$definition\['key'\] === 'car_wash'\) \{([\s\S]*?)if \(\$definition\['key'\] === 'distribution'\) \{/,
+            new RegExp(
+                String.raw`if \(\$definition\['key'\] === 'car_wash'\) \{` +
+                    String.raw`([\s\S]*?)if \(\$definition\['key'\] === 'distribution'\) \{`,
+            ),
         );
         assert.ok(carWashReport, 'Expected the Car Wash analytics block.');
         assert.match(carWashReport[1], /'status'/);
