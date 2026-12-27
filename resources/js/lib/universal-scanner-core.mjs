@@ -301,6 +301,7 @@ function gs1Metadata(ai) {
             prefixStartsWith: null,
             validLengths: null,
             dateTime: false,
+            datePair: false,
         };
     }
 
