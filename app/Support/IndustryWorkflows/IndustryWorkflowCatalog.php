@@ -173,7 +173,7 @@ final class IndustryWorkflowCatalog
         'car_wash' => [
             'service_order' => [
                 'vehicle_type', 'service_name', 'bay_name', 'visit_sequence',
-                'service_price_reference',
+                'service_price_reference', 'duration_minutes',
             ],
             'wash_membership' => ['plan_name', 'visits_included', 'valid_until'],
         ],
@@ -700,6 +700,8 @@ final class IndustryWorkflowCatalog
                             'visit_sequence' => ['label' => 'شماره مراجعه در دوره', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:1', 'max:100000']],
                             'service_price_reference' => ['label' => 'مرجع قیمت خدمت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'wash_staff_reference' => ['label' => 'مرجع مسئول شست‌وشو', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'scheduled_at' => ['label' => 'زمان برنامه‌ریزی شست‌وشو', 'type' => 'datetime-local', 'required' => false, 'rules' => ['nullable', 'date']],
+                            'duration_minutes' => ['label' => 'مدت برنامه‌ریزی‌شده (دقیقه)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:1', 'max:1440']],
                         ],
                     ],
                     'wash_membership' => [
