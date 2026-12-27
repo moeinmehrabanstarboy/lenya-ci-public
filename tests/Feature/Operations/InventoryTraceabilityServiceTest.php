@@ -2085,4 +2085,224 @@ class InventoryTraceabilityServiceTest extends TestCase
             ->count());
     }
 
+
+    public function test_stocktake_can_initialize_complete_lot_traceability_for_an_unchanged_legacy_balance(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('افتتاحیه ردیابی موجودی قدیمی');
+        $productId = $this->product($owner, $workspace, 'TRACE-LEGACY-OPENING-001');
+        $operations = app(SharedOperationsService::class);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-LEGACY-OPENING-WH',
+            'name' => 'انبار قدیمی برای افتتاح ردیابی',
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'trace-legacy-opening-stock-0001',
+        ]);
+
+        $stocktakeData = [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'افتتاح دفتر بچ و سریال موجودی قدیمی',
+            'idempotency_key' => 'trace-legacy-opening-stocktake-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'counted_quantity' => '5.0000',
+                'note' => 'مقدار فیزیکی بدون تغییر؛ شناسه‌های تاریخی ثبت شدند.',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-LEGACY-OPEN-A(17)281231',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-LEGACY-OPEN-B(17)291231',
+                        'quantity' => '3.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ];
+
+        $stocktakeId = $operations->recordStocktake($workspace->getKey(), $owner, $stocktakeData);
+        self::assertSame(
+            $stocktakeId,
+            $operations->recordStocktake($workspace->getKey(), $owner, $stocktakeData),
+        );
+
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+            'average_unit_cost' => '2.0000',
+            'valuation_currency' => 'USD',
+        ]);
+
+        $opening = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'stocktake_traceability_opening')
+            ->where('reference_id', $stocktakeId)
+            ->first();
+        $offset = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'stocktake_traceability_offset')
+            ->where('reference_id', $stocktakeId)
+            ->first();
+        self::assertNotNull($opening);
+        self::assertNotNull($offset);
+        self::assertSame('5.0000', Decimal::add((string) $opening->quantity, '0'));
+        self::assertSame('-5.0000', Decimal::add((string) $offset->quantity, '0'));
+
+        $snapshots = DB::table('operations_stocktake_traceability_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $stocktakeId)
+            ->orderBy('traceability_unit_id')
+            ->get();
+        self::assertCount(2, $snapshots);
+        self::assertSame(
+            ['2.0000', '3.0000'],
+            $snapshots->pluck('system_quantity')->map(static fn ($value): string => Decimal::add((string) $value, '0'))->all(),
+        );
+        self::assertSame(
+            ['2.0000', '3.0000'],
+            $snapshots->pluck('counted_quantity')->map(static fn ($value): string => Decimal::add((string) $value, '0'))->all(),
+        );
+        self::assertSame(
+            ['0.0000', '0.0000'],
+            $snapshots->pluck('difference_quantity')->map(static fn ($value): string => Decimal::add((string) $value, '0'))->all(),
+        );
+        self::assertSame(0, $snapshots->whereNotNull('adjustment_movement_id')->count());
+
+        $traceable = DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_traceability_units as units', function ($join): void {
+                $join->on('units.id', '=', 'allocations.traceability_unit_id')
+                    ->on('units.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('units.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('units.product_id', '=', 'allocations.product_id');
+            })
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->where('allocations.product_id', $productId)
+            ->where('movements.warehouse_id', $warehouseId)
+            ->groupBy('units.identifier')
+            ->orderBy('units.identifier')
+            ->select('units.identifier')
+            ->selectRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as quantity',
+            )
+            ->get()
+            ->map(static fn (object $row): array => [
+                'identifier' => (string) $row->identifier,
+                'quantity' => Decimal::add((string) $row->quantity, '0'),
+            ])
+            ->all();
+        self::assertSame([
+            ['identifier' => 'LOT-LEGACY-OPEN-A', 'quantity' => '2.0000'],
+            ['identifier' => 'LOT-LEGACY-OPEN-B', 'quantity' => '3.0000'],
+        ], $traceable);
+
+        self::assertSame(1, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'stocktake_traceability_opening')
+            ->where('reference_id', $stocktakeId)
+            ->count());
+        self::assertSame(1, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'stocktake_traceability_offset')
+            ->where('reference_id', $stocktakeId)
+            ->count());
+
+        try {
+            $operations->adjustInventory($workspace->getKey(), $owner, [
+                'product_id' => $productId,
+                'warehouse_id' => $warehouseId,
+                'direction' => 'in',
+                'quantity' => '1.0000',
+                'idempotency_key' => 'trace-legacy-opening-unlabelled-inflow',
+            ]);
+            self::fail('Unlabelled stock inflows must be blocked after traceability has been initialized.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('quantity', $exception->errors());
+        }
+    }
+
+    public function test_legacy_traceability_initialization_requires_an_unchanged_physical_count(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از افتتاح ردیابی با اختلاف فیزیکی');
+        $productId = $this->product($owner, $workspace, 'TRACE-LEGACY-OPENING-MISMATCH-001');
+        $operations = app(SharedOperationsService::class);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRACE-LEGACY-OPENING-MISMATCH-WH',
+            'name' => 'انبار قدیمی دارای اختلاف',
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
+            'idempotency_key' => 'trace-legacy-opening-mismatch-stock-001',
+        ]);
+
+        try {
+            $operations->recordStocktake($workspace->getKey(), $owner, [
+                'warehouse_id' => $warehouseId,
+                'reason' => 'افتتاح ردیابی با مقدار نادرست',
+                'idempotency_key' => 'trace-legacy-opening-mismatch-count-001',
+                'items' => [[
+                    'product_id' => $productId,
+                    'counted_quantity' => '4.0000',
+                    'note' => null,
+                    'traceability' => [[
+                        'raw_value' => '(01)00036000291452(10)LOT-LEGACY-OPEN-MISMATCH',
+                        'quantity' => '4.0000',
+                        'format' => 'GS1-128',
+                    ]],
+                ]],
+            ]);
+            self::fail('Legacy traceability initialization must not hide a physical stock discrepancy.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertSame(0, DB::table('operations_stocktakes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'trace-legacy-opening-mismatch-count-001')
+            ->count());
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+            'average_unit_cost' => '2.0000',
+            'valuation_currency' => 'USD',
+        ]);
+        self::assertSame(0, DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->count());
+    }
+
 }
