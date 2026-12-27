@@ -4463,15 +4463,15 @@ void test('Inventory Spotlight hides the write target without inventory manageme
             }),
             targets,
         );
+        assert.deepEqual(
+            resolveContextualSpotlightTargets(path, {
+                canManage: true,
+                canManageInventory: false,
+            }),
+            readOnlyTargets,
+            'Generic workspace management must not override the inventory-specific write capability',
+        );
     }
-    assert.deepEqual(
-        resolveContextualSpotlightTargets(path, {
-            canManage: true,
-            canManageInventory: false,
-        }),
-        readOnlyTargets,
-        'Generic workspace management must not override the inventory-specific write capability',
-    );
 
     assert.match(
         guide,

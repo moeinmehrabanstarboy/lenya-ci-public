@@ -10370,3 +10370,10 @@ Six tests were added for:
 - No server routes, policies, form submission behavior, persistence or financial processing changed.
 - Exact-head formatting, frontend contracts/build, SQLite, MySQL and Security validation remain required.
 - NEXT_ACTION: verify exact-head CI, then continue the remaining contextual guidance and wider responsive/accessibility acceptance.
+
+
+## Store Inventory Spotlight assertion scope — 2026-12-27
+
+- Moved the explicit inventory-capability precedence assertion inside the two-route loop, so it runs for both `operations/inventory` and `store/inventory`.
+- This corrects regression-test scope only; runtime behavior is unchanged.
+- Exact-head formatting and tests must run again after this correction.
