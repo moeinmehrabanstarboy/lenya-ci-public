@@ -2957,3 +2957,12 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Code/test commits: `5c5d2f2936123c31224eac8a6adb560cfaf4eb0d`, `a6a50cb9c7d3ae4f10b7efc99baa80036c382bc4`, `cbfee20292a237bd4bd32d83687370811dd4ed67`, `a43a02973a3d37423ceb4795ea3076d0a740ff25`.
 - These changes were source-reviewed but not executed locally. The previous Actions snapshot for MySQL migration/CI was running on the earlier migration-only code head; it does not validate these CSV changes. Fresh exact-head Actions and final PHP/frontend test suites remain required.
 - Branch remains `feature/lenya-industry-pack-platform`; do not merge or rebase. `development` and `main` remain untouched; PR #174 remains Draft and unmerged.
+
+## CSV title minimization and latest migration CI outcome — 2026-12-26
+
+- Generic workflow CSV no longer selects or emits the free-form `title` field. The normal Workspace page still shows titles; bulk CSV now contains only opaque system reference, type/status/timing/quantity metadata and schema-allowlisted structured details. This closes an export surface where titles could hold personal or otherwise unreviewed content.
+- Regression sources now assert ordinary and formula-like titles are absent, while approved structured fields remain; frontend source contract checks that SQL projection and controller do not select/emit title. Regex matcher was corrected and source-reviewed. No local test run is claimed.
+- Code/test commits: `5c5d2f2936123c31224eac8a6adb560cfaf4eb0d`, `a6a50cb9c7d3ae4f10b7efc99baa80036c382bc4`, `cbfee20292a237bd4bd32d83687370811dd4ed67`, `a43a02973a3d37423ceb4795ea3076d0a740ff25`, and frontend matcher correction `20c553c88f01b6e0130f79f7d8b91054f4258cb2`.
+- CI run `52033936868` on the earlier migration-hardening source: MySQL 8.4 migration application **passed**, and migration rollback/reapply **passed**. The workflow/job was subsequently cancelled before completion of the full Laravel suite; it is not a full-suite pass. Security audit run `52033936922` succeeded.
+- Fresh exact-head Actions after the CSV source changes: tests run `52034453475` pending; operations-mysql run `52034453489` pending; security-audit run `52034453472` pending. No result is claimed yet for these latest CSV changes.
+- `development` was observed at `2ed4694aa1ef48e203449056534c4e294e6a1fb7` during the latest comparison. The feature branch remains intentionally diverged and separate. `main` and `development` were not modified; PR #174 remains Draft and unmerged. No merge or rebase.
