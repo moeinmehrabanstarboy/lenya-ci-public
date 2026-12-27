@@ -3040,3 +3040,10 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - The production privacy correction remains in `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`: `bay_name` is excluded from Car Wash CSV fields. The feature test verifies the allowlist and that the emitted CSV does not contain the private bay sentinel. No workflow scheduling or stored business data changed.
 - Exact focused MySQL result on #305 was not yet final when this correction was staged; the full Operations MySQL run #11857 was also still active and is superseded by this follow-up. Do not mark the new HEAD green before exact-head CI.
 - Next: verify static/frontend contract, focused MySQL 8.4, full SQLite/full MySQL and migration rollback/reapply on the new HEAD.
+
+## Current-head frontend contract identifier correction — 2026-12-27
+
+- Working branch: `feature/lenya-industry-pack-platform`; parent HEAD: `06065f938bf309bf43806fb7a9ca9151af2c405b`.
+- Industry validation run #306 (`52103770870`): focused SQLite passed; static PHP/frontend quality failed because the new Car Wash CSV allowlist check redeclared the existing local variable name `carWashStart`. The string-slicing approach itself parsed; the failure was one duplicate local identifier.
+- Renamed the new CSV extraction cursor to `carWashCsvStart`. No application behavior, privacy allowlist, CSV output, schema or migration changed in this correction.
+- The MySQL focused job in #306 was still running when recorded; no final result is claimed. Exact-head static/frontend/OpenAPI/build, focused MySQL, full SQLite/full MySQL and migration rollback/reapply remain required.

@@ -341,10 +341,10 @@ await test(
         const allowlistEnd = workflowCatalog.indexOf('\n    ];', allowlistStart);
         assert.ok(allowlistStart >= 0 && allowlistEnd > allowlistStart);
         const exportAllowlist = workflowCatalog.slice(allowlistStart, allowlistEnd);
-        const carWashStart = exportAllowlist.indexOf("'car_wash' => [");
-        const washMembershipStart = exportAllowlist.indexOf("'wash_membership' =>", carWashStart);
-        assert.ok(carWashStart >= 0 && washMembershipStart > carWashStart);
-        const carWashExportFields = exportAllowlist.slice(carWashStart, washMembershipStart);
+        const carWashCsvStart = exportAllowlist.indexOf("'car_wash' => [");
+        const washMembershipStart = exportAllowlist.indexOf("'wash_membership' =>", carWashCsvStart);
+        assert.ok(carWashCsvStart >= 0 && washMembershipStart > carWashCsvStart);
+        const carWashExportFields = exportAllowlist.slice(carWashCsvStart, washMembershipStart);
         for (const privateField of ['vehicle_plate', 'bay_name', 'wash_staff_reference']) {
             assert.doesNotMatch(carWashExportFields, new RegExp(privateField));
         }
