@@ -1170,7 +1170,7 @@ export default function WorkspaceChequesPage() {
                                                     ? 'cheque-calendar-override-date-error'
                                                     : undefined
                                             }
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         />
                                         <InputError
                                             id="cheque-calendar-override-date-error"
@@ -1206,7 +1206,7 @@ export default function WorkspaceChequesPage() {
                                                         'working',
                                                 )
                                             }
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         >
                                             <option value="working">
                                                 {translate(
@@ -1267,7 +1267,7 @@ export default function WorkspaceChequesPage() {
                                                     ? 'cheque-calendar-override-label-error'
                                                     : undefined
                                             }
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         />
                                         <InputError
                                             id="cheque-calendar-override-label-error"
@@ -1479,7 +1479,7 @@ export default function WorkspaceChequesPage() {
                                                     ? 'cheque-print-template-name-error'
                                                     : undefined
                                             }
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         />
                                         <InputError
                                             id="cheque-print-template-name-error"
@@ -1537,7 +1537,7 @@ export default function WorkspaceChequesPage() {
                                                     ? 'cheque-print-paper-size-error'
                                                     : undefined
                                             }
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         >
                                             <option value="A4">A4</option>
                                             <option value="A5">A5</option>
@@ -1600,7 +1600,7 @@ export default function WorkspaceChequesPage() {
                                                     ? 'cheque-print-header-error'
                                                     : undefined
                                             }
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             placeholder="مثلاً واحد مالی"
                                         />
                                         <InputError
@@ -1823,7 +1823,7 @@ export default function WorkspaceChequesPage() {
                                     ? 'cheque-filter-search-error'
                                     : undefined
                             }
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                             placeholder="عبارت جست‌وجو"
                         />
                         <InputError
@@ -1867,7 +1867,7 @@ export default function WorkspaceChequesPage() {
                                     ? 'cheque-filter-direction-error'
                                     : undefined
                             }
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="">همه</option>
                             <option value="incoming">دریافتی</option>
@@ -1912,7 +1912,7 @@ export default function WorkspaceChequesPage() {
                                     ? 'cheque-filter-status-error'
                                     : undefined
                             }
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="">همه</option>
                             <option value="registered">ثبت‌شده</option>
@@ -1963,7 +1963,7 @@ export default function WorkspaceChequesPage() {
                                     ? 'cheque-filter-branch-error'
                                     : undefined
                             }
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="">همه شعب مجاز</option>
                             {props.branches.map((branch) => (
@@ -2011,7 +2011,7 @@ export default function WorkspaceChequesPage() {
                                     ? 'cheque-filter-per-page-error'
                                     : undefined
                             }
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="25">۲۵</option>
                             <option value="50">۵۰</option>
@@ -2064,7 +2064,7 @@ export default function WorkspaceChequesPage() {
                                 <select
                                     id="book-financial-account"
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={book.data.financial_account_id}
                                     onChange={(event) => {
                                         book.setData(
@@ -2119,7 +2119,7 @@ export default function WorkspaceChequesPage() {
                                 شعبه
                                 <select
                                     id="book-branch"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={book.data.branch_id}
                                     onChange={(event) => {
                                         book.setData(
@@ -2169,7 +2169,7 @@ export default function WorkspaceChequesPage() {
                                     id="book-bank-name"
                                     required
                                     maxLength={120}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={book.data.bank_name}
                                     onChange={(event) => {
                                         book.setData(
@@ -2212,7 +2212,7 @@ export default function WorkspaceChequesPage() {
                                     id="book-account-reference"
                                     required
                                     maxLength={80}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={book.data.account_reference}
                                     onChange={(event) => {
                                         book.setData(
@@ -2254,7 +2254,7 @@ export default function WorkspaceChequesPage() {
                                 <input
                                     id="book-series"
                                     maxLength={40}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={book.data.series}
                                     onChange={(event) => {
                                         book.setData(
@@ -2296,7 +2296,7 @@ export default function WorkspaceChequesPage() {
                                         id="book-first-number"
                                         required
                                         inputMode="numeric"
-                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        className="h-11 w-full rounded-md border bg-background px-3"
                                         value={book.data.first_number}
                                         onChange={(event) => {
                                             book.setData(
@@ -2345,7 +2345,7 @@ export default function WorkspaceChequesPage() {
                                         id="book-last-number"
                                         required
                                         inputMode="numeric"
-                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        className="h-11 w-full rounded-md border bg-background px-3"
                                         value={book.data.last_number}
                                         onChange={(event) => {
                                             book.setData(
@@ -2422,7 +2422,7 @@ export default function WorkspaceChequesPage() {
                                 نوع چک
                                 <select
                                     id="cheque-direction"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.direction}
                                     onChange={(event) => {
                                         const direction = event.target.value as
@@ -2480,7 +2480,7 @@ export default function WorkspaceChequesPage() {
                                     <select
                                         id="cheque-book-select"
                                         required
-                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        className="h-11 w-full rounded-md border bg-background px-3"
                                         value={cheque.data.cheque_book_id}
                                         onChange={(event) => {
                                             const selected = props.books.find(
@@ -2562,7 +2562,7 @@ export default function WorkspaceChequesPage() {
                                 <select
                                     id="cheque-financial-account"
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.financial_account_id}
                                     onChange={(event) => {
                                         const account = props.accounts.find(
@@ -2641,7 +2641,7 @@ export default function WorkspaceChequesPage() {
                                     required
                                     maxLength={80}
                                     pattern="[0-9A-Za-z-]+"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.cheque_number}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -2684,7 +2684,7 @@ export default function WorkspaceChequesPage() {
                                     id="cheque-bank-name"
                                     required
                                     maxLength={120}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.bank_name}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -2727,7 +2727,7 @@ export default function WorkspaceChequesPage() {
                                     id="cheque-party-name"
                                     required
                                     maxLength={180}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.party_name}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -2770,7 +2770,7 @@ export default function WorkspaceChequesPage() {
                                     id="cheque-amount"
                                     required
                                     inputMode="decimal"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.amount}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -2812,7 +2812,7 @@ export default function WorkspaceChequesPage() {
                                     required
                                     maxLength={3}
                                     pattern="[A-Z]{3}"
-                                    className="h-10 w-full rounded-md border bg-background px-3 uppercase"
+                                    className="h-11 w-full rounded-md border bg-background px-3 uppercase"
                                     value={cheque.data.currency}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -2854,7 +2854,7 @@ export default function WorkspaceChequesPage() {
                                 <input
                                     id="cheque-exchange-rate"
                                     inputMode="decimal"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.exchange_rate}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -2897,7 +2897,7 @@ export default function WorkspaceChequesPage() {
                                     required
                                     type="date"
                                     calendarPresentation="modal"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     id="cheque-due-date"
                                     value={cheque.data.due_date}
                                     onChange={(event) => {
@@ -2940,7 +2940,7 @@ export default function WorkspaceChequesPage() {
                                 <PersianDateInput
                                     type="date"
                                     calendarPresentation="modal"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     id="cheque-issue-date"
                                     value={cheque.data.issue_date}
                                     onChange={(event) => {
@@ -2989,7 +2989,7 @@ export default function WorkspaceChequesPage() {
                                 <input
                                     id="cheque-payable-id"
                                     inputMode="numeric"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.payable_id}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -3031,7 +3031,7 @@ export default function WorkspaceChequesPage() {
                                 <input
                                     id="cheque-receivable-id"
                                     inputMode="numeric"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.receivable_id}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -3073,7 +3073,7 @@ export default function WorkspaceChequesPage() {
                                 <input
                                     id="cheque-reference"
                                     maxLength={120}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.reference}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -3115,7 +3115,7 @@ export default function WorkspaceChequesPage() {
                                 <input
                                     id="cheque-note"
                                     maxLength={255}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.note}
                                     onChange={(event) => {
                                         cheque.setData(
@@ -4066,7 +4066,7 @@ function ChequeSingleSettlementForm({
                                       '-account_exchange_rate-error'
                                     : undefined
                             }
-                            className="h-10 w-full rounded-md border bg-background px-3"
+                            className="h-11 w-full rounded-md border bg-background px-3"
                         />
                         <InputError
                             id={
