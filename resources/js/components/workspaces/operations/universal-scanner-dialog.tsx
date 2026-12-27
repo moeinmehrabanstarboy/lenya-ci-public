@@ -526,7 +526,7 @@ export default function UniversalScannerDialog({
         if (!open) return;
 
         const handleVisibilityChange = () => {
-            if (document.visibilityState !== 'hidden') return;
+            if (document.visibilityState !== 'hidden' || !streamRef.current) return;
             stopCamera();
             setMessage('برای حفظ حریم خصوصی، هنگام پنهان بودن صفحه دوربین متوقف شد. برای ادامه، دوربین را دوباره راه‌اندازی کنید.');
         };
