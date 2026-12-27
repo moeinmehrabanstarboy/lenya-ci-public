@@ -4594,3 +4594,21 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Added the new trigger to rollback cleanup; rollback remains blocked while any cash-shift or movement history exists.
 - Extended `test_open_cash_shift_rejects_mutation_of_its_opening_evidence` to attempt a direct closed-shift insert with forged close snapshots and assert the database rejects it before the normal application-managed open-to-close transition.
 - Validation: source review only; the exact-head CI for this change must validate both SQLite and MySQL trigger DDL plus the cash-shift tests and rollback/reapply.
+
+### Exact-head financial/commercial CI triage — 2026-12-26
+
+- Branch: `feature/lenya-financial-commercial-platform`.
+- HEAD at triage: `016d84d0b2635b8190b09a24a101fbaba1f86bc8` (`fix(operations): reject forged cash shift snapshots`).
+- `development` observed at `7bc174e88a8698db4b5bcf21728b3f4e1a69cc7f`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare to development: `diverged`, 1,746 ahead / 1,553 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No synchronization was attempted.
+- PR #180 remains open/unmerged and still targets `main`; no PR retarget, rebase, merge, cherry-pick or force-push was performed.
+- Exact-head Security Audit runs `52032615953` (pull request) and `52032608962` (push) succeeded. Tests run `52032608956` was pending at the last poll.
+- Exact-head MySQL 8.4 run `52032608958`: initial migrations succeeded; migration rollback/reapply step succeeded; complete Laravel suite failed with **2,153 passed, 3 failed, 3 skipped** (25,184 assertions). Failures were isolated to `CommerceSettlementReconciliationTest`:
+  1. `test_refund_record_settlement_match_is_safe_to_retry`: direct insert of a parent credit-note representation was not rejected by the new cross-representation refund-source trigger.
+  2. `test_database_rejects_cross_tenant_commerce_settlement_bank_match`: fixture ingestion failed before reaching the intended cross-tenant database guard because it puts a fee on a `sale` line, while the domain contract requires fees as separate `fee` lines.
+  3. `test_linked_settlement_bank_transaction_cannot_be_ignored_or_rewritten`: same invalid mixed sale/fee fixture shape, before the payout-evidence guard assertions.
+- Relevant files inspected: `database/migrations/2026_12_26_000400_enforce_commerce_settlement_bank_scope.php`, `app/Services/Financial/WorkspaceCommerceSettlementService.php`, and `tests/Feature/Financial/CommerceSettlementReconciliationTest.php`. No source code or tests were changed in this triage step; this commit records findings only.
+- Implementation estimate remains 75% overall (Financial 97%, Commercial 68%, Integrations 92%, Platform 42%); these are implementation estimates, not test coverage or merge-readiness.
+- Next: repair the two invalid test fixtures by separating fee lines; diagnose and fix why the MySQL refund-source trigger did not reject the cross-representation insert; rerun exact-head MySQL and SQLite quality suites plus rollback/reapply; then resume the financial/commercial matrix.
+- Official tax rules/vectors, production HSM/KMS, authorized provider sandbox, legal retention confirmation, real restore/RPO/RTO evidence and SLA remain owner/customer-evidence gates. Do not mark the branch merge-ready until CI, topology and the incorrect PR target are resolved under explicit owner direction.
+- `main` and `development` remain unchanged by this triage; no merge was performed.
