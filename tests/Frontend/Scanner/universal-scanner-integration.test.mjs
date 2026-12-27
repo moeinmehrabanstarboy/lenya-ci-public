@@ -43,6 +43,13 @@ test('scanner order and stocktake drafts accumulate four-decimal quantities with
     assert.doesNotMatch(scannerApply, /Number\(next\[index\]\.(quantity|counted_quantity)\)/);
 });
 
+test('scanner quantity totals and line caps use exact decimal values', () => {
+    assert.match(scannerDialog, /sumDecimalAmounts\(items\.map\(\(item\) => item\.quantity\)\)/);
+    assert.match(scannerDialog, /formatDecimalAmount\(totalQuantity\)/);
+    assert.match(scannerDialog, /result\?\.status === 'quantity-limit'/);
+    assert.doesNotMatch(scannerDialog, /items\.reduce\(\(sum, item\) => sum \+ Number\(item\.quantity\)/);
+});
+
 test('camera duplicate suppression retains only a bounded recent-value history', () => {
     assert.match(scannerDialog, /MAX_RECENT_CAMERA_VALUES = 128/);
     assert.match(scannerDialog, /recentCameraRef\.current\.delete\(identity\);\s*recentCameraRef\.current\.set\(identity, now\)/);
