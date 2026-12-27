@@ -339,7 +339,7 @@ class FixedAssetRegisterTest extends TestCase
         app(ProvisionPersonalTenant::class)->execute($foreignOwner);
 
         try {
-            app(\App\Services\FixedAssets\WorkspaceFixedAssetService::class)
+            app(WorkspaceFixedAssetService::class)
                 ->update($workspace, $asset, $owner, ['name' => 'تغییر غیرمجاز']);
 
             $this->fail('A foreign active Tenant must not update this Workspace asset.');
@@ -348,7 +348,12 @@ class FixedAssetRegisterTest extends TestCase
                 'id' => $asset->getKey(),
                 'tenant_id' => $tenant->getKey(),
                 'name' => 'دارایی ایزوله',
-                'revision'    public function test_database_rejects_mutation_and_deletion_of_fixed_asset_event_history(): void
+                'revision' => 1,
+            ]);
+        }
+    }
+
+    public function test_database_rejects_mutation_and_deletion_of_fixed_asset_event_history(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
         app(CurrentTenant::class)->set($tenant);
@@ -399,11 +404,6 @@ class FixedAssetRegisterTest extends TestCase
             $this->fail('Retained fixed asset events must prevent rollback of their immutability guard.');
         } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable audit evidence', $exception->getMessage());
-        }
-    }
-
- => 1,
-            ]);
         }
     }
 

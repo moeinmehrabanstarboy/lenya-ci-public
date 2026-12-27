@@ -1446,6 +1446,81 @@ final class CommerceSettlementReconciliationTest extends TestCase
         $this->assertDatabaseHas('financial_commerce_settlement_bank_matches', ['id' => $bankMatchId]);
     }
 
+    public function test_database_rejects_cross_tenant_commerce_settlement_bank_match(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createWorkspace();
+        [$otherOwner, $otherTenant, $otherWorkspace, $otherBranch, $otherAccount] = $this->createWorkspace();
+        $date = now('UTC')->toDateString();
+
+        app(CurrentTenant::class)->set($tenant);
+        $batch = app(WorkspaceCommerceSettlementService::class)->ingest(
+            (int) $workspace->getKey(),
+            $owner,
+            $this->batchPayload(
+                (int) $account->getKey(),
+                $date,
+                [[
+                    'line_type' => 'sale',
+                    'line_reference' => 'CROSS-TENANT-SALE-001',
+                    'external_order_reference' => 'EXT-CROSS-TENANT-SALE-001',
+                    'gross_amount' => '10.0000',
+                    'fee_amount' => '1.0000',
+                ]],
+                [
+                    'gross_total' => '10.0000',
+                    'discount_total' => '0.0000',
+                    'fee_total' => '1.0000',
+                    'refund_total' => '0.0000',
+                    'adjustment_total' => '0.0000',
+                    'net_payout' => '9.0000',
+                ],
+                'cross-tenant-settlement-bank-match-0001',
+            ),
+        );
+
+        app(CurrentTenant::class)->set($otherTenant);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $otherWorkspace->getKey(),
+            $otherOwner,
+            UploadedFile::fake()->createWithContent(
+                'other-tenant-settlement-payout.csv',
+                implode("\n", [
+                    'date,amount,currency,description,reference',
+                    $date.',9.0000,USD,واریز تسویه فضای دیگر,PAYOUT-OTHER-TENANT-0001',
+                ]),
+            ),
+            (int) $otherAccount->getKey(),
+        );
+
+        $otherTenantBankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $otherTenant->getKey())
+            ->where('workspace_id', $otherWorkspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+        $this->assertGreaterThan(0, $otherTenantBankTransactionId);
+
+        try {
+            DB::table('financial_commerce_settlement_bank_matches')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'batch_id' => $batch['id'],
+                'bank_transaction_id' => $otherTenantBankTransactionId,
+                'financial_account_id' => $account->getKey(),
+                'matched_amount' => '9.0000',
+                'currency' => 'USD',
+                'matched_by' => $owner->getKey(),
+                'matched_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('A settlement batch must not reference another tenant\'s bank transaction.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('scope or payout mismatch', strtolower($exception->getMessage()));
+        }
+
+        $this->assertDatabaseCount('financial_commerce_settlement_bank_matches', 0);
+    }
+
     private function batchPayload(
         int $financialAccountId,
         string $date,

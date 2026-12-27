@@ -1,0 +1,109 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+
+return new class extends Migration
+{
+    private const INSERT_TRIGGER = 'fin_commerce_settlement_bank_scope_insert';
+
+    public function up(): void
+    {
+        $invalidEvidenceExists = DB::table('financial_commerce_settlement_bank_matches as matches')
+            ->join('financial_commerce_settlement_batches as batches', function ($join): void {
+                $join->on('batches.id', '=', 'matches.batch_id')
+                    ->on('batches.tenant_id', '=', 'matches.tenant_id')
+                    ->on('batches.workspace_id', '=', 'matches.workspace_id');
+            })
+            ->leftJoin('financial_bank_transactions as transactions', 'transactions.id', '=', 'matches.bank_transaction_id')
+            ->where(function ($query): void {
+                $query->whereNull('transactions.id')
+                    ->orWhereColumn('transactions.tenant_id', '<>', 'matches.tenant_id')
+                    ->orWhereColumn('transactions.workspace_id', '<>', 'matches.workspace_id')
+                    ->orWhereColumn('transactions.financial_account_id', '<>', 'matches.financial_account_id')
+                    ->orWhereColumn('batches.financial_account_id', '<>', 'matches.financial_account_id')
+                    ->orWhereColumn('transactions.currency', '<>', 'matches.currency')
+                    ->orWhereColumn('batches.currency', '<>', 'matches.currency')
+                    ->orWhereColumn('transactions.amount', '<>', 'matches.matched_amount')
+                    ->orWhereColumn('batches.net_payout', '<>', 'matches.matched_amount')
+                    ->orWhereColumn('transactions.transaction_date', '<', 'batches.period_start')
+                    ->orWhereColumn('transactions.transaction_date', '>', 'batches.period_end')
+                    ->orWhere('transactions.status', 'ignored');
+            })
+            ->exists();
+
+        if ($invalidEvidenceExists) {
+            throw new RuntimeException(
+                'Existing commerce settlement bank matches violate tenant, workspace, account or payout scope; reconcile evidence before installing the database guard.',
+            );
+        }
+
+        if (DB::getDriverName() === 'sqlite') {
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER fin_commerce_settlement_bank_scope_insert
+BEFORE INSERT ON financial_commerce_settlement_bank_matches
+BEGIN
+    SELECT RAISE(ABORT, 'commerce settlement bank match scope or payout mismatch')
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM financial_bank_transactions AS transactions
+        INNER JOIN financial_commerce_settlement_batches AS batches
+            ON batches.id = NEW.batch_id
+            AND batches.tenant_id = NEW.tenant_id
+            AND batches.workspace_id = NEW.workspace_id
+        WHERE transactions.id = NEW.bank_transaction_id
+            AND transactions.tenant_id = NEW.tenant_id
+            AND transactions.workspace_id = NEW.workspace_id
+            AND transactions.financial_account_id = NEW.financial_account_id
+            AND batches.financial_account_id = NEW.financial_account_id
+            AND transactions.currency = NEW.currency
+            AND batches.currency = NEW.currency
+            AND transactions.amount = NEW.matched_amount
+            AND batches.net_payout = NEW.matched_amount
+            AND transactions.transaction_date >= batches.period_start
+            AND transactions.transaction_date <= batches.period_end
+            AND transactions.status <> 'ignored'
+    );
+END;
+SQL);
+        } elseif (DB::getDriverName() === 'mysql') {
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER fin_commerce_settlement_bank_scope_insert
+BEFORE INSERT ON financial_commerce_settlement_bank_matches
+FOR EACH ROW
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM financial_bank_transactions AS transactions
+        INNER JOIN financial_commerce_settlement_batches AS batches
+            ON batches.id = NEW.batch_id
+            AND batches.tenant_id = NEW.tenant_id
+            AND batches.workspace_id = NEW.workspace_id
+        WHERE transactions.id = NEW.bank_transaction_id
+            AND transactions.tenant_id = NEW.tenant_id
+            AND transactions.workspace_id = NEW.workspace_id
+            AND transactions.financial_account_id = NEW.financial_account_id
+            AND batches.financial_account_id = NEW.financial_account_id
+            AND transactions.currency = NEW.currency
+            AND batches.currency = NEW.currency
+            AND transactions.amount = NEW.matched_amount
+            AND batches.net_payout = NEW.matched_amount
+            AND transactions.transaction_date >= batches.period_start
+            AND transactions.transaction_date <= batches.period_end
+            AND transactions.status <> 'ignored'
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'commerce settlement bank match scope or payout mismatch';
+    END IF;
+END
+SQL);
+        }
+    }
+
+    public function down(): void
+    {
+        if (DB::getDriverName() === 'sqlite' || DB::getDriverName() === 'mysql') {
+            DB::unprepared('DROP TRIGGER IF EXISTS '.self::INSERT_TRIGGER);
+        }
+    }
+};
