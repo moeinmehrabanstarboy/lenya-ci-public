@@ -692,7 +692,7 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 
 - Closed a report privacy gap where individual titles/raw references could still appear in the generic overdue/upcoming lists beside aggregate specialist analytics. The service now skips those queries and returns empty lists for 13 aggregate-only profiles; the page hides the detail-list section for the same allowlist.
 - Added Feature and frontend contract assertions. Exact-head tests/static/build remain pending; do not promote the branch until they finish and owner-side browser/RTL/accessibility review is complete.
-- Current test source counts: Registry Unit 44, Workflow Catalog Unit 20, Industry Workflow Feature 88, frontend report contracts 8; Industry Pack Management HTTP tests 7.
+- Current test source counts: Registry Unit 44, Workflow Catalog Unit 20, Industry Workflow Feature 88, frontend report contracts 8; Industry Pack Installation Feature tests 13; Industry Pack Management HTTP tests 7.
 
 ## Auto Service — canonical Store inventory reservation lifecycle — 2026-12-26
 
