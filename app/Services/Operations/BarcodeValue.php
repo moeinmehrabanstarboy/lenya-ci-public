@@ -73,6 +73,7 @@ final class BarcodeValue
         '8011' => ['min' => 1, 'max' => 12, 'numeric' => true, 'no_leading_zero' => true],
         '8012' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
         '8013' => ['min' => 1, 'max' => 25, 'character_set' => 'x'],
+        '8019' => ['min' => 1, 'max' => 10, 'numeric' => true],
     ];
 
     private const GS1_MEASURE_AI_PREFIXES = [
@@ -442,6 +443,10 @@ final class BarcodeValue
 
         if (isset($parsed['8012']) && ! $hasTradeItemKey) {
             throw ValidationException::withMessages(['value' => 'نسخه نرم‌افزار GS1 باید همراه GTIN یا شناسه قطعه کالا باشد.']);
+        }
+
+        if (isset($parsed['8019']) && ! isset($parsed['8017']) && ! isset($parsed['8018'])) {
+            throw ValidationException::withMessages(['value' => 'شماره نمونه خدمت GS1 باید همراه GSRN ارائه‌دهنده یا دریافت‌کننده باشد.']);
         }
     }
 
