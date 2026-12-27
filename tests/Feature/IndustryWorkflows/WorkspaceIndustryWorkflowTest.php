@@ -8431,7 +8431,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $csvResponse->assertOk();
         $csvResponse->assertHeader('X-Content-Type-Options', 'nosniff');
-        $csvResponse->assertHeader('Cache-Control', 'private, no-store');
+        // Symfony normalizes the directive order when the response is sent.
+        $csvResponse->assertHeader('Cache-Control', 'no-store, private');
         $csv = $csvResponse->streamedContent();
 
         $this->assertStringContainsString('نوع خودرو: سواری', $csv);
