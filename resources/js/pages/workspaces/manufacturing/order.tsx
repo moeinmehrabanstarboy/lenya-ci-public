@@ -375,6 +375,7 @@ export default function ManufacturingOrderPage() {
     const [scannerMode, setScannerMode] = useState<'material' | 'output'>('material');
     const [materialScanFeedback, setMaterialScanFeedback] = useState('');
     const [outputScanFeedback, setOutputScanFeedback] = useState('');
+    const [outputTraceabilityKind, setOutputTraceabilityKind] = useState<'lot' | 'serial' | null>(null);
     const base = '/workspaces/' + props.workspaceId + '/manufacturing';
     const orderUrl = base + '/orders/' + order.id;
 
@@ -543,6 +544,7 @@ export default function ManufacturingOrderPage() {
                 outputForm.reset('quantity', 'note');
                 outputForm.setData('scrap_quantity', '0');
                 outputForm.setData('traceability', []);
+                setOutputTraceabilityKind(null);
                 setOutputScanFeedback('');
                 outputForm.setData('idempotency_key', key('mfg-output'));
             },
@@ -718,6 +720,7 @@ export default function ManufacturingOrderPage() {
             '01', '02', '03', '10', '11', '13', '15', '16', '17', '21',
         ]);
         const additions: ManufacturingTraceabilityScan[] = [];
+        const kinds = new Set<'lot' | 'serial'>();
         let invalid = 0;
 
         for (const item of items) {
@@ -740,6 +743,7 @@ export default function ManufacturingOrderPage() {
             }
 
             const serial = typeof gs1['21'] === 'string' && gs1['21'] !== '';
+            kinds.add(serial ? 'serial' : 'lot');
             additions.push({
                 raw_value: rawValue,
                 quantity: serial ? '1.0000' : String(item.quantity || '1.0000'),
@@ -747,9 +751,15 @@ export default function ManufacturingOrderPage() {
             });
         }
 
-        if (invalid > 0 || additions.length !== items.length || additions.length === 0) {
+        if (
+            invalid > 0 ||
+            additions.length !== items.length ||
+            additions.length === 0 ||
+            kinds.size !== 1 ||
+            (outputTraceabilityKind !== null && !kinds.has(outputTraceabilityKind))
+        ) {
             setOutputScanFeedback(
-                'همه اسکن‌ها باید محصول نهایی همین سفارش و شناسه GS1 دارای GTIN و بچ یا سریال باشند؛ هیچ تغییری اعمال نشد.',
+                'همه اسکن‌ها باید محصول نهایی همین سفارش و شناسه GS1 دارای GTIN و بچ یا سریال هم‌نوع باشند؛ هیچ تغییری اعمال نشد.',
             );
             setMaterialScannerOpen(false);
             return;
@@ -773,6 +783,7 @@ export default function ManufacturingOrderPage() {
         }
 
         outputForm.setData('traceability', combined);
+        setOutputTraceabilityKind([...kinds][0]);
         outputForm.setData('quantity', formatQuantityUnits(quantity));
         setOutputScanFeedback(
             additions.length.toLocaleString('fa-IR') +
