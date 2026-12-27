@@ -499,3 +499,12 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Live branch comparison: 146 ahead / 30 behind development, merge base 750458485f80ac9a5798574208905e6bccbc0843; current development observed at 59e7d83ae509cc15cfb89cbdd5493b8b3b6c4f4d. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
 - Progress estimate remains approximately 82%. The immutable inventory traceability ledger remains deferred until the branch can be reconciled with current inventory contracts under explicit owner authorization. Hardware/browser/accessibility acceptance and exact-head CI remain outstanding.
 - Continue only on feature/lenya-universal-scanner; no main changes, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+
+## Latest continuation sync — exact CI cancellation and branch drift — 2026-12-26
+
+- Current branch head at sync start: d931c1bfa60c11273a47de405cb4b363956dcb3e. This includes the GS1 AI 7007 range-ordering implementation, JS/PHP regressions and both checkpoint updates.
+- Exact-head workflows for code/test SHA 8565bbc3aaf32294098cc54f06ce8cecd5d57924 were later observed **cancelled**: Tests 52029985624, Security Audit 52029985638, Operations MySQL 52029985641. Cancellation is not a pass or a code failure; no successful suite is claimed. A fresh exact-head run is still required.
+- Live comparison now: 150 ahead / 33 behind development; common base 750458485f80ac9a5798574208905e6bccbc0843. development moved to db4b4264e0b8992128f63ffded5a803026c3e4c1. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
+- Branch divergence increased while other development continued. Keep all work isolated; no merge/rebase/cherry-pick or PR merge. Do not start persistent inventory lot genealogy until an owner-approved reconciliation approach exists.
+- Next: trigger/observe a fresh validation run on the latest code head, review any concrete failures, then continue scanner UI accessibility and device acceptance planning. Local tests and physical-device acceptance remain unverified.
