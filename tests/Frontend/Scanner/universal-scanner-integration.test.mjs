@@ -551,3 +551,25 @@ test('manufacturing scan resolver rejects private GS1 AIs before any lookup', ()
     assert.match(resolver, /\$value = \$prepared\['resolver_value'\] \?\? ''/);
     assert.match(resolver, /BarcodeValue::parseGs1\(\$value\)/);
 });
+
+
+test('camera capture loop does not wait for server barcode resolution', () => {
+    const scanFrameStart = scannerDialog.indexOf('const scanFrame = async');
+    const scanFrameEnd = scannerDialog.indexOf(
+        'if (generation === cameraGenerationRef.current) {',
+        scanFrameStart,
+    );
+    assert.ok(scanFrameStart >= 0 && scanFrameEnd > scanFrameStart);
+    const scanFrame = scannerDialog.slice(scanFrameStart, scanFrameEnd);
+
+    assert.match(
+        scanFrame,
+        /void handleValue\(detection\.rawValue, detectedFormat, 'camera'\)\.catch/,
+    );
+    assert.doesNotMatch(scanFrame, /await handleValue\(/);
+    assert.match(scannerDialog, /MAX_PENDING_RESOLVER_REQUESTS = 16/);
+    assert.match(
+        scanFrame,
+        /frameRef\.current = window\.requestAnimationFrame\(scanFrame\)/,
+    );
+});

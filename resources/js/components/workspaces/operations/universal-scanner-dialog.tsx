@@ -465,7 +465,14 @@ export default function UniversalScannerDialog({
                         if (generation !== cameraGenerationRef.current) return;
                         for (const detection of detections) {
                             const detectedFormat = detectorFormat(detection.format, detection.rawValue);
-                            await handleValue(detection.rawValue, detectedFormat, 'camera');
+                            void handleValue(detection.rawValue, detectedFormat, 'camera').catch((error: unknown) => {
+                                if (generation !== cameraGenerationRef.current) return;
+                                setMessage(
+                                    error instanceof Error
+                                        ? error.message
+                                        : 'پردازش نتیجه اسکن دوربین ناموفق بود.',
+                                );
+                            });
                         }
                     } catch {
                         if (generation !== cameraGenerationRef.current) return;
