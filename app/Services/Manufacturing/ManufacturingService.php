@@ -3998,7 +3998,7 @@ final class ManufacturingService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $orderId)
-            ->first(['id', 'status', 'branch_id']);
+            ->first(['id', 'status', 'branch_id', 'product_id', 'planned_quantity', 'produced_quantity']);
 
         if (! $order) {
             abort(404);
@@ -4115,6 +4115,35 @@ final class ManufacturingService
             || $product->type !== 'product'
             || ! (bool) $product->track_inventory
         ) {
+            return ['status' => 'inactive'];
+        }
+
+        if ((int) $product->id === (int) $order->product_id) {
+            $remainingOutput = Decimal::subtract(
+                (string) $order->planned_quantity,
+                (string) $order->produced_quantity,
+            );
+
+            if (Decimal::compare($remainingOutput, '0.0000') > 0) {
+                return [
+                    'status' => 'matched',
+                    'matched_by' => $matchedBy,
+                    'product' => [
+                        'id' => (int) $product->id,
+                        'product_id' => (int) $product->id,
+                        'name' => (string) $product->name,
+                        'sku' => (string) $product->sku,
+                        'type' => 'manufacturing_output',
+                        'unit' => (string) $product->unit,
+                        'barcode' => (string) ($product->barcode ?? $value),
+                        'scanned_value' => $value,
+                        'remaining_quantity' => $remainingOutput,
+                        'format' => $canonicalFormat,
+                        'gs1' => $gs1,
+                    ],
+                ];
+            }
+
             return ['status' => 'inactive'];
         }
 
