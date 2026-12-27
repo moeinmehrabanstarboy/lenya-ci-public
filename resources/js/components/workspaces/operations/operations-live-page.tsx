@@ -6641,9 +6641,11 @@ export default function OperationsLivePage({
                                             'financial_account_id',
                                         )}
                                         options={optionRows(accounts)}
+                                        describedBy="pos-finalization-account-hint"
                                         required
                                     />
                                     <p
+                                        id="pos-finalization-account-hint"
                                         role="note"
                                         className="text-xs leading-5 text-muted-foreground"
                                     >
