@@ -290,6 +290,24 @@ final class ManufacturingController extends Controller
         );
     }
 
+    public function resolveOutputScan(Request $request, int $workspace, int $order): JsonResponse
+    {
+        $data = $request->validate([
+            'value' => ['required', 'string', 'max:512'],
+            'format' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        return response()->json(
+            $this->manufacturing->resolveOrderOutputScan(
+                $workspace,
+                $order,
+                $this->actor($request),
+                $data['value'],
+                $data['format'] ?? null,
+            ),
+        );
+    }
+
     public function consumeMaterial(Request $request, int $workspace, int $order, int $material): RedirectResponse
     {
         $data = $request->validate([
