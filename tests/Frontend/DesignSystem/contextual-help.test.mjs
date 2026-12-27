@@ -479,6 +479,16 @@ const workspaceOrganizationController = readFileSync(
     ),
     'utf8',
 );
+const workspaceSettingsController = readFileSync(
+    fromRoot(
+        '../../../app/Http/Controllers/Workspaces/WorkspaceSettingsController.php',
+    ),
+    'utf8',
+);
+const workspaceSettingsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/settings/edit.tsx'),
+    'utf8',
+);
 const workspaceOrganizationPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/organization/edit.tsx'),
     'utf8',
@@ -4321,4 +4331,69 @@ void test('Workspace Organization Spotlights cover all real form sections', asyn
         ),
         'The final save action must remain a Spotlight target',
     );
+});
+
+
+void test('Workspace Settings Spotlights focus on safe rename and sharing actions', async () => {
+    const articleModule = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(articleModule.outputText).toString('base64');
+    const { resolveContextualSpotlightTargets, resolveContextualArticle } =
+        await import(moduleUrl);
+
+    const helpModule = ts.transpileModule(contextualHelpRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const helpUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(helpModule.outputText).toString('base64');
+    const { resolveContextualHelpGuide } = await import(helpUrl);
+
+    const path = '/workspaces/12/settings';
+    const targets = [
+        'workspace-settings-overview',
+        'workspace-settings-copy-link',
+        'workspace-settings-rename',
+        'workspace-settings-save',
+    ];
+
+    assert.equal(resolveContextualHelpGuide(path), 'workspace');
+    assert.equal(resolveContextualArticle(path), 'workspaces-and-branches');
+    assert.deepEqual(resolveContextualSpotlightTargets(path), targets);
+    assert.ok(
+        webRoutes.includes("Route::get('/workspaces/{workspace}/settings'"),
+        'Workspace Settings Spotlight must follow its real GET route',
+    );
+    assert.match(
+        workspaceSettingsController,
+        /assertCanManage\s*\(/,
+        'Workspace settings must remain behind management authorization',
+    );
+    assert.ok(
+        workspaceSettingsPage.includes('{canArchive && ('),
+        'Owner-only archive UI must remain gated by the page capability',
+    );
+    assert.equal(
+        targets.some((target) => target.includes('archive')),
+        false,
+        'The contextual guide must not promote destructive workspace archiving',
+    );
+
+    for (const target of targets) {
+        assert.ok(
+            workspaceSettingsPage.includes(
+                'data-lenya-tour-target="' + target + '"',
+            ),
+            'Missing real Workspace Settings target: ' + target,
+        );
+    }
 });
