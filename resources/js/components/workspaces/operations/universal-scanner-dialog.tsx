@@ -61,6 +61,7 @@ type TorchTrackCapabilities = MediaTrackCapabilities & {
 };
 
 const CAMERA_DECODE_INTERVAL_MS = 120;
+const MAX_RECENT_CAMERA_VALUES = 128;
 
 const detectorFormat = (format: string, value: string): string | null => {
     if (value.startsWith(']C1')) return 'GS1-128';
@@ -190,7 +191,15 @@ export default function UniversalScannerDialog({
         if (scanSource === 'camera') {
             const previous = recentCameraRef.current.get(identity);
             if (previous !== undefined && now >= previous && now - previous < 850) return;
+            // Refresh insertion order for LRU-style eviction so a long
+            // scan session cannot retain an unbounded set of unique values.
+            recentCameraRef.current.delete(identity);
             recentCameraRef.current.set(identity, now);
+            while (recentCameraRef.current.size > MAX_RECENT_CAMERA_VALUES) {
+                const oldestIdentity = recentCameraRef.current.keys().next().value;
+                if (oldestIdentity === undefined) break;
+                recentCameraRef.current.delete(oldestIdentity);
+            }
         }
         if (pendingRef.current.has(identity)) return;
         pendingRef.current.add(identity);
