@@ -498,3 +498,13 @@
 - Only existing control target sizing changed. Growth calculations, budget/spend lifecycle, campaign attribution, experiment allocation, permissions, validation, and persistence were not modified.
 - Exact-head Oxfmt, frontend contracts/build, Browser/Axe, MySQL and Security are still required; no test result is claimed from source edits.
 - NEXT_ACTION: continue the shared admin/workspace page touch-target inventory and verify exact-head CI.
+
+
+## Assistant 2 UX — workspace, announcement and privacy touch-target pass — 2026-12-26
+
+- Base HEAD: `58a2e6413b8fcba6b4f2fc8ed1baf8f82e617552`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Updated four existing 40px interactive targets: workspace member role selector (1), announcement category filter (1), and account privacy links (2).
+- Extended `tests/Frontend/DesignSystem/contextual-help.test.mjs` to scan Workspace Members, Announcement Inbox and Account Privacy in the 44px contract.
+- No role assignment, notification filtering, route authorization, privacy policy, validation or persistence behavior changed.
+- Exact-head formatter, tests/build, Browser/Axe, MySQL and Security must still be verified.
+- NEXT_ACTION: continue the residual page inventory and cross-page keyboard/focus review.
