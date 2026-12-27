@@ -3837,3 +3837,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - On tested code SHA `f093838e226a3d6e5fef4ae2f785ea5fa307d278`, security audit passed (run `50955986670`); the full PHPUnit job failed at the unrelated AI extension registry test after 11/11 AI load-runner Node tests passed (run `50955986624`). MySQL 8.4 failed on duplicate movement-scope index during traceability migration, then retry failed on already-persisted product columns (run `50955986620`).
 - Current branch-ref traceability migration was inspected and contains `hasColumn` guards and no longer adds the movement-scope key already owned by the earlier manufacturing cost-link migration. A fresh exact-head MySQL run is still required; no green migration or full-suite result is claimed.
 - Detailed source/test evidence and next actions are recorded in `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`.
+
+## Industry Pack inventory migration continuation — 2026-12-26
+
+- Feature-only code updates: 54184d8feb95ced06a86a3822398b23ad5d76422 hardens the standalone inventory-reservation migration against partial MySQL DDL retries; 95392a48493b775ffc48f4ba87d13d2eb8b45aad makes reservation trace-allocation table/trigger creation retry-safe while retaining immutable-evidence rollback protection.
+- Companion correction in the traceability migration guards partially persisted product columns and reuses the already-owned movement-scope key. Full SQLite/MySQL application and rollback validation has not yet been run; tests remain for the final validation stage.
+- The full PHPUnit failure remains an unexplained premature process termination in the unrelated integrated AI extension registry test; logs do not establish its cause. Investigate with a focused test and runner diagnostics, rather than speculative changes.
+- Branch remains feature/lenya-industry-pack-platform; no development/main edits, merges or rebases.
