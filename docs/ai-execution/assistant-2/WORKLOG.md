@@ -642,3 +642,13 @@
 - No backend access control, organization validation, currencies, rounding policy, status or persistence changed.
 - Exact-head Oxfmt, frontend suite/build, Browser/Axe and Security checks remain required.
 - NEXT_ACTION: continue the workspace/admin contextual coverage and final keyboard/mobile acceptance.
+
+
+## Assistant 2 UX — Workspace Settings route-aware guidance — 2026-12-26
+
+- Workspace Settings now has four Spotlight targets: page overview, copy internal link, rename form and save.
+- Deliberately excluded workspace archiving from guided actions; it is destructive and remains owner-only behind its existing confirmation dialog.
+- Added test fixtures and route/article/help assertions, including controller `assertCanManage`, owner-only archive gating and all real target IDs.
+- No workspace data, archive flow, permission, update, validation or persistence behavior changed.
+- Exact-head Oxfmt, frontend suite/build, Browser/Axe and Security must still be verified.
+- NEXT_ACTION: continue the remaining workspace/admin contextual coverage and final keyboard/mobile acceptance.
