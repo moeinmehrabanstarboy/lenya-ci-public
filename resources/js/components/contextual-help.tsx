@@ -143,8 +143,10 @@ export default function ContextualHelp() {
     const currentPath = normalizeContextualHelpPath(url);
     const accountSpotlightTargets =
         resolveContextualHelpAccountSpotlightTargets(currentPath);
-    const routeSpotlightTargets =
-        resolveContextualSpotlightTargets(currentPath);
+    const routeSpotlightTargets = resolveContextualSpotlightTargets(
+        currentPath,
+        { canManage: props.canManage },
+    );
     const isProcurementPage = guideId === 'procurement';
     const canCreateProcurementRequest = props.permissions?.canRequest !== false;
     const isCashRegisterPage = guideId === 'cash-register';

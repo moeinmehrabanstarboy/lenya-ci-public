@@ -763,6 +763,11 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
     assert.match(guide, /props\.canViewFinancials === true/);
     assert.match(guide, /props\.canManageFinancials === true/);
     assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
+    assert.match(
+        guide,
+        /resolveContextualSpotlightTargets\(\s*currentPath,\s*\{\s*canManage:\s*props\.canManage,?\s*\}\s*\)/,
+        'Route Spotlights must use the active page management permission',
+    );
     assert.ok(
         contextualHelpRoutes.includes(
             '/^\\/settings\\/notifications(?:\\/|$)/',
@@ -1967,6 +1972,47 @@ void test('contextual help resolves Workspace vertical routes to published guide
         'workspaces-and-branches',
         'vertical routes must respect path-segment boundaries',
     );
+
+    const readOnlySpotlightCases = [
+        [
+            '/workspaces/12/branches/4/restaurant/reservations',
+            [
+                'restaurant-reservations-overview',
+                'restaurant-reservations-list',
+                'restaurant-reservations-waitlist',
+            ],
+        ],
+        [
+            '/workspaces/12/branches/4/hospitality/reservations/new',
+            ['hospitality-reservation-wizard-overview'],
+        ],
+        [
+            '/workspaces/12/branches/4/gaming/reservations',
+            ['gaming-reservations-overview', 'gaming-reservations-list'],
+        ],
+        [
+            '/workspaces/12/branches/4/gaming/waitlist',
+            ['gaming-waitlist-overview', 'gaming-waitlist-queue'],
+        ],
+    ];
+
+    for (const [path, expectedTargets] of readOnlySpotlightCases) {
+        assert.deepEqual(
+            resolveContextualSpotlightTargets(path, { canManage: false }),
+            expectedTargets,
+            'Read-only guidance must not spotlight disabled create/action forms: ' + path,
+        );
+        assert.ok(
+            resolveContextualSpotlightTargets(path, { canManage: true })?.length >
+                expectedTargets.length,
+            'Managers must retain the full operational Spotlight: ' + path,
+        );
+        assert.deepEqual(
+            resolveContextualSpotlightTargets(path),
+            resolveContextualSpotlightTargets(path, { canManage: true }),
+            'Missing permission data must preserve the existing default guide: ' + path,
+        );
+    }
 
     const spotlightCases = [
         [

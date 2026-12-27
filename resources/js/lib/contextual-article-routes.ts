@@ -732,11 +732,48 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
 
 export function resolveContextualSpotlightTargets(
     url: string,
+    permissions: { canManage?: boolean } = {},
 ): string[] | null {
     const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
     const targets = CONTEXTUAL_SPOTLIGHT_ROUTES.find(({ pattern }) =>
         pattern.test(path),
     )?.targets;
 
-    return targets ? [...targets] : null;
+    if (!targets) {
+        return null;
+    }
+
+    if (permissions.canManage === false) {
+        const readOnlyTargets = [
+            {
+                pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/restaurant\/reservations$/,
+                targets: [
+                    'restaurant-reservations-overview',
+                    'restaurant-reservations-list',
+                    'restaurant-reservations-waitlist',
+                ],
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/reservations\/new$/,
+                targets: ['hospitality-reservation-wizard-overview'],
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/reservations$/,
+                targets: ['gaming-reservations-overview', 'gaming-reservations-list'],
+            },
+            {
+                pattern: /^\/workspaces\/[^/]+\/branches\/[^/]+\/gaming\/waitlist$/,
+                targets: ['gaming-waitlist-overview', 'gaming-waitlist-queue'],
+            },
+        ];
+        const scopedTargets = readOnlyTargets.find(({ pattern }) =>
+            pattern.test(path),
+        )?.targets;
+
+        if (scopedTargets) {
+            return [...scopedTargets];
+        }
+    }
+
+    return [...targets];
 }
