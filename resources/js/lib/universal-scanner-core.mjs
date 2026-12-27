@@ -661,7 +661,7 @@ export function prepareGs1ResolverValue(input, format = null) {
             /^\\d{14}$/u.test(bareGtin) &&
             hasValidMod10CheckDigit(bareGtin)
         ) {
-            return { isGs1: true, resolverValue: bareGtin, internalAis: [] };
+            return { isGs1: true, resolverValue: '(01)' + bareGtin, internalAis: [] };
         }
         throw error;
     }

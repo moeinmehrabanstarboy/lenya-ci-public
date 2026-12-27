@@ -649,13 +649,13 @@ class BarcodeValueTest extends TestCase
 
         self::assertSame([
             'is_gs1' => true,
-            'resolver_value' => $gtin,
+            'resolver_value' => '(01)'.$gtin,
             'internal_ais' => [],
         ], BarcodeValue::prepareGs1ResolverValue($gtin, 'GS1 DataBar'));
 
         self::assertSame([
             'is_gs1' => true,
-            'resolver_value' => $gtin,
+            'resolver_value' => '(01)'.$gtin,
             'internal_ais' => [],
         ], BarcodeValue::prepareGs1ResolverValue(']e0'.$gtin));
 

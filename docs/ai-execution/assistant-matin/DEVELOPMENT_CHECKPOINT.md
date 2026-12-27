@@ -981,3 +981,13 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Static source declarations now: 27 PHP BarcodeValue tests, 13 scanner service feature tests, and 35 frontend scanner integration contracts. Not execution results.
 - Previous GS1 draft guards remain active: product/quantity-only forms reject supplemental metadata instead of silently flattening it. Persistent batch/serial genealogy and allocations against immutable inventory movements remain the next domain feature; history is still diverged from `development`, so no merge/rebase/cherry-pick is performed.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`. Exact-head CI and physical device/browser/accessibility acceptance remain required.
+
+
+## GS1 DataBar AIM identifier normalization — 2026-12-26
+
+- Starting HEAD: `1757ff4c9a8a5d1176a3677e2d84b32bcb6683e9`; development HEAD observed: `5911c3468078287bb8f672dd316cdecf739201ed`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- DataBar raw GTIN-14 fallback now emits explicit GS1 element string `(01)GTIN` in JavaScript and PHP. This keeps GTIN semantics when a reader sends AIM identifier `]e0` without a separate symbology field; resolver code can still parse AI 01 and search GTIN aliases.
+- Updated JS/PHP helper expectations and added a feature test calling `resolveProductBarcode(']e0' + GTIN)` with no format. It verifies successful resolution against an existing UPC-A product alias.
+- The latest product-alias guard from the parallel assistant remains intact: only primary GTIN AIs are stored as product aliases; batch, expiry and serial fields are rejected from that catalog write path.
+- Static counts: 56 JavaScript scanner tests, 27 PHP BarcodeValue tests, 14 scanner feature methods. No local runtime test suite was executed.
+- Branch remains diverged (276 ahead / 149 behind development, base `750458485f80ac9a5798574208905e6bccbc0843`). No merge/rebase/cherry-pick. Main untouched.

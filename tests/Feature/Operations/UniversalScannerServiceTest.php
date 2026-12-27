@@ -151,6 +151,24 @@ class UniversalScannerServiceTest extends TestCase
         self::assertSame('00036000291452', $result['product']['gs1']['01']);
     }
 
+    public function test_gs1_databar_symbology_identifier_resolves_without_format_metadata(): void
+    {
+        [$owner, , $workspace] = $this->business('شناسایی DataBar با پیشوند');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-GS1-DATABAR-PREFIX-001', '036000291452');
+
+        $result = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            ']e000036000291452',
+        );
+
+        self::assertSame('matched', $result['status']);
+        self::assertSame('gs1_gtin', $result['matched_by']);
+        self::assertSame($productId, $result['product']['id']);
+        self::assertSame('00036000291452', $result['product']['gs1']['01']);
+    }
+
     public function test_gs1_gtin_prefers_an_active_alias_over_an_inactive_historical_alias(): void
     {
         [$owner, , $workspace] = $this->business('اولویت بارکد فعال GS1');

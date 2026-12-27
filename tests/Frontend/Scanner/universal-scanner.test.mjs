@@ -580,11 +580,11 @@ test('GS1 internal company AIs are retained locally and redacted from resolver p
     const dataBarGtin = '00036000291452';
     assert.deepEqual(
         prepareGs1ResolverValue(dataBarGtin, 'GS1 DataBar'),
-        { isGs1: true, resolverValue: dataBarGtin, internalAis: [] },
+        { isGs1: true, resolverValue: '(01)' + dataBarGtin, internalAis: [] },
     );
     assert.deepEqual(
         prepareGs1ResolverValue(']e0' + dataBarGtin),
-        { isGs1: true, resolverValue: dataBarGtin, internalAis: [] },
+        { isGs1: true, resolverValue: '(01)' + dataBarGtin, internalAis: [] },
     );
     assert.throws(() => prepareGs1ResolverValue('00036000291453', 'GS1 DataBar'));
 

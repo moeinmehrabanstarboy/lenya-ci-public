@@ -199,7 +199,7 @@ final class BarcodeValue
 
             if ($isDataBar && preg_match('/^\\d{14}$/', $bareGtin) === 1
                 && self::hasValidMod10CheckDigit($bareGtin)) {
-                return ['is_gs1' => true, 'resolver_value' => $bareGtin, 'internal_ais' => []];
+                return ['is_gs1' => true, 'resolver_value' => '(01)'.$bareGtin, 'internal_ais' => []];
             }
 
             throw $exception;
