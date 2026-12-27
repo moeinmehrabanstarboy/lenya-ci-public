@@ -485,7 +485,7 @@ export default function EditWorkspaceBrand({
                                             ? 'logo-variant-error'
                                             : undefined
                                     }
-                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                                 >
                                     {logoVariants.map((variant) => (
                                         <option
