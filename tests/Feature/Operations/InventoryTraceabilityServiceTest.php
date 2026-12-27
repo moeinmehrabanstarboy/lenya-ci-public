@@ -697,4 +697,238 @@ class InventoryTraceabilityServiceTest extends TestCase
             ->where('type', 'purchase_receipt')
             ->count());
     }
+    public function test_stocktake_reconciles_each_lot_without_losing_product_total_and_is_idempotent(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جرد مستقل بچ‌ها');
+        $productId = $this->product($owner, $workspace, 'TRACE-STOCKTAKE-LOTS-001');
+        [$operations, $warehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '5.0000',
+            'STOCKTAKE-LOTS-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'traceability-stocktake-receipt-01',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '5.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-STOCK-A(17)271231',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-STOCK-B(17)280229',
+                        'quantity' => '3.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $stocktakeData = [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'شمارش مستقل بچ‌های کالا',
+            'idempotency_key' => 'traceability-stocktake-lots-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'counted_quantity' => '5.0000',
+                'note' => null,
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-STOCK-A(17)271231',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-STOCK-B(17)280229',
+                        'quantity' => '4.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ];
+
+        $stocktakeId = $operations->recordStocktake($workspace->getKey(), $owner, $stocktakeData);
+        self::assertSame(
+            $stocktakeId,
+            $operations->recordStocktake($workspace->getKey(), $owner, $stocktakeData),
+        );
+
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+        ]);
+
+        $snapshots = DB::table('operations_stocktake_traceability_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $stocktakeId)
+            ->orderBy('traceability_unit_id')
+            ->get();
+        self::assertCount(2, $snapshots);
+        self::assertSame(
+            ['2.0000', '3.0000'],
+            $snapshots->pluck('system_quantity')->map(static fn ($value): string => Decimal::add((string) $value, '0'))->all(),
+        );
+        self::assertSame(
+            ['1.0000', '4.0000'],
+            $snapshots->pluck('counted_quantity')->map(static fn ($value): string => Decimal::add((string) $value, '0'))->all(),
+        );
+        self::assertSame(
+            ['-1.0000', '1.0000'],
+            $snapshots->pluck('difference_quantity')->map(static fn ($value): string => Decimal::add((string) $value, '0'))->all(),
+        );
+        self::assertSame(2, $snapshots->whereNotNull('adjustment_movement_id')->count());
+
+        $adjustments = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'stocktake')
+            ->where('reference_id', $stocktakeId)
+            ->where('type', 'stocktake_adjustment')
+            ->orderBy('quantity')
+            ->pluck('quantity')
+            ->map(static fn ($value): string => Decimal::add((string) $value, '0'))
+            ->all();
+        self::assertSame(['-1.0000', '1.0000'], $adjustments);
+
+        $pageData = $operations->pageData($workspace->getKey(), $owner, 'inventory');
+        $finalLots = collect($pageData['records']['traceabilityBalances']->items())
+            ->where('warehouse_id', $warehouseId)
+            ->sortBy('identifier')
+            ->values();
+        self::assertSame(['LOT-STOCK-A', 'LOT-STOCK-B'], $finalLots->pluck('identifier')->all());
+        self::assertSame(
+            ['1.0000', '4.0000'],
+            $finalLots->pluck('on_hand_quantity')->map(static fn ($value): string => Decimal::add((string) $value, '0'))->all(),
+        );
+        self::assertSame(1, DB::table('operations_stocktakes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'traceability-stocktake-lots-0001')
+            ->count());
+    }
+
+    public function test_stocktake_cannot_adjust_tracked_stock_without_explicit_lot_or_serial_counts(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جرد نیازمند اسکن بچ');
+        $productId = $this->product($owner, $workspace, 'TRACE-STOCKTAKE-REQUIRED-001');
+        [$operations, $warehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'STOCKTAKE-REQUIRED-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'traceability-stocktake-required-receipt',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '2.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-STOCK-REQUIRED',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        try {
+            $operations->recordStocktake($workspace->getKey(), $owner, [
+                'warehouse_id' => $warehouseId,
+                'reason' => 'جرد بدون شناسه بچ',
+                'idempotency_key' => 'traceability-stocktake-no-scan-001',
+                'items' => [[
+                    'product_id' => $productId,
+                    'counted_quantity' => '1.0000',
+                    'note' => null,
+                ]],
+            ]);
+            self::fail('Tracked stock must not be recounted through an aggregate-only quantity.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertSame(0, DB::table('operations_stocktakes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'traceability-stocktake-no-scan-001')
+            ->count());
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+    }
+
+    public function test_stocktake_requires_traceability_counts_to_equal_the_counted_product_quantity(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جرد با مقدار بچ ناقص');
+        $productId = $this->product($owner, $workspace, 'TRACE-STOCKTAKE-MISMATCH-001');
+        [$operations, $warehouseId, $orderId, $itemId] = $this->purchase(
+            $owner,
+            $workspace,
+            $productId,
+            '2.0000',
+            'STOCKTAKE-MISMATCH-001',
+        );
+
+        $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'traceability-stocktake-mismatch-receipt',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '2.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-STOCK-MISMATCH',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        try {
+            $operations->recordStocktake($workspace->getKey(), $owner, [
+                'warehouse_id' => $warehouseId,
+                'reason' => 'مقدار بچ کمتر از مقدار کل',
+                'idempotency_key' => 'traceability-stocktake-mismatch-001',
+                'items' => [[
+                    'product_id' => $productId,
+                    'counted_quantity' => '2.0000',
+                    'note' => null,
+                    'traceability' => [[
+                        'raw_value' => '(01)00036000291452(10)LOT-STOCK-MISMATCH',
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ]],
+                ]],
+            ]);
+            self::fail('Lot and serial counts must reconcile to the product count.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('items', $exception->errors());
+        }
+
+        self::assertSame(0, DB::table('operations_stocktakes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'traceability-stocktake-mismatch-001')
+            ->count());
+        self::assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+    }
+
 }
