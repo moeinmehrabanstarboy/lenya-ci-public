@@ -4639,3 +4639,11 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - The purchase-return quantity controls and submit payload now use the selected payable's receipt-item balances; sales-return behavior and purchase receiving/weight workflows are restored unchanged.
 - Captured the supplier-credit selection flag in the returnPurchase transaction closure so receipt allocation is actually reached without an undefined variable.
 - The initial frontend-format CI run on ef7e8a72d8af993739a78ca37632c66536c66549 failed to parse the malformed JSX (around line 4752). This repair is committed separately; exact-head CI is required to validate it.
+
+
+### Receipt allocation hardening — 2026-12-27
+
+- Replaced an unavailable decimal aggregation helper in FinancialDocumentService with explicit Decimal addition over receipt-scoped return quantities.
+- Page data now treats legacy return history as ambiguous when one receipt contains repeated rows for the same order item, matching the backend fail-closed behavior.
+- Changing the supplier payable selection now resets return quantities to the exact selected receipt's available balances (or aggregate availability when no supplier credit is selected), preventing stale quantities from a previous receipt selection.
+- The first corrected UI format job succeeded; the broader tests/MySQL jobs were cancelled when the formatter automation created its follow-up formatting commit. A fresh exact-head CI run is required after this hardening commit.

@@ -1193,7 +1193,13 @@ class FinancialDocumentService
                     ->where('purchase_receipt_item_id', (int) $item->purchase_receipt_item_id)
                     ->orderBy('id')
                     ->pluck('quantity');
-                $allocatedReturnAmount = $this->sumDecimalValues($allocatedReturnQuantities);
+                $allocatedReturnAmount = '0.0000';
+                foreach ($allocatedReturnQuantities as $allocatedReturnQuantity) {
+                    $allocatedReturnAmount = Decimal::add(
+                        $allocatedReturnAmount,
+                        (string) $allocatedReturnQuantity,
+                    );
+                }
 
                 if ($item->purchase_receipt_item_id === null
                     || Decimal::compare((string) $item->receipt_item_quantity, (string) $item->receipted_quantity) !== 0

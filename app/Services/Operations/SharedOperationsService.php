@@ -1414,13 +1414,14 @@ class SharedOperationsService
                         'allocated_returns.returned_quantity as allocated_returned_quantity',
                         'legacy_returns.returned_quantity as legacy_returned_quantity',
                         DB::raw('(SELECT COUNT(*) FROM operations_purchase_receipts AS scoped_receipts WHERE scoped_receipts.tenant_id = receipts.tenant_id AND scoped_receipts.workspace_id = receipts.workspace_id AND scoped_receipts.purchase_order_id = receipts.purchase_order_id) AS receipt_count'),
+                        DB::raw('(SELECT COUNT(*) FROM operations_purchase_receipt_items AS same_receipt_items WHERE same_receipt_items.tenant_id = receipt_items.tenant_id AND same_receipt_items.workspace_id = receipt_items.workspace_id AND same_receipt_items.receipt_id = receipt_items.receipt_id AND same_receipt_items.purchase_order_item_id = receipt_items.purchase_order_item_id) AS receipt_item_count'),
                     ])
                     ->map(function (object $item): array {
                         $allocated = (string) ($item->allocated_returned_quantity ?? '0.0000');
                         $legacy = (string) ($item->legacy_returned_quantity ?? '0.0000');
                         $alreadyReturned = Decimal::add($allocated, $legacy);
-                        $ambiguousLegacyHistory = (int) $item->receipt_count > 1
-                            && Decimal::compare($legacy, '0') > 0;
+                        $ambiguousLegacyHistory = Decimal::compare($legacy, '0') > 0
+                            && ((int) $item->receipt_count > 1 || (int) $item->receipt_item_count > 1);
                         $remaining = $ambiguousLegacyHistory || Decimal::compare((string) $item->quantity, $alreadyReturned) <= 0
                             ? '0.0000'
                             : Decimal::subtract((string) $item->quantity, $alreadyReturned);

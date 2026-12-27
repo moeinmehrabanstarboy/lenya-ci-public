@@ -5430,16 +5430,31 @@ export default function OperationsLivePage({
                                                                         value={val(
                                                                             `purchase_return_credit_note_payable_${row.id}`,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
+                                                                        onChange={(event) => {
+                                                                            const payableId = event.target.value;
                                                                             set(
                                                                                 `purchase_return_credit_note_payable_${row.id}`,
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
+                                                                                payableId,
+                                                                            );
+                                                                            const selectedPayable = supplierPayables.find(
+                                                                                (payable) => String(payable.id) === payableId,
+                                                                            );
+                                                                            orderLines(row.id).forEach((line) => {
+                                                                                const receiptItem = rows(selectedPayable?.receiptItems).find(
+                                                                                    (candidate) => Number(candidate.orderItemId) === Number(line.id),
+                                                                                );
+                                                                                const available = selectedPayable
+                                                                                    ? scalarString(receiptItem?.remainingQuantity ?? '0.0000')
+                                                                                    : remainingDecimalAmount(
+                                                                                          scalarString(line.received_quantity ?? '0'),
+                                                                                          scalarString(line.returned_quantity ?? '0'),
+                                                                                      ) ?? '0.0000';
+                                                                                set(
+                                                                                    `purchase_return_quantity_${row.id}_${line.id}`,
+                                                                                    available,
+                                                                                );
+                                                                            });
+                                                                        }}
                                                                         className="h-9 rounded-md border bg-background px-2 text-sm"
                                                                     >
                                                                         <option value="">
