@@ -113,6 +113,13 @@ test('camera selector targets enumerated video inputs and the torch is capabilit
     assert.match(scannerDialog, /getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\)/);
 });
 
+test('backgrounding the page stops only an active camera stream', () => {
+    assert.match(scannerDialog, /document\.addEventListener\('visibilitychange', handleVisibilityChange\)/);
+    assert.match(scannerDialog, /document\.visibilityState !== 'hidden' \|\| !streamRef\.current/);
+    assert.match(scannerDialog, /if \(document\.visibilityState === 'hidden'\)/);
+    assert.match(scannerDialog, /دوربین متوقف شد/);
+});
+
 test('camera disconnect and stale async startup release the active stream safely', () => {
     assert.match(scannerDialog, /activeTrack\?\.addEventListener\('ended'/);
     assert.match(scannerDialog, /اتصال دوربین قطع شد/);
