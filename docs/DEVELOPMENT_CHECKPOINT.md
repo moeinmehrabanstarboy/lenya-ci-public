@@ -3819,3 +3819,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - PHPUnit workflow run 52032382552 remains pending without a materialized job. Industry Pack validation run 52032382531 also remains pending without jobs. No corrected SQLite test result is available yet.
 - The previous log-backed SQLite failure was in the role-permission test's order-sensitive assertion. The test fix sorts expected and actual permission sets; no production permission code was changed. Do not mark the fix as verified until the new PHPUnit run executes.
 - Continue to keep this branch separate from development/main. PR #174 remains Draft and unmerged.
+
+
+## Industry platform branch CI checkpoint — 2026-12-26
+
+- Active mission remains `feature/lenya-industry-pack-platform`; current test/source commit is `c6e5e6e3201017075e57c1f0b617cbfb9a4784e0`.
+- Latest change corrects two failing frontend contracts for Auto Service: the report assertion now matches the service's actual analytics assignment, and the domain/query source-slice regexes use valid multi-line character classes. Production behavior was not changed.
+- Previous focused SQLite Industry Pack/Workflow PHPUnit job passed; its frontend static job exposed the two test defects above. New corrected-head workflows: general tests `52032870482` pending, security audit `52032870546` in progress, MySQL 8.4 `52032870454` queued, Industry validation `52032870450` pending. No corrected-head pass is claimed.
+- Previous MySQL migration application succeeded, but the complete suite was cancelled by the subsequent push; full suite and migration rollback/reapply must be confirmed on the corrected head.
+- PR #174 is still open and Draft; the feature remains highly diverged from current `development`. `main` remains unchanged. Do not merge or rebase.
+- See `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md` for the detailed branch-specific record and next validation gates.
