@@ -161,7 +161,7 @@ export default function GrowthExperiments({ experiments }: Props) {
                             onChange={(event) =>
                                 setBaselineConversionRate(event.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -175,7 +175,7 @@ export default function GrowthExperiments({ experiments }: Props) {
                             onChange={(event) =>
                                 setMinimumDetectableLift(event.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <div className="flex flex-col justify-center rounded-xl bg-muted/40 p-4">
@@ -226,7 +226,7 @@ export default function GrowthExperiments({ experiments }: Props) {
                             onChange={(e) =>
                                 form.setData('name', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -236,7 +236,7 @@ export default function GrowthExperiments({ experiments }: Props) {
                             onChange={(e) =>
                                 form.setData('goal_event', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         >
                             <option value="lead_submit">ثبت سرنخ</option>
                             <option value="demo_request">درخواست دمو</option>
@@ -275,7 +275,7 @@ export default function GrowthExperiments({ experiments }: Props) {
                                                 ),
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -303,7 +303,7 @@ export default function GrowthExperiments({ experiments }: Props) {
                                                 ),
                                             )
                                         }
-                                        className="h-10 rounded-lg border bg-background px-3"
+                                        className="h-11 rounded-lg border bg-background px-3"
                                     />
                                 </label>
                                 <p className="text-xs text-muted-foreground">
