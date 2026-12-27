@@ -437,6 +437,8 @@ class StoreCatalogExtensionService
                 $workspaceId,
                 $product,
                 $actor,
+                $idempotencyKey,
+                $previousValue,
             );
 
             return;

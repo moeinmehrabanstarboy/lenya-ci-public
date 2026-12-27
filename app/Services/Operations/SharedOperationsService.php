@@ -2416,6 +2416,7 @@ class SharedOperationsService
                     (int) $workspace->getKey(),
                     (object) ['id' => $id, 'barcode' => $barcode],
                     $actor,
+                    $idempotencyKey,
                 );
             }
 
@@ -2657,12 +2658,15 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
             if ($barcode !== null && $barcode !== '') {
+                $previousBarcode = (string) ($product->barcode ?? '');
                 $product->barcode = $barcode;
                 $this->productBarcodeRegistry->ensureLegacyPrimaryBarcode(
                     (int) $tenant->getKey(),
                     (int) $workspace->getKey(),
                     $product,
                     $actor,
+                    $idempotencyKey,
+                    $previousBarcode,
                 );
             } else {
                 $removedBarcode = $this->productBarcodeRegistry->deactivateLegacyPrimaryBarcode(
@@ -6368,6 +6372,8 @@ class SharedOperationsService
                 (int) $workspace->getKey(),
                 $product,
                 $actor,
+                $key,
+                (string) ($product->barcode ?? ''),
             );
 
             $legacyCollision = DB::table('operations_products')

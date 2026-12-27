@@ -406,6 +406,48 @@ class UniversalScannerServiceTest extends TestCase
             $service->resolveProductBarcode($workspace->getKey(), $owner, '036000291452', 'UPC-A')['product']['id'],
         );
         self::assertSame('5901234123457', DB::table('operations_products')->where('id', $productId)->value('barcode'));
+
+        $firstChange = DB::table('operations_product_barcode_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('event_type', 'barcode_primary_changed')
+            ->first();
+        self::assertNotNull($firstChange);
+        $firstChangeMetadata = json_decode((string) $firstChange->metadata, true);
+        self::assertSame(hash('sha256', '036000291452'), $firstChangeMetadata['previous_primary_value_hash']);
+
+        $service->updateProduct($workspace->getKey(), $productId, $owner, [
+            'idempotency_key' => 'scanner-sync-update-back-0001',
+            'name' => 'کالای قابل ویرایش',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => '036000291452',
+        ]);
+        $service->updateProduct($workspace->getKey(), $productId, $owner, [
+            'idempotency_key' => 'scanner-sync-update-forward-0001',
+            'name' => 'کالای قابل ویرایش',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => '5901234123457',
+        ]);
+
+        $primaryChangeEvents = DB::table('operations_product_barcode_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('event_type', 'barcode_primary_changed')
+            ->orderBy('id')
+            ->get();
+        self::assertCount(3, $primaryChangeEvents);
+        self::assertSame(
+            3,
+            $primaryChangeEvents->pluck('idempotency_key')->unique()->count(),
+        );
+        $lastChangeMetadata = json_decode((string) $primaryChangeEvents->last()->metadata, true);
+        self::assertSame(hash('sha256', '036000291452'), $lastChangeMetadata['previous_primary_value_hash']);
     }
 
     public function test_catalog_product_create_and_update_cannot_claim_another_products_registered_alias(): void

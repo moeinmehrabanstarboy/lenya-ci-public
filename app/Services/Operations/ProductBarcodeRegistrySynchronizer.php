@@ -11,12 +11,28 @@ use Illuminate\Validation\ValidationException;
  */
 class ProductBarcodeRegistrySynchronizer
 {
-    public function ensureLegacyPrimaryBarcode(int $tenantId, int $workspaceId, object $product, User $actor): void
+    public function ensureLegacyPrimaryBarcode(
+        int $tenantId,
+        int $workspaceId,
+        object $product,
+        User $actor,
+        string $idempotencyKey,
+        string $previousValue = '',
+    ): void
     {
         $value = BarcodeValue::normalize((string) ($product->barcode ?? ''));
         if ($value === '') {
             return;
         }
+
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای همگام‌سازی بارکد معتبر نیست.',
+            ]);
+        }
+
+        $previousValue = BarcodeValue::normalize($previousValue);
+        $previousValueHash = $previousValue !== '' ? hash('sha256', $previousValue) : null;
 
         $legacyCollision = DB::table('operations_products')
             ->where('tenant_id', $tenantId)
@@ -66,6 +82,17 @@ class ProductBarcodeRegistrySynchronizer
             'updated_at' => now(),
         ]);
 
+        $previousPrimary = DB::table('operations_product_barcodes')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $product->id)
+            ->where('status', 'active')
+            ->where('is_primary', true)
+            ->where('id', '!=', $barcodeId)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first(['id', 'value_hash']);
+
         if ($existing && ! (bool) $existing->is_primary) {
             DB::table('operations_product_barcodes')
                 ->where('tenant_id', $tenantId)
@@ -85,32 +112,54 @@ class ProductBarcodeRegistrySynchronizer
                 ->update(['is_primary' => false, 'updated_at' => now()]);
         }
 
-        if (! $existing || ! (bool) $existing->is_primary) {
-            $eventKey = hash('sha256', 'legacy-primary|'.$tenantId.'|'.$workspaceId.'|'.$product->id.'|'.$valueHash);
-            $eventExists = DB::table('operations_product_barcode_events')
+        $primaryChanged = ($existing !== null && ! (bool) $existing->is_primary)
+            || $previousPrimary !== null
+            || ($previousValueHash !== null && ! hash_equals($previousValueHash, $valueHash));
+
+        if (! $existing || $primaryChanged) {
+            $previousPrimaryValueHash = $previousPrimary
+                ? (string) $previousPrimary->value_hash
+                : ($previousValueHash !== null && ! hash_equals($previousValueHash, $valueHash)
+                    ? $previousValueHash
+                    : null);
+            $previousPrimaryBarcodeId = $previousPrimary ? (int) $previousPrimary->id : null;
+            $eventType = $primaryChanged ? 'barcode_primary_changed' : 'barcode_primary_reconciled';
+            $eventPayload = [
+                'product_id' => (int) $product->id,
+                'barcode_id' => $barcodeId,
+                'value_hash' => $valueHash,
+                'previous_primary_barcode_id' => $previousPrimaryBarcodeId,
+                'previous_primary_value_hash' => $previousPrimaryValueHash,
+                'source' => $primaryChanged ? 'catalog_primary_update' : 'legacy_barcode',
+            ];
+            $eventKey = $primaryChanged
+                ? hash('sha256', 'primary-change|'.$tenantId.'|'.$workspaceId.'|'.$product->id.'|'.$idempotencyKey.'|'.$barcodeId)
+                : hash('sha256', 'legacy-primary|'.$tenantId.'|'.$workspaceId.'|'.$product->id.'|'.$valueHash);
+            $payloadHash = hash('sha256', json_encode($eventPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingEvent = DB::table('operations_product_barcode_events')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
                 ->where('idempotency_key', $eventKey)
-                ->exists();
+                ->first();
 
-            if (! $eventExists) {
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)
+                    || (int) $existingEvent->product_id !== (int) $product->id) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای تغییر دیگری در شناسه کالا استفاده شده است.',
+                    ]);
+                }
+            } else {
                 DB::table('operations_product_barcode_events')->insert([
                     'tenant_id' => $tenantId,
                     'workspace_id' => $workspaceId,
                     'product_id' => $product->id,
                     'actor_user_id' => $actor->getKey(),
-                    'event_type' => 'barcode_primary_reconciled',
+                    'event_type' => $eventType,
                     'idempotency_key' => $eventKey,
-                    'payload_hash' => hash('sha256', json_encode([
-                        'product_id' => (int) $product->id,
-                        'value_hash' => $valueHash,
-                        'source' => 'legacy_barcode',
-                    ], JSON_THROW_ON_ERROR)),
-                    'metadata' => json_encode([
-                        'barcode_id' => $barcodeId,
-                        'value_hash' => $valueHash,
-                        'source' => 'legacy_barcode',
-                    ], JSON_THROW_ON_ERROR),
+                    'payload_hash' => $payloadHash,
+                    'metadata' => json_encode($eventPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                     'occurred_at' => now(),
                     'created_at' => now(),
                     'updated_at' => now(),
