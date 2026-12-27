@@ -10184,3 +10184,31 @@ Six tests were added for:
 - Current compare at verification: feature branch 251 ahead / 73 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch stays separate; no merge/rebase/cherry-pick is authorized. `main` unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 - Persistent lot/serial allocation schema remains deferred until the owner explicitly approves reconciliation with newer inventory contracts; do not build a parallel stock ledger.
 - Next: collect exact-head CI results, continue isolated scanner correctness and accessibility work, and complete physical camera/HID plus browser/mobile acceptance.
+
+## GS1 internal AI privacy and scanner request-pressure hardening — 2026-12-26
+
+### GS1 company-internal fields 90–99
+- Core now parses GS1 internal AIs 90–99 (AI90 X82 up to 30 chars; AI91–99 X82 up to 90 chars) and includes them in local scan identity/queue metadata.
+- `prepareGs1ResolverValue()` parses GS1 locally. With no internal AIs, the original value is preserved. With internal AIs, the resolver payload is reconstructed from public AIs only; internal values are not copied into the outbound body. A scan containing only internal AIs produces a local unknown queue item and sends no resolver request. Malformed GS1 is rejected locally.
+- Dialog sends `resolverValue`, not the original scanned value, to the resolve endpoint. Original barcode is passed only to the local session.
+- The queue trusts internal AIs only from the locally scanned value. Any internal AI included in resolver-returned metadata is stripped before the queue is built.
+- UI shows 90–99 fields explicitly as organization-local and labels them as not sent for server resolution. Queue-full, duplicate and inactive-session outcomes use separate accurate messages.
+- Tests cover mixed public+internal redaction, internal-only no-network handling, invalid private fields, private-field local retention, response-metadata isolation, AI90/AI99 length boundaries, and privacy boundary contracts.
+
+### Scanner reliability follow-up
+- Camera backgrounding stops an active stream and releases tracks; the handler now checks for an active stream so HID-only mode does not show a false camera warning.
+- Resolver network concurrency is capped at 16 in-flight requests. Internal-only GS1 scans remain local and bypass this network cap. Existing 15-second resolver timeout and AbortController session cancellation remain active.
+- HID timing config is clamped to 20–1000ms and invalid timestamps reset the input buffer.
+
+### Exact-head static review and CI
+- Application/test code head reviewed: `e12e31397dac28edc635cbfbd046752476a57dd9`.
+- Static inspection: 53 JS unit test declarations (0 duplicate-name groups); 24 PHP unit test methods (0 duplicate-name groups); 412 lines in scanner integration contract. Static inspection only; no local Node/PHPUnit/TypeScript/build/browser/hardware execution is claimed.
+- Exact-head GitHub Actions: tests pending [52034262494]; operations-mysql in_progress [52034262556]; security-audit completed (success) [52034262507].
+- No green/full-suite result is claimed unless explicitly shown by a completed successful workflow.
+- Current branch compare: 258 commits ahead / 75 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch remains diverged; no merge/rebase/cherry-pick is authorized.
+- Protected `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; no write to `main` has been made.
+
+### Remaining work
+- Mission estimate approximately **91%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Persistent inventory genealogy remains deferred until the owner authorizes a reconciliation approach with current `development` immutable inventory contracts. Continue self-contained scanner fixes only.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
