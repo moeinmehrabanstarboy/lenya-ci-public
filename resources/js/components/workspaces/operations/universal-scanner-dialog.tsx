@@ -152,6 +152,7 @@ export default function UniversalScannerDialog({
     const recentCameraRef = useRef<Map<string, number>>(new Map());
     const pendingRef = useRef<Set<string>>(new Set());
     const cameraGenerationRef = useRef(0);
+    const sessionGenerationRef = useRef(0);
     const lastDecodeAtRef = useRef(0);
 
     const syncSession = () => {
@@ -182,6 +183,10 @@ export default function UniversalScannerDialog({
         format: string | null,
         scanSource: 'camera' | 'hid',
     ) => {
+        const requestSession = sessionRef.current;
+        const requestGeneration = sessionGenerationRef.current;
+        if (!requestSession) return;
+
         const value = rawValue.replace(/(?:\r\n|[\r\n])+$/u, '');
         if (!value || value.length > 512) {
             setMessage('مقدار دریافتی خالی یا بیش از حد طولانی است.');
@@ -228,7 +233,11 @@ export default function UniversalScannerDialog({
             );
             const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
             if (!response.ok) throw new Error(readableError(payload, 'شناسایی بارکد انجام نشد.'));
-            const result = sessionRef.current?.add(
+            if (
+                requestGeneration !== sessionGenerationRef.current ||
+                sessionRef.current !== requestSession
+            ) return;
+            const result = requestSession.add(
                 { value, format: format ?? undefined, source: scanSource },
                 payload,
                 now,
@@ -258,8 +267,12 @@ export default function UniversalScannerDialog({
                 setMessage('مقدار این قلم به سقف مجاز رسیده است؛ مقدار را بازبینی یا یک ردیف جداگانه ثبت کنید.');
             }
         } catch (error) {
+            if (
+                requestGeneration !== sessionGenerationRef.current ||
+                sessionRef.current !== requestSession
+            ) return;
             const errorText = error instanceof Error ? error.message : 'ارتباط با سرویس شناسایی بارکد برقرار نشد.';
-            const result = sessionRef.current?.add(
+            const result = requestSession.add(
                 { value, format: format ?? undefined, source: scanSource },
                 { status: 'error', message: errorText },
                 now,
@@ -270,8 +283,13 @@ export default function UniversalScannerDialog({
             }
             setMessage(errorText);
         } finally {
-            pendingRef.current.delete(identity);
-            setBusy(false);
+            if (
+                requestGeneration === sessionGenerationRef.current &&
+                sessionRef.current === requestSession
+            ) {
+                pendingRef.current.delete(identity);
+                setBusy(pendingRef.current.size > 0);
+            }
         }
     };
 
@@ -367,6 +385,7 @@ export default function UniversalScannerDialog({
                     lastDecodeAtRef.current = timestamp;
                     try {
                         const detections = await decoderRef.current.detect(video);
+                        if (generation !== cameraGenerationRef.current) return;
                         for (const detection of detections) {
                             const detectedFormat = detectorFormat(detection.format, detection.rawValue);
                             await handleValue(detection.rawValue, detectedFormat, 'camera');
@@ -381,6 +400,7 @@ export default function UniversalScannerDialog({
             };
             frameRef.current = window.requestAnimationFrame(scanFrame);
         } catch (error) {
+            if (generation !== cameraGenerationRef.current) return;
             stopCamera();
             setMessage(
                 error instanceof Error
@@ -392,6 +412,7 @@ export default function UniversalScannerDialog({
 
     useEffect(() => {
         if (open) {
+            sessionGenerationRef.current += 1;
             sessionRef.current = new MultiScanSession({
                 duplicatePolicy,
                 maxEntries: 1000,
@@ -401,6 +422,7 @@ export default function UniversalScannerDialog({
             adapterRef.current.reset();
             recentCameraRef.current.clear();
             pendingRef.current.clear();
+            setBusy(false);
             setItems([]);
             setMessage('');
             setLastScan('');
@@ -412,10 +434,15 @@ export default function UniversalScannerDialog({
             setTorchEnabled(false);
             setSource('camera');
         } else {
+            sessionGenerationRef.current += 1;
+            pendingRef.current.clear();
             stopCamera();
+            setBusy(false);
         }
 
         return () => {
+            sessionGenerationRef.current += 1;
+            pendingRef.current.clear();
             stopCamera();
             sessionRef.current = null;
         };
