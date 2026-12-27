@@ -5,9 +5,11 @@ import {
     KeyboardWedgeAdapter,
     MultiScanSession,
     hasValidMod10CheckDigit,
+    isGs1InternalAi,
     looksLikeGs1,
     normalizeScanValue,
     parseGs1ElementString,
+    prepareGs1ResolverValue,
     validateScanValue,
 } from '../../../resources/js/lib/universal-scanner-core.mjs';
 
@@ -527,6 +529,55 @@ test('GS1 digital signature AI8030 validates Z data and exactly one supported as
     assert.throws(() =>
         parseGs1ElementString('(01)' + gtin + '(21)' + serial + '(8030)' + 'A'.repeat(91)),
     );
+});
+
+test('GS1 internal company AIs are retained locally and redacted from resolver payloads', () => {
+    const gtin = '00036000291452';
+    const mixed = '(01)' + gtin + '(10)LOT-90(90)PRIVATE-AREA-1(91)ORG-KEY';
+    const prepared = prepareGs1ResolverValue(mixed, 'GS1-128');
+
+    assert.equal(prepared.isGs1, true);
+    assert.equal(prepared.resolverValue, '(01)' + gtin + '(10)LOT-90');
+    assert.deepEqual(prepared.internalAis, ['90', '91']);
+    assert.equal(isGs1InternalAi('90'), true);
+    assert.equal(isGs1InternalAi('99'), true);
+    assert.equal(isGs1InternalAi('89'), false);
+
+    const internalOnly = prepareGs1ResolverValue(
+        '(90)PRIVATE-AREA-1(99)CONFIDENTIAL',
+        'GS1-128',
+    );
+    assert.equal(internalOnly.resolverValue, null);
+    assert.deepEqual(internalOnly.internalAis, ['90', '99']);
+
+    assert.deepEqual(
+        prepareGs1ResolverValue('4006381333931', 'EAN-13'),
+        { isGs1: false, resolverValue: '4006381333931', internalAis: [] },
+    );
+    assert.throws(() =>
+        prepareGs1ResolverValue('(01)' + gtin + '(90)INVALID|PRIVATE', 'GS1-128'),
+    );
+});
+
+test('GS1 internal AIs survive the local scan queue when the resolver only returns public attributes', () => {
+    const session = new MultiScanSession();
+    const gtin = '00036000291452';
+    const raw = '(01)' + gtin + '(10)LOT-LOCAL(91)PRIVATE-ORG-CODE';
+    const resolverResult = {
+        status: 'matched',
+        product: { id: 901, sku: 'GS1-LOCAL-901', name: 'Private metadata item', gs1: { '01': gtin } },
+    };
+
+    const result = session.add(
+        { value: raw, format: 'GS1-128', source: 'usb' },
+        resolverResult,
+        100,
+    );
+
+    assert.equal(result.status, 'added');
+    assert.equal(result.line.gs1['01'], gtin);
+    assert.equal(result.line.gs1['10'], 'LOT-LOCAL');
+    assert.equal(result.line.gs1['91'], 'PRIVATE-ORG-CODE');
 });
 
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
