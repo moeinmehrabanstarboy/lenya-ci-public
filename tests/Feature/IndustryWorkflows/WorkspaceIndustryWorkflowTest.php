@@ -8205,7 +8205,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
     public function test_car_wash_report_aggregates_branch_schedule_and_hides_vehicle_and_staff_details(): void
     {
-        [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.car_wash');
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.car_wash');
         $service = app(WorkspaceIndustryWorkflowService::class);
         $today = now()->startOfDay();
 
@@ -8301,6 +8301,43 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertStringNotContainsString('PRIVATE-BAY-', $analyticsJson);
         $this->assertStringNotContainsString('PRIVATE-STAFF-', $analyticsJson);
         $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH', $analyticsJson);
+
+        $this->assertArrayHasKey(
+            'vehicle_type',
+            IndustryWorkflowCatalog::reportExportFields('car_wash', 'service_order'),
+        );
+        $this->assertArrayHasKey(
+            'duration_minutes',
+            IndustryWorkflowCatalog::reportExportFields('car_wash', 'service_order'),
+        );
+        $this->assertArrayNotHasKey(
+            'vehicle_plate',
+            IndustryWorkflowCatalog::reportExportFields('car_wash', 'service_order'),
+        );
+        $this->assertArrayNotHasKey(
+            'wash_staff_reference',
+            IndustryWorkflowCatalog::reportExportFields('car_wash', 'service_order'),
+        );
+
+        $csvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.reports.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+
+        $csvResponse->assertOk();
+        $csvResponse->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
+        $csv = $csvResponse->streamedContent();
+
+        $this->assertStringContainsString('نوع خودرو: سواری', $csv);
+        $this->assertStringContainsString('نوع سرویس: شست‌وشوی گزارش PAST', $csv);
+        $this->assertStringNotContainsString('PRIVATE-PLATE-', $csv);
+        $this->assertStringNotContainsString('PRIVATE-STAFF-', $csv);
+        $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH', $csv);
+        $this->assertStringNotContainsString('PRIVATE-OTHER-BAY', $csv);
+        $this->assertStringNotContainsString('پرونده محرمانه کارواش', $csv);
     }
 
     public function test_insurance_operational_report_is_branch_scoped_and_never_exposes_money_or_policy_references(): void
