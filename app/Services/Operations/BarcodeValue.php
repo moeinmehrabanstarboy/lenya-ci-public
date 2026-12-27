@@ -10,7 +10,7 @@ final class BarcodeValue
 
     private const GS1_FIXED_LENGTHS = [
         '00' => 18, '01' => 14, '02' => 14, '03' => 14,
-        '11' => 6, '12' => 6, '13' => 6, '15' => 6, '16' => 6, '17' => 6, '7006' => 6,
+        '11' => 6, '12' => 6, '13' => 6, '15' => 6, '16' => 6, '17' => 6,
         '20' => 2, '402' => 17,
         '410' => 13, '411' => 13, '412' => 13, '413' => 13,
         '414' => 13, '415' => 13, '416' => 13, '417' => 13,
@@ -52,6 +52,7 @@ final class BarcodeValue
         '423' => ['min' => 4, 'max' => 15, 'numeric' => true],
         '427' => ['min' => 1, 'max' => 3, 'character_set' => 'x'],
         '7003' => ['min' => 10, 'max' => 10, 'numeric' => true, 'valid_lengths' => [10], 'date_time' => true],
+        '7006' => ['min' => 6, 'max' => 6, 'numeric' => true, 'valid_lengths' => [6], 'date' => true],
         '7007' => ['min' => 6, 'max' => 12, 'numeric' => true, 'valid_lengths' => [6, 12], 'date_pair' => true],
         '7011' => ['min' => 6, 'max' => 10, 'numeric' => true, 'valid_lengths' => [6, 10], 'date_time' => true],
         '8002' => ['min' => 1, 'max' => 20, 'character_set' => 'x'],
@@ -75,7 +76,7 @@ final class BarcodeValue
         '8017', '8018',
     ];
 
-    private const GS1_DATE_AIS = ['11', '12', '13', '15', '16', '17', '7006'];
+    private const GS1_DATE_AIS = ['11', '12', '13', '15', '16', '17'];
 
     private const SUPPORTED_FORMATS = [
         'EAN13', 'EAN8', 'UPCA', 'UPCE', 'CODE128', 'CODE39',
@@ -439,7 +440,7 @@ final class BarcodeValue
                 'suffix_character_set' => $rule['suffix_character_set'] ?? null,
                 'character_set' => $rule['character_set'] ?? null,
                 'check_digit_length' => (int) ($rule['check_digit_length'] ?? 0),
-                'date' => false,
+                'date' => ($rule['date'] ?? false) === true,
                 'prefix_starts_with' => $rule['prefix_starts_with'] ?? null,
                 'valid_lengths' => $rule['valid_lengths'] ?? null,
                 'date_time' => ($rule['date_time'] ?? false) === true,
