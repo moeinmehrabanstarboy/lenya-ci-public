@@ -7333,26 +7333,26 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
-    public function test_purchase_return_hides_supplier_credit_note_selection_for_multi_receipt_orders(): void
+    public function test_purchase_return_supplier_credit_note_allocates_to_the_selected_receipt(): void
     {
-        [$owner, $tenant, $workspace] = $this->business('مرجوعی با چند رسید خرید');
+        [$owner, $tenant, $workspace] = $this->business('تخصیص اعتبار تأمین‌کننده به رسید منتخب');
         DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
 
         $operations = app(SharedOperationsService::class);
-        $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-MULTI-RECEIPT-01');
-        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-MULTI-RECEIPT-WH');
+        $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-RECEIPT-ALLOC-01');
+        $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-RECEIPT-ALLOC-WH');
         $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
-            'name' => 'تأمین‌کننده چند رسید',
+            'name' => 'تأمین‌کننده تخصیص رسید',
             'type' => 'supplier',
         ]);
         $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
             'party_id' => $supplierId,
             'warehouse_id' => $warehouseId,
             'currency' => 'USD',
-            'idempotency_key' => 'supplier-credit-multi-receipt-order',
+            'idempotency_key' => 'supplier-credit-receipt-allocation-order',
             'items' => [[
                 'product_id' => $productId,
                 'quantity' => '2.0000',
@@ -7366,44 +7366,123 @@ class SharedOperationsServiceTest extends TestCase
             ->value('id');
 
         $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
-            'idempotency_key' => 'supplier-credit-multi-receipt-first',
+            'idempotency_key' => 'supplier-credit-receipt-allocation-first',
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ]);
-
         $firstPayableId = (int) DB::table('financial_payables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('purchase_order_id', $purchaseId)
             ->value('id');
         $this->assertGreaterThan(0, $firstPayableId);
-        app(FinancialDocumentService::class)->postPayable(
-            $workspace->getKey(),
-            $firstPayableId,
-            $owner,
-            [],
-        );
+        app(FinancialDocumentService::class)->postPayable($workspace->getKey(), $firstPayableId, $owner, []);
+        $firstReceiptId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstPayableId)
+            ->value('purchase_receipt_id');
+        $firstReceiptItemId = (int) DB::table('operations_purchase_receipt_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receipt_id', $firstReceiptId)
+            ->where('purchase_order_item_id', $itemId)
+            ->value('id');
 
         $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
-            'idempotency_key' => 'supplier-credit-multi-receipt-second',
+            'idempotency_key' => 'supplier-credit-receipt-allocation-second',
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ]);
-
-        $this->assertSame(2, DB::table('operations_purchase_receipts')
+        $secondPayable = DB::table('financial_payables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('purchase_order_id', $purchaseId)
-            ->count());
-        $this->assertSame(1, DB::table('financial_payables')
+            ->where('id', '<>', $firstPayableId)
+            ->whereNotNull('purchase_receipt_id')
+            ->first(['id', 'purchase_receipt_id']);
+        $this->assertNotNull($secondPayable);
+        app(FinancialDocumentService::class)->postPayable($workspace->getKey(), (int) $secondPayable->id, $owner, []);
+        $secondReceiptItemId = (int) DB::table('operations_purchase_receipt_items')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('purchase_order_id', $purchaseId)
-            ->whereNotNull('journal_entry_id')
-            ->count());
+            ->where('receipt_id', (int) $secondPayable->purchase_receipt_id)
+            ->where('purchase_order_item_id', $itemId)
+            ->value('id');
 
         $pageData = $operations->pageData($workspace->getKey(), $owner, 'purchasing');
-        $eligiblePayables = $pageData['records']['supplierPayables'];
+        $eligiblePayables = collect($pageData['records']['supplierPayables']);
+        $this->assertCount(2, $eligiblePayables);
+        $firstPayableData = $eligiblePayables->firstWhere('id', $firstPayableId);
+        $this->assertNotNull($firstPayableData);
+        $this->assertSame($firstReceiptId, (int) $firstPayableData['purchaseReceiptId']);
+        $this->assertSame(
+            $firstReceiptItemId,
+            (int) $firstPayableData['receiptItems'][0]['purchaseReceiptItemId'],
+        );
 
-        $this->assertCount(0, $eligiblePayables);
+        $crossReceiptKey = 'supplier-credit-receipt-cross-allocation';
+        try {
+            $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
+                'idempotency_key' => $crossReceiptKey,
+                'reason' => 'آزمون جلوگیری از تخصیص رسید نامرتبط',
+                'supplier_credit_note_payable_id' => $firstPayableId,
+                'items' => [[
+                    'order_item_id' => $itemId,
+                    'purchase_receipt_item_id' => $secondReceiptItemId,
+                    'quantity' => '0.5000',
+                ]],
+            ]);
+            $this->fail('A return line from another receipt must not be credited against the selected payable.');
+        } catch (ValidationException $exception) {
+            $this->assertNotEmpty($exception->errors());
+        }
+        $this->assertDatabaseMissing('operations_purchase_returns', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'idempotency_key' => $crossReceiptKey,
+        ]);
+
+        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
+            'idempotency_key' => 'supplier-credit-receipt-allocation-valid',
+            'reason' => 'ثبت اعتبار فقط برای ریزقلم رسید نخست',
+            'supplier_credit_note_payable_id' => $firstPayableId,
+            'items' => [[
+                'order_item_id' => $itemId,
+                'purchase_receipt_item_id' => $firstReceiptItemId,
+                'quantity' => '0.5000',
+            ]],
+        ]);
+
+        $return = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'supplier-credit-receipt-allocation-valid')
+            ->firstOrFail();
+        $returnItem = DB::table('operations_purchase_return_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $return->id)
+            ->firstOrFail();
+        $creditNote = DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $return->id)
+            ->firstOrFail();
+        $updatedPayable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstPayableId)
+            ->firstOrFail();
+
+        $this->assertSame($firstReceiptItemId, (int) $returnItem->purchase_receipt_item_id);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditNote->amount));
+        $this->assertSame($firstPayableId, (int) $creditNote->payable_id);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $updatedPayable->total_amount));
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $updatedPayable->base_total));
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', (int) $secondPayable->id)
+            ->value('total_amount')));
     }
 
     public function test_purchase_return_credit_note_rejects_a_payable_from_another_supplier(): void

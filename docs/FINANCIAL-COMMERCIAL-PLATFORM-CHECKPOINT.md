@@ -4620,3 +4620,14 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - The two bank-payout regression fixtures used a `sale` line carrying a fee, contrary to the settlement contract which requires fees to be separate `fee` lines. Corrected both fixtures to a fee-free sale of 9.0000 against a 9.0000 payout.
 - Root cause of the MySQL refund-source regression: the MySQL-specific `fin_commerce_settlement_refund_source_insert` trigger block had been placed inside the SQLite driver branch, so MySQL never installed the cross-representation guard. Moved the MySQL DDL into the MySQL branch; the SQLite trigger remains in the SQLite branch.
 - Next: run exact-head SQLite/MySQL and Security Audit after this correction. The prior 2,153/3-failure MySQL result is historical and does not validate the corrected code. Do not mark the branch merge-ready until corrected CI passes and PR #180's base/history divergence is resolved with owner authorization.
+
+
+### Receipt-scoped supplier credit notes — 2026-12-27
+
+- Added nullable, tenant/workspace-scoped \`purchase_receipt_item_id\` provenance to purchase return lines, with a composite foreign key to the exact purchase receipt item. Rollback is blocked once allocation evidence exists.
+- Supplier-credit returns now resolve one posted payable and its exact purchase receipt, allocate every returned order line to a matching receipt item, enforce receipt-level remaining quantity, and fail closed for ambiguous historical return lines on multi-receipt orders. Existing single-receipt requests remain compatible when exactly one receipt item can be inferred.
+- Financial posting now validates the selected payable against that receipt and verifies returned quantity against receipt/payable line quantities before adjusting the payable and journal.
+- Purchasing page data now lists all eligible receipt-specific posted payables, exposes receipt-line balances, and blocks options where legacy unallocated multi-receipt return history makes the available quantity ambiguous. The UI sends exact receipt-item allocation and caps quantity inputs against that receipt.
+- Added a multi-receipt regression that posts two receipt payables, verifies both are selectable, rejects a cross-receipt allocation, and verifies a valid allocation reduces only the selected payable.
+- Exact-head application tests, MySQL migrations, and rollback/reapply are pending after this commit. No local PHP runtime was used; results will be recorded from CI.
+- Feature branch HEAD before the first part of this stage was \`46970895f5e733395f5700661fbf0ac3e976f581\`; current intermediate commits: \`477af705ae8cef9849df762f85a1f29ced10faf8\` and \`b3c183e2b1cbd61383424b654763e7bb4f28a9f6\`. Changes are confined to \`feature/lenya-financial-commercial-platform\`; \`main\` and \`development\` were not targeted. PR #180 remains open and unmerged with its existing base; no merge or PR retarget was performed.

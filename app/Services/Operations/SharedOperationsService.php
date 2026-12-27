@@ -1305,10 +1305,9 @@ class SharedOperationsService
                 ->whereIn('payables.purchase_order_id', $orderIds)
                 ->whereNull('payables.payroll_slip_id')
                 ->whereNotNull('payables.journal_entry_id')
+                ->whereNotNull('payables.purchase_receipt_id')
                 ->whereIn('payables.status', ['open', 'partially_paid'])
                 ->whereRaw('payables.total_amount > payables.paid_amount')
-                ->whereRaw('(SELECT COUNT(*) FROM operations_purchase_receipts AS scoped_receipts WHERE scoped_receipts.tenant_id = payables.tenant_id AND scoped_receipts.workspace_id = payables.workspace_id AND scoped_receipts.purchase_order_id = payables.purchase_order_id) = 1')
-                ->whereRaw('(SELECT COUNT(*) FROM financial_payables AS scoped_payables WHERE scoped_payables.tenant_id = payables.tenant_id AND scoped_payables.workspace_id = payables.workspace_id AND scoped_payables.purchase_order_id = payables.purchase_order_id AND scoped_payables.payroll_slip_id IS NULL AND scoped_payables.journal_entry_id IS NOT NULL) = 1')
                 ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('payables.branch_id', $allowedBranchIds))
                 ->orderBy('payables.purchase_order_id')
                 ->orderByDesc('payables.id')
@@ -1316,6 +1315,7 @@ class SharedOperationsService
                 ->get([
                     'payables.id',
                     'payables.purchase_order_id',
+                    'payables.purchase_receipt_id',
                     'payables.document_number',
                     'payables.currency',
                     'payables.total_amount',
@@ -1325,12 +1325,126 @@ class SharedOperationsService
                 ->map(static fn (object $payable): array => [
                     'id' => (int) $payable->id,
                     'purchaseOrderId' => (int) $payable->purchase_order_id,
+                    'purchaseReceiptId' => (int) $payable->purchase_receipt_id,
                     'documentNumber' => (string) $payable->document_number,
                     'currency' => (string) $payable->currency,
                     'remaining' => Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
                     'dueDate' => (string) $payable->due_date,
                 ])->values()
             : collect();
+
+        if ($supplierPayables->isNotEmpty()) {
+            $receiptIds = $supplierPayables
+                ->pluck('purchaseReceiptId')
+                ->filter(static fn ($id): bool => $id !== null)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($receiptIds !== []) {
+                $allocatedReturns = DB::table('operations_purchase_return_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereNotNull('purchase_receipt_item_id')
+                    ->select('tenant_id', 'workspace_id', 'purchase_receipt_item_id')
+                    ->selectRaw('SUM(quantity) AS returned_quantity')
+                    ->groupBy('tenant_id', 'workspace_id', 'purchase_receipt_item_id');
+
+                $legacyReturns = DB::table('operations_purchase_return_items as return_items')
+                    ->join('operations_purchase_returns as purchase_returns', function ($join): void {
+                        $join->on('purchase_returns.id', '=', 'return_items.purchase_return_id')
+                            ->on('purchase_returns.tenant_id', '=', 'return_items.tenant_id')
+                            ->on('purchase_returns.workspace_id', '=', 'return_items.workspace_id');
+                    })
+                    ->where('return_items.tenant_id', $tenant->getKey())
+                    ->where('return_items.workspace_id', $workspace->getKey())
+                    ->whereIn('purchase_returns.purchase_order_id', $orderIds)
+                    ->whereNull('return_items.purchase_receipt_item_id')
+                    ->select([
+                        'return_items.tenant_id',
+                        'return_items.workspace_id',
+                        'purchase_returns.purchase_order_id',
+                        'return_items.purchase_order_item_id',
+                    ])
+                    ->selectRaw('SUM(return_items.quantity) AS returned_quantity')
+                    ->groupBy(
+                        'return_items.tenant_id',
+                        'return_items.workspace_id',
+                        'purchase_returns.purchase_order_id',
+                        'return_items.purchase_order_item_id',
+                    );
+
+                $receiptItemsByReceipt = DB::table('operations_purchase_receipt_items as receipt_items')
+                    ->join('operations_purchase_receipts as receipts', function ($join): void {
+                        $join->on('receipts.id', '=', 'receipt_items.receipt_id')
+                            ->on('receipts.tenant_id', '=', 'receipt_items.tenant_id')
+                            ->on('receipts.workspace_id', '=', 'receipt_items.workspace_id');
+                    })
+                    ->join('operations_purchase_order_items as order_items', function ($join): void {
+                        $join->on('order_items.id', '=', 'receipt_items.purchase_order_item_id')
+                            ->on('order_items.tenant_id', '=', 'receipt_items.tenant_id')
+                            ->on('order_items.workspace_id', '=', 'receipt_items.workspace_id');
+                    })
+                    ->join('operations_products as products', function ($join): void {
+                        $join->on('products.id', '=', 'order_items.product_id')
+                            ->on('products.tenant_id', '=', 'order_items.tenant_id')
+                            ->on('products.workspace_id', '=', 'order_items.workspace_id');
+                    })
+                    ->leftJoinSub($allocatedReturns, 'allocated_returns', function ($join): void {
+                        $join->on('allocated_returns.tenant_id', '=', 'receipt_items.tenant_id')
+                            ->on('allocated_returns.workspace_id', '=', 'receipt_items.workspace_id')
+                            ->on('allocated_returns.purchase_receipt_item_id', '=', 'receipt_items.id');
+                    })
+                    ->leftJoinSub($legacyReturns, 'legacy_returns', function ($join): void {
+                        $join->on('legacy_returns.tenant_id', '=', 'receipt_items.tenant_id')
+                            ->on('legacy_returns.workspace_id', '=', 'receipt_items.workspace_id')
+                            ->on('legacy_returns.purchase_order_id', '=', 'receipts.purchase_order_id')
+                            ->on('legacy_returns.purchase_order_item_id', '=', 'receipt_items.purchase_order_item_id');
+                    })
+                    ->where('receipt_items.tenant_id', $tenant->getKey())
+                    ->where('receipt_items.workspace_id', $workspace->getKey())
+                    ->whereIn('receipt_items.receipt_id', $receiptIds)
+                    ->get([
+                        'receipt_items.id as purchase_receipt_item_id',
+                        'receipt_items.receipt_id',
+                        'receipt_items.purchase_order_item_id',
+                        'receipt_items.quantity',
+                        'products.id as product_id',
+                        'products.name as product_name',
+                        'allocated_returns.returned_quantity as allocated_returned_quantity',
+                        'legacy_returns.returned_quantity as legacy_returned_quantity',
+                        DB::raw('(SELECT COUNT(*) FROM operations_purchase_receipts AS scoped_receipts WHERE scoped_receipts.tenant_id = receipts.tenant_id AND scoped_receipts.workspace_id = receipts.workspace_id AND scoped_receipts.purchase_order_id = receipts.purchase_order_id) AS receipt_count'),
+                    ])
+                    ->map(function (object $item): array {
+                        $allocated = (string) ($item->allocated_returned_quantity ?? '0.0000');
+                        $legacy = (string) ($item->legacy_returned_quantity ?? '0.0000');
+                        $alreadyReturned = Decimal::add($allocated, $legacy);
+                        $ambiguousLegacyHistory = (int) $item->receipt_count > 1
+                            && Decimal::compare($legacy, '0') > 0;
+                        $remaining = $ambiguousLegacyHistory || Decimal::compare((string) $item->quantity, $alreadyReturned) <= 0
+                            ? '0.0000'
+                            : Decimal::subtract((string) $item->quantity, $alreadyReturned);
+
+                        return [
+                            'purchaseReceiptItemId' => (int) $item->purchase_receipt_item_id,
+                            'orderItemId' => (int) $item->purchase_order_item_id,
+                            'productId' => (int) $item->product_id,
+                            'productName' => (string) $item->product_name,
+                            'quantity' => (string) $item->quantity,
+                            'returnedQuantity' => $alreadyReturned,
+                            'remainingQuantity' => $remaining,
+                        ];
+                    })
+                    ->groupBy('receipt_id');
+
+                $supplierPayables = $supplierPayables->map(static function (array $payable) use ($receiptItemsByReceipt): array {
+                    return [
+                        ...$payable,
+                        'receiptItems' => $receiptItemsByReceipt->get((int) $payable['purchaseReceiptId'], collect())->values()->all(),
+                    ];
+                })->values();
+            }
+        }
 
         $discountApprovals = collect();
         $salesDiscountPolicy = null;

@@ -472,6 +472,7 @@ class SharedOperationsController extends Controller
             'min:1',
             'prohibited_with:refund_amount,financial_account_id',
         ];
+        $rules['items.*.purchase_receipt_item_id'] = ['nullable', 'integer', 'min:1'];
 
         return $rules;
     }
