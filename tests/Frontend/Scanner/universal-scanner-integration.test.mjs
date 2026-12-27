@@ -105,6 +105,14 @@ const barcodeRegistryMigration = readFileSync(
     new URL('../../../database/migrations/2026_12_26_141500_create_operations_product_barcodes.php', import.meta.url),
     'utf8',
 );
+const inventoryTraceabilityService = readFileSync(
+    new URL('../../../app/Services/Operations/InventoryTraceabilityService.php', import.meta.url),
+    'utf8',
+);
+const inventoryTraceabilityMigration = readFileSync(
+    new URL('../../../database/migrations/2026_12_27_120000_create_operations_inventory_traceability.php', import.meta.url),
+    'utf8',
+);
 
 const scannerCoreTypes = readFileSync(
     new URL('../../../resources/js/lib/universal-scanner-core.d.mts', import.meta.url),
@@ -516,7 +524,7 @@ test('domain draft adapters reject unmapped GS1 metadata instead of silently dro
     );
     assert.ok(
         scannerApply.indexOf('hasGs1SupplementalMetadata') <
-        scannerApply.indexOf("set(draftKey, accepted)"),
+        scannerApply.indexOf("writeReceiptDraft(draftKey, accepted)"),
     );
 });
 
@@ -631,4 +639,22 @@ test('scanner resolver endpoints remain workspace-scoped and rate-limited', () =
         manufacturingRoutes,
         /Route::post\('\/orders\/\{order\}\/scanner\/resolve'[\s\S]*?->whereNumber\('order'\)[\s\S]*?->middleware\('throttle:120,1'\)/,
     );
+});
+
+test('purchase receipt preserves GS1 lot and serial metadata as immutable movement genealogy', () => {
+    assert.match(scannerApply, /receiptTraceabilityFromScan/);
+    assert.match(scannerApply, /traceabilityScan !== null/);
+    assert.match(scannerApply, /writeReceiptDraft\(traceabilityKey/);
+    assert.match(scannerApply, /writeReceiptDraft\(traceabilityKindKey, nextTraceabilityKind\)/);
+    assert.match(scannerApply, /traceability\.length > 0 \? \{ traceability \} : \{\}/);
+    assert.match(operationsService, /app\(InventoryTraceabilityService::class\)->attachPurchaseReceipt/);
+    assert.match(inventoryTraceabilityService, /SUPPORTED_TRACEABILITY_AIS/);
+    assert.match(inventoryTraceabilityService, /assertProductOwnsGtin/);
+    assert.match(inventoryTraceabilityService, /Decimal::compare\(\$totalQuantity, \(string\) \$movement->quantity\) !== 0/);
+    assert.match(inventoryTraceabilityService, /\$allocation\['kind'\] === 'serial'/);
+    assert.match(inventoryTraceabilityMigration, /ops_movement_trace_movement_fk/);
+    assert.match(inventoryTraceabilityMigration, /ops_movement_trace_unit_fk/);
+    assert.match(inventoryTraceabilityMigration, /CREATE TRIGGER/);
+    assert.match(operationsService, /\$traceabilityByMovement/);
+    assert.match(operationsPage, /key: 'traceability'[\s\S]*?label: 'بچ \/ سریال و تاریخ GS1'/);
 });
