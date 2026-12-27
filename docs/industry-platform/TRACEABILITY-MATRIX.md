@@ -101,7 +101,7 @@ The medical-practice feature remains administrative-only; this schema does not a
 
 | Workspace profile / family | Settings schema | Server-enforced boundary |
 |---|---|---|
-| `commercial.car_wash` | `car_wash.operations` | optional bay before assignment; staff and service-price references before service |
+| `commercial.car_wash` | `car_wash.operations` | optional bay before assignment; optional schedule + positive integer duration before service (default off); staff and service-price references before service |
 | `commercial.after_sales` | `after_sales.operations` | warranty before triage; inspection before service; resolution before ready |
 | `industrial.stone_processing` | `stone_processing.operations` | dimension/area basis before quotation; quality reference before ready |
 | `commercial.print_copy_center` | `print_service.operations` | file and promised date before approval; finishing type before finishing |
