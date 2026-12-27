@@ -1082,6 +1082,107 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_auto_service_schedule_is_created_and_rescheduled_through_http_routes(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $session = ['current_tenant_id' => $tenant->getKey()];
+        $routeParameters = [
+            'workspace' => $workspace->getKey(),
+            'branch' => $branch->getKey(),
+        ];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('workspaces.industry-workflows.show', $routeParameters))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-workflows/index')
+                ->where('definition.key', 'auto_service')
+                ->where('definition.recordTypes.0.fields', fn ($fields): bool => collect($fields)
+                    ->contains(fn ($field): bool => ($field['key'] ?? null) === 'service_bay_name')
+                    && collect($fields)->contains(fn ($field): bool => ($field['key'] ?? null) === 'scheduled_at')
+                    && collect($fields)->contains(fn ($field): bool => ($field['key'] ?? null) === 'duration_minutes'))
+            );
+
+        $firstData = $this->autoServiceCaseData('industry-workflow.auto-schedule.http-first.0001');
+        $firstData['details'] = [
+            ...$firstData['details'],
+            'service_bay_name' => 'باکس یک',
+            'technician' => 'تکنسین الف',
+            'scheduled_at' => '2027-01-15 10:00:00',
+            'duration_minutes' => 120,
+        ];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.industry-workflows.items.store', $routeParameters), $firstData)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $item = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('record_type', 'service_order')
+            ->firstOrFail();
+
+        $this->assertSame('2027-01-15 10:00:00', $item->scheduled_at?->format('Y-m-d H:i:s'));
+        $this->assertSame('باکس یک', $item->details['service_bay_name']);
+
+        $conflictingBay = $this->autoServiceCaseData('industry-workflow.auto-schedule.http-bay-conflict.0001');
+        $conflictingBay['details'] = [
+            ...$conflictingBay['details'],
+            'service_bay_name' => 'باکس یک',
+            'technician' => 'تکنسین ب',
+            'scheduled_at' => '2027-01-15 11:00:00',
+            'duration_minutes' => 30,
+        ];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.industry-workflows.items.store', $routeParameters), $conflictingBay)
+            ->assertSessionHasErrors(['details.scheduled_at']);
+
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch(route('workspaces.industry-workflows.items.update-details', [
+                ...$routeParameters,
+                'item' => $item->getKey(),
+            ]), [
+                'revision' => 1,
+                'idempotency_key' => 'industry-workflow.auto-schedule.http-reschedule.0001',
+                'details' => [
+                    'scheduled_at' => '2027-01-15 13:00:00',
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $item->refresh();
+        $this->assertSame('2027-01-15 13:00:00', $item->scheduled_at?->format('Y-m-d H:i:s'));
+        $this->assertSame(2, (int) $item->revision);
+
+        $conflictingTechnician = $this->autoServiceCaseData('industry-workflow.auto-schedule.http-technician-conflict.0001');
+        $conflictingTechnician['details'] = [
+            ...$conflictingTechnician['details'],
+            'service_bay_name' => 'باکس دو',
+            'technician' => 'تکنسین الف',
+            'scheduled_at' => '2027-01-15 13:30:00',
+            'duration_minutes' => 30,
+        ];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.industry-workflows.items.store', $routeParameters), $conflictingTechnician)
+            ->assertSessionHasErrors(['details.scheduled_at']);
+
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+    }
+
     public function test_auto_service_planned_orders_require_a_complete_slot_and_an_assigned_resource(): void
     {
         [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
