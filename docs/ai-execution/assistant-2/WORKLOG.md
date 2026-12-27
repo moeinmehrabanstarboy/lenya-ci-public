@@ -518,3 +518,13 @@
 - No production workflow, project-stage, BOM, costing, permission, validation or persistence logic changed.
 - Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security validation remain required.
 - NEXT_ACTION: continue the residual route inventory and review keyboard/focus behavior.
+
+
+## Assistant 2 UX — AI composer touch-target pass — 2026-12-26
+
+- Base HEAD: `8c32204308abf3447642aa37d8cf9776c8af6945`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Updated the message composer textarea and live-voice control to `min-h-11`, meeting the 44px target.
+- Added `assistantComposer` to the shared touch-target contract.
+- No message submission, draft, voice-session, permission or transport behavior changed.
+- Exact-head frontend formatter/contracts/build and Browser/Axe/Security results remain to be verified.
+- NEXT_ACTION: continue the component-level accessibility inventory.
