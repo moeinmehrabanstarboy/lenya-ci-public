@@ -3319,7 +3319,7 @@ void test('Growth campaign UTM fields remain optional and use native progressive
     assert.doesNotMatch(disclosure, /<details[^>]*open(?:=|\s|>)/);
 });
 
-void test('Restaurant, Hospitality and Gaming operational controls meet 44px touch targets', () => {
+void test('Operational and finance controls meet 44px touch targets', () => {
     const pages = [
         ['Gaming live operations', gamingOverviewPage],
         ['Restaurant live operations', restaurantOverviewPage],
@@ -3329,6 +3329,11 @@ void test('Restaurant, Hospitality and Gaming operational controls meet 44px tou
         ['Gaming waitlist', gamingWaitlistPage],
         ['Hospitality reservation wizard', hospitalityReservationWizardPage],
         ['Financial accounts', financialAccountsPage],
+        ['Financial reports', financialReportsPage],
+        ['Financial payables', financialPayablesPage],
+        ['Financial receivables', financialReceivablesPage],
+        ['Cheques', financialChequesPage],
+        ['Tax invoices', financialTaxInvoicesPage],
     ];
     const interactiveTags = new Set([
         'input',
@@ -3339,6 +3344,8 @@ void test('Restaurant, Hospitality and Gaming operational controls meet 44px tou
         'MoneyInput',
         'button',
         'Link',
+        'a',
+        'PersianDateInput',
     ]);
 
     for (const [pageName, source] of pages) {
