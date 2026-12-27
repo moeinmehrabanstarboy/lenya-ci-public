@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import { prepareGs1ResolverValue } from '@/lib/universal-scanner-core.mjs';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -140,9 +142,20 @@ export default function ProductBarcodeManager({
         setBusy(true);
         setError('');
         setNotice('');
+        let safeValue = normalized;
+        let redactedInternalAis = false;
         try {
+            const prepared = prepareGs1ResolverValue(normalized, barcodeFormat);
+            if (prepared.isGs1 && prepared.internalAis.length > 0) {
+                if (prepared.resolverValue === null) {
+                    throw new Error('شناسه فقط شامل فیلدهای داخلی GS1 است و در کاتالوگ کالا ذخیره نمی‌شود.');
+                }
+                safeValue = prepared.resolverValue;
+                redactedInternalAis = true;
+            }
+
             await request(endpoint, 'POST', {
-                value: normalized,
+                value: safeValue,
                 format: barcodeFormat || null,
                 is_primary: primary,
                 idempotency_key: idempotencyKey(),
@@ -151,10 +164,12 @@ export default function ProductBarcodeManager({
             setValue('');
             setFormat('');
             setMakePrimary(false);
+            const successMessage = primary ? 'بارکد اصلی تغییر کرد.' : 'شناسه به کاتالوگ کالا افزوده شد.';
+            const privacyNotice = redactedInternalAis ? ' فیلدهای داخلی ۹۰ تا ۹۹ برای ثبت سمت سرور حذف شدند.' : '';
             if (refreshed) {
-                setNotice(primary ? 'بارکد اصلی تغییر کرد.' : 'شناسه به کاتالوگ کالا افزوده شد.');
+                setNotice(successMessage + privacyNotice);
             } else {
-                setNotice('ثبت در سرور انجام شد، اما دریافت دوباره فهرست شناسه‌ها ناموفق بود.');
+                setNotice('ثبت در سرور انجام شد، اما دریافت دوباره فهرست شناسه‌ها ناموفق بود.' + privacyNotice);
             }
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : 'ثبت بارکد ناموفق بود.');

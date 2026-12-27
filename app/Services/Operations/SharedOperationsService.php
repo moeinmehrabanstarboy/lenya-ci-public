@@ -6056,6 +6056,12 @@ class SharedOperationsService
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $value = BarcodeValue::assertValid($value, $format);
+        $prepared = BarcodeValue::prepareGs1ResolverValue($value, $format);
+        $value = $prepared['resolver_value'] ?? '';
+        if ($value === '') {
+            return ['status' => 'unknown'];
+        }
+
         $canonicalFormat = BarcodeValue::canonicalFormat($format);
         $gs1 = [];
 
@@ -6262,7 +6268,15 @@ class SharedOperationsService
         return DB::transaction(function () use ($workspaceId, $productId, $actor, $data): int {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
 
-            $value = BarcodeValue::assertValid((string) ($data['value'] ?? ''), $data['format'] ?? null);
+            $validatedValue = BarcodeValue::assertValid((string) ($data['value'] ?? ''), $data['format'] ?? null);
+            $prepared = BarcodeValue::prepareGs1ResolverValue($validatedValue, $data['format'] ?? null);
+            $safeValue = $prepared['resolver_value'] ?? null;
+            if (! is_string($safeValue) || $safeValue === '') {
+                throw ValidationException::withMessages([
+                    'value' => 'شناسه‌های داخلی GS1 به‌تنهایی در کاتالوگ کالا ثبت نمی‌شوند.',
+                ]);
+            }
+            $value = BarcodeValue::assertValid($safeValue, $data['format'] ?? null);
             $format = BarcodeValue::canonicalFormat($data['format'] ?? null);
             $key = $data['idempotency_key'] ?? null;
             if (! is_string($key) || preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $key) !== 1) {

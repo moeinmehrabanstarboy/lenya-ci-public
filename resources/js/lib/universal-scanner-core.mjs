@@ -628,7 +628,26 @@ export function prepareGs1ResolverValue(input, format = null) {
         return { isGs1: false, resolverValue: input, internalAis: [] };
     }
 
-    const parsed = parseGs1ElementString(input);
+    let parsed;
+    try {
+        parsed = parseGs1ElementString(input);
+    } catch (error) {
+        const canonical = canonicalBarcodeFormat(format);
+        const isDataBar = [
+            'GS1 DataBar',
+            'GS1 DataBar Expanded',
+            'GS1 DataBar Limited',
+        ].includes(canonical) || input.startsWith(']e0');
+        const bareGtin = input.startsWith(']e0') ? input.slice(3) : input;
+        if (
+            isDataBar &&
+            /^\\d{14}$/u.test(bareGtin) &&
+            hasValidMod10CheckDigit(bareGtin)
+        ) {
+            return { isGs1: true, resolverValue: bareGtin, internalAis: [] };
+        }
+        throw error;
+    }
     const entries = Object.entries(parsed);
     const internalAis = entries
         .filter(([ai]) => isGs1InternalAi(ai))
@@ -835,6 +854,22 @@ export class MultiScanSession {
                 // truth; resolver responses may deliberately omit private AIs.
                 gs1 = { ...gs1, ...parseGs1ElementString(normalized.value) };
             } catch {
+                const canonical = canonicalBarcodeFormat(normalized.format);
+                const isDataBar = [
+                    'GS1 DataBar',
+                    'GS1 DataBar Expanded',
+                    'GS1 DataBar Limited',
+                ].includes(canonical) || normalized.value.startsWith(']e0');
+                const bareGtin = normalized.value.startsWith(']e0')
+                    ? normalized.value.slice(3)
+                    : normalized.value;
+                if (
+                    isDataBar &&
+                    /^\\d{14}$/u.test(bareGtin) &&
+                    hasValidMod10CheckDigit(bareGtin)
+                ) {
+                    gs1 = { ...gs1, '01': bareGtin };
+                }
                 // Invalid GS1 values remain visible as raw scans without
                 // inventing traceability metadata.
             }

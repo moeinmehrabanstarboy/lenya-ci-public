@@ -172,6 +172,42 @@ final class BarcodeValue
             || str_contains($value, "\x1D");
     }
 
+    /**
+     * Validate GS1 values before they cross the resolver or catalog API boundary.
+     * Company-internal AIs 90–99 are rejected by the parser; the client strips
+     * those fields locally before making a request.
+     *
+     * @return array{is_gs1: bool, resolver_value: string|null, internal_ais: list<string>}
+     */
+    public static function prepareGs1ResolverValue(string $input, ?string $format = null): array
+    {
+        $input = self::normalize($input);
+        if (! self::looksLikeGs1($input, $format)) {
+            return ['is_gs1' => false, 'resolver_value' => $input, 'internal_ais' => []];
+        }
+
+        try {
+            self::parseGs1($input);
+        } catch (ValidationException $exception) {
+            $canonical = self::canonicalFormat($format);
+            $isDataBar = in_array($canonical, [
+                'GS1 DataBar',
+                'GS1 DataBar Expanded',
+                'GS1 DataBar Limited',
+            ], true) || str_starts_with($input, ']e0');
+            $bareGtin = str_starts_with($input, ']e0') ? substr($input, 3) : $input;
+
+            if ($isDataBar && preg_match('/^\\d{14}$/', $bareGtin) === 1
+                && self::hasValidMod10CheckDigit($bareGtin)) {
+                return ['is_gs1' => true, 'resolver_value' => $bareGtin, 'internal_ais' => []];
+            }
+
+            throw $exception;
+        }
+
+        return ['is_gs1' => true, 'resolver_value' => $input, 'internal_ais' => []];
+    }
+
     public static function assertValid(string $value, ?string $format = null): string
     {
         $value = self::normalize($value);
@@ -393,6 +429,14 @@ final class BarcodeValue
      */
     private static function validateGs1Associations(array $parsed): void
     {
+        foreach (array_keys($parsed) as $ai) {
+            if (preg_match('/^9\\d$/', (string) $ai) === 1) {
+                throw ValidationException::withMessages([
+                    'value' => 'شناسه‌های داخلی GS1 فقط در صف محلی اسکنر نگهداری می‌شوند.',
+                ]);
+            }
+        }
+
         $hasTradeItemKey = isset($parsed['01']) !== isset($parsed['8006']);
         $hasGtin = isset($parsed['01']) !== isset($parsed['02']);
 
