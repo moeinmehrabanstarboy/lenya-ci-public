@@ -197,6 +197,21 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_date_sort_keys_resolve_two_digit_years_across_the_rolling_century_window(): void
+    {
+        self::assertSame('19770101', BarcodeValue::gs1DateSortKey('770101', 2026));
+        self::assertSame('20270101', BarcodeValue::gs1DateSortKey('270101', 2026));
+        self::assertSame('20760101', BarcodeValue::gs1DateSortKey('760101', 2026));
+        self::assertLessThan(
+            BarcodeValue::gs1DateSortKey('270101', 2026),
+            BarcodeValue::gs1DateSortKey('770101', 2026),
+        );
+        self::assertLessThan(
+            BarcodeValue::gs1DateSortKey('760101', 2026),
+            BarcodeValue::gs1DateSortKey('770101', 2026),
+        );
+    }
+
     public function test_gs1_sector_date_application_identifiers_validate_optional_dates_and_times(): void
     {
         $currentYear = 2026;
