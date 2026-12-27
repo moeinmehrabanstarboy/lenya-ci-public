@@ -3947,7 +3947,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.view': 'مشاهده اطلاعات رستوران',
         'workspace.rbac.permission.restaurant.manage': 'مدیریت عملیات رستوران',
         'workspace.rbac.permission.gaming.view': 'مشاهده مرکز بازی',
-        'gaming.stationStatusHint': "برای هر تغییر وضعیت، دلیل کوتاه و مشخص وارد کنید. وضعیت‌های مقصد با وضعیت فعلی ایستگاه محدود می‌شوند و سرور نسخه و اعتبار گذار را دوباره بررسی می‌کند.",
+        'gaming.stationStatusHint':
+            'برای هر تغییر وضعیت، دلیل کوتاه و مشخص وارد کنید. وضعیت‌های مقصد با وضعیت فعلی ایستگاه محدود می‌شوند و سرور نسخه و اعتبار گذار را دوباره بررسی می‌کند.',
         'workspace.rbac.permission.gaming.manage': 'مدیریت عملیات روزانه گیم‌نت',
         'workspace.rbac.permission.gaming.configuration.manage':
             'مدیریت تعرفه‌ها، بسته‌ها و تنظیمات گیم‌نت',
@@ -8073,7 +8074,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Manage restaurant operations',
         'workspace.rbac.permission.gaming.view': 'View gaming center',
-        'gaming.stationStatusHint': "Enter a clear reason for every status change. Available destination states depend on the station’s current state, and the server rechecks the revision and transition.",
+        'gaming.stationStatusHint':
+            'Enter a clear reason for every status change. Available destination states depend on the station’s current state, and the server rechecks the revision and transition.',
         'workspace.rbac.permission.gaming.manage':
             'Manage daily gaming operations',
         'workspace.rbac.permission.gaming.configuration.manage':
@@ -11758,7 +11760,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.view': '查看餐厅信息',
         'workspace.rbac.permission.restaurant.manage': '管理餐厅运营',
         'workspace.rbac.permission.gaming.view': '查看游戏中心',
-        'gaming.stationStatusHint': "每次更改状态都请填写清晰原因。可选目标状态取决于设备当前状态，服务器会再次校验版本和状态转换。",
+        'gaming.stationStatusHint':
+            '每次更改状态都请填写清晰原因。可选目标状态取决于设备当前状态，服务器会再次校验版本和状态转换。',
         'workspace.rbac.permission.gaming.manage': '管理游戏中心日常运营',
         'workspace.rbac.permission.gaming.configuration.manage':
             '管理费率、套餐和游戏设置',
@@ -16079,7 +16082,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Gérer les opérations du restaurant',
         'workspace.rbac.permission.gaming.view': 'Afficher le centre de jeux',
-        'gaming.stationStatusHint': "Indiquez un motif clair pour chaque changement d’état. Les états proposés dépendent de l’état actuel de la station ; le serveur revérifie la version et la transition.",
+        'gaming.stationStatusHint':
+            'Indiquez un motif clair pour chaque changement d’état. Les états proposés dépendent de l’état actuel de la station ; le serveur revérifie la version et la transition.',
         'workspace.rbac.permission.gaming.manage':
             'Gérer les opérations quotidiennes du centre de jeux',
         'workspace.rbac.permission.gaming.configuration.manage':
@@ -20293,7 +20297,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.rbac.permission.restaurant.manage':
             'Управление работой ресторана',
         'workspace.rbac.permission.gaming.view': 'Просмотр игрового центра',
-        'gaming.stationStatusHint': "Укажите понятную причину для каждого изменения состояния. Доступные целевые состояния зависят от текущего состояния станции; сервер повторно проверяет версию и допустимость перехода.",
+        'gaming.stationStatusHint':
+            'Укажите понятную причину для каждого изменения состояния. Доступные целевые состояния зависят от текущего состояния станции; сервер повторно проверяет версию и допустимость перехода.',
         'workspace.rbac.permission.gaming.manage':
             'Управление ежедневной работой игрового центра',
         'workspace.rbac.permission.gaming.configuration.manage':

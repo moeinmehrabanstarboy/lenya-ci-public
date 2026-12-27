@@ -3378,7 +3378,6 @@ void test('Hospitality shared-page aliases resolve the hospitality guide and liv
     );
 });
 
-
 void test('Gaming station status guidance is translated and associated with every control', () => {
     const key = 'gaming.stationStatusHint';
     assert.equal(
@@ -3403,7 +3402,8 @@ void test('Gaming station status guidance is translated and associated with ever
     assert.match(cardGuidance, /id="gaming-station-status-guidance"/);
     assert.match(cardGuidance, /role="note"/);
     assert.equal(
-        [...form.matchAll(/aria-describedby="gaming-station-status-guidance"/g)].length,
+        [...form.matchAll(/aria-describedby="gaming-station-status-guidance"/g)]
+            .length,
         3,
         'Station, destination status and reason must all announce the guidance',
     );
