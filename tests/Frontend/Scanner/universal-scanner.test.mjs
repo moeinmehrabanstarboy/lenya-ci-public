@@ -331,7 +331,9 @@ test('continuous scans collect every distinct barcode for the same product', () 
     assert.equal(second.status, 'incremented');
     assert.deepEqual(second.line.scannedValues, ['0001', '0002']);
     assert.equal(second.line.quantity, '2');
-    assert.deepEqual(session.undo() ? session.queue[0].scannedValues : [], ['0001']);
+    assert.equal(session.undo(), true);
+    assert.deepEqual(session.queue[0].scannedValues, ['0001']);
+    assert.deepEqual(session.queue[0].scannedCodes, [{ value: '0001', format: null }]);
 });
 
 
