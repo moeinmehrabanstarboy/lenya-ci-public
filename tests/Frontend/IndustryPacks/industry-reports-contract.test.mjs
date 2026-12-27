@@ -97,12 +97,12 @@ await test('Auto Service report includes branch-scoped aggregate approved labor 
     assert.match(reportService, /details->started_at as started_at/);
     assert.match(reportService, /details->ended_at as ended_at/);
     assert.match(reportService, /details->break_minutes as break_minutes/);
-    assert.match(reportService, /'approvedLaborByWorkType' => array_values\(\$laborTotals\)/);
+    assert.match(reportService, /\$autoServiceAnalytics\['approvedLaborByWorkType'\] = array_values\(\$laborTotals\);/);
     assert.match(reportController, /approvedLaborByWorkType/);
     assert.match(reportController, /دقایق تأییدشده/);
 
     const serviceOrderProjection = reportService.match(
-        /\$autoServiceRows = \(clone \$baseQuery\)([\\s\\S]*?)\s*->toBase\(\)->cursor\(\);/,
+        /\$autoServiceRows = \(clone \$baseQuery\)([\s\S]*?)\s*->toBase\(\)->cursor\(\);/,
     );
     assert.ok(serviceOrderProjection, 'Auto Service report must use an explicit aggregate-safe projection.');
     for (const privateField of [
@@ -124,7 +124,7 @@ await test('Auto Service capacity scheduling exposes bay, technician, start and 
     const domainsStart = workflowCatalog.indexOf('public static function domains()');
     assert.notEqual(domainsStart, -1, 'Industry workflow domain catalogue must remain registered.');
     const autoServiceDefinition = workflowCatalog.slice(domainsStart).match(
-        /'auto_service' => \[([\\s\\S]*?)'sports_facility' => \[/,
+        /'auto_service' => \[([\s\S]*?)'sports_facility' => \[/,
     );
     assert.ok(autoServiceDefinition, 'Auto Service workflow definition must remain registered.');
     for (const field of ['service_bay_name', 'scheduled_at', 'duration_minutes', 'technician']) {
