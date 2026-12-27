@@ -250,6 +250,41 @@ test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundari
     assert.throws(() => parseGs1ElementString('(7022)123456789012345678901'));
 });
 
+test('GS1 seafood and production AIs validate numeric and X82 field bounds', () => {
+    assert.deepEqual(parseGs1ElementString('(7004)1234'), { '7004': '1234' });
+    assert.deepEqual(parseGs1ElementString('(7004)'), { '7004': '' });
+    assert.deepEqual(parseGs1ElementString('(7005)AREA-27'), { '7005': 'AREA-27' });
+    assert.deepEqual(parseGs1ElementString('(7008)COD'), { '7008': 'COD' });
+    assert.deepEqual(parseGs1ElementString('(7009)TRAWL-01'), { '7009': 'TRAWL-01' });
+    assert.deepEqual(parseGs1ElementString('(7010)03'), { '7010': '03' });
+
+    assert.deepEqual(
+        parseGs1ElementString(
+            '7004\x1d7005AREA-27\x1d7008COD\x1d7009TRAWL-01\x1d701003\x1d10LOT-FOOD',
+        ),
+        {
+            '7004': '',
+            '7005': 'AREA-27',
+            '7008': 'COD',
+            '7009': 'TRAWL-01',
+            '7010': '03',
+            '10': 'LOT-FOOD',
+        },
+    );
+
+    for (const invalid of [
+        '(7004)12345',
+        '(7004)12A',
+        '(7005)AREA-TOO-LONG-123',
+        '(7005)AREA|INVALID',
+        '(7008)CODX',
+        '(7009)TOO-LONG-GEAR-01',
+        '(7010)ABC',
+    ]) {
+        assert.throws(() => parseGs1ElementString(invalid));
+    }
+});
+
 test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
