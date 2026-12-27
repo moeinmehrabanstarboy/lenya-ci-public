@@ -382,6 +382,11 @@ final class IndustryPackSettingsSchemaRegistry
                     'label' => 'الزام تخصیص جایگاه پیش از تعیین وضعیت',
                     'default' => false,
                 ],
+                'require_schedule_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت زمان و مدت معتبر پیش از شروع خدمت',
+                    'default' => false,
+                ],
                 'require_wash_staff_before_service' => [
                     'type' => 'boolean',
                     'label' => 'الزام تعیین مسئول شست‌وشو پیش از شروع خدمت',
