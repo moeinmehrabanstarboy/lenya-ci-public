@@ -57,6 +57,13 @@ test('camera duplicate suppression retains only a bounded recent-value history',
     assert.match(scannerDialog, /recentCameraRef\.current\.keys\(\)\.next\(\)\.value/);
 });
 
+test('keyboard wedge timing configuration and timestamps remain bounded', () => {
+    assert.match(scannerCore, /MIN_HID_INTER_KEY_DELAY_MS = 20/);
+    assert.match(scannerCore, /MAX_HID_INTER_KEY_DELAY_MS = 1000/);
+    assert.match(scannerCore, /Number\.isFinite\(requestedInterKeyDelayMs\)/);
+    assert.match(scannerCore, /!Number\.isFinite\(timestamp\) \|\| timestamp < 0/);
+});
+
 test('scanner queues never bypass the existing operation confirmation flow', () => {
     assert.match(operationsPage, /submitOperationsValidated\(/);
     assert.match(operationsPage, /confirmAndSend\(/);
