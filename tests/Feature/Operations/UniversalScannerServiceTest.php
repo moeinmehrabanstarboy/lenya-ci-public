@@ -364,4 +364,36 @@ class UniversalScannerServiceTest extends TestCase
         self::assertSame($aliasId, (int) $after->firstWhere('value', '5901234123457')['id']);
     }
 
+    public function test_resolver_and_barcode_registry_reject_company_internal_gs1_ais(): void
+    {
+        [$owner, , $workspace] = $this->business('مرز امنیتی شناسه داخلی GS1');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-GS1-PRIVATE-002', '036000291452');
+
+        foreach ([
+            '(01)00036000291452(91)PRIVATE-PARTNER',
+            '(01)00036000291452(99)PRIVATE-REF',
+        ] as $privateValue) {
+            try {
+                $service->resolveProductBarcode($workspace->getKey(), $owner, $privateValue, 'GS1-128');
+                self::fail('Resolver must reject company-internal GS1 fields.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+
+            try {
+                $service->addProductBarcode($workspace->getKey(), $productId, $owner, [
+                    'value' => $privateValue,
+                    'format' => 'GS1-128',
+                    'is_primary' => false,
+                    'idempotency_key' => 'scanner-private-'.substr(hash('sha256', $privateValue), 0, 20),
+                ]);
+                self::fail('Catalog registration must reject company-internal GS1 fields.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
+
 }

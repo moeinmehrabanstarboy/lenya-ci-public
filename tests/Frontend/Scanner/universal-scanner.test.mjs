@@ -575,6 +575,25 @@ test('GS1 internal company AIs are retained locally and redacted from resolver p
         prepareGs1ResolverValue('4006381333931', 'EAN-13'),
         { isGs1: false, resolverValue: '4006381333931', internalAis: [] },
     );
+
+    const dataBarGtin = '00036000291452';
+    assert.deepEqual(
+        prepareGs1ResolverValue(dataBarGtin, 'GS1 DataBar'),
+        { isGs1: true, resolverValue: dataBarGtin, internalAis: [] },
+    );
+    assert.deepEqual(
+        prepareGs1ResolverValue(']e0' + dataBarGtin),
+        { isGs1: true, resolverValue: dataBarGtin, internalAis: [] },
+    );
+    assert.throws(() => prepareGs1ResolverValue('00036000291453', 'GS1 DataBar'));
+
+    const dataBarSession = new MultiScanSession();
+    const queuedDataBar = dataBarSession.add(
+        { value: dataBarGtin, format: 'GS1 DataBar', source: 'camera' },
+        { status: 'unknown' },
+        100,
+    );
+    assert.equal(queuedDataBar.line.gs1['01'], dataBarGtin);
     assert.deepEqual(
         parseGs1ElementString('(90)' + 'A'.repeat(30)),
         { '90': 'A'.repeat(30) },

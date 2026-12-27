@@ -10254,3 +10254,15 @@ Six tests were added for:
 - Branch compare: 266 ahead / 106 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
 - Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance. Persistent inventory genealogy remains deferred until owner-approved reconciliation with current development's immutable inventory contracts.
 - Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## Local-only GS1 privacy boundary and DataBar fallback — 2026-12-26
+
+- Implementation commit: `f7df6416d16ca48a10c41ffae73b5dd77ea243b0`; tests/checkpoint follow-up is the current commit.
+- JavaScript scanner still preserves GS1 company AIs 90–99 in the local queue and filters them from resolver payloads. The Product Barcode Manager now applies the same local filter before catalog registration; private-only identifiers are not posted. User feedback identifies when fields were removed.
+- PHP `BarcodeValue` rejects company-internal AIs 90–99 at the parser boundary. Both `resolveProductBarcode` and `addProductBarcode` run that validation even when callers omit symbology, preventing private fields from being returned or persisted through direct service calls.
+- GS1 DataBar readers returning a bare, valid GTIN-14 (including the `]e0` symbology prefix) remain supported. Invalid check digits are rejected; the local scan queue receives AI 01 metadata for traceability.
+- Regression counts: 54 JavaScript scanner tests, 26 PHP BarcodeValue tests, 11 scanner feature tests, 31 frontend integration contracts. No local Node/PHPUnit/type/build/browser/device suite was executed in this session.
+- Prior compare before this follow-up: 269 ahead / 108 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Protected `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and unchanged.
+- Exact-head CI is required after these tests land; no passing status is claimed.
+- Work only on `feature/lenya-universal-scanner`; no merge/rebase/cherry-pick/PR merge/force push/history rewrite.

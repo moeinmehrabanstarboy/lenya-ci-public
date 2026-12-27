@@ -643,6 +643,38 @@ class BarcodeValueTest extends TestCase
         self::assertSame('00000042', BarcodeValue::assertValid('00000042', 'Data Matrix'));
     }
 
+    public function test_prepare_gs1_resolver_value_rejects_internal_ais_and_supports_databar_gtin(): void
+    {
+        $gtin = '00036000291452';
+
+        self::assertSame([
+            'is_gs1' => true,
+            'resolver_value' => $gtin,
+            'internal_ais' => [],
+        ], BarcodeValue::prepareGs1ResolverValue($gtin, 'GS1 DataBar'));
+
+        self::assertSame([
+            'is_gs1' => true,
+            'resolver_value' => $gtin,
+            'internal_ais' => [],
+        ], BarcodeValue::prepareGs1ResolverValue(']e0'.$gtin));
+
+        self::assertSame([
+            'is_gs1' => false,
+            'resolver_value' => 'RAW-CODE-1',
+            'internal_ais' => [],
+        ], BarcodeValue::prepareGs1ResolverValue('RAW-CODE-1', 'Code 128'));
+
+        foreach (['(90)PRIVATE-ORG-DATA', '(91)PRIVATE-ORG-DATA', '(99)PRIVATE-ORG-DATA'] as $privateValue) {
+            try {
+                BarcodeValue::prepareGs1ResolverValue($privateValue, 'GS1-128');
+                self::fail('Private company AIs must not cross the server API boundary.');
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_gs1_harvest_date_range_requires_a_later_end_date_across_year_boundaries(): void
     {
         self::assertSame(

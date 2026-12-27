@@ -85,6 +85,15 @@ const scannerDialog = readFileSync(
     'utf8',
 );
 
+const productBarcodeManager = readFileSync(
+    new URL('../../../resources/js/components/workspaces/operations/product-barcode-manager.tsx', import.meta.url),
+    'utf8',
+);
+const operationsService = readFileSync(
+    new URL('../../../app/Services/Operations/SharedOperationsService.php', import.meta.url),
+    'utf8',
+);
+
 const scannerCoreTypes = readFileSync(
     new URL('../../../resources/js/lib/universal-scanner-core.d.mts', import.meta.url),
     'utf8',
@@ -413,4 +422,14 @@ test('GS1 internal-AI resolver helpers have matching TypeScript declarations', (
     assert.match(scannerCoreTypes, /export function prepareGs1ResolverValue\([\s\S]*input: string,[\s\S]*format\?: string \| null,[\s\S]*\): PreparedGs1ResolverValue;/);
     assert.match(scannerDialog, /prepareGs1ResolverValue\(value, format\)/);
     assert.match(scannerDialog, /isGs1InternalAi\(ai\)/);
+});
+
+
+test('product barcode registration strips internal GS1 AIs before persistence', () => {
+    assert.match(productBarcodeManager, /prepareGs1ResolverValue\(normalized, barcodeFormat\)/);
+    assert.match(productBarcodeManager, /if \(prepared\.resolverValue === null\)/);
+    assert.match(productBarcodeManager, /value: safeValue/);
+    assert.match(productBarcodeManager, /فیلدهای داخلی ۹۰ تا ۹۹ برای ثبت سمت سرور حذف شدند/);
+    assert.match(operationsService, /BarcodeValue::prepareGs1ResolverValue\(\$value, \$format\)/);
+    assert.match(operationsService, /BarcodeValue::prepareGs1ResolverValue\(\$validatedValue, \$data\['format'\] \?\? null\)/);
 });
