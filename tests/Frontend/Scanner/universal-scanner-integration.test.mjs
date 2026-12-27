@@ -149,8 +149,11 @@ test('GS1 internal AIs remain local and are excluded from resolver network paylo
     assert.match(scannerDialog, /if \(internalAis\.length > 0\)/);
     assert.match(scannerDialog, /if \(resolverValue === ''\)/);
     assert.match(scannerDialog, /requestSession\.add\(\s*\{ value, format: format \?\? undefined, source: scanSource \}/);
+    assert.match(scannerDialog, /localResult\.status === 'queue-limit'/);
+    assert.match(scannerDialog, /localResult\.status === 'duplicate-ignored'/);
     assert.match(scannerDialog, /isGs1InternalAi\(ai\)/);
     assert.match(scannerDialog, /فیلدهای اختصاصی ۹۰ تا ۹۹ فقط در صف محلی نگه داشته می‌شوند/);
+    assert.match(scannerDialog, /فیلدهای داخلی GS1 ارسال نشدند/);
 });
 
 test('resolver requests have a bounded timeout and clear the timer after completion', () => {
