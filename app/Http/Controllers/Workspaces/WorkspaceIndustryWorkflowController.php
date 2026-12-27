@@ -403,7 +403,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
             }
 
             fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['بخش', 'شاخص', 'تعداد']);
+            fputcsv($stream, ['بخش', 'شاخص', 'مقدار']);
             $metrics = [
                 'totalOrders' => 'کل سفارش‌های سرویس',
                 'openOrders' => 'سفارش‌های باز',
