@@ -926,3 +926,13 @@ This section records work performed after the original isolated-branch implement
 - Added a shared design-system regression test that locks each primitive family to the 44px minimum.
 - Changes are sizing-only. Menu selection, keyboard navigation, item semantics, toggle state and application behavior are unchanged.
 - Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security validation remain required.
+
+
+## Assistant 2 UX — Locale-aware Feature Discovery search — 2026-12-26
+
+- Extracted Feature Discovery search normalization into a focused reusable utility.
+- Search now normalizes Unicode compatibility forms, Arabic/Persian Yeh and Kaf variants, Arabic tatweel/diacritics, zero-width and bidi formatting characters, and Latin combining accents while preserving ordinary word boundaries.
+- Added behavioral regression coverage for Persian keyboard variants, hidden formatting characters, Arabic vowel marks and accented Latin terms.
+- Corrected the Feature Discovery test module's missing strict-assert import so its assertions execute rather than failing with an undefined identifier.
+- Search ranking, route catalogue, permissions, shortcuts, pin/recent preferences and telemetry behavior remain unchanged.
+- Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required.
