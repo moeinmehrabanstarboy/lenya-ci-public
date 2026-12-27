@@ -3873,3 +3873,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - `main` remains at `0339f608ea3055254128e7008210a1311838a14d` and was not modified.
 - CI: security audit run `52034453472` succeeded. MySQL run `52034453489` had its migration apply step cancelled by workflow cancellation, but its explicit migration rollback/reapply step completed successfully; the full MySQL Laravel suite was skipped. SQLite/PHPUnit run `52034453475` is still executing the full PHPUnit suite; no pass/failure is claimed. A new Industry Pack validation run `52034781806` is pending on the latest documentation head.
 - No local PHP/Composer/Node/MySQL or WAMP/browser execution was performed. Owner RTL/responsive/keyboard/accessibility acceptance remains outstanding.
+
+
+## Feature branch continuation — streamed export and CI follow-up — 2026-12-27
+
+- Implementation/test commit: `ecd50c6c7648b7da6ed337a5dcd41d71f90bb86e` (`fix(industry): repair rollback and rental export CI`). The branch remains `feature/lenya-industry-pack-platform`; no change was made to `development` or `main`.
+- Changes in that commit: corrected the rollback index order for the composite restaurant settlement FK; fixed CarbonImmutable names in rental report exports; re-established and restored request-scoped tenant context inside fixed-asset streamed CSV callbacks; fixed tenant context assumptions in finance/procurement tests after streamed HTTP responses; made rental calendar assertions order-independent; fixed the booked-asset revision assertion; and made the inventory export regression use server-generated persisted SKUs. The frontend Car Wash contract line was wrapped for the 80-column formatter.
+- Exact-head CI for `ecd50c6`: Industry SQLite focused PHPUnit passed; security audit passed. Industry MySQL migration/rollback, static/frontend/OpenAPI/build, Operations MySQL full suite, and the general PHPUnit quality job were still running when inspected. No pass is claimed for any unfinished job. These runs are superseded by the following formatting cleanup commit.
+- During diff review, whitespace and the closing-brace indentation in the fixed-asset stream callback were normalized in this follow-up. The change is formatting-only; its tenant-context restore and output behavior are unchanged.
+- No local PHP, Node, Composer, MySQL, WAMP, or browser tests were run from this session. The branch is not ready to merge until exact-head CI is green and owner WAMP/browser RTL, responsive, keyboard and accessibility acceptance is complete.
+- PR #174 remains open and Draft. No merge, rebase or cherry-pick was performed. Keep the feature branch isolated from `development` and `main`.
+- Next: verify current-head formatting, focused and full MySQL tests, migration rollback/reapply, frontend contracts/build, and all exact-head CI outcomes; append the actual results here.

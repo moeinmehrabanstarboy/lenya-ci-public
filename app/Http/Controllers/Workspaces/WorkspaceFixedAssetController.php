@@ -779,10 +779,10 @@ final class WorkspaceFixedAssetController extends Controller
                     if (preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1) {
                         $text = "'".$text;
                     }
-    
+
                     return $text;
                 };
-    
+
                 fwrite($stream, "\xEF\xBB\xBF");
                 fputcsv($stream, [
                     'عنوان جلسه',
@@ -803,7 +803,7 @@ final class WorkspaceFixedAssetController extends Controller
                     'تعیین تکلیف توسط',
                     'زمان تعیین تکلیف',
                 ]);
-    
+
                 foreach (FixedAssetStocktakeItem::query()
                     ->with(['counter:id,name', 'observedCustodian:id,name', 'resolver:id,name'])
                     ->where('tenant_id', $tenant->getKey())
@@ -857,7 +857,7 @@ final class WorkspaceFixedAssetController extends Controller
                         $safe($item->resolver?->name),
                         $safe($item->resolved_at?->toIso8601String()),
                     ]);
-                    }
+                }
             } finally {
                 if (is_resource($stream)) {
                     fclose($stream);
