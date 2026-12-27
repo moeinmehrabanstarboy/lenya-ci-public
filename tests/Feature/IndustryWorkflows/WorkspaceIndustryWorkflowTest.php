@@ -8280,6 +8280,36 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'submitted',
         );
 
+        $invalidLabor = $makeLabor(
+            'INVALID-MISSING-END',
+            $branch,
+            $inServiceOrder->reference,
+            'testing',
+            'PRIVATE-LABOR-TECHNICIAN-INVALID',
+            now()->subHours(3)->format('Y-m-d H:i:s'),
+            now()->subHours(2)->format('Y-m-d H:i:s'),
+            0,
+            'approved',
+        );
+        $invalidLaborDetails = json_decode(
+            (string) DB::table('industry_workflow_items')
+                ->where('id', $invalidLabor->getKey())
+                ->value('details'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $invalidLaborDetails['ended_at'] = '';
+        DB::table('industry_workflow_items')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('id', $invalidLabor->getKey())
+            ->update([
+                'details' => json_encode($invalidLaborDetails, JSON_THROW_ON_ERROR),
+                'updated_at' => now(),
+            ]);
+
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دیگر خدمات خودرو',
             'code' => 'AUTOSERVICEANALYTICS02',
@@ -8320,9 +8350,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(0, $analytics['missingDeliveryEvidence']);
         $this->assertSame(1, $analytics['overduePromisedOrders']);
         $this->assertSame(1, $analytics['submittedLaborEntries']);
-        $this->assertSame(2, $analytics['approvedLaborEntries']);
+        $this->assertSame(3, $analytics['approvedLaborEntries']);
         $this->assertSame(165, $analytics['approvedLaborMinutes']);
-        $this->assertSame(0, $analytics['invalidApprovedLaborEntries']);
+        $this->assertSame(1, $analytics['invalidApprovedLaborEntries']);
         $laborByType = collect($analytics['approvedLaborByWorkType'])->keyBy('workType');
         $this->assertSame(1, $laborByType['inspection']['approvedEntries']);
         $this->assertSame(60, $laborByType['inspection']['approvedMinutes']);
@@ -8340,7 +8370,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'PRIVATE-TECHNICIAN-NAME',
             'PRIVATE-LABOR-TECHNICIAN-ONE',
             'PRIVATE-LABOR-TECHNICIAN-TWO',
+            'PRIVATE-LABOR-TECHNICIAN-INVALID',
             'PRIVATE-LABOR-SUMMARY-APPROVED-INSPECTION',
+            'PRIVATE-LABOR-SUMMARY-INVALID-MISSING-END',
             'PRIVATE-OTHER-BRANCH-TECHNICIAN',
             'AUTOSERVICEANALYTICS02',
         ] as $privateValue) {
@@ -8358,6 +8390,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $csv = $csvResponse->streamedContent();
         $this->assertStringContainsString('موعد تحویل گذشته', $csv);
         $this->assertStringContainsString('ثبت زمان تأییدشده', $csv);
+        $this->assertStringContainsString('ثبت تأییدشده با زمان نامعتبر', $csv);
         $this->assertStringContainsString('دقایق تأییدشده', $csv);
         $this->assertStringContainsString('بازرسی', $csv);
         $this->assertStringNotContainsString('PRIVATE', $csv);
