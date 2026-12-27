@@ -1771,11 +1771,10 @@ export default function HospitalityLiveOperations() {
                                         required
                                         maxLength={120}
                                         value={typeName}
-                                        onChange={(event) = aria-describedby="hospitality-room-type-guidance">
+                                        onChange={(event) =>
                                             setTypeName(event.target.value)
                                         }
-                                        className="h-11 rounded-md border bg-background px-3"
-                                    />
+                                        className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-room-type-guidance" />
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     ظرفیت نفر
@@ -1785,36 +1784,33 @@ export default function HospitalityLiveOperations() {
                                         min={1}
                                         max={300}
                                         value={typeCapacity}
-                                        onChange={(event) = aria-describedby="hospitality-room-type-guidance">
+                                        onChange={(event) =>
                                             setTypeCapacity(event.target.value)
                                         }
-                                        className="h-11 rounded-md border bg-background px-3"
-                                    />
+                                        className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-room-type-guidance" />
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     چیدمان تخت
                                     <input
                                         maxLength={180}
                                         value={bedConfiguration}
-                                        onChange={(event) = aria-describedby="hospitality-room-type-guidance">
+                                        onChange={(event) =>
                                             setBedConfiguration(
                                                 event.target.value,
                                             )
                                         }
                                         placeholder="مثلاً یک تخت دونفره"
-                                        className="h-11 rounded-md border bg-background px-3"
-                                    />
+                                        className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-room-type-guidance" />
                                 </label>
                                 <label className="grid gap-1 text-sm sm:col-span-2">
                                     امکانات (با ویرگول جدا کنید)
                                     <input
                                         value={typeAmenities}
-                                        onChange={(event) = aria-describedby="hospitality-room-type-guidance">
+                                        onChange={(event) =>
                                             setTypeAmenities(event.target.value)
                                         }
                                         placeholder="پارکینگ، صبحانه، اینترنت"
-                                        className="h-11 rounded-md border bg-background px-3"
-                                    />
+                                        className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-room-type-guidance" />
                                 </label>
                                 <label className="grid gap-1 text-sm sm:col-span-2">
                                     توضیحات
@@ -1822,13 +1818,12 @@ export default function HospitalityLiveOperations() {
                                         maxLength={1000}
                                         rows={2}
                                         value={typeDescription}
-                                        onChange={(event) = aria-describedby="hospitality-room-type-guidance">
+                                        onChange={(event) =>
                                             setTypeDescription(
                                                 event.target.value,
                                             )
                                         }
-                                        className="rounded-md border bg-background px-3 py-2"
-                                    />
+                                        className="rounded-md border bg-background px-3 py-2" aria-describedby="hospitality-room-type-guidance" />
                                 </label>
                                 <Button
                                     type="submit"
@@ -1881,11 +1876,10 @@ export default function HospitalityLiveOperations() {
                                     <select
                                         required
                                         value={roomTypeId}
-                                        onChange={(event) = aria-describedby="hospitality-room-guidance">
+                                        onChange={(event) =>
                                             setRoomTypeId(event.target.value)
                                         }
-                                        className="h-11 rounded-md border bg-background px-3"
-                                    >
+                                        className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-room-guidance">
                                         <option value="">انتخاب نوع</option>
                                         {props.roomTypes
                                             .filter((type) => type.is_active)
@@ -1906,33 +1900,30 @@ export default function HospitalityLiveOperations() {
                                         required
                                         maxLength={40}
                                         value={roomNumber}
-                                        onChange={(event) = aria-describedby="hospitality-room-guidance">
+                                        onChange={(event) =>
                                             setRoomNumber(event.target.value)
                                         }
-                                        className="h-11 rounded-md border bg-background px-3"
-                                    />
+                                        className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-room-guidance" />
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     طبقه / ساختمان
                                     <input
                                         maxLength={60}
                                         value={roomFloor}
-                                        onChange={(event) = aria-describedby="hospitality-room-guidance">
+                                        onChange={(event) =>
                                             setRoomFloor(event.target.value)
                                         }
-                                        className="h-11 rounded-md border bg-background px-3"
-                                    />
+                                        className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-room-guidance" />
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     یادداشت داخلی
                                     <input
                                         maxLength={2000}
                                         value={roomNote}
-                                        onChange={(event) = aria-describedby="hospitality-room-guidance">
+                                        onChange={(event) =>
                                             setRoomNote(event.target.value)
                                         }
-                                        className="h-11 rounded-md border bg-background px-3"
-                                    />
+                                        className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-room-guidance" />
                                 </label>
                                 <Button
                                     type="submit"
@@ -2047,13 +2038,12 @@ export default function HospitalityLiveOperations() {
                                             <select
                                                 required
                                                 value={rateRoomType}
-                                                onChange={(event) = aria-describedby="hospitality-rate-guidance">
+                                                onChange={(event) =>
                                                     setRateRoomType(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-11 rounded-md border bg-background px-3"
-                                            >
+                                                className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-rate-guidance">
                                                 <option value="">
                                                     انتخاب نوع
                                                 </option>
@@ -2078,13 +2068,12 @@ export default function HospitalityLiveOperations() {
                                                 required
                                                 maxLength={120}
                                                 value={rateName}
-                                                onChange={(event) = aria-describedby="hospitality-rate-guidance">
+                                                onChange={(event) =>
                                                     setRateName(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-11 rounded-md border bg-background px-3"
-                                            />
+                                                className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-rate-guidance" />
                                         </label>
                                         <label className="grid gap-1 text-sm">
                                             نرخ هر شب ({workspace.currency})
@@ -2104,13 +2093,12 @@ export default function HospitalityLiveOperations() {
                                                 min={1}
                                                 max={300}
                                                 value={maxOccupancy}
-                                                onChange={(event) = aria-describedby="hospitality-rate-guidance">
+                                                onChange={(event) =>
                                                     setMaxOccupancy(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-11 rounded-md border bg-background px-3"
-                                            />
+                                                className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-rate-guidance" />
                                         </label>
                                         <label className="grid gap-1 text-sm">
                                             شروع اعتبار
@@ -2118,13 +2106,12 @@ export default function HospitalityLiveOperations() {
                                                 required
                                                 type="date"
                                                 value={rateValidFrom}
-                                                onChange={(event) = aria-describedby="hospitality-rate-guidance">
+                                                onChange={(event) =>
                                                     setRateValidFrom(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-11 rounded-md border bg-background px-3"
-                                            />
+                                                className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-rate-guidance" />
                                         </label>
                                         <label className="grid gap-1 text-sm">
                                             پایان اعتبار (اختیاری)
@@ -2132,13 +2119,12 @@ export default function HospitalityLiveOperations() {
                                                 type="date"
                                                 min={rateValidFrom}
                                                 value={rateValidUntil}
-                                                onChange={(event) = aria-describedby="hospitality-rate-guidance">
+                                                onChange={(event) =>
                                                     setRateValidUntil(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-11 rounded-md border bg-background px-3"
-                                            />
+                                                className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-rate-guidance" />
                                         </label>
                                         <label className="grid gap-1 text-sm">
                                             حداقل شب
@@ -2148,13 +2134,12 @@ export default function HospitalityLiveOperations() {
                                                 min={1}
                                                 max={365}
                                                 value={minimumNights}
-                                                onChange={(event) = aria-describedby="hospitality-rate-guidance">
+                                                onChange={(event) =>
                                                     setMinimumNights(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-11 rounded-md border bg-background px-3"
-                                            />
+                                                className="h-11 rounded-md border bg-background px-3" aria-describedby="hospitality-rate-guidance" />
                                         </label>
                                         <Button
                                             type="submit"
