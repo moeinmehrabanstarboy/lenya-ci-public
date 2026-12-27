@@ -24,7 +24,7 @@ return new class extends Migration
     {
         if (Schema::hasTable('operations_purchase_return_items')
             && DB::table('operations_purchase_return_items')->whereNotNull('purchase_receipt_item_id')->exists()) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'Purchase return receipt allocations are immutable reconciliation evidence; retain or export them before rollback.',
             );
         }
