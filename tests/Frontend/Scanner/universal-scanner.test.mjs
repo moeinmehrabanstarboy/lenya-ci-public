@@ -298,6 +298,17 @@ test('keyboard wedge adapter resets human-paced or modifier key sequences', () =
     assert.equal(adapter.push('Tab', 300).scan, null);
 });
 
+test('keyboard wedge adapter ignores OS auto-repeat instead of duplicating scan characters', () => {
+    const adapter = new KeyboardWedgeAdapter();
+    assert.equal(adapter.push('A', 100).buffer, 'A');
+
+    const repeated = adapter.push('A', 110, { repeat: true });
+    assert.equal(repeated.handled, true);
+    assert.equal(repeated.buffer, '');
+    assert.equal(repeated.scan, null);
+    assert.equal(adapter.push('B', 120).buffer, 'B');
+});
+
 test('keyboard wedge adapter clamps oversized minimum and maximum payload lengths', () => {
     const adapter = new KeyboardWedgeAdapter({ minLength: 600, maxLength: 700 });
 
