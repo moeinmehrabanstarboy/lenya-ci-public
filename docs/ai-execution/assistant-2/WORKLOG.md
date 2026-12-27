@@ -632,3 +632,13 @@
 - No report filters, queries, aggregation, permission, tenant isolation, export or persistence behavior changed.
 - Exact-head formatting, frontend suite/build, Browser/Axe and Security still require verification.
 - NEXT_ACTION: continue the remaining route-specific guide and accessibility audit.
+
+
+## Assistant 2 UX — Workspace Organization contextual guidance — 2026-12-26
+
+- Workspace Organization route now has a dedicated Spotlight for the existing header, identity/legal, contact, address, local/monetary policy, status, review and save steps.
+- Reused the optional `OrganizationSection.tourTarget` on all six collapsible sections; added a stable target to the existing save button.
+- Added exact route/article/help-guide regression coverage and verifies that the page remains guarded by the controller's existing `assertCanManage` authorization.
+- No backend access control, organization validation, currencies, rounding policy, status or persistence changed.
+- Exact-head Oxfmt, frontend suite/build, Browser/Axe and Security checks remain required.
+- NEXT_ACTION: continue the workspace/admin contextual coverage and final keyboard/mobile acceptance.
