@@ -4568,17 +4568,47 @@ class SharedOperationsService
                 ? (string) $sourceBalance->valuation_currency
                 : null;
 
+            $outMovementKey = hash('sha256', $idempotencyKey.':out');
+            $inMovementKey = hash('sha256', $idempotencyKey.':in');
             $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $fromWarehouseId,
-                '-'.$quantity, hash('sha256', $idempotencyKey.':out'), $actor->id,
+                '-'.$quantity, $outMovementKey, $actor->id,
                 'transfer_out', 'warehouse_transfer', $transferId, $reason, null, null,
                 $enteredQuantity, (int) $conversion['source_unit']->id, $conversion['factor'],
             );
             $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $toWarehouseId,
-                $quantity, hash('sha256', $idempotencyKey.':in'), $actor->id,
+                $quantity, $inMovementKey, $actor->id,
                 'transfer_in', 'warehouse_transfer', $transferId, $reason, $transferUnitCost, $transferCurrency,
                 $enteredQuantity, (int) $conversion['source_unit']->id, $conversion['factor'],
+            );
+
+            $outMovementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $outMovementKey)
+                ->value('id');
+            $inMovementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $inMovementKey)
+                ->value('id');
+
+            if ($outMovementId < 1 || $inMovementId < 1) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'گردش‌های موجودی انتقال برای ثبت ردیابی پیدا نشدند.',
+                ]);
+            }
+
+            app(InventoryTraceabilityService::class)->mirrorWarehouseTransfer(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $fromWarehouseId,
+                $toWarehouseId,
+                $outMovementId,
+                $inMovementId,
+                $actor,
             );
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.transferred', 'operations_inventory_transfer', $transferId, [
