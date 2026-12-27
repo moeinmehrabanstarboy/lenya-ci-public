@@ -145,46 +145,7 @@ BEGIN
 END;
 SQL);
 
-            DB::unprepared(<<<'SQL'
-CREATE TRIGGER fin_commerce_settlement_refund_source_insert
-BEFORE INSERT ON financial_commerce_settlement_line_matches
-FOR EACH ROW
-BEGIN
-    IF NEW.source_type = 'credit_note'
-        AND NEW.credit_note_id IS NOT NULL
-        AND EXISTS (
-            SELECT 1
-            FROM financial_commerce_settlement_line_matches AS existing
-            INNER JOIN financial_receivable_credit_note_refunds AS refunds
-                ON refunds.id = existing.credit_note_refund_id
-                AND refunds.tenant_id = existing.tenant_id
-                AND refunds.workspace_id = existing.workspace_id
-            WHERE existing.tenant_id = NEW.tenant_id
-                AND existing.workspace_id = NEW.workspace_id
-                AND existing.source_type = 'credit_note_refund'
-                AND refunds.credit_note_id = NEW.credit_note_id
-        ) THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'commerce settlement refund source already matched';
-    ELSEIF NEW.source_type = 'credit_note_refund'
-        AND NEW.credit_note_refund_id IS NOT NULL
-        AND EXISTS (
-            SELECT 1
-            FROM financial_receivable_credit_note_refunds AS refunds
-            INNER JOIN financial_commerce_settlement_line_matches AS existing
-                ON existing.tenant_id = refunds.tenant_id
-                AND existing.workspace_id = refunds.workspace_id
-                AND existing.credit_note_id = refunds.credit_note_id
-            WHERE refunds.id = NEW.credit_note_refund_id
-                AND refunds.tenant_id = NEW.tenant_id
-                AND refunds.workspace_id = NEW.workspace_id
-                AND existing.source_type = 'credit_note'
-        ) THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'commerce settlement refund source already matched';
-    END IF;
-END
-SQL);
+            
 
             DB::unprepared(<<<'SQL'
 CREATE TRIGGER fin_commerce_settlement_bank_transaction_update
@@ -242,6 +203,47 @@ BEGIN
     ) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'commerce settlement bank match scope or payout mismatch';
+    END IF;
+END
+SQL);
+
+DB::unprepared(<<<'SQL'
+CREATE TRIGGER fin_commerce_settlement_refund_source_insert
+BEFORE INSERT ON financial_commerce_settlement_line_matches
+FOR EACH ROW
+BEGIN
+    IF NEW.source_type = 'credit_note'
+        AND NEW.credit_note_id IS NOT NULL
+        AND EXISTS (
+            SELECT 1
+            FROM financial_commerce_settlement_line_matches AS existing
+            INNER JOIN financial_receivable_credit_note_refunds AS refunds
+                ON refunds.id = existing.credit_note_refund_id
+                AND refunds.tenant_id = existing.tenant_id
+                AND refunds.workspace_id = existing.workspace_id
+            WHERE existing.tenant_id = NEW.tenant_id
+                AND existing.workspace_id = NEW.workspace_id
+                AND existing.source_type = 'credit_note_refund'
+                AND refunds.credit_note_id = NEW.credit_note_id
+        ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'commerce settlement refund source already matched';
+    ELSEIF NEW.source_type = 'credit_note_refund'
+        AND NEW.credit_note_refund_id IS NOT NULL
+        AND EXISTS (
+            SELECT 1
+            FROM financial_receivable_credit_note_refunds AS refunds
+            INNER JOIN financial_commerce_settlement_line_matches AS existing
+                ON existing.tenant_id = refunds.tenant_id
+                AND existing.workspace_id = refunds.workspace_id
+                AND existing.credit_note_id = refunds.credit_note_id
+            WHERE refunds.id = NEW.credit_note_refund_id
+                AND refunds.tenant_id = NEW.tenant_id
+                AND refunds.workspace_id = NEW.workspace_id
+                AND existing.source_type = 'credit_note'
+        ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'commerce settlement refund source already matched';
     END IF;
 END
 SQL);

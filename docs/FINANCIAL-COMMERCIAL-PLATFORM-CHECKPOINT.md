@@ -4612,3 +4612,11 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Next: repair the two invalid test fixtures by separating fee lines; diagnose and fix why the MySQL refund-source trigger did not reject the cross-representation insert; rerun exact-head MySQL and SQLite quality suites plus rollback/reapply; then resume the financial/commercial matrix.
 - Official tax rules/vectors, production HSM/KMS, authorized provider sandbox, legal retention confirmation, real restore/RPO/RTO evidence and SLA remain owner/customer-evidence gates. Do not mark the branch merge-ready until CI, topology and the incorrect PR target are resolved under explicit owner direction.
 - `main` and `development` remain unchanged by this triage; no merge was performed.
+
+
+### Exact-head MySQL settlement regression triage — 2026-12-27
+
+- MySQL 8.4 run `52032608958` completed all migrations and migration rollback/reapply, then ran 2,153 tests / 25,184 assertions: 3 failed, 3 skipped. Security Audit `52032608962` succeeded. SQLite run `52032608956` was still pending at last poll.
+- The two bank-payout regression fixtures used a `sale` line carrying a fee, contrary to the settlement contract which requires fees to be separate `fee` lines. Corrected both fixtures to a fee-free sale of 9.0000 against a 9.0000 payout.
+- Root cause of the MySQL refund-source regression: the MySQL-specific `fin_commerce_settlement_refund_source_insert` trigger block had been placed inside the SQLite driver branch, so MySQL never installed the cross-representation guard. Moved the MySQL DDL into the MySQL branch; the SQLite trigger remains in the SQLite branch.
+- Next: run exact-head SQLite/MySQL and Security Audit after this correction. The prior 2,153/3-failure MySQL result is historical and does not validate the corrected code. Do not mark the branch merge-ready until corrected CI passes and PR #180's base/history divergence is resolved with owner authorization.
