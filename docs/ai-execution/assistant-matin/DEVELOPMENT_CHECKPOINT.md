@@ -455,3 +455,24 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Mission estimate approximately **81%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movements; full GS1 application-identifier/edge fixture suite; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: inspect exact-head CI when listed; fix only reproducible failures; continue scanner field/session lifecycle, HID input reliability, GS1 validation and accessibility. Do not build a parallel stock ledger on the stale diverged branch; deep traceability requires reconciling with current immutable inventory contracts after owner authorization.
 - Git invariants: work only on `feature/lenya-universal-scanner`; no edits to `main`, no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## GS1 two-digit year century resolution — 2026-12-26
+
+- Fix commit `976ad84ce023b3ceaf85e21daafa924c9d50ce94`: JavaScript GS1 dates now resolve the two-digit year relative to the current UTC year, following GS1 General Specifications §7.12. The parser accepts an optional `{ currentYear }` reference to support deterministic date tests; production defaults to the current UTC year.
+- PHP implementation commit `517bbce29e23c6deb70fbaeaf199fb6a0f1e4eb6`: `BarcodeValue::parseGs1()` uses the same relative century rule, defaulting to current UTC year and accepting an optional reference year for deterministic tests. Both fixed date AIs and date-time AI validation share the same century resolution.
+- JavaScript regression commit `9ac6154065e82dd023d178a8a597e5b17ced4aa6` and PHP regression commit `2e2dc6c788922c3af4694084908fc597269e23cc` cover leap-year behavior around 2000, 2076 and 2100. Date-time coverage was extended in commits `15b32ac0449f6b44cfaef68f7b23c13dd40b4a30` and `45748e833b46dff68918ec32914e8913ae6dc03c`.
+- Official rule reference: GS1 General Specifications Release 26.0, §7.12 “Determination of century”, ratified Jan 2026: `https://ref.gs1.org/standards/genspecs/`. The rule allows dates from 49 years in the past to 50 years in the future; differences +51..+99 mean previous century and -50..-99 mean next century.
+- Static test inspection after updates: `tests/Unit/Operations/BarcodeValueTest.php` has 15 test methods and no duplicate names; `tests/Frontend/Scanner/universal-scanner.test.mjs` has 35 declarations and no duplicate names. This is not a test execution result.
+
+### Exact-head CI
+- Latest exact SHA: `45748e833b46dff68918ec32914e8913ae6dc03c`.
+- Tests run `52029512601`: pending.
+- Operations MySQL run `52029512596`: in progress.
+- Security Audit run `52029512668`: pending.
+- No test suite pass is claimed; local PHPUnit/Node/build/typecheck/browser/hardware tests were not run in this GitHub connector-only session.
+
+### Branch coordination
+- Current live compare: feature is **127 commits ahead / 28 behind** `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged; no merge/rebase/cherry-pick is authorized. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Weighted progress estimate approximately **82%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movements; broaden GS1 accepted-AI fixtures and edge cases; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: inspect exact-head CI and repair reproduced failures; continue self-contained GS1, scan queue, HID, camera and accessibility improvements. Defer lot genealogy schema integration until the owner authorizes reconciliation with newer inventory contracts on `development`.
+- Git invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
