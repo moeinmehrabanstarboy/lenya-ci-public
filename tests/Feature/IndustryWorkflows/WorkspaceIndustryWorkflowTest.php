@@ -8203,6 +8203,106 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('queued', $first->fresh()->status);
     }
 
+    public function test_car_wash_report_aggregates_branch_schedule_and_hides_vehicle_and_staff_details(): void
+    {
+        [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.car_wash');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $today = now()->startOfDay();
+
+        $makeOrder = function (
+            string $suffix,
+            ?string $scheduledAt,
+            ?int $duration,
+        ) use ($service, $workspace, $branch, $owner): IndustryWorkflowItem {
+            $details = [
+                'vehicle_plate' => 'PRIVATE-PLATE-'.$suffix,
+                'vehicle_type' => 'سواری',
+                'service_name' => 'شست‌وشوی گزارش '.$suffix,
+                'bay_name' => 'PRIVATE-BAY-'.$suffix,
+                'wash_staff_reference' => 'PRIVATE-STAFF-'.$suffix,
+            ];
+
+            if ($scheduledAt !== null) {
+                $details['scheduled_at'] = $scheduledAt;
+            }
+            if ($duration !== null) {
+                $details['duration_minutes'] = $duration;
+            }
+
+            return $service->create($workspace, $branch, $owner, [
+                'record_type' => 'service_order',
+                'title' => 'پرونده محرمانه کارواش '.$suffix,
+                'idempotency_key' => 'industry-workflow.car-wash-report-'.$suffix.'.0001',
+                'details' => $details,
+            ]);
+        };
+
+        $makeOrder('PAST', $today->copy()->subDay()->toDateTimeString(), 45);
+        $makeOrder('WEEK', $today->copy()->addDays(5)->toDateTimeString(), 60);
+
+        $withoutSchedule = $makeOrder('ASSIGNED', null, null);
+        $service->transition(
+            $workspace,
+            $branch,
+            $withoutSchedule,
+            $owner,
+            'assigned',
+            1,
+            'industry-workflow.car-wash-report-assigned.0001',
+        );
+
+        $cancelled = $makeOrder('CANCELLED', $today->copy()->subDays(2)->toDateTimeString(), 30);
+        $service->transition(
+            $workspace,
+            $branch,
+            $cancelled,
+            $owner,
+            'cancelled',
+            1,
+            'industry-workflow.car-wash-report-cancelled.0001',
+        );
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر کارواش',
+            'code' => 'CARWASHREPORT02',
+        ]);
+        $otherBranchOrder = $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'service_order',
+            'title' => 'پرونده شعبه دیگر',
+            'idempotency_key' => 'industry-workflow.car-wash-report-other-branch.0001',
+            'details' => [
+                'vehicle_plate' => 'PRIVATE-OTHER-BRANCH',
+                'vehicle_type' => 'سواری',
+                'service_name' => 'شست‌وشوی شعبه دیگر',
+                'bay_name' => 'PRIVATE-OTHER-BAY',
+                'wash_staff_reference' => 'PRIVATE-OTHER-STAFF',
+                'scheduled_at' => $today->copy()->subDays(3)->toDateTimeString(),
+                'duration_minutes' => 60,
+            ],
+        ]);
+        $this->assertSame((int) $otherBranch->getKey(), (int) $otherBranchOrder->branch_id);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $analytics = $report['carWashAnalytics'];
+
+        $this->assertNotNull($analytics);
+        $this->assertSame(4, $analytics['totalOrders']);
+        $this->assertSame(2, $analytics['queuedOrders']);
+        $this->assertSame(1, $analytics['assignedOrders']);
+        $this->assertSame(1, $analytics['cancelledOrders']);
+        $this->assertSame(1, $analytics['overdueScheduledOrders']);
+        $this->assertSame(1, $analytics['upcoming7Days']);
+        $this->assertSame(1, $analytics['missingScheduledAtAfterAssignment']);
+        $this->assertSame(0, $analytics['scheduledWithoutDuration']);
+        $this->assertSame(0, $analytics['invalidScheduledAt']);
+
+        $analyticsJson = json_encode($analytics, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('PRIVATE-PLATE-', $analyticsJson);
+        $this->assertStringNotContainsString('PRIVATE-BAY-', $analyticsJson);
+        $this->assertStringNotContainsString('PRIVATE-STAFF-', $analyticsJson);
+        $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH', $analyticsJson);
+    }
+
     public function test_insurance_operational_report_is_branch_scoped_and_never_exposes_money_or_policy_references(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.insurance_agency');
