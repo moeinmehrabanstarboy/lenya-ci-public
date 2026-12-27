@@ -44,6 +44,18 @@ const bankReconciliationPage = readFileSync(
     ),
     'utf8',
 );
+const budgetsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/budgets/index.tsx'),
+    'utf8',
+);
+const dataExchangeImportPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/data-exchange/import.tsx'),
+    'utf8',
+);
+const dataExchangePage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/data-exchange/index.tsx'),
+    'utf8',
+);
 const financialAccountsPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/financial-accounts/index.tsx',
@@ -3364,6 +3376,9 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['Announcement inbox', announcementInboxPage],
         ['Account privacy', accountPrivacyPage],
         ['AI assistant composer', assistantComposer],
+        ['Budgets', budgetsPage],
+        ['Data exchange import', dataExchangeImportPage],
+        ['Data exchange', dataExchangePage],
     ];
     const interactiveTags = new Set([
         'input',

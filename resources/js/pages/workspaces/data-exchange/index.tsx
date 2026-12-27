@@ -338,7 +338,7 @@ export default function DataExchangeIndex({
                                         ? 'import-resource-error'
                                         : undefined
                                 }
-                                className="h-10 w-full rounded-md border bg-background px-3"
+                                className="h-11 w-full rounded-md border bg-background px-3"
                             >
                                 {Object.entries(resources).map(
                                     ([key, resource]) => (
@@ -474,7 +474,7 @@ export default function DataExchangeIndex({
                                             ? 'export-resource-error'
                                             : undefined
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     {Object.entries(exportResources).map(
                                         ([key, resource]) => (
@@ -531,7 +531,7 @@ export default function DataExchangeIndex({
                                         exportForm.data.resource_key ===
                                         'workspace_bundle'
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     <option value="xlsx">Excel (XLSX)</option>
                                     <option value="csv">CSV</option>
@@ -589,7 +589,7 @@ export default function DataExchangeIndex({
                                                 ? 'export-branch-error'
                                                 : undefined
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        className="h-11 w-full rounded-md border bg-background px-3"
                                     >
                                         <option value="">همه شعب مجاز</option>
                                         {branches.map((branch) => (

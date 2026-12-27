@@ -391,7 +391,7 @@ export default function DataImportReview({
                                                         ? `mapping-${field}-error`
                                                         : undefined
                                                 }
-                                                className="h-10 w-full rounded-md border bg-background px-3"
+                                                className="h-11 w-full rounded-md border bg-background px-3"
                                             >
                                                 <option value="">
                                                     عدم نگاشت
@@ -461,7 +461,7 @@ export default function DataImportReview({
                                             ? 'duplicate-policy-error'
                                             : undefined
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     <option value="skip">
                                         رد کردن و حفظ رکورد موجود

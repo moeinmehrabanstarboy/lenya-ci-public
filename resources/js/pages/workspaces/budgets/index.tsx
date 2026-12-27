@@ -492,7 +492,7 @@ export default function WorkspaceBudgets({
                                 {currencies.length > 0 ? (
                                     <select
                                         id="currency"
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         value={form.data.currency}
                                         aria-invalid={Boolean(
                                             budgetValidation.errors.currency ||
@@ -653,7 +653,7 @@ export default function WorkspaceBudgets({
                                 </Label>
                                 <select
                                     id="branch_id"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     value={form.data.branch_id}
                                     aria-invalid={Boolean(
                                         budgetValidation.errors.branch_id ||
