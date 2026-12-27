@@ -138,8 +138,15 @@ test('GS1 two-digit dates use the current-century rolling window', () => {
         parseGs1ElementString('(17)760229', { currentYear: 2076 }),
         { '17': '760229' },
     );
+    assert.deepEqual(
+        parseGs1ElementString('(8008)000229143015', { currentYear: 2026 }),
+        { '8008': '000229143015' },
+    );
     assert.throws(() =>
         parseGs1ElementString('(17)000229', { currentYear: 2076 }),
+    );
+    assert.throws(() =>
+        parseGs1ElementString('(8008)000229143015', { currentYear: 2076 }),
     );
 });
 
