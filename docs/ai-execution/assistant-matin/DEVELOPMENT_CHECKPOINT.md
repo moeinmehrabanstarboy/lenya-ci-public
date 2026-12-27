@@ -971,3 +971,13 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Static source test declarations after this change: 56 scanner-core unit tests and 34 scanner integration contracts. These are counts from source, not executed runtime results.
 - Previous exact-head test and MySQL Actions were cancelled as the branch advanced concurrently; the security-audit passed on an ancestor SHA only. No full-suite pass is claimed for this patch.
 - Development observed while preparing this patch: `c762519e4c57cd521731a87fe73b1428476557d1`; main: `0339f608ea3055254128e7008210a1311838a14d` (unchanged). Continue only on this feature branch; exact-head Actions and hardware/browser/accessibility acceptance remain required.
+
+
+## Universal Scanner — reject lot/serial data as product aliases — 2026-12-26
+
+- Starting HEAD: `813ca01277d51d5193746e634033d2ab51069fdc`; branch: `feature/lenya-universal-scanner`.
+- Product barcode registration now accepts only primary GTIN identifiers (AIs 01/02/03) when a GS1 value is stored as a product-level alias. Lot, expiry, serial, measurement and other supplemental AIs are rejected at the authoritative PHP service boundary; the React manager gives the same early feedback. Resolver scans remain able to resolve the GTIN and return the full GS1 data to the local scan queue.
+- Added PHP unit coverage for primary versus supplemental AIs, a workspace service regression proving lot/expiry/serial aliases do not enter the registry, and a frontend contract for the UI/server boundary.
+- Static source declarations now: 27 PHP BarcodeValue tests, 13 scanner service feature tests, and 35 frontend scanner integration contracts. Not execution results.
+- Previous GS1 draft guards remain active: product/quantity-only forms reject supplemental metadata instead of silently flattening it. Persistent batch/serial genealogy and allocations against immutable inventory movements remain the next domain feature; history is still diverged from `development`, so no merge/rebase/cherry-pick is performed.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`. Exact-head CI and physical device/browser/accessibility acceptance remain required.

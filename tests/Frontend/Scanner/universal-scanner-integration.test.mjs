@@ -483,3 +483,11 @@ test('domain draft adapters reject unmapped GS1 metadata instead of silently dro
         scannerApply.indexOf("set(draftKey, accepted)"),
     );
 });
+
+
+test('product barcode aliases reject GS1 metadata that belongs to a lot or individual unit', () => {
+    assert.match(productBarcodeManager, /hasGs1SupplementalMetadata\(parseGs1ElementString\(prepared\.resolverValue\)\)/);
+    assert.match(productBarcodeManager, /فقط GTIN خالص را ثبت کنید/);
+    assert.match(operationsService, /BarcodeValue::hasSupplementalGs1Metadata\(BarcodeValue::parseGs1\(\$safeValue\)\)/);
+    assert.match(operationsService, /فقط GTIN خالص مجاز است/);
+});

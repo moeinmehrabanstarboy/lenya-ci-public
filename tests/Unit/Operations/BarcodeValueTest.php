@@ -692,4 +692,26 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_only_primary_gtin_application_identifiers_are_product_barcode_metadata(): void
+    {
+        self::assertFalse(BarcodeValue::hasSupplementalGs1Metadata([
+            '01' => '00036000291452',
+        ]));
+        self::assertFalse(BarcodeValue::hasSupplementalGs1Metadata([
+            '02' => '00036000291452',
+        ]));
+        self::assertTrue(BarcodeValue::hasSupplementalGs1Metadata([
+            '01' => '00036000291452',
+            '10' => 'LOT-42',
+        ]));
+        self::assertTrue(BarcodeValue::hasSupplementalGs1Metadata([
+            '01' => '00036000291452',
+            '17' => '251231',
+        ]));
+        self::assertTrue(BarcodeValue::hasSupplementalGs1Metadata([
+            '01' => '00036000291452',
+            '21' => 'SERIAL-001',
+        ]));
+    }
+
 }

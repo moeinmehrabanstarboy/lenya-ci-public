@@ -6276,6 +6276,15 @@ class SharedOperationsService
                     'value' => 'شناسه‌های داخلی GS1 به‌تنهایی در کاتالوگ کالا ثبت نمی‌شوند.',
                 ]);
             }
+
+            if (($prepared['is_gs1'] ?? false) === true
+                && preg_match('/^\d{14}$/', $safeValue) !== 1
+                && BarcodeValue::hasSupplementalGs1Metadata(BarcodeValue::parseGs1($safeValue))) {
+                throw ValidationException::withMessages([
+                    'value' => 'برای ثبت بارکد محصول فقط GTIN خالص مجاز است؛ شناسه‌های دارای بچ، سریال، تاریخ یا ویژگی تکمیلی باید در گردش ردیابی کالا ثبت شوند.',
+                ]);
+            }
+
             $value = BarcodeValue::assertValid($safeValue, $data['format'] ?? null);
             $format = BarcodeValue::canonicalFormat($data['format'] ?? null);
             $key = $data['idempotency_key'] ?? null;

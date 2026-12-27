@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { prepareGs1ResolverValue } from '@/lib/universal-scanner-core.mjs';
+import {
+    hasGs1SupplementalMetadata,
+    parseGs1ElementString,
+    prepareGs1ResolverValue,
+} from '@/lib/universal-scanner-core.mjs';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -146,6 +150,16 @@ export default function ProductBarcodeManager({
         let redactedInternalAis = false;
         try {
             const prepared = prepareGs1ResolverValue(normalized, barcodeFormat);
+            if (
+                prepared.isGs1 &&
+                prepared.resolverValue !== null &&
+                !/^\d{14}$/u.test(prepared.resolverValue) &&
+                hasGs1SupplementalMetadata(parseGs1ElementString(prepared.resolverValue))
+            ) {
+                throw new Error(
+                    'این شناسه شامل بچ، سریال، تاریخ یا ویژگی تکمیلی GS1 است و نمی‌تواند بارکد ثابت محصول باشد؛ فقط GTIN خالص را ثبت کنید.',
+                );
+            }
             if (prepared.isGs1 && prepared.internalAis.length > 0) {
                 if (prepared.resolverValue === null) {
                     throw new Error('شناسه فقط شامل فیلدهای داخلی GS1 است و در کاتالوگ کالا ذخیره نمی‌شود.');

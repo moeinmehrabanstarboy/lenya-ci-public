@@ -421,6 +421,23 @@ final class BarcodeValue
     }
 
     /**
+     * Determine whether a parsed GS1 value contains data beyond a product GTIN.
+     *
+     * @param  array<string, string>  $parsed
+     */
+    public static function hasSupplementalGs1Metadata(array $parsed): bool
+    {
+        foreach ($parsed as $ai => $data) {
+            $normalizedAi = str_pad((string) $ai, 2, '0', STR_PAD_LEFT);
+            if (! in_array($normalizedAi, ['01', '02', '03'], true) && $data !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Enforce GS1 mandatory associations for the refurbishment/status AIs
      * currently supported by the scanner. Attribute values are not meaningful
      * without their required product or asset identifiers.

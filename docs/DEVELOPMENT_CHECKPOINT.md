@@ -10303,3 +10303,10 @@ Six tests were added for:
 - Added core and integration regressions. Source counts: 56 scanner-core unit declarations and 34 scanner integration contracts; not runtime test results.
 - Development at patch preparation: `c762519e4c57cd521731a87fe73b1428476557d1`. Feature branch remains separate and divergent; no history reconciliation or merge. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Exact-head CI, physical camera/USB/Bluetooth, WAMP/browser/mobile and accessibility acceptance remain outstanding.
+
+
+## Universal Scanner — product-alias GS1 identity boundary — 2026-12-26
+
+- Product barcode aliases now reject GS1 data beyond primary GTIN AIs 01/02/03 at both frontend and server boundaries. GS1 resolver scans still return lot/expiry/serial data for local display; those data cannot be saved as a product-wide identifier.
+- Added PHP unit, workspace-service and frontend integration regressions. Source counts: 27 BarcodeValue unit methods, 13 scanner service feature methods, 35 scanner frontend contracts; not runtime results.
+- Persistent lot/serial stock genealogy still needs alignment with current immutable inventory contracts. Feature branch remains separate; no merge/rebase/cherry-pick. Main unchanged.

@@ -451,4 +451,32 @@ class UniversalScannerServiceTest extends TestCase
     }
 
 
+    public function test_product_barcode_registry_rejects_lot_expiry_and_serial_specific_gs1_values(): void
+    {
+        [$owner, , $workspace] = $this->business('ممانعت از ثبت بارکد بچ و سریال');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-GS1-ALIAS-001', '036000291452');
+
+        $values = [
+            '(01)00036000291452(10)LOT-42',
+            '(01)00036000291452(17)251231',
+            '(01)00036000291452(21)SERIAL-001',
+        ];
+
+        foreach ($values as $index => $value) {
+            try {
+                $service->addProductBarcode($workspace->getKey(), $productId, $owner, [
+                    'value' => $value,
+                    'format' => 'GS1-128',
+                    'idempotency_key' => 'scanner-gs1-meta-alias-'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT),
+                ]);
+                self::fail('Lot, expiry and serial-specific GS1 values must not become product aliases.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('value', $exception->errors());
+            }
+        }
+
+        self::assertCount(1, $service->productBarcodes($workspace->getKey(), $productId, $owner));
+    }
+
 }
