@@ -10506,3 +10506,39 @@ Six tests were added for:
 - Current `development`: `16f468048fc5cc344733b2f2ea81fa781a08f373`. Compare is diverged (319 commits ahead / 218 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). Do not reconcile, rebase or cherry-pick without a reviewed plan.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. PR #181 remains open against `main`; it was not retargeted, modified or merged. No main/development writes, merge, rebase, cherry-pick or force push were performed.
 - NEXT: inspect exact-head Actions for `0eac000`; fix only reproduced failures, then continue downstream movement traceability without weakening existing immutable-ledger and confirmation contracts.
+
+
+## Universal Scanner — end-to-end inventory traceability and pool-integrity hardening — 2026-12-27
+
+- Current implementation branch: `feature/lenya-universal-scanner`.
+- Latest code/test commit at checkpoint: `7ec0f84f9da82f2d5300798d6605e456d6c47c1d` (`test(scanner): align movement contract assertions with complete traceability`). Previous checkpoint section stopped at `0eac00015d516e5b9f3dfe977e0a5c79a57a5fb0`; it is historical, not the current branch head.
+- The additive traceability ledger now covers inbound purchase receipts and finished manufacturing outputs; immutable lot/serial units and movement allocations; stocktake scans and per-identity count adjustments; FEFO lot selection on sale, purchase return, manufacturing consumption and restaurant consumption; warehouse and branch transfer genealogy; partial sale returns; manufacturing issue/output reversals; and the visible movement/traceability balance projections.
+- Pool-integrity controls added in this tranche:
+  - Before accepting a traced inbound movement, the physical balance immediately before that movement must equal the existing lot/serial balance. This blocks attaching a new lot label over legacy untracked stock.
+  - Warehouse and branch transfer destinations are checked against their pre-transfer physical and traceability balances. A transfer with incomplete source allocations, an untraced source into a tracked destination, or a partial allocation that leaves physical stock unmatched is rejected.
+  - Positive inventory inflows into a product/warehouse with traceability history are blocked unless the specific trace-aware workflow creates or mirrors the allocations in the same transaction. Manual positive adjustment cannot silently increase the tracked pool.
+  - Outflows fail closed when traceability history exists, including when all formerly traced lots have been exhausted. Reversals of old sales/manufacturing movements without allocations are rejected in a traceability-managed warehouse.
+  - Sale returns require the original sale movement's traceability allocations to sum exactly to the original sale quantity before any lot/serial identity is restored. Partial returns consume the remaining allocations without restoring the same quantity twice.
+- Manufacturing finished-good scan now uses a separate order-scoped output resolver; the scanned product must be the current order's finished-good product. Traceability metadata is included in the output idempotency hash and saved atomically with the WIP/inventory movement. Full output reversal restores exact original lots; retry/reversal history does not rerun FEFO and substitute other lots.
+- Scanner UI feeds existing drafts and explicit confirmation workflows. Supported GS1 lot/serial/date fields are retained for purchase receiving and stocktake. Unsupported AIs remain blocked rather than silently discarded. Serial lines remain one unit; mixed lot/serial rows are rejected.
+- Additional regression coverage in `tests/Feature/Operations/InventoryTraceabilityServiceTest.php` includes FEFO sale and partial lot returns, complete sale genealogy, lot/serial stocktake, traced purchase receiving, serial uniqueness/replay, warehouse lot and serial transfers, rollback on physical/traceable balance mismatch, blocked untraced transfers, legacy untraced returns/reversals and incomplete original sale allocations. `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php` covers finished-good lot metadata through WIP output reversal. `tests/Frontend/Scanner/universal-scanner-integration.test.mjs` now asserts the current traceability-aware warehouse, stocktake, sales and manufacturing output contracts; stale assertions for the prior unsupported-output-reversal behavior and active-only trace check were updated.
+- Files changed across the traceability tranche include:
+  - `database/migrations/2026_12_27_120000_create_operations_inventory_traceability.php`
+  - `database/migrations/2026_12_27_130000_create_operations_stocktake_traceability_items.php`
+  - `app/Services/Operations/InventoryTraceabilityService.php`
+  - `app/Services/Operations/SharedOperationsService.php`
+  - `app/Services/Manufacturing/ManufacturingService.php`
+  - `app/Http/Controllers/Manufacturing/ManufacturingController.php`
+  - `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`
+  - `routes/manufacturing.php`
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+  - `resources/js/pages/workspaces/manufacturing/order.tsx`
+  - `tests/Feature/Operations/InventoryTraceabilityServiceTest.php`
+  - `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`
+  - `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`
+- Exact-head CI for `7ec0f84`: tests run `52168082196` pending; MySQL run `52168081877` pending; security runs `52168086755` and `52168081879` queued. Earlier security audits on `052ff1b` and `2a2b6f4` succeeded, but the full tests/MySQL jobs for those heads were cancelled or still running when superseded. No full-suite green result is recorded. Local PHP/PHPUnit, Node, TypeScript, build, browser/Axe, physical camera/HID and owner-side WAMP acceptance were not run in this environment.
+- Known migration/remediation gap: a warehouse with pre-existing physical quantity but no traceability ledger cannot currently be relabelled merely by scanning a new receipt; the baseline guard rejects this intentionally. Design and test an explicit, auditable opening-stock traceability reconciliation flow before onboarding such legacy balances. Do not weaken the balance guard or directly rewrite immutable movement history.
+- Remaining acceptance: obtain exact-head green SQLite/PHPUnit and MySQL CI; run frontend contract tests, TypeScript and production build; complete browser/Axe keyboard and screen-reader review; validate camera permissions/device switching/torch/privacy lifecycle and USB/Bluetooth HID on real devices; validate local WAMP migration and workflows. Review migration rollback/restore procedures and the explicit legacy opening-stock reconciliation design.
+- At review time, protected `main` remained `0339f608ea3055254128e7008210a1311838a14d`; `development` remained `9f68d816429f2f4a9a3c22eb231129befa314e3e`. Feature branch versus development is diverged: 410 ahead / 228 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Do not rebase, merge, cherry-pick or reconcile this divergence without a reviewed plan and explicit permission.
+- PR #181 remains open, head `feature/lenya-universal-scanner`, base `main`, and unmerged. No main/development writes, PR retargeting, merge, rebase, cherry-pick or force push were performed.
+- NEXT: inspect exact-head CI for `7ec0f84`; fix only reproduced failures. Then design the additive, auditable legacy opening-stock traceability reconciliation workflow and validate it on SQLite and MySQL before declaring the branch ready for review.
