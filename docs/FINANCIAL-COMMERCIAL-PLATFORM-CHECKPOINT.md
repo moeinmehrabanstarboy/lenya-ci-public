@@ -4832,3 +4832,33 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Feature vs development remains `diverged`: **1,779 ahead / 1,699 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub reports 300 changed files. PR #180 remains open/unmerged, targets `main`, and reports 1,136 changed files. No retarget, rebase, merge, cherry-pick or force-push was performed.
 - No changes were made to `development` or `main`. Continue to treat the 75% overall implementation estimate as provisional and keep external provider credentials/sandbox, approved statutory policy, production restore/RPO/RTO, key custody, legal retention and support ownership as explicit release gates.
 - Next: collect the exact-head CI results, resolve any reproducible failure, then proceed with remaining commercial/platform coverage. Do not claim merge readiness until the approved target-branch integration plan and divergence are addressed.
+
+### POS channel settlement coverage and platform payment-health observability — 2026-12-27
+
+- Active feature branch: `feature/lenya-financial-commercial-platform`.
+- Latest code/test HEAD before this checkpoint: `e61d858046d8982e475f67519ef79ffa50313b15`.
+- Commercial/POS regression coverage added in `tests/Feature/Financial/CommerceSettlementReconciliationTest.php`:
+  - Creates and posts a POS sale with a stable external order reference and full cash payment to a POS clearing account.
+  - Imports a provider settlement line with the exact external order reference.
+  - Verifies the sale candidate, idempotent line match, exact bank payout-reference/amount match and idempotent payout link.
+  - Asserts reconciliation evidence does not create another ledger/revenue entry.
+- Platform payment-health additions:
+  - `gateway_unknown_older_than_30m`: aggregates ambiguous provider outcomes separately from old pending and failed payments; this is not reported as a confirmed payment failure.
+  - `vandar_withdrawals_awaiting_reconciliation`: counts Vandar payments with a persistent withdrawal ID and pending/gateway_unknown status; does not expose customer, tenant or provider transaction identifiers.
+  - Both fields are wired into the Platform Admin dashboard, regression tests and `docs/platform/billing-health-observability.md`.
+- Exact-head security check for `e61d858`: Security Audit runs `52166156675` and `52166149959` both **success**.
+- Validation status at checkpoint:
+  - Earlier SQLite run `52165491438` on intermediate code head `4788924419e0b69c9113ee21c9b4c1a876db25c3` executed 2,165 tests / 25,687 assertions and reported one failure: the test's expected payment-metric key list predated the new `gateway_unknown_older_than_30m` field. That run began before the paired test update was pushed; it is not the final branch validation.
+  - Later Tests run `52165667017` on `2cdeb867ce91e9c8e2fc05c2bc8cdadcb4a19b22` is in progress in the full SQLite PHPUnit suite. This head includes the updated metric keys and Vandar backlog fixture/assertion, but predates the new POS regression.
+  - Exact `e61d858` Tests run `52166149966` is pending behind the previous Tests run.
+  - Exact `e61d858` Operations MySQL 8.4 run `52166149938` is in progress in the complete Laravel suite.
+  - Exact `e61d858` Security Audit is **success**.
+  - Frontend formatter run `52165667040` on `2cdeb867` completed Oxfmt write/check successfully, then failed at its stale-HEAD guard before committing because the branch had advanced during the run. No formatter bot push was made.
+- No local PHP/Composer/PHPUnit/MySQL/Node/browser runtime is available in this session; no local test result is claimed.
+- Latest observed refs before this checkpoint: feature `e61d858046d8982e475f67519ef79ffa50313b15`; development `adc576d355d5a3cad05a75696de9392c758eb2db`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development remains severely `diverged`: **1,790 ahead / 1,706 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; GitHub reports 300 changed files.
+- PR #180 remains open/unmerged and still targets `main`, not `development`; head is `e61d858` and GitHub reports 1,136 changed files. No target change, rebase, merge, cherry-pick or force-push was performed.
+- Main and development were read-only throughout this work. Do not merge or retarget PR #180 without explicit owner approval.
+- Overall mission estimate remains conservatively **75%**: Financial 97%, Commercial 68%→approximately 70% implementation coverage after POS reconciliation tests, Integrations 92%, Platform 42%→approximately 45% after payment-health metrics. These are implementation estimates, not evidence of production readiness.
+- External provider sandbox credentials/adapters, approved statutory/tax rules, production backup/object restore and RPO/RTO evidence, HSM/KMS custody, legal retention/hold policy and support/SLA ownership remain owner-gated.
+- Next: collect the pending SQLite/MySQL results on exact `e61d858`; fix only reproduced failures; re-run the full checks after any fix. A branch integration plan is still required before the branch can truthfully be called merge-ready.
