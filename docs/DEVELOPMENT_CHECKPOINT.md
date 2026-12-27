@@ -10041,3 +10041,14 @@ Six tests were added for:
 - Live feature comparison: 170 ahead / 36 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Estimate approximately 84%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; broader GS1 mandatory association/applicability validation and more verified AI coverage; exact-head CI completion; physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer deep stock genealogy schema until owner-authorized reconciliation with current development inventory contracts.
+
+
+## Universal Scanner — GS1 association validation parity — 2026-12-26
+
+- Scanner implementation/test head before checkpoint sync: d0e2f2a2c793b0052c7b4b716a45a51514aa966e; scanner-specific checkpoint sync: 8b565cefb83fcbce64c3fbde15222a20a9c2c003.
+- PHP and JS now enforce mandatory GS1 associations for sector AIs 7003/7005/7006/7007/7008/7009/7010/7011 (AI 01 or 02), AI 7004 (AI 01 and AI 10), AI 7020 (AI 416 and AI 01 or 8006), AI 7021 (AI 01 or 8006), and AI 7022 (AI 7021 plus AI 01 or 8006).
+- Regression fixtures in both runtimes cover valid associated values, missing associations, parenthesized strings, FNC1-separated strings, and the zero-length AI 7004 field permitted by its GS1 regex.
+- Exact-head CI for d0e2f2a2c793b0052c7b4b716a45a51514aa966e: Tests pending, Operations MySQL pending, Security Audit pending/in progress. No runtime test pass claimed; local tests were not run.
+- Live compare at implementation time: 190 ahead / 39 behind development; common base 750458485f80ac9a5798574208905e6bccbc0843. development observed at f56cb172f35ca4e46a74374233d278498b5d37e1. main unchanged at 0339f608ea3055254128e7008210a1311838a14d.
+- Remaining acceptance: final exact-head CI green; reconciliation with 39 newer development commits (no merge/rebase without explicit authorization); persistent lot/serial/expiry allocation linked to immutable stock movements; real camera/USB/Bluetooth tests; browser/mobile and accessibility/screen-reader acceptance.
+- Continue only on feature/lenya-universal-scanner; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
