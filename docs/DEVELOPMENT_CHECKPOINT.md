@@ -10320,3 +10320,10 @@ Six tests were added for:
 - The latest product-alias guard from the parallel assistant remains intact: only primary GTIN AIs are stored as product aliases; batch, expiry and serial fields are rejected from that catalog write path.
 - Static counts: 56 JavaScript scanner tests, 27 PHP BarcodeValue tests, 14 scanner feature methods. No local runtime test suite was executed.
 - Branch remains diverged (276 ahead / 149 behind development, base `750458485f80ac9a5798574208905e6bccbc0843`). No merge/rebase/cherry-pick. Main untouched.
+
+
+## Universal Scanner — primary product barcode boundary — 2026-12-26
+
+- Primary product barcode creation/update and alias registration now share a PHP product identifier validator. GS1 with only AI 01/02/03 is normalized to GTIN; lot/serial/expiry/supplemental fields are rejected at the service boundary. DataBar GTIN-14 AIM fallback and ordinary barcodes remain supported.
+- Added PHP unit, scanner service feature and frontend integration coverage. Static source counts: 28, 15, 36; these are not test execution results.
+- Persistent inventory lot/serial allocations, exact-head CI and physical device/browser accessibility acceptance remain open. No merge/rebase/cherry-pick. Main unchanged.

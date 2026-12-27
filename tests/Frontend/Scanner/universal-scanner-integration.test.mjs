@@ -491,3 +491,20 @@ test('product barcode aliases reject GS1 metadata that belongs to a lot or indiv
     assert.match(operationsService, /BarcodeValue::hasSupplementalGs1Metadata\(BarcodeValue::parseGs1\(\$safeValue\)\)/);
     assert.match(operationsService, /فقط GTIN خالص مجاز است/);
 });
+
+
+test('legacy create and update product forms validate product GTIN semantics in the service boundary', () => {
+    const storeStart = operationsService.indexOf('public function storeProduct(');
+    const storeEnd = operationsService.indexOf('public function ', storeStart + 20);
+    const updateStart = operationsService.indexOf('public function updateProduct(');
+    const updateEnd = operationsService.indexOf('public function ', updateStart + 20);
+    const addStart = operationsService.indexOf('public function addProductBarcode(');
+    const addEnd = operationsService.indexOf('public function ', addStart + 20);
+    assert.ok(storeStart >= 0 && storeEnd > storeStart);
+    assert.ok(updateStart >= 0 && updateEnd > updateStart);
+    assert.ok(addStart >= 0 && addEnd > addStart);
+    assert.match(operationsService.slice(storeStart, storeEnd), /BarcodeValue::assertProductIdentifier\(\$rawBarcode, null, 'barcode'\)/);
+    assert.match(operationsService.slice(updateStart, updateEnd), /BarcodeValue::assertProductIdentifier\(\$rawBarcode, null, 'barcode'\)/);
+    assert.match(operationsService.slice(addStart, addEnd), /BarcodeValue::assertProductIdentifier\([\s\S]{0,180}'value'/);
+    assert.match(operationsService, /public static function assertProductIdentifier/);
+});

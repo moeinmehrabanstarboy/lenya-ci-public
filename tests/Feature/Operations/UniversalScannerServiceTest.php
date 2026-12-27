@@ -497,4 +497,51 @@ class UniversalScannerServiceTest extends TestCase
         self::assertCount(1, $service->productBarcodes($workspace->getKey(), $productId, $owner));
     }
 
+    public function test_primary_product_barcode_rejects_lot_expiry_and_serial_payloads_on_create_and_update(): void
+    {
+        [$owner, , $workspace] = $this->business('مرز شناسه اصلی کالا');
+        $service = app(SharedOperationsService::class);
+
+        $supplementalValues = [
+            '(01)00036000291452(10)LOT-42',
+            '(01)00036000291452(17)251231',
+            '(01)00036000291452(21)SERIAL-001',
+        ];
+
+        foreach ($supplementalValues as $index => $value) {
+            try {
+                $service->storeProduct($workspace->getKey(), $owner, [
+                    'idempotency_key' => 'scanner-primary-create-'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT),
+                    'name' => 'کالای دارای بارکد غیرمجاز',
+                    'type' => 'product',
+                    'unit' => 'عدد',
+                    'track_inventory' => true,
+                    'barcode' => $value,
+                ]);
+                self::fail('Supplemental GS1 data must not be persisted as a primary product barcode.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('barcode', $exception->errors());
+            }
+        }
+
+        $productId = $this->product($owner, $workspace, 'SCANNER-PRIMARY-UPDATE-001', '036000291452');
+        foreach ($supplementalValues as $index => $value) {
+            try {
+                $service->updateProduct($workspace->getKey(), $productId, $owner, [
+                    'idempotency_key' => 'scanner-primary-update-'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT),
+                    'name' => 'کالای قابل ویرایش',
+                    'type' => 'product',
+                    'unit' => 'عدد',
+                    'track_inventory' => true,
+                    'barcode' => $value,
+                ]);
+                self::fail('Supplemental GS1 data must not replace the primary product barcode.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('barcode', $exception->errors());
+            }
+        }
+
+        self::assertCount(1, $service->productBarcodes($workspace->getKey(), $productId, $owner));
+    }
+
 }

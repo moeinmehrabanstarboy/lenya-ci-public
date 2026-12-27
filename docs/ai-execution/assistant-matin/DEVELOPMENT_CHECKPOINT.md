@@ -991,3 +991,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - The latest product-alias guard from the parallel assistant remains intact: only primary GTIN AIs are stored as product aliases; batch, expiry and serial fields are rejected from that catalog write path.
 - Static counts: 56 JavaScript scanner tests, 27 PHP BarcodeValue tests, 14 scanner feature methods. No local runtime test suite was executed.
 - Branch remains diverged (276 ahead / 149 behind development, base `750458485f80ac9a5798574208905e6bccbc0843`). No merge/rebase/cherry-pick. Main untouched.
+
+
+## Universal Scanner — primary product barcode boundary — 2026-12-26
+
+- Starting HEAD: `f11a552fb8395b3093ee758d8b7058706c0a6d51`; branch: `feature/lenya-universal-scanner`.
+- Centralized product identifier validation in `BarcodeValue::assertProductIdentifier()`. GS1 product-level identity is normalized to a primary GTIN (AI 01/02/03); batch, expiry, serial and all other supplemental GS1 data are rejected. GS1 DataBar AIM fallback normalizes to AI 01 and remains accepted; ordinary EAN/UPC strings remain accepted.
+- Applied the rule to `storeProduct`, `updateProduct`, and additional barcode registration in the service layer. This closes the legacy product form/API bypass; checks do not depend on the React barcode manager.
+- Added PHP unit cases for normalization and rejection, service feature coverage for both create and update, and a frontend source contract pinning all service boundaries.
+- Static source declarations now: 28 BarcodeValue unit methods, 15 scanner service feature methods, and 36 frontend scanner integration tests. These are counts only; no local test suite has run.
+- Existing draft guards remain until operational forms can persist supplemental GS1 data. Persistent lot/serial inventory genealogy, exact-head CI and physical browser/device/accessibility acceptance are still open. No merge/rebase/cherry-pick.
+- Development observed while preparing: `1cc7a39b01478add4e6b831c7a327b0beeaf412f`; main: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).

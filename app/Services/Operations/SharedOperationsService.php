@@ -2312,7 +2312,10 @@ class SharedOperationsService
                 $existingUnitId,
             );
             $unit = trim((string) $unitRecord->name);
-            $barcode = trim((string) ($data['barcode'] ?? ''));
+            $rawBarcode = trim((string) ($data['barcode'] ?? ''));
+            $barcode = $rawBarcode !== ''
+                ? BarcodeValue::assertProductIdentifier($rawBarcode, null, 'barcode')
+                : '';
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
@@ -2516,7 +2519,10 @@ class SharedOperationsService
 
             $sku = (string) $product->sku;
             $name = trim((string) $data['name']);
-            $barcode = filled($data['barcode'] ?? null) ? trim((string) $data['barcode']) : null;
+            $rawBarcode = filled($data['barcode'] ?? null) ? trim((string) $data['barcode']) : null;
+            $barcode = $rawBarcode !== null
+                ? BarcodeValue::assertProductIdentifier($rawBarcode, null, 'barcode')
+                : null;
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
@@ -6268,24 +6274,11 @@ class SharedOperationsService
         return DB::transaction(function () use ($workspaceId, $productId, $actor, $data): int {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
 
-            $validatedValue = BarcodeValue::assertValid((string) ($data['value'] ?? ''), $data['format'] ?? null);
-            $prepared = BarcodeValue::prepareGs1ResolverValue($validatedValue, $data['format'] ?? null);
-            $safeValue = $prepared['resolver_value'] ?? null;
-            if (! is_string($safeValue) || $safeValue === '') {
-                throw ValidationException::withMessages([
-                    'value' => 'شناسه‌های داخلی GS1 به‌تنهایی در کاتالوگ کالا ثبت نمی‌شوند.',
-                ]);
-            }
-
-            if (($prepared['is_gs1'] ?? false) === true
-                && preg_match('/^\d{14}$/', $safeValue) !== 1
-                && BarcodeValue::hasSupplementalGs1Metadata(BarcodeValue::parseGs1($safeValue))) {
-                throw ValidationException::withMessages([
-                    'value' => 'برای ثبت بارکد محصول فقط GTIN خالص مجاز است؛ شناسه‌های دارای بچ، سریال، تاریخ یا ویژگی تکمیلی باید در گردش ردیابی کالا ثبت شوند.',
-                ]);
-            }
-
-            $value = BarcodeValue::assertValid($safeValue, $data['format'] ?? null);
+            $value = BarcodeValue::assertProductIdentifier(
+                (string) ($data['value'] ?? ''),
+                $data['format'] ?? null,
+                'value',
+            );
             $format = BarcodeValue::canonicalFormat($data['format'] ?? null);
             $key = $data['idempotency_key'] ?? null;
             if (! is_string($key) || preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $key) !== 1) {

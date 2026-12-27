@@ -438,6 +438,65 @@ final class BarcodeValue
     }
 
     /**
+     * Validate a value intended to identify the product, not an individual lot or unit.
+     *
+     * GS1 fields beyond the primary trade-item identifiers cannot be persisted
+     * as the product's barcode. Resolver scans still retain their full metadata.
+     *
+     * @throws ValidationException
+     */
+    public static function assertProductIdentifier(
+        string $value,
+        ?string $format = null,
+        string $errorField = 'value',
+    ): string {
+        $errorField = in_array($errorField, ['value', 'barcode'], true) ? $errorField : 'value';
+        $validated = self::assertValid($value, $format);
+
+        try {
+            $prepared = self::prepareGs1ResolverValue($validated, $format);
+            $safeValue = $prepared['resolver_value'] ?? null;
+
+            if (! is_string($safeValue) || $safeValue === '') {
+                throw ValidationException::withMessages([
+                    $errorField => 'شناسه‌های داخلی GS1 به‌تنهایی شناسه کالا محسوب نمی‌شوند.',
+                ]);
+            }
+
+            if (($prepared['is_gs1'] ?? false) !== true) {
+                return $validated;
+            }
+
+            // DataBar readers may provide only a valid GTIN-14 without AI framing.
+            $attributes = self::parseGs1($safeValue);
+        } catch (ValidationException $exception) {
+            $errors = $exception->errors();
+            if ($errorField !== 'value' && isset($errors['value'])) {
+                throw ValidationException::withMessages([
+                    $errorField => $errors['value'],
+                ]);
+            }
+            throw $exception;
+        }
+
+        if (self::hasSupplementalGs1Metadata($attributes)) {
+            throw ValidationException::withMessages([
+                $errorField => 'بارکد اصلی کالا باید GTIN خالص باشد؛ بچ، سریال، تاریخ و ویژگی‌های تکمیلی به شناسه ردیابی مربوط هستند.',
+            ]);
+        }
+
+        foreach (['01', '02', '03'] as $identifierAi) {
+            if (isset($attributes[$identifierAi])) {
+                return (string) $attributes[$identifierAi];
+            }
+        }
+
+        throw ValidationException::withMessages([
+            $errorField => 'داده GS1 باید یک GTIN اصلی معتبر داشته باشد.',
+        ]);
+    }
+
+    /**
      * Enforce GS1 mandatory associations for the refurbishment/status AIs
      * currently supported by the scanner. Attribute values are not meaningful
      * without their required product or asset identifiers.

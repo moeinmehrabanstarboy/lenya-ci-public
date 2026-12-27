@@ -714,4 +714,33 @@ class BarcodeValueTest extends TestCase
         ]));
     }
 
+    public function test_product_identifiers_normalize_gtin_only_gs1_and_reject_supplemental_attributes(): void
+    {
+        self::assertSame(
+            '00036000291452',
+            BarcodeValue::assertProductIdentifier('(01)00036000291452', 'GS1-128'),
+        );
+        self::assertSame(
+            '00036000291452',
+            BarcodeValue::assertProductIdentifier(']e000036000291452', 'GS1 DataBar'),
+        );
+        self::assertSame(
+            '036000291452',
+            BarcodeValue::assertProductIdentifier('036000291452'),
+        );
+
+        foreach ([
+            '(01)00036000291452(10)LOT-42',
+            '(01)00036000291452(17)251231',
+            '(01)00036000291452(21)SERIAL-001',
+        ] as $value) {
+            try {
+                BarcodeValue::assertProductIdentifier($value, 'GS1-128', 'barcode');
+                self::fail('Supplemental GS1 data must not be stored as a product identifier.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('barcode', $exception->errors());
+            }
+        }
+    }
+
 }
