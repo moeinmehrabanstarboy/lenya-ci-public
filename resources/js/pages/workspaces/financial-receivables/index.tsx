@@ -699,7 +699,7 @@ export default function FinancialReceivablesPage() {
                                 می‌شوند.
                             </p>
                             <Link
-                                className="mt-4 inline-flex h-10 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted"
+                                className="mt-4 inline-flex h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted"
                                 href={
                                     '/workspaces/' +
                                     props.workspace.id +
@@ -817,7 +817,7 @@ export default function FinancialReceivablesPage() {
                                         <select
                                             id={`receivable-${item.id}-financial_account_id`}
                                             required
-                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                            className="h-11 w-full rounded-md border bg-background px-3"
                                             value={accounts[item.id] ?? ''}
                                             onChange={(event) => {
                                                 setAccounts((current) => ({
@@ -972,7 +972,7 @@ export default function FinancialReceivablesPage() {
                                                     <input
                                                         id={`receivable-${item.id}-account_exchange_rate`}
                                                         required
-                                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                                        className="h-11 w-full rounded-md border bg-background px-3"
                                                         inputMode="decimal"
                                                         value={
                                                             accountExchangeRates[
@@ -1039,7 +1039,7 @@ export default function FinancialReceivablesPage() {
                                             <input
                                                 id={`receivable-${item.id}-exchange_rate`}
                                                 required
-                                                className="h-10 w-full rounded-md border bg-background px-3"
+                                                className="h-11 w-full rounded-md border bg-background px-3"
                                                 inputMode="decimal"
                                                 value={rates[item.id] ?? ''}
                                                 onChange={(event) => {
@@ -1094,7 +1094,7 @@ export default function FinancialReceivablesPage() {
                                         <input
                                             id={`receivable-${item.id}-note`}
                                             maxLength={255}
-                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                            className="h-11 w-full rounded-md border bg-background px-3"
                                             value={notes[item.id] ?? ''}
                                             onChange={(event) => {
                                                 setNotes((current) => ({
@@ -1128,7 +1128,7 @@ export default function FinancialReceivablesPage() {
                                         type="button"
                                         disabled={busy !== null}
                                         onClick={() => receive(item)}
-                                        className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                                        className="h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
                                     >
                                         {busy === item.id
                                             ? translate(
@@ -1337,7 +1337,7 @@ export default function FinancialReceivablesPage() {
                                                                         reversingPaymentId !==
                                                                             null
                                                                     }
-                                                                    className="h-10 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground disabled:opacity-50"
+                                                                    className="h-11 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground disabled:opacity-50"
                                                                 >
                                                                     {reversingPaymentId ===
                                                                     payment.id
