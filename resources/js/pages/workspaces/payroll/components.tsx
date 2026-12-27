@@ -139,7 +139,7 @@ export default function PayrollComponentsPage({
                                 <Label htmlFor="component-type">نوع</Label>
                                 <select
                                     id="component-type"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.line_type}
                                     onChange={(event) =>
                                         form.setData(
@@ -159,7 +159,7 @@ export default function PayrollComponentsPage({
                                 </Label>
                                 <select
                                     id="component-branch"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.branch_id}
                                     onChange={(event) =>
                                         form.setData(

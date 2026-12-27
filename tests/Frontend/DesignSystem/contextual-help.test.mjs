@@ -108,6 +108,14 @@ const taxSubmissionPage = readFileSync(
     fromRoot('../../../resources/js/pages/workspaces/tax-invoices/submissions/show.tsx'),
     'utf8',
 );
+const workspaceCreatePage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/create.tsx'),
+    'utf8',
+);
+const payrollComponentsPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/payroll/components.tsx'),
+    'utf8',
+);
 const financialAccountsPage = readFileSync(
     fromRoot(
         '../../../resources/js/pages/workspaces/financial-accounts/index.tsx',
@@ -3443,6 +3451,8 @@ void test('Operational, finance and admin controls meet 44px touch targets', () 
         ['SMS settings', workspaceSmsPage],
         ['Fiscal memories', fiscalMemoriesPage],
         ['Tax submission', taxSubmissionPage],
+        ['Workspace creation', workspaceCreatePage],
+        ['Payroll shared controls', payrollComponentsPage],
     ];
     const interactiveTags = new Set([
         'input',

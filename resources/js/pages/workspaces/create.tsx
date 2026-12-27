@@ -689,7 +689,7 @@ export default function CreateBusinessWorkspace() {
                                                     ? 'workspace-profile-error'
                                                     : undefined
                                             }
-                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                                         >
                                             <option value="">
                                                 نوع فعالیت را انتخاب کنید
