@@ -4287,7 +4287,7 @@ class SharedOperationsService
         }
     }
 
-    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null, ?string $enteredQuantity = null, ?int $enteredUnitId = null, ?string $conversionFactor = null): void
+    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null, ?string $enteredQuantity = null, ?int $enteredUnitId = null, ?string $conversionFactor = null, bool $allowTraceabilityReconciliation = false): void
     {
         if (DB::table('operations_inventory_movements')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('idempotency_key', $key)->exists()) {
             throw ValidationException::withMessages(['idempotency_key' => 'این درخواست قبلاً ثبت شده است.']);
@@ -4324,6 +4324,7 @@ class SharedOperationsService
             throw ValidationException::withMessages(['product_id' => 'برای خدمت بدون موجودی امکان گردش انبار وجود ندارد.']);
         }
         if (Decimal::compare($delta, '0') < 0
+            && ! $allowTraceabilityReconciliation
             && ! in_array($type, ['transfer_out', 'branch_transfer_out', 'branch_transfer_out_transit'], true)) {
             $traceableOnHand = DB::table('operations_inventory_movement_traceability as allocations')
                 ->join('operations_inventory_movements as tracked_movements', function ($join): void {
