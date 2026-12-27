@@ -109,6 +109,20 @@ test('camera disconnect and stale async startup release the active stream safely
     assert.match(scannerDialog, /await videoRef\.current\.play\(\);\s*\}\s*if \(generation !== cameraGenerationRef\.current\) return;/);
 });
 
+test('stale camera startup failures cannot stop a newer active camera session', () => {
+    assert.match(scannerDialog, /catch \(error\) \{\s*if \(generation !== cameraGenerationRef\.current\) return;\s*stopCamera\(\)/);
+    assert.match(scannerDialog, /await decoderRef\.current\.detect\(video\);\s*if \(generation !== cameraGenerationRef\.current\) return;/);
+});
+
+test('closed scanner sessions ignore stale resolver responses and isolate pending identities', () => {
+    assert.match(scannerDialog, /const requestSession = sessionRef\.current/);
+    assert.match(scannerDialog, /const requestGeneration = sessionGenerationRef\.current/);
+    assert.match(scannerDialog, /requestGeneration !== sessionGenerationRef\.current \|\|\s*sessionRef\.current !== requestSession/);
+    assert.match(scannerDialog, /requestGeneration === sessionGenerationRef\.current &&\s*sessionRef\.current === requestSession/);
+    assert.match(scannerDialog, /pendingRef\.current\.delete\(identity\);\s*setBusy\(pendingRef\.current\.size > 0\)/);
+    assert.match(scannerDialog, /sessionGenerationRef\.current \+= 1/);
+});
+
 test('camera WASM decoding is rate-limited independently of display refresh rate', () => {
     assert.match(scannerDialog, /CAMERA_DECODE_INTERVAL_MS = 120/);
     assert.match(scannerDialog, /timestamp - lastDecodeAtRef\.current >= CAMERA_DECODE_INTERVAL_MS/);
