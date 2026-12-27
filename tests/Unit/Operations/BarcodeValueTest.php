@@ -177,6 +177,17 @@ class BarcodeValueTest extends TestCase
             ['17' => '760229'],
             BarcodeValue::parseGs1('(17)760229', 2076),
         );
+        self::assertSame(
+            ['8008' => '000229143015'],
+            BarcodeValue::parseGs1('(8008)000229143015', 2026),
+        );
+
+        try {
+            BarcodeValue::parseGs1('(8008)000229143015', 2076);
+            self::fail('GS1 date-time must use the same century window as date AIs.');
+        } catch (ValidationException) {
+            self::assertTrue(true);
+        }
 
         try {
             BarcodeValue::parseGs1('(17)000229', 2076);
