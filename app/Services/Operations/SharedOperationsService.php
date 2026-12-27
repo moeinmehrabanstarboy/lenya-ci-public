@@ -3278,6 +3278,28 @@ class SharedOperationsService
                 ]);
             }
 
+            $traceableOnHand = DB::table('operations_inventory_movement_traceability as allocations')
+                ->join('operations_inventory_movements as tracked_movements', function ($join): void {
+                    $join->on('tracked_movements.id', '=', 'allocations.movement_id')
+                        ->on('tracked_movements.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('tracked_movements.workspace_id', '=', 'allocations.workspace_id')
+                        ->on('tracked_movements.product_id', '=', 'allocations.product_id');
+                })
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspaceId)
+                ->where('allocations.product_id', $output->product_id)
+                ->where('tracked_movements.warehouse_id', $output->warehouse_id)
+                ->selectRaw(
+                    'COALESCE(SUM(CASE WHEN tracked_movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END), 0) as quantity',
+                )
+                ->value('quantity');
+
+            if (Decimal::compare((string) ($traceableOnHand ?? '0'), '0') > 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'برگشت خروجی تولید تا اتصال تخصیص بچ و سریال پشتیبانی نمی‌شود.',
+                ]);
+            }
+
             $currentValue = Decimal::multiply((string) $balance->quantity, (string) $balance->average_unit_cost);
             if (Decimal::compare($reversalAmount, $currentValue) > 0) {
                 throw ValidationException::withMessages([
