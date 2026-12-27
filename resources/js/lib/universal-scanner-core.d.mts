@@ -52,6 +52,24 @@ export function normalizeScanValue(value: string): string;
 export function canonicalBarcodeFormat(format?: string | null): string | null;
 export function hasValidMod10CheckDigit(value: string): boolean;
 export function parseGs1ElementString(value: string): Record<string, string>;
+
+export type PreparedGs1ResolverValue = {
+    isGs1: boolean;
+    resolverValue: string | null;
+    internalAis: string[];
+};
+
+/** Returns true for GS1 organization-specific application identifiers 90–99. */
+export function isGs1InternalAi(ai: string): boolean;
+
+/**
+ * Parses a GS1 element string and excludes organization-specific AIs 90–99
+ * from the value intended for the server-side barcode resolver.
+ */
+export function prepareGs1ResolverValue(
+    input: string,
+    format?: string | null,
+): PreparedGs1ResolverValue;
 export function validateScanValue(
     value: string,
     format?: string | null,

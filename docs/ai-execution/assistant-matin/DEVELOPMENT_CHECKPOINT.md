@@ -802,3 +802,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Weighted mission estimate approximately **90%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
 - Next: verify current Actions; continue independent scanner correctness, local-data privacy, hardware recovery and accessibility. Do not implement persistent inventory genealogy against the stale, diverged inventory contracts; that requires owner-approved reconciliation with current development.
 - Git invariants: only `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## Universal Scanner — GS1 local-only AI TypeScript API contract — 2026-12-26
+
+- Starting HEAD: `eef571bffa9a0f5db9d35f3a2502f50cfd4b0742`; development HEAD observed: `70b654fc8a2c3a8135e248b6d48cc0208b08fcaa`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Existing internal AI 90–99 handling keeps the original values in the local scan queue and review UI while stripping them from the resolver network body. This commit declares the runtime exports `isGs1InternalAi` and `prepareGs1ResolverValue` in the ESM TypeScript declaration and pins their nullable resolver result shape.
+- Added a frontend integration contract so future changes cannot remove the declarations while leaving the dialog imports unresolved.
+- Static counts: 51 scanner-core JS tests, 24 PHP BarcodeValue test methods, and 26 frontend integration contracts. Runtime suites were not executed locally.
+- Exact-head CI before this declaration-only follow-up: Tests `52033449422` pending; Operations MySQL `52033449429` queued; Security Audit `52033449442` in progress. These do not validate this new commit.
+- Current compare before this commit: 246 ahead / 61 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch remains diverged; no merge/rebase/cherry-pick.
+- Work only on `feature/lenya-universal-scanner`; main unchanged; no merge or PR merge without explicit authorization.

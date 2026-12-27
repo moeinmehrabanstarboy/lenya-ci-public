@@ -80,6 +80,11 @@ const scannerDialog = readFileSync(
     'utf8',
 );
 
+const scannerCoreTypes = readFileSync(
+    new URL('../../../resources/js/lib/universal-scanner-core.d.mts', import.meta.url),
+    'utf8',
+);
+
 test('camera decoder names are normalized before validation and resolution', () => {
     assert.ok(scannerDialog.includes("const key = format.toLowerCase().replace(/[^a-z0-9]/gu, '');"));
     for (const format of [
@@ -366,4 +371,15 @@ test('camera capture stops when the document is hidden and requires an explicit 
     assert.match(scannerDialog, /document\.visibilityState !== 'hidden'/);
     assert.match(scannerDialog, /stopCamera\(\);\s*setMessage\('برای حفظ حریم خصوصی/);
     assert.match(scannerDialog, /if \(document\.visibilityState === 'hidden'\)[\s\S]*?return;/);
+});
+
+
+test('GS1 internal-AI resolver helpers have matching TypeScript declarations', () => {
+    assert.match(scannerCoreTypes, /export type PreparedGs1ResolverValue = \{/);
+    assert.match(scannerCoreTypes, /resolverValue: string \| null;/);
+    assert.match(scannerCoreTypes, /internalAis: string\[\];/);
+    assert.match(scannerCoreTypes, /export function isGs1InternalAi\(ai: string\): boolean;/);
+    assert.match(scannerCoreTypes, /export function prepareGs1ResolverValue\([\s\S]*input: string,[\s\S]*format\?: string \| null,[\s\S]*\): PreparedGs1ResolverValue;/);
+    assert.match(scannerDialog, /prepareGs1ResolverValue\(value, format\)/);
+    assert.match(scannerDialog, /isGs1InternalAi\(ai\)/);
 });
