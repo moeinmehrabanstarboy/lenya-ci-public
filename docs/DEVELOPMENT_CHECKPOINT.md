@@ -10138,3 +10138,13 @@ Six tests were added for:
 - Updated the prior Growth administration checkpoint wording to remove an accidentally literal tool-expression placeholder.
 - No member role, announcement filter, privacy route, authorization or persistence behavior changed. Exact-head tests and browser acceptance remain pending.
 - NEXT_ACTION: continue the residual page audit and validate the latest exact development SHA. No PR or merge; main untouched.
+
+
+## Assistant 2 UX — Manufacturing and project detail touch-target pass — 2026-12-26
+
+- Active branch: `development`; base HEAD `2be63fcbb552f864ec74019deb16569c2f2a7640`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Standardized six remaining 40px selectors to 44px: Manufacturing (3), Manufacturing Order (1), and Project Details (2).
+- Extended the shared frontend touch-target contract to these three routes.
+- Only CSS size utilities changed. No BOM, production, project-stage, costing, permissions, validation or persistence behavior changed.
+- Exact-head Oxfmt, frontend tests/build, Browser/Axe, MySQL and Security must be verified; no pass is inferred from static changes.
+- NEXT_ACTION: continue scanning remaining product routes and keyboard/focus acceptance. No PR or merge; main untouched.
