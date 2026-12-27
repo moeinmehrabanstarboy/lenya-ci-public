@@ -676,7 +676,7 @@ test('warehouse transfers carry FEFO lot and serial allocations while unsupporte
     assert.match(inventoryTraceabilityService, /'branch_transfer_out_transit', 'branch_transfer_received'/);
     assert.match(operationsService, /->mirrorBranchTransfer\([\s\S]*?'ship'/);
     assert.match(operationsService, /->mirrorBranchTransfer\([\s\S]*?'receive'/);
-    assert.match(operationsService, /این انبار موجودی دارای بچ یا سریال دارد/);
+    assert.match(operationsService, /این انبار سابقه بچ\/سریال دارد/);
     assert.match(operationsService, /\$traceabilityBalancesQuery/);
     assert.match(operationsService, /whereIn\('movements\.warehouse_id', \$visibleWarehouseIds\)/);
     assert.match(inventoryTraceabilityService, /public function hasTraceabilityHistory/);
@@ -755,3 +755,17 @@ test('manufacturing output scans persist finished-good lot and serial metadata i
     assert.match(inventoryTraceabilityService, /assertProductOwnsGtin/);
 });
 
+
+
+test('legacy stocktake can initialize lot genealogy without changing physical quantity or valuation', () => {
+    assert.match(inventoryTraceabilityService, /public function attachStocktakeOpeningMovement/);
+    assert.match(inventoryTraceabilityService, /legacyBaselineInitialization/);
+    assert.match(inventoryTraceabilityService, /مقدار شمارش‌شده باید دقیقاً با موجودی فیزیکی قبل از آغاز ردیابی برابر باشد/);
+    assert.match(operationsService, /\$traceabilityPlan\['baseline_initialization'\]/);
+    assert.match(operationsService, /stocktake_traceability_opening/);
+    assert.match(operationsService, /stocktake_traceability_offset/);
+    assert.match(operationsService, /allowTraceabilityInflow: true/);
+    assert.match(operationsService, /allowTraceabilityReconciliation: true/);
+    assert.match(operationsService, /'traceability_initialized_count' => \$traceabilityInitializedCount/);
+    assert.match(stocktakeTraceabilityMigration, /NEW\.adjustment_movement_id IS NULL/);
+});
