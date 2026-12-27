@@ -122,6 +122,16 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '8013': { min: 1, max: 25, characterSet: 'x' },
     '8019': { min: 1, max: 10, numeric: true },
     '8030': { min: 1, max: 90, characterSet: 'z' },
+    '90': { min: 1, max: 30, characterSet: 'x' },
+    '91': { min: 1, max: 90, characterSet: 'x' },
+    '92': { min: 1, max: 90, characterSet: 'x' },
+    '93': { min: 1, max: 90, characterSet: 'x' },
+    '94': { min: 1, max: 90, characterSet: 'x' },
+    '95': { min: 1, max: 90, characterSet: 'x' },
+    '96': { min: 1, max: 90, characterSet: 'x' },
+    '97': { min: 1, max: 90, characterSet: 'x' },
+    '98': { min: 1, max: 90, characterSet: 'x' },
+    '99': { min: 1, max: 90, characterSet: 'x' },
 });
 
 const GS1_MEASURE_AI_PREFIXES = Object.freeze([
@@ -142,9 +152,11 @@ const GS1_TRACEABILITY_AIS = Object.freeze([
     '7003', '7004', '7005', '7006', '7007', '7008', '7009', '7010', '7011', '7020', '7021', '7022',
     '8001', '8002', '8003', '8004', '8005', '8006', '8008',
     '8010', '8011', '8012', '8013', '8017', '8018', '8019', '8026', '8030',
+    '90', '91', '92', '93', '94', '95', '96', '97', '98', '99',
 ]);
 
 const GS1_SERIAL_AIS = new Set(['21', '250', '8002', '8004', '8006', '8011', '8026']);
+const GS1_INTERNAL_AIS = new Set(['90', '91', '92', '93', '94', '95', '96', '97', '98', '99']);
 
 const GS1_CHECK_DIGIT_AIS = new Set([
     '00', '01', '02', '03', '402',
@@ -178,6 +190,10 @@ const GS1_KNOWN_AIS = Object.freeze(gs1KnownAis());
 export function normalizeScanValue(input) {
     if (typeof input !== 'string') throw new TypeError('Barcode values must be strings.');
     return input.replace(/(?:\r\n|[\r\n])+$/u, '');
+}
+
+export function isGs1InternalAi(ai) {
+    return GS1_INTERNAL_AIS.has(String(ai));
 }
 
 export function canonicalBarcodeFormat(format) {
@@ -773,15 +789,19 @@ export class MultiScanSession {
 
         let gs1 = matchedProduct?.gs1 && typeof matchedProduct.gs1 === 'object'
             ? { ...matchedProduct.gs1 }
-            : null;
+            : {};
         const isGs1Value = looksLikeGs1(normalized.value, normalized.format);
-        if ((!gs1 || Object.keys(gs1).length === 0) && isGs1Value) {
+        if (isGs1Value) {
             try {
-                gs1 = parseGs1ElementString(normalized.value);
+                // Prefer the scanned element string as the complete source of
+                // truth; resolver responses may deliberately omit private AIs.
+                gs1 = { ...gs1, ...parseGs1ElementString(normalized.value) };
             } catch {
-                gs1 = null;
+                // Invalid GS1 values remain visible as raw scans without
+                // inventing traceability metadata.
             }
         }
+        if (Object.keys(gs1).length === 0) gs1 = null;
 
         const traceability = gs1
             ? GS1_TRACEABILITY_AIS.flatMap((ai) =>
