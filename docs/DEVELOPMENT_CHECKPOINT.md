@@ -10231,3 +10231,13 @@ Six tests were added for:
 - No server-side permissions, branding, upload, industry-pack installation/configuration, or persistence logic changed.
 - Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security must still be verified. No PR or merge; protected `main` unchanged.
 - NEXT_ACTION: continue the remaining route, responsive, keyboard and accessibility audit.
+
+
+## Assistant 2 UX — Shared menu and toggle 44px baseline — 2026-12-26
+
+- Active branch: `development`; starting HEAD: `8118ef4848be3474868960c640575dfdbc10376c`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Standardized shared interactive primitives to a 44px minimum: DropdownMenu item/checkbox/radio/submenu actions; Select options and overflow controls; NavigationMenu triggers and links; Toggle and inherited ToggleGroup items.
+- Extended `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` to enforce the sizing contracts for the shared menu and toggle families.
+- Changes are limited to sizing classes and regression contracts. Menu, keyboard, navigation, toggle and select behavior remain unchanged.
+- Exact-head formatter, frontend suite/build, Browser/Axe, MySQL and Security results must still be verified; no pass is inferred from source changes.
+- NEXT_ACTION: continue the remaining shared controls and visual-accessibility audit. No PR or merge; protected `main` unchanged.
