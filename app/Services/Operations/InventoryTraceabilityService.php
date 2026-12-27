@@ -30,6 +30,62 @@ class InventoryTraceabilityService
         User $actor,
         array $scans,
     ): void {
+        $this->attachInboundMovement(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $movementId,
+            $actor,
+            $scans,
+            'purchase_receipt',
+            'purchase_receipt',
+            null,
+        );
+    }
+
+    /**
+     * Attach lot/serial identities to a WIP-backed finished-good receipt.
+     *
+     * @param  array<int, array{raw_value: string, quantity: string, format?: string|null}>  $scans
+     */
+    public function attachManufacturingOutput(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $movementId,
+        int $productionOrderId,
+        User $actor,
+        array $scans,
+    ): void {
+        $this->attachInboundMovement(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $movementId,
+            $actor,
+            $scans,
+            'manufacturing_output',
+            'manufacturing_order',
+            $productionOrderId,
+        );
+    }
+
+    /**
+     * Attach validated identifiers to a scoped positive stock movement.
+     *
+     * @param  array<int, array{raw_value: string, quantity: string, format?: string|null}>  $scans
+     */
+    private function attachInboundMovement(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $movementId,
+        User $actor,
+        array $scans,
+        string $expectedMovementType,
+        string $expectedReferenceType,
+        ?int $expectedReferenceId,
+    ): void {
         if ($scans === []) {
             return;
         }
@@ -44,11 +100,14 @@ class InventoryTraceabilityService
             ->where('product_id', $productId)
             ->where('id', $movementId)
             ->lockForUpdate()
-            ->first(['id', 'type', 'quantity']);
+            ->first(['id', 'type', 'quantity', 'reference_type', 'reference_id']);
 
-        if (! $movement || $movement->type !== 'purchase_receipt'
+        if (! $movement
+            || $movement->type !== $expectedMovementType
+            || $movement->reference_type !== $expectedReferenceType
+            || ($expectedReferenceId !== null && (int) $movement->reference_id !== $expectedReferenceId)
             || Decimal::compare((string) $movement->quantity, '0') <= 0) {
-            $this->invalid('ردیابی فقط به گردش ورود معتبر خرید متصل می‌شود.');
+            $this->invalid('گردش ورود برای ثبت شناسه‌های ردیابی معتبر نیست.');
         }
 
         $allocations = [];
