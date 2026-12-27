@@ -197,6 +197,56 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_sector_date_application_identifiers_validate_optional_dates_and_times(): void
+    {
+        $currentYear = 2026;
+
+        self::assertSame(
+            ['7003' => '2603011430'],
+            BarcodeValue::parseGs1('(7003)2603011430', $currentYear),
+        );
+        self::assertSame(
+            ['7006' => '260301'],
+            BarcodeValue::parseGs1('(7006)260301', $currentYear),
+        );
+        self::assertSame(
+            ['7007' => '260301260331'],
+            BarcodeValue::parseGs1('(7007)260301260331', $currentYear),
+        );
+        self::assertSame(
+            ['7007' => '260301'],
+            BarcodeValue::parseGs1('(7007)260301', $currentYear),
+        );
+        self::assertSame(
+            ['7011' => '2603011430'],
+            BarcodeValue::parseGs1('(7011)2603011430', $currentYear),
+        );
+        self::assertSame(
+            ['7011' => '260301'],
+            BarcodeValue::parseGs1('(7011)260301', $currentYear),
+        );
+        self::assertSame(
+            ['7007' => '260301260331', '10' => 'LOT-7007'],
+            BarcodeValue::parseGs1("7007260301260331\x1D10LOT-7007", $currentYear),
+        );
+
+        foreach ([
+            '(7003)2603012460',
+            '(7006)260229',
+            '(7007)260301260229',
+            '(7007)26030126033',
+            '(7011)2603012460',
+            '(7011)260301123',
+        ] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid, $currentYear);
+                self::fail('Malformed sector-specific GS1 date values must be rejected: '.$invalid);
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
