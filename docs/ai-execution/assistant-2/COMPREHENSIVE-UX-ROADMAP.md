@@ -891,3 +891,12 @@ This section records work performed after the original isolated-branch implement
 - Added both live routes to the shared 44px source contract.
 - Only existing control sizing utilities changed. Payment processing, payroll calculations, filters, permissions, report data and persistence are unchanged.
 - Exact-head formatting, frontend suite/build, Browser/Axe, MySQL and Security checks remain required.
+
+
+## Assistant 2 UX — Branch operation permission-aware guidance — 2026-12-26
+
+- Branch Members read-only Spotlight now retains both the branch overview and the member list while suppressing the add-member form.
+- Branch Transfers Spotlight now uses the page's explicit `canCreate` capability; users without create permission see overview and transfer history, not the creation form. Managers/eligible creators and unspecified capability retain existing behavior.
+- Passed `canCreate` from Inertia page props into the shared contextual resolver and added default/allowed/denied regression contracts against real DOM targets.
+- No server authorization, branch membership, transfer state machine, inventory, approval or persistence behavior changed.
+- Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required.
