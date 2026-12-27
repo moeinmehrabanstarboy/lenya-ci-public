@@ -6526,6 +6526,8 @@ export default function OperationsLivePage({
                                                                               scalarString(
                                                                                   selectedProduct?.unit_id,
                                                                               ),
+                                                                          traceability: undefined,
+                                                                          traceability_summary: undefined,
                                                                       }
                                                                     : item,
                                                         ),
