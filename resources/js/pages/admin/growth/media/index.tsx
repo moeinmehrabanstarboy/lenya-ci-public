@@ -215,7 +215,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                                 form.setData('alt_text', event.target.value)
                             }
                             maxLength={180}
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -232,7 +232,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                                     event.target.value,
                                 )
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm md:col-span-2">
