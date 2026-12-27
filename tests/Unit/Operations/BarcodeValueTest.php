@@ -317,6 +317,45 @@ class BarcodeValueTest extends TestCase
         }
     }
 
+    public function test_gs1_seafood_and_production_application_identifiers_validate_numeric_and_x82_bounds(): void
+    {
+        self::assertSame(['7004' => '1234'], BarcodeValue::parseGs1('(7004)1234'));
+        self::assertSame(['7004' => ''], BarcodeValue::parseGs1('(7004)'));
+        self::assertSame(['7005' => 'AREA-27'], BarcodeValue::parseGs1('(7005)AREA-27'));
+        self::assertSame(['7008' => 'COD'], BarcodeValue::parseGs1('(7008)COD'));
+        self::assertSame(['7009' => 'TRAWL-01'], BarcodeValue::parseGs1('(7009)TRAWL-01'));
+        self::assertSame(['7010' => '03'], BarcodeValue::parseGs1('(7010)03'));
+
+        self::assertSame(
+            [
+                '7004' => '',
+                '7005' => 'AREA-27',
+                '7008' => 'COD',
+                '7009' => 'TRAWL-01',
+                '7010' => '03',
+                '10' => 'LOT-FOOD',
+            ],
+            BarcodeValue::parseGs1("7004\x1D7005AREA-27\x1D7008COD\x1D7009TRAWL-01\x1D701003\x1D10LOT-FOOD"),
+        );
+
+        foreach ([
+            '(7004)12345',
+            '(7004)12A',
+            '(7005)AREA-TOO-LONG-123',
+            '(7005)AREA|INVALID',
+            '(7008)CODX',
+            '(7009)TOO-LONG-GEAR-01',
+            '(7010)ABC',
+        ] as $invalid) {
+            try {
+                BarcodeValue::parseGs1($invalid);
+                self::fail('Out-of-range GS1 seafood or production data must be rejected: '.$invalid);
+            } catch (ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_gs1_parser_enforces_separator_uniqueness_and_calendar_dates(): void
     {
         $raw = ']C1010950600013435210LOT-42' . "\x1D" . '21SERIAL-01' . "\x1D" . '400PO-2026-001';
