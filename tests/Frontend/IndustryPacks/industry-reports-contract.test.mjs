@@ -159,12 +159,12 @@ await test(
         assert.match(reportController, /دقایق تأییدشده/);
 
         const serviceOrderProjection = reportService.match(
-        new RegExp(
-            String.raw`\$autoServiceRows = \(clone \$baseQuery\)` +
-                String.raw`([\s\S]*?)` +
-                String.raw`->toBase\(\)->cursor\(\);`,
-        ),
-    );
+            new RegExp(
+                String.raw`\$autoServiceRows = \(clone \$baseQuery\)` +
+                    String.raw`([\s\S]*?)` +
+                    String.raw`->toBase\(\)->cursor\(\);`,
+            ),
+        );
         assert.ok(
             serviceOrderProjection,
             'Expected an aggregate-safe projection.',
