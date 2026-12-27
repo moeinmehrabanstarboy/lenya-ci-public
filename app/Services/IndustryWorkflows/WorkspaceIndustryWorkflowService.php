@@ -2322,9 +2322,18 @@ final class WorkspaceIndustryWorkflowService
                     continue;
                 }
 
+                $rawStartedAt = trim((string) ($laborRow->started_at ?? ''));
+                $rawEndedAt = trim((string) ($laborRow->ended_at ?? ''));
+
+                if ($rawStartedAt === '' || $rawEndedAt === '') {
+                    $autoServiceAnalytics['invalidApprovedLaborEntries']++;
+
+                    continue;
+                }
+
                 try {
-                    $startedAt = CarbonImmutable::parse((string) ($laborRow->started_at ?? ''));
-                    $endedAt = CarbonImmutable::parse((string) ($laborRow->ended_at ?? ''));
+                    $startedAt = CarbonImmutable::parse($rawStartedAt);
+                    $endedAt = CarbonImmutable::parse($rawEndedAt);
                 } catch (\Throwable) {
                     $autoServiceAnalytics['invalidApprovedLaborEntries']++;
 
