@@ -86,6 +86,193 @@ class BranchOperationTransferTest extends TestCase
         ]);
     }
 
+    public function test_traceable_lots_survive_both_phases_of_a_branch_transfer(): void
+    {
+        [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
+        $operations = app(SharedOperationsService::class);
+        $product = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'branch-trace-product-seed-001',
+            'sku' => 'BRANCH-TRACE-SKU',
+            'name' => 'کالای دارای بچ قابل انتقال',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => '036000291452',
+        ]);
+        $sourceWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-TRACE-SOURCE-WH',
+            'name' => 'انبار ردیابی مبدأ',
+            'branch_id' => $source->getKey(),
+        ]);
+        $destinationWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-TRACE-DEST-WH',
+            'name' => 'انبار ردیابی مقصد',
+            'branch_id' => $destination->getKey(),
+        ]);
+        $supplier = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده کالای دارای بچ',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrder = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplier,
+            'warehouse_id' => $sourceWarehouse,
+            'currency' => 'IRR',
+            'idempotency_key' => 'branch-trace-purchase-order-001',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '4.0000',
+                'unit_price' => '1000.0000',
+            ]],
+        ]);
+        $purchaseItem = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrder)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrder, $owner, [
+            'idempotency_key' => 'branch-trace-purchase-receipt-001',
+            'items' => [[
+                'order_item_id' => $purchaseItem,
+                'quantity' => '4.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-BRANCH-EARLY(17)770101',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-BRANCH-LATE(17)280229',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $transferService = app(BranchOperationTransferService::class);
+        $transferId = $transferService->createDraft(
+            $source,
+            $owner,
+            $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '3.0000'),
+        );
+        $transferService->request($source, $owner, $transferId);
+        $transferService->approve($destination, $admin, $transferId);
+        $transferService->ship($source, $owner, $transferId);
+
+        $transitWarehouse = (int) DB::table('branch_operation_transfers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $transferId)
+            ->value('transit_warehouse_id');
+        self::assertGreaterThan(0, $transitWarehouse);
+
+        $movementAllocations = static function (int $movementId) use ($tenant, $workspace): array {
+            return DB::table('operations_inventory_movement_traceability as allocations')
+                ->join('operations_inventory_traceability_units as units', function ($join): void {
+                    $join->on('units.id', '=', 'allocations.traceability_unit_id')
+                        ->on('units.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('units.workspace_id', '=', 'allocations.workspace_id')
+                        ->on('units.product_id', '=', 'allocations.product_id');
+                })
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->where('allocations.movement_id', $movementId)
+                ->orderBy('units.identifier')
+                ->get(['units.identifier', 'allocations.quantity'])
+                ->map(static fn ($row): array => [
+                    'identifier' => (string) $row->identifier,
+                    'quantity' => \App\Support\Operations\Decimal::add((string) $row->quantity, '0'),
+                ])
+                ->all();
+        };
+
+        $movementId = static function (string $type) use ($tenant, $workspace, $transferId): int {
+            return (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('reference_type', 'branch_operation_transfer')
+                ->where('reference_id', $transferId)
+                ->where('type', $type)
+                ->value('id');
+        };
+
+        $expectedShipped = [
+            ['identifier' => 'LOT-BRANCH-EARLY', 'quantity' => '2.0000'],
+            ['identifier' => 'LOT-BRANCH-LATE', 'quantity' => '1.0000'],
+        ];
+        $sourceOutId = $movementId('branch_transfer_out');
+        $transitInId = $movementId('branch_transfer_in_transit');
+        self::assertGreaterThan(0, $sourceOutId);
+        self::assertGreaterThan(0, $transitInId);
+        self::assertSame($expectedShipped, $movementAllocations($sourceOutId));
+        self::assertSame($expectedShipped, $movementAllocations($transitInId));
+
+        $transferService->receive($destination, $admin, $transferId);
+        $transitOutId = $movementId('branch_transfer_out_transit');
+        $destinationInId = $movementId('branch_transfer_received');
+        self::assertGreaterThan(0, $transitOutId);
+        self::assertGreaterThan(0, $destinationInId);
+        self::assertSame($expectedShipped, $movementAllocations($transitOutId));
+        self::assertSame($expectedShipped, $movementAllocations($destinationInId));
+
+        $traceableBalances = DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_traceability_units as units', function ($join): void {
+                $join->on('units.id', '=', 'allocations.traceability_unit_id')
+                    ->on('units.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('units.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('units.product_id', '=', 'allocations.product_id');
+            })
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->where('allocations.product_id', $product)
+            ->groupBy('movements.warehouse_id', 'units.identifier')
+            ->select(['movements.warehouse_id', 'units.identifier'])
+            ->selectRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as on_hand_quantity',
+            )
+            ->havingRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) > 0',
+            )
+            ->orderBy('movements.warehouse_id')
+            ->orderBy('units.identifier')
+            ->get()
+            ->map(static fn ($row): array => [
+                'warehouse_id' => (int) $row->warehouse_id,
+                'identifier' => (string) $row->identifier,
+                'quantity' => \App\Support\Operations\Decimal::add((string) $row->on_hand_quantity, '0'),
+            ])
+            ->all();
+
+        self::assertSame([
+            [
+                'warehouse_id' => $sourceWarehouse,
+                'identifier' => 'LOT-BRANCH-LATE',
+                'quantity' => '1.0000',
+            ],
+            [
+                'warehouse_id' => $destinationWarehouse,
+                'identifier' => 'LOT-BRANCH-EARLY',
+                'quantity' => '2.0000',
+            ],
+            [
+                'warehouse_id' => $destinationWarehouse,
+                'identifier' => 'LOT-BRANCH-LATE',
+                'quantity' => '1.0000',
+            ],
+        ], $traceableBalances);
+
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '1.0000');
+        $this->assertStock($tenant, $workspace, $product, $transitWarehouse, '0.0000');
+        $this->assertStock($tenant, $workspace, $product, $destinationWarehouse, '3.0000');
+    }
+
     public function test_workspace_member_without_branch_membership_cannot_view_transfer_history(): void
     {
         [$owner, , $tenant, $workspace, $source] = $this->scenario();
