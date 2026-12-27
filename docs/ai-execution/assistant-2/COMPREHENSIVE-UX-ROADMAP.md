@@ -848,3 +848,11 @@ This section records work performed after the original isolated-branch implement
 - Extended the shared 44px source contract to cover all three existing pages.
 - Only control height utilities changed. Work-center selection, BOM/product assignment, project stage assignment, validation, permissions, costing and persistence remain unchanged.
 - Exact-head formatting, frontend contracts/build, Browser/Axe, MySQL and Security checks remain required.
+
+
+## Assistant 2 UX — AI composer touch targets — 2026-12-26
+
+- Raised the AI assistant composer textarea and live-voice action from 40px to the 44px minimum.
+- Added the shared AI composer to the existing 44px regression contract.
+- The change affects only minimum-height utilities; message submission, draft handling, voice session state, permissions and transport remain unchanged.
+- Exact-head formatting, frontend contracts/build, browser/Axe and security validation remain required.
