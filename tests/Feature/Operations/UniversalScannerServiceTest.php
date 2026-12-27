@@ -9,6 +9,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -393,6 +394,60 @@ class UniversalScannerServiceTest extends TestCase
                 self::assertTrue(true);
             }
         }
+    }
+
+
+
+
+    public function test_workspace_member_can_resolve_and_list_barcodes_but_cannot_manage_them(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مجوزهای اسکنر');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'SCANNER-PERMISSIONS-001', '036000291452');
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        self::assertSame(
+            $productId,
+            $service->resolveProductBarcode($workspace->getKey(), $member, '036000291452', 'UPC-A')['product']['id'],
+        );
+        $barcodes = $service->productBarcodes($workspace->getKey(), $productId, $member);
+        self::assertNotEmpty($barcodes);
+        $primary = collect($barcodes)->firstWhere('is_primary', true);
+        self::assertNotNull($primary);
+
+        try {
+            $service->addProductBarcode($workspace->getKey(), $productId, $member, [
+                'value' => '5901234123457',
+                'format' => 'EAN-13',
+                'is_primary' => false,
+                'idempotency_key' => 'scanner-member-denied-add-001',
+            ]);
+            self::fail('A member with store.view but without store.manage must not register barcodes.');
+        } catch (AuthorizationException) {
+            self::assertTrue(true);
+        }
+
+        try {
+            $service->removeProductBarcode(
+                $workspace->getKey(),
+                $productId,
+                (int) $primary['id'],
+                $member,
+                'scanner-member-denied-remove-001',
+            );
+            self::fail('A member with store.view but without store.manage must not deactivate barcodes.');
+        } catch (AuthorizationException) {
+            self::assertTrue(true);
+        }
+
+        self::assertSame(1, count($service->productBarcodes($workspace->getKey(), $productId, $owner)));
     }
 
 

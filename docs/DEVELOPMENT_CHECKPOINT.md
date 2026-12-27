@@ -10275,3 +10275,13 @@ Six tests were added for:
 - Added a frontend integration contract that pins both active-mode state and scan-queue semantics. Integration-contract count: 32.
 - Static source update only; no local runtime or screen-reader acceptance is claimed. Exact-head CI and device/browser accessibility checks remain required.
 - Current feature branch continues to diverge from development; no merge/rebase/cherry-pick. Main untouched.
+
+
+## Universal Scanner — workspace role enforcement regression — 2026-12-26
+
+- Starting feature HEAD: `a1d48f5852f27e75d34f50009f7867464c54578a`; development HEAD observed: `2b0414de2d55f18fc4024f535c5f43fe909982d3`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added a feature regression with a real active Tenant and Workspace member using the built-in `member` role. That role can resolve an existing barcode and list aliases (`store.view`) but cannot add or deactivate an alias (`store.manage`).
+- The test also verifies the barcode registry remains unchanged after denied mutation attempts. This pins the shared service `context()` permission boundary, independently of route middleware.
+- Static test inventory: 12 methods in `UniversalScannerServiceTest`. No local PHPUnit suite was run; exact-head Actions are still the validation gate.
+- Branch was already diverged (272 ahead / 129 behind development, base `750458485f80ac9a5798574208905e6bccbc0843`). No merge/rebase/cherry-pick.
+- Work only on `feature/lenya-universal-scanner`; main untouched.
