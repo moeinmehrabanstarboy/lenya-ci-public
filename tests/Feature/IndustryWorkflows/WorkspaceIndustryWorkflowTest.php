@@ -12506,6 +12506,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $scheduled->scheduled_at?->format('Y-m-d H:i:s'),
         );
         $this->assertSame(45, (int) $scheduled->details['duration_minutes']);
+
+        $exportFields = IndustryWorkflowCatalog::reportExportFields('car_wash', 'service_order');
+        $this->assertArrayHasKey('bay_name', $exportFields);
+        $this->assertArrayHasKey('duration_minutes', $exportFields);
+        $this->assertArrayNotHasKey('wash_staff_reference', $exportFields);
     }
 
 
