@@ -774,6 +774,9 @@ export default function UniversalScannerDialog({
                                         {item.gs1['7006'] ? <span>تاریخ نخستین انجماد (YYMMDD): <bdi dir="ltr">{item.gs1['7006']}</bdi></span> : null}
                                         {item.gs1['7007'] ? <span>تاریخ برداشت (YYMMDD[YYMMDD]): <bdi dir="ltr">{item.gs1['7007']}</bdi></span> : null}
                                         {item.gs1['7011'] ? <span>مهلت آزمون (YYMMDD[hhmm]): <bdi dir="ltr">{item.gs1['7011']}</bdi></span> : null}
+                                        {item.gs1['7020'] ? <span>بچ بازسازی (AI 7020): <bdi dir="ltr">{item.gs1['7020']}</bdi></span> : null}
+                                        {item.gs1['7021'] ? <span>وضعیت عملکرد (AI 7021): <bdi dir="ltr">{item.gs1['7021']}</bdi></span> : null}
+                                        {item.gs1['7022'] ? <span>وضعیت بازنگری (AI 7022): <bdi dir="ltr">{item.gs1['7022']}</bdi></span> : null}
                                         {item.gs1['21'] ? <span>سریال: <bdi dir="ltr">{item.gs1['21']}</bdi></span> : null}
                                         {item.gs1['30'] ? <span>تعداد بسته (AI 30): <bdi dir="ltr">{item.gs1['30']}</bdi></span> : null}
                                         {item.gs1['37'] ? <span>تعداد اقلام (AI 37): <bdi dir="ltr">{item.gs1['37']}</bdi></span> : null}
