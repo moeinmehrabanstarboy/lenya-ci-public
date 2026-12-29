@@ -131,6 +131,7 @@ jobs:
           path: |
             artifacts/ux131/page-acceptance.json
             runtime-page-route-inventory.json
+            tests/Browser/UX131/page-props.generated.json
           if-no-files-found: warn
           retention-days: 7
 
