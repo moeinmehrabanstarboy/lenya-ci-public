@@ -532,11 +532,11 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     }
                                 </dd>
                             </div>
-                            <p className="text-xs text-muted-foreground sm:col-span-2">
+                            <div className="text-xs text-muted-foreground sm:col-span-2">
                                 اتصال ثبت‌شده تغییرپذیر نیست. برای تغییر گواهی یا
                                 حافظه، Snapshot جدید باید طبق گردش داخلی جداگانه
                                 ساخته شود.
-                            </p>
+                            </div>
                         </dl>
                     ) : props.canAssignFiscalMemory ? (
                         props.credentialOptions.length > 0 ? (
