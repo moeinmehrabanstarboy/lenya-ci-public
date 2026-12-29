@@ -2,15 +2,8 @@
 
 declare(strict_types=1);
 
-use Closure;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Routing\Route;
-use ReflectionFunction;
-use ReflectionMethod;
-use ReflectionMethod as MethodReflection;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use FilesystemIterator;
 
 $root = dirname(__DIR__, 2);
 
@@ -70,30 +63,30 @@ if (count($pages) !== 131) {
 }
 
 /**
- * @return ReflectionFunction|ReflectionMethod|null
+ * @return \ReflectionFunction|\ReflectionMethod|null
  */
-$reflectAction = static function (Route $route): ReflectionFunction|ReflectionMethod|null {
+$reflectAction = static function (Route $route): \ReflectionFunction|\ReflectionMethod|null {
     $uses = $route->getAction('uses');
 
     try {
         if ($uses instanceof Closure) {
-            return new ReflectionFunction($uses);
+            return new \ReflectionFunction($uses);
         }
 
         if (is_array($uses) && count($uses) === 2) {
-            return new ReflectionMethod($uses[0], $uses[1]);
+            return new \ReflectionMethod($uses[0], $uses[1]);
         }
 
         if (is_string($uses) && str_contains($uses, '@')) {
             [$class, $method] = explode('@', $uses, 2);
 
-            return new ReflectionMethod($class, $method);
+            return new \ReflectionMethod($class, $method);
         }
 
         if (is_string($uses) && class_exists($uses)) {
-            return new ReflectionMethod($uses, '__invoke');
+            return new \ReflectionMethod($uses, '__invoke');
         }
-    } catch (ReflectionException) {
+    } catch (\ReflectionException) {
         return null;
     }
 
@@ -103,7 +96,7 @@ $reflectAction = static function (Route $route): ReflectionFunction|ReflectionMe
 /**
  * @return array{file: string|null, start: int|null, end: int|null, source: string}
  */
-$sourceForReflection = static function (ReflectionFunction|ReflectionMethod|null $reflection) use ($root): array {
+$sourceForReflection = static function (\ReflectionFunction|\ReflectionMethod|null $reflection) use ($root): array {
     if ($reflection === null) {
         return ['file' => null, 'start' => null, 'end' => null, 'source' => ''];
     }
@@ -209,8 +202,8 @@ foreach (['app', 'routes', 'bootstrap', 'config'] as $directory) {
         continue;
     }
 
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($scanRoot, FilesystemIterator::SKIP_DOTS),
+    $iterator = new \RecursiveIteratorIterator(
+        new \RecursiveDirectoryIterator($scanRoot, \FilesystemIterator::SKIP_DOTS),
     );
 
     foreach ($iterator as $fileInfo) {
