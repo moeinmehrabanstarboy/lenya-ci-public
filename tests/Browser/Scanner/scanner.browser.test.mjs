@@ -13,6 +13,7 @@ let browser;
 let context;
 let page;
 let pageErrors = [];
+let browserDiagnostics = [];
 let unexpectedMutations = [];
 let resolverValues = [];
 
@@ -32,6 +33,24 @@ async function openScanner(
 
     page = await context.newPage();
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('console', (message) => {
+        if (message.type() === 'error') {
+            browserDiagnostics.push('console: ' + message.text());
+        }
+    });
+    page.on('requestfailed', (request) => {
+        browserDiagnostics.push(
+            'request failed: ' + request.method() + ' ' + request.url() + ' ' +
+            (request.failure()?.errorText ?? 'unknown failure'),
+        );
+    });
+    page.on('response', (response) => {
+        if (response.status() >= 400) {
+            browserDiagnostics.push(
+                'HTTP ' + response.status() + ': ' + response.url(),
+            );
+        }
+    });
     page.on('request', (request) => {
         if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
             return;
@@ -95,7 +114,37 @@ async function openScanner(
     });
 
     await page.goto(fixtureUrl);
-    await page.getByRole('dialog').waitFor({ state: 'visible' });
+    try {
+        await page.getByRole('dialog').waitFor({
+            state: 'visible',
+            timeout: 15000,
+        });
+    } catch (error) {
+        const dom = await page.evaluate(() => ({
+            title: document.title,
+            readyState: document.readyState,
+            bodyText: document.body.innerText.slice(0, 2500),
+            appMarkup: document.querySelector('#app')?.innerHTML.slice(0, 6000) ?? null,
+            loadedModules: Array.from(document.scripts)
+                .map((script) => script.src)
+                .filter(Boolean),
+        }));
+        await mkdir('artifacts/scanner-browser', { recursive: true });
+        await page.screenshot({
+            path: 'artifacts/scanner-browser/scanner-fixture-failure.png',
+            fullPage: true,
+            animations: 'disabled',
+        });
+        throw new Error(
+            'Scanner dialog failed to mount: ' +
+            JSON.stringify({
+                dom,
+                pageErrors,
+                browserDiagnostics,
+                cause: error instanceof Error ? error.message : String(error),
+            }),
+        );
+    }
 
     return page;
 }
@@ -171,6 +220,7 @@ afterEach(async () => {
 
 test('HID multi-scan keeps duplicates, pauses safely, resumes and applies only a local draft', async () => {
     pageErrors = [];
+    browserDiagnostics = [];
     unexpectedMutations = [];
     resolverValues = [];
     await openScanner();
@@ -229,6 +279,7 @@ test('HID multi-scan keeps duplicates, pauses safely, resumes and applies only a
 
 test('scanner dialog remains responsive and has no serious or critical Axe violations', async () => {
     pageErrors = [];
+    browserDiagnostics = [];
     unexpectedMutations = [];
     resolverValues = [];
     await openScanner({ viewport: { width: 390, height: 844 } });
@@ -267,6 +318,7 @@ test('scanner dialog remains responsive and has no serious or critical Axe viola
 
 test('camera media tracks are acquired only on demand and released on pause and close', async () => {
     pageErrors = [];
+    browserDiagnostics = [];
     unexpectedMutations = [];
     resolverValues = [];
 

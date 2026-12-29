@@ -10698,3 +10698,12 @@ Six tests were added for:
 - Full SQLite PHPUnit on parent `7714c56b5d7be4805eaf0e544ba574539ecc5b02` passed; later CI revalidation remains pending.
 - `development` and `main` remain untouched; no merge or PR retargeting occurred.
 - NEXT: rerun exact-head static quality, PHPUnit, MySQL and scanner browser acceptance.
+
+
+## Universal Scanner — browser mount diagnostics — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `65e171f9bfe5f0388f9e1379a320f14bdd3bbdb5`.
+- The dedicated Playwright workflow reached the real browser tests, but all three scenarios timed out while waiting for the scanner dialog. Vite startup and the isolated fixture server had succeeded.
+- Added console-error, uncaught page-error, failed-request and HTTP-error capture; a failed mount now records bounded DOM/module diagnostics and uploads a screenshot instead of yielding only a generic timeout.
+- The separate static-quality error `Identifier manufacturingRoutes has already been declared` was already removed in parent `65e171f9`; its exact-head revalidation is still pending.
+- NEXT: rerun scanner browser QA to identify and correct the actual mount failure; then re-run all gates.
