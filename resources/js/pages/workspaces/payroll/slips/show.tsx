@@ -339,7 +339,12 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                 <h3 className="text-sm font-semibold">
                                     سوابق اصلاح مؤثر
                                 </h3>
-                                <div className="overflow-x-auto">
+                                <div
+                                    role="region"
+                                    aria-label="جدول سوابق اصلاح فیش؛ پیمایش افقی"
+                                    tabIndex={0}
+                                    className="overflow-x-auto"
+                                >
                                     <table className="w-full min-w-[40rem] text-xs">
                                         <thead className="border-b text-right">
                                             <tr>
@@ -407,7 +412,12 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                             </div>
                         </section>
                     ) : null}
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول جزئیات فیش حقوقی؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[500px] text-sm">
                             <thead className="border-b text-right">
                                 <tr>
