@@ -195,9 +195,12 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
     assert.deepEqual(mappedPaths, inventoryPaths);
 
     for (const page of routeInventory.pages) {
-        const routeKeys = page.routes.map(
-            ({ name, uri, action, route_parameters }) =>
-                `${name ?? ''}|${uri}|${action}|${JSON.stringify(route_parameters ?? {})}`,
+        const routeKeys = page.routes.map(({ name, uri, action, route_parameters }) => [
+            name ?? '',
+            uri,
+            action,
+            JSON.stringify(route_parameters ?? {}),
+        ].join('|'));
 
         assert.equal(
             new Set(routeKeys).size,
