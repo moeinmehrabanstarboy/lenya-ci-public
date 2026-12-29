@@ -3222,3 +3222,32 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 
 ### Next action
 Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect the still-running general test workflow, resolve any verified failures, update this checkpoint, and rerun exact-head validation before declaring the branch ready for review.
+
+
+## Security and entitlement hardening — 2026-12-29 (latest)
+
+- Current source HEAD: `7972c626f233d5710f3982ab83dbf7c459eb6395` on `feature/lenya-industry-pack-platform`.
+- Workspace financial route entitlement coverage now includes the legacy account/ledger/budget endpoints, the advanced finance route group, Payroll (33 routes), Store purchase-payment routes, and fixed-asset stocktake reads. Store purchase payments require the existing `workspace.profile:commercial,store` gate plus `workspace.module:operations` and `workspace.module:finance`.
+- `EnsureWorkspaceModuleAccess` preserves established finance behavior for personal Workspaces: finance module gating is applied to Business Workspaces, Personal Workspace requests continue to the existing controller-level unavailable/validation behavior, and archived Workspace routes return 404 rather than a module authorization response.
+- Loyalty (12 routes) and Workspace API Tokens (3 routes) now require the Operations module. Both route families are registered under the Operations contribution catalogue. Their existing `operations.view/manage` checks and workspace-wide access restrictions remain in place.
+- Added regression coverage for finance/operations route middleware, contribution catalogue registration, plan exclusions, and Personal Workspace behavior. The exact-head MySQL follow-up will validate the personal-finance and archive regression fixes.
+
+### Exact-head CI status — source HEAD `7972c626`
+
+- Security audit run `52626519583`: SUCCESS.
+- Operations MySQL run `52626519819`: IN PROGRESS at MySQL 8.4 migration application when this checkpoint was written.
+- Industry Pack validation run `52626519582`: PENDING.
+- General tests run `52626519579`: PENDING.
+- Prior candidate `370371e8`: Industry Pack validation and security audit passed. The complete Operations MySQL suite reported 1,686 passed, 2 skipped, and 3 failed. The failures were caused by the new finance module middleware intercepting Personal Workspace finance fallback routes and returning 403 before the existing controller responses (200 unavailable page / 422 validation) and by archived Workspace requests returning 403 instead of 404. These are addressed in `13dca5a`; exact-head CI on `7972c626` is the verification gate.
+- The general SQLite tests run for `370371e8` was still running at the last observation; no completion claim is made.
+
+### Remaining gates
+
+- Complete Operations MySQL, Industry Pack validation and general test workflows on exact HEAD `7972c626`, then resolve any verified failures.
+- Check that the Loyalty and API-token regression tests pass on both SQLite and MySQL.
+- Obtain official product manuals and product-level software-edition/kit eligibility; catalogue labels alone do not prove vendor parity.
+- Keep provider/mobile/route/RMA integrations blocked until named providers and documented API/authentication contracts exist.
+- Keep policy-dependent settlement, labour costing, depreciation/tax/disposal, membership billing/payroll/commission, rental public booking/legal signature, and advanced shift/capacity work gated on explicit policy.
+- Owner-side WAMP/browser acceptance for RTL, responsive behavior, keyboard operation and accessibility remains outstanding.
+- Latest observed governance refs while writing this entry: `development=f47070cc2c5a33a3d3fcb7e8cc1445b5f5355e3c`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed. PR #174 remains open, Draft and unmerged.
+- Do not merge, rebase or change PR state without explicit authorization.
