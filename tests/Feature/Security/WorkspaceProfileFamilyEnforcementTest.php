@@ -302,5 +302,4 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
             ->get(route('workspaces.store.purchase-payments.index', $workspace))
             ->assertForbidden();
     }
-
 }

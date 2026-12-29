@@ -70,6 +70,20 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function retail_profile_requires_all_modules_used_by_store_purchase_payments(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.retail');
+
+        foreach (['store', 'operations', 'finance'] as $module) {
+            $this->assertContains(
+                $module,
+                $manifest->requiredModules(),
+                "The retail Industry Pack must require [{$module}] for purchase-payment access.",
+            );
+        }
+    }
+
+    #[Test]
     public function every_finance_route_contribution_requires_the_finance_workspace_module(): void
     {
         $routeNames = IndustryPackContributionCatalog::forModules(['finance'])['routes'];
