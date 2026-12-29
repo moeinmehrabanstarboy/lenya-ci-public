@@ -455,6 +455,22 @@ test('GS1 internal-AI resolver helpers have matching TypeScript declarations', (
 });
 
 
+
+test('product barcode manager exposes the supported symbologies for manual registration', () => {
+    for (const format of [
+        'EAN-13', 'EAN-8', 'UPC-A', 'UPC-E',
+        'Code 128', 'Code 39', 'Code 93', 'ITF', 'ITF-14',
+        'GS1-128', 'GS1', 'QR Code', 'Micro QR Code', 'GS1 QR Code',
+        'Data Matrix', 'GS1 DataMatrix', 'PDF417', 'Aztec',
+        'GS1 DataBar', 'GS1 DataBar Expanded', 'GS1 DataBar Limited',
+    ]) {
+        assert.ok(
+            productBarcodeManager.includes('<option value="' + format + '">'),
+            'Missing manual barcode format option: ' + format,
+        );
+    }
+});
+
 test('product barcode registration strips internal GS1 AIs before persistence', () => {
     assert.match(productBarcodeManager, /prepareGs1ResolverValue\(normalized, barcodeFormat\)/);
     assert.match(productBarcodeManager, /if \(prepared\.resolverValue === null\)/);

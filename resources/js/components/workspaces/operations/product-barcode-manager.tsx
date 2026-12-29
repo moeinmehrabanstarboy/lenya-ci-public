@@ -433,11 +433,21 @@ export default function ProductBarcodeManager({
                                         <option value="UPC-E">UPC-E</option>
                                         <option value="Code 128">Code 128</option>
                                         <option value="Code 39">Code 39</option>
+                                        <option value="Code 93">Code 93</option>
                                         <option value="ITF">ITF</option>
                                         <option value="ITF-14">ITF-14</option>
                                         <option value="GS1-128">GS1-128</option>
+                                        <option value="GS1">GS1</option>
                                         <option value="QR Code">QR Code</option>
+                                        <option value="Micro QR Code">Micro QR Code</option>
+                                        <option value="GS1 QR Code">GS1 QR Code</option>
                                         <option value="Data Matrix">Data Matrix</option>
+                                        <option value="GS1 DataMatrix">GS1 DataMatrix</option>
+                                        <option value="PDF417">PDF417</option>
+                                        <option value="Aztec">Aztec</option>
+                                        <option value="GS1 DataBar">GS1 DataBar</option>
+                                        <option value="GS1 DataBar Expanded">GS1 DataBar Expanded</option>
+                                        <option value="GS1 DataBar Limited">GS1 DataBar Limited</option>
                                     </select>
                                 </label>
                             </div>

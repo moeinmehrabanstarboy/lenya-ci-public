@@ -1218,3 +1218,13 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Validation: exact-head CI pending; the prior dependency audit on `51a2fa5dcf735c44d9e4fee9de65cee823bfde00` passed. No full-suite pass is claimed yet.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is unchanged by this work. No integration or PR action was performed.
 - NEXT: inspect exact-head quality, MySQL, security and frontend build results; continue remaining acceptance gaps.
+
+
+## Universal Scanner — manual barcode symbology parity — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `c3c06f4440845a3d60db560983bb8a33acf0d5cb`.
+- Aligned the product barcode manager's manual format selector with the already-supported resolver/validator symbologies, adding Code 93, Micro QR, PDF417, Aztec, GS1, GS1 QR/DataMatrix and the GS1 DataBar families.
+- Added a frontend integration contract to prevent the manual selector from falling behind scanner-core format support.
+- Changed files: `resources/js/components/workspaces/operations/product-barcode-manager.tsx`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, and both checkpoints.
+- CI status at parent: security audit passed on `c3c06f4440845a3d60db560983bb8a33acf0d5cb`; MySQL migration succeeded and the complete MySQL suite was still running. The tests workflow for the same SHA remained pending; the earlier tests workflow on `660377a9` was still running. No full-suite pass is claimed.
+- Manual camera/HID, browser/Axe and local WAMP acceptance are not recorded yet.
