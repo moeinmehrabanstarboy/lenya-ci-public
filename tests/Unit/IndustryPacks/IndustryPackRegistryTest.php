@@ -59,8 +59,8 @@ final class IndustryPackRegistryTest extends TestCase
         ));
 
         // Payroll and Loyalty are business-wide contributions with their own
-        // entitlement gates; these workspace finance mutation/export endpoints
-        // Pack contribution registry; they still require the same plan/profile gate.
+        // entitlement gates. These legacy finance mutation/export endpoints are
+        // not yet represented in the pack registry but still require this gate.
         $routeNames = array_values(array_unique([
             ...$routeNames,
             'workspaces.financial-accounts.store',
