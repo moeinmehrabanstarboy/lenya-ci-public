@@ -10418,3 +10418,17 @@ Six tests were added for:
 - Manual Browser/Axe, local WAMP visual acceptance, keyboard traversal, mobile breakpoints and screen-reader acceptance remain outstanding.
 - Main observed at 0339f608ea3055254128e7008210a1311838a14d and unchanged. PR #182 remains open and unmerged. No AI/Flame source or behavior changed.
 - NEXT_ACTION: complete the exact code-HEAD tests and MySQL run; resolve any evidence-backed failure, then continue the remaining non-report contextual-help inventory and the 131-page responsive/WCAG acceptance work.
+
+
+## Assistant 2 UX — Permission-aware Hospitality reservation wizard — 2026-12-29
+
+- Active branch: `development`; latest code HEAD for this checkpoint: `7f6d416fb257667494355151c5b923b86aa25b4f`.
+- `c7de99d` updates the contextual-help source contract to include all six capabilities passed by the component (`canManage`, `canManageConfiguration`, `canCreate`, `canManageRoles`, `canManageInventory`, `canPay`); no production behavior changed in that commit.
+- `a4e189c` scopes the Hospitality `/reservations/new` Spotlight when server-provided `canManage=false`: only the safe wizard overview target remains. Managers and the backward-compatible unspecified-capability case retain all three wizard targets.
+- `7f6d416` adds regression coverage for read-only, manager and unspecified capability states, and ties the read-only assertion to the real wizard page's `canManage` guard.
+- Changed code files: `resources/js/lib/contextual-article-routes.ts` and `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- Exact-head CI for `7f6d416fb257667494355151c5b923b86aa25b4f`: tests run 52609262394, MySQL 8.4 run 52609262371, dependency audit run 52609262503, and frontend format run 52609262485. These are pending/in progress at checkpoint write; no exact-head pass is claimed.
+- The superseded `c7de99d` test run partially completed SQLite PHPUnit, receipt/workflow regressions, migrations and Browser/Axe / Assistant 4 checks successfully, but was not the final code HEAD and must not be used as final acceptance.
+- Security issue found during the superseded audit: locked `egulias/email-validator 4.0.5` has two high advisories; `league/commonmark 2.11.1` has a medium advisory; `nette/utils 4.1.6` has a low advisory. Audit also reports three abandoned packages. No dependency lockfile was changed; assess compatible fixed releases and full regression impact before remediation.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #182 remains open and unmerged. No merge, rebase or change to `main` was performed.
+- NEXT_ACTION: complete exact-head CI for `7f6d416fb257667494355151c5b923b86aa25b4f`; investigate dependency advisory remediation separately; then continue keyboard, screen-reader, mobile and route-by-route WCAG acceptance. Full UX mission remains open.
