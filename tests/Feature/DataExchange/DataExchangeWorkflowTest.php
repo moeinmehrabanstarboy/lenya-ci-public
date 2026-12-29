@@ -210,6 +210,7 @@ final class DataExchangeWorkflowTest extends TestCase
 
     public function test_data_exchange_resources_respect_module_entitlements(): void
     {
+        Storage::fake('local');
         Bus::fake();
 
         [$owner, $tenant, $workspace] = $this->business('Data Exchange module entitlement');
@@ -280,6 +281,39 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->assertArrayHasKey('sales', $storeLicensedExports);
         $this->assertArrayNotHasKey('purchases', $storeLicensedExports);
 
+        $salesExportId = $exports->create(
+            $workspace->getKey(),
+            $owner,
+            'sales',
+            'csv',
+            [],
+            [],
+            'data-exchange-sales-module-entitlement-0001',
+        );
+        $exports->build($salesExportId);
+        $salesExport = DB::table('data_exports')->where('id', $salesExportId)->firstOrFail();
+        $this->assertSame('completed', $salesExport->status);
+        Storage::disk('local')->assertExists($salesExport->file_path);
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $restrictedPlan->getKey(),
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            $exports->download((int) $workspace->getKey(), $salesExportId, $owner);
+            $this->fail('A completed Sales export must not be downloadable after the Store module entitlement is removed.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'data.export.downloaded',
+                'subject_id' => $salesExportId,
+            ]);
+        }
+
+        Storage::disk('local')->assertExists($salesExport->file_path);
+
         $financeAndOperationsPlan = Plan::query()->create([
             'code' => 'test-data-exchange-finance-operations',
             'name' => 'Data Exchange Finance and Operations',
@@ -307,6 +341,10 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->assertArrayHasKey('ledger', $operationsLicensedExports);
         $this->assertArrayNotHasKey('sales', $operationsLicensedExports);
         $this->assertArrayHasKey('purchases', $operationsLicensedExports);
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $restrictedPlan->getKey(),
+        ]);
 
         try {
             $exports->create(
