@@ -25,6 +25,16 @@ class BranchOperationTransferTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_disabled_account_cannot_read_branch_transfer_history_through_service(): void
+    {
+        [$owner, , , , $source] = $this->scenario();
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BranchOperationTransferService::class)->pageData($source, $owner);
+    }
+
     public function test_inventory_transfer_runs_through_request_approval_dispatch_receipt_and_completion(): void
     {
         [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();

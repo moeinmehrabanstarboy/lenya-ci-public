@@ -6,8 +6,12 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -15,6 +19,38 @@ use Tests\TestCase;
 class WorkspaceOwnershipTransferTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_disabled_account_cannot_accept_workspace_ownership_transfer(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $newOwner = User::factory()->create();
+
+        app(ProvisionPersonalTenant::class)->execute($newOwner);
+        $tenant->users()->attach($newOwner->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($newOwner->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $newOwner,
+        );
+        $newOwner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(RespondToWorkspaceOwnershipTransfer::class)->execute(
+            $transfer,
+            $tenant,
+            $newOwner,
+            true,
+        );
+    }
 
     public function test_owner_requests_transfer_and_new_owner_must_accept_before_roles_change(): void
     {

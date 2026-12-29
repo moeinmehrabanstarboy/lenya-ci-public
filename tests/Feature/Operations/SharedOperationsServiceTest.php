@@ -13,6 +13,7 @@ use App\Services\Financial\FinancialDocumentService;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Operations\MeasurementUnitConversionService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Operations\BusinessFinancialIntegrationService;
 use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -162,6 +163,17 @@ class SharedOperationsServiceTest extends TestCase
             'name' => 'نباید ذخیره شود',
             'type' => 'customer',
         ]);
+    }
+
+    public function test_disabled_account_cannot_read_purchase_payment_data_through_service(): void
+    {
+        [$owner, , $workspace] = $this->business('حساب غیرفعال پرداخت خرید');
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BusinessFinancialIntegrationService::class)
+            ->purchasePaymentsPageData((int) $workspace->getKey(), $owner);
     }
 
     public function test_operations_records_are_restricted_to_active_tenant_and_workspace(): void

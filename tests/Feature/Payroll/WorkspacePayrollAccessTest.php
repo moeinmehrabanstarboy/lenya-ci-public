@@ -42,6 +42,16 @@ class WorkspacePayrollAccessTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_disabled_account_cannot_access_payroll_with_active_memberships(): void
+    {
+        [$owner, , $workspace] = $this->createPayrollScenario('Disabled payroll owner');
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(PayrollAuthorization::class)->branchScope($workspace, $owner, 'payroll.view');
+    }
+
     public function test_payroll_form_defaults_use_the_organization_local_date(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-06 21:00:00', 'UTC'));

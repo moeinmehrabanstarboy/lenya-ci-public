@@ -4033,3 +4033,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No local PHP, Composer, Node, MySQL, WAMP or browser test execution was available from this session.
 - Governance: development was observed at ffb0726a7461f2e4651d0b0140727b7d8eae7554; main remains 0339f608ea3055254128e7008210a1311838a14d. Neither branch was changed. PR #174 remains open, Draft, unmerged; no merge or rebase.
 - Next: inspect the exact-head 89e6636 general tests/security results; then collect full SQLite and MySQL suite results for the current runtime/test changes. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance and outstanding official/manual/edition/policy evidence remain open.
+## Service-level disabled-account enforcement — 2026-12-29
+
+- Implementation commit: ea755a2a4453a83b4d5bc93146028257fc800d25 on feature/lenya-industry-pack-platform.
+- Extended the disabled-account service guard into PayrollAuthorization, BusinessFinancialIntegrationService purchase-payment reads/writes, BranchOperationTransferService, Workspace invitation acceptance, and Workspace ownership transfer flows.
+- BusinessFinancialIntegration now requires active Tenant membership as well as an active account; BranchOperationTransferService now checks both disabled_at and tenant_user.status=active at its workspace membership boundary.
+- A disabled recipient may still decline a pending ownership transfer, but cannot accept one; a disabled target cannot be selected as the new owner. Transfer target membership must remain active in tenant_user.
+- Added focused Feature regressions to WorkspacePayrollAccessTest, SharedOperationsServiceTest, BranchOperationTransferTest, WorkspaceInvitationTest and WorkspaceOwnershipTransferTest for the new deny cases.
+- Code files: app/Services/Payroll/PayrollAuthorization.php; app/Services/Operations/BusinessFinancialIntegrationService.php; app/Services/Workspaces/BranchOperationTransferService.php; app/Services/Invitations/AcceptWorkspaceInvitation.php; app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php; app/Services/Workspaces/TransferWorkspaceOwnership.php.
+- Test files: tests/Feature/Payroll/WorkspacePayrollAccessTest.php; tests/Feature/Operations/SharedOperationsServiceTest.php; tests/Feature/Workspaces/BranchOperationTransferTest.php; tests/Feature/Invitations/WorkspaceInvitationTest.php; tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php.
+- The focused tests are authored and committed with this checkpoint. Exact-head test/static/DB/security results have not yet been claimed; GitHub Actions will validate the new code head.
+- No local PHP, Composer, Node, MySQL, WAMP or browser test execution was available in this session.
+- Governance: development was observed at its latest read-only SHA during this pass; main remains 0339f608ea3055254128e7008210a1311838a14d. Neither was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
+- Next: inspect the latest exact-head CI results, resolve confirmed failures, and repeat the service-boundary review for any remaining direct user-scoped services. WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit evidence, and owner-approved legal/accounting/integration policies remain outstanding.

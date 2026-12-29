@@ -25,6 +25,28 @@ class WorkspaceInvitationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_disabled_account_cannot_accept_a_workspace_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'disabled.member@example.test',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+        $invitee = User::factory()->create(['email' => 'disabled.member@example.test']);
+        $invitee->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+    }
+
     public function test_invitation_stores_only_a_hash_and_can_be_accepted_by_matching_email(): void
     {
         Notification::fake();
