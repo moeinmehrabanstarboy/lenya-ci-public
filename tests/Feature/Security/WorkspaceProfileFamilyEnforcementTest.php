@@ -260,6 +260,49 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_loyalty_and_api_token_routes_reject_plans_without_operations_module_entitlement(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createProfileWorkspace(
+            'فروشگاه بدون ماژول عملیات',
+            'commercial.retail',
+            ['business_type' => 'retail'],
+        );
+
+        $restrictedPlan = Plan::query()->create([
+            'code' => 'test-without-operations-module',
+            'name' => 'پلن بدون ماژول عملیات',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 99,
+        ]);
+        $restrictedPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['store', 'finance', 'inventory']],
+            ],
+        ]);
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $restrictedPlan->getKey(),
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.loyalty.index', $workspace))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.api-tokens.index', $workspace))
+            ->assertForbidden();
+    }
+
     public function test_finance_workspace_routes_reject_plans_without_finance_module_entitlement(): void
     {
         [$owner, $tenant, $workspace] = $this->createProfileWorkspace(

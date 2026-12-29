@@ -91,6 +91,42 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function loyalty_and_api_token_routes_require_the_operations_workspace_module(): void
+    {
+        $routeNames = [
+            'workspaces.loyalty.index',
+            'workspaces.loyalty.program.update',
+            'workspaces.loyalty.tiers.store',
+            'workspaces.loyalty.memberships.store',
+            'workspaces.loyalty.memberships.status',
+            'workspaces.loyalty.members.show',
+            'workspaces.loyalty.rewards.store',
+            'workspaces.loyalty.rewards.status',
+            'workspaces.loyalty.campaigns.store',
+            'workspaces.loyalty.campaigns.activate',
+            'workspaces.loyalty.campaigns.cancel',
+            'workspaces.loyalty.sales.rewards.redeem',
+            'workspaces.api-tokens.index',
+            'workspaces.api-tokens.store',
+            'workspaces.api-tokens.destroy',
+        ];
+
+        $catalogueRoutes = IndustryPackContributionCatalog::forModules(['operations'])['routes'];
+
+        foreach ($routeNames as $routeName) {
+            $route = Route::getRoutes()->getByName($routeName);
+
+            $this->assertNotNull($route, "Operations route [{$routeName}] must exist.");
+            $this->assertContains($routeName, $catalogueRoutes);
+            $this->assertContains(
+                'workspace.module:operations',
+                $route->gatherMiddleware(),
+                "Operations route [{$routeName}] must enforce the Operations module entitlement.",
+            );
+        }
+    }
+
+    #[Test]
     public function every_finance_route_contribution_requires_the_finance_workspace_module(): void
     {
         $routeNames = IndustryPackContributionCatalog::forModules(['finance'])['routes'];
