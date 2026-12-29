@@ -162,7 +162,29 @@ function propsTypeForPage(sourceFile) {
     };
 }
 
-function sampleType(type, sourceFile, depth = 0, ancestors = new Set()) {
+function sampleStringValue(propertyName) {
+    const key = propertyName.toLowerCase();
+
+    if (/(?:email|e_mail)/u.test(key)) return 'ux131@example.test';
+    if (/(?:phone|mobile|telephone|tel)/u.test(key)) return '+989120000000';
+    if (/(?:url|href|website|avatar|image)/u.test(key)) return '/__ux131_fixture/sample';
+    if (/(?:created_at|updated_at|deleted_at|verified_at|_timestamp|date_time)/u.test(key)) {
+        return '2026-12-29T12:00:00.000Z';
+    }
+    if (/(?:date|_on)$/u.test(key)) return '2026-12-29';
+    if (/(?:^|_)(?:time|starts_at|ends_at)(?:_|$)/u.test(key)) return '12:00';
+    if (/(?:locale|language)/u.test(key)) return 'fa';
+    if (/(?:currency|currency_code)/u.test(key)) return 'IRR';
+    if (/(?:^|_)(?:dir|direction)(?:_|$)/u.test(key)) return 'rtl';
+    if (/(?:password|secret|token|credential|api_key)/u.test(key)) return '';
+    if (/(?:^|_)(?:slug|code|reference|number)(?:_|$)/u.test(key)) return 'qa-sample';
+    if (/(?:amount|price|balance|total|subtotal|tax|quantity)/u.test(key)) return '0';
+    if (/(?:status|state)$/u.test(key)) return 'active';
+    if (/(?:name|title|label|description|message|note)/u.test(key)) return 'داده آزمایشی UX';
+    return 'نمونه آزمایشی';
+}
+
+function sampleType(type, sourceFile, depth = 0, ancestors = new Set(), propertyName = '') {
     if (!type || depth > 6) {
         return {};
     }
@@ -219,7 +241,7 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set()) {
     }
 
     if (type.flags & ts.TypeFlags.StringLike) {
-        return 'نمونه آزمایشی';
+        return sampleStringValue(propertyName);
     }
 
     if (type.flags & ts.TypeFlags.NumberLike) {
@@ -293,6 +315,7 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set()) {
                 sourceFile,
                 depth + 1,
                 nextAncestors,
+                property.getName(),
             );
 
             if (sample !== undefined) {
