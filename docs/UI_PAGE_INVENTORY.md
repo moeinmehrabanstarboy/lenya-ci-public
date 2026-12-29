@@ -213,3 +213,13 @@
 - CI روی کد پایه: SQLite/PHPUnit، frontend contracts/build، static quality، OpenAPI و MySQL 8.4 موفق؛ Runtime Route inventory تعداد ۷۵۵ Route و صفر مقصد Controller/Method حل‌نشده داشت.
 - Security Audit به‌دلیل advisories در `egulias/email-validator 4.0.5`، `league/commonmark 2.11.1` و `nette/utils 4.1.6` ناموفق است.
 - **این نتایج به‌معنی پذیرش کامل UX هر صفحه نیست.** نگاشت مستقل Route/Policy، مجوز و Tenant، مرورگر سه breakpoint، RTL/LTR، Light/Dark، حالت‌ها، keyboard، screen reader و WCAG 2.2 AA برای هر ۱۳۱ صفحه همچنان باز است. دفتر کامل شواهد: `docs/UX_131_PAGE_ACCEPTANCE_CHECKPOINT.md`.
+
+
+## پذیرش ۱۳۱ صفحه — پیگیری 2026-12-29
+
+- گزارشگر runtime برای ارتباط Routeهای Laravel و صفحه‌های Inertia در `scripts/qa/export-inertia-page-route-inventory.php` اضافه شد. گزارش شامل Controller/Action، Middleware مؤثر، محل منبع و نشانه‌های مجوز است؛ صفحه‌های بدون اتصال مستقیم جدا و باز ثبت می‌شوند.
+- CI اکنون تولید JSON نگاشت صفحه‌ها را اجباری می‌کند و تست‌ها در صورت نبود artifact شکست می‌خورند.
+- خطای اجرای اولِ گزارشگر در خلاصهٔ صفحه‌های unmapped رفع شد؛ commit: `95379babd315d675dd741b474c14673c78fbfdb9`.
+- آسیب‌پذیری‌های گزارش Composer با ارتقای lockfile به `egulias/email-validator 4.0.7`، `league/commonmark 2.12.1` و `nette/utils v4.1.7` رفع شد. Security Audit روی کد معادل موفق است.
+- **پذیرش نهایی صفحه‌ها همچنان باز است** تا خروجی Route map، مجوز/tenant، مرورگر سه breakpoint، RTL/LTR، تم، keyboard، screen reader و WCAG 2.2 AA برای هر صفحه مستند شود.
+- ماتریس ردیف‌های ۱ تا ۱۳۱ تغییر نکرده و صفحهٔ ۱۳۲ هنوز خارج از دامنهٔ این درخواست است.
