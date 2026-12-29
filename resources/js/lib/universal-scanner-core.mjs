@@ -851,7 +851,7 @@ export function parseGs1ElementString(
         Object.defineProperty(result, GS1_PARSE_ENTRIES, {
             value: orderedEntries,
         });
-        return finalize();
+        return result;
     };
     const addElement = (ai, data) => {
         if (Object.hasOwn(result, ai)) {
