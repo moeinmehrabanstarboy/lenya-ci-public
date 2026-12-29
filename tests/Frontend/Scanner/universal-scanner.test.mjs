@@ -650,6 +650,29 @@ void test('GS1 resolver redaction preserves FNC1 boundaries and parentheses insi
         21: 'SERIAL-01',
     });
     assert.deepEqual(prepared.internalAis, ['90']);
+
+    const variableAiBeforeGtin =
+        '10LOT-FIRST' +
+        separator +
+        '90PRIVATE-ORDER' +
+        separator +
+        '01' +
+        gtin +
+        '21SERIAL-02';
+    const preparedVariableFirst = prepareGs1ResolverValue(
+        variableAiBeforeGtin,
+        'GS1-128',
+    );
+
+    assert.equal(
+        preparedVariableFirst.resolverValue,
+        '10LOT-FIRST' + separator + '01' + gtin + '21SERIAL-02',
+    );
+    assert.equal(preparedVariableFirst.internalAis[0], '90');
+    assert.equal(
+        parseGs1ElementString(preparedVariableFirst.resolverValue)['21'],
+        'SERIAL-02',
+    );
 });
 
 void test('GS1 internal company AIs are retained locally and redacted from resolver payloads', () => {
