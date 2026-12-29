@@ -554,13 +554,13 @@ final class DataExportService
                     ),
                     $selected,
                     fn (): bool => $this->touchExportLease(
-                            $tenant,
-                            $workspace,
-                            $exportId,
-                            $processingToken,
-                            $resourceKey,
-                            $permission,
-                        ),
+                        $tenant,
+                        $workspace,
+                        $exportId,
+                        $processingToken,
+                        $resourceKey,
+                        $permission,
+                    ),
                 );
 
                 $rowCount = $export->format === 'csv'
@@ -571,6 +571,14 @@ final class DataExportService
                         'rows' => $rows,
                     ]], $absolute);
             }
+
+            // Entitlements can change after the last 500-row heartbeat. Recheck
+            // immediately before making the private artifact downloadable.
+            app(DataExchangeModulePolicy::class)->assertExportResource(
+                $workspace,
+                $resourceKey,
+                $permission,
+            );
 
             $updated = DB::table('data_exports')
                 ->where('tenant_id', $tenant->getKey())

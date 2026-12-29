@@ -966,6 +966,103 @@ final class DataExchangeWorkflowTest extends TestCase
         );
     }
 
+    public function test_export_rechecks_entitlement_before_completing_after_last_heartbeat(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Export finalization module entitlement revocation');
+        $workspaceId = (int) $workspace->getKey();
+        $now = now();
+        $parties = [];
+
+        for ($row = 1; $row <= 501; $row++) {
+            $parties[] = [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'code' => null,
+                'name' => sprintf('Export finalization customer %03d', $row),
+                'type' => 'customer',
+                'phone' => null,
+                'email' => null,
+                'status' => 'active',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        foreach (array_chunk($parties, 250) as $batch) {
+            DB::table('operations_parties')->insert($batch);
+        }
+
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'finalization-export-module-entitlement-0001',
+        );
+
+        $financeOnlyPlan = Plan::query()->create([
+            'code' => 'test-finalization-export-finance-only',
+            'name' => 'Finalization Export Finance Only',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 105,
+        ]);
+        $financeOnlyPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['finance']],
+            ],
+        ]);
+
+        $revoked = false;
+        DB::listen(function ($query) use ($tenant, $financeOnlyPlan, &$revoked): void {
+            $sql = strtolower(ltrim((string) $query->sql));
+            $where = strstr($sql, ' where ');
+
+            if (! $revoked
+                && str_starts_with($sql, 'update')
+                && is_string($where)
+                && str_contains($where, 'processing_token')) {
+                // The resource was authorized at the heartbeat. Revoke it after
+                // the heartbeat, while the last 501st row is still being written.
+                $tenant->subscription()->firstOrFail()->update([
+                    'plan_id' => $financeOnlyPlan->getKey(),
+                ]);
+                $revoked = true;
+            }
+        });
+
+        try {
+            $exports->build($exportId);
+        } finally {
+            $revoked = true;
+        }
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'resource_key' => 'parties',
+            'status' => 'failed',
+            'file_path' => null,
+        ]);
+        Storage::disk('local')->assertDirectoryEmpty(
+            'data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports',
+        );
+    }
+
     public function test_export_download_expires_and_pruning_removes_only_the_private_export_file(): void
     {
         Storage::fake('local');

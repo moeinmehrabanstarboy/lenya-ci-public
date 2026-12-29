@@ -3434,3 +3434,13 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Implementation parent: 7c2aad5c7aac1de5f392c8b68ff4b2b01d637ac1. Exact-head CI is pending/running after this commit; no pass is inferred.
 - Latest read-only observation of development: 14e040526f320e200e9eaf28bd0c37aaff80d2bf; main remains 0339f608ea3055254128e7008210a1311838a14d. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
 - No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.
+
+ 
+## Export entitlement finalization guard — 2026-12-29
+
+- Extended the Data Exchange Export protection with a second resource/module entitlement check immediately after the CSV/XLSX writer finishes and immediately before the export row becomes `completed`. This closes the short interval after a 500-row lease heartbeat and before artifact publication.
+- Added a complementary regression that revokes the Operations entitlement immediately after the final streaming heartbeat while the last row is being written; the export must finish as `failed`, must not retain a file path and must delete the private partial artifact.
+- Corrected the second streaming heartbeat call's indentation to match the first call.
+- Implementation parent: `7ff7f0af0058a9215e6edf0340cf7706e6ba3864`. Exact-head CI is restarted by this commit; no new test result is claimed.
+- Latest read-only observation of `development`: `84828bf3d65c6ddccf460348e4c6fddbaa7ec4ba`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
+- No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.
