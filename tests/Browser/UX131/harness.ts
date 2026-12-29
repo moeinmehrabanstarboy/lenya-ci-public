@@ -53,6 +53,37 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function mergeFixtureValue(baseValue: unknown, override: unknown): unknown {
+    if (isRecord(baseValue) && isRecord(override)) {
+        return mergeFixtureProps(baseValue, override);
+    }
+
+    if (Array.isArray(baseValue) && Array.isArray(override)) {
+        if (override.length === 0) return baseValue;
+        if (baseValue.length === 0) return override;
+
+        return override.map((value, index) =>
+            index < baseValue.length
+                ? mergeFixtureValue(baseValue[index], value)
+                : value,
+        );
+    }
+
+    if (override === null || override === undefined) {
+        return baseValue ?? override;
+    }
+
+    if (
+        baseValue !== undefined &&
+        baseValue !== null &&
+        typeof baseValue !== typeof override
+    ) {
+        return baseValue;
+    }
+
+    return override;
+}
+
 function mergeFixtureProps(
     base: Record<string, unknown>,
     overrides: Record<string, unknown>,
@@ -60,25 +91,7 @@ function mergeFixtureProps(
     const merged = { ...base };
 
     for (const [key, override] of Object.entries(overrides)) {
-        const baseValue = merged[key];
-
-        if (isRecord(baseValue) && isRecord(override)) {
-            merged[key] = mergeFixtureProps(baseValue, override);
-            continue;
-        }
-
-        if (Array.isArray(baseValue) && Array.isArray(override)) {
-            merged[key] = override.length > 0 ? override : baseValue;
-            continue;
-        }
-
-        if (override === null || override === undefined) {
-            if (baseValue !== undefined && baseValue !== null) {
-                continue;
-            }
-        }
-
-        merged[key] = override;
+        merged[key] = mergeFixtureValue(merged[key], override);
     }
 
     return merged;
