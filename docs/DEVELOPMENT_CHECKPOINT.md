@@ -10576,3 +10576,13 @@ The fresh runtime artifact (`18187886895`, Tests run `52623868845`) reports:
 The parser correction fixed an escaped trim character list that had removed the final `t` from `SetCurrentTenant`. Formatter and dependency audit passed on the source SHA. Full SQLite Tests and MySQL 8.4 suite were still in progress at the time of this update (MySQL migrations passed). The 131-module browser check imports modules and checks exports; its Axe scan is only a standalone fixture check.
 
 These are route and request-context signals only. The 131 pages are **not accepted** until per-page production rendering, authorization/policy, tenant/branch isolation and accessibility evidence is captured for all relevant states and viewports. No merge; main untouched.
+
+## UX 131 — latest continuation and CI state — 2026-12-29
+
+- Current branch: development; current HEAD 1baa0ccd1ca6a5cd36c5470bb0f3b98ed65443ee. Latest product/test source SHA 9ca3e8496671a337c73bd434f7f9145a00cabe29; subsequent commit only updated the acceptance ledger.
+- main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d. PR #182 is open and unmerged.
+- 131-page runtime artifact 18188762185 on parent code fa05266: 114 direct route-linked modules; 16 alias-only; one legacy Welcome module; 25 aliases total (9 direct-route aliases); 121 route mapping rows; zero unresolved literal Inertia targets; 38 valid out-of-scope targets; two dynamic prefixes.
+- Security correction: Hospitality reports Route now carries workspace.profile:commercial,hospitality; its feature regression test verifies a retail Workspace receives 403. The current / homepage is Blade LandingController → landing.index, not resources/js/pages/welcome.tsx; a Feature test now verifies its RTL, skip link, main landmark and reduced-motion contract.
+- Frontend/QA contracts cover exact 1–131 inventory, runtime route identity, inherited account/locale/tenant/workspace middleware, auth/guest, module gates and Growth admin boundaries; a Chromium/Vite import smoke loads all 131 modules. Its Axe run is a standalone fixture only and is not per-page accessibility acceptance.
+- Exact-code CI at 9ca3e849: Security Audit 52626937148 success; Tests 52626928884 queued; MySQL 8.4 52626928910 in progress. A new runtime page-route artifact after the Hospitality fix and completion of full tests/MySQL are still required.
+- Acceptance remains PARTIAL / BLOCKED pending real Inertia page rendering, per-page service-policy and tenant/branch isolation, responsive, RTL/LTR, theme, loading/error/empty/success, keyboard, screen-reader and WCAG 2.2 AA evidence. Keep checkpoints and the UX ledger synchronized; do not merge and do not touch main.
