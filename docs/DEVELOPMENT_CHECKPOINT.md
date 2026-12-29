@@ -10422,12 +10422,12 @@ Six tests were added for:
 
 ## Assistant 2 UX — Permission-aware Hospitality reservation wizard — 2026-12-29
 
-- Active branch: `development`; latest code HEAD for this checkpoint: `7f6d416fb257667494355151c5b923b86aa25b4f`.
+- Active branch: `development`; latest formatted code SHA for this slice: `88d7c3658371e809dbbd3d5ecf73f8e3e53612b6` (Oxfmt-only child of `7f6d416fb257667494355151c5b923b86aa25b4f`). Documentation-only commits `06a3dd0` and `1140818` follow it; product/test source is unchanged.
 - `c7de99d` updates the contextual-help source contract to include all six capabilities passed by the component (`canManage`, `canManageConfiguration`, `canCreate`, `canManageRoles`, `canManageInventory`, `canPay`); no production behavior changed in that commit.
 - `a4e189c` scopes the Hospitality `/reservations/new` Spotlight when server-provided `canManage=false`: only the safe wizard overview target remains. Managers and the backward-compatible unspecified-capability case retain all three wizard targets.
 - `7f6d416` adds regression coverage for read-only, manager and unspecified capability states, and ties the read-only assertion to the real wizard page's `canManage` guard.
 - Changed code files: `resources/js/lib/contextual-article-routes.ts` and `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
-- Exact-head CI for `7f6d416fb257667494355151c5b923b86aa25b4f`: tests run 52609262394, MySQL 8.4 run 52609262371, dependency audit run 52609262503, and frontend format run 52609262485. These are pending/in progress at checkpoint write; no exact-head pass is claimed.
+- Exact-head formatter run `52609262485` completed successfully and produced the Oxfmt-only commit `88d7c36`. Exact-code tests run `52609438993` was dispatched by that formatter and remained queued/pending at refresh; MySQL 8.4 run `52609443291` is running against documentation-only tip `1140818` (same code as `88d7c36`). Security audit `52609262503` failed on code SHA `7f6d416`, and audit `52609450437` also failed on documentation-only tip `1140818`; both report the same Composer advisories below. No exact-head full-test or MySQL pass is claimed yet.
 - The superseded `c7de99d` test run partially completed SQLite PHPUnit, receipt/workflow regressions, migrations and Browser/Axe / Assistant 4 checks successfully, but was not the final code HEAD and must not be used as final acceptance.
 - Security issue found during the superseded audit: locked `egulias/email-validator 4.0.5` has two high advisories; `league/commonmark 2.11.1` has a medium advisory; `nette/utils 4.1.6` has a low advisory. Audit also reports three abandoned packages. No dependency lockfile was changed; assess compatible fixed releases and full regression impact before remediation.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #182 remains open and unmerged. No merge, rebase or change to `main` was performed.
