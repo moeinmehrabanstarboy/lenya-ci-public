@@ -245,6 +245,32 @@ class FixedAssetRegisterTest extends TestCase
         );
     }
 
+    public function test_fixed_asset_serial_lookup_returns_ambiguous_when_multiple_assets_share_the_exact_serial(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'DUPLICATE-SERIAL-ASSET-1',
+            'serial_number' => 'SHARED-SERIAL-001',
+        ]);
+        $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'DUPLICATE-SERIAL-ASSET-2',
+            'serial_number' => 'SHARED-SERIAL-001',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'SHARED-SERIAL-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'ambiguous');
+    }
+
     public function test_fixed_asset_gs1_scan_does_not_guess_when_multiple_identifiers_match_different_assets(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
@@ -270,6 +296,42 @@ class FixedAssetRegisterTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('status', 'ambiguous');
+    }
+
+    public function test_fixed_asset_serial_lookup_filters_all_collation_candidates_before_selecting_an_exact_match(): void
+    {
+        if (DB::getDriverName() !== 'mysql') {
+            $this->markTestSkipped('This regression specifically covers MySQL case-insensitive serial-number collations.');
+        }
+
+        [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $serialVariants = [
+            'serial-case-match-01',
+            'Serial-Case-Match-01',
+            'sErIaL-cAsE-mAtCh-01',
+            'SERIAL-CASE-MATCH-01',
+        ];
+        $assets = [];
+        foreach ($serialVariants as $index => $serialNumber) {
+            $assets[] = $service->create($workspace, $owner, [
+                ...$this->assetData($branch),
+                'asset_code' => 'SERIAL-COLLATION-ASSET-'.($index + 1),
+                'serial_number' => $serialNumber,
+            ]);
+        }
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'SERIAL-CASE-MATCH-01',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $assets[3]->getKey())
+            ->assertJsonPath('product.asset_code', 'SERIAL-COLLATION-ASSET-4');
     }
 
     public function test_negative_acquisition_cost_and_duplicate_asset_codes_are_rejected(): void

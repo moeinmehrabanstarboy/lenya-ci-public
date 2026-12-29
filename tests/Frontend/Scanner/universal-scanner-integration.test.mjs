@@ -533,6 +533,26 @@ void test('fixed asset scan page is included in canonical formatter coverage', (
     assert.equal(scannerBrowserWorkflow.split(sourcePath).length - 1, 5);
 });
 
+void test('fixed asset GS1 registration uses exactly one explicit asset identity', () => {
+    const assetApplyStart = fixedAssetsPage.indexOf('function applyAssetScan(');
+    const assetApplyEnd = fixedAssetsPage.indexOf(
+        'const countCards:',
+        assetApplyStart,
+    );
+    const assetApply = fixedAssetsPage.slice(assetApplyStart, assetApplyEnd);
+
+    assert.ok(assetApplyStart >= 0 && assetApplyEnd > assetApplyStart);
+    assert.ok(assetApply.includes("['8004', '8003', '8002']"));
+    assert.ok(assetApply.includes('candidate.gs1?.[ai]?.trim()'));
+    assert.ok(assetApply.includes('gs1AssetIdentifiers.length > 1'));
+    assert.ok(assetApply.includes('gs1AssetIdentifiers.length === 1'));
+    assert.ok(assetApply.includes('gs1AssetIdentifiers[0]'));
+    assert.match(
+        assetApply,
+        /assetScannerMode === 'register'[\s\S]*?gs1AssetIdentifiers\.length > 1[\s\S]*?return;/,
+    );
+});
+
 void test('fixed-asset QR scans resolve within workspace and branch visibility', () => {
     const assetApplyStart = fixedAssetsPage.indexOf('function applyAssetScan(');
     const assetApplyEnd = fixedAssetsPage.indexOf(

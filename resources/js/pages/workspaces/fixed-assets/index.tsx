@@ -1174,14 +1174,33 @@ export default function WorkspaceFixedAssets({
         }
 
         const candidate = items[0];
+        const gs1AssetIdentifiers = ['8004', '8003', '8002'].flatMap((ai) => {
+            const identifier = candidate.gs1?.[ai]?.trim();
 
-        const code = (
+            return identifier ? [identifier] : [];
+        });
+
+        if (
+            assetScannerMode === 'register' &&
+            candidate.status !== 'matched' &&
+            gs1AssetIdentifiers.length > 1
+        ) {
+            setAssetScanFeedback(
+                'این کد GS1 بیش از یک شناسه هویتی دارایی دارد؛ برای جلوگیری از ثبت شناسه اشتباه هیچ مقداری اعمال نشد.',
+            );
+            setAssetScannerOpen(false);
+            return;
+        }
+
+        const scannedCode =
             candidate.status === 'matched'
                 ? (candidate.sku ?? candidate.lastBarcode)
-                : (candidate.scannedCodes?.[0]?.value ??
-                  candidate.lastBarcode ??
-                  candidate.barcode)
-        )
+                : gs1AssetIdentifiers.length === 1
+                  ? gs1AssetIdentifiers[0]
+                  : (candidate.scannedCodes?.[0]?.value ??
+                    candidate.lastBarcode ??
+                    candidate.barcode);
+        const code = scannedCode
             .replace(/^LENYA-ASSET:/i, '')
             .trim()
             .toUpperCase();

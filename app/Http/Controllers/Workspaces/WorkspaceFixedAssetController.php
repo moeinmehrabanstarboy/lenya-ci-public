@@ -340,7 +340,10 @@ final class WorkspaceFixedAssetController extends Controller
 
         $serialMatches = $scopedQuery()
             ->whereIn('serial_number', $identifierValues)
-            ->limit(3)
+            ->orderBy('id')
+            // MySQL collations may return case variants. Fetch all indexed
+            // candidates before the strict PHP comparison below; a limit here
+            // could hide the exact match behind non-identical variants.
             ->get(['id', 'asset_code', 'name', 'status', 'branch_id', 'serial_number'])
             ->filter(fn (FixedAsset $asset): bool =>
                 in_array((string) $asset->serial_number, $identifierValues, true)
