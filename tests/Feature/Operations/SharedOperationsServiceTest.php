@@ -9623,5 +9623,4 @@ class SharedOperationsServiceTest extends TestCase
             'discrepancy_reason' => null,
         ]);
     }
-
 }

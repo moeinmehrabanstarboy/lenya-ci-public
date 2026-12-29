@@ -15,9 +15,11 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Validation\ValidationException;
 
 class FinancialDocumentService
@@ -5993,7 +5995,6 @@ class FinancialDocumentService
 
         return DB::transaction(function () use (
             $tenant,
-            $workspace,
             $tenantId,
             $lockedWorkspaceId,
             $branchScope,
