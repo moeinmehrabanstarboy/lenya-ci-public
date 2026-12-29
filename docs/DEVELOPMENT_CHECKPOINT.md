@@ -4063,3 +4063,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Remaining acceptance: exact-head full tests and Industry validation; full MySQL Laravel suite; owner WAMP/browser RTL, responsive, keyboard/focus and accessibility walkthrough; manual/product edition/kit evidence; approved legal/privacy/accounting/integration policies and real vendor contracts. The branch does not claim full vendor parity.
 - Governance: `development` observed at `4f96f05dfeb4f0839294cdd38faf261bd0b349f8` and was not modified by this work; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not modified. PR #174 remains open, Draft, unmerged. No merge, rebase or force-push.
 - Next: inspect exact-head Actions results; resolve any confirmed failures; continue module/role/route coverage and owner-side acceptance.
+
+
+## Data Exchange runtime entitlement follow-up — 2026-12-29
+
+- Implementation HEAD before this checkpoint: `78028058763069d4b1ff046dc80e557ce9bc8c78`.
+- Added route-level `workspace.module:finance` and `workspace.module:store` middleware to the Public Sales API. The API group already requires Operations, and `sales:read` continues to require the role's Finance permission. Its regression verifies the API works with Operations+Finance+Store and rejects the same token when Store is removed.
+- Import preparation now revalidates the licensed resource before each prepared-row batch is persisted and again before a Dry Run is marked validated. Import processing revalidates again before final completion; authorization revocation marks the job failed with the existing generic failure state instead of leaving a stale validating/processing job.
+- Latest test sources still include Data Exchange module entitlement, queued Export revocation, queued Import revocation, Sales download/status revocation, and Public Sales API module-gate regressions.
+- Exact-head CI for `78028058`: security-audit is in progress; tests and industry-pack-validation are pending; operations-mysql is in progress. No results are inferred from running or queued jobs.
+- Prior exact-head evidence remains: `8862709f` passed security, industry SQLite, Static/PHP quality, OpenAPI lint, frontend contracts, production build, industry-focused MySQL tests and MySQL migration rollback/reapply; its full Laravel/MySQL run was cancelled. No full-suite pass is claimed.
+- Changed files in this follow-on: `routes/api.php`; `tests/Feature/Integrations/PublicApiTokenAccessTest.php`; `app/Services/DataExchange/DataImportService.php`.
+- Governance unchanged: branch remains `feature/lenya-industry-pack-platform`; observed `development` at `4f96f05dfeb4f0839294cdd38faf261bd0b349f8`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
+- Next: inspect exact-head CI, then continue cross-checking module/role gates for remaining API and domain routes. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and owner-approved legal/accounting/integration policies remain outstanding.
