@@ -1026,6 +1026,14 @@ class StoreVerticalRoutesTest extends TestCase
                 ->where('orders.0.payments.0.reversalReason', 'پرداخت از حساب اشتباه انجام شد')
                 ->where('orders.0.payments.0.reversedAt', fn ($value) => is_string($value) && $value !== ''));
 
+        // A committed reversal must remain idempotent even if the purchase
+        // order later moves to a state that would block a new payment action.
+        DB::table('operations_purchase_orders')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $order->id)
+            ->update(['status' => 'ordered', 'updated_at' => now()]);
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->id])
             ->post(route('workspaces.store.purchase-payments.reverse', [
