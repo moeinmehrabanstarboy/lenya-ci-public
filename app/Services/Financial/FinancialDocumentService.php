@@ -1601,6 +1601,7 @@ class FinancialDocumentService
                         ->exists();
 
                 $payloadMatches = hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && hash_equals((string) $existingReversal->idempotency_key, $idempotencyKey)
                     && (int) $existingReversal->refund_id === (int) $refund->id;
 
                 if ($payloadMatches && $reversalJournalIsValid) {
@@ -1819,6 +1820,7 @@ class FinancialDocumentService
                         ->exists();
 
                 $payloadMatches = hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && hash_equals((string) $existingReversal->idempotency_key, $idempotencyKey)
                     && (int) $existingReversal->credit_note_id === $creditNoteId;
 
                 if ($payloadMatches && $reversalJournalIsValid) {
@@ -5282,13 +5284,38 @@ class FinancialDocumentService
                 ->first();
 
             if ($existingReversal !== null) {
-                if (hash_equals((string) $existingReversal->payload_hash, $payloadHash)
-                    && (int) $existingReversal->credit_note_id === $creditNoteId) {
-                    return (int) $existingReversal->reversal_journal_entry_id;
+                $originalJournalEntryId = (int) $creditNote->journal_entry_id;
+                $reversalJournalEntryId = (int) $existingReversal->reversal_journal_entry_id;
+                $reversalJournalIsValid = $originalJournalEntryId > 0
+                    && $reversalJournalEntryId > 0
+                    && (int) $existingReversal->original_journal_entry_id === $originalJournalEntryId
+                    && (int) ($existingReversal->branch_id ?? 0) === (int) ($branchId ?? 0)
+                    && (int) $existingReversal->created_by === (int) $actor->getKey()
+                    && (string) $existingReversal->reason === $reason
+                    && DB::table('ledger_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('id', $reversalJournalEntryId)
+                        ->where('type', 'reversal')
+                        ->where('reversal_of_id', $originalJournalEntryId)
+                        ->exists();
+
+                $payloadMatches = hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && hash_equals((string) $existingReversal->idempotency_key, $idempotencyKey)
+                    && (int) $existingReversal->credit_note_id === $creditNoteId;
+
+                if ($payloadMatches && $reversalJournalIsValid) {
+                    return $reversalJournalEntryId;
+                }
+
+                if (! $payloadMatches) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این اعتبار مشتری قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                    ]);
                 }
 
                 throw ValidationException::withMessages([
-                    'idempotency_key' => 'این اعتبار مشتری قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                    'credit_note_id' => 'شواهد برگشت اعتبار مشتری با سند اصلی و سند برگشت دفترکل سازگار نیست.',
                 ]);
             }
 
@@ -5518,13 +5545,38 @@ class FinancialDocumentService
                 ->first();
 
             if ($existingReversal !== null) {
-                if (hash_equals((string) $existingReversal->payload_hash, $payloadHash)
-                    && (int) $existingReversal->refund_id === $refundId) {
-                    return (int) $existingReversal->reversal_journal_entry_id;
+                $originalJournalEntryId = (int) $refund->journal_entry_id;
+                $reversalJournalEntryId = (int) $existingReversal->reversal_journal_entry_id;
+                $reversalJournalIsValid = $originalJournalEntryId > 0
+                    && $reversalJournalEntryId > 0
+                    && (int) $existingReversal->original_journal_entry_id === $originalJournalEntryId
+                    && (int) ($existingReversal->branch_id ?? 0) === (int) ($branchId ?? 0)
+                    && (int) $existingReversal->created_by === (int) $actor->getKey()
+                    && (string) $existingReversal->reason === $reason
+                    && DB::table('ledger_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('id', $reversalJournalEntryId)
+                        ->where('type', 'reversal')
+                        ->where('reversal_of_id', $originalJournalEntryId)
+                        ->exists();
+
+                $payloadMatches = hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && hash_equals((string) $existingReversal->idempotency_key, $idempotencyKey)
+                    && (int) $existingReversal->refund_id === $refundId;
+
+                if ($payloadMatches && $reversalJournalIsValid) {
+                    return $reversalJournalEntryId;
+                }
+
+                if (! $payloadMatches) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این بازپرداخت قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                    ]);
                 }
 
                 throw ValidationException::withMessages([
-                    'idempotency_key' => 'این بازپرداخت قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                    'refund_id' => 'شواهد برگشت بازپرداخت مشتری با سند اصلی و سند برگشت دفترکل سازگار نیست.',
                 ]);
             }
 

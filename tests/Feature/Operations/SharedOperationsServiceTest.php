@@ -2585,6 +2585,22 @@ class SharedOperationsServiceTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
+        try {
+            $documents->reverseCustomerCreditNoteRefund(
+                (int) $workspace->getKey(),
+                (int) $sourceReceivable->id,
+                (int) $creditNote->id,
+                (int) $refundId,
+                $owner,
+                [
+                    'reason' => $refundReversalPayload['reason'],
+                    'idempotency_key' => 'customer-credit-refund-reversal-key-mismatch-0001',
+                ],
+            );
+            $this->fail('A customer credit refund replay must use its original idempotency key for an identical payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
         $this->assertDatabaseHas('financial_receivable_credit_note_refund_reversals', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -4417,6 +4433,22 @@ class SharedOperationsServiceTest extends TestCase
                 ['reason' => 'درخواست متفاوت برای همان بازپرداخت', 'idempotency_key' => 'purchase-refund-reversal-0002'],
             );
             $this->fail('A purchase-return cash refund may only have one compensation event.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            $documents->reversePurchaseReturnCashRefund(
+                (int) $workspace->getKey(),
+                $purchaseId,
+                (int) $return->id,
+                $owner,
+                [
+                    'reason' => $reversalPayload['reason'],
+                    'idempotency_key' => 'purchase-refund-reversal-key-mismatch-0001',
+                ],
+            );
+            $this->fail('A purchase-return refund replay must use the original idempotency key even when the payload is identical.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
@@ -7566,6 +7598,22 @@ class SharedOperationsServiceTest extends TestCase
             ->where('subject_type', 'financial_payable_credit_note_reversal')
             ->exists());
 
+        try {
+            $documents->reverseSupplierCreditNote(
+                (int) $workspace->getKey(),
+                $payableId,
+                (int) $creditNote->id,
+                $owner,
+                [
+                    'reason' => $supplierCreditReversalPayload['reason'],
+                    'idempotency_key' => 'supplier-credit-note-reversal-key-mismatch-0001',
+                ],
+            );
+            $this->fail('A supplier credit-note replay must use the original idempotency key even when the payload is identical.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
         // The evidence row may be structurally valid but must never claim
         // that the original journal is the compensating reversal journal.
         $secondReturnPayload = [
@@ -8389,6 +8437,22 @@ class SharedOperationsServiceTest extends TestCase
             $owner,
             $data,
         );
+
+        try {
+            $documents->reverseCustomerCreditNote(
+                (int) $workspace->getKey(),
+                (int) $receivable->id,
+                (int) $creditNote->id,
+                $owner,
+                [
+                    'reason' => $data['reason'],
+                    'idempotency_key' => 'customer-credit-note-reversal-key-mismatch-0001',
+                ],
+            );
+            $this->fail('A customer credit-note replay must use its original idempotency key for an identical payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
 
         $after = DB::table('financial_receivables')
             ->where('tenant_id', $tenant->getKey())
