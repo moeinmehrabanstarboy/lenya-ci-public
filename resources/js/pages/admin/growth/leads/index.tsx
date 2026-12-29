@@ -556,6 +556,7 @@ export default function GrowthLeads({
                         className="h-11 flex-1 rounded-lg border bg-background px-3 text-sm"
                     />
                     <select
+                        aria-label="فیلتر بر اساس مرحله"
                         value={stage}
                         onChange={(event) => setStage(event.target.value)}
                         className="h-11 rounded-lg border bg-background px-3 text-sm"
