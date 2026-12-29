@@ -677,3 +677,12 @@
 - **Acceptance remains Partial / Blocked**, not complete: per-page route-to-controller-policy mapping, role/tenant tests, actual 3-breakpoint browser review, RTL/LTR, Light/Dark, page states, keyboard/focus, screen reader and WCAG 2.2 AA are not yet independently evidenced for all 131 pages. Detailed ledger is `docs/UX_131_PAGE_ACCEPTANCE_CHECKPOINT.md`.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge/rebase or change to main.
 - NEXT_ACTION: poll exact-SHA gates; then map each listed Inertia page to runtime route/middleware/controller/policy and add targeted browser/authorization evidence without marking pages complete prematurely.
+
+
+## Assistant 2 UX — 131-page inventory lint correction — 2026-12-29
+
+- CI Growth validation `52611837764` found four `no-floating-promises` warnings in the new `ui-page-inventory.test.mjs`: each `node:test` registration returns a Promise and must be awaited.
+- Fixed all four registrations with top-level `await test(...)`. Code commit: `8f1ad6ad4351d7501dbbde4b4750de09e2102e4f`.
+- Formatter run `52612335891` passed. Tests `52612336037` remain queued and MySQL 8.4 `52612336001` remains in progress on the fixed source SHA. Security audit `52612345879` failed on the same SHA because the existing Composer advisories persist.
+- Acceptance remains Partial / Blocked; visual/browser/WCAG and per-page policy evidence remains outstanding. The durable checkpoint and ledger were refreshed.
+- NEXT_ACTION: poll the exact SHA test/MySQL runs, resolve evidence-backed issues, then continue route/controller/policy mapping and per-page browser/accessibility verification.
