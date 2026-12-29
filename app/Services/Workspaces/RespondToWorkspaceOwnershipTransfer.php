@@ -25,6 +25,10 @@ class RespondToWorkspaceOwnershipTransfer
         User $recipient,
         bool $accept,
     ): void {
+        if ($accept && $recipient->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to accept Workspace ownership.');
+        }
+
         $completed = DB::transaction(function () use ($transfer, $tenant, $recipient, $accept): bool {
             $candidate = WorkspaceOwnershipTransfer::withoutGlobalScopes()
                 ->whereKey($transfer->getKey())

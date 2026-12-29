@@ -24,6 +24,12 @@ class TransferWorkspaceOwnership
         User $actor,
         User $newOwner,
     ): WorkspaceOwnershipTransfer {
+        if ($newOwner->disabled_at !== null) {
+            throw ValidationException::withMessages([
+                'owner' => 'مالک جدید باید حساب فعالی داشته باشد.',
+            ]);
+        }
+
         if ((int) $actor->getKey() === (int) $newOwner->getKey()) {
             throw ValidationException::withMessages([
                 'owner' => 'مالک فعلی از قبل مالک این فضای کاری است.',
@@ -72,6 +78,7 @@ class TransferWorkspaceOwnership
             $targetBelongsToTenant = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $newOwner->getKey())
+                ->where('status', 'active')
                 ->exists();
 
             if (! $targetBelongsToTenant) {

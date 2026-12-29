@@ -25,6 +25,10 @@ class AcceptWorkspaceInvitation
 
     public function execute(string $token, User $user): WorkspaceInvitation
     {
+        if ($user->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to accept a Workspace invitation.');
+        }
+
         return DB::transaction(function () use ($token, $user): WorkspaceInvitation {
             $tokenHash = hash('sha256', $token);
             $candidate = WorkspaceInvitation::withoutGlobalScopes()

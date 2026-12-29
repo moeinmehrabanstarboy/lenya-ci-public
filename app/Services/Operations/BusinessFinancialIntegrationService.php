@@ -30,7 +30,20 @@ class BusinessFinancialIntegrationService
      */
     private function context(int $workspaceId, User $actor, bool $write = false): array
     {
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access purchase payments.');
+        }
+
         $tenant = $this->currentTenant->require();
+        $tenantMembershipExists = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $tenantMembershipExists) {
+            throw new AuthorizationException('Active Tenant membership is required to access purchase payments.');
+        }
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId);

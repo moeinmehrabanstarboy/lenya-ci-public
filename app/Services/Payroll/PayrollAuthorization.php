@@ -108,6 +108,10 @@ final class PayrollAuthorization
         string $permission,
         bool $forWrite,
     ): array {
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access Payroll.');
+        }
+
         $tenant = $this->currentTenant->require();
 
         $workspaceQuery = Workspace::query()
