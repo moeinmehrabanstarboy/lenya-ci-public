@@ -253,15 +253,15 @@ it(
                         })),
                     };
 
-                    const aliasPage = routePage.module_alias_of
+                    const aliasPage = routeEvidence.module_alias_of
                         ? routeInventory.pages.find(
                               (candidate) =>
                                   candidate.component ===
-                                  routePage.module_alias_of,
+                                  routeEvidence.module_alias_of,
                           )
                         : null;
                     const routeUrl = resolveFixtureRoute(
-                        routePage,
+                        routeEvidence,
                         aliasPage,
                     );
                     const url = new URL(fixtureUrl);
