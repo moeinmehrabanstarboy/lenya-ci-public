@@ -467,7 +467,6 @@ export default function WorkspacePayrollIndex(props: Props) {
                             data-lenya-tour-target={'payroll-' + key}
                             type="button"
                             aria-pressed={tab === key}
-                            aria-controls={'payroll-section-' + key}
                             onClick={() => setTab(key)}
                             className={
                                 'rounded-lg px-4 py-2 text-sm font-medium ' +
