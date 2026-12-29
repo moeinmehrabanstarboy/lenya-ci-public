@@ -252,8 +252,8 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
             assert.ok(Array.isArray(route.effective_middleware));
 
             const isWorkspacePage =
-                page.path.startsWith('workspaces/') ||
-                (page.path.startsWith('verticals/') &&
+                page.component.startsWith('workspaces/') ||
+                (page.component.startsWith('verticals/') &&
                     route.uri.includes('workspaces/{workspace}'));
 
             if (isWorkspacePage) {
@@ -267,7 +267,7 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
                 );
             }
 
-            if (page.path.startsWith('admin/')) {
+            if (page.component.startsWith('admin/')) {
                 assert.ok(
                     route.effective_middleware.some((middleware) =>
                         middleware.endsWith('EnsureGrowthPlatformAdmin'),
