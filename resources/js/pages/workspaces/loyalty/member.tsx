@@ -147,7 +147,12 @@ export default function LoyaltyMember({
                             نگهداری می‌شود.
                         </p>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول گردش امتیاز عضو؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[820px] text-right text-sm">
                             <thead className="bg-muted/50">
                                 <tr>
