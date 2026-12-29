@@ -276,7 +276,13 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set(), property
         );
 
         return candidates.length
-            ? sampleType(candidates[0], sourceFile, depth + 1, ancestors)
+            ? sampleType(
+                  candidates[0],
+                  sourceFile,
+                  depth + 1,
+                  ancestors,
+                  propertyName,
+              )
             : null;
     }
 
@@ -284,7 +290,13 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set(), property
         const merged = {};
 
         for (const member of type.types) {
-            const value = sampleType(member, sourceFile, depth + 1, ancestors);
+            const value = sampleType(
+                member,
+                sourceFile,
+                depth + 1,
+                ancestors,
+                propertyName,
+            );
 
             if (value && typeof value === 'object' && !Array.isArray(value)) {
                 Object.assign(merged, value);
@@ -315,7 +327,21 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set(), property
     }
 
     if (type.flags & ts.TypeFlags.BooleanLike) {
-        return false;
+        const key = propertyName
+            .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+            .toLowerCase();
+
+        if (
+            /(?:archived|deleted|disabled|blocked|expired|revoked|read.?only|locked|hidden|suspended|failed|cancelled|reversed|removed|is_paid|is_settled)/u.test(
+                key,
+            )
+        ) {
+            return false;
+        }
+
+        return /(?:^|_)(?:can|has|is|enabled|active|available|verified|supported|allow|manageable|visible|configured|ready|effective|primary|default)(?:_|$)/u.test(
+            key,
+        );
     }
 
     if (type.flags & ts.TypeFlags.BigIntLike) {
@@ -335,6 +361,27 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set(), property
     }
 
     if (checker.isArrayType(type) || checker.isTupleType(type)) {
+        const elementType = checker.getIndexTypeOfType(
+            type,
+            ts.IndexKind.Number,
+        );
+
+        if (
+            elementType &&
+            !(elementType.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) &&
+            depth < 5
+        ) {
+            const item = sampleType(
+                elementType,
+                sourceFile,
+                depth + 1,
+                ancestors,
+                propertyName,
+            );
+
+            return item === undefined ? [] : [item];
+        }
+
         return [];
     }
 
