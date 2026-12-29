@@ -10601,3 +10601,14 @@ Six tests were added for:
 - Protected main remained 0339f608ea3055254128e7008210a1311838a14d and development remained 9f68d816429f2f4a9a3c22eb231129befa314e3e at review. The feature branch is diverged from development by 428 commits ahead / 228 behind, with merge base 750458485f80ac9a5798574208905e6bccbc0843. PR #181 remains open against main and unmerged.
 - No changes were made to main/development; no PR retargeting, merge, rebase, cherry-pick or force push was performed.
 - NEXT: inspect exact-head CI for 5b99c5d, fix only reproduced failures, then continue remaining browser/Axe, TypeScript/build, camera/HID and local WAMP acceptance before final readiness review.
+
+
+## Universal Scanner — CI regression corrections — 2026-12-29
+
+- Working branch: `feature/lenya-universal-scanner`; baseline HEAD: `add856d14ae6eb768822b2dd76e50653043b7fbc`. All changes in this entry are confined to this branch.
+- Latest exact-head CI before these corrections: Security Audit passed. SQLite suite reported 2,086 tests with 7 errors, 4 failures and 13 skipped; MySQL suite reported 2,075 passed, 9 failed and 2 skipped. The failures were traced to invalid overlength GS1 AI(10) fixtures, stale/inverted FEFO dates, a SQLite decimal-format assertion, a legacy mixed-stock fixture that used the now-blocked public adjustment API, an incorrect expectation for the existing FEFO purchase-return allocator, and overly strict FEFO re-planning on idempotent manufacturing-reversal retries.
+- Corrections in this commit: retain the GS1 AI(10) 20-character validation limit and shorten invalid test identifiers; make FEFO dates UTC-relative; make expired/sellable lot test dates relative to the run date; normalize SQLite numeric strings with `Decimal`; model legacy aggregate-only quantity directly in the mixed-ledger test fixture; assert purchase-return FEFO allocation and its immutable movement linkage; validate persisted reversal allocations on retries without recalculating a new FEFO plan.
+- Changed files: `app/Services/Operations/InventoryTraceabilityService.php`, `tests/Feature/Operations/InventoryTraceabilityServiceTest.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, plus both checkpoint files.
+- Test status for this commit: pending exact-head GitHub Actions rerun; no pass is claimed yet. Local execution was unavailable in this session, so authoritative validation is the branch's GitHub Actions matrix.
+- Integration blocker: last observed comparison to `development` was 431 commits ahead / 228 behind. PR #181 remains open against `main`; it was not retargeted or merged. `main` and `development` were not modified.
+- Next actions: inspect exact-head SQLite/MySQL, frontend contract/type/build and security jobs; fix any remaining regressions; then complete camera/HID browser, Axe and owner-side WAMP acceptance. Do not mark the branch 100% or merge-ready until integration is reconciled and device acceptance is complete.

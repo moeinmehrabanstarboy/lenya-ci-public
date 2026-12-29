@@ -3625,7 +3625,7 @@ class ManufacturingWorkflowTest extends TestCase
             'quantity' => '1.0000',
             'scrap_quantity' => '0.0000',
             'traceability' => [[
-                'raw_value' => '(01)00036000291452(10)LOT-WIP-OUTPUT-REVERSAL(17)271231',
+                'raw_value' => '(01)00036000291452(10)LOT-WIP-REVERSAL(17)271231',
                 'quantity' => '1.0000',
                 'format' => 'GS1-128',
             ]],
@@ -3648,7 +3648,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('allocations.movement_id', $originalOutputMovementId)
             ->first(['allocations.traceability_unit_id', 'allocations.quantity', 'units.identifier']);
         self::assertNotNull($originalTraceability);
-        self::assertSame('LOT-WIP-OUTPUT-REVERSAL', $originalTraceability->identifier);
+        self::assertSame('LOT-WIP-REVERSAL', $originalTraceability->identifier);
         self::assertSame('1.0000', Decimal::add((string) $originalTraceability->quantity, '0'));
 
         $originalWip = DB::table('manufacturing_wip_entries')

@@ -1338,18 +1338,9 @@ class InventoryTraceabilityService
         }
 
         if ($existingCurrent->isNotEmpty()) {
-            // Prior reversals are scoped to movements before this one, so
-            // retries remain stable even after later partial reversals exist.
-            $expectedById = collect($expected)->sortBy('traceability_unit_id')->values()->all();
-            $actualById = $existingCurrent->map(static fn (object $row): array => [
-                'traceability_unit_id' => (int) $row->traceability_unit_id,
-                'quantity' => Decimal::add((string) $row->quantity, '0'),
-            ])->values()->all();
-
-            if ($actualById !== $expectedById) {
-                $this->invalid('تخصیص تاریخی برگشت با برنامه FEFO همان برگشت سازگار نیست.');
-            }
-
+            // An idempotent retry validates the immutable allocation already
+            // written for this movement. Re-running FEFO here can produce a
+            // different plan after later reversals; never rewrite history.
             $originalById = $originalAllocations->keyBy(
                 static fn (object $row): string => (string) $row->traceability_unit_id,
             );

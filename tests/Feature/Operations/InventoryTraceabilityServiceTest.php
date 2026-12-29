@@ -136,7 +136,7 @@ class InventoryTraceabilityServiceTest extends TestCase
             ->first();
 
         self::assertNotNull($movement);
-        self::assertSame('5.0000', (string) $movement->quantity);
+        self::assertSame('5.0000', Decimal::add((string) $movement->quantity, '0'));
         self::assertSame(2, DB::table('operations_inventory_traceability_units')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -247,6 +247,10 @@ class InventoryTraceabilityServiceTest extends TestCase
             'TRANSFER-LOTS-001',
         );
 
+        $utcToday = new \DateTimeImmutable('today', new \DateTimeZone('UTC'));
+        $earlyExpiry = $utcToday->modify('+30 days')->format('ymd');
+        $lateExpiry = $utcToday->modify('+365 days')->format('ymd');
+
         $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
             'idempotency_key' => 'traceability-transfer-receipt-001',
             'items' => [[
@@ -254,12 +258,12 @@ class InventoryTraceabilityServiceTest extends TestCase
                 'quantity' => '5.0000',
                 'traceability' => [
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-EARLY(17)770101',
+                        'raw_value' => '(01)00036000291452(10)LOT-EARLY(17)'.$earlyExpiry,
                         'quantity' => '2.0000',
                         'format' => 'GS1-128',
                     ],
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-LATE(17)280229',
+                        'raw_value' => '(01)00036000291452(10)LOT-LATE(17)'.$lateExpiry,
                         'quantity' => '3.0000',
                         'format' => 'GS1-128',
                     ],
@@ -380,9 +384,9 @@ class InventoryTraceabilityServiceTest extends TestCase
         );
     }
 
-    public function test_untraced_outbound_workflows_cannot_silently_consume_lot_tracked_stock(): void
+    public function test_purchase_returns_auto_allocate_the_oldest_available_tracked_lot(): void
     {
-        [$owner, $tenant, $workspace] = $this->business('جلوگیری از خروج بدون ردیابی بچ');
+        [$owner, $tenant, $workspace] = $this->business('تخصیص بچ در مرجوعی خرید');
         $productId = $this->product($owner, $workspace, 'TRACE-OUTFLOW-GUARD-001');
         [$operations, $warehouseId, $orderId, $itemId] = $this->purchase(
             $owner,
@@ -405,41 +409,55 @@ class InventoryTraceabilityServiceTest extends TestCase
             ]],
         ]);
 
-        try {
-            $operations->returnPurchase($workspace->getKey(), $orderId, $owner, [
-                'idempotency_key' => 'traceability-unallocated-return-01',
-                'reason' => 'مرجوعی تا اتصال ردیابی',
-                'items' => [[
-                    'order_item_id' => $itemId,
-                    'quantity' => '1.0000',
-                ]],
-            ]);
-            self::fail('An outbound movement without traceability allocation must not consume lot-tracked stock.');
-        } catch (ValidationException $exception) {
-            self::assertArrayHasKey('quantity', $exception->errors());
-        }
+        $returnKey = 'traceability-fefo-return-01';
+        $operations->returnPurchase($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => $returnKey,
+            'reason' => 'مرجوعی خرید ثبت‌شده با تخصیص FEFO',
+            'items' => [[
+                'order_item_id' => $itemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
 
-        self::assertSame(0, DB::table('operations_inventory_movements')
+        $returnId = (int) DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', $returnKey)
+            ->value('id');
+        self::assertGreaterThan(0, $returnId);
+
+        $movement = DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('product_id', $productId)
             ->where('warehouse_id', $warehouseId)
             ->where('type', 'purchase_return')
-            ->count());
-        self::assertSame(0, DB::table('operations_purchase_returns')
+            ->where('reference_id', $returnId)
+            ->firstOrFail();
+        self::assertSame('-1.0000', Decimal::add((string) $movement->quantity, '0'));
+
+        $allocation = DB::table('operations_inventory_movement_traceability as allocations')
+            ->join('operations_inventory_traceability_units as units', 'units.id', '=', 'allocations.traceability_unit_id')
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->where('allocations.movement_id', $movement->id)
+            ->first(['units.identifier', 'allocations.quantity']);
+        self::assertNotNull($allocation);
+        self::assertSame('LOT-OUTFLOW-GUARD', $allocation->identifier);
+        self::assertSame('1.0000', Decimal::add((string) $allocation->quantity, '0'));
+        self::assertSame(1, DB::table('operations_purchase_return_items')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('purchase_order_id', $orderId)
+            ->where('purchase_return_id', $returnId)
             ->count());
         self::assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $warehouseId,
             'product_id' => $productId,
-            'quantity' => '2.0000',
+            'quantity' => '1.0000',
         ]);
     }
-
     public function test_serial_number_traceability_is_carried_through_warehouse_transfers(): void
     {
         [$owner, $tenant, $workspace] = $this->business('انتقال سریال بین انبارها');
@@ -945,6 +963,10 @@ class InventoryTraceabilityServiceTest extends TestCase
             'SALE-RETURN-001',
         );
 
+        $utcToday = new \DateTimeImmutable('today', new \DateTimeZone('UTC'));
+        $earlyExpiry = $utcToday->modify('+30 days')->format('ymd');
+        $lateExpiry = $utcToday->modify('+60 days')->format('ymd');
+
         $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
             'idempotency_key' => 'traceability-sale-return-receipt',
             'items' => [[
@@ -952,12 +974,12 @@ class InventoryTraceabilityServiceTest extends TestCase
                 'quantity' => '5.0000',
                 'traceability' => [
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-SALE-EARLY(17)251231',
+                        'raw_value' => '(01)00036000291452(10)LOT-SALE-EARLY(17)'.$earlyExpiry,
                         'quantity' => '2.0000',
                         'format' => 'GS1-128',
                     ],
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-SALE-LATE(17)261231',
+                        'raw_value' => '(01)00036000291452(10)LOT-SALE-LATE(17)'.$lateExpiry,
                         'quantity' => '3.0000',
                         'format' => 'GS1-128',
                     ],
@@ -1118,14 +1140,46 @@ class InventoryTraceabilityServiceTest extends TestCase
             ]],
         ]);
 
-        $operations->adjustInventory($workspace->getKey(), $owner, [
-            'product_id' => $productId,
+        $unitId = (int) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->value('unit_id');
+
+        // Recreate a legacy aggregate-only inflow that predates lot tracking.
+        // The normal adjustment API must reject this once a product has traceability history.
+        DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->update([
+                'quantity' => '3.0000',
+                'average_unit_cost' => '2.0000',
+                'valuation_currency' => 'USD',
+                'updated_at' => now(),
+            ]);
+
+        DB::table('operations_inventory_movements')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $warehouseId,
-            'direction' => 'in',
+            'product_id' => $productId,
+            'type' => 'adjustment',
+            'reason' => 'legacy aggregate-only stock fixture',
             'quantity' => '1.0000',
+            'reference_type' => 'manual_adjustment',
+            'reference_id' => null,
+            'entered_quantity' => '1.0000',
+            'entered_unit_id' => $unitId,
+            'unit_conversion_factor' => '1.0000',
             'unit_cost' => '2.0000',
-            'currency' => 'USD',
-            'idempotency_key' => 'traceability-sale-mixed-opening',
+            'total_cost' => '2.0000',
+            'valuation_currency' => 'USD',
+            'idempotency_key' => 'traceability-sale-mixed-legacy-stock',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
@@ -1188,7 +1242,7 @@ class InventoryTraceabilityServiceTest extends TestCase
                 'order_item_id' => $purchaseItemId,
                 'quantity' => '2.0000',
                 'traceability' => [[
-                    'raw_value' => '(01)00036000291452(10)LOT-MFG-ISSUE-REVERSAL',
+                    'raw_value' => '(01)00036000291452(10)LOT-MFG-ISSUE-REV',
                     'quantity' => '2.0000',
                     'format' => 'GS1-128',
                 ]],
@@ -1288,7 +1342,7 @@ class InventoryTraceabilityServiceTest extends TestCase
         };
 
         $expected = [[
-            'identifier' => 'LOT-MFG-ISSUE-REVERSAL',
+            'identifier' => 'LOT-MFG-ISSUE-REV',
             'quantity' => '1.0000',
         ]];
         self::assertSame($expected, $read($originalMovementId));
@@ -1665,7 +1719,7 @@ class InventoryTraceabilityServiceTest extends TestCase
                 'order_item_id' => $itemId,
                 'quantity' => '2.0000',
                 'traceability' => [[
-                    'raw_value' => '(01)00036000291452(10)LOT-EXISTING-MFG-OUTPUT',
+                    'raw_value' => '(01)00036000291452(10)LOT-MFG-OUTPUT',
                     'quantity' => '2.0000',
                     'format' => 'GS1-128',
                 ]],
@@ -1728,7 +1782,7 @@ class InventoryTraceabilityServiceTest extends TestCase
                 'order_item_id' => $purchaseItemId,
                 'quantity' => '4.0000',
                 'traceability' => [[
-                    'raw_value' => '(01)00036000291452(10)LOT-LEGACY-RETURN-GUARD(17)271231',
+                    'raw_value' => '(01)00036000291452(10)LOT-LEGACY-RETURN(17)271231',
                     'quantity' => '4.0000',
                     'format' => 'GS1-128',
                 ]],
@@ -1963,7 +2017,7 @@ class InventoryTraceabilityServiceTest extends TestCase
                     'order_item_id' => $itemId,
                     'quantity' => '1.0000',
                     'traceability' => [[
-                        'raw_value' => '(01)00036000291452(10)LOT-NEW-OVER-OLD-STOCK',
+                        'raw_value' => '(01)00036000291452(10)LOT-NEW-OLD-STOCK',
                         'quantity' => '1.0000',
                         'format' => 'GS1-128',
                     ]],
@@ -2044,7 +2098,7 @@ class InventoryTraceabilityServiceTest extends TestCase
                 'order_item_id' => $purchaseItemId,
                 'quantity' => '2.0000',
                 'traceability' => [[
-                    'raw_value' => '(01)00036000291452(10)LOT-TRANSFER-DESTINATION',
+                    'raw_value' => '(01)00036000291452(10)LOT-TRANSFER-DEST',
                     'quantity' => '2.0000',
                     'format' => 'GS1-128',
                 ]],
@@ -2273,7 +2327,7 @@ class InventoryTraceabilityServiceTest extends TestCase
                     'counted_quantity' => '4.0000',
                     'note' => null,
                     'traceability' => [[
-                        'raw_value' => '(01)00036000291452(10)LOT-LEGACY-OPEN-MISMATCH',
+                        'raw_value' => '(01)00036000291452(10)LOT-OPEN-MISMATCH',
                         'quantity' => '4.0000',
                         'format' => 'GS1-128',
                     ]],
@@ -2395,6 +2449,10 @@ class InventoryTraceabilityServiceTest extends TestCase
             'EXPIRED-FEFO-001',
         );
 
+        $utcToday = new \DateTimeImmutable('today', new \DateTimeZone('UTC'));
+        $expiredDate = $utcToday->modify('-1 day')->format('ymd');
+        $availableDate = $utcToday->modify('+1 day')->format('ymd');
+
         $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
             'idempotency_key' => 'trace-expired-fefo-receipt-001',
             'items' => [[
@@ -2402,12 +2460,12 @@ class InventoryTraceabilityServiceTest extends TestCase
                 'quantity' => '2.0000',
                 'traceability' => [
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-ALREADY-EXPIRED(17)261226',
+                        'raw_value' => '(01)00036000291452(10)LOT-ALREADY-EXPIRED(17)'.$expiredDate,
                         'quantity' => '1.0000',
                         'format' => 'GS1-128',
                     ],
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-NOT-EXPIRED(17)261228',
+                        'raw_value' => '(01)00036000291452(10)LOT-NOT-EXPIRED(17)'.$availableDate,
                         'quantity' => '1.0000',
                         'format' => 'GS1-128',
                     ],
