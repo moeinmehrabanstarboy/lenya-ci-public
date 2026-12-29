@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 import * as ts from 'typescript';
 import { fileURLToPath } from 'node:url';
@@ -1837,6 +1838,76 @@ void test('contextual help accessible name begins with its visible button label 
     assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
 });
 
+void test('every route-aware contextual Spotlight target has a real JSX anchor', async () => {
+    const compiled = ts.transpileModule(contextualArticleRoutes, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(compiled.outputText).toString('base64');
+    const { getContextualSpotlightTargetIds } = await import(moduleUrl);
+    const roots = [
+        fromRoot('../../../resources/js/pages'),
+        fromRoot('../../../resources/js/components'),
+    ];
+    const sources = [];
+    const visit = (directory) => {
+        for (const entry of readdirSync(directory, { withFileTypes: true })) {
+            const path = join(directory, entry.name);
+
+            if (entry.isDirectory()) {
+                visit(path);
+                continue;
+            }
+
+            if (!/\.(?:tsx|jsx)$/.test(entry.name)) {
+                continue;
+            }
+
+            if (path.endsWith('/components/contextual-help.tsx')) {
+                continue;
+            }
+
+            sources.push(readFileSync(path, 'utf8'));
+        }
+    };
+
+    roots.forEach(visit);
+    const targets = getContextualSpotlightTargetIds();
+    assert.ok(targets.length > 0);
+
+    const missing = targets.filter((target) => {
+        const literalAnchors = [
+            `data-lenya-tour-target="${target}"`,
+            `data-lenya-tour-target={'${target}'}`,
+            `tourTarget="${target}"`,
+            `tourTarget={'${target}'}`,
+        ];
+
+        return !sources.some((source) => {
+            if (literalAnchors.some((anchor) => source.includes(anchor))) {
+                return true;
+            }
+
+            const hasDynamicAnchor =
+                /(?:data-lenya-tour-target|tourTarget)\s*=\s*\{/.test(source);
+
+            return (
+                hasDynamicAnchor &&
+                (source.includes(`'${target}'`) || source.includes(`"${target}"`))
+            );
+        });
+    });
+
+    assert.deepEqual(
+        missing,
+        [],
+        'Every route-aware Spotlight registry target must resolve to a page or shared UI anchor.',
+    );
+});
 void test('every contextual tour step resolves to a real page element', () => {
     const targets = [
         ['dashboard-profile', dashboardPage],

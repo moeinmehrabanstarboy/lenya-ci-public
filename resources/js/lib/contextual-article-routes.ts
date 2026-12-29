@@ -774,6 +774,20 @@ const CONTEXTUAL_SPOTLIGHT_ROUTES: readonly {
     },
 ];
 
+/**
+ * Return every target emitted by a route-aware Spotlight, including targets
+ * that are added only for a specific permission state.
+ */
+export function getContextualSpotlightTargetIds(): string[] {
+    return [
+        ...new Set([
+            ...CONTEXTUAL_SPOTLIGHT_ROUTES.flatMap(({ targets }) => targets),
+            'workspace-access-roles',
+            'industry-pack-required-modules',
+            'industry-pack-capabilities',
+        ]),
+    ].sort();
+}
 export function resolveContextualSpotlightTargets(
     url: string,
     permissions: {
