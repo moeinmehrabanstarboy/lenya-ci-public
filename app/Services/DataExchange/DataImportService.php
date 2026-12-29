@@ -928,6 +928,11 @@ final class DataImportService
                 return false;
             }
 
+            app(DataExchangeModulePolicy::class)->assertImportResource(
+                $workspace,
+                (string) $lockedImport->resource_key,
+            );
+
             DB::table('data_import_rows')->upsert(
                 $batch,
                 ['tenant_id', 'workspace_id', 'import_id', 'row_number'],
@@ -1045,6 +1050,11 @@ final class DataImportService
                     return false;
                 }
 
+                app(DataExchangeModulePolicy::class)->assertImportResource(
+                    $workspace,
+                    (string) $lockedImport->resource_key,
+                );
+
                 $updated = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -1079,6 +1089,11 @@ final class DataImportService
                 return;
             }
         } catch (Throwable $exception) {
+            if ($exception instanceof AuthorizationException) {
+                $this->markFailed($importId, $processingToken);
+                throw $exception;
+            }
+
             $released = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1292,6 +1307,11 @@ final class DataImportService
                     return;
                 }
 
+                app(DataExchangeModulePolicy::class)->assertImportResource(
+                    $workspace,
+                    (string) $lockedImport->resource_key,
+                );
+
                 $remainingRows = DB::table('data_import_rows')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -1339,6 +1359,11 @@ final class DataImportService
                 ]);
             });
         } catch (Throwable $exception) {
+            if ($exception instanceof AuthorizationException) {
+                $this->markFailed($importId, $processingToken);
+                throw $exception;
+            }
+
             $released = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
