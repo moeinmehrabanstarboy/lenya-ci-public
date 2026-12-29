@@ -256,12 +256,21 @@ export default function BranchTransfersPage({
 
     const formatQuantityUnits = (value: number): string => {
         const safe = Math.max(0, Math.floor(value));
-        return Math.floor(safe / 10000) + '.' + String(safe % 10000).padStart(4, '0');
+        return (
+            Math.floor(safe / 10000) +
+            '.' +
+            String(safe % 10000).padStart(4, '0')
+        );
     };
 
     function applyScannedTransferItems(scanned: ScanQueueItem[]): void {
         if (scanned.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
-            setNotice(translate(locale, 'branchTransferPage.scan.notice.traceability'));
+            setNotice(
+                translate(
+                    locale,
+                    'branchTransferPage.scan.notice.traceability',
+                ),
+            );
             setScannerOpen(false);
             return;
         }
@@ -291,11 +300,16 @@ export default function BranchTransfersPage({
                 continue;
             }
 
-            grouped.set(productId, (grouped.get(productId) ?? 0) + scannedUnits);
+            grouped.set(
+                productId,
+                (grouped.get(productId) ?? 0) + scannedUnits,
+            );
         }
 
         if (grouped.size === 0) {
-            setNotice(translate(locale, 'branchTransferPage.scan.notice.empty'));
+            setNotice(
+                translate(locale, 'branchTransferPage.scan.notice.empty'),
+            );
             setScannerOpen(false);
             return;
         }
@@ -314,7 +328,9 @@ export default function BranchTransfersPage({
             );
 
             if (unassignedIndex >= 0) {
-                const existingUnits = quantityUnits(next[unassignedIndex].quantity);
+                const existingUnits = quantityUnits(
+                    next[unassignedIndex].quantity,
+                );
                 next[unassignedIndex] = {
                     ...next[unassignedIndex],
                     quantity: formatQuantityUnits(existingUnits + scannedUnits),
@@ -352,26 +368,48 @@ export default function BranchTransfersPage({
 
         const scanNotices = [
             ...(added > 0
-                ? [translate(locale, 'branchTransferPage.scan.notice.added', {
-                      count: added.toLocaleString(numberLocale),
-                  })]
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.added',
+                          {
+                              count: added.toLocaleString(numberLocale),
+                          },
+                      ),
+                  ]
                 : []),
             ...(merged > 0
-                ? [translate(locale, 'branchTransferPage.scan.notice.merged', {
-                      count: merged.toLocaleString(numberLocale),
-                  })]
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.merged',
+                          {
+                              count: merged.toLocaleString(numberLocale),
+                          },
+                      ),
+                  ]
                 : []),
             ...(skipped + capacitySkipped > 0
-                ? [translate(locale, 'branchTransferPage.scan.notice.skipped', {
-                      count: (skipped + capacitySkipped).toLocaleString(numberLocale),
-                  })]
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.skipped',
+                          {
+                              count: (skipped + capacitySkipped).toLocaleString(
+                                  numberLocale,
+                              ),
+                          },
+                      ),
+                  ]
                 : []),
-            translate(locale, 'branchTransferPage.scan.notice.warehouseReminder'),
+            translate(
+                locale,
+                'branchTransferPage.scan.notice.warehouseReminder',
+            ),
         ];
         setNotice(scanNotices.join(' '));
         setScannerOpen(false);
     }
-
 
     function itemFieldError(
         index: number,
@@ -946,11 +984,20 @@ export default function BranchTransfersPage({
                                         size="sm"
                                         className="min-h-11"
                                         variant="outline"
-                                        disabled={form.processing || form.data.items.length >= 100}
+                                        disabled={
+                                            form.processing ||
+                                            form.data.items.length >= 100
+                                        }
                                         onClick={() => setScannerOpen(true)}
                                     >
-                                        <ScanLine aria-hidden="true" className="me-1 size-4" />
-                                        {translate(locale, 'branchTransferPage.scan.addItems')}
+                                        <ScanLine
+                                            aria-hidden="true"
+                                            className="me-1 size-4"
+                                        />
+                                        {translate(
+                                            locale,
+                                            'branchTransferPage.scan.addItems',
+                                        )}
                                     </Button>
                                     <Button
                                         type="button"
@@ -1757,7 +1804,10 @@ export default function BranchTransfersPage({
                 onOpenChange={setScannerOpen}
                 workspaceId={branch.workspace_id}
                 title={translate(locale, 'branchTransferPage.scan.title')}
-                entityLabel={translate(locale, 'branchTransferPage.scan.entityLabel')}
+                entityLabel={translate(
+                    locale,
+                    'branchTransferPage.scan.entityLabel',
+                )}
                 duplicatePolicy="increment"
                 quantityEnabled
                 onApply={applyScannedTransferItems}
