@@ -3027,14 +3027,67 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('2.0000', Decimal::add('0.0000', (string) $creditedReceivable->credited_amount));
         $this->assertSame('paid', $creditedReceivable->status);
 
-        $receivablePaymentReversalId = app(FinancialDocumentService::class)->reverseReceivablePayment(
+        $documents = app(FinancialDocumentService::class);
+        $reversalReason = 'برگشت دریافت بانکی بدون حذف اعتبار مشتری';
+        $reversalKey = 'receivable-credit-reversal-payment-01';
+        $receivablePaymentReversalId = $documents->reverseReceivablePayment(
             (int) $workspace->getKey(),
             (int) $receivable->id,
             (int) $payment->id,
             $owner,
-            'برگشت دریافت بانکی بدون حذف اعتبار مشتری',
-            'receivable-credit-reversal-payment-01',
+            $reversalReason,
+            $reversalKey,
         );
+        $ledgerEntryCountAfterReversal = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $this->assertSame(
+            $receivablePaymentReversalId,
+            $documents->reverseReceivablePayment(
+                (int) $workspace->getKey(),
+                (int) $receivable->id,
+                (int) $payment->id,
+                $owner,
+                $reversalReason,
+                $reversalKey,
+            ),
+        );
+
+        DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payment->id)
+            ->update(['reversal_journal_entry_id' => $payment->journal_entry_id]);
+
+        try {
+            $documents->reverseReceivablePayment(
+                (int) $workspace->getKey(),
+                (int) $receivable->id,
+                (int) $payment->id,
+                $owner,
+                $reversalReason,
+                $reversalKey,
+            );
+            $this->fail('A receivable reversal replay must reject a journal entry unrelated to the original payment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payment', $exception->errors());
+        }
+
+        $this->assertSame(
+            $ledgerEntryCountAfterReversal,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+
+        DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payment->id)
+            ->update(['reversal_journal_entry_id' => $receivablePaymentReversalId]);
 
         $reversedReceivable = DB::table('financial_receivables')
             ->where('tenant_id', $tenant->getKey())
