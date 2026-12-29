@@ -425,6 +425,15 @@ jobs:
           php artisan migrate --force
           php scripts/qa/seed-ai-browser-user.php
 
+      - name: Export route and authorization evidence for the 131 pages
+        env:
+          APP_ENV: testing
+        run: |
+          php -l scripts/qa/export-inertia-page-route-inventory.php
+          php scripts/qa/export-inertia-page-route-inventory.php
+          test -s runtime-page-route-inventory.json
+
+
       - name: Generate Wayfinder definitions
         run: php artisan wayfinder:generate --with-form
 
@@ -496,7 +505,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ux131-page-acceptance-${{ github.run_id }}
-          path: artifacts/ux131/page-acceptance.json
+          path: |
+            artifacts/ux131/page-acceptance.json
+            runtime-page-route-inventory.json
           if-no-files-found: warn
           retention-days: 7
 
