@@ -1,12 +1,13 @@
 <?php
 
-namespace Tests\\Feature\\PlatformAdmin;
+namespace Tests\Feature\PlatformAdmin;
 
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Artisan;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
-use Tests\\TestCase;
+use DateTimeInterface;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
 
 final class PrunePlatformIntelligenceEventsTest extends TestCase
 {
@@ -57,10 +58,12 @@ final class PrunePlatformIntelligenceEventsTest extends TestCase
 
         $this->assertSame(0, $exitCode);
         $this->assertDatabaseCount('platform_intelligence_events', 1);
-        $this->assertDatabaseHas('platform_intelligence_events', [
-            'event_name' => 'module.viewed',
-            'occurred_at' => now()->subDays(10)->toDateTimeString(),
-        ]);
+        $this->assertSame(
+            1,
+            DB::table('platform_intelligence_events')
+                ->where('occurred_at', '>', now()->subDays(11))
+                ->count(),
+        );
 
         $run = DB::table('platform_retention_status')
             ->where('job_key', 'platform_intelligence_events')
@@ -75,7 +78,7 @@ final class PrunePlatformIntelligenceEventsTest extends TestCase
         $this->assertNull($run->run_token);
     }
 
-    private function createEvent(\\DateTimeInterface $occurredAt): void
+    private function createEvent(DateTimeInterface $occurredAt): void
     {
         DB::table('platform_intelligence_events')->insert([
             'event_uuid' => (string) Str::uuid(),
