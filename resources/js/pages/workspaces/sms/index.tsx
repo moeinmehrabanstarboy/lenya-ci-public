@@ -371,7 +371,12 @@ export default function SmsIndex({
                         </p>
                     </div>
                     {analytics.deliveryByCategory.length > 0 ? (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="جدول تحویل پیامک بر اساس دسته؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[560px] text-right text-sm">
                                 <thead className="bg-muted/50">
                                     <tr>
@@ -894,7 +899,12 @@ export default function SmsIndex({
                             />
                         ))}
                     </div>
-                    <div className="overflow-x-auto border-t">
+                    <div
+                        role="region"
+                        aria-label="جدول تاریخچه پیامک‌ها؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto border-t"
+                    >
                         <table className="w-full min-w-[720px] text-right text-sm">
                             <thead className="bg-muted/50">
                                 <tr>
