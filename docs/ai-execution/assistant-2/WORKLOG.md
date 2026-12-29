@@ -686,3 +686,16 @@
 - Formatter run `52612335891` passed. Tests `52612336037` remain queued and MySQL 8.4 `52612336001` remains in progress on the fixed source SHA. Security audit `52612345879` failed on the same SHA because the existing Composer advisories persist.
 - Acceptance remains Partial / Blocked; visual/browser/WCAG and per-page policy evidence remains outstanding. The durable checkpoint and ledger were refreshed.
 - NEXT_ACTION: poll the exact SHA test/MySQL runs, resolve evidence-backed issues, then continue route/controller/policy mapping and per-page browser/accessibility verification.
+
+
+## Assistant 2 UX — Runtime page mapping + dependency audit remediation — 2026-12-29
+
+- Branch: `development`; current source HEAD: `95379babd315d675dd741b474c14673c78fbfdb9`; main untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Added runtime Inertia page-to-route exporter and CI artifact step. It captures page component → route(s), methods, controller/action, effective middleware, source lines and static authorization call signals. Pages without direct links remain explicitly source-only/unmapped.
+- Enforced route inventory and page-map JSON artifacts in the frontend contract test instead of allowing a skip when missing.
+- Fixed actual CI failure: `Undefined array key acceptance_status` while summarizing unmapped pages; corrected inline status projection. Commit `95379babd315d675dd741b474c14673c78fbfdb9`.
+- Security fix commit `9f376f78e7fc6d763e83dca23f073be22e906411`: Composer lock only changed 3 vulnerable packages to `egulias/email-validator 4.0.7`, `league/commonmark 2.12.1`, `nette/utils v4.1.7`; `composer.json` and content hash remained unchanged. Security Audit `52614979848` passed on SHA `6d0d946` and audit `52614455068` passed on `9f376f7`.
+- Growth validation `52614455080` passed: dependency security audit, backend tests, MySQL 8.4 migrations/tests, frontend build/type checks.
+- Formatter run `52614964475` passed. Full quality run `52614974133` failed at page exporter because the unmapped-page summary read a field that had not been propagated into a copied array; fixed. Fresh tests `52615584892` and security `52615592483` are pending/in progress on current SHA `95379ba`.
+- Earlier full quality job `52613650771` on `ce3817a` completed all PHPUnit, migrations, frontend, static and OpenAPI steps successfully, but overall workflow was cancelled because optional AI/browser jobs were cancelled; not exact-current-HEAD acceptance.
+- Acceptance remains Partial/Blocked; the 131-page runtime artifact and per-page policy/browser/accessibility evidence are the next gates. No merge/rebase; PR #182 remains open; main unchanged.
