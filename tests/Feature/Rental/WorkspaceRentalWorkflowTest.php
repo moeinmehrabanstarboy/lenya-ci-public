@@ -985,7 +985,6 @@ class WorkspaceRentalWorkflowTest extends TestCase
             ->assertSessionHasErrors('month');
     }
 
-
     public function test_contract_print_view_obeys_customer_and_finance_permission_boundaries(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('چاپ قرارداد با دسترسی محدود');
@@ -1627,6 +1626,5 @@ class WorkspaceRentalWorkflowTest extends TestCase
             array_map('trim', explode(',', (string) $response->headers->get('Cache-Control'))),
         );
     }
-
 
 }
