@@ -339,7 +339,12 @@ export default function GrowthExperiments({ experiments }: Props) {
                             {experiments.total.toLocaleString('fa-IR')})
                         </h2>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول آزمایش‌ها؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[800px] text-right text-sm">
                             <thead className="bg-muted/40 text-muted-foreground">
                                 <tr>
