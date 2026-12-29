@@ -42,7 +42,11 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
-import { compareDecimalAmounts, remainingDecimalAmount, sumDecimalAmounts } from '@/lib/finance';
+import {
+    compareDecimalAmounts,
+    remainingDecimalAmount,
+    sumDecimalAmounts,
+} from '@/lib/finance';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { hasGs1SupplementalMetadata } from '@/lib/universal-scanner-core.mjs';
 
@@ -247,7 +251,11 @@ type StocktakeLine = {
     unit_id?: string;
     counted_quantity: string;
     note: string;
-    traceability?: { raw_value: string; quantity: string; format: string | null }[];
+    traceability?: {
+        raw_value: string;
+        quantity: string;
+        format: string | null;
+    }[];
     traceability_kind?: 'lot' | 'serial';
     traceability_summary?: string;
 };
@@ -1474,10 +1482,22 @@ export default function OperationsLivePage({
         { product_id: '', counted_quantity: '', note: '' },
     ]);
     const [scannerOpen, setScannerOpen] = useState(false);
-    const [scannerTarget, setScannerTarget] = useState<'catalog' | 'order' | 'stocktake' | 'adjustment' | 'transfer' | 'receipt'>('order');
-    const [scannerReceiptOrderId, setScannerReceiptOrderId] = useState<number | null>(null);
-    const [barcodeManagerProductId, setBarcodeManagerProductId] = useState<number | null>(null);
-    const [barcodeManagerProductName, setBarcodeManagerProductName] = useState('');
+    const [scannerTarget, setScannerTarget] = useState<
+        | 'catalog'
+        | 'order'
+        | 'stocktake'
+        | 'adjustment'
+        | 'transfer'
+        | 'receipt'
+    >('order');
+    const [scannerReceiptOrderId, setScannerReceiptOrderId] = useState<
+        number | null
+    >(null);
+    const [barcodeManagerProductId, setBarcodeManagerProductId] = useState<
+        number | null
+    >(null);
+    const [barcodeManagerProductName, setBarcodeManagerProductName] =
+        useState('');
     const [editingProductId, setEditingProductId] = useState<number | null>(
         null,
     );
@@ -1504,12 +1524,25 @@ export default function OperationsLivePage({
 
     const receiptTraceabilityFromScan = (
         item: ScanQueueItem,
-    ): { raw_value: string; quantity: string; format: string | null } | null => {
+    ): {
+        raw_value: string;
+        quantity: string;
+        format: string | null;
+    } | null => {
         if (!hasGs1SupplementalMetadata(item.gs1)) return null;
 
         const metadata = item.gs1 ?? {};
         const supportedAis = new Set([
-            '01', '02', '03', '10', '11', '13', '15', '16', '17', '21',
+            '01',
+            '02',
+            '03',
+            '10',
+            '11',
+            '13',
+            '15',
+            '16',
+            '17',
+            '21',
         ]);
         const unsupportedAis = Object.keys(metadata).some(
             (ai) => !supportedAis.has(ai),
@@ -1522,7 +1555,12 @@ export default function OperationsLivePage({
         const rawValue =
             item.scannedCodes?.[0]?.value ?? item.lastBarcode ?? '';
 
-        if (unsupportedAis || (!serial && !lot) || !hasProductGtin || !rawValue) {
+        if (
+            unsupportedAis ||
+            (!serial && !lot) ||
+            !hasProductGtin ||
+            !rawValue
+        ) {
             return null;
         }
 
@@ -1551,7 +1589,9 @@ export default function OperationsLivePage({
                 setScannerReceiptOrderId(null);
                 return;
             }
-        } else if (scanned.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
+        } else if (
+            scanned.some((item) => hasGs1SupplementalMetadata(item.gs1))
+        ) {
             setFeedbackType('alert');
             setFeedback(
                 'این فرم هنوز اطلاعات تکمیلی GS1 مانند بچ، سریال و انقضا را در گردش موجودی ثبت نمی‌کند؛ هیچ مقداری اعمال نشد.',
@@ -1567,7 +1607,9 @@ export default function OperationsLivePage({
                 set('barcode', first.barcode);
                 clearOperationFieldError('catalog.product.barcode', 'barcode');
                 setFeedbackType('status');
-                setFeedback('بارکد اصلی برای فرم کالا آماده شد؛ پس از بازبینی فرم را ذخیره کنید.');
+                setFeedback(
+                    'بارکد اصلی برای فرم کالا آماده شد؛ پس از بازبینی فرم را ذخیره کنید.',
+                );
             }
             setScannerOpen(false);
             return;
@@ -1583,7 +1625,10 @@ export default function OperationsLivePage({
                 const product = products.find(
                     (record) => Number(record.id) === Number(item.productId),
                 );
-                return product?.status === 'active' && product.track_inventory === true;
+                return (
+                    product?.status === 'active' &&
+                    product.track_inventory === true
+                );
             });
 
             if (eligible.length !== 1) {
@@ -1599,7 +1644,9 @@ export default function OperationsLivePage({
 
             const item = eligible[0];
             const productId = String(item.productId);
-            const product = products.find((record) => Number(record.id) === Number(productId));
+            const product = products.find(
+                (record) => Number(record.id) === Number(productId),
+            );
             const quantity = Number(item.quantity) > 0 ? item.quantity : '1';
 
             if (scannerTarget === 'adjustment') {
@@ -1607,22 +1654,41 @@ export default function OperationsLivePage({
                 set('adjustment_unit_id', scalarString(product?.unit_id));
                 if (val('opening_valuation', '0') !== '1') {
                     set('quantity', quantity);
-                    clearOperationFieldError('inventory.adjustment.quantity', 'quantity');
+                    clearOperationFieldError(
+                        'inventory.adjustment.quantity',
+                        'quantity',
+                    );
                 }
-                clearOperationFieldError('inventory.adjustment.product_id', 'product_id');
-                setFeedback('کالای اسکن‌شده به فرم تعدیل موجودی منتقل شد؛ جهت، انبار و مقدار را بازبینی کنید.');
+                clearOperationFieldError(
+                    'inventory.adjustment.product_id',
+                    'product_id',
+                );
+                setFeedback(
+                    'کالای اسکن‌شده به فرم تعدیل موجودی منتقل شد؛ جهت، انبار و مقدار را بازبینی کنید.',
+                );
             } else {
                 set('transfer_product_id', productId);
                 set('transfer_unit_id', scalarString(product?.unit_id));
                 set('transfer_quantity', quantity);
-                clearOperationFieldError('inventory.transfer.product_id', 'product_id');
-                clearOperationFieldError('inventory.transfer.quantity', 'quantity');
-                setFeedback('کالای اسکن‌شده به فرم انتقال بین انبارها منتقل شد؛ مبدأ، مقصد و مقدار را بازبینی کنید.');
+                clearOperationFieldError(
+                    'inventory.transfer.product_id',
+                    'product_id',
+                );
+                clearOperationFieldError(
+                    'inventory.transfer.quantity',
+                    'quantity',
+                );
+                setFeedback(
+                    'کالای اسکن‌شده به فرم انتقال بین انبارها منتقل شد؛ مبدأ، مقصد و مقدار را بازبینی کنید.',
+                );
             }
 
             setFeedbackType('status');
             if (skipped) {
-                setFeedback((message) => message + ' کدهای ناشناخته یا غیرفعال وارد نشدند.');
+                setFeedback(
+                    (message) =>
+                        message + ' کدهای ناشناخته یا غیرفعال وارد نشدند.',
+                );
             }
             setScannerOpen(false);
             return;
@@ -1654,23 +1720,26 @@ export default function OperationsLivePage({
 
             for (const item of matched) {
                 const orderLine = receiptLines.find(
-                    (line) => Number(line.product_id) === Number(item.productId),
+                    (line) =>
+                        Number(line.product_id) === Number(item.productId),
                 );
                 if (!orderLine) {
                     ignoredLines += 1;
                     continue;
                 }
 
-                const prefix = 'receipt_' + scannerReceiptOrderId + '_' + orderLine.id;
+                const prefix =
+                    'receipt_' + scannerReceiptOrderId + '_' + orderLine.id;
                 if (val(prefix + '_method')) {
                     weightLines += 1;
                     continue;
                 }
 
-                const remaining = remainingDecimalAmount(
-                    scalarString(orderLine.quantity),
-                    scalarString(orderLine.received_quantity ?? '0'),
-                ) ?? '0.0000';
+                const remaining =
+                    remainingDecimalAmount(
+                        scalarString(orderLine.quantity),
+                        scalarString(orderLine.received_quantity ?? '0'),
+                    ) ?? '0.0000';
                 if (compareDecimalAmounts(remaining, '0') !== 1) {
                     ignoredLines += 1;
                     continue;
@@ -1680,20 +1749,31 @@ export default function OperationsLivePage({
                 const traceabilityKey = prefix + '_traceability';
                 const existingTraceability = (() => {
                     try {
-                        const parsed = JSON.parse(readReceiptDraft(traceabilityKey, '[]'));
+                        const parsed = JSON.parse(
+                            readReceiptDraft(traceabilityKey, '[]'),
+                        );
                         return Array.isArray(parsed)
-                            ? parsed as { raw_value: string; quantity: string; format: string | null }[]
+                            ? (parsed as {
+                                  raw_value: string;
+                                  quantity: string;
+                                  format: string | null;
+                              }[])
                             : [];
                     } catch {
                         return [];
                     }
                 })();
                 const existingTraceabilityQuantity =
-                    sumDecimalAmounts(existingTraceability.map((entry) => entry.quantity)) ?? '0.0000';
+                    sumDecimalAmounts(
+                        existingTraceability.map((entry) => entry.quantity),
+                    ) ?? '0.0000';
                 const traceabilityScan = receiptTraceabilityFromScan(item);
                 const traceabilityKindKey = prefix + '_traceability_kind';
-                const currentTraceabilityKind = readReceiptDraft(traceabilityKindKey);
-                const nextTraceabilityKind = item.gs1?.['21'] ? 'serial' : 'lot';
+                const currentTraceabilityKind =
+                    readReceiptDraft(traceabilityKindKey);
+                const nextTraceabilityKind = item.gs1?.['21']
+                    ? 'serial'
+                    : 'lot';
                 const entered = readReceiptDraft(draftKey, '0');
                 if (
                     traceabilityScan !== null &&
@@ -1704,23 +1784,32 @@ export default function OperationsLivePage({
                     continue;
                 }
                 if (
-                    (existingTraceability.length > 0 || traceabilityScan !== null) &&
-                    compareDecimalAmounts(entered, existingTraceabilityQuantity) !== 0
+                    (existingTraceability.length > 0 ||
+                        traceabilityScan !== null) &&
+                    compareDecimalAmounts(
+                        entered,
+                        existingTraceabilityQuantity,
+                    ) !== 0
                 ) {
                     ignoredLines += 1;
                     continue;
                 }
-                if (existingTraceability.length > 0 && traceabilityScan === null) {
+                if (
+                    existingTraceability.length > 0 &&
+                    traceabilityScan === null
+                ) {
                     ignoredLines += 1;
                     continue;
                 }
-                const scannedQuantity = compareDecimalAmounts(item.quantity, '0') === 1
-                    ? item.quantity
-                    : '1';
+                const scannedQuantity =
+                    compareDecimalAmounts(item.quantity, '0') === 1
+                        ? item.quantity
+                        : '1';
                 const requested = sumDecimalAmounts([entered, scannedQuantity]);
-                const remainingComparison = requested === null
-                    ? null
-                    : compareDecimalAmounts(requested, remaining);
+                const remainingComparison =
+                    requested === null
+                        ? null
+                        : compareDecimalAmounts(requested, remaining);
                 if (requested === null || remainingComparison === null) {
                     ignoredLines += 1;
                     continue;
@@ -1729,16 +1818,23 @@ export default function OperationsLivePage({
                     ignoredLines += 1;
                     continue;
                 }
-                const accepted = remainingComparison > 0 ? remaining : requested;
+                const accepted =
+                    remainingComparison > 0 ? remaining : requested;
 
                 if (remainingComparison > 0) cappedLines += 1;
                 writeReceiptDraft(draftKey, accepted);
                 if (traceabilityScan !== null) {
                     writeReceiptDraft(
                         traceabilityKey,
-                        JSON.stringify([...existingTraceability, traceabilityScan]),
+                        JSON.stringify([
+                            ...existingTraceability,
+                            traceabilityScan,
+                        ]),
                     );
-                    writeReceiptDraft(traceabilityKindKey, nextTraceabilityKind);
+                    writeReceiptDraft(
+                        traceabilityKindKey,
+                        nextTraceabilityKind,
+                    );
                     const metadata = item.gs1 ?? {};
                     const identityLabel = metadata['21']
                         ? 'سریال ' + metadata['21']
@@ -1746,15 +1842,23 @@ export default function OperationsLivePage({
                     const expiryLabel = metadata['17']
                         ? '؛ انقضا ' + metadata['17']
                         : '';
-                    const previousSummary = readReceiptDraft(prefix + '_traceability_summary');
+                    const previousSummary = readReceiptDraft(
+                        prefix + '_traceability_summary',
+                    );
                     writeReceiptDraft(
                         prefix + '_traceability_summary',
-                        [previousSummary, identityLabel + expiryLabel].filter(Boolean).join('، '),
+                        [previousSummary, identityLabel + expiryLabel]
+                            .filter(Boolean)
+                            .join('، '),
                     );
                     traceabilityLines += 1;
                 }
                 clearOperationFieldError(
-                    'operations.receipt.' + scannerReceiptOrderId + '.' + orderLine.id + '.quantity',
+                    'operations.receipt.' +
+                        scannerReceiptOrderId +
+                        '.' +
+                        orderLine.id +
+                        '.quantity',
                     'receipt_' + orderLine.id + '_quantity',
                 );
                 updatedLines += 1;
@@ -1765,12 +1869,22 @@ export default function OperationsLivePage({
                 updatedLines
                     ? updatedLines.toLocaleString('fa-IR') +
                           ' ردیف دریافت از روی اسکن تکمیل شد؛ مقادیر را بازبینی و دریافت را جداگانه تأیید کنید.' +
-                          (cappedLines ? ' مقدار اسکن‌شده به سقف باقیمانده محدود شد.' : '') +
-                          (ignoredLines ? ' برخی کدها با اقلام این سفارش تطبیق نداشتند.' : '') +
-                          (weightLines ? ' برای اقلام وزنی، وزن را دستی وارد کنید.' : '') +
-                          (traceabilityLines ? ' اطلاعات بچ/سریال و تاریخ GS1 نیز به رسید متصل شد.' : '')
+                          (cappedLines
+                              ? ' مقدار اسکن‌شده به سقف باقیمانده محدود شد.'
+                              : '') +
+                          (ignoredLines
+                              ? ' برخی کدها با اقلام این سفارش تطبیق نداشتند.'
+                              : '') +
+                          (weightLines
+                              ? ' برای اقلام وزنی، وزن را دستی وارد کنید.'
+                              : '') +
+                          (traceabilityLines
+                              ? ' اطلاعات بچ/سریال و تاریخ GS1 نیز به رسید متصل شد.'
+                              : '')
                     : 'هیچ قلم قابل‌دریافتی با اسکن‌ها تطبیق داده نشد.' +
-                          (weightLines ? ' اقلام وزنی نیازمند ورود دستی وزن هستند.' : ''),
+                          (weightLines
+                              ? ' اقلام وزنی نیازمند ورود دستی وزن هستند.'
+                              : ''),
             );
             setScannerOpen(false);
             setScannerReceiptOrderId(null);
@@ -1783,9 +1897,10 @@ export default function OperationsLivePage({
                 for (const scannedItem of matched) {
                     const productId = String(scannedItem.productId);
                     const scannedQuantity = String(scannedItem.quantity ?? '');
-                    const quantity = compareDecimalAmounts(scannedQuantity, '0') === 1
-                        ? scannedQuantity
-                        : '1.0000';
+                    const quantity =
+                        compareDecimalAmounts(scannedQuantity, '0') === 1
+                            ? scannedQuantity
+                            : '1.0000';
                     const index = next.findIndex(
                         (line) => line.product_id === productId,
                     );
@@ -1808,17 +1923,19 @@ export default function OperationsLivePage({
                     const priceList = storePriceLists.find(
                         (item) => String(item.id) === selectedPosPriceList,
                     );
-                    const listedPrice = priceList?.items.find(
-                        (item) => item.productId === Number(productId),
-                    )?.unitPrice ?? '';
+                    const listedPrice =
+                        priceList?.items.find(
+                            (item) => item.productId === Number(productId),
+                        )?.unitPrice ?? '';
 
                     const newLine: DraftLine = {
                         product_id: productId,
                         unit_id: scalarString(product?.unit_id),
                         quantity,
-                        unit_price: section === 'pos' && selectedPosPriceList
-                            ? listedPrice
-                            : '',
+                        unit_price:
+                            section === 'pos' && selectedPosPriceList
+                                ? listedPrice
+                                : '',
                     };
 
                     const placeholderIndex = next.findIndex(
@@ -1827,9 +1944,9 @@ export default function OperationsLivePage({
                     if (placeholderIndex >= 0) next[placeholderIndex] = newLine;
                     else next.push(newLine);
                 }
-                return next.length ? next : [
-                    { product_id: '', quantity: '1', unit_price: '' },
-                ];
+                return next.length
+                    ? next
+                    : [{ product_id: '', quantity: '1', unit_price: '' }];
             });
             setFeedbackType(skipped ? 'alert' : 'status');
             setFeedback(
@@ -1841,24 +1958,36 @@ export default function OperationsLivePage({
             );
         } else {
             const stocktakeWarehouseId = Number(val('stocktake_warehouse_id'));
-            if (!Number.isSafeInteger(stocktakeWarehouseId) || stocktakeWarehouseId < 1) {
+            if (
+                !Number.isSafeInteger(stocktakeWarehouseId) ||
+                stocktakeWarehouseId < 1
+            ) {
                 setFeedbackType('alert');
-                setFeedback('پیش از شروع شمارش با اسکنر، انبار موجودی‌گیری را انتخاب کنید.');
+                setFeedback(
+                    'پیش از شروع شمارش با اسکنر، انبار موجودی‌گیری را انتخاب کنید.',
+                );
                 setScannerOpen(false);
                 return;
             }
-            const incomingKinds = new Map<number, Set<'plain' | 'lot' | 'serial'>>();
+            const incomingKinds = new Map<
+                number,
+                Set<'plain' | 'lot' | 'serial'>
+            >();
             let traceabilityConflict = false;
 
             for (const scannedItem of matched) {
                 const productId = Number(scannedItem.productId);
-                const traceabilityScan = receiptTraceabilityFromScan(scannedItem);
-                const scanKind: 'plain' | 'lot' | 'serial' = traceabilityScan === null
-                    ? 'plain'
-                    : scannedItem.gs1?.['21']
-                      ? 'serial'
-                      : 'lot';
-                const kinds = incomingKinds.get(productId) ?? new Set<'plain' | 'lot' | 'serial'>();
+                const traceabilityScan =
+                    receiptTraceabilityFromScan(scannedItem);
+                const scanKind: 'plain' | 'lot' | 'serial' =
+                    traceabilityScan === null
+                        ? 'plain'
+                        : scannedItem.gs1?.['21']
+                          ? 'serial'
+                          : 'lot';
+                const kinds =
+                    incomingKinds.get(productId) ??
+                    new Set<'plain' | 'lot' | 'serial'>();
                 kinds.add(scanKind);
                 incomingKinds.set(productId, kinds);
                 if (kinds.size > 1) {
@@ -1871,24 +2000,35 @@ export default function OperationsLivePage({
                 );
                 const existingTraceability = existingLine?.traceability ?? [];
                 const existingTraceabilityQuantity =
-                    sumDecimalAmounts(existingTraceability.map((entry) => entry.quantity)) ?? '0.0000';
-                const existingCountedQuantity = existingLine?.counted_quantity || '0.0000';
+                    sumDecimalAmounts(
+                        existingTraceability.map((entry) => entry.quantity),
+                    ) ?? '0.0000';
+                const existingCountedQuantity =
+                    existingLine?.counted_quantity || '0.0000';
                 const hasUnmatchedManualCount =
-                    compareDecimalAmounts(existingCountedQuantity, existingTraceabilityQuantity) !== 0;
+                    compareDecimalAmounts(
+                        existingCountedQuantity,
+                        existingTraceabilityQuantity,
+                    ) !== 0;
                 const currentTraceableBalance = traceabilityBalances.some(
                     (row) =>
                         Number(row.product_id) === productId &&
                         Number(row.warehouse_id) === stocktakeWarehouseId &&
-                        compareDecimalAmounts(scalarString(row.on_hand_quantity), '0') === 1,
+                        compareDecimalAmounts(
+                            scalarString(row.on_hand_quantity),
+                            '0',
+                        ) === 1,
                 );
                 const existingKind = existingLine?.traceability_kind;
 
                 if (
                     (scanKind === 'plain' &&
-                        (existingTraceability.length > 0 || currentTraceableBalance)) ||
+                        (existingTraceability.length > 0 ||
+                            currentTraceableBalance)) ||
                     (scanKind !== 'plain' &&
                         (hasUnmatchedManualCount ||
-                            (existingKind !== undefined && existingKind !== scanKind)))
+                            (existingKind !== undefined &&
+                                existingKind !== scanKind)))
                 ) {
                     traceabilityConflict = true;
                     break;
@@ -1909,13 +2049,15 @@ export default function OperationsLivePage({
                 for (const scannedItem of matched) {
                     const productId = String(scannedItem.productId);
                     const scannedQuantity = String(scannedItem.quantity ?? '');
-                    const quantity = compareDecimalAmounts(scannedQuantity, '0') === 1
-                        ? scannedQuantity
-                        : '1.0000';
+                    const quantity =
+                        compareDecimalAmounts(scannedQuantity, '0') === 1
+                            ? scannedQuantity
+                            : '1.0000';
                     const product = products.find(
                         (item) => String(item.id) === productId,
                     );
-                    const traceabilityScan = receiptTraceabilityFromScan(scannedItem);
+                    const traceabilityScan =
+                        receiptTraceabilityFromScan(scannedItem);
                     const metadata = scannedItem.gs1 ?? {};
                     const traceabilityLabel = metadata['21']
                         ? 'سریال ' + metadata['21']
@@ -1934,19 +2076,28 @@ export default function OperationsLivePage({
                             quantity,
                         ]);
                         if (combinedQuantity === null) continue;
-                        const traceability = [...(next[index].traceability ?? [])];
-                        if (traceabilityScan !== null) traceability.push(traceabilityScan);
+                        const traceability = [
+                            ...(next[index].traceability ?? []),
+                        ];
+                        if (traceabilityScan !== null)
+                            traceability.push(traceabilityScan);
                         next[index] = {
                             ...next[index],
                             counted_quantity: combinedQuantity,
-                            ...(traceabilityScan !== null ? {
-                                traceability,
-                                traceability_kind: metadata['21'] ? 'serial' : 'lot',
-                                traceability_summary: [
-                                    next[index].traceability_summary,
-                                    traceabilityLabel + expiryLabel,
-                                ].filter(Boolean).join('، '),
-                            } : {}),
+                            ...(traceabilityScan !== null
+                                ? {
+                                      traceability,
+                                      traceability_kind: metadata['21']
+                                          ? 'serial'
+                                          : 'lot',
+                                      traceability_summary: [
+                                          next[index].traceability_summary,
+                                          traceabilityLabel + expiryLabel,
+                                      ]
+                                          .filter(Boolean)
+                                          .join('، '),
+                                  }
+                                : {}),
                         };
                         continue;
                     }
@@ -1956,11 +2107,16 @@ export default function OperationsLivePage({
                         unit_id: scalarString(product?.unit_id),
                         counted_quantity: quantity,
                         note: '',
-                        ...(traceabilityScan !== null ? {
-                            traceability: [traceabilityScan],
-                            traceability_kind: metadata['21'] ? 'serial' : 'lot',
-                            traceability_summary: traceabilityLabel + expiryLabel,
-                        } : {}),
+                        ...(traceabilityScan !== null
+                            ? {
+                                  traceability: [traceabilityScan],
+                                  traceability_kind: metadata['21']
+                                      ? 'serial'
+                                      : 'lot',
+                                  traceability_summary:
+                                      traceabilityLabel + expiryLabel,
+                              }
+                            : {}),
                     };
                     const placeholderIndex = next.findIndex(
                         (line) => line.product_id === '',
@@ -1968,9 +2124,9 @@ export default function OperationsLivePage({
                     if (placeholderIndex >= 0) next[placeholderIndex] = newLine;
                     else next.push(newLine);
                 }
-                return next.length ? next : [
-                    { product_id: '', counted_quantity: '', note: '' },
-                ];
+                return next.length
+                    ? next
+                    : [{ product_id: '', counted_quantity: '', note: '' }];
             });
             setFeedbackType(skipped ? 'alert' : 'status');
             setFeedback(
@@ -1983,7 +2139,6 @@ export default function OperationsLivePage({
         }
         setScannerOpen(false);
     };
-
 
     const cashMovementIdempotencyKey = (shiftId: string): string => {
         const storageKey =
@@ -5409,8 +5564,14 @@ export default function OperationsLivePage({
                                                         variant="outline"
                                                         disabled={processing}
                                                         onClick={() => {
-                                                            setBarcodeManagerProductId(Number(row.id));
-                                                            setBarcodeManagerProductName(display(row.name));
+                                                            setBarcodeManagerProductId(
+                                                                Number(row.id),
+                                                            );
+                                                            setBarcodeManagerProductName(
+                                                                display(
+                                                                    row.name,
+                                                                ),
+                                                            );
                                                         }}
                                                     >
                                                         شناسه‌ها
@@ -6428,7 +6589,10 @@ export default function OperationsLivePage({
                                                 line.counted_quantity,
                                             note: line.note || null,
                                             ...(line.traceability
-                                                ? { traceability: line.traceability }
+                                                ? {
+                                                      traceability:
+                                                          line.traceability,
+                                                  }
                                                 : {}),
                                         })),
                                     }),
@@ -6593,8 +6757,10 @@ export default function OperationsLivePage({
                                                                               scalarString(
                                                                                   selectedProduct?.unit_id,
                                                                               ),
-                                                                          traceability: undefined,
-                                                                          traceability_summary: undefined,
+                                                                          traceability:
+                                                                              undefined,
+                                                                          traceability_summary:
+                                                                              undefined,
                                                                       }
                                                                     : item,
                                                         ),
@@ -6625,7 +6791,8 @@ export default function OperationsLivePage({
                                             />
                                             {line.traceability_summary ? (
                                                 <p className="text-xs leading-5 text-muted-foreground md:col-span-full">
-                                                    بچ / سریال‌های شمارش‌شده: {line.traceability_summary}
+                                                    بچ / سریال‌های شمارش‌شده:{' '}
+                                                    {line.traceability_summary}
                                                 </p>
                                             ) : null}
                                             <SelectField
@@ -6902,12 +7069,24 @@ export default function OperationsLivePage({
                                     {
                                         key: 'kind',
                                         label: 'نوع شناسه',
-                                        render: (row) => row.kind === 'serial' ? 'سریال' : 'بچ',
+                                        render: (row) =>
+                                            row.kind === 'serial'
+                                                ? 'سریال'
+                                                : 'بچ',
                                     },
                                     { key: 'identifier', label: 'شناسه' },
-                                    { key: 'on_hand_quantity', label: 'مانده ردیابی‌شده' },
-                                    { key: 'expiry_ai', label: 'تاریخ انقضا (GS1)' },
-                                    { key: 'best_before_ai', label: 'بهترین زمان مصرف (GS1)' },
+                                    {
+                                        key: 'on_hand_quantity',
+                                        label: 'مانده ردیابی‌شده',
+                                    },
+                                    {
+                                        key: 'expiry_ai',
+                                        label: 'تاریخ انقضا (GS1)',
+                                    },
+                                    {
+                                        key: 'best_before_ai',
+                                        label: 'بهترین زمان مصرف (GS1)',
+                                    },
                                 ]}
                             />
                             <Pager value={records.traceabilityBalances} />
@@ -7004,16 +7183,48 @@ export default function OperationsLivePage({
                                         key: 'traceability',
                                         label: 'بچ / سریال و تاریخ GS1',
                                         render: (row) => {
-                                            const traceability = Array.isArray(row.traceability)
-                                                ? row.traceability as Record<string, unknown>[]
+                                            const traceability = Array.isArray(
+                                                row.traceability,
+                                            )
+                                                ? (row.traceability as Record<
+                                                      string,
+                                                      unknown
+                                                  >[])
                                                 : [];
                                             return traceability.length
-                                                ? traceability.map((entry) => [
-                                                      (entry.kind === 'serial' ? 'سریال ' : 'بچ ') + display(entry.identifier),
-                                                      entry.quantity ? 'مقدار ' + display(entry.quantity) : '',
-                                                      entry.expiry_ai ? 'انقضا ' + display(entry.expiry_ai) : '',
-                                                      entry.best_before_ai ? 'بهترین زمان مصرف ' + display(entry.best_before_ai) : '',
-                                                  ].filter(Boolean).join('؛ ')).join(' | ')
+                                                ? traceability
+                                                      .map((entry) =>
+                                                          [
+                                                              (entry.kind ===
+                                                              'serial'
+                                                                  ? 'سریال '
+                                                                  : 'بچ ') +
+                                                                  display(
+                                                                      entry.identifier,
+                                                                  ),
+                                                              entry.quantity
+                                                                  ? 'مقدار ' +
+                                                                    display(
+                                                                        entry.quantity,
+                                                                    )
+                                                                  : '',
+                                                              entry.expiry_ai
+                                                                  ? 'انقضا ' +
+                                                                    display(
+                                                                        entry.expiry_ai,
+                                                                    )
+                                                                  : '',
+                                                              entry.best_before_ai
+                                                                  ? 'بهترین زمان مصرف ' +
+                                                                    display(
+                                                                        entry.best_before_ai,
+                                                                    )
+                                                                  : '',
+                                                          ]
+                                                              .filter(Boolean)
+                                                              .join('؛ '),
+                                                      )
+                                                      .join(' | ')
                                                 : '—';
                                         },
                                     },
@@ -7580,15 +7791,28 @@ export default function OperationsLivePage({
                                                                         type="button"
                                                                         size="sm"
                                                                         variant="outline"
-                                                                        disabled={processing}
+                                                                        disabled={
+                                                                            processing
+                                                                        }
                                                                         onClick={() => {
-                                                                            setScannerReceiptOrderId(Number(row.id));
-                                                                            setScannerTarget('receipt');
-                                                                            setScannerOpen(true);
+                                                                            setScannerReceiptOrderId(
+                                                                                Number(
+                                                                                    row.id,
+                                                                                ),
+                                                                            );
+                                                                            setScannerTarget(
+                                                                                'receipt',
+                                                                            );
+                                                                            setScannerOpen(
+                                                                                true,
+                                                                            );
                                                                         }}
                                                                     >
                                                                         <ScanLine aria-hidden="true" />
-                                                                        تکمیل مقدار دریافت با اسکن
+                                                                        تکمیل
+                                                                        مقدار
+                                                                        دریافت
+                                                                        با اسکن
                                                                     </Button>
                                                                 </div>
                                                             ) : null}
@@ -7677,9 +7901,17 @@ export default function OperationsLivePage({
                                                                                 'قلم سفارش',
                                                                             )}
                                                                         </p>
-                                                                        {val(prefix + '_traceability_summary') ? (
+                                                                        {val(
+                                                                            prefix +
+                                                                                '_traceability_summary',
+                                                                        ) ? (
                                                                             <p className="text-xs leading-5 text-muted-foreground">
-                                                                                شناسه‌های ردیابی: {val(prefix + '_traceability_summary')}
+                                                                                شناسه‌های
+                                                                                ردیابی:{' '}
+                                                                                {val(
+                                                                                    prefix +
+                                                                                        '_traceability_summary',
+                                                                                )}
                                                                             </p>
                                                                         ) : null}
                                                                         {weightEnabled ? (
@@ -8111,14 +8343,39 @@ export default function OperationsLivePage({
                                                                                             ),
                                                                                         ) ??
                                                                                         '0.0000';
-                                                                                    const traceabilityRaw = val(prefix + '_traceability', '[]');
-                                                                                    let traceability: { raw_value: string; quantity: string; format: string | null }[] = [];
+                                                                                    const traceabilityRaw =
+                                                                                        val(
+                                                                                            prefix +
+                                                                                                '_traceability',
+                                                                                            '[]',
+                                                                                        );
+                                                                                    let traceability: {
+                                                                                        raw_value: string;
+                                                                                        quantity: string;
+                                                                                        format:
+                                                                                            | string
+                                                                                            | null;
+                                                                                    }[] =
+                                                                                        [];
                                                                                     try {
-                                                                                        const parsed = JSON.parse(traceabilityRaw);
-                                                                                        if (Array.isArray(parsed)) traceability = parsed;
+                                                                                        const parsed =
+                                                                                            JSON.parse(
+                                                                                                traceabilityRaw,
+                                                                                            );
+                                                                                        if (
+                                                                                            Array.isArray(
+                                                                                                parsed,
+                                                                                            )
+                                                                                        )
+                                                                                            traceability =
+                                                                                                parsed;
                                                                                     } catch {
-                                                                                        setFeedbackType('alert');
-                                                                                        setFeedback('اطلاعات ردیابی این رسید معتبر نیست؛ دوباره اسکن کنید.');
+                                                                                        setFeedbackType(
+                                                                                            'alert',
+                                                                                        );
+                                                                                        setFeedback(
+                                                                                            'اطلاعات ردیابی این رسید معتبر نیست؛ دوباره اسکن کنید.',
+                                                                                        );
                                                                                         return null;
                                                                                     }
                                                                                     return {
@@ -8134,7 +8391,12 @@ export default function OperationsLivePage({
                                                                                                           '_quantity',
                                                                                                       remaining,
                                                                                                   ),
-                                                                                        ...(traceability.length > 0 ? { traceability } : {}),
+                                                                                        ...(traceability.length >
+                                                                                        0
+                                                                                            ? {
+                                                                                                  traceability,
+                                                                                              }
+                                                                                            : {}),
                                                                                         ...(method
                                                                                             ? {
                                                                                                   weight_method:
@@ -8181,7 +8443,8 @@ export default function OperationsLivePage({
                                                                                 (
                                                                                     line,
                                                                                 ) =>
-                                                                                    line !== null &&
+                                                                                    line !==
+                                                                                        null &&
                                                                                     (compareDecimalAmounts(
                                                                                         scalarString(
                                                                                             line.quantity ??
@@ -8190,9 +8453,9 @@ export default function OperationsLivePage({
                                                                                         '0',
                                                                                     ) ===
                                                                                         1 ||
-                                                                                    Boolean(
-                                                                                        line.weight_method,
-                                                                                    )),
+                                                                                        Boolean(
+                                                                                            line.weight_method,
+                                                                                        )),
                                                                             );
 
                                                                     if (
