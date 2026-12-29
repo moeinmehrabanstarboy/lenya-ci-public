@@ -252,11 +252,15 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
             assert.ok(Array.isArray(route.effective_middleware));
             assert.ok(Array.isArray(route.web_group_middleware));
             assert.ok(
-                route.web_group_middleware.includes('App\\Http\\Middleware\\SetCurrentTenant'),
+                route.web_group_middleware.includes(
+                    'App\\Http\\Middleware\\SetCurrentTenant',
+                ),
                 `page route ${route.uri} must inherit current tenant middleware`,
             );
             assert.ok(
-                route.web_group_middleware.includes('App\\Http\\Middleware\\SetCurrentWorkspace'),
+                route.web_group_middleware.includes(
+                    'App\\Http\\Middleware\\SetCurrentWorkspace',
+                ),
                 `page route ${route.uri} must inherit current workspace middleware`,
             );
 
