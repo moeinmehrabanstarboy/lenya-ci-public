@@ -305,7 +305,9 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
     );
 
     const aliasOnly = aliases.filter(({ routes }) => routes.length === 0);
-    const routeLinkedAliases = aliases.filter(({ routes }) => routes.length > 0);
+    const routeLinkedAliases = aliases.filter(
+        ({ routes }) => routes.length > 0,
+    );
 
     assert.equal(routeInventory.module_alias_page_count, aliases.length);
     assert.equal(routeInventory.module_alias_only_page_count, aliasOnly.length);
@@ -355,7 +357,10 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
             'resources/js/pages/welcome.tsx',
         ].sort(),
     );
-    assert.equal(routeInventory.module_alias_only_pages.length, aliasOnly.length);
+    assert.equal(
+        routeInventory.module_alias_only_pages.length,
+        aliasOnly.length,
+    );
 
     assert.equal(
         routeInventory.unresolved_render_target_count,
