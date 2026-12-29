@@ -299,6 +299,9 @@ jobs:
       - name: Export runtime Laravel route inventory
         run: php scripts/qa/export-runtime-route-inventory.php
 
+      - name: Export runtime Inertia page-to-route inventory
+        run: php scripts/qa/export-inertia-page-route-inventory.php
+
       - name: Upload runtime Laravel route inventory
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -307,6 +310,7 @@ jobs:
           path: |
             runtime-route-inventory.json
             runtime-route-inventory.stderr
+            runtime-page-route-inventory.json
           if-no-files-found: warn
           retention-days: 7
 
