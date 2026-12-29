@@ -132,6 +132,12 @@ $normalizeMiddleware = static fn (mixed $middleware): string => is_string($middl
     ? $middleware
     : get_debug_type($middleware);
 
+$authorizationSignalPatterns = [
+    'controller_authorize' => '/\$this->authorize\s*\(|\bauthorize\s*\(/',
+    'gate_authorize' => '/\bGate::(?:authorize|inspect|allows|denies)\s*\(/',
+    'workspace_permission_assertion' => '/\b(?:assertCan|assertCanManage|assertWorkspacePermission|hasWorkspacePermission)\s*\(/',
+];
+
 $renderPattern = <<<'REGEX'
 ~\bInertia\s*::\s*render\s*\(\s*(['"])([^'"]+)\1~
 REGEX;
@@ -168,6 +174,21 @@ foreach ($routes as $route) {
             $route->middleware(),
             $route->gatherMiddleware(),
         )));
+        $authorizationSignals = [];
+
+        foreach ($authorizationSignalPatterns as $signalName => $pattern) {
+            preg_match_all($pattern, $source['source'], $signalMatches, PREG_OFFSET_CAPTURE);
+
+            foreach ($signalMatches[0] as $signalMatch) {
+                $authorizationSignals[] = [
+                    'signal' => $signalName,
+                    'line' => $source['start'] + substr_count(
+                        substr($source['source'], 0, $signalMatch[1]),
+                        "\\n",
+                    ),
+                ];
+            }
+        }
 
         $pageRoute = [
             'methods' => $route->methods(),
@@ -181,6 +202,7 @@ foreach ($routes as $route) {
             'source_file' => $source['file'],
             'source_line_start' => $source['start'],
             'source_line_end' => $source['end'],
+            'authorization_signals' => $authorizationSignals,
             'mapping_confidence' => 'direct_inertia_render_in_route_action',
         ];
 
