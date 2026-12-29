@@ -4421,6 +4421,71 @@ class SharedOperationsServiceTest extends TestCase
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
 
+        // A legacy/corrupt evidence row can still have a valid FK while
+        // pointing at the original journal instead of a real reversal journal.
+        $secondReturnPayload = [
+            'idempotency_key' => 'purchase-refund-second-return-0001',
+            'reason' => 'مرجوعی دوم برای آزمون شواهد برگشت',
+            'refund_amount' => '1.0000',
+            'financial_account_id' => $account->getKey(),
+            'items' => [['order_item_id' => $itemId, 'quantity' => '0.5000']],
+        ];
+        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $secondReturnPayload);
+        $secondReturn = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->where('idempotency_key', $secondReturnPayload['idempotency_key'])
+            ->firstOrFail();
+        $secondRefund = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $secondReturn->id)
+            ->firstOrFail();
+        $secondReason = 'آزمون رد سند اصلی به‌جای سند برگشت';
+        $secondReversalKey = 'purchase-refund-corrupt-reversal-0001';
+        $secondPayloadHash = hash('sha256', json_encode([
+            'purchase_order_id' => $purchaseId,
+            'purchase_return_id' => (int) $secondReturn->id,
+            'refund_id' => (int) $secondRefund->id,
+            'reason' => $secondReason,
+            'actor_id' => (int) $owner->getKey(),
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        DB::table('financial_purchase_return_refund_reversals')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $secondRefund->branch_id,
+            'refund_id' => $secondRefund->id,
+            'original_journal_entry_id' => $secondRefund->journal_entry_id,
+            'reversal_journal_entry_id' => $secondRefund->journal_entry_id,
+            'idempotency_key' => $secondReversalKey,
+            'payload_hash' => $secondPayloadHash,
+            'reason' => $secondReason,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $ledgerCountBeforeCorruptReplay = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        try {
+            $documents->reversePurchaseReturnCashRefund(
+                (int) $workspace->getKey(),
+                $purchaseId,
+                (int) $secondReturn->id,
+                $owner,
+                ['reason' => $secondReason, 'idempotency_key' => $secondReversalKey],
+            );
+            $this->fail('A valid FK to the original journal must not pass as purchase-refund reversal proof.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('purchase_return_id', $exception->errors());
+        }
+        $this->assertSame($ledgerCountBeforeCorruptReplay, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
         try {
             DB::table('financial_purchase_return_refund_reversals')
                 ->where('tenant_id', $tenant->getKey())
@@ -7500,6 +7565,85 @@ class SharedOperationsServiceTest extends TestCase
             ->where('event_key', 'financial.payable.credit_note.reversed')
             ->where('subject_type', 'financial_payable_credit_note_reversal')
             ->exists());
+
+        // The evidence row may be structurally valid but must never claim
+        // that the original journal is the compensating reversal journal.
+        $secondReturnPayload = [
+            'idempotency_key' => 'supplier-credit-note-second-return-0001',
+            'reason' => 'مرجوعی دوم برای آزمون شواهد اعتبار تأمین‌کننده',
+            'supplier_credit_note_payable_id' => $payableId,
+            'items' => [['order_item_id' => $itemId, 'quantity' => '0.5000']],
+        ];
+        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $secondReturnPayload);
+        $secondReturn = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->where('idempotency_key', $secondReturnPayload['idempotency_key'])
+            ->firstOrFail();
+        $secondCreditNote = DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $secondReturn->id)
+            ->firstOrFail();
+        $secondReason = 'آزمون رد سند اصلی به‌جای سند برگشت اعتبار';
+        $secondReversalKey = 'supplier-credit-corrupt-reversal-0001';
+        $secondPayloadHash = hash('sha256', json_encode([
+            'payable_id' => $payableId,
+            'credit_note_id' => (int) $secondCreditNote->id,
+            'purchase_return_id' => (int) $secondCreditNote->purchase_return_id,
+            'reason' => $secondReason,
+            'actor_id' => (int) $owner->getKey(),
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        $secondBranchId = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $warehouseId)
+            ->value('branch_id');
+        DB::table('financial_payable_credit_note_reversals')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $secondBranchId,
+            'credit_note_id' => $secondCreditNote->id,
+            'original_journal_entry_id' => $secondCreditNote->journal_entry_id,
+            'reversal_journal_entry_id' => $secondCreditNote->journal_entry_id,
+            'idempotency_key' => $secondReversalKey,
+            'payload_hash' => $secondPayloadHash,
+            'reason' => $secondReason,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $payableTotalBeforeCorruptReplay = (string) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->value('total_amount');
+        $ledgerCountBeforeCorruptReplay = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        try {
+            $documents->reverseSupplierCreditNote(
+                (int) $workspace->getKey(),
+                $payableId,
+                (int) $secondCreditNote->id,
+                $owner,
+                ['reason' => $secondReason, 'idempotency_key' => $secondReversalKey],
+            );
+            $this->fail('A valid FK to the original journal must not pass as supplier credit-note reversal proof.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('credit_note_id', $exception->errors());
+        }
+        $this->assertSame($ledgerCountBeforeCorruptReplay, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame($payableTotalBeforeCorruptReplay, (string) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->value('total_amount'));
 
         try {
             app(ReverseFinancialTransaction::class)->execute(
