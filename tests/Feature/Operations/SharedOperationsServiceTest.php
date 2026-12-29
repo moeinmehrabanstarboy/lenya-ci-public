@@ -2141,6 +2141,24 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_shared_operations_rejects_inactive_tenant_membership_even_with_active_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('عضویت غیرفعال Tenant');
+
+        app(CurrentTenant::class)->set($tenant);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'ثبت با عضویت غیرفعال',
+            'type' => 'customer',
+        ]);
+    }
+
     public function test_store_catalog_requires_both_active_tenant_and_workspace_membership(): void
     {
         [$owner, $tenant, $workspace] = $this->business('عضویت دوبل کاتالوگ');
