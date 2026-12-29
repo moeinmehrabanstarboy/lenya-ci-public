@@ -10772,3 +10772,12 @@ Six tests were added for:
 
 - `532cf21c0e8fb291f8e6fce9d7cf06c4e1311931`: SQLite PHPUnit plus receipt/workflow regressions and SQLite migration rollback/reapply passed; static quality stopped only because Pint requested two extra blank lines removed from `UniversalScannerServiceTest.php`. Lint not implicated. Browser and security passed; MySQL was still running.
 - Corrected the two exact spacing issues only; rerun static quality and complete remaining CI on the follow-up commit. Branch remains isolated; no merge or changes to `development`/`main`.
+
+
+## Universal Scanner — status checkpoint — 2026-12-29
+
+- Assessed scanner HEAD: `0be4db9ad6c832e35489589dcf746a6f2ab50142` on `feature/lenya-universal-scanner`; weighted implementation/acceptance progress **79/100**.
+- Latest CI: SQLite PHPUnit and migration lifecycle pass; MySQL 8.4 full suite and migration lifecycle pass; static quality pass; dependency security audit pass. Frontend contracts: 814/847 passed, 33 failed, so frontend build was skipped. Last dedicated scanner Playwright run on parent `532cf21c` passed 3/3 (HID, Axe/mobile and camera lifecycle); latest intervening change is PHP test whitespace only.
+- Failed frontend contracts: 30 scanner-specific, two branch-transfer localization/touch-target regressions, one contextual-help expectation. Do not waive tests; align code and contracts.
+- Current `development`: `1bdb40f769169109ce6d9c141a4af888b702b05b`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Scanner comparison: 454 ahead / 315 behind. PR #181 targets `main` and is open. No merge, rebase or change to either protected branch.
+- Outstanding: scanner frontend contracts, two transfer-page regressions, frontend build, final exact-head browser rerun after runtime changes, physical USB/Bluetooth/camera and local WAMP acceptance, and branch divergence reconciliation subject to explicit authorization.

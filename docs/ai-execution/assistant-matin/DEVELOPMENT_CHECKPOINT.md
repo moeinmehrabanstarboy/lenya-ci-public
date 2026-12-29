@@ -1389,3 +1389,16 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Exact-head scanner-browser `52623918513`: success; dependency security audits `52623918551` and PR `52623929137`: success. MySQL full suite in run `52623918517` was still running after successful migration.
 - Removed only the two Pint-reported blank lines; behavior and assertions are unchanged.
 - NEXT: rerun exact-head static quality, PHPUnit/frontend/build, MySQL and security. Physical scanner devices and owner-side WAMP remain acceptance gates.
+
+
+## Universal Scanner — exact-head status and progress assessment — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; assessed HEAD: `0be4db9ad6c832e35489589dcf746a6f2ab50142`.
+- Weighted implementation/acceptance progress: **79/100**. Breakdown: barcode core and GS1 validation 18/20; workspace-scoped resolver, registry, idempotency and security 20/20; HID/camera/session/accessibility 19/20; domain workflow adapters 16/20; automated verification 6/10; release/integration and physical acceptance 0/10. This is a weighted delivery assessment, not a claim that 79% of tests pass.
+- Exact-head `tests` run `52625566167`: SQLite PHPUnit, receipt/workflow regressions and SQLite migration rollback/reapply passed; static quality passed. Frontend contract suite failed: **814/847 pass, 33 fail**, and frontend build was skipped because the contract step failed. Of the 33 failures, 30 are scanner tests/contracts (including unresolved test bindings and behavioral mismatches), two are branch-transfer page localization/touch-target regressions, and one is an unrelated contextual-help expectation.
+- Exact-head `operations-mysql` run `52625566267`: complete MySQL 8.4 suite and migration lifecycle passed.
+- Exact-head `security-audit` runs `52625566145` and `52625574214`: success.
+- Last green scanner browser run `52623918513` on parent `532cf21c`: all 3 scenarios passed (HID multi-scan, WCAG/mobile layout, camera pause/resume and track cleanup). HEAD `0be4db9a` only removes two Pint whitespace issues from the PHP test file; the browser-tested runtime sources are unchanged since that successful browser run. Re-run browser if any runtime UI/core source changes.
+- Current blockers: fix scanner frontend contracts and the two branch-transfer integration regressions; then require frontend build and rerun browser after relevant changes. Device-level USB/Bluetooth and real camera checks plus owner-side WAMP acceptance are not recorded.
+- Branch comparison to current `development` `1bdb40f769169109ce6d9c141a4af888b702b05b`: **454 ahead / 315 behind**, diverged from merge base `750458485f80ac9a5798574208905e6bccbc0843`. PR #181 remains open against `main`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; neither `main` nor `development` was changed. No rebase, merge or PR retarget/merge.
+- NEXT: fix actual scanner frontend failures (do not weaken assertions), resolve transfer-page locale/touch-target regression, get all 847 frontend contracts green, run frontend build and final browser/device/WAMP acceptance; reconcile branch divergence only under the repository's merge/rebase permissions.
