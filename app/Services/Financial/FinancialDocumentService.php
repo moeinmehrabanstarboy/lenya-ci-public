@@ -2811,10 +2811,66 @@ class FinancialDocumentService
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $payable->currency;
             $amount = $this->normalizeAmount((string) $data['amount'], $currency, $organization);
+            $accountId = (int) $data['financial_account_id'];
+            $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
+                $data['paid_at'] ?? null,
+                (string) $organization->timezone,
+                'paid_at',
+            );
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای پرداخت معتبر نیست.']);
+            }
+            $existingPayment = DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            // Resolve exact retries from persisted evidence before consulting
+            // mutable account state. A later account deactivation must not turn
+            // a previously committed payment into a failed retry.
+            $exchangeRateOverride = $data['exchange_rate'] ?? null;
+            $rate = $existingPayment !== null && $exchangeRateOverride === null
+                ? $this->currencyPolicy->normalize((string) $existingPayment->exchange_rate, 4)
+                : $this->fxRate(
+                    $organization,
+                    $currency,
+                    $exchangeRateOverride,
+                    $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
+                );
+
+            $legacyPayloadHash = hash('sha256', json_encode([
+                'payable_id' => $payableId,
+                'amount' => $amount,
+                'financial_account_id' => $accountId,
+                'rate' => $rate,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $payloadHash = hash('sha256', json_encode([
+                'payable_id' => $payableId,
+                'amount' => $amount,
+                'financial_account_id' => $accountId,
+                'rate' => $rate,
+                'paid_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            if ($existingPayment) {
+                $legacyReplay = ! $paymentOccurredAt['provided']
+                    && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
+                if ((int) $existingPayment->payable_id !== $payableId
+                    || (int) $existingPayment->financial_account_id !== $accountId
+                    || (! hash_equals((string) $existingPayment->payload_hash, $payloadHash) && ! $legacyReplay)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای پرداخت متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $existingPayment->id;
+            }
+
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('id', (int) $data['financial_account_id'])
+                ->where('id', $accountId)
                 ->where('is_active', true)
                 ->lockForUpdate()
                 ->first();
@@ -2835,58 +2891,6 @@ class FinancialDocumentService
             $baseCurrency = strtoupper((string) $organization->currency);
             if (strtoupper((string) $account->currency) !== $currency && strtoupper((string) $account->currency) !== $baseCurrency) {
                 throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب پرداخت باید با ارز سند یا ارز مبنای سازمان یکسان باشد.']);
-            }
-
-            $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
-                $data['paid_at'] ?? null,
-                (string) $organization->timezone,
-                'paid_at',
-            );
-            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
-            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
-                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای پرداخت معتبر نیست.']);
-            }
-            $existingPayment = DB::table('financial_payable_payments')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
-
-            // Reuse the original persisted rate on exact retries. A newly
-            // recorded FX revision must not turn a replay into a new payment.
-            $exchangeRateOverride = $data['exchange_rate'] ?? null;
-            $rate = $existingPayment !== null && $exchangeRateOverride === null
-                ? $this->currencyPolicy->normalize((string) $existingPayment->exchange_rate, 4)
-                : $this->fxRate(
-                    $organization,
-                    $currency,
-                    $exchangeRateOverride,
-                    $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
-                );
-
-            $legacyPayloadHash = hash('sha256', json_encode([
-                'payable_id' => $payableId,
-                'amount' => $amount,
-                'financial_account_id' => (int) $account->id,
-                'rate' => $rate,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-            $payloadHash = hash('sha256', json_encode([
-                'payable_id' => $payableId,
-                'amount' => $amount,
-                'financial_account_id' => (int) $account->id,
-                'rate' => $rate,
-                'paid_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-            if ($existingPayment) {
-                $legacyReplay = ! $paymentOccurredAt['provided']
-                    && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
-                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash) && ! $legacyReplay) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای پرداخت متفاوتی استفاده شده است.']);
-                }
-
-                return (int) $existingPayment->id;
             }
 
             if (! in_array($payable->status, ['open', 'partially_paid'], true)) {
@@ -5583,10 +5587,66 @@ class FinancialDocumentService
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $invoice->currency;
             $amount = $this->normalizeAmount((string) $data['amount'], $currency, $organization);
+            $accountId = (int) $data['financial_account_id'];
+            $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
+                $data['received_at'] ?? null,
+                (string) $organization->timezone,
+                'received_at',
+            );
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای دریافت معتبر نیست.']);
+            }
+            $existingPayment = DB::table('financial_receivable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            // Resolve exact retries from persisted evidence before consulting
+            // mutable account state. A later account deactivation must not turn
+            // a previously committed receipt into a failed retry.
+            $exchangeRateOverride = $data['exchange_rate'] ?? null;
+            $rate = $existingPayment !== null && $exchangeRateOverride === null
+                ? $this->currencyPolicy->normalize((string) $existingPayment->exchange_rate, 4)
+                : $this->fxRate(
+                    $organization,
+                    $currency,
+                    $exchangeRateOverride,
+                    $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
+                );
+
+            $legacyPayloadHash = hash('sha256', json_encode([
+                'receivable_id' => $receivableId,
+                'amount' => $amount,
+                'financial_account_id' => $accountId,
+                'rate' => $rate,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $payloadHash = hash('sha256', json_encode([
+                'receivable_id' => $receivableId,
+                'amount' => $amount,
+                'financial_account_id' => $accountId,
+                'rate' => $rate,
+                'received_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            if ($existingPayment) {
+                $legacyReplay = ! $paymentOccurredAt['provided']
+                    && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
+                if ((int) $existingPayment->receivable_id !== $receivableId
+                    || (int) $existingPayment->financial_account_id !== $accountId
+                    || (! hash_equals((string) $existingPayment->payload_hash, $payloadHash) && ! $legacyReplay)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $existingPayment->id;
+            }
+
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('id', (int) $data['financial_account_id'])
+                ->where('id', $accountId)
                 ->where('is_active', true)
                 ->lockForUpdate()
                 ->first();
@@ -5607,59 +5667,6 @@ class FinancialDocumentService
             $baseCurrency = strtoupper((string) $organization->currency);
             if (strtoupper((string) $account->currency) !== $currency && strtoupper((string) $account->currency) !== $baseCurrency) {
                 throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب باید با ارز فاکتور یا ارز مبنای سازمان یکسان باشد.']);
-            }
-
-            $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
-                $data['received_at'] ?? null,
-                (string) $organization->timezone,
-                'received_at',
-            );
-            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
-            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
-                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای دریافت معتبر نیست.']);
-            }
-            $existingPayment = DB::table('financial_receivable_payments')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
-
-            // A rate resolved from the current revision is not new caller input.
-            // Replaying the same request must keep the original immutable payment
-            // rate even if a later FX revision is recorded for the same date.
-            $exchangeRateOverride = $data['exchange_rate'] ?? null;
-            $rate = $existingPayment !== null && $exchangeRateOverride === null
-                ? $this->currencyPolicy->normalize((string) $existingPayment->exchange_rate, 4)
-                : $this->fxRate(
-                    $organization,
-                    $currency,
-                    $exchangeRateOverride,
-                    $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
-                );
-
-            $legacyPayloadHash = hash('sha256', json_encode([
-                'receivable_id' => $receivableId,
-                'amount' => $amount,
-                'financial_account_id' => (int) $account->id,
-                'rate' => $rate,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-            $payloadHash = hash('sha256', json_encode([
-                'receivable_id' => $receivableId,
-                'amount' => $amount,
-                'financial_account_id' => (int) $account->id,
-                'rate' => $rate,
-                'received_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-            if ($existingPayment) {
-                $legacyReplay = ! $paymentOccurredAt['provided']
-                    && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
-                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash) && ! $legacyReplay) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.']);
-                }
-
-                return (int) $existingPayment->id;
             }
 
             if (! in_array($invoice->status, ['open', 'partially_paid'], true)) {
