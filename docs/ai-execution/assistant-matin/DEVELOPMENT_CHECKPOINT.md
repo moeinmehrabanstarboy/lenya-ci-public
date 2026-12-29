@@ -1322,3 +1322,12 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - The step stages only the seven scanner core/test/browser fixture files previously formatted in CI. It does not run on `development`, `main`, other feature branches or pull-request events. A separate canonical source artifact remains available for audit.
 - The preceding CI run on `68208d03` had passing HID and Axe browser scenarios, but the camera re-start still timed out; its failure report did not yet expose the detailed camera error. SQLite suite passed, security audit passed; MySQL was still running at last check.
 - NEXT: obtain the formatter commit produced by this guarded step; capture camera restart failure diagnostics and fix the root cause; rerun exact-head static quality, browser, SQLite/MySQL and security.
+
+
+## Universal Scanner — first camera-start failure instrumentation — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `9759b2ea62709daf253019a71f7df733c79abba9`.
+- Latest browser logs show the camera scenario fails at its FIRST start (`scanner.browser.test.mjs` line 385), before pause/resume is reached. HID multi-scan and Axe both pass on the formatted source.
+- Added first-start diagnostics for `getUserMedia` constraints/errors, acquired/stopped tracks, enumerated devices, video readiness/playback state, visible UI state, browser console and failed requests. The same diagnostics helper is used for resume.
+- No behavior or timeout relaxation; next action is to use the exact browser result to patch the camera startup cause.
+- `main` and `development` were not touched. No merge or PR operation.

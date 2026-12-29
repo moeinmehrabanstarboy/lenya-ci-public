@@ -170,6 +170,58 @@ async function waitForQueueCount(count) {
     );
 }
 
+async function captureCameraDiagnostics() {
+    return page.evaluate(async () => {
+        const stats = window.__scannerMediaStats;
+        const devices = await navigator.mediaDevices
+            .enumerateDevices()
+            .catch((error) => [
+                { kind: 'error', label: String(error), deviceId: '' },
+            ]);
+        const video = document.querySelector('video');
+
+        return {
+            bodyText: document.body.innerText.slice(0, 4000),
+            buttons: Array.from(document.querySelectorAll('button')).map(
+                (button) => ({
+                    label: button.innerText.trim(),
+                    disabled: button.disabled,
+                }),
+            ),
+            media: stats
+                ? {
+                      calls: stats.calls,
+                      stopCalls: stats.stopCalls,
+                      requests: stats.requests,
+                      errors: stats.errors,
+                      tracks: stats.tracks.map((track) => ({
+                          readyState: track.readyState,
+                          label: track.label,
+                          settings: track.getSettings(),
+                      })),
+                  }
+                : null,
+            devices: devices.map((device) => ({
+                kind: device.kind,
+                label: device.label,
+                deviceId: device.deviceId,
+            })),
+            video:
+                video instanceof HTMLVideoElement
+                    ? {
+                          readyState: video.readyState,
+                          networkState: video.networkState,
+                          paused: video.paused,
+                          width: video.videoWidth,
+                          height: video.videoHeight,
+                          error: video.error?.message ?? null,
+                          hasStream: video.srcObject instanceof MediaStream,
+                      }
+                    : null,
+        };
+    });
+}
+
 async function assertNoSeriousAccessibilityViolations() {
     const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -342,6 +394,8 @@ void test('camera media tracks are acquired only on demand and released on pause
         const stats = {
             calls: 0,
             stopCalls: 0,
+            requests: [],
+            errors: [],
             tracks: [],
         };
         Object.defineProperty(window, '__scannerMediaStats', {
@@ -353,19 +407,27 @@ void test('camera media tracks are acquired only on demand and released on pause
             configurable: true,
             value: async (constraints) => {
                 stats.calls += 1;
-                const stream = await originalGetUserMedia(constraints);
-                for (const track of stream.getTracks()) {
-                    const stop = track.stop.bind(track);
-                    Object.defineProperty(track, 'stop', {
-                        configurable: true,
-                        value: () => {
-                            stats.stopCalls += 1;
-                            stop();
-                        },
-                    });
-                    stats.tracks.push(track);
+                stats.requests.push(structuredClone(constraints));
+                try {
+                    const stream = await originalGetUserMedia(constraints);
+                    for (const track of stream.getTracks()) {
+                        const stop = track.stop.bind(track);
+                        Object.defineProperty(track, 'stop', {
+                            configurable: true,
+                            value: () => {
+                                stats.stopCalls += 1;
+                                stop();
+                            },
+                        });
+                        stats.tracks.push(track);
+                    }
+                    return stream;
+                } catch (error) {
+                    stats.errors.push(
+                        error instanceof Error ? error.message : String(error),
+                    );
+                    throw error;
                 }
-                return stream;
             },
         });
     });
@@ -382,11 +444,27 @@ void test('camera media tracks are acquired only on demand and released on pause
     );
 
     await page.getByRole('button', { name: 'شروع اسکن دوربین' }).click();
-    await page.getByRole('button', { name: 'توقف دوربین' }).waitFor({
-        state: 'visible',
-        timeout: 20000,
-    });
-    await page.waitForFunction(() => window.__scannerMediaStats?.calls === 1);
+    try {
+        await page.getByRole('button', { name: 'توقف دوربین' }).waitFor({
+            state: 'visible',
+            timeout: 20000,
+        });
+        await page.waitForFunction(
+            () => window.__scannerMediaStats?.calls === 1,
+        );
+    } catch (error) {
+        const cameraDiagnostics = await captureCameraDiagnostics();
+        throw new Error(
+            'Camera first start failed: ' +
+                JSON.stringify({
+                    cameraDiagnostics,
+                    pageErrors,
+                    browserDiagnostics,
+                    cause:
+                        error instanceof Error ? error.message : String(error),
+                }),
+        );
+    }
 
     await page.getByRole('button', { name: 'توقف موقت' }).click();
     await page.getByText('اسکن موقتاً متوقف است').waitFor();
@@ -415,37 +493,7 @@ void test('camera media tracks are acquired only on demand and released on pause
             () => window.__scannerMediaStats?.calls === 2,
         );
     } catch (error) {
-        const cameraDiagnostics = await page.evaluate(async () => {
-            const stats = window.__scannerMediaStats;
-            const devices = await navigator.mediaDevices
-                .enumerateDevices()
-                .catch(() => []);
-            return {
-                bodyText: document.body.innerText.slice(0, 4000),
-                buttons: Array.from(document.querySelectorAll('button')).map(
-                    (button) => ({
-                        label: button.innerText.trim(),
-                        disabled: button.disabled,
-                    }),
-                ),
-                media: stats
-                    ? {
-                          calls: stats.calls,
-                          stopCalls: stats.stopCalls,
-                          tracks: stats.tracks.map((track) => ({
-                              readyState: track.readyState,
-                              label: track.label,
-                              settings: track.getSettings(),
-                          })),
-                      }
-                    : null,
-                devices: devices.map((device) => ({
-                    kind: device.kind,
-                    label: device.label,
-                    deviceId: device.deviceId,
-                })),
-            };
-        });
+        const cameraDiagnostics = await captureCameraDiagnostics();
         throw new Error(
             'Camera restart failed: ' +
                 JSON.stringify({
