@@ -49,6 +49,27 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function store_purchase_payment_routes_require_store_operations_and_finance_modules(): void
+    {
+        foreach ([
+            'workspaces.store.purchase-payments.index',
+            'workspaces.store.purchase-payments.store',
+        ] as $routeName) {
+            $route = Route::getRoutes()->getByName($routeName);
+
+            $this->assertNotNull($route, "Store purchase payment route [{$routeName}] must exist.");
+
+            foreach (['store', 'operations', 'finance'] as $module) {
+                $this->assertContains(
+                    'workspace.module:'.$module,
+                    $route->gatherMiddleware(),
+                    "Store purchase payment route [{$routeName}] must require the [{$module}] module.",
+                );
+            }
+        }
+    }
+
+    #[Test]
     public function every_finance_route_contribution_requires_the_finance_workspace_module(): void
     {
         $routeNames = IndustryPackContributionCatalog::forModules(['finance'])['routes'];

@@ -296,6 +296,11 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.financial-accounts.index', $workspace))
             ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.store.purchase-payments.index', $workspace))
+            ->assertForbidden();
     }
 
 }
