@@ -13,6 +13,7 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Financial\PostFinancialJournalEntry;
+use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Operations\MeasurementUnitConversionService;
@@ -9171,4 +9172,109 @@ class SharedOperationsServiceTest extends TestCase
             ->where('idempotency_key', 'receivable-fx-replay-payment-0001')
             ->count());
     }
+
+    public function test_cash_shift_reconciliation_includes_external_ledger_movements_without_double_counting_shift_entries(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق گردش مستقل با شیفت صندوق');
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق تطبیق گردش دفترکل',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد مستقل از شیفت',
+        );
+        $expense = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه مستقل از شیفت',
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'opening_amount' => '10.0000',
+        ]);
+
+        $operations->cashMovement($workspace->getKey(), $shiftId, $owner, [
+            'direction' => 'in',
+            'amount' => '5.0000',
+            'currency' => 'USD',
+            'category_id' => $income->getKey(),
+            'reason' => 'دریافت ثبت‌شده در شیفت',
+            'idempotency_key' => 'cash-shift-ledger-mix-movement-0001',
+        ]);
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '3.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $income->getKey(),
+            'description' => 'دریافت دفترکل خارج از گردش مستقیم شیفت',
+            'idempotency_key' => 'cash-shift-independent-inflow-0001',
+            'occurred_at' => now()->toDateTimeString(),
+        ]);
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'expense',
+            'amount' => '2.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $expense->getKey(),
+            'description' => 'پرداخت دفترکل خارج از گردش مستقیم شیفت',
+            'idempotency_key' => 'cash-shift-independent-outflow-0001',
+            'occurred_at' => now()->toDateTimeString(),
+        ]);
+
+        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+            'closing_amount' => '16.0000',
+        ]);
+
+        $shift = DB::table('operations_cash_shifts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $shiftId)
+            ->firstOrFail();
+
+        $this->assertSame('16.0000', Decimal::add('0.0000', (string) $shift->expected_closing_amount));
+        $this->assertSame('16.0000', Decimal::add('0.0000', (string) $shift->closing_amount));
+        $this->assertSame('0.0000', Decimal::add('0.0000', (string) $shift->closing_difference_amount));
+        $this->assertSame(1, DB::table('operations_cash_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('shift_id', $shiftId)
+            ->count());
+
+        $cashLedgerLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->get(['side', 'amount']);
+
+        $this->assertCount(3, $cashLedgerLines);
+        $this->assertSame('8.0000', $this->sumDecimalValues(
+            $cashLedgerLines->where('side', 'debit')->pluck('amount'),
+        ));
+        $this->assertSame('2.0000', $this->sumDecimalValues(
+            $cashLedgerLines->where('side', 'credit')->pluck('amount'),
+        ));
+    }
+
 }
