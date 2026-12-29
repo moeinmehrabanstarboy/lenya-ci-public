@@ -377,6 +377,9 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             0,
         );
 
+        $intelligenceRun = $retentionRuns->start('platform_intelligence_events', false, 180, 500);
+        $retentionRuns->complete($intelligenceRun, 12, 12, 12);
+
         $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
         $growth = $metrics['growth_retention'];
 
@@ -414,6 +417,14 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertSame(3, $mediaRunSummary['last_run_selected_count']);
         $this->assertArrayNotHasKey('last_failure_message', $mediaRunSummary);
         $this->assertArrayNotHasKey('path', $mediaRunSummary);
+
+        $intelligenceRunSummary = $metrics['retention_runs']['intelligence'];
+        $this->assertSame('succeeded', $intelligenceRunSummary['last_run_status']);
+        $this->assertSame('execute', $intelligenceRunSummary['last_run_mode']);
+        $this->assertSame(12, $intelligenceRunSummary['last_run_selected_count']);
+        $this->assertSame(12, $intelligenceRunSummary['last_run_affected_count']);
+        $this->assertNotNull($intelligenceRunSummary['last_success_at']);
+        $this->assertArrayNotHasKey('last_failure_message', $intelligenceRunSummary);
 
         $this->travelBack();
     }

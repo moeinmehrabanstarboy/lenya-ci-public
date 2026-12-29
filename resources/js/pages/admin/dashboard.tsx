@@ -131,6 +131,21 @@ type Overview = {
             last_failure_at: string | null;
             last_failure_type: string | null;
         };
+        intelligence: {
+            last_run_status: string | null;
+            last_run_mode: string | null;
+            last_run_started_at: string | null;
+            last_run_finished_at: string | null;
+            last_run_selected_count: number;
+            last_run_eligible_count: number;
+            last_run_affected_count: number;
+            last_run_failure_type: string | null;
+            is_stale: boolean;
+            last_success_at: string | null;
+            last_success_affected_count: number | null;
+            last_failure_at: string | null;
+            last_failure_type: string | null;
+        };
     };
     workspace_memberships: number;
     workspace_capacity: {
@@ -746,6 +761,35 @@ export default function PlatformAdminDashboard({
                             }
                             icon={<HardDrive aria-hidden="true" />}
                             tone="amber"
+                        />
+                        <MetricCard
+                            label="رویدادهای Intelligence پاک‌سازی‌شده"
+                            value={overview.retention_runs.intelligence.last_run_affected_count}
+                            detail={
+                                (overview.retention_runs.intelligence.last_run_status === 'succeeded'
+                                    ? 'آخرین اجرا موفق'
+                                    : overview.retention_runs.intelligence.last_run_status === 'failed'
+                                      ? 'آخرین اجرا ناموفق'
+                                      : overview.retention_runs.intelligence.last_run_status === 'running'
+                                        ? 'اجرا در حال انجام'
+                                        : 'هنوز اجرایی ثبت نشده') +
+                                (overview.retention_runs.intelligence.is_stale
+                                    ? ' · هشدار: heartbeat اجرا بیش از ۳۰ دقیقه به‌روز نشده'
+                                    : '') +
+                                ' · بررسی‌شده: ' +
+                                number(overview.retention_runs.intelligence.last_run_selected_count) +
+                                ' · واجد شرایط: ' +
+                                number(overview.retention_runs.intelligence.last_run_eligible_count) +
+                                ' · آخرین موفقیت: ' +
+                                (overview.retention_runs.intelligence.last_success_at
+                                    ? new Date(overview.retention_runs.intelligence.last_success_at).toLocaleString('fa-IR')
+                                    : 'ثبت نشده') +
+                                (overview.retention_runs.intelligence.last_failure_type
+                                    ? ' · آخرین خطا: ' + overview.retention_runs.intelligence.last_failure_type
+                                    : '')
+                            }
+                            icon={<BrainCircuit aria-hidden="true" />}
+                            tone="slate"
                         />
                     </div>
                     {!overview.queue.database_queue_available && (

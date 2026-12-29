@@ -581,6 +581,7 @@ final class PlatformAdminCapacityMetrics
         $result = [
             'tracking' => $empty,
             'media' => $empty,
+            'intelligence' => $empty,
         ];
 
         if (! Schema::hasTable('platform_retention_status')) {
@@ -590,6 +591,7 @@ final class PlatformAdminCapacityMetrics
         foreach ([
             'tracking' => 'growth_tracking_events',
             'media' => 'growth_media_assets',
+            'intelligence' => 'platform_intelligence_events',
         ] as $key => $jobKey) {
             $row = DB::table('platform_retention_status')
                 ->where('job_key', $jobKey)
