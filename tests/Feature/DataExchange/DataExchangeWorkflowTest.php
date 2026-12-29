@@ -590,6 +590,9 @@ final class DataExchangeWorkflowTest extends TestCase
                 'workspace_id' => $workspaceId,
                 'status' => 'failed',
             ]);
+        } finally {
+            // Do not leak the query listener's captured fixture into later tests.
+            $revoked = true;
         }
     }
 
