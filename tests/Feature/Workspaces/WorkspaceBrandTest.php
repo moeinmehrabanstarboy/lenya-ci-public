@@ -52,6 +52,21 @@ final class WorkspaceBrandTest extends TestCase
         ]);
     }
 
+    public function test_disabled_account_cannot_update_workspace_brand_through_service(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(UpdateWorkspaceBrand::class)->execute($workspace, $owner, [
+            'display_name' => 'نباید ذخیره شود',
+            'slogan' => null,
+            'description' => null,
+        ]);
+    }
+
     public function test_user_from_another_tenant_cannot_change_workspace_brand(): void
     {
         [, , $workspace] = $this->createBusinessWorkspace();
