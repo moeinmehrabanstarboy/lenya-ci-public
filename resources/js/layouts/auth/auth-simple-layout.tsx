@@ -17,7 +17,7 @@ export default function AuthSimpleLayout({
             <div className="lenya-auth-frame">
                 <Link
                     href={home()}
-                    aria-label="بازگشت به صفحه اصلی لنیا"
+                    aria-label="Lenya — بازگشت به صفحه اصلی لنیا"
                     className="lenya-auth-brand"
                 >
                     <span className="lenya-auth-brand-mark">

@@ -4,6 +4,10 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
+const authSimpleLayout = readFileSync(
+    fromRoot('../../../resources/js/layouts/auth/auth-simple-layout.tsx'),
+    'utf8',
+);
 const appCss = readFileSync(fromRoot('../../../resources/css/app.css'), 'utf8');
 const designSystem = readFileSync(
     fromRoot('../../../resources/css/lenya-design-system.css'),
@@ -600,5 +604,15 @@ void test('shared interactive primitives preserve 44px targets at every breakpoi
         workspaceMembersPage,
         /className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"/,
         'Workspace member selectors must not regress to a 36px target',
+    );
+});
+
+
+void test('authentication brand link accessible name contains its visible brand text', () => {
+    const accessibleName = authSimpleLayout.match(/aria-label="([^"]+)"/)?.[1] ?? '';
+    assert.match(authSimpleLayout, /<span className="text-lg font-bold tracking-tight">\\s*Lenya\\s*<\\/span>/);
+    assert.ok(
+        accessibleName.includes('Lenya'),
+        'The authentication brand link accessible name must include its visible Lenya text.',
     );
 });
