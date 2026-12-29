@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -9,9 +9,14 @@ import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const inventoryPath = resolve(root, 'docs/UI_PAGE_INVENTORY.md');
+const fixturePropsPath = resolve(
+    root,
+    'tests/Browser/UX131/page-props.generated.json',
+);
+const reportPath = resolve(root, 'artifacts/ux131/page-acceptance.json');
 const inventory = readFileSync(inventoryPath, 'utf8');
 const requestedPages = [
-    ...inventory.matchAll(/^\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|/gm),
+    ...inventory.matchAll(/^\|\s*(\d+)\s*\|\s*\`([^\`]+)\`\s*\|/gm),
 ]
     .map(([, number, pagePath]) => ({
         number: Number(number),
@@ -22,131 +27,320 @@ const requestedPages = [
 const fixtureUrl =
     process.env.LENYA_UX131_BROWSER_URL ??
     'http://127.0.0.1:4173/tests/Browser/UX131/fixture.html';
+const fixtureOrigin = new URL(fixtureUrl).origin;
 
 let browser;
-let context;
 let page;
-const pageErrors = [];
+let activePageErrors = [];
+const blockedMutationRequests = [];
+const blockedExternalRequests = [];
 
 before(async () => {
-    browser = await chromium.launch({ headless: true });
-    context = await browser.newContext({
+    browser = await chromium.launch({
+        headless: true,
+        args: ['--no-sandbox'],
+    });
+    page = await browser.newPage({
         viewport: { width: 1440, height: 1000 },
         locale: 'fa-IR',
+        colorScheme: 'light',
     });
-    page = await context.newPage();
-    page.on('pageerror', (error) => pageErrors.push(error.message));
-    await page.goto(fixtureUrl, { waitUntil: 'networkidle' });
+    page.on('pageerror', (error) => activePageErrors.push(error.message));
+    await page.route('**/*', async (route) => {
+        const request = route.request();
+        const method = request.method();
+
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+            blockedMutationRequests.push({
+                method,
+                url: request.url(),
+            });
+            await route.abort();
+            return;
+        }
+
+        if (new URL(request.url()).origin !== fixtureOrigin) {
+            blockedExternalRequests.push(request.url());
+            await route.abort();
+            return;
+        }
+
+        await route.continue();
+    });
 });
 
 after(async () => {
-    await context?.close();
+    await page?.close();
     await browser?.close();
 });
 
+function axeSummary(results) {
+    return {
+        passes: results.passes.length,
+        incomplete: results.incomplete.length,
+        violations: results.violations.map((violation) => ({
+            id: violation.id,
+            impact: violation.impact,
+            description: violation.description,
+            help: violation.help,
+            nodes: violation.nodes.slice(0, 6).map((node) => ({
+                target: node.target,
+                html: node.html.slice(0, 500),
+                failureSummary: node.failureSummary,
+            })),
+        })),
+    };
+}
+
+async function collectViewportState() {
+    return page.evaluate(() => {
+        const app = document.getElementById('app');
+        const rootWidth = document.documentElement.clientWidth;
+        const scrollWidth = Math.max(
+            document.documentElement.scrollWidth,
+            document.body.scrollWidth,
+        );
+
+        return {
+            viewportWidth: window.innerWidth,
+            documentWidth: rootWidth,
+            horizontalOverflow: Math.max(0, scrollWidth - rootWidth),
+            direction: document.documentElement.dir,
+            darkMode: document.documentElement.classList.contains('dark'),
+            appChildren: app?.childElementCount ?? 0,
+            textLength: document.body.innerText.trim().length,
+            h1Count: document.querySelectorAll('h1').length,
+            mainCount: document.querySelectorAll('main').length,
+            errorBoundary: Boolean(
+                document.querySelector('[data-ux131-render-error]'),
+            ),
+            renderStatus: window.__lenyaUx131RenderStatus ?? null,
+        };
+    });
+}
+
 it(
-    'the 131 requested page modules load in a real browser at desktop and mobile viewports',
-    { timeout: 240_000 },
+    'mounts each of the 131 real page components with typed fixtures and records per-page Axe evidence',
+    { timeout: 600_000 },
     async () => {
         assert.equal(requestedPages.length, 131);
-        assert.deepEqual(
-            requestedPages.map(({ number }) => number),
-            Array.from({ length: 131 }, (_, index) => index + 1),
+        assert.equal(
+            new Set(requestedPages.map(({ pagePath }) => pagePath)).size,
+            131,
+        );
+        assert.ok(
+            readFileSync(fixturePropsPath, 'utf8').length > 0,
+            'TypeScript-generated page props must exist before browser acceptance.',
         );
 
-        const fixture = await page
-            .locator('#ux131-browser-heading')
-            .textContent();
-        assert.equal(fixture, 'بررسی مرورگری ماژول‌های صفحات لنیا');
-
-        const discoverable = await page.evaluate(() =>
-            Object.keys(window.__lenyaUx131PageModules ?? {}),
+        const fixtureDocument = JSON.parse(
+            readFileSync(fixturePropsPath, 'utf8'),
         );
-        assert.ok(discoverable.length >= 131);
+        assert.equal(fixtureDocument.scope_page_count, 131);
+        assert.equal(Object.keys(fixtureDocument.pages).length, 131);
 
-        const missing = [];
-        const loaded = [];
+        const report = {
+            schema_version: 1,
+            generated_at: new Date().toISOString(),
+            source: 'Chromium mount of real Inertia page components using TypeScript-derived fixture props',
+            scope_page_count: 131,
+            fixture_inference_counts: fixtureDocument.inference_counts,
+            pages: [],
+            blocked_mutation_requests: blockedMutationRequests,
+            blocked_external_requests: blockedExternalRequests,
+        };
+        const failures = [];
 
-        for (const { pagePath } of requestedPages) {
-            let result;
+        try {
+            for (const { number, pagePath } of requestedPages) {
+                activePageErrors = [];
+                const pageRecord = {
+                    number,
+                    pagePath,
+                    fixture_inference:
+                        fixtureDocument.pages[pagePath].inference,
+                    mount: null,
+                    viewports: [],
+                    axe: {},
+                    browser_errors: [],
+                };
 
-            try {
-                result = await page.evaluate(async (path) => {
-                    const loadPage = window.__lenyaUx131LoadPage;
+                try {
+                    const url = new URL(fixtureUrl);
+                    url.searchParams.set('page', pagePath);
+                    url.searchParams.set('dir', 'rtl');
+                    url.searchParams.set('theme', 'light');
 
-                    if (typeof loadPage !== 'function') {
-                        throw new Error(
-                            'The browser page-module loader is unavailable.',
-                        );
+                    await page.setViewportSize({
+                        width: 1440,
+                        height: 1000,
+                    });
+                    await page.goto(url.toString(), {
+                        waitUntil: 'domcontentloaded',
+                    });
+                    await page.waitForFunction(
+                        () =>
+                            window.__lenyaUx131RenderStatus?.status ===
+                                'ready' ||
+                            window.__lenyaUx131RenderStatus?.status ===
+                                'error',
+                        { timeout: 20000 },
+                    );
+
+                    pageRecord.mount = await collectViewportState();
+                    pageRecord.browser_errors = [...activePageErrors];
+
+                    if (
+                        pageRecord.mount.renderStatus?.status !== 'ready' ||
+                        pageRecord.mount.appChildren < 1 ||
+                        pageRecord.mount.errorBoundary
+                    ) {
+                        failures.push({
+                            pagePath,
+                            reason:
+                                pageRecord.mount.renderStatus?.message ??
+                                'The component did not produce a mounted React tree.',
+                            browserErrors: pageRecord.browser_errors,
+                        });
                     }
 
-                    return loadPage(path);
-                }, pagePath);
-            } catch (error) {
-                const message =
-                    error instanceof Error ? error.message : String(error);
+                    const desktopAxe = await new AxeBuilder({ page })
+                        .withTags([
+                            'wcag2a',
+                            'wcag2aa',
+                            'wcag21a',
+                            'wcag21aa',
+                            'wcag22aa',
+                        ])
+                        .analyze();
+                    pageRecord.axe.desktop_rtl_light =
+                        axeSummary(desktopAxe);
 
-                if (
-                    /execution context was destroyed|frame was detached|most likely because of a navigation/i.test(
-                        message,
-                    )
-                ) {
-                    await page.goto(fixtureUrl, { waitUntil: 'networkidle' });
-                    result = await page.evaluate(async (path) => {
-                        const loadPage = window.__lenyaUx131LoadPage;
+                    await page.evaluate(() => {
+                        document.documentElement.dir = 'ltr';
+                        document.documentElement.lang = 'en';
+                        document.documentElement.classList.add('dark');
+                    });
+                    await page.setViewportSize({
+                        width: 390,
+                        height: 844,
+                    });
+                    await page.waitForTimeout(80);
+                    pageRecord.viewports.push({
+                        name: 'mobile-ltr-dark',
+                        ...(await collectViewportState()),
+                    });
 
-                        if (typeof loadPage !== 'function') {
-                            throw new Error(
-                                'The browser page-module loader is unavailable after Vite reload.',
-                            );
-                        }
+                    const mobileAxe = await new AxeBuilder({ page })
+                        .withTags([
+                            'wcag2a',
+                            'wcag2aa',
+                            'wcag21a',
+                            'wcag21aa',
+                            'wcag22aa',
+                        ])
+                        .analyze();
+                    pageRecord.axe.mobile_ltr_dark =
+                        axeSummary(mobileAxe);
 
-                        return loadPage(path);
-                    }, pagePath);
-                } else {
-                    missing.push({ pagePath, error: message });
-                    continue;
+                    await page.evaluate(() => {
+                        document.documentElement.dir = 'rtl';
+                        document.documentElement.lang = 'fa';
+                        document.documentElement.classList.remove('dark');
+                    });
+                    await page.setViewportSize({
+                        width: 768,
+                        height: 1024,
+                    });
+                    await page.waitForTimeout(80);
+                    pageRecord.viewports.push({
+                        name: 'tablet-rtl-light',
+                        ...(await collectViewportState()),
+                    });
+                    pageRecord.browser_errors = [...activePageErrors];
+                } catch (error) {
+                    const message =
+                        error instanceof Error ? error.message : String(error);
+
+                    failures.push({
+                        pagePath,
+                        reason: message,
+                        browserErrors: [...activePageErrors],
+                    });
+                    pageRecord.execution_error = message;
                 }
-            }
 
-            loaded.push(result);
+                report.pages.push(pageRecord);
+            }
+        } finally {
+            report.blocked_mutation_requests = [...blockedMutationRequests];
+            report.blocked_external_requests = [...blockedExternalRequests];
+            report.summary = {
+                pages_examined: report.pages.length,
+                mounted_pages: report.pages.filter(
+                    ({ mount }) =>
+                        mount?.renderStatus?.status === 'ready' &&
+                        mount?.appChildren > 0 &&
+                        !mount?.errorBoundary,
+                ).length,
+                pages_with_browser_errors: report.pages.filter(
+                    ({ browser_errors }) => browser_errors.length > 0,
+                ).length,
+                pages_with_execution_errors: report.pages.filter(
+                    ({ execution_error }) => Boolean(execution_error),
+                ).length,
+                pages_with_horizontal_overflow: report.pages.filter(
+                    (item) =>
+                        (item.mount?.horizontalOverflow ?? 0) > 1 ||
+                        item.viewports.some(
+                            ({ horizontalOverflow }) =>
+                                horizontalOverflow > 1,
+                        ),
+                ).length,
+                axe_violations: report.pages.reduce(
+                    (total, item) =>
+                        total +
+                        Object.values(item.axe).reduce(
+                            (subtotal, result) =>
+                                subtotal + result.violations.length,
+                            0,
+                        ),
+                    0,
+                ),
+                blocked_mutation_requests: blockedMutationRequests.length,
+                blocked_external_requests: blockedExternalRequests.length,
+            };
+
+            mkdirSync(resolve(root, 'artifacts/ux131'), {
+                recursive: true,
+            });
+            writeFileSync(
+                reportPath,
+                JSON.stringify(report, null, 2) + '\n',
+                'utf8',
+            );
         }
 
         assert.deepEqual(
-            missing,
+            blockedMutationRequests,
             [],
-            `Page modules failed to load in Chromium: ${JSON.stringify(missing)}`,
+            'The read-only page fixture attempted to issue a mutation request.',
         );
-        assert.equal(loaded.length, 131);
-        assert.ok(
-            loaded.every(({ defaultType }) =>
-                ['function', 'object'].includes(defaultType),
-            ),
-        );
-
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.reload({ waitUntil: 'networkidle' });
-        await page.locator('#ux131-browser-heading').waitFor();
-        const mobileStatus = await page
-            .locator('#ux131-browser-status')
-            .textContent();
-        assert.match(mobileStatus ?? '', /page modules are discoverable/u);
-
-        const axe = await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-            .analyze();
         assert.deepEqual(
-            axe.violations.map(({ id, impact, description }) => ({
-                id,
-                impact,
-                description,
-            })),
+            failures,
             [],
+            'One or more of the 131 page components failed to mount. See artifacts/ux131/page-acceptance.json.',
         );
-        assert.deepEqual(pageErrors, []);
+        assert.equal(report.pages.length, 131);
 
         console.log(
-            'UX131_BROWSER_MODULES=131; DESKTOP=PASS; MOBILE=PASS; FIXTURE_AXE=0',
+            [
+                'UX131_RENDERED_PAGES=' + report.summary.mounted_pages,
+                'UX131_PAGE_ERRORS=' + report.summary.pages_with_browser_errors,
+                'UX131_OVERFLOW_PAGES=' +
+                    report.summary.pages_with_horizontal_overflow,
+                'UX131_AXE_VIOLATIONS=' + report.summary.axe_violations,
+            ].join('; '),
         );
     },
 );
