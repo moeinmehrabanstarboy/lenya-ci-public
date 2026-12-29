@@ -240,8 +240,8 @@ final class DataExchangeWorkflowTest extends TestCase
         $exports = app(DataExportService::class);
         $exportDashboard = $exports->dashboard($workspace->getKey(), $owner);
         $this->assertArrayHasKey('ledger', $exportDashboard['exportResources']);
-        $this->assertArrayHasKey('sales', $exportDashboard['exportResources']);
-        $this->assertArrayHasKey('purchases', $exportDashboard['exportResources']);
+        $this->assertArrayNotHasKey('sales', $exportDashboard['exportResources']);
+        $this->assertArrayNotHasKey('purchases', $exportDashboard['exportResources']);
         $this->assertArrayNotHasKey('parties', $exportDashboard['exportResources']);
         $this->assertArrayNotHasKey('products', $exportDashboard['exportResources']);
         $this->assertArrayNotHasKey('loyalty_members', $exportDashboard['exportResources']);
@@ -251,6 +251,62 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('parties', $imports['resources']);
         $this->assertArrayNotHasKey('products', $imports['resources']);
         $this->assertArrayNotHasKey('loyalty_members', $imports['resources']);
+
+        $financeAndStorePlan = Plan::query()->create([
+            'code' => 'test-data-exchange-finance-store',
+            'name' => 'Data Exchange Finance and Store',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 98,
+        ]);
+        $financeAndStorePlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['finance', 'store']],
+            ],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $financeAndStorePlan->getKey(),
+        ]);
+
+        $storeLicensedExports = $exports->dashboard($workspace->getKey(), $owner)['exportResources'];
+        $this->assertArrayHasKey('ledger', $storeLicensedExports);
+        $this->assertArrayHasKey('sales', $storeLicensedExports);
+        $this->assertArrayNotHasKey('purchases', $storeLicensedExports);
+
+        $financeAndOperationsPlan = Plan::query()->create([
+            'code' => 'test-data-exchange-finance-operations',
+            'name' => 'Data Exchange Finance and Operations',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 99,
+        ]);
+        $financeAndOperationsPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['finance', 'operations']],
+            ],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $financeAndOperationsPlan->getKey(),
+        ]);
+
+        $operationsLicensedExports = $exports->dashboard($workspace->getKey(), $owner)['exportResources'];
+        $this->assertArrayHasKey('ledger', $operationsLicensedExports);
+        $this->assertArrayNotHasKey('sales', $operationsLicensedExports);
+        $this->assertArrayHasKey('purchases', $operationsLicensedExports);
 
         try {
             $exports->create(
@@ -272,6 +328,133 @@ final class DataExchangeWorkflowTest extends TestCase
             $this->fail('A resource without a licensed Operations/Inventory module must not be importable.');
         } catch (AuthorizationException) {
             // Expected: the selected resource is not licensed.
+        }
+    }
+
+    public function test_queued_export_is_failed_when_its_resource_module_entitlement_is_removed(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Queued export module entitlement');
+        $workspaceId = (int) $workspace->getKey();
+        $exports = app(DataExportService::class);
+        $export = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'queued-export-module-entitlement-0001',
+        );
+
+        $restrictedPlan = Plan::query()->create([
+            'code' => 'test-queued-export-finance-only',
+            'name' => 'Queued Export Finance Only',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 98,
+        ]);
+        $restrictedPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['finance']],
+            ],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $restrictedPlan->getKey(),
+        ]);
+
+        $exports->build((int) $export['record_id']);
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $export['record_id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'resource_key' => 'parties',
+            'status' => 'failed',
+            'file_path' => null,
+        ]);
+        Storage::disk('local')->assertDirectoryEmpty(
+            'data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports',
+        );
+    }
+
+    public function test_confirmed_import_is_not_processed_after_its_module_entitlement_is_removed(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Queued import module entitlement');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+        $importId = $this->uploadPartyImport(
+            $owner,
+            $workspaceId,
+            'queued-import-module-entitlement-0001',
+        );
+
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $imports->prepare($importId);
+        $imports->confirm($workspaceId, $importId, $owner);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'processing',
+        ]);
+
+        $restrictedPlan = Plan::query()->create([
+            'code' => 'test-queued-import-finance-only',
+            'name' => 'Queued Import Finance Only',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 98,
+        ]);
+        $restrictedPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['finance']],
+            ],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $restrictedPlan->getKey(),
+        ]);
+
+        try {
+            $imports->process($importId);
+            $this->fail('A confirmed Import must stop when its required module entitlement is removed.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('data_imports', [
+                'id' => $importId,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'resource_key' => 'parties',
+                'status' => 'failed',
+            ]);
+            $this->assertDatabaseMissing('operations_parties', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'name' => 'Ada Customer',
+            ]);
         }
     }
 

@@ -31,7 +31,14 @@ final class DataExchangeModulePolicy
         'loyalty_points_ledger' => ['operations'],
     ];
 
-    private const FINANCIAL_EXPORTS = ['ledger', 'sales', 'purchases'];
+    /**
+     * @var array<string, list<string>>
+     */
+    private const FINANCIAL_EXPORT_MODULES = [
+        'ledger' => ['finance'],
+        'sales' => ['finance', 'store'],
+        'purchases' => ['finance', 'operations'],
+    ];
 
     public function __construct(
         private readonly WorkspaceProfileAccess $profileAccess,
@@ -73,11 +80,15 @@ final class DataExchangeModulePolicy
         }
 
         if ($permission === 'finance.view') {
-            if (! in_array($resourceKey, self::FINANCIAL_EXPORTS, true)) {
+            $modules = self::FINANCIAL_EXPORT_MODULES[$resourceKey] ?? null;
+
+            if ($modules === null) {
                 throw new AuthorizationException('This financial export resource has no Finance module mapping.');
             }
 
-            $this->profileAccess->assertSupportsModule($workspace, 'finance');
+            foreach ($modules as $module) {
+                $this->profileAccess->assertSupportsModule($workspace, $module);
+            }
 
             return;
         }
