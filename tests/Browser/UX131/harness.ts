@@ -204,6 +204,33 @@ const qaWorkspace = {
     defaultBranchId: 131,
 };
 
+const qaPersonalWorkspace = {
+    ...qaWorkspace,
+    id: 130,
+    type: 'personal',
+    name: 'فضای شخصی آزمایشی',
+    organization: {
+        name: 'فضای شخصی آزمایشی',
+        business_type: 'personal',
+        industry_type: 'personal',
+        contracting_type: null,
+    },
+};
+
+const qaArchivedWorkspace = {
+    ...qaWorkspace,
+    id: 129,
+    name: 'فضای بایگانی‌شده آزمایشی',
+    isArchived: true,
+    canRestore: true,
+    organization: {
+        name: 'سازمان بایگانی‌شده آزمایشی',
+        business_type: 'retail',
+        industry_type: 'retail',
+        contracting_type: null,
+    },
+};
+
 const qaCollection = {
     data: [
         {
@@ -348,10 +375,10 @@ const sharedFixtureProps: Record<string, unknown> = {
         currentTenant: qaTenant,
         isTenantOwner: true,
         tenants: [qaTenant],
-        personalWorkspace: null,
+        personalWorkspace: qaPersonalWorkspace,
         workspaces: [qaWorkspace],
         availableWorkspaces: [qaWorkspace],
-        archivedWorkspaces: [],
+        archivedWorkspaces: [qaArchivedWorkspace],
         currentWorkspaceId: 131,
         currentWorkspace: {
             id: 131,
