@@ -124,8 +124,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('restaurant_orders', function (Blueprint $table): void {
-            $table->dropUnique('restaurant_orders_reservation_unique');
+            // Drop the child FK before its supporting composite index.
             $table->dropForeign('restaurant_orders_reservation_fk');
+            $table->dropUnique('restaurant_orders_reservation_unique');
             $table->dropColumn('reservation_id');
         });
 

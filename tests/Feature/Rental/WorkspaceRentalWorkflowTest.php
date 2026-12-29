@@ -1626,5 +1626,4 @@ class WorkspaceRentalWorkflowTest extends TestCase
             array_map('trim', explode(',', (string) $response->headers->get('Cache-Control'))),
         );
     }
-
 }
