@@ -1897,7 +1897,8 @@ void test('every route-aware contextual Spotlight target has a real JSX anchor',
 
             return (
                 hasDynamicAnchor &&
-                (source.includes(`'${target}'`) || source.includes(`"${target}"`))
+                (source.includes(`'${target}'`) ||
+                    source.includes(`"${target}"`))
             );
         });
     });
