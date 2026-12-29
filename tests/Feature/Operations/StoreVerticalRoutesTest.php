@@ -950,7 +950,7 @@ class StoreVerticalRoutesTest extends TestCase
             'role_key' => 'branch-finance-operations',
             'name' => 'Branch finance operations',
             'permissions' => json_encode(
-                ['finance.manage', 'operations.manage'],
+                ['finance.view', 'finance.manage', 'operations.manage'],
                 JSON_THROW_ON_ERROR,
             ),
             'created_by' => $owner->getKey(),
