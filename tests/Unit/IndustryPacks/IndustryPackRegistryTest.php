@@ -52,8 +52,14 @@ final class IndustryPackRegistryTest extends TestCase
     public function every_finance_route_contribution_requires_the_finance_workspace_module(): void
     {
         $routeNames = IndustryPackContributionCatalog::forModules(['finance'])['routes'];
+        $routeNames = array_values(array_filter(
+            $routeNames,
+            static fn (string $routeName): bool => ! str_starts_with($routeName, 'workspaces.payroll.')
+                && ! str_starts_with($routeName, 'workspaces.loyalty.'),
+        ));
 
-        // These workspace finance mutation/export endpoints predate the Industry
+        // Payroll and Loyalty are business-wide contributions with their own
+        // entitlement gates; these workspace finance mutation/export endpoints
         // Pack contribution registry; they still require the same plan/profile gate.
         $routeNames = array_values(array_unique([
             ...$routeNames,

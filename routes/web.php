@@ -34,10 +34,10 @@ use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
 use App\Http\Controllers\Workspaces\UpdateBranchController;
 use App\Http\Controllers\Workspaces\UpdateOrganizationController;
 use App\Http\Controllers\Workspaces\WorkspaceBrandController;
-use App\Http\Controllers\Workspaces\WorkspaceIndustryPackController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
+use App\Http\Controllers\Workspaces\WorkspaceIndustryPackController;
 use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
 use App\Http\Controllers\Workspaces\WorkspaceMembersController;
 use App\Http\Controllers\Workspaces\WorkspaceOwnershipTransferController;
@@ -226,7 +226,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
         Route::post('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'store'])->middleware('throttle:20,1')->name('workspaces.financial-accounts.store');
         Route::patch('/workspaces/{workspace}/financial-accounts/{account}', [WorkspaceFinancialAccountController::class, 'update'])->middleware('throttle:20,1')->name('workspaces.financial-accounts.update');
         Route::patch('/workspaces/{workspace}/financial-accounts/{account}/status', [WorkspaceFinancialAccountController::class, 'updateStatus'])->middleware('throttle:20,1')->name('workspaces.financial-accounts.status');
-    
+
         Route::get('/workspaces/{workspace}/financial-reports/export', [WorkspaceFinancialReportController::class, 'export'])->middleware('throttle:10,1')->name('workspaces.financial-reports.export');
         Route::get('/workspaces/{workspace}/financial-reports', WorkspaceFinancialReportController::class)->name('workspaces.financial-reports.index');
         Route::get('/workspaces/{workspace}/budgets', [WorkspaceBudgetController::class, 'index'])->name('workspaces.budgets.index');
