@@ -1261,6 +1261,18 @@ class StoreVerticalRoutesTest extends TestCase
                 ->count(),
         );
 
+        // Exact compensation replay must remain available after the historical
+        // cash/bank account is deactivated; no new posting is made on this path.
+        DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $account->id)
+            ->update(['is_active' => false, 'updated_at' => now()]);
+        $ledgerCountBeforeInactiveAccountReplay = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count();
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->id])
             ->post(route('workspaces.store.purchase-payments.reverse', [
@@ -1273,6 +1285,11 @@ class StoreVerticalRoutesTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
+
+        $this->assertSame($ledgerCountBeforeInactiveAccountReplay, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
 
         $this->assertSame(1, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->id)
