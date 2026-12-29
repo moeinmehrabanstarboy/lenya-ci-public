@@ -1134,7 +1134,7 @@ class FinancialAccountTest extends TestCase
             'received_at' => '2026-04-05 14:00:00',
         ]);
 
-        app(\\App\\Services\\Financial\\SetFinancialAccountStatus::class)->execute(
+        app(\App\Services\Financial\SetFinancialAccountStatus::class)->execute(
             $workspace,
             $cashAccount,
             $owner,
