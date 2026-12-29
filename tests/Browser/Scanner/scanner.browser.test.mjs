@@ -17,12 +17,10 @@ let browserDiagnostics = [];
 let unexpectedMutations = [];
 let resolverValues = [];
 
-async function openScanner(
-    {
-        viewport = { width: 1365, height: 900 },
-        cameraPermission = false,
-    } = {},
-) {
+async function openScanner({
+    viewport = { width: 1365, height: 900 },
+    cameraPermission = false,
+} = {}) {
     context = await browser.newContext({ viewport });
 
     if (cameraPermission) {
@@ -40,8 +38,12 @@ async function openScanner(
     });
     page.on('requestfailed', (request) => {
         browserDiagnostics.push(
-            'request failed: ' + request.method() + ' ' + request.url() + ' ' +
-            (request.failure()?.errorText ?? 'unknown failure'),
+            'request failed: ' +
+                request.method() +
+                ' ' +
+                request.url() +
+                ' ' +
+                (request.failure()?.errorText ?? 'unknown failure'),
         );
     });
     page.on('response', (response) => {
@@ -124,7 +126,9 @@ async function openScanner(
             title: document.title,
             readyState: document.readyState,
             bodyText: document.body.innerText.slice(0, 2500),
-            appMarkup: document.querySelector('#app')?.innerHTML.slice(0, 6000) ?? null,
+            appMarkup:
+                document.querySelector('#app')?.innerHTML.slice(0, 6000) ??
+                null,
             loadedModules: Array.from(document.scripts)
                 .map((script) => script.src)
                 .filter(Boolean),
@@ -137,12 +141,13 @@ async function openScanner(
         });
         throw new Error(
             'Scanner dialog failed to mount: ' +
-            JSON.stringify({
-                dom,
-                pageErrors,
-                browserDiagnostics,
-                cause: error instanceof Error ? error.message : String(error),
-            }),
+                JSON.stringify({
+                    dom,
+                    pageErrors,
+                    browserDiagnostics,
+                    cause:
+                        error instanceof Error ? error.message : String(error),
+                }),
         );
     }
 
@@ -159,7 +164,8 @@ async function scanWithHid(value) {
 
 async function waitForQueueCount(count) {
     await page.waitForFunction(
-        (expected) => document.querySelectorAll('[role="listitem"]').length === expected,
+        (expected) =>
+            document.querySelectorAll('[role="listitem"]').length === expected,
         count,
     );
 }
@@ -225,9 +231,7 @@ void test('HID multi-scan keeps duplicates, pauses safely, resumes and applies o
     resolverValues = [];
     await openScanner();
 
-    await page
-        .getByRole('button', { name: 'اسکنر USB / Bluetooth' })
-        .click();
+    await page.getByRole('button', { name: 'اسکنر USB / Bluetooth' }).click();
 
     await scanWithHid('CODE-001');
     await waitForQueueCount(1);
@@ -287,11 +291,15 @@ void test('scanner dialog remains responsive and has no serious or critical Axe 
     await assertNoSeriousAccessibilityViolations();
 
     const mobileOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
     );
     assert.ok(
         mobileOverflow <= 1,
-        'Scanner dialog has horizontal overflow on mobile: ' + mobileOverflow + 'px',
+        'Scanner dialog has horizontal overflow on mobile: ' +
+            mobileOverflow +
+            'px',
     );
 
     await mkdir('artifacts/scanner-browser', { recursive: true });
@@ -303,11 +311,15 @@ void test('scanner dialog remains responsive and has no serious or critical Axe 
 
     await page.setViewportSize({ width: 1365, height: 900 });
     const desktopOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
     );
     assert.ok(
         desktopOverflow <= 1,
-        'Scanner dialog has horizontal overflow on desktop: ' + desktopOverflow + 'px',
+        'Scanner dialog has horizontal overflow on desktop: ' +
+            desktopOverflow +
+            'px',
     );
     await page.screenshot({
         path: 'artifacts/scanner-browser/scanner-desktop.png',
@@ -325,7 +337,8 @@ void test('camera media tracks are acquired only on demand and released on pause
     await openScanner({ cameraPermission: true });
     await page.addInitScript(() => {
         const mediaDevices = navigator.mediaDevices;
-        const originalGetUserMedia = mediaDevices.getUserMedia.bind(mediaDevices);
+        const originalGetUserMedia =
+            mediaDevices.getUserMedia.bind(mediaDevices);
         const stats = {
             calls: 0,
             stopCalls: 0,
@@ -379,11 +392,15 @@ void test('camera media tracks are acquired only on demand and released on pause
     await page.getByText('اسکن موقتاً متوقف است').waitFor();
     await page.waitForFunction(() => {
         const stats = window.__scannerMediaStats;
-        return stats?.tracks.length === 1 && stats.tracks[0].readyState === 'ended';
+        return (
+            stats?.tracks.length === 1 && stats.tracks[0].readyState === 'ended'
+        );
     });
 
     assert.equal(
-        await page.getByRole('button', { name: 'شروع اسکن دوربین' }).isDisabled(),
+        await page
+            .getByRole('button', { name: 'شروع اسکن دوربین' })
+            .isDisabled(),
         true,
         'A paused session must not restart its camera without resuming first.',
     );
@@ -394,26 +411,34 @@ void test('camera media tracks are acquired only on demand and released on pause
             state: 'visible',
             timeout: 20000,
         });
-        await page.waitForFunction(() => window.__scannerMediaStats?.calls === 2);
+        await page.waitForFunction(
+            () => window.__scannerMediaStats?.calls === 2,
+        );
     } catch (error) {
         const cameraDiagnostics = await page.evaluate(async () => {
             const stats = window.__scannerMediaStats;
-            const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+            const devices = await navigator.mediaDevices
+                .enumerateDevices()
+                .catch(() => []);
             return {
                 bodyText: document.body.innerText.slice(0, 4000),
-                buttons: Array.from(document.querySelectorAll('button')).map((button) => ({
-                    label: button.innerText.trim(),
-                    disabled: button.disabled,
-                })),
-                media: stats ? {
-                    calls: stats.calls,
-                    stopCalls: stats.stopCalls,
-                    tracks: stats.tracks.map((track) => ({
-                        readyState: track.readyState,
-                        label: track.label,
-                        settings: track.getSettings(),
-                    })),
-                } : null,
+                buttons: Array.from(document.querySelectorAll('button')).map(
+                    (button) => ({
+                        label: button.innerText.trim(),
+                        disabled: button.disabled,
+                    }),
+                ),
+                media: stats
+                    ? {
+                          calls: stats.calls,
+                          stopCalls: stats.stopCalls,
+                          tracks: stats.tracks.map((track) => ({
+                              readyState: track.readyState,
+                              label: track.label,
+                              settings: track.getSettings(),
+                          })),
+                      }
+                    : null,
                 devices: devices.map((device) => ({
                     kind: device.kind,
                     label: device.label,
@@ -423,12 +448,13 @@ void test('camera media tracks are acquired only on demand and released on pause
         });
         throw new Error(
             'Camera restart failed: ' +
-            JSON.stringify({
-                cameraDiagnostics,
-                pageErrors,
-                browserDiagnostics,
-                cause: error instanceof Error ? error.message : String(error),
-            }),
+                JSON.stringify({
+                    cameraDiagnostics,
+                    pageErrors,
+                    browserDiagnostics,
+                    cause:
+                        error instanceof Error ? error.message : String(error),
+                }),
         );
     }
 
@@ -436,14 +462,18 @@ void test('camera media tracks are acquired only on demand and released on pause
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     await page.waitForFunction(() => {
         const stats = window.__scannerMediaStats;
-        return stats?.tracks.length === 2 &&
-            stats.tracks.every((track) => track.readyState === 'ended');
+        return (
+            stats?.tracks.length === 2 &&
+            stats.tracks.every((track) => track.readyState === 'ended')
+        );
     });
 
     const finalStats = await page.evaluate(() => ({
         calls: window.__scannerMediaStats.calls,
         stopCalls: window.__scannerMediaStats.stopCalls,
-        readyStates: window.__scannerMediaStats.tracks.map((track) => track.readyState),
+        readyStates: window.__scannerMediaStats.tracks.map(
+            (track) => track.readyState,
+        ),
     }));
     assert.equal(finalStats.calls, 2);
     assert.ok(finalStats.stopCalls >= 2);
