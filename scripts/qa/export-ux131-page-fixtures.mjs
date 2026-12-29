@@ -102,10 +102,21 @@ function resolveReferencedType(typeNode, sourceFile) {
 }
 
 function isPagePropsExpression(expression) {
-    return (
+    if (
         ts.isPropertyAccessExpression(expression) &&
         expression.name.text === 'props'
-    );
+    ) {
+        return true;
+    }
+
+    if (
+        ts.isAsExpression(expression) ||
+        ts.isTypeAssertionExpression(expression)
+    ) {
+        return isPagePropsExpression(expression.expression);
+    }
+
+    return false;
 }
 
 function findPagePropsType(sourceFile) {
