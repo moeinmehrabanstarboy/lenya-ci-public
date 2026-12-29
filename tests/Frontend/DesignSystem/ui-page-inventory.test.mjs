@@ -287,25 +287,30 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
                 `page route ${route.uri} must require authentication or be explicitly guest-only`,
             );
 
-            const requiredModuleMiddleware =
-                page.component.startsWith('verticals/gaming/')
-                    ? 'workspace.profile:commercial,gaming'
-                    : page.component.startsWith('verticals/hospitality/')
-                      ? 'workspace.profile:commercial,hospitality'
-                      : page.component.startsWith('verticals/restaurant/')
-                        ? 'workspace.profile:commercial,restaurant'
-                        : page.component.startsWith('verticals/store/')
-                          ? 'workspace.profile:commercial,store'
-                          : page.component.startsWith('verticals/personal-finance/')
-                            ? 'entitlement.personal-finance'
-                            : page.component.startsWith('workspaces/branches/')
-                              ? 'workspace.module:branches'
-                              : page.component.startsWith('workspaces/manufacturing/')
-                                ? 'workspace.profile:industrial,manufacturing'
-                                : null;
+            const requiredModuleMiddleware = page.component.startsWith(
+                'verticals/gaming/',
+            )
+                ? 'workspace.profile:commercial,gaming'
+                : page.component.startsWith('verticals/hospitality/')
+                  ? 'workspace.profile:commercial,hospitality'
+                  : page.component.startsWith('verticals/restaurant/')
+                    ? 'workspace.profile:commercial,restaurant'
+                    : page.component.startsWith('verticals/store/')
+                      ? 'workspace.profile:commercial,store'
+                      : page.component.startsWith('verticals/personal-finance/')
+                        ? 'entitlement.personal-finance'
+                        : page.component.startsWith('workspaces/branches/')
+                          ? 'workspace.module:branches'
+                          : page.component.startsWith(
+                                  'workspaces/manufacturing/',
+                              )
+                            ? 'workspace.profile:industrial,manufacturing'
+                            : null;
             if (requiredModuleMiddleware !== null) {
                 assert.ok(
-                    route.effective_middleware.includes(requiredModuleMiddleware),
+                    route.effective_middleware.includes(
+                        requiredModuleMiddleware,
+                    ),
                     `page route ${route.uri} must enforce ${requiredModuleMiddleware}`,
                 );
             }

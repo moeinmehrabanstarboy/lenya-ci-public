@@ -54,7 +54,9 @@ it(
             Array.from({ length: 131 }, (_, index) => index + 1),
         );
 
-        const fixture = await page.locator('#ux131-browser-heading').textContent();
+        const fixture = await page
+            .locator('#ux131-browser-heading')
+            .textContent();
         assert.equal(fixture, 'بررسی مرورگری ماژول‌های صفحات لنیا');
 
         const discoverable = await page.evaluate(() =>
@@ -73,13 +75,16 @@ it(
                     const loadPage = window.__lenyaUx131LoadPage;
 
                     if (typeof loadPage !== 'function') {
-                        throw new Error('The browser page-module loader is unavailable.');
+                        throw new Error(
+                            'The browser page-module loader is unavailable.',
+                        );
                     }
 
                     return loadPage(path);
                 }, pagePath);
             } catch (error) {
-                const message = error instanceof Error ? error.message : String(error);
+                const message =
+                    error instanceof Error ? error.message : String(error);
 
                 if (
                     /execution context was destroyed|frame was detached|most likely because of a navigation/i.test(
@@ -91,7 +96,9 @@ it(
                         const loadPage = window.__lenyaUx131LoadPage;
 
                         if (typeof loadPage !== 'function') {
-                            throw new Error('The browser page-module loader is unavailable after Vite reload.');
+                            throw new Error(
+                                'The browser page-module loader is unavailable after Vite reload.',
+                            );
                         }
 
                         return loadPage(path);
@@ -120,7 +127,9 @@ it(
         await page.setViewportSize({ width: 390, height: 844 });
         await page.reload({ waitUntil: 'networkidle' });
         await page.locator('#ux131-browser-heading').waitFor();
-        const mobileStatus = await page.locator('#ux131-browser-status').textContent();
+        const mobileStatus = await page
+            .locator('#ux131-browser-status')
+            .textContent();
         assert.match(mobileStatus ?? '', /page modules are discoverable/u);
 
         const axe = await new AxeBuilder({ page })
@@ -136,6 +145,8 @@ it(
         );
         assert.deepEqual(pageErrors, []);
 
-        console.log('UX131_BROWSER_MODULES=131; DESKTOP=PASS; MOBILE=PASS; FIXTURE_AXE=0');
+        console.log(
+            'UX131_BROWSER_MODULES=131; DESKTOP=PASS; MOBILE=PASS; FIXTURE_AXE=0',
+        );
     },
 );
