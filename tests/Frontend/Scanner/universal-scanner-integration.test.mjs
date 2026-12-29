@@ -9,6 +9,10 @@ const operationsPage = readFileSync(
     ),
     'utf8',
 );
+const viteConfig = readFileSync(
+    new URL('../../../vite.config.ts', import.meta.url),
+    'utf8',
+);
 
 const scannerStart = operationsPage.indexOf('const applyScannedLines');
 const scannerEnd = operationsPage.indexOf(
@@ -16,6 +20,13 @@ const scannerEnd = operationsPage.indexOf(
     scannerStart,
 );
 const scannerApply = operationsPage.slice(scannerStart, scannerEnd);
+
+void test('Vite pre-optimizes the camera reader before first-use WASM loading', () => {
+    assert.match(
+        viteConfig,
+        /optimizeDeps:\s*\{\s*include:\s*\[[^\]]*['"]zxing-wasm\\/reader['"]/u,
+    );
+});
 
 void test('inventory adjustment and transfer scans only populate their existing forms', () => {
     assert.match(operationsPage, /setScannerTarget\('adjustment'\)/);

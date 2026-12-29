@@ -11,6 +11,7 @@ on:
       - 'resources/js/lib/universal-scanner-*.ts'
       - 'tests/Browser/Scanner/**'
       - 'package.json'
+      - 'vite.config.ts'
       - '.github/workflows/scanner-browser.yml'
   pull_request:
     branches:
@@ -21,6 +22,7 @@ on:
       - 'resources/js/lib/universal-scanner-*.ts'
       - 'tests/Browser/Scanner/**'
       - 'package.json'
+      - 'vite.config.ts'
       - '.github/workflows/scanner-browser.yml'
   workflow_dispatch:
 

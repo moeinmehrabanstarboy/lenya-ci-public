@@ -1331,3 +1331,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Added first-start diagnostics for `getUserMedia` constraints/errors, acquired/stopped tracks, enumerated devices, video readiness/playback state, visible UI state, browser console and failed requests. The same diagnostics helper is used for resume.
 - No behavior or timeout relaxation; next action is to use the exact browser result to patch the camera startup cause.
 - `main` and `development` were not touched. No merge or PR operation.
+
+
+## Universal Scanner — pre-optimize lazy ZXing dependency — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `5146b181294a7240f66f312a3e26993a7590adc1`.
+- Camera startup diagnostics proved the first click triggered Vite's late optimization of `zxing-wasm/reader`; Vite reloaded while `zxing_reader.wasm` was being fetched (`ERR_ABORTED`). `getUserMedia` had not been called and the fake camera track list remained empty. This was not a permissions or camera-device failure.
+- Added `optimizeDeps.include: ['zxing-wasm/reader']` so Vite pre-bundles the lazy ZXing module at server startup. Runtime behavior remains lazy: the app still does not initialize the decoder or request camera permission until the operator explicitly starts camera scanning.
+- Added a frontend regression contract for optimizer inclusion and added `vite.config.ts` to scanner-browser workflow path filters so this startup dependency is tested.
+- Previous exact-head browser result: HID multi-scan passed; Axe mobile/desktop checks passed; camera test failed before `getUserMedia` because the optimizer aborted the WASM request. Security audit passed. SQLite and MySQL full suites were still running.
+- NEXT: rerun browser to verify Vite no longer reloads on first camera use; run full static quality, SQLite/MySQL and dependency audit; update status from exact job outputs.
+- `main` and `development` remain untouched; no merge or PR operation.
