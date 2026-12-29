@@ -1177,5 +1177,4 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_commission_policy_reference_before_issuance']);
         $this->assertFalse($defaults['require_installment_plan_reference_before_activation']);
     }
-
 }
