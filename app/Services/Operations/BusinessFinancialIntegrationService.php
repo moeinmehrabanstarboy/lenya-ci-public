@@ -176,7 +176,7 @@ class BusinessFinancialIntegrationService
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canPay' => $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())
                 && $this->permissions->allows($role, 'operations.manage', (int) $workspace->getKey()),
-            'orders' => $orders->map(function (object $order) use ($payments, $canViewFinance): array {
+            'orders' => $orders->map(function (object $order) use ($payments, $canViewFinance, $inventoryPurchaseIds): array {
                 $paid = '0.0000';
                 foreach ($payments->get($order->id, collect()) as $payment) {
                     if ($payment->reversed_at === null) {
