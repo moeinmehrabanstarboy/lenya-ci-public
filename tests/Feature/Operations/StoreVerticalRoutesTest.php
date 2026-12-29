@@ -1034,6 +1034,32 @@ class StoreVerticalRoutesTest extends TestCase
             ->where('id', $order->id)
             ->update(['status' => 'ordered', 'updated_at' => now()]);
 
+        // Replaying the original payment request after the order transition
+        // must return the committed payment instead of creating another entry.
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.store.purchase-payments.store', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+            ]), [
+                'amount' => '4.0000',
+                'financial_account_id' => $account->id,
+                'category_id' => $category->id,
+                'idempotency_key' => 'purchase-service-payment-0001',
+                'note' => 'پرداخت نخست',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            1,
+            DB::table('operations_purchase_payments')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('purchase_order_id', $order->id)
+                ->count(),
+        );
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->id])
             ->post(route('workspaces.store.purchase-payments.reverse', [
