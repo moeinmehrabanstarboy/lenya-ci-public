@@ -386,7 +386,7 @@ jobs:
   assistant4-browser:
     if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
@@ -437,6 +437,9 @@ jobs:
       - name: Install application dependencies
         run: npm ci
 
+      - name: Generate TypeScript-derived UX131 page fixtures
+        run: node scripts/qa/export-ux131-page-fixtures.mjs
+
       - name: Install pinned browser QA tools
         run: npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
 
@@ -485,8 +488,17 @@ jobs:
       - name: Run Assistant 4 browser and axe validation
         run: npm run test:browser:assistant4
 
-      - name: Run 131-page browser module and fixture Axe acceptance
+      - name: Run 131-page browser component render and Axe acceptance
         run: node --test tests/Browser/UX131/ux131.browser.test.mjs
+
+      - name: Upload UX131 per-page browser acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ux131-page-acceptance-${{ github.run_id }}
+          path: artifacts/ux131/page-acceptance.json
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Check AI load-test provisioning scripts
         run: |
