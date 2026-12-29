@@ -11,9 +11,9 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
+use App\Services\Operations\BusinessFinancialIntegrationService;
 use App\Services\Operations\MeasurementUnitConversionService;
 use App\Services\Operations\SharedOperationsService;
-use App\Services\Operations\BusinessFinancialIntegrationService;
 use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -3460,7 +3460,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
-
     public function test_traceability_adjustments_require_exact_serials_and_list_scoped_read_models(): void
     {
         [$owner, $tenant, $workspace] = $this->business('رهگیری موجودی و تاریخچه');
@@ -3566,7 +3565,6 @@ class SharedOperationsServiceTest extends TestCase
                 && $event->serial_number === 'SERIAL-READ-002',
         ));
     }
-
 
     public function test_manual_inventory_reservations_are_idempotent_branch_scoped_and_consumed_through_stock_ledger(): void
     {
@@ -3744,7 +3742,6 @@ class SharedOperationsServiceTest extends TestCase
             'sale_order_id' => null,
         ]);
     }
-
 
     public function test_manual_inventory_reservations_hold_and_consume_exact_lot_and_serial_units(): void
     {

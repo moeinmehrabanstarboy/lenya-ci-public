@@ -13,9 +13,9 @@ use App\Services\Workspaces\BranchOperationTransferService;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -95,7 +95,6 @@ class BranchOperationTransferTest extends TestCase
             'subject_id' => $transferId,
         ]);
     }
-
 
     public function test_multi_stage_branch_transfer_preserves_lot_serial_identity_and_fefo_allocation(): void
     {
