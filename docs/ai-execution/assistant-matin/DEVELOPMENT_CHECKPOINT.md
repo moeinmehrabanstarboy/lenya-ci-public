@@ -1183,3 +1183,15 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Test status for this commit: pending exact-head GitHub Actions rerun; no pass is claimed yet. Local execution was unavailable in this session, so authoritative validation is the branch's GitHub Actions matrix.
 - Integration blocker: last observed comparison to `development` was 431 commits ahead / 228 behind. PR #181 remains open against `main`; it was not retargeted or merged. `main` and `development` were not modified.
 - Next actions: inspect exact-head SQLite/MySQL, frontend contract/type/build and security jobs; fix any remaining regressions; then complete camera/HID browser, Axe and owner-side WAMP acceptance. Do not mark the branch 100% or merge-ready until integration is reconciled and device acceptance is complete.
+
+
+## Universal Scanner — Composer security remediation — 2026-12-29
+
+- Branch/parent: `feature/lenya-universal-scanner` / `337bc53e396aa0ec85d5075e9aebab5968b3506f`; only this branch is updated.
+- Exact-head security audit on `337bc53e396aa0ec85d5075e9aebab5968b3506f` failed because the lock file contained four advisories affecting three transitive dependencies: `egulias/email-validator 4.0.5` (two high-severity reports, patched in 4.0.7), `league/commonmark 2.11.1` (embed-fetch denial of service, patched in 2.12.0), and `nette/utils 4.1.6` (quadratic-time string processing, patched in 4.1.7).
+- Updated only the three corresponding locked package entries to the upstream patched tags. Composer manifests confirm their runtime requirements remain compatible with the project's PHP 8.3+ platform and their runtime dependency requirements remain unchanged; `composer.json` and the lock content hash are unchanged.
+- Upstream patch references: `egulias/EmailValidator 4.0.7` (GHSA-gqww-hx7q-rvqm and GHSA-8fc8-4g95-gg3h), `thephpleague/commonmark 2.12.0` (GHSA-5gh6-chcf-gvwv), and `nette/utils v4.1.7` (GHSA-hccp-p4jh-xqp3).
+- Changed files: `composer.lock` and both development checkpoint documents. No application behavior or version constraints were changed in this dependency-only commit.
+- Validation: dependency manifests and upstream tag commits verified; exact-head `composer audit`, full SQLite/MySQL suites, static checks and frontend build remain pending. Do not mark the audit resolved until the branch Actions audit passes.
+- Branch alignment: at review, `development` was `114081856209f8a020585b8c813261141b3566fa`, protected `main` was `0339f608ea3055254128e7008210a1311838a14d`, and comparison was 432 commits ahead / 234 behind. PR #181 still targets `main` and remains unmerged. Neither `development` nor `main` was modified.
+- NEXT: inspect exact-head CI after this lock refresh; fix only reproducible regressions; then complete remaining scanner/browser, Axe, TypeScript/build, camera/HID and local WAMP acceptance.
