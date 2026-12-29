@@ -10,6 +10,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -548,5 +549,28 @@ final class PublicApiTokenAccessTest extends TestCase
             'idempotency_key' => 'party-create-api-idempotency-0001',
             'status' => 'completed',
         ]);
+    }
+
+    public function test_token_console_requires_active_tenant_membership(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API active tenant membership'],
+            ['name' => 'API active tenant organization', 'business_type' => 'retail'],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ApiTokenService::class)->index($workspace->getKey(), $owner);
     }
 }

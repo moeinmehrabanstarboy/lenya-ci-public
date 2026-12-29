@@ -10,6 +10,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -334,5 +335,19 @@ final class SmsConsentDeliveryTest extends TestCase
             ->where('event_key', 'sms.message.delivered')
             ->where('subject_id', $messageId)
             ->count());
+    }
+
+    public function test_sms_dashboard_requires_active_tenant_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->queuedMessage();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(SmsService::class)->dashboard($workspace->getKey(), $owner);
     }
 }

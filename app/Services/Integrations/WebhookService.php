@@ -71,6 +71,7 @@ final class WebhookService
         $tenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists();
 
         $membership = $tenantMember

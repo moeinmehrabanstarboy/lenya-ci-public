@@ -568,4 +568,18 @@ final class WebhookDeliveryQueueTest extends TestCase
             'manual_retry_count' => 1,
         ]);
     }
+
+    public function test_webhook_dashboard_requires_active_tenant_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook active tenant membership');
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(WebhookService::class)->dashboard($workspace->getKey(), $owner);
+    }
 }
