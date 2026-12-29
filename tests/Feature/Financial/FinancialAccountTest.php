@@ -1133,6 +1133,43 @@ class FinancialAccountTest extends TestCase
             'id' => $receivablePaymentId,
             'received_at' => '2026-04-05 14:00:00',
         ]);
+
+        app(\\App\\Services\\Financial\\SetFinancialAccountStatus::class)->execute(
+            $workspace,
+            $cashAccount,
+            $owner,
+            false,
+        );
+        $ledgerEntryCountBeforeInactiveAccountReplay = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $this->assertSame(
+            $defaultPayablePaymentId,
+            $documents->payPayable($workspace->getKey(), $payableId, $owner, $defaultPayablePayload),
+        );
+        $this->assertSame(
+            $defaultReceivablePaymentId,
+            $documents->receiveReceivable($workspace->getKey(), $receivableId, $owner, $defaultReceivablePayload),
+        );
+        $this->assertSame(2, DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payableId)
+            ->count());
+        $this->assertSame(2, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivableId)
+            ->count());
+        $this->assertSame(
+            $ledgerEntryCountBeforeInactiveAccountReplay,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
     }
 
     public function test_advanced_foreign_currency_receipts_and_payments_use_bank_account_currency(): void
