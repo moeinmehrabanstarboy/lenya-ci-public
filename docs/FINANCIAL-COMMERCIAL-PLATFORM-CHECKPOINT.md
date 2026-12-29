@@ -4985,3 +4985,30 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR #180 remains **open and unmerged**, head `44f70b3`, base `main` (not `development`). No retarget, rebase, merge, cherry-pick or force-push was performed. Protected branches remain read-only.
 - No production data, live provider credentials or secret material were accessed.
 - Next: collect exact-`44f70b3` SQLite and MySQL 8.4 completion, including both migration rollback/reapply paths; fix only reproducible regressions. Continue the commercial settlement/concurrency matrix and platform lifecycle scope, then refresh the integration topology review. The branch is **not merge-ready** while CI is incomplete, history is severely diverged, PR #180 targets `main`, and the documented external/legal/production owner gates remain unresolved.
+
+### Replay integrity and branch authorization checkpoint — 2026-12-29
+
+- Feature source/test head reviewed before this documentation update: `6b985e8048e33cbe9c81a850fa676ed3110074ac`; active branch remains `feature/lenya-financial-commercial-platform`.
+- AP/AR payment replay after account deactivation:
+  - `FinancialDocumentService::payPayable` and `receiveReceivable` now validate the exact tenant/workspace-scoped idempotency record, document reference, account reference, payload and persisted FX rate before loading the account with `is_active = true`.
+  - Exact previous payments/receipts therefore replay safely after later account deactivation; new writes still require an active, locked account and retain branch/currency checks.
+  - Regression in `tests/Feature/Financial/FinancialAccountTest.php` deactivates the account after recording both a payable payment and a receivable receipt, replays both, and checks neither payment rows nor ledger entries are duplicated.
+  - Commits: `d1f0956a7af44cf21d6e40089ff824cec99b7171`, `83998fd42659829a69c6d405b112138a5298fa21`, syntax correction `636bdebed16c187aee7781ed27283ccd615cadbc`.
+- Business purchase payment/reversal replay authorization:
+  - `BusinessFinancialIntegrationService` now injects the canonical `FinancialAccountAuthorization` and checks current access to both the purchase-order branch and the original financial-account branch before replaying an existing payment or reversal.
+  - The stored account is resolved by tenant/workspace/account ID without an active-only filter, preserving valid retry after deactivation; account type rules for new payment replay remain compatible with the original transaction path, while reversal keeps its existing cash/bank restriction.
+  - Regression in `tests/Feature/Operations/StoreVerticalRoutesTest.php` posts and reverses the payment as a branch finance/operations manager assigned to the order branch, changes that same actor's branch membership to a different branch, then asserts both exact replays are forbidden and ledger evidence is unchanged.
+  - Commits: `0e58cb4d1454ff21e93f210750704473568d243a`, `84d668a01cca9f8ca40c7e27557985aac07896af`, same-actor branch-membership refinement `c323b40ae13b6fc1314d116226b677f6c577c6cb`, account-type compatibility `f1f00e33742edf9422e791b07e632562cfc373a9`, tenant typing `e55ab4f5146a5ab584714652c4192cc84085231e`.
+- Additional branch update `6b985e8048e33cbe9c81a850fa676ed3110074ac`:
+  - Extends supplier-payment reversal regression to verify exact replay returns the original reversal, changed payload under the same key is rejected, and a second key cannot create a second reversal.
+  - Fixes frontend contract tests to inspect the shared source fixture and the dedicated capacity metrics mapping rather than the old inline string location.
+- Changed files in this continuation: `app/Services/Financial/FinancialDocumentService.php`, `app/Services/Operations/BusinessFinancialIntegrationService.php`, `tests/Feature/Financial/FinancialAccountTest.php`, `tests/Feature/Operations/StoreVerticalRoutesTest.php`, `tests/Feature/Financial/BankReconciliationTest.php`, and `tests/Frontend/PlatformAdmin/contract.test.mjs`.
+- Exact-head validation for `6b985e8`:
+  - Security Audit run `52628404134`: dependency audit steps completed successfully; workflow result was still in progress at last poll.
+  - Operations MySQL run `52628404177`: MySQL job initialized but container setup was still in progress; migrations, full Laravel suite and rollback/reapply not yet reached.
+  - Tests run `52628404118`: pending; no SQLite suite, migration, Pint/static, OpenAPI, frontend contract or build result is claimed.
+  - No local PHP/MySQL/Node/browser runtime is available in this session; no local test result is claimed.
+- Governance snapshot: development `10f3523f47e00aeb84c622c5642b3d9403e91bec`; main remains `0339f608ea3055254128e7008210a1311838a14d`. Feature vs development remains `diverged`, **1826 ahead / 1793 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 remains **open and unmerged**, base `main`, head `6b985e8048e33cbe9c81a850fa676ed3110074ac`. No retarget, rebase, merge, cherry-pick or force-push was performed. Main and development remain read-only.
+- External provider Sandbox credentials, statutory/tax approval, key custody, legal retention/hold, real production backup restore with RPO/RTO, support/SLA ownership and local WAMP/browser acceptance remain owner/environment gates. Last conservative implementation estimate remains **75%**; it is not test coverage or production/merge readiness.
+- Next: collect exact-`6b985e8` SQLite and MySQL 8.4 results including both migration rollback/reapply paths; resolve only reproduced failures, then continue remaining commercial settlement and platform lifecycle scope. The branch is not merge-ready while validation, divergence and the incorrect PR target remain unresolved.
