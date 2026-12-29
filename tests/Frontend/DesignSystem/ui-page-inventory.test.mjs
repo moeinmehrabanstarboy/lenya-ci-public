@@ -285,7 +285,6 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
                     'fortify_view_route_registration',
                     'controller_parameter_component_map',
                     'controller_section_component_map',
-                    'module_reexport_alias',
                 ].includes(route.mapping_confidence),
                 `unexpected mapping confidence for ${page.path}`,
             );
@@ -305,7 +304,12 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
             acceptance_status === 'legacy_unrouted_module',
     );
 
+    const aliasOnly = aliases.filter(({ routes }) => routes.length === 0);
+    const routeLinkedAliases = aliases.filter(({ routes }) => routes.length > 0);
+
     assert.equal(routeInventory.module_alias_page_count, aliases.length);
+    assert.equal(routeInventory.module_alias_only_page_count, aliasOnly.length);
+    assert.equal(routeLinkedAliases.length + aliasOnly.length, aliases.length);
     assert.equal(routeInventory.legacy_unrouted_page_count, legacy.length);
     assert.equal(
         routeInventory.mapped_page_count + routeInventory.unmapped_page_count,
@@ -324,14 +328,19 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
             canonical.routes.length > 0,
             `canonical page for alias ${alias.path} must have a runtime route`,
         );
-        assert.ok(alias.routes.length > 0);
-        assert.ok(
-            alias.routes.every(
-                (route) =>
-                    route.mapping_confidence === 'module_reexport_alias' &&
-                    route.canonical_component === alias.module_alias_of,
-            ),
-        );
+
+        if (alias.routes.length === 0) {
+            assert.equal(alias.acceptance_status, 'module_alias_resolved');
+        } else {
+            assert.equal(alias.acceptance_status, 'route_linked_module_alias');
+            assert.ok(
+                alias.routes.every(
+                    (route) =>
+                        route.mapping_confidence !== 'module_reexport_alias' &&
+                        !('canonical_component' in route),
+                ),
+            );
+        }
     }
 
     assert.deepEqual(
@@ -340,9 +349,13 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
     );
     assert.equal(legacy[0].acceptance_status, 'legacy_unrouted_module');
     assert.deepEqual(
-        routeInventory.unmapped_pages.map(({ path }) => path),
-        ['resources/js/pages/welcome.tsx'],
+        routeInventory.unmapped_pages.map(({ path }) => path).sort(),
+        [
+            ...aliasOnly.map(({ path }) => path),
+            'resources/js/pages/welcome.tsx',
+        ].sort(),
     );
+    assert.equal(routeInventory.module_alias_only_pages.length, aliasOnly.length);
 
     assert.equal(
         routeInventory.unresolved_render_target_count,
