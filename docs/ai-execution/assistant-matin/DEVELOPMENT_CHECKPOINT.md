@@ -1380,3 +1380,12 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Prior CI evidence on `1b26ee8a`: SQLite full PHPUnit/receipt/workflow regression/migration rollback pass; MySQL 8.4 full Laravel suite and migration rollback pass; browser HID/Axe/camera 3/3 pass; security audit pass. Static lint pass with 0 warnings, then formatter mismatch stopped the job before TypeScript/build.
 - NEXT: verify exact HEAD Actions for SQLite/full static TypeScript/build/frontend contracts, MySQL and security; rerun scanner browser. Owner WAMP and physical camera/USB/Bluetooth device acceptance still pending.
 - `development` last observed during this commit preflight: `b33a22cad5d3c3c6ba416a6effcdab132b0d9ea3` (not modified). `main`: `0339f608ea3055254128e7008210a1311838a14d` (not modified). No merge, rebase or PR merge.
+
+
+## Universal Scanner — PHP style correction after exact-head CI — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `532cf21c0e8fb291f8e6fce9d7cf06c4e1311931`.
+- Exact-head `tests` run `52623918545`: SQLite PHPUnit, purchase-receipt regression, workflow regression and SQLite migration rollback/reapply all succeeded. Static quality stopped only in Pint's changed-file check for `UniversalScannerServiceTest.php`, which requested removal of two extra blank lines around the new exact-case resolver test. No PHP lint or runtime failure was reported.
+- Exact-head scanner-browser `52623918513`: success; dependency security audits `52623918551` and PR `52623929137`: success. MySQL full suite in run `52623918517` was still running after successful migration.
+- Removed only the two Pint-reported blank lines; behavior and assertions are unchanged.
+- NEXT: rerun exact-head static quality, PHPUnit/frontend/build, MySQL and security. Physical scanner devices and owner-side WAMP remain acceptance gates.

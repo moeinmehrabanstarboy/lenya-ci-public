@@ -10766,3 +10766,9 @@ Six tests were added for:
 - Added regression coverage for exact-case legacy barcode matching under case-insensitive SQL collations and for preventing invalid options on Inertia `router.reload`.
 - Previous exact-head validation: SQLite full PHPUnit, receipt/workflow regressions and migration rollback/reapply passed; MySQL 8.4 full Laravel suite and rollback/reapply passed; scanner Playwright HID/Axe/camera 3/3 passed; dependency security audit passed. TypeScript/build were not reached due to the formatter issue and must be rechecked on new HEAD.
 - `development` was last observed at `b33a22cad5d3c3c6ba416a6effcdab132b0d9ea3` and remains untouched; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched. No merge, rebase or PR merge. Owner WAMP/physical scanner device acceptance still pending.
+
+
+## Universal Scanner — Pint style correction — 2026-12-29
+
+- `532cf21c0e8fb291f8e6fce9d7cf06c4e1311931`: SQLite PHPUnit plus receipt/workflow regressions and SQLite migration rollback/reapply passed; static quality stopped only because Pint requested two extra blank lines removed from `UniversalScannerServiceTest.php`. Lint not implicated. Browser and security passed; MySQL was still running.
+- Corrected the two exact spacing issues only; rerun static quality and complete remaining CI on the follow-up commit. Branch remains isolated; no merge or changes to `development`/`main`.

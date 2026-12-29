@@ -106,7 +106,6 @@ class UniversalScannerServiceTest extends TestCase
         );
     }
 
-
     public function test_legacy_barcode_resolution_keeps_case_sensitive_identifiers_exact_under_case_insensitive_collations(): void
     {
         [$owner, , $workspace] = $this->business('تطبیق دقیق حروف بارکد قدیمی');
@@ -446,7 +445,6 @@ class UniversalScannerServiceTest extends TestCase
             $service->resolveProductBarcode($workspace->getKey(), $owner, '96385074', 'EAN-8')['status'],
         );
     }
-
 
     public function test_product_primary_barcode_changes_reconcile_the_registry_without_dropping_old_aliases(): void
     {
