@@ -303,6 +303,8 @@ jobs:
         run: |
           php -l scripts/qa/export-inertia-page-route-inventory.php
           php scripts/qa/export-inertia-page-route-inventory.php
+          test -s runtime-page-route-inventory.json
+          php -r '$inventory = json_decode(file_get_contents("runtime-page-route-inventory.json"), true, 512, JSON_THROW_ON_ERROR); printf("PAGE_MAP_ARTIFACT=%d; LINKED=%d; UNMAPPED=%d; LINKS=%d\\n", $inventory["scope_page_count"], $inventory["mapped_page_count"], $inventory["unmapped_page_count"], $inventory["route_mapping_count"]);'
 
       - name: Upload runtime Laravel route inventory
         if: always()
