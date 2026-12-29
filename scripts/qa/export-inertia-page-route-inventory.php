@@ -148,6 +148,82 @@ REGEX;
 $routeMappings = [];
 $unresolvedPageRenderTargets = [];
 
+/**
+ * Register a route-to-page link backed by one explicit source-level mapping.
+ * The confidence label distinguishes direct render calls from framework or
+ * parameter-driven page selection; a link is not itself a UX acceptance pass.
+ *
+ * @param array{file: string|null, start: int|null, end: int|null, source: string} $sourceInfo
+ * @param array<string, string|null> $routeParameters
+ */
+$recordPageRoute = static function (
+    string $component,
+    Route $route,
+    array $sourceInfo,
+    string $confidence,
+    array $routeParameters = [],
+) use (&$pages, &$routeMappings, $normalizeMiddleware, $authorizationSignalPatterns): void {
+    if (! isset($pages[$component])) {
+        return;
+    }
+
+    $middleware = array_values(array_unique(array_merge(
+        $route->middleware(),
+        $route->gatherMiddleware(),
+    )));
+    $authorizationSignals = [];
+    $source = (string) ($sourceInfo['source'] ?? '');
+    $sourceLine = max(1, (int) ($sourceInfo['start'] ?? 1));
+
+    foreach ($authorizationSignalPatterns as $signalName => $pattern) {
+        preg_match_all($pattern, $source, $signalMatches, PREG_OFFSET_CAPTURE);
+
+        foreach ($signalMatches[0] as $signalMatch) {
+            $authorizationSignals[] = [
+                'signal' => $signalName,
+                'line' => $sourceLine + substr_count(
+                    substr($source, 0, $signalMatch[1]),
+                    "\n",
+                ),
+            ];
+        }
+    }
+
+    $pageRoute = [
+        'methods' => $route->methods(),
+        'uri' => $route->uri(),
+        'name' => $route->getName(),
+        'action' => $route->getActionName(),
+        'controller' => $route->getControllerClass(),
+        'controller_method' => $route->getActionMethod(),
+        'route_parameters' => $routeParameters,
+        'route_middleware' => array_map($normalizeMiddleware, $route->middleware()),
+        'effective_middleware' => array_map($normalizeMiddleware, $middleware),
+        'source_file' => $sourceInfo['file'],
+        'source_line_start' => $sourceInfo['start'],
+        'source_line_end' => $sourceInfo['end'],
+        'authorization_signals' => $authorizationSignals,
+        'mapping_confidence' => $confidence,
+    ];
+
+    foreach ($pages[$component]['routes'] as $existingRoute) {
+        if (
+            ($existingRoute['name'] ?? null) === $pageRoute['name']
+            && ($existingRoute['uri'] ?? null) === $pageRoute['uri']
+            && ($existingRoute['action'] ?? null) === $pageRoute['action']
+            && ($existingRoute['route_parameters'] ?? []) === $routeParameters
+        ) {
+            return;
+        }
+    }
+
+    $pages[$component]['routes'][] = $pageRoute;
+    $routeMappings[] = [
+        'component' => $component,
+        'route' => $pageRoute,
+    ];
+};
+
 foreach ($routes as $route) {
     $reflection = $reflectAction($route);
     $source = $sourceForReflection($reflection);
@@ -207,6 +283,7 @@ foreach ($routes as $route) {
             'source_line_start' => $source['start'],
             'source_line_end' => $source['end'],
             'authorization_signals' => $authorizationSignals,
+            'route_parameters' => [],
             'mapping_confidence' => 'direct_inertia_render_in_route_action',
         ];
 
@@ -215,6 +292,195 @@ foreach ($routes as $route) {
             'component' => $component,
             'route' => $pageRoute,
         ];
+    }
+}
+
+/*
+ * Resolve framework and parameter-driven page registrations that do not place
+ * a literal Inertia::render(component) call in the route action itself.
+ */
+
+// Route::inertia(uri, component) is a direct page registration even though
+// Laravel stores it as an internal controller action.
+$inertiaRouteDefinitions = [];
+$routesRoot = $root.DIRECTORY_SEPARATOR.'routes';
+
+if (is_dir($routesRoot)) {
+    $iterator = new \RecursiveIteratorIterator(
+        new \RecursiveDirectoryIterator($routesRoot, \FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $fileInfo) {
+        if (! $fileInfo->isFile() || $fileInfo->getExtension() !== 'php') {
+            continue;
+        }
+
+        $contents = file_get_contents($fileInfo->getPathname());
+
+        if (! is_string($contents) || ! str_contains($contents, 'Route::inertia')) {
+            continue;
+        }
+
+        preg_match_all(
+            '/\bRoute::inertia\s*\(\s*([\'"])([^\'"]+)\1\s*,\s*([\'"])([^\'"]+)\3/s',
+            $contents,
+            $matches,
+            PREG_SET_ORDER | PREG_OFFSET_CAPTURE,
+        );
+
+        foreach ($matches as $match) {
+            $uri = trim($match[2][0], '/');
+            $component = $match[4][0];
+            $offset = $match[0][1];
+            $line = substr_count(substr($contents, 0, $offset), "\n") + 1;
+            $relative = substr($fileInfo->getPathname(), strlen($root) + 1);
+
+            $inertiaRouteDefinitions[$uri] = [
+                'component' => $component,
+                'source' => [
+                    'file' => $relative,
+                    'start' => $line,
+                    'end' => $line,
+                    'source' => $match[0][0],
+                ],
+            ];
+        }
+    }
+}
+
+foreach ($routes as $route) {
+    $definition = $inertiaRouteDefinitions[$route->uri()] ?? null;
+
+    if ($definition !== null && in_array('GET', $route->methods(), true)) {
+        $recordPageRoute(
+            $definition['component'],
+            $route,
+            $definition['source'],
+            'route_inertia_component_argument',
+        );
+    }
+}
+
+// Fortify registers view callbacks independently from routes/web.php. Match
+// each registered view to Fortify's named GET route instead of guessing paths.
+$fortifyViews = [
+    'auth/login' => 'login',
+    'auth/forgot-password' => 'password.request',
+    'auth/reset-password' => 'password.reset',
+    'auth/verify-email' => 'verification.notice',
+    'auth/register' => 'register',
+    'auth/two-factor-challenge' => 'two-factor.login',
+    'auth/confirm-password' => 'password.confirm',
+];
+$fortifyProviderPath = $root.'/app/Providers/FortifyServiceProvider.php';
+$fortifyProviderSource = is_file($fortifyProviderPath)
+    ? file_get_contents($fortifyProviderPath)
+    : false;
+
+if (is_string($fortifyProviderSource)) {
+    foreach ($fortifyViews as $component => $routeName) {
+        $needle = "Inertia::render('".$component."'";
+        $offset = strpos($fortifyProviderSource, $needle);
+
+        if ($offset === false) {
+            continue;
+        }
+
+        $line = substr_count(substr($fortifyProviderSource, 0, $offset), "\n") + 1;
+        $sourceInfo = [
+            'file' => 'app/Providers/FortifyServiceProvider.php',
+            'start' => $line,
+            'end' => $line,
+            'source' => $needle,
+        ];
+
+        foreach ($routes as $route) {
+            if (
+                $route->getName() === $routeName
+                && in_array('GET', $route->methods(), true)
+            ) {
+                $recordPageRoute(
+                    $component,
+                    $route,
+                    $sourceInfo,
+                    'fortify_view_route_registration',
+                );
+                break;
+            }
+        }
+    }
+}
+
+// Shared Store pages are selected through a validated optional {page} route
+// parameter. Extract the actual controller's component table so the inventory
+// records the precise value sent to that controller for each page.
+foreach ($routes as $route) {
+    $action = $route->getActionName();
+
+    if (! str_ends_with($action, 'SharedOperationsController@storePage')) {
+        continue;
+    }
+
+    $sourceInfo = $sourceForReflection($reflectAction($route));
+    preg_match_all(
+        '/^\s*\'([a-z][a-z-]*)\'\s*=>\s*\[\s*\'component\'\s*=>\s*\'([^\']+)\'/m',
+        $sourceInfo['source'],
+        $storePageMatches,
+        PREG_SET_ORDER,
+    );
+
+    foreach ($storePageMatches as $storePageMatch) {
+        $pageKey = $storePageMatch[1];
+        $component = $storePageMatch[2];
+        $recordPageRoute(
+            $component,
+            $route,
+            $sourceInfo,
+            'controller_parameter_component_map',
+            ['page' => $pageKey === 'overview' ? null : $pageKey],
+        );
+    }
+}
+
+// Shared Operations pages are selected through {section}; parties is a
+// separate route with a fixed section default. Only accept values that appear
+// in both the controller's allow-list and the route's actual constraint.
+foreach ($routes as $route) {
+    if (! str_ends_with($route->getActionName(), 'SharedOperationsController@index')) {
+        continue;
+    }
+
+    $sourceInfo = $sourceForReflection($reflectAction($route));
+    preg_match(
+        '/in_array\s*\(\s*\$section\s*,\s*\[(.*?)\]\s*,\s*true\s*\)/s',
+        $sourceInfo['source'],
+        $allowedSectionMatch,
+    );
+    preg_match_all(
+        '/\'([a-z][a-z-]*)\'/',
+        $allowedSectionMatch[1] ?? '',
+        $allowedSectionValues,
+    );
+    $controllerSections = $allowedSectionValues[1] ?? [];
+    $routeSections = [];
+
+    if (str_ends_with($route->uri(), '/operations/parties')) {
+        $routeSections = ['parties'];
+    } elseif (str_contains($route->uri(), '{section}')) {
+        $wheres = method_exists($route, 'wheres') ? $route->wheres() : [];
+        $sectionConstraint = is_array($wheres) ? (string) ($wheres['section'] ?? '') : '';
+        preg_match_all('/[a-z][a-z-]*/', $sectionConstraint, $constraintValues);
+        $routeSections = $constraintValues[0] ?? [];
+    }
+
+    foreach (array_values(array_intersect($controllerSections, $routeSections)) as $section) {
+        $recordPageRoute(
+            'workspaces/operations/'.$section.'/index',
+            $route,
+            $sourceInfo,
+            'controller_section_component_map',
+            str_contains($route->uri(), '{section}') ? ['section' => $section] : ['section' => 'parties'],
+        );
     }
 }
 

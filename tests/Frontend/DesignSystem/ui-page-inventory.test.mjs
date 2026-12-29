@@ -75,6 +75,90 @@ const pageRouteInventoryPath = resolve(
     'runtime-page-route-inventory.json',
 );
 
+await test('runtime route map resolves Fortify, Route::inertia and page-parameter routes', () => {
+    const routeInventory = JSON.parse(
+        readFileSync(pageRouteInventoryPath, 'utf8'),
+    );
+    const pageByPath = new Map(
+        routeInventory.pages.map((page) => [page.path, page]),
+    );
+    const hasRoute = (pagePath, routeName, confidence, parameterName, parameterValue) => {
+        const page = pageByPath.get(pagePath);
+        assert.ok(page, \`missing inventory page: \${pagePath}\`);
+
+        return page.routes.some((route) =>
+            route.name === routeName &&
+            route.mapping_confidence === confidence &&
+            (parameterName === null ||
+                route.route_parameters?.[parameterName] === parameterValue),
+        );
+    };
+
+    assert.ok(
+        hasRoute(
+            'resources/js/pages/auth/login.tsx',
+            'login',
+            'fortify_view_route_registration',
+            null,
+            null,
+        ),
+    );
+    assert.ok(
+        hasRoute(
+            'resources/js/pages/auth/two-factor-challenge.tsx',
+            'two-factor.login',
+            'fortify_view_route_registration',
+            null,
+            null,
+        ),
+    );
+    assert.ok(
+        hasRoute(
+            'resources/js/pages/settings/appearance.tsx',
+            'appearance.edit',
+            'route_inertia_component_argument',
+            null,
+            null,
+        ),
+    );
+    assert.ok(
+        hasRoute(
+            'resources/js/pages/verticals/store/live/index.tsx',
+            'workspaces.store.vertical',
+            'controller_parameter_component_map',
+            'page',
+            null,
+        ),
+    );
+    assert.ok(
+        hasRoute(
+            'resources/js/pages/verticals/store/live/products/index.tsx',
+            'workspaces.store.vertical',
+            'controller_parameter_component_map',
+            'page',
+            'products',
+        ),
+    );
+    assert.ok(
+        hasRoute(
+            'resources/js/pages/workspaces/operations/parties/index.tsx',
+            'workspaces.operations.parties.index',
+            'controller_section_component_map',
+            'section',
+            'parties',
+        ),
+    );
+    assert.ok(
+        hasRoute(
+            'resources/js/pages/workspaces/operations/cash-register/index.tsx',
+            'workspaces.operations.index',
+            'controller_section_component_map',
+            'section',
+            'cash-register',
+        ),
+    );
+});
+
 await test('runtime Inertia page-to-route mapping covers the exact 131-page scope', () => {
     assert.ok(
         existsSync(pageRouteInventoryPath),
@@ -135,9 +219,20 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
             assert.ok(Array.isArray(route.effective_middleware));
             assert.ok(Array.isArray(route.authorization_signals));
             assert.ok(route.source_file);
-            assert.equal(
-                route.mapping_confidence,
-                'direct_inertia_render_in_route_action',
+            assert.ok(
+                [
+                    'direct_inertia_render_in_route_action',
+                    'route_inertia_component_argument',
+                    'fortify_view_route_registration',
+                    'controller_parameter_component_map',
+                    'controller_section_component_map',
+                ].includes(route.mapping_confidence),
+                `unexpected mapping confidence for ${page.path}`,
+            );
+            assert.ok(
+                route.route_parameters &&
+                    typeof route.route_parameters === 'object' &&
+                    !Array.isArray(route.route_parameters),
             );
         }
     }
