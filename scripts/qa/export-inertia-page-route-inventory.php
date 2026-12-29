@@ -69,7 +69,7 @@ $reflectAction = static function (Route $route): \ReflectionFunction|\Reflection
     $uses = $route->getAction('uses');
 
     try {
-        if ($uses instanceof Closure) {
+        if ($uses instanceof \Closure) {
             return new \ReflectionFunction($uses);
         }
 
@@ -132,7 +132,9 @@ $normalizeMiddleware = static fn (mixed $middleware): string => is_string($middl
     ? $middleware
     : get_debug_type($middleware);
 
-$renderPattern = '/\bInertia\s*::\s*render\s*\(\s*([\'"])([^\'"]+)\1/';
+$renderPattern = <<<'REGEX'
+~\bInertia\s*::\s*render\s*\(\s*(['"])([^'"]+)\1~
+REGEX;
 $routeMappings = [];
 $unresolvedPageRenderTargets = [];
 
