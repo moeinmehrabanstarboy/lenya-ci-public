@@ -163,12 +163,12 @@ function propsTypeForPage(sourceFile) {
 }
 
 function sampleStringValue(propertyName) {
-    const key = propertyName.toLowerCase();
+    const key = propertyName.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
 
     if (/(?:email|e_mail)/u.test(key)) return 'ux131@example.test';
     if (/(?:phone|mobile|telephone|tel)/u.test(key)) return '+989120000000';
     if (/(?:url|href|website|avatar|image)/u.test(key)) return '/__ux131_fixture/sample';
-    if (/(?:created_at|updated_at|deleted_at|verified_at|_timestamp|date_time)/u.test(key)) {
+    if (/(?:created_at|updated_at|deleted_at|verified_at|starts_at|ends_at|scheduled_at|published_at|expires_at|_timestamp|date_time)/u.test(key)) {
         return '2026-12-29T12:00:00.000Z';
     }
     if (/(?:date|_on)$/u.test(key)) return '2026-12-29';
