@@ -1,18 +1,18 @@
 # Financial, Commercial, Integrations and Platform — Development Checkpoint
 
-- Updated: 2026-12-26
-- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Updated: 2026-12-29
+- Repository: `https://github.com/moeinmehrabanstarboy/lenya-ci-public`
 - Active branch: `feature/lenya-financial-commercial-platform`
-- Base branch: `development`
+- Intended base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `f2fabb416938ef5319c780659ef4d329f908eac8` (`fix(frontend): clear static quality warnings in existing pages`).
-- Latest branch HEAD before this checkpoint update: `f2fabb416938ef5319c780659ef4d329f908eac8` (four frontend static-quality fixes; prior code commit adds stale-worker replay coverage).
-- Current observed `development` HEAD: `6446cc173319e513d861700e9bb946fa62db9ea2`.
+- Latest application/test implementation commit: `6b985e8048e33cbe9c81a850fa676ed3110074ac` (supplier-payable reversal replay coverage and finance/frontend contract corrections).
+- Latest branch HEAD before this header refresh: `6ca6ccbaa8dffe9c46ae89bc9e22ad53e60b3eb2` (checkpoint-only commit; application code remains at `6b985e8`).
+- Current observed `development` HEAD: `10f3523f47e00aeb84c622c5642b3d9403e91bec`.
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
-- Git comparison against current `development` (before this checkpoint commit): ahead 1407 / behind 1153; status `diverged`; 285 changed files; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
-- No merge, rebase, cherry-pick, or PR has been performed.
-- No commits or file changes have been made to `development` or `main`.
-
+- Feature vs `development` at this snapshot: **1827 ahead / 1793 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 remains open and unmerged, currently targets `main` rather than the intended `development`; no retarget or merge has been performed.
+- No commit, push or file change has been made to `development` or `main`.
+- No merge, rebase, cherry-pick or force-push has been performed.
 
 ## Latest verified status — 2026-12-26
 
