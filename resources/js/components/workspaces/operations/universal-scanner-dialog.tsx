@@ -368,6 +368,10 @@ export default function UniversalScannerDialog({
     };
 
     const startCamera = async (requestedDeviceId?: string) => {
+        if (sessionRef.current?.status !== 'running') {
+            setMessage('برای راه‌اندازی دوربین ابتدا نشست اسکن را ادامه دهید.');
+            return;
+        }
         stopCamera();
         setMessage('');
         if (document.visibilityState === 'hidden') {
@@ -805,7 +809,7 @@ export default function UniversalScannerDialog({
                                     توقف دوربین
                                 </Button>
                             ) : (
-                                <Button type="button" onClick={() => void startCamera()}>
+                                <Button type="button" onClick={() => void startCamera()} disabled={sessionPaused}>
                                     شروع اسکن دوربین
                                 </Button>
                             )}

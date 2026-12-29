@@ -10636,3 +10636,14 @@ Six tests were added for:
 - Exact-head security audit on previous commit `51a2fa5dcf735c44d9e4fee9de65cee823bfde00` passed after the three Composer security updates. Full test workflow was still queued/running at the last check; no full-suite pass is claimed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is tracked separately and neither branch was modified. No merge, rebase, force-push or PR retarget was performed.
 - NEXT: run exact-head CI for this change, fix any reproduced failures, then finish the remaining integration/device acceptance review.
+
+
+## Universal Scanner — paused-camera privacy guard — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `660377a9ddc5076db7e03fec505dbf8933efd69d`.
+- Closed the remaining paused-session camera path: the camera start action is disabled while paused, and the handler itself refuses to acquire media unless the session is running. Resume is the only path that re-enables camera start, after the queue transitions back to running.
+- Added a frontend integration assertion for the camera guard.
+- Changed files: `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, and both checkpoints.
+- Validation: exact-head CI pending; the prior dependency audit on `51a2fa5dcf735c44d9e4fee9de65cee823bfde00` passed. No full-suite pass is claimed yet.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is unchanged by this work. No integration or PR action was performed.
+- NEXT: inspect exact-head quality, MySQL, security and frontend build results; continue remaining acceptance gaps.

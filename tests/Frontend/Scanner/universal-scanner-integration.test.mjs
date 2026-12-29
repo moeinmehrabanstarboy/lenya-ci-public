@@ -653,6 +653,7 @@ test('scanner dialog pauses safely and resumes the same multi-scan session', () 
     assert.match(scannerDialog, /sessionRef\.current\?\.status !== 'running'/);
     assert.match(scannerDialog, /sessionRef\.current\?\.status === 'running'[\s\S]*?decoderRef\.current/);
     assert.match(scannerDialog, /sessionPaused \? 'ادامه اسکن' : 'توقف موقت'/);
+    assert.match(scannerDialog, /const startCamera = async[\s\S]*?sessionRef\.current\?\.status !== 'running'[\s\S]*?برای راه‌اندازی دوربین ابتدا نشست اسکن را ادامه دهید/);
     assert.match(scannerDialog, /اسکن موقتاً متوقف است/);
 });
 
