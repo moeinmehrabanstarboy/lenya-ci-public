@@ -7,6 +7,7 @@ on:
       - 'feature/**'
     paths:
       - 'resources/js/components/workspaces/operations/universal-scanner-dialog.tsx'
+      - 'resources/js/components/workspaces/operations/operations-live-page.tsx'
       - 'resources/js/lib/universal-scanner-*.mjs'
       - 'resources/js/lib/universal-scanner-*.ts'
       - 'tests/Browser/Scanner/**'
@@ -19,6 +20,7 @@ on:
       - development
     paths:
       - 'resources/js/components/workspaces/operations/universal-scanner-dialog.tsx'
+      - 'resources/js/components/workspaces/operations/operations-live-page.tsx'
       - 'resources/js/lib/universal-scanner-*.mjs'
       - 'resources/js/lib/universal-scanner-*.ts'
       - 'tests/Browser/Scanner/**'
@@ -73,12 +75,13 @@ jobs:
       - name: Install application dependencies
         run: npm ci
 
-      - name: Format scanner source, browser fixture and tests
+      - name: Format scanner and operations integration sources
         shell: bash
         run: |
           set -euo pipefail
           scanner_files=(
             resources/js/lib/universal-scanner-core.mjs
+            resources/js/components/workspaces/operations/operations-live-page.tsx
             tests/Frontend/Scanner/universal-scanner.test.mjs
             tests/Frontend/Scanner/universal-scanner-integration.test.mjs
             tests/Browser/Scanner/harness.tsx
@@ -102,6 +105,7 @@ jobs:
 
           scanner_files=(
             resources/js/lib/universal-scanner-core.mjs
+            resources/js/components/workspaces/operations/operations-live-page.tsx
             tests/Frontend/Scanner/universal-scanner.test.mjs
             tests/Frontend/Scanner/universal-scanner-integration.test.mjs
             tests/Browser/Scanner/harness.tsx
@@ -128,6 +132,7 @@ jobs:
           name: scanner-formatted-source-${{ github.run_id }}
           path: |
             resources/js/lib/universal-scanner-core.mjs
+            resources/js/components/workspaces/operations/operations-live-page.tsx
             tests/Frontend/Scanner/universal-scanner.test.mjs
             tests/Frontend/Scanner/universal-scanner-integration.test.mjs
             tests/Browser/Scanner/harness.tsx

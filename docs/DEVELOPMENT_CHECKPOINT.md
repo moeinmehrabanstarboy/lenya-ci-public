@@ -10751,3 +10751,10 @@ Six tests were added for:
 - The step stages only the seven scanner core/test/browser fixture files previously formatted in CI. It does not run on `development`, `main`, other feature branches or pull-request events. A separate canonical source artifact remains available for audit.
 - The preceding CI run on `68208d03` had passing HID and Axe browser scenarios, but the camera re-start still timed out; its failure report did not yet expose the detailed camera error. SQLite suite passed, security audit passed; MySQL was still running at last check.
 - NEXT: obtain the formatter commit produced by this guarded step; capture camera restart failure diagnostics and fix the root cause; rerun exact-head static quality, browser, SQLite/MySQL and security.
+
+
+## Universal Scanner — CI validation and formatter follow-up — 2026-12-29
+
+- Branch HEAD before formatter workflow update: `1b26ee8a256eb6fbb762551fc6be0fe747ac6380` (`feature/lenya-universal-scanner`). Browser HID/camera/Axe: 3/3 pass. SQLite PHPUnit, purchase receipt, workflow regressions and SQLite migration rollback/reapply: pass. MySQL 8.4 full Laravel suite and migration rollback/reapply: pass. Security audit: pass.
+- Static lint passed with zero warnings across 418 files. The only static-quality blocker was Oxfmt drift in `resources/js/components/workspaces/operations/operations-live-page.tsx`; TypeScript/build were not reached. Scanner-browser workflow was extended to format that integration file using the pinned project formatter under a guarded branch-only, non-force auto-commit step.
+- `development` advanced independently to `538660757e1e7b567d6ec68536110143770797cd` at the last preflight and remains untouched. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched. No merge, rebase or PR merge. Owner WAMP and physical camera/USB/Bluetooth device acceptance still pending.

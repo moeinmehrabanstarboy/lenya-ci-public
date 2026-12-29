@@ -1360,3 +1360,12 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Previous exact-head static run on `5146b181`: lint passed (418 files, zero warnings) and frontend formatting passed; TypeScript then failed only at `operations-live-page.tsx` because `preserveScroll` is not valid for `router.reload`.
 - Previous camera diagnostic proved late Vite optimization aborted `zxing_reader.wasm` before `getUserMedia`; explicit Vite pre-optimization is in parent `48b9a119`, and the unsafe regex test assertion was simplified in `33cb2176`.
 - NEXT: rerun scanner browser, full SQLite/MySQL, TypeScript/static quality and security on the new exact head.
+
+
+## Universal Scanner — canonical formatter coverage for operations integration — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `1b26ee8a256eb6fbb762551fc6be0fe747ac6380`.
+- Exact-head `tests` run `52621346673`: full SQLite PHPUnit, purchase receipt integrity, workflow regression and SQLite migration rollback/reapply succeeded. Static `vp check --no-fmt` passed (418 files, zero warnings); static quality then failed only because `resources/js/components/workspaces/operations/operations-live-page.tsx` did not match Oxfmt output. TypeScript/build steps were not reached in this run.
+- Exact-head `operations-mysql` run `52621346730`: complete Laravel suite on MySQL 8.4 passed and migration rollback/reapply passed. Exact-head security audit passed. Exact-head scanner-browser run `52621346776`: all 3 HID, Axe/mobile/desktop and camera lifecycle scenarios passed.
+- Expanded the scanner-browser workflow's canonical formatter step to include `operations-live-page.tsx` in source formatting and artifact upload. Added its path to push/PR triggers. The auto-format commit remains restricted to push events on `feature/lenya-universal-scanner`, validates the live branch SHA, and uses a normal non-force push.
+- NEXT: let the guarded formatter commit correct the file, then rerun exact-head static quality, TypeScript, frontend contracts, build, SQLite/MySQL and security. Physical device and owner WAMP acceptance remain unverified.
