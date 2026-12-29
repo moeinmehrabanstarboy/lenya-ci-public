@@ -1061,6 +1061,119 @@ class OperationsConcurrencyTest extends TestCase
             ->count());
     }
 
+    public function test_concurrent_distinct_payable_payments_cannot_overpay_a_single_supplier_payable(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $cashAccountId, , $currency] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent direct-payment supplier',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'idempotency_key' => 'concurrent-direct-payable-order-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'concurrent-direct-payable-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $this->assertGreaterThan(0, $payableId);
+
+        app(FinancialDocumentService::class)->postPayable(
+            (int) $workspace->getKey(),
+            $payableId,
+            $owner,
+            [],
+        );
+
+        $logs = $this->runWorkers(
+            'payable-payment',
+            (int) $tenant->getKey(),
+            (int) $owner->getKey(),
+            (int) $workspace->getKey(),
+            [
+                [
+                    'payable_id' => $payableId,
+                    'payment' => [
+                        'amount' => '5.0000',
+                        'financial_account_id' => $cashAccountId,
+                        'idempotency_key' => 'concurrent-direct-payable-payment-0001',
+                    ],
+                ],
+                [
+                    'payable_id' => $payableId,
+                    'payment' => [
+                        'amount' => '5.0000',
+                        'financial_account_id' => $cashAccountId,
+                        'idempotency_key' => 'concurrent-direct-payable-payment-0002',
+                    ],
+                ],
+            ],
+        );
+
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Only one distinct payment may consume the initially available 8.0000 payable balance: '.implode('---', $logs),
+        );
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT')),
+            'The second payment must be rejected after the first commits: '.implode('---', $logs),
+        );
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->firstOrFail();
+        $this->assertSame('8.0000', Decimal::add('0.0000', (string) $payable->total_amount));
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $payable->paid_amount));
+        $this->assertSame('partially_paid', $payable->status);
+        $this->assertSame(
+            '3.0000',
+            Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+        );
+
+        $payments = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payableId)
+            ->get(['id', 'amount', 'journal_entry_id']);
+
+        $this->assertCount(1, $payments);
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $payments->first()->amount));
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payments->first()->journal_entry_id)
+            ->where('type', 'expense')
+            ->count());
+    }
+
     public function test_supplier_credit_note_and_payable_payment_race_never_overconsume_open_payable_balance(): void
     {
         [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $cashAccountId, , $currency] = $this->createScenario();
