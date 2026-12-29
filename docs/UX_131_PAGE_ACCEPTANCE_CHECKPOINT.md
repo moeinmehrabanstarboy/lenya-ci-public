@@ -201,3 +201,13 @@
 - Frontend formatter `52614964475` passed. Strict quality `52614974133` failed only at the exporter error noted above; its earlier PHP syntax check, runtime controller inventory and dependency setup passed.
 - **No page is marked fully accepted from this work alone.** All rows 1–131 remain Partial pending route coverage artifact, page-specific policy/tenant tests and actual browser/Axe/responsive/RTL/theme/keyboard/screen-reader evidence.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; PR #182 remains unmerged.
+
+## Follow-up — route provenance and 131-page browser harness — 2026-12-29
+
+- Source HEAD when recorded: `b958488a0f9f7a47e284b7cdc9198dc6353328d8` on `development`.
+- The runtime route exporter now reports the concrete middleware appended to Laravel's `web` middleware group, sourced from `bootstrap/app.php`. The test asserts that page routes carry both `SetCurrentTenant` and `SetCurrentWorkspace`. This is evidence of request-context middleware only; individual policies/service authorization and cross-tenant non-disclosure still require tests.
+- Module re-export aliases are now classified separately from directly registered Laravel routes. Alias-only modules link to a canonical page without fabricating route rows; the legacy Welcome module remains separately documented.
+- Added a generic source contract requiring every route-aware Contextual Spotlight target to exist on a real JSX page/shared component anchor.
+- Added a Chromium module smoke harness for the exact 131 inventory modules using Vite's real module loader. It validates module imports/default exports, desktop/mobile fixture metadata and Axe on a standalone RTL fixture. It does not mount each page or prove its production-props, permissions, responsive states or per-page WCAG compliance.
+- Exact-head CI on `b958488`: Security Audit `52622840192` passed; formatter `52622769174` passed on its code parent `b9377cb` and wrote the Oxfmt-only descendant; Tests `52622833047` was pending; MySQL 8.4 `52622836618` was in progress with migrations not yet complete. Earlier runs were cancelled by concurrent branch updates and are not accepted as passes.
+- Acceptance remains **PARTIAL / BLOCKED**. All 131 pages still need page-specific policy/tenant, real browser rendering, RTL/LTR, theme, responsive, keyboard, screen-reader and WCAG evidence.

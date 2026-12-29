@@ -699,3 +699,14 @@
 - Formatter run `52614964475` passed. Full quality run `52614974133` failed at page exporter because the unmapped-page summary read a field that had not been propagated into a copied array; fixed. Fresh tests `52615584892` and security `52615592483` are pending/in progress on current SHA `95379ba`.
 - Earlier full quality job `52613650771` on `ce3817a` completed all PHPUnit, migrations, frontend, static and OpenAPI steps successfully, but overall workflow was cancelled because optional AI/browser jobs were cancelled; not exact-current-HEAD acceptance.
 - Acceptance remains Partial/Blocked; the 131-page runtime artifact and per-page policy/browser/accessibility evidence are the next gates. No merge/rebase; PR #182 remains open; main unchanged.
+
+## Continuation — UX route provenance, target integrity and browser smoke — 2026-12-29
+
+- Branch: `development`; source HEAD at this update: `b958488a0f9f7a47e284b7cdc9198dc6353328d8`.
+- Added inherited `web`-group middleware provenance to the runtime Inertia page-route exporter; the test now asserts `SetCurrentTenant` and `SetCurrentWorkspace` are inherited by mapped page routes. This is not a substitute for authorization/tenant isolation tests.
+- Corrected route alias semantics: re-export-only page modules no longer receive synthetic duplicate Laravel route rows. They are tracked separately with their canonical component and remain explicitly classified.
+- Added a registry-driven test that checks every route Spotlight target resolves to a JSX anchor in real page/shared UI sources.
+- Added a real Chromium/Vite module-import smoke test over the 131 requested page modules, with fixture RTL metadata, desktop/mobile viewport change and Axe on the fixture. The test only imports modules; it does not render each real Inertia page or claim page-specific WCAG compliance.
+- Validation at this source head: Security Audit `52622840192` **success**; formatter `52622769174` **success** on parent `b9377cb` (current source includes only its Oxfmt descendant); Tests `52622833047` **pending**; MySQL 8.4 `52622836618` **in progress**, migration step running, test/rollback steps pending.
+- Next: inspect the fresh artifact after exact-head CI, complete route-to-policy and tenant/branch isolation assertions, render real pages with role-scoped fixtures, then perform responsive, RTL/LTR, theme, keyboard, screen-reader and WCAG 2.2 AA review. Keep the 131-page ledger Partial until those checks are evidenced.
+- `main` remains unchanged; no merge or PR integration.

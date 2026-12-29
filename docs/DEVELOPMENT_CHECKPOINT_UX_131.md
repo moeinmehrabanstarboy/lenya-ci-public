@@ -100,3 +100,13 @@
 2. Download `runtime-page-route-inventory.json`, inspect linked/unmapped counts, and close every page's Route/Policy mapping or document why no direct route applies.
 3. Add page-specific RBAC/Tenant and Browser/Axe coverage; continue the responsive, RTL/LTR, theme, keyboard and screen-reader passes.
 4. Keep acceptance ledger and this checkpoint synchronized; keep `main` unchanged; never merge PR #182 without explicit permission.
+
+## Continuation update — UX 131 route and browser gates — 2026-12-29
+
+- Latest inspected source: `b958488a0f9f7a47e284b7cdc9198dc6353328d8` on `development`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added explicit provenance for the middleware appended to Laravel's `web` group and regression assertions for current tenant/workspace context on page routes.
+- Runtime route exporter distinguishes direct Laravel page routes from module aliases; alias-only pages are not given synthetic route entries.
+- Contextual Spotlight registry now has a source-level assertion that all registered targets resolve to page/shared JSX anchors.
+- Chromium/Vite smoke harness imports the 131 requested page modules and checks their default exports; its Axe run is on a standalone fixture only. Real page rendering, data/permission fixtures, responsive states and per-page accessibility remain outstanding.
+- CI: Security Audit passed (`52622840192`); formatter passed on parent `b9377cb` and current `b958488` is its Oxfmt-only descendant (`52622769174`); Tests pending (`52622833047`); MySQL 8.4 in progress (`52622836618`), migrations still running.
+- Keep acceptance Partial / Blocked; do not merge. No main changes.

@@ -10531,3 +10531,31 @@ Six tests were added for:
 - Do not mark the 131 pages fully accepted based on route/file presence alone.
 
 No merge, rebase or change to `main` was performed.
+
+## Continuation — UX 131 route provenance and browser module gate — 2026-12-29
+
+- Checkpoint source HEAD: `b958488a0f9f7a47e284b7cdc9198dc6353328d8`; branch: `development`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or PR integration performed.
+- Runtime page-route exporter now distinguishes real direct route evidence from ES-module re-exports. Re-export aliases no longer fabricate additional Laravel routes. Alias-only pages retain an explicit canonical module link and remain visible in the unmapped evidence rather than being counted as directly routed.
+- Route evidence includes the concrete middleware appended to Laravel's `web` group, extracted from `bootstrap/app.php` in addition to the route's named/effective middleware. The page-map test now requires `SetCurrentTenant` and `SetCurrentWorkspace` in that inherited web middleware evidence. This verifies configured request context, not each controller's Policy, service-level authorization or tenant data isolation.
+- Existing runtime map assertions continue to check 131 inventory entries, route identity including parameter values, readable GET/HEAD routes, workspace authentication and the platform-admin boundary. The mapping test does not constitute a page-by-page visual or WCAG pass.
+- Added a registry-driven contextual Spotlight anchor test: the route Spotlight target registry is exported as a list and every listed target must have a matching JSX anchor in page/shared components. This is source-level coverage, not an interactive browser tour pass.
+- Added a Chromium smoke harness for all 131 inventory modules. It uses Vite module loading to import each page's default export, checks desktop/mobile fixture behavior, RTL metadata and Axe on the standalone fixture. It does **not** render each real Inertia page with production props/data and does not provide per-page browser/Axe acceptance.
+- Recent source commits include `226bc78` (inherited web middleware evidence), `b9377cb` (tenant-context assertions), and `b958488` (repository Oxfmt output).
+
+### Exact-head validation — source SHA `b958488a0f9f7a47e284b7cdc9198dc6353328d8`
+
+- Security Audit push run `52622840192`: **success**.
+- Frontend formatter run `52622769174`: **success** on source parent `b9377cba7739a5777dfed387b0862ed636a209cd`; current `b958488` is the formatter-only descendant.
+- Tests run `52622833047`: **pending**, no jobs had started at last poll.
+- MySQL 8.4 run `52622836618`: **in progress**. Container, PHP setup and Composer install succeeded; MySQL migrations were still running; complete Laravel suite and rollback/reapply were pending.
+- Earlier exact-head runs were cancelled when concurrent commits advanced `development`; cancelled jobs are not counted as passes.
+
+### Remaining acceptance
+
+- Poll the current full Tests and MySQL workflows on this SHA or a newer exact head; resolve any failure before claiming CI acceptance.
+- Inspect the fresh runtime route inventory after alias and inherited-web-middleware changes; record the exact direct-route, alias-only, legacy and unresolved counts from its artifact.
+- Extend page-level route → controller → policy/service authorization and tenant/branch isolation evidence. Do not equate middleware presence with full authorization proof.
+- Execute real Inertia page rendering in Chromium with safe fixtures and actual role/tenant props at desktop/tablet/mobile, RTL/LTR and light/dark. The module-import fixture alone is not sufficient.
+- Complete keyboard/focus, screen-reader, zoom/reflow, reduced-motion and WCAG 2.2 AA verification; keep pages Partial until evidence is page-specific.
+- Keep this checkpoint, UX ledger and assistant worklog synchronized; no changes to `main`, no merge, and no PR integration without explicit permission.
