@@ -441,6 +441,83 @@ final class PublicApiTokenAccessTest extends TestCase
         );
     }
 
+    public function test_sales_api_requires_operations_finance_and_store_module_entitlements(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Sales API module entitlements'],
+            ['name' => 'Sales API module entitlements organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Sales reader',
+            ['sales:read'],
+            null,
+        );
+
+        $fullyLicensedPlan = Plan::query()->create([
+            'code' => 'test-sales-api-fully-licensed',
+            'name' => 'Sales API Fully Licensed',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 100,
+        ]);
+        $fullyLicensedPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['operations', 'finance', 'store']],
+            ],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $fullyLicensedPlan->getKey(),
+        ]);
+
+        $url = '/api/v1/workspaces/'.$workspace->getKey().'/sales';
+        $headers = ['Authorization' => 'Bearer '.$token['token']];
+
+        $this->getJson($url, $headers)
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+
+        $withoutStorePlan = Plan::query()->create([
+            'code' => 'test-sales-api-without-store',
+            'name' => 'Sales API Without Store',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 101,
+        ]);
+        $withoutStorePlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['operations', 'finance']],
+            ],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $withoutStorePlan->getKey(),
+        ]);
+
+        $this->getJson($url, $headers)->assertForbidden();
+    }
+
     public function test_products_write_scope_is_mapped_to_workspace_write_permission(): void
     {
         $owner = User::factory()->create();

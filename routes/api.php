@@ -25,7 +25,7 @@ Route::prefix('v1')->middleware(['api.token', 'workspace.module:operations', 'th
     Route::patch('/workspaces/{workspace}/products/{product}/status', [PublicApiController::class, 'setProductStatus'])
         ->middleware('api.scope:products:write');
     Route::get('/workspaces/{workspace}/sales', [PublicApiController::class, 'sales'])
-        ->middleware('api.scope:sales:read');
+        ->middleware(['api.scope:sales:read', 'workspace.module:finance', 'workspace.module:store']);
 
     Route::post('/workspaces/{workspace}/loyalty/members', [PublicApiController::class, 'enrollLoyaltyMember'])
         ->middleware('api.scope:loyalty:write');
