@@ -196,7 +196,7 @@ $recordPageRoute = static function (
         'action' => $route->getActionName(),
         'controller' => $route->getControllerClass(),
         'controller_method' => $route->getActionMethod(),
-        'route_parameters' => $routeParameters,
+        'route_parameters' => (object) $routeParameters,
         'route_middleware' => array_map($normalizeMiddleware, $route->middleware()),
         'effective_middleware' => array_map($normalizeMiddleware, $middleware),
         'source_file' => $sourceInfo['file'],
@@ -211,7 +211,7 @@ $recordPageRoute = static function (
             ($existingRoute['name'] ?? null) === $pageRoute['name']
             && ($existingRoute['uri'] ?? null) === $pageRoute['uri']
             && ($existingRoute['action'] ?? null) === $pageRoute['action']
-            && ($existingRoute['route_parameters'] ?? []) === $routeParameters
+            && ($existingRoute['route_parameters'] ?? null) == (object) $routeParameters
         ) {
             return;
         }
@@ -283,7 +283,7 @@ foreach ($routes as $route) {
             'source_line_start' => $source['start'],
             'source_line_end' => $source['end'],
             'authorization_signals' => $authorizationSignals,
-            'route_parameters' => [],
+            'route_parameters' => (object) [],
             'mapping_confidence' => 'direct_inertia_render_in_route_action',
         ];
 
@@ -467,8 +467,12 @@ foreach ($routes as $route) {
     if (str_ends_with($route->uri(), '/operations/parties')) {
         $routeSections = ['parties'];
     } elseif (str_contains($route->uri(), '{section}')) {
-        $wheres = method_exists($route, 'wheres') ? $route->wheres() : [];
-        $sectionConstraint = is_array($wheres) ? (string) ($wheres['section'] ?? '') : '';
+        // Laravel Route exposes its where constraints as a public property;
+        // it does not provide a stable wheres() getter on the supported version.
+        $wheres = property_exists($route, 'wheres') && is_array($route->wheres)
+            ? $route->wheres
+            : [];
+        $sectionConstraint = (string) ($wheres['section'] ?? '');
         preg_match_all('/[a-z][a-z-]*/', $sectionConstraint, $constraintValues);
         $routeSections = $constraintValues[0] ?? [];
     }
