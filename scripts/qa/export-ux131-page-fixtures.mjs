@@ -77,33 +77,77 @@ function resolveDefaultExportType(sourceFile) {
     return checker.getTypeOfSymbolAtLocation(resolvedExport, sourceFile);
 }
 
-function findUsePagePropsType(sourceFile) {
-    let candidate = null;
+function resolveReferencedType(typeNode, sourceFile) {
+    if (!typeNode) return null;
+
+    const type = checker.getTypeFromTypeNode(typeNode);
+    const symbol =
+        ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName)
+            ? checker.getSymbolAtLocation(typeNode.typeName)
+            : null;
+    const isLocalDeclaration = Boolean(
+        symbol?.declarations?.some(
+            (declaration) => declaration.getSourceFile() === sourceFile,
+        ),
+    );
+
+    if (
+        type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown) ||
+        (!isLocalDeclaration && ts.isTypeReferenceNode(typeNode))
+    ) {
+        return null;
+    }
+
+    return type;
+}
+
+function isPagePropsExpression(expression) {
+    return (
+        ts.isPropertyAccessExpression(expression) &&
+        expression.name.text === 'props'
+    );
+}
+
+function findPagePropsType(sourceFile) {
+    const candidates = [];
+    let genericUsePageType = null;
 
     function visit(node) {
         if (
+            ts.isAsExpression(node) ||
+            ts.isTypeAssertionExpression(node)
+        ) {
+            if (isPagePropsExpression(node.expression)) {
+                const type = resolveReferencedType(node.type, sourceFile);
+
+                if (type) {
+                    const typeName = ts.isTypeReferenceNode(node.type) &&
+                        ts.isIdentifier(node.type.typeName)
+                        ? node.type.typeName.text
+                        : 'inline-page-props';
+
+                    candidates.push({
+                        type,
+                        name: typeName,
+                        inference: 'page-props-type-assertion',
+                        score: typeName === 'Props' || typeName.endsWith('Props')
+                            ? 100
+                            : 80,
+                    });
+                }
+            }
+        }
+
+        if (
             ts.isCallExpression(node) &&
             ts.isIdentifier(node.expression) &&
-            node.expression.text === 'usePage'
+            node.expression.text === 'usePage' &&
+            node.typeArguments?.length
         ) {
-            if (node.typeArguments?.length) {
-                candidate = checker.getTypeFromTypeNode(
-                    node.typeArguments[0],
-                );
-            }
-
-            let parent = node.parent;
-
-            while (parent && !ts.isStatement(parent)) {
-                if (
-                    ts.isAsExpression(parent) ||
-                    ts.isTypeAssertionExpression(parent)
-                ) {
-                    candidate = checker.getTypeFromTypeNode(parent.type);
-                }
-
-                parent = parent.parent;
-            }
+            genericUsePageType = resolveReferencedType(
+                node.typeArguments[0],
+                sourceFile,
+            );
         }
 
         ts.forEachChild(node, visit);
@@ -111,7 +155,20 @@ function findUsePagePropsType(sourceFile) {
 
     visit(sourceFile);
 
-    return candidate;
+    candidates.sort((left, right) => right.score - left.score);
+
+    if (candidates.length > 0) {
+        return candidates[0];
+    }
+
+    if (genericUsePageType) {
+        return {
+            type: genericUsePageType,
+            inference: 'typed-usePage-props',
+        };
+    }
+
+    return null;
 }
 
 function propsTypeForPage(sourceFile) {
@@ -144,15 +201,12 @@ function propsTypeForPage(sourceFile) {
         }
     }
 
-    const usePageType = findUsePagePropsType(sourceFile);
+    const pagePropsType = findPagePropsType(sourceFile);
 
-    if (
-        usePageType &&
-        !(usePageType.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown))
-    ) {
+    if (pagePropsType) {
         return {
-            type: usePageType,
-            inference: 'typed-usePage-props',
+            type: pagePropsType.type,
+            inference: pagePropsType.inference,
         };
     }
 
@@ -166,6 +220,7 @@ function sampleStringValue(propertyName) {
     const key = propertyName.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
 
     if (/(?:email|e_mail)/u.test(key)) return 'ux131@example.test';
+    if (/(?:time_?zone|timezone)$/u.test(key)) return 'Asia/Tehran';
     if (/(?:phone|mobile|telephone|tel)/u.test(key)) return '+989120000000';
     if (/(?:url|href|website|avatar|image)/u.test(key)) return '/__ux131_fixture/sample';
     if (/(?:created_at|updated_at|deleted_at|verified_at|starts_at|ends_at|scheduled_at|published_at|expires_at|_timestamp|date_time)/u.test(key)) {
@@ -379,7 +434,7 @@ const output = {
     schema_version: 1,
     scope_page_count: inventoryPages.length,
     generated_at: new Date().toISOString(),
-    fixture_source: 'TypeScript component parameter and typed usePage declarations',
+    fixture_source: 'TypeScript component parameters, page.props type assertions and typed usePage declarations',
     inference_counts: inferenceCounts,
     pages,
 };
