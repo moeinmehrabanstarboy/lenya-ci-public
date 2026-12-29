@@ -1402,3 +1402,11 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Current blockers: fix scanner frontend contracts and the two branch-transfer integration regressions; then require frontend build and rerun browser after relevant changes. Device-level USB/Bluetooth and real camera checks plus owner-side WAMP acceptance are not recorded.
 - Branch comparison to current `development` `1bdb40f769169109ce6d9c141a4af888b702b05b`: **454 ahead / 315 behind**, diverged from merge base `750458485f80ac9a5798574208905e6bccbc0843`. PR #181 remains open against `main`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; neither `main` nor `development` was changed. No rebase, merge or PR retarget/merge.
 - NEXT: fix actual scanner frontend failures (do not weaken assertions), resolve transfer-page locale/touch-target regression, get all 847 frontend contracts green, run frontend build and final browser/device/WAMP acceptance; reconcile branch divergence only under the repository's merge/rebase permissions.
+
+
+## Latest reference refresh after concurrent development advance — 2026-12-29
+
+- Scanner branch before this documentation-only refresh: `e215f54adb08ca31f4c657e1a64bc5af1885bf3c`.
+- Latest observed `development`: `dfae0e447e4f1d3a1a1491c4326a34b340f0a651`; latest observed protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest comparison to `development`: `455 ahead / 322 behind`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. `development` advanced independently during status reporting; no changes were made to it.
+- Weighted scanner implementation/acceptance progress remains **79/100**. Current blocking evidence remains: 814/847 frontend contracts pass and 33 fail; frontend build skipped; MySQL/security pass; browser 3/3 pass on the prior runtime-equivalent commit; physical/WAMP and integration reconciliation remain outstanding.
