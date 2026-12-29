@@ -300,11 +300,6 @@ const manufacturingPage = readFileSync(
 );
 
 
-const manufacturingRoutes = readFileSync(
-    new URL('../../../routes/manufacturing.php', import.meta.url),
-    'utf8',
-);
-
 test('manufacturing scanner resolves reserved stock materials from the current order only', () => {
     assert.match(manufacturingService, /resolveOrderMaterialScan/);
     assert.match(manufacturingService, /materials\.production_order_id/);

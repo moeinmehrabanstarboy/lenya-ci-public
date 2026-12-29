@@ -1259,3 +1259,13 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - The prior browser run was still in its Vite fixture-startup phase; this exact-head workflow revision must verify the improved readiness gate.
 - `development` remains `63d9145800032df5f7ef6060d8515848bd9a6650`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
 - NEXT: inspect browser execution, SQLite, MySQL and security results.
+
+
+## Universal Scanner — duplicate test binding cleanup — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `1fb61a420fa60e5b034c28ba09ce2a92a36cb738`.
+- Removed the second top-level `manufacturingRoutes` declaration from `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`. The route fixture is now loaded exactly once and all manufacturing tests continue to reuse it.
+- Root cause of the shared static-quality failure was confirmed by GitHub Actions: `Identifier manufacturingRoutes has already been declared` in this test file. The previous run reported one error and 124 existing warnings across 416 files.
+- Full SQLite PHPUnit on parent `7714c56b5d7be4805eaf0e544ba574539ecc5b02` passed; later CI revalidation remains pending.
+- `development` and `main` remain untouched; no merge or PR retargeting occurred.
+- NEXT: rerun exact-head static quality, PHPUnit, MySQL and scanner browser acceptance.
