@@ -78,6 +78,45 @@ after(async () => {
     await browser?.close();
 });
 
+function resolveFixtureRoute(routePage, aliasPage) {
+    const route =
+        routePage?.routes?.[0] ??
+        aliasPage?.routes?.[0] ??
+        null;
+
+    if (!route?.uri) {
+        return null;
+    }
+
+    const parameters = route.route_parameters ?? {};
+    const path = route.uri
+        .replace(/^\\/+|\\/+$/g, '')
+        .replace(/\\{([^}?]+)(\\?)?\\}/g, (placeholder, key, optional) => {
+            const value = parameters[key];
+
+            if (value !== undefined && value !== null && String(value) !== '') {
+                return encodeURIComponent(String(value));
+            }
+
+            if (key === 'workspace' || key === 'branch' || key === 'tenant') {
+                return '131';
+            }
+
+            if (
+                key === 'page' &&
+                route.name === 'workspaces.store.vertical'
+            ) {
+                return 'customers';
+            }
+
+            return optional ? '' : '131';
+        })
+        .replace(/\\/+/g, '/')
+        .replace(/\\/$/g, '');
+
+    return '/' + path;
+}
+
 function axeSummary(results) {
     return {
         passes: results.passes.length,
@@ -214,10 +253,24 @@ it(
                         })),
                     };
 
+                    const aliasPage = routePage.module_alias_of
+                        ? routeInventory.pages.find(
+                              (candidate) =>
+                                  candidate.component ===
+                                  routePage.module_alias_of,
+                          )
+                        : null;
+                    const routeUrl = resolveFixtureRoute(
+                        routePage,
+                        aliasPage,
+                    );
                     const url = new URL(fixtureUrl);
                     url.searchParams.set('page', pagePath);
                     url.searchParams.set('dir', 'rtl');
                     url.searchParams.set('theme', 'light');
+                    if (routeUrl) {
+                        url.searchParams.set('url', routeUrl);
+                    }
 
                     await page.setViewportSize({
                         width: 1440,
