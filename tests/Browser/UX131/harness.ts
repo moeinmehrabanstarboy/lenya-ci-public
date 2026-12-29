@@ -1,5 +1,10 @@
 import { createInertiaApp } from '@inertiajs/react';
-import { Component, type ReactNode } from 'react';
+import {
+    Component,
+    createElement,
+    type ComponentType,
+    type ReactNode,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 
 import '/resources/css/app.css';
@@ -51,12 +56,12 @@ class PageRenderBoundary extends Component<BoundaryProps, BoundaryState> {
         };
     }
 
-    render() {
+    render(): ReactNode {
         if (this.state.error) {
-            return (
-                <div role="alert" data-ux131-render-error>
-                    {this.state.error}
-                </div>
+            return createElement(
+                'div',
+                { role: 'alert', 'data-ux131-render-error': '' },
+                this.state.error,
             );
         }
 
@@ -126,10 +131,7 @@ async function mountPage(): Promise<void> {
 
     const pageModule = await pageModuleLoader();
 
-    if (
-        pageModule.default === undefined ||
-        pageModule.default === null
-    ) {
+    if (pageModule.default === undefined || pageModule.default === null) {
         throw new Error('The page module has no default React export: ' + pagePath);
     }
 
@@ -181,9 +183,14 @@ async function mountPage(): Promise<void> {
         progress: false,
         setup({ el, App, props }) {
             createRoot(el).render(
-                <PageRenderBoundary pagePath={pagePath}>
-                    <App {...props} />
-                </PageRenderBoundary>,
+                createElement(
+                    PageRenderBoundary,
+                    { pagePath },
+                    createElement(
+                        App as ComponentType<Record<string, unknown>>,
+                        props as Record<string, unknown>,
+                    ),
+                ),
             );
 
             requestAnimationFrame(() => {
@@ -214,8 +221,10 @@ void mountPage().catch((error: unknown) => {
     const rootElement = document.getElementById('app');
 
     if (rootElement) {
-        rootElement.innerHTML =
-            '<div role="alert" data-ux131-render-error></div>';
-        rootElement.firstElementChild!.textContent = message;
+        const alert = document.createElement('div');
+        alert.setAttribute('role', 'alert');
+        alert.setAttribute('data-ux131-render-error', '');
+        alert.textContent = message;
+        rootElement.replaceChildren(alert);
     }
 });
