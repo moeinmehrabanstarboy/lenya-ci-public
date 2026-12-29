@@ -34,6 +34,19 @@ class ProcurementPolicyTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_disabled_account_cannot_configure_procurement_policy_through_service(): void
+    {
+        [$owner, , $workspace] = $this->businessWorkspace();
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(WorkspaceProcurementService::class)->configurePolicy($workspace, $owner, [
+            'approval_steps' => [['role' => 'manager']],
+            'require_budget' => true,
+        ]);
+    }
+
     public function test_procurement_schema_and_named_routes_are_registered(): void
     {
         foreach ([

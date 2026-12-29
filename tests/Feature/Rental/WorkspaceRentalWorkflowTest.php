@@ -38,6 +38,21 @@ class WorkspaceRentalWorkflowTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_disabled_account_cannot_create_rental_asset_through_service(): void
+    {
+        [$owner, , $workspace, $branch] = $this->rentalWorkspace('کاربر غیرفعال اجاره');
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(WorkspaceRentalService::class)->createAsset(
+            $workspace,
+            $branch,
+            $owner,
+            $this->assetData('RENT-DISABLED-001'),
+        );
+    }
+
     public function test_owner_can_open_rental_page_register_asset_and_replay_booking_without_double_reserving(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('ثبت دارایی و رزرو');

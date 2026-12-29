@@ -183,6 +183,12 @@ class FinancialAccountAuthorization
 
     private function membershipRole(Workspace $workspace, Tenant $tenant, User $user): string
     {
+        if ($user->disabled_at !== null) {
+            throw new AuthorizationException(
+                'An active account is required to access financial information.'
+            );
+        }
+
         if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
             throw new AuthorizationException(
                 'The active Tenant context does not match the authorized Workspace.'

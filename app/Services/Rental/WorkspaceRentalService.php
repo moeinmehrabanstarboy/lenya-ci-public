@@ -2411,6 +2411,10 @@ final class WorkspaceRentalService
 
     private function context(Workspace $workspace, Branch $branch, User $actor, bool $write): array
     {
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access Rental.');
+        }
+
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())

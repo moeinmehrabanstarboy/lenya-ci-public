@@ -27,6 +27,21 @@ class WorkspaceFixedAssetTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_disabled_account_cannot_register_fixed_asset_through_service(): void
+    {
+        [$owner, , $workspace] = $this->businessWorkspace();
+        $branch = $this->branch($workspace, $owner, 'شعبه آزمون حساب غیرفعال', 'ASSET-DISABLED', true);
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(WorkspaceFixedAssetService::class)->create(
+            $workspace,
+            $owner,
+            $this->assetData($branch),
+        );
+    }
+
     public function test_owner_can_register_transfer_and_dispose_an_asset_with_immutable_history(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();

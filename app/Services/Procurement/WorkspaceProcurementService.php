@@ -2311,6 +2311,10 @@ final class WorkspaceProcurementService
         string $permission,
         bool $write = true,
     ): array {
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access Procurement.');
+        }
+
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
