@@ -942,32 +942,6 @@ class StoreVerticalRoutesTest extends TestCase
             'هزینه خدمات شعبه',
         );
 
-        $finance = app(BusinessFinancialIntegrationService::class);
-        $paymentPayload = [
-            'amount' => '4.0000',
-            'financial_account_id' => $account->getKey(),
-            'category_id' => $category->getKey(),
-            'idempotency_key' => 'branch-payment-replay-key-0001',
-            'note' => 'پرداخت ثبت‌شده برای شعبه دیگر',
-        ];
-        $paymentId = $finance->recordPurchasePayment(
-            $workspace->getKey(),
-            $purchaseOrderId,
-            $owner,
-            $paymentPayload,
-        );
-        $reversalPayload = [
-            'reason' => 'برگشت پرداخت ثبت‌شده شعبه سفارش',
-            'idempotency_key' => 'branch-payment-reversal-key-001',
-        ];
-        $reversalId = $finance->reversePurchasePayment(
-            $workspace->getKey(),
-            $purchaseOrderId,
-            $paymentId,
-            $owner,
-            $reversalPayload,
-        );
-
         $branchManager = User::factory()->create();
         $tenant->users()->attach($branchManager->getKey(), ['role' => 'member']);
         DB::table('workspace_roles')->insert([
@@ -989,6 +963,47 @@ class StoreVerticalRoutesTest extends TestCase
             'status' => 'active',
         ]);
         app(ManageBranchMembers::class)->add(
+            $orderBranch,
+            $owner,
+            (int) $branchManager->getKey(),
+            'branch_manager',
+        );
+
+        $finance = app(BusinessFinancialIntegrationService::class);
+        $paymentPayload = [
+            'amount' => '4.0000',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $category->getKey(),
+            'idempotency_key' => 'branch-payment-replay-key-0001',
+            'note' => 'پرداخت ثبت‌شده برای شعبه دیگر',
+        ];
+        $paymentId = $finance->recordPurchasePayment(
+            $workspace->getKey(),
+            $purchaseOrderId,
+            $branchManager,
+            $paymentPayload,
+        );
+        $reversalPayload = [
+            'reason' => 'برگشت پرداخت ثبت‌شده شعبه سفارش',
+            'idempotency_key' => 'branch-payment-reversal-key-001',
+        ];
+        $reversalId = $finance->reversePurchasePayment(
+            $workspace->getKey(),
+            $purchaseOrderId,
+            $paymentId,
+            $branchManager,
+            $reversalPayload,
+        );
+
+        // The same actor later loses access to the order branch but retains
+        // finance/operations permissions and membership in the other branch.
+        DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $branchManager->getKey())
+            ->where('branch_id', $orderBranch->getKey())
+            ->delete();
+        app(ManageBranchMembers::class)->add(
             $assignedBranch,
             $owner,
             (int) $branchManager->getKey(),
@@ -1008,7 +1023,7 @@ class StoreVerticalRoutesTest extends TestCase
                 $branchManager,
                 $paymentPayload,
             );
-            $this->fail('A branch manager must not retrieve another branch payment through idempotent replay.');
+            $this->fail('A branch manager whose branch access changed must not replay a payment outside the newly assigned branch.');
         } catch (AuthorizationException) {
             $this->assertSame(1, DB::table('operations_purchase_payments')
                 ->where('tenant_id', $tenant->getKey())
@@ -1025,7 +1040,7 @@ class StoreVerticalRoutesTest extends TestCase
                 $branchManager,
                 $reversalPayload,
             );
-            $this->fail('A branch manager must not retrieve another branch reversal through idempotent replay.');
+            $this->fail('A branch manager whose branch access changed must not replay a reversal outside the newly assigned branch.');
         } catch (AuthorizationException) {
             $this->assertSame(1, DB::table('ledger_entries')
                 ->where('tenant_id', $tenant->getKey())
