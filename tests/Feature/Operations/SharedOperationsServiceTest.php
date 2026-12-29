@@ -9269,12 +9269,17 @@ class SharedOperationsServiceTest extends TestCase
             ->get(['side', 'amount']);
 
         $this->assertCount(3, $cashLedgerLines);
-        $this->assertSame('8.0000', $this->sumDecimalValues(
-            $cashLedgerLines->where('side', 'debit')->pluck('amount'),
-        ));
-        $this->assertSame('2.0000', $this->sumDecimalValues(
-            $cashLedgerLines->where('side', 'credit')->pluck('amount'),
-        ));
-    }
+        $debitTotal = '0.0000';
+        $creditTotal = '0.0000';
+        foreach ($cashLedgerLines as $line) {
+            if ($line->side === 'debit') {
+                $debitTotal = Decimal::add($debitTotal, (string) $line->amount);
+            } else {
+                $creditTotal = Decimal::add($creditTotal, (string) $line->amount);
+            }
+        }
 
+        $this->assertSame('8.0000', $debitTotal);
+        $this->assertSame('2.0000', $creditTotal);
+    }
 }
