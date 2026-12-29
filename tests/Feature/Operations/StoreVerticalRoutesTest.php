@@ -1169,6 +1169,58 @@ class StoreVerticalRoutesTest extends TestCase
         $this->assertSame('expense', $original->type);
         $this->assertSame('4.0000', Decimal::add('0.0000', (string) $original->amount));
 
+        // Replaying the persisted payment remains valid after its historical
+        // bank account is deactivated; a new payment on that account is refused.
+        DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $account->id)
+            ->update(['is_active' => false, 'updated_at' => now()]);
+        $ledgerCountBeforeInactivePaymentRetry = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.store.purchase-payments.store', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+            ]), [
+                'amount' => '4.0000',
+                'financial_account_id' => $account->id,
+                'category_id' => $category->id,
+                'idempotency_key' => 'purchase-service-payment-0001',
+                'note' => 'پرداخت نخست',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($ledgerCountBeforeInactivePaymentRetry, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.store.purchase-payments.store', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+            ]), [
+                'amount' => '1.0000',
+                'financial_account_id' => $account->id,
+                'category_id' => $category->id,
+                'idempotency_key' => 'purchase-service-payment-new-inactive-account-0001',
+                'note' => 'پرداخت تازه با حساب غیرفعال',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('financial_account_id');
+
+        $this->assertSame($ledgerCountBeforeInactivePaymentRetry, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->id])
             ->post(route('workspaces.store.purchase-payments.reverse', [
@@ -1260,18 +1312,6 @@ class StoreVerticalRoutesTest extends TestCase
                 ->where('purchase_order_id', $order->id)
                 ->count(),
         );
-
-        // Exact compensation replay must remain available after the historical
-        // cash/bank account is deactivated; no new posting is made on this path.
-        DB::table('financial_accounts')
-            ->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)
-            ->where('id', $account->id)
-            ->update(['is_active' => false, 'updated_at' => now()]);
-        $ledgerCountBeforeInactiveAccountReplay = DB::table('ledger_entries')
-            ->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)
-            ->count();
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->id])
