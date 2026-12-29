@@ -98,7 +98,9 @@ jobs:
         run: php artisan test
 
       - name: Verify latest MySQL migrations roll back and reapply
-        if: always()
+        # Do not mutate a database after a newer push cancelled the test process.
+        # Ordinary test failures still run this migration lifecycle check.
+        if: ${{ !cancelled() }}
         run: |
           php artisan migrate:rollback --step=3 --force
           php artisan migrate --force
