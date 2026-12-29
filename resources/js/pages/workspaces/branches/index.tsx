@@ -195,7 +195,7 @@ export default function WorkspaceBranches({
         healthy:
             'border-emerald-500/25 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
         warning:
-            'border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+            'border-amber-500/25 bg-amber-500/5 text-amber-800 dark:text-amber-300',
         critical:
             'border-rose-500/25 bg-rose-500/5 text-rose-700 dark:text-rose-300',
     }[activeTone];
@@ -214,7 +214,7 @@ export default function WorkspaceBranches({
     const quotaToneClasses = {
         healthy: 'border-border/70 bg-muted/40 text-muted-foreground',
         warning:
-            'border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+            'border-amber-500/25 bg-amber-500/5 text-amber-800 dark:text-amber-300',
         critical:
             'border-rose-500/25 bg-rose-500/5 text-rose-700 dark:text-rose-300',
     }[quotaTone];
@@ -946,7 +946,7 @@ export default function WorkspaceBranches({
                                             0) && (
                                         <p
                                             role="alert"
-                                            className="text-sm text-destructive"
+                                            className="text-sm text-destructive dark:text-destructive-foreground"
                                         >
                                             {translate(
                                                 locale,
@@ -1245,7 +1245,7 @@ export default function WorkspaceBranches({
                                 {!replacementBranches.some(
                                     (branch) => branch.id !== pendingDelete.id,
                                 ) && (
-                                    <p className="text-sm text-destructive">
+                                    <p className="text-sm text-destructive dark:text-destructive-foreground">
                                         {translate(
                                             locale,
                                             'branch.management.replacementEmpty',
