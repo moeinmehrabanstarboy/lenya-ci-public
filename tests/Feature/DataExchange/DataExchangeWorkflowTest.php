@@ -92,6 +92,123 @@ final class DataExchangeWorkflowTest extends TestCase
         }
     }
 
+
+    public function test_background_export_is_failed_when_its_owner_account_is_disabled(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Disabled export owner');
+        $workspaceId = (int) $workspace->getKey();
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'disabled-owner-export-0001',
+        );
+
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $exports->build($exportId);
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'failed',
+            'file_path' => null,
+        ]);
+        Storage::disk('local')->assertDirectoryEmpty(
+            'data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports',
+        );
+    }
+
+    public function test_import_preparation_is_rejected_when_its_owner_account_is_disabled(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Disabled import preparation owner');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+        $importId = $this->uploadPartyImport(
+            $owner,
+            $workspaceId,
+            'disabled-owner-import-prepare-0001',
+        );
+
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            $imports->prepare($importId);
+            $this->fail('A queued import must not process after its owner account is disabled.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('data_imports', [
+                'id' => $importId,
+                'status' => 'failed',
+            ]);
+            $this->assertDatabaseMissing('data_import_rows', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'import_id' => $importId,
+            ]);
+        }
+    }
+
+    public function test_import_processing_is_rejected_when_its_owner_account_is_disabled(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Disabled import processing owner');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+        $importId = $this->uploadPartyImport(
+            $owner,
+            $workspaceId,
+            'disabled-owner-import-process-0001',
+        );
+
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $imports->prepare($importId);
+        app(CurrentTenant::class)->set($tenant);
+        $imports->confirm($workspaceId, $importId, $owner);
+
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            $imports->process($importId);
+            $this->fail('A queued import must not write records after its owner account is disabled.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('data_imports', [
+                'id' => $importId,
+                'status' => 'failed',
+            ]);
+            $this->assertDatabaseMissing('operations_parties', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'name' => 'Ada Customer',
+            ]);
+        }
+    }
+
     public function test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
     {
         Storage::fake('local');

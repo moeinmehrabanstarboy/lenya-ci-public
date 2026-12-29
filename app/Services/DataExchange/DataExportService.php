@@ -879,7 +879,7 @@ final class DataExportService
                 ->first();
             $actor = User::query()->find((int) $export->created_by);
 
-            if (! $workspace || ! $actor || ! $workspace->isBusiness() || $workspace->isArchived()) {
+            if (! $workspace || ! $actor || $actor->disabled_at !== null || ! $workspace->isBusiness() || $workspace->isArchived()) {
                 throw new AuthorizationException('فضای کاری یا مالک خروجی دیگر معتبر نیست.');
             }
 

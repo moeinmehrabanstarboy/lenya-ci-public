@@ -1496,7 +1496,7 @@ final class DataImportService
                 ->first();
             $actor = User::query()->find((int) $import->created_by);
 
-            if (! $workspace || ! $actor || ! $workspace->isBusiness() || $workspace->isArchived()) {
+            if (! $workspace || ! $actor || $actor->disabled_at !== null || ! $workspace->isBusiness() || $workspace->isArchived()) {
                 throw new AuthorizationException('فضای کاری یا مالک Import دیگر معتبر نیست.');
             }
 
