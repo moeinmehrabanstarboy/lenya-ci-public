@@ -97,13 +97,81 @@ class BankReconciliationTest extends TestCase
                 'idempotency_key' => 'bank-payable-reversal-payment-01',
             ],
         );
+        $reversalReason = 'برگشت پرداخت تأمین‌کننده به حساب بانکی';
+        $reversalKey = 'bank-payable-reversal-idempotency-01';
         $reversalJournalId = $documents->reversePayablePayment(
             (int) $workspace->getKey(),
             $payableId,
             $paymentId,
             $owner,
-            'برگشت پرداخت تأمین‌کننده به حساب بانکی',
-            'bank-payable-reversal-idempotency-01',
+            $reversalReason,
+            $reversalKey,
+        );
+
+        $ledgerEntryCountAfterReversal = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $paymentCountAfterReversal = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payableId)
+            ->count();
+
+        $this->assertSame(
+            $reversalJournalId,
+            $documents->reversePayablePayment(
+                (int) $workspace->getKey(),
+                $payableId,
+                $paymentId,
+                $owner,
+                $reversalReason,
+                $reversalKey,
+            ),
+        );
+
+        try {
+            $documents->reversePayablePayment(
+                (int) $workspace->getKey(),
+                $payableId,
+                $paymentId,
+                $owner,
+                'تغییر دلیل برگشت پرداخت برای آزمون',
+                $reversalKey,
+            );
+            $this->fail('A reversal idempotency key must not replay a different reason.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            $documents->reversePayablePayment(
+                (int) $workspace->getKey(),
+                $payableId,
+                $paymentId,
+                $owner,
+                $reversalReason,
+                'bank-payable-reversal-idempotency-02',
+            );
+            $this->fail('A payment must not be reversed twice under another idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payment', $exception->errors());
+        }
+
+        $this->assertSame(
+            $ledgerEntryCountAfterReversal,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+        $this->assertSame(
+            $paymentCountAfterReversal,
+            DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('payable_id', $payableId)
+                ->count(),
         );
 
         $payment = DB::table('financial_payable_payments')

@@ -410,17 +410,11 @@ void test('all seven operations sections share the simplified responsive workspa
 });
 
 
-void test('store purchase payments expose reason-required reversal and preserve original ledger evidence', async () => {
-    const page = await readSource(
-        '../../../resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
-    );
-    const service = await readSource(
-        '../../../app/Services/Operations/BusinessFinancialIntegrationService.php',
-    );
-    const controller = await readSource(
-        '../../../app/Http/Controllers/Workspaces/BusinessFinancialIntegrationController.php',
-    );
-    const routes = await readSource('../../../routes/business-finance.php');
+void test('store purchase payments expose reason-required reversal and preserve original ledger evidence', () => {
+    const page = source('resources/js/pages/verticals/store/live/purchase-payments/index.tsx');
+    const service = source('app/Services/Operations/BusinessFinancialIntegrationService.php');
+    const controller = source('app/Http/Controllers/Workspaces/BusinessFinancialIntegrationController.php');
+    const routes = source('routes/business-finance.php');
 
     assert.ok(page.includes('function reverse(order: PurchaseOrder, payment: Payment)'));
     assert.ok(page.includes('reason,'));

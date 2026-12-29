@@ -10,6 +10,7 @@ const [
     routes,
     navigation,
     controller,
+    capacityMetrics,
     command,
     tenantMiddleware,
     workspaceMiddleware,
@@ -21,6 +22,7 @@ const [
     readSource(
         '../../../app/Http/Controllers/PlatformAdmin/PlatformAdminDashboardController.php',
     ),
+    readSource('../../../app/Services/PlatformAdmin/PlatformAdminCapacityMetrics.php'),
     readSource('../../../app/Console/Commands/SetupLocalPlatformAdmin.php'),
     readSource('../../../app/Http/Middleware/SetCurrentTenant.php'),
     readSource('../../../app/Http/Middleware/SetCurrentWorkspace.php'),
@@ -128,7 +130,7 @@ void test('platform dashboard surfaces stale retention runs and unavailable queu
     assert.ok(dashboard.includes('overview.retention_runs.media.is_stale'));
     assert.ok(dashboard.includes('overview.retention_runs.intelligence.is_stale'));
     assert.ok(dashboard.includes('رویدادهای Intelligence پاک‌سازی‌شده'));
-    assert.ok(dashboard.includes("'platform_intelligence_events'"));
+    assert.ok(capacityMetrics.includes("'intelligence' => 'platform_intelligence_events'"));
     assert.ok(dashboard.includes('وضعیت صف اجرا'));
     assert.ok(dashboard.includes('مقدار صفر فرض نشده است'));
 });
