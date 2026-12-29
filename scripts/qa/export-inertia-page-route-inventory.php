@@ -77,6 +77,10 @@ $reflectAction = static function (Route $route): \ReflectionFunction|\Reflection
             return new \ReflectionMethod($uses[0], $uses[1]);
         }
 
+        if (is_object($uses) && is_callable($uses)) {
+            return new \\ReflectionMethod($uses, '__invoke');
+        }
+
         if (is_string($uses) && str_contains($uses, '@')) {
             [$class, $method] = explode('@', $uses, 2);
 
@@ -184,7 +188,7 @@ foreach ($routes as $route) {
                     'signal' => $signalName,
                     'line' => $source['start'] + substr_count(
                         substr($source['source'], 0, $signalMatch[1]),
-                        "\\n",
+                        "\n",
                     ),
                 ];
             }
