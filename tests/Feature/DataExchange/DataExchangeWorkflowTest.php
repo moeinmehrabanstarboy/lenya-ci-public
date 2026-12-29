@@ -596,6 +596,101 @@ final class DataExchangeWorkflowTest extends TestCase
         }
     }
 
+    public function test_preparation_stops_before_next_batch_when_module_entitlement_is_revoked(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Prepared batch module entitlement revocation');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+
+        $lines = ['name,type,email'];
+        for ($row = 1; $row <= 501; $row++) {
+            $lines[] = sprintf(
+                'Prepared Customer %03d,customer,prepared-%03d@example.test',
+                $row,
+                $row,
+            );
+        }
+
+        $importId = $imports->upload(
+            $workspaceId,
+            $owner,
+            UploadedFile::fake()->createWithContent(
+                'parties.csv',
+                implode("\n", $lines)."\n",
+            ),
+            'parties',
+            'prepared-batch-entitlement-revocation-0001',
+        );
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+
+        $financeOnlyPlan = Plan::query()->create([
+            'code' => 'test-prepared-batch-finance-only',
+            'name' => 'Prepared Batch Finance Only',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 103,
+        ]);
+        $financeOnlyPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['finance']],
+            ],
+        ]);
+
+        $revoked = false;
+        DB::listen(function ($query) use ($tenant, $financeOnlyPlan, &$revoked): void {
+            $sql = strtolower(ltrim((string) $query->sql));
+
+            if (! $revoked
+                && str_starts_with($sql, 'insert into')
+                && str_contains($sql, 'data_import_rows')) {
+                $tenant->subscription()->firstOrFail()->update([
+                    'plan_id' => $financeOnlyPlan->getKey(),
+                ]);
+                $revoked = true;
+            }
+        });
+
+        try {
+            $imports->prepare($importId);
+            $this->fail('Import preparation must stop when its module entitlement is revoked between row batches.');
+        } catch (AuthorizationException) {
+            $this->assertTrue($revoked, 'The fixture must revoke the entitlement after the first prepared batch.');
+            $this->assertDatabaseHas('data_imports', [
+                'id' => $importId,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'status' => 'failed',
+            ]);
+            $this->assertSame(
+                500,
+                DB::table('data_import_rows')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspaceId)
+                    ->where('import_id', $importId)
+                    ->count(),
+            );
+        } finally {
+            // Keep the query listener inert for the remainder of this test process.
+            $revoked = true;
+        }
+    }
+
     public function test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
     {
         Storage::fake('local');

@@ -3406,3 +3406,12 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Current implementation parent: `51b51ea55856e6a006a6b3f4a21b882de203bbf7`. Exact-head CI for the follow-on commit is pending/running; do not infer success until the corresponding run completes.
 - Current read-only observation of `development`: `2ac75997704d49364302956ec4e9345139fa0374`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
 - No local PHP, Composer, Node, MySQL, WAMP or browser execution is available in this session. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.
+
+ 
+## Data Exchange prepared-batch entitlement revocation — 2026-12-29
+
+- Added `test_preparation_stops_before_next_batch_when_module_entitlement_is_revoked`: a 501-row Import revokes its Operations/Inventory entitlement after the first 500 prepared rows are persisted. The next batch must fail, the Import must remain failed rather than validated, and the 501st row must not be persisted.
+- This complements the mid-job execution regression, which revokes entitlement after the first imported row and verifies that the next business row is not written.
+- Implementation parent: `3cab8cf8c827a4cad782c418e7392e908495b40f`. Exact-head CI is pending/running after this follow-up; no pass is inferred.
+- Current read-only observation of `development`: `5d8ecdbd4cf0d64d9bd011c81640e24a49c75613`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
+- No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.
