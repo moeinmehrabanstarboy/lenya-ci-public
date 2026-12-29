@@ -3,7 +3,7 @@
 use App\Http\Controllers\Workspaces\SmsController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/sms')->group(function (): void {
+Route::middleware([...$dashboardMiddleware, 'workspace.module:operations'])->prefix('/workspaces/{workspace}/sms')->group(function (): void {
     Route::get('/', [SmsController::class, 'index'])->name('workspaces.sms.index');
     Route::patch('/settings', [SmsController::class, 'settings'])->middleware('throttle:10,1')->name('workspaces.sms.settings');
     Route::post('/templates', [SmsController::class, 'storeTemplate'])->middleware('throttle:20,1')->name('workspaces.sms.templates.store');

@@ -297,10 +297,16 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
             ->get(route('workspaces.loyalty.index', $workspace))
             ->assertForbidden();
 
-        $this->actingAs($owner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('workspaces.api-tokens.index', $workspace))
-            ->assertForbidden();
+        foreach ([
+            'workspaces.api-tokens.index',
+            'workspaces.sms.index',
+            'workspaces.webhooks.index',
+        ] as $routeName) {
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route($routeName, $workspace))
+                ->assertForbidden();
+        }
     }
 
     public function test_finance_workspace_routes_reject_plans_without_finance_module_entitlement(): void

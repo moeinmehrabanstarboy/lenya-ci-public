@@ -109,6 +109,20 @@ final class IndustryPackRegistryTest extends TestCase
             'workspaces.api-tokens.index',
             'workspaces.api-tokens.store',
             'workspaces.api-tokens.destroy',
+            'workspaces.sms.index',
+            'workspaces.sms.settings',
+            'workspaces.sms.templates.store',
+            'workspaces.sms.templates.update',
+            'workspaces.sms.templates.status',
+            'workspaces.sms.consent',
+            'workspaces.sms.send',
+            'workspaces.sms.send-bulk',
+            'workspaces.webhooks.index',
+            'workspaces.webhooks.store',
+            'workspaces.webhooks.activate',
+            'workspaces.webhooks.rotate-secret',
+            'workspaces.webhooks.destroy',
+            'workspaces.webhooks.deliveries.retry',
         ];
 
         $catalogueRoutes = IndustryPackContributionCatalog::forModules(['operations'])['routes'];

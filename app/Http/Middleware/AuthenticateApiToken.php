@@ -76,6 +76,7 @@ final class AuthenticateApiToken
             $tenantMembership = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $user->getKey())
+                ->where('status', 'active')
                 ->exists();
             $workspaceMembership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())

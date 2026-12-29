@@ -74,6 +74,46 @@ final class PublicApiTokenAccessTest extends TestCase
             ->assertForbidden()
             ->assertJsonPath('error.code', 'workspace_scope_mismatch');
 
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->getJson('/api/v1/workspaces/'.$workspace->getKey().'/parties', $headers)
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'active']);
+
+        $restrictedPlan = Plan::query()->create([
+            'code' => 'test-api-without-operations-module',
+            'name' => 'API plan without Operations',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 98,
+        ]);
+        $restrictedPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['store', 'finance', 'inventory']],
+            ],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $restrictedPlan->getKey(),
+        ]);
+
+        $this->getJson('/api/v1/workspaces/'.$workspace->getKey().'/parties', $headers)
+            ->assertForbidden();
+
         app(CurrentTenant::class)->set($tenant);
         app(ApiTokenService::class)->revoke(
             $workspace->getKey(),
