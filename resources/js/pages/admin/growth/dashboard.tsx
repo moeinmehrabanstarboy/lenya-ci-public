@@ -370,7 +370,12 @@ export default function GrowthDashboard({
                             <span className="text-emerald-600">● سرنخ</span>
                         </div>
                     </div>
-                    <div className="mt-8 flex h-48 items-end gap-1 overflow-x-auto border-b pb-2">
+                    <div
+                        role="region"
+                        aria-label="نمودار روند بازدید و سرنخ؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="mt-8 flex h-48 items-end gap-1 overflow-x-auto border-b pb-2"
+                    >
                         {trend.map((point) => (
                             <div
                                 key={point.date}
@@ -415,7 +420,12 @@ export default function GrowthDashboard({
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
                     <h2 className="text-xl font-black">عملکرد صنایع</h2>
-                    <div className="mt-5 overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول عملکرد صنایع؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="mt-5 overflow-x-auto"
+                    >
                         <table className="w-full min-w-[420px] text-right text-sm">
                             <thead>
                                 <tr className="border-b text-muted-foreground">
@@ -453,7 +463,12 @@ export default function GrowthDashboard({
                     <h2 className="text-xl font-black">
                         جذب سرنخ بر اساس کانال
                     </h2>
-                    <div className="mt-5 overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول جذب سرنخ بر اساس کانال؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="mt-5 overflow-x-auto"
+                    >
                         <table className="w-full min-w-[420px] text-right text-sm">
                             <thead>
                                 <tr className="border-b text-muted-foreground">
@@ -488,7 +503,12 @@ export default function GrowthDashboard({
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
                     <h2 className="text-xl font-black">عملکرد کمپین‌ها</h2>
-                    <div className="mt-5 overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول عملکرد کمپین‌ها؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="mt-5 overflow-x-auto"
+                    >
                         <table className="w-full min-w-[640px] text-right text-sm">
                             <thead>
                                 <tr className="border-b text-muted-foreground">
