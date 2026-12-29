@@ -4105,3 +4105,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Implementation parent: `3cab8cf8c827a4cad782c418e7392e908495b40f`. Exact-head CI is pending/running after this follow-up; no pass is inferred.
 - Current read-only observation of `development`: `5d8ecdbd4cf0d64d9bd011c81640e24a49c75613`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
 - No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.
+
+ 
+## Public API disabled-account revocation regression — 2026-12-29
+
+- Extended `test_expired_api_tokens_and_revoked_workspace_memberships_are_rejected`: after issuing a valid API token, disabling its owner must cause the token-authenticated request to return 401 even when tenant and Workspace memberships remain active.
+- This complements the service-level test that prevents disabled users from listing/creating/revoking API tokens, and ensures previously issued credentials are also invalidated at request authentication.
+- Parent HEAD: `ed6ac04170ba065f3c6d861e439941315872de3b`. Exact-head tests and MySQL/Industry workflows will validate the new regression; no results are assumed before completion.
+- Current read-only observation of `development`: `9e2ef2b0059aedda19a6763bce0afb7268aa5299`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
+- No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.

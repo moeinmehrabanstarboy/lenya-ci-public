@@ -332,6 +332,27 @@ final class PublicApiTokenAccessTest extends TestCase
             '/api/v1/workspaces/'.$workspace->getKey().'/parties',
             ['Authorization' => 'Bearer '.$revokedMembership['token']],
         )->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'active']);
+
+        app(CurrentTenant::class)->set($tenant);
+        $disabledAccountToken = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Disabled account API token',
+            ['parties:read'],
+            null,
+        );
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['Authorization' => 'Bearer '.$disabledAccountToken['token']],
+        )->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
     }
 
     public function test_party_list_paginates_with_stable_metadata(): void
