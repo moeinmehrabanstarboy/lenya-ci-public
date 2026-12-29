@@ -57,10 +57,9 @@ return new class extends Migration
             });
         }
 
-        if (Schema::hasIndex('organizations', self::ORGANIZATION_KEY)) {
-            Schema::table('organizations', function (Blueprint $table): void {
-                $table->dropUnique(self::ORGANIZATION_KEY);
-            });
-        }
+        // Preserve the composite unique key: it may be shared by other
+        // tenant/Workspace-scoped foreign keys. A rollback must not drop an
+        // index that is still required by referential integrity.
+        // This mirrors the forward-only structural-key repairs in this branch.
     }
 };
