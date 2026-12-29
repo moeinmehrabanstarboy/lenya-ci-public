@@ -49,7 +49,6 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
-
     public function test_disabling_optional_branches_blocks_workspace_and_branch_scoped_routes(): void
     {
         [$owner, $tenant, $workspace] = $this->createProfileWorkspace(
@@ -171,7 +170,6 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
             ]);
         }
 
-
         [$industrialOwner, $industrialTenant, $industrialWorkspace] = $this->createProfileWorkspace(
             'کارخانه آزمایش',
             'industrial.factory',
@@ -270,7 +268,6 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
                 ]))
                 ->assertForbidden();
         }
-
 
         [$industrialOwner, $industrialTenant, $industrialWorkspace] = $this->createProfileWorkspace(
             'کارخانه بدون پروژه پیمانکاری',
