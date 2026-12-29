@@ -1228,3 +1228,15 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Changed files: `resources/js/components/workspaces/operations/product-barcode-manager.tsx`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, and both checkpoints.
 - CI status at parent: security audit passed on `c3c06f4440845a3d60db560983bb8a33acf0d5cb`; MySQL migration succeeded and the complete MySQL suite was still running. The tests workflow for the same SHA remained pending; the earlier tests workflow on `660377a9` was still running. No full-suite pass is claimed.
 - Manual camera/HID, browser/Axe and local WAMP acceptance are not recorded yet.
+
+
+## Universal Scanner — isolated browser acceptance suite — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent commit: `7714c56b5d7be4805eaf0e544ba574539ecc5b02`.
+- Added an isolated Playwright fixture mounting the real scanner dialog. It stubs only the resolver endpoint and keeps applied scans in local React state; no business write API is called.
+- Browser coverage includes HID multi-scan, duplicate quantity increments, pause/resume blocking, local apply-to-draft, fake-camera on-demand acquisition and media-track release on pause/close, responsive overflow and serious/critical Axe checks.
+- Added a dedicated GitHub Actions workflow for feature-branch browser acceptance and a `test:browser:scanner` npm script. Playwright/Axe are temporary CI dependencies and do not enter the application lockfile.
+- Validation: workflow is newly added; the browser test has not yet run on GitHub Actions. Parent `7714c56b5d7be4805eaf0e544ba574539ecc5b02` has a passing security audit; full SQLite and MySQL jobs are still in progress.
+- At this update `development` is `63d9145800032df5f7ef6060d8515848bd9a6650`; this is an independent branch advance and was not changed by scanner work. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #181 still targets `main` and remains open; no PR, merge, rebase or change to `main` was performed.
+- NEXT: inspect the scanner-browser workflow and exact-head CI results, fix verified failures, and complete real device/browser acceptance.
