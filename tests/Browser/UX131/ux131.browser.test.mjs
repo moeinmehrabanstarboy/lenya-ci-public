@@ -25,6 +25,17 @@ const requestedPages = [
     }))
     .filter(({ number }) => number <= 131)
     .sort((left, right) => left.number - right.number);
+const debugPagePath = process.env.LENYA_UX131_DEBUG_PAGE ?? '';
+const selectedPages = debugPagePath
+    ? requestedPages.filter(({ pagePath }) => pagePath === debugPagePath)
+    : requestedPages;
+
+if (debugPagePath && selectedPages.length !== 1) {
+    throw new Error(
+        'LENYA_UX131_DEBUG_PAGE must match exactly one inventory page: ' +
+            debugPagePath,
+    );
+}
 const fixtureUrl =
     process.env.LENYA_UX131_BROWSER_URL ??
     'http://127.0.0.1:4173/tests/Browser/UX131/fixture.html';
@@ -167,6 +178,7 @@ it(
     { timeout: 600_000 },
     async () => {
         assert.equal(requestedPages.length, 131);
+        assert.equal(selectedPages.length, debugPagePath ? 1 : 131);
         assert.equal(
             new Set(requestedPages.map(({ pagePath }) => pagePath)).size,
             131,
@@ -199,6 +211,7 @@ it(
             generated_at: new Date().toISOString(),
             source: 'Chromium mount of real Inertia page components using TypeScript-derived fixture props',
             scope_page_count: 131,
+            diagnostic_mode: Boolean(debugPagePath),
             fixture_inference_counts: fixtureDocument.inference_counts,
             pages: [],
             blocked_mutation_requests: blockedMutationRequests,
@@ -207,7 +220,7 @@ it(
         const failures = [];
 
         try {
-            for (const { number, pagePath } of requestedPages) {
+            for (const { number, pagePath } of selectedPages) {
                 activePageErrors = [];
                 const pageRecord = {
                     number,
@@ -448,7 +461,7 @@ it(
             [],
             'One or more of the 131 page components failed to mount. See artifacts/ux131/page-acceptance.json.',
         );
-        assert.equal(report.pages.length, 131);
+        assert.equal(report.pages.length, debugPagePath ? 1 : 131);
 
         console.log(
             [
