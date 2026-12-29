@@ -656,10 +656,10 @@
 
 ## Assistant 2 UX — Permission-aware Hospitality reservation wizard Spotlight — 2026-12-29
 
-- Active code SHA: `7f6d416fb257667494355151c5b923b86aa25b4f`; active branch: `development`.
+- Latest formatted code SHA: `88d7c3658371e809dbbd3d5ecf73f8e3e53612b6` (Oxfmt-only child of test commit `7f6d416fb257667494355151c5b923b86aa25b4f`); active branch: `development`.
 - Audited the real Hospitality reservation wizard: it displays a read-only notice and disables reservation progression when `canManage=false`, but the route resolver previously continued to spotlight all three wizard stages.
 - Scoped the read-only Spotlight to `hospitality-reservation-wizard-overview` only. Users with `canManage=true`, and the legacy unspecified-capability case, retain the existing three-step tour.
 - Added regression assertions for all three permission states and the wizard's actual `canManage` guard.
 - Source commit: `a4e189c94cf15366c02a3a2315d596b05ccddc51`; test commit: `7f6d416fb257667494355151c5b923b86aa25b4f`. Checkpoint updated in `docs/DEVELOPMENT_CHECKPOINT.md`.
-- Exact-head format/tests/MySQL/security workflows are still required. Security audit run `52609262503` has failed on locked Composer advisories: two high alerts for `egulias/email-validator 4.0.5`, one medium alert for `league/commonmark 2.11.1`, and one low alert for `nette/utils 4.1.6`. No dependency files were changed in this UX slice.
+- Exact-head formatter run `52609262485` passed and generated `88d7c36`; tests run `52609438993` is queued and MySQL run `52609443291` is in progress. Security audit runs `52609262503` and `52609450437` failed on locked Composer advisories: two high alerts for `egulias/email-validator 4.0.5`, one medium alert for `league/commonmark 2.11.1`, and one low alert for `nette/utils 4.1.6`. No dependency files were changed in this UX slice.
 - Continue exact-head tests and MySQL verification, then address remaining operational guide coverage and the broader keyboard, screen-reader, mobile and WCAG acceptance inventory.
