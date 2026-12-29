@@ -471,12 +471,6 @@ class BusinessFinancialIntegrationService
 
             abort_unless($order, 404);
 
-            if (! in_array((string) $order->status, ['partially_received', 'received'], true)) {
-                throw ValidationException::withMessages([
-                    'order' => 'وضعیت سفارش اجازه برگشت پرداخت را نمی‌دهد.',
-                ]);
-            }
-
             $payment = DB::table('operations_purchase_payments')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -486,6 +480,57 @@ class BusinessFinancialIntegrationService
                 ->first();
 
             abort_unless($payment, 404);
+
+            // Resolve an already-completed idempotent retry before re-checking
+            // mutable order/account state. A later order transition must not
+            // turn a committed reversal into a failed retry.
+            $payloadHash = hash('sha256', json_encode([
+                'purchase_order_id' => $purchaseOrderId,
+                'payment_id' => $paymentId,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            if ($payment->reversed_at !== null
+                || $payment->reversal_journal_entry_id !== null) {
+                $sameRequest = $payment->reversed_at !== null
+                    && $payment->reversal_journal_entry_id !== null
+                    && is_string($payment->reversal_idempotency_key)
+                    && hash_equals((string) $payment->reversal_idempotency_key, $idempotencyKey)
+                    && is_string($payment->reversal_payload_hash)
+                    && hash_equals((string) $payment->reversal_payload_hash, $payloadHash);
+
+                if ($sameRequest) {
+                    $reversalExists = LedgerEntry::query()
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->whereKey((int) $payment->reversal_journal_entry_id)
+                        ->where('reversal_of_id', (int) $payment->ledger_entry_id)
+                        ->where('type', 'reversal')
+                        ->exists();
+
+                    if ($reversalExists) {
+                        return (int) $payment->reversal_journal_entry_id;
+                    }
+                }
+
+                throw ValidationException::withMessages([
+                    'payment' => 'این پرداخت قبلاً برگشت داده شده است.',
+                ]);
+            }
+
+            if ($payment->reversal_idempotency_key !== null
+                || $payment->reversal_payload_hash !== null) {
+                throw ValidationException::withMessages([
+                    'payment' => 'وضعیت ممیزی برگشت پرداخت ناسازگار است؛ عملیات متوقف شد.',
+                ]);
+            }
+
+            if (! in_array((string) $order->status, ['partially_received', 'received'], true)) {
+                throw ValidationException::withMessages([
+                    'order' => 'وضعیت سفارش اجازه برگشت پرداخت را نمی‌دهد.',
+                ]);
+            }
 
             $branchId = $order->branch_id === null ? null : (int) $order->branch_id;
             if (strtoupper((string) $payment->currency) !== strtoupper((string) $order->currency)
@@ -508,37 +553,6 @@ class BusinessFinancialIntegrationService
                     && (int) $account->branch_id !== (int) ($branchId ?? 0))) {
                 throw ValidationException::withMessages([
                     'payment' => 'حساب پرداخت ثبت‌شده با ارز یا شعبه سفارش سازگار نیست.',
-                ]);
-            }
-
-            $payloadHash = hash('sha256', json_encode([
-                'purchase_order_id' => $purchaseOrderId,
-                'payment_id' => $paymentId,
-                'reason' => $reason,
-                'actor_id' => (int) $actor->getKey(),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-
-            if ($payment->reversed_at !== null
-                || $payment->reversal_journal_entry_id !== null) {
-                $sameRequest = is_string($payment->reversal_idempotency_key)
-                    && hash_equals((string) $payment->reversal_idempotency_key, $idempotencyKey);
-
-                if ($sameRequest
-                    && is_string($payment->reversal_payload_hash)
-                    && hash_equals((string) $payment->reversal_payload_hash, $payloadHash)
-                    && (int) $payment->reversal_journal_entry_id > 0) {
-                    return (int) $payment->reversal_journal_entry_id;
-                }
-
-                throw ValidationException::withMessages([
-                    'payment' => 'این پرداخت قبلاً برگشت داده شده است.',
-                ]);
-            }
-
-            if ($payment->reversal_idempotency_key !== null
-                || $payment->reversal_payload_hash !== null) {
-                throw ValidationException::withMessages([
-                    'payment' => 'وضعیت ممیزی برگشت پرداخت ناسازگار است؛ عملیات متوقف شد.',
                 ]);
             }
 
