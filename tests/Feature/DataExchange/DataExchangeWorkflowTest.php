@@ -63,6 +63,35 @@ final class DataExchangeWorkflowTest extends TestCase
         );
     }
 
+    public function test_import_and_export_dashboards_require_active_tenant_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Inactive tenant membership data exchange');
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'active',
+        ]);
+
+        foreach ([
+            fn () => app(DataExportService::class)->dashboard($workspace->getKey(), $owner),
+            fn () => app(DataImportService::class)->dashboard($workspace->getKey(), $owner),
+        ] as $access) {
+            try {
+                $access();
+                $this->fail('Data Exchange must reject users without active Tenant membership.');
+            } catch (AuthorizationException) {
+                // Both services must deny before returning workspace data.
+            }
+        }
+    }
+
     public function test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
     {
         Storage::fake('local');
@@ -315,6 +344,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'user_id' => $exporter->getKey(),
             'role' => 'member',
+            'status' => 'active',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
