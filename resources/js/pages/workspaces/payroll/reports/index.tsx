@@ -303,7 +303,12 @@ export default function WorkspacePayrollReportsIndex({
                               ? 'گزارش شعب'
                               : 'گزارش مراکز هزینه'}
                     </h2>
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div
+                        role="region"
+                        aria-label="جدول تفصیلی گزارش حقوق و دستمزد؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto rounded-xl border"
+                    >
                         <table className="w-full min-w-[1050px] text-sm">
                             <thead className="bg-muted/50 text-right">
                                 <tr>
