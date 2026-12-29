@@ -10466,3 +10466,68 @@ Six tests were added for:
 2. Download `runtime-page-route-inventory.json`, inspect linked/unmapped counts, and close every page's Route/Policy mapping or document why no direct route applies.
 3. Add page-specific RBAC/Tenant and Browser/Axe coverage; continue the responsive, RTL/LTR, theme, keyboard and screen-reader passes.
 4. Keep acceptance ledger and this checkpoint synchronized; keep `main` unchanged; never merge PR #182 without explicit permission.
+
+
+## Assistant 2 UX — 131-page acceptance work summary — 2026-12-29
+
+- Active branch: `development`
+- Source HEAD before this summary commit: `1202b8511ebae6981d9ae9803e98f8befa4343d0`
+- Protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged)
+- PR #182 remains open and unmerged.
+- Scope: exactly rows 1–131 of `docs/UI_PAGE_INVENTORY.md`; row 132 is deliberately excluded from this 131-page request.
+
+### Work delivered so far
+
+1. **Context-aware help and permission-aware guidance**
+   - Aligned the contextual-help capability contract with all server capabilities (including inventory and payment capabilities).
+   - Made Hospitality reservation wizard Spotlight permission-aware; read-only users see the safe overview guidance, while manager guidance remains intact.
+   - Added regressions for read-only, manager and backward-compatible capability states.
+
+2. **131-page inventory and acceptance gates**
+   - Added a strict check for exact 1–131 inventory sequence, uniqueness, page file existence and scope exclusion of row 132.
+   - Added runtime Laravel route inventory as a required CI artifact rather than silently skipping when missing.
+   - Added runtime Inertia page-to-route exporter: `scripts/qa/export-inertia-page-route-inventory.php`.
+   - The exporter records page-to-route evidence, URI/name/methods, controller/action, route/effective middleware, source locations, authorization-call signals, parameter values and mapping confidence.
+   - Extended mapping for direct controller renders, `Route::inertia`, Fortify view callbacks, Store page component registry and Operations section allowlists.
+   - Added test coverage for these mapping types, route identity including parameter values, unique route mapping, and at least one readable GET/HEAD route per routed page.
+   - CI now generates and uploads the page-route JSON with the route inventory; missing artifacts fail the acceptance test.
+
+3. **Dependency security remediation**
+   - Updated only `composer.lock` package records: `egulias/email-validator 4.0.5 → 4.0.7`, `league/commonmark 2.11.1 → 2.12.1`, and `nette/utils v4.1.6 → v4.1.7`.
+   - `composer.json` was not changed.
+
+4. **Checkpoint and evidence**
+   - Updated the UX acceptance ledger, assistant worklog, UI inventory notes and development checkpoints.
+   - Current page acceptance remains Partial until direct route/policy, role/tenant, actual browser rendering, responsive, RTL/LTR, theme, keyboard, screen-reader and WCAG evidence is captured for each page.
+
+### Files materially developed in this stage
+
+- `resources/js/lib/contextual-article-routes.ts`
+- `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+- `tests/Frontend/DesignSystem/ui-page-inventory.test.mjs`
+- `scripts/qa/export-inertia-page-route-inventory.php`
+- `.github/workflows/tests.yml`
+- `composer.lock`
+- `docs/UI_PAGE_INVENTORY.md`
+- `docs/UX_131_PAGE_ACCEPTANCE_CHECKPOINT.md`
+- `docs/DEVELOPMENT_CHECKPOINT_UX_131.md`
+- `docs/ai-execution/assistant-2/WORKLOG.md`
+
+### Validation at source HEAD `1202b8511ebae6981d9ae9803e98f8befa4343d0`
+
+- Frontend formatter: **success** (run `52617011103` on preceding code SHA `41da416836a7a9bdc9e373c7eaba7828034e1a71`; current HEAD `1202b851` is its Oxfmt-only descendant).
+- Composer Security Audit: **success** on current source SHA (run `52617160005`).
+- Full tests: **in progress** (run `52617152558`; quality and browser jobs were running at checkpoint time).
+- MySQL 8.4: **in progress** (run `52617156480`).
+- Earlier completed validations on code-equivalent revisions include Growth backend tests, frontend build/type checks, dependency audit and MySQL migrations/tests; these do not replace the exact-current-HEAD test runs.
+
+### Outstanding work
+
+- Inspect the final runtime page-route artifact and eliminate/justify all unresolved mappings.
+- Complete route policy and tenant-isolation assertions for each relevant page.
+- Complete per-page browser review at desktop/tablet/mobile, RTL/LTR, light/dark, loading/empty/error/success states, keyboard/focus and screen-reader coverage.
+- Complete WCAG 2.2 AA verification and remediate any findings.
+- Poll the current full test and MySQL workflows before claiming those gates passed.
+- Do not mark the 131 pages fully accepted based on route/file presence alone.
+
+No merge, rebase or change to `main` was performed.
