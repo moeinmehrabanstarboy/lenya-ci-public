@@ -555,7 +555,8 @@ void test('GS1 ITIP piece identifiers are unique non-incrementable scan units', 
         },
     };
     const sscc = '123456789012995672';
-    const firstValue = '00' + sscc + '37' + '2' + '\\x1d' + '8026' + '000360002914520102';
+    const firstValue =
+        '00' + sscc + '37' + '2' + '\\x1d' + '8026' + '000360002914520102';
     const secondValue =
         '00' + sscc + '37' + '2' + '8026' + '000360002914520202';
 
