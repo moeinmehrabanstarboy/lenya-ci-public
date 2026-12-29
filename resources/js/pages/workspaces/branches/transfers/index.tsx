@@ -261,9 +261,7 @@ export default function BranchTransfersPage({
 
     function applyScannedTransferItems(scanned: ScanQueueItem[]): void {
         if (scanned.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
-            setNotice(
-                'این اسکن داده تکمیلی GS1 مانند بچ، سریال یا تاریخ انقضا دارد؛ پیش‌نویس انتقال فعلی آن را ذخیره نمی‌کند و هیچ مقداری اعمال نشد.',
-            );
+            setNotice(translate(locale, 'branchTransferPage.scan.notice.traceability'));
             setScannerOpen(false);
             return;
         }
@@ -297,7 +295,7 @@ export default function BranchTransfersPage({
         }
 
         if (grouped.size === 0) {
-            setNotice('هیچ کالای قابل انتقالی در فضای کاری شناسایی نشد.');
+            setNotice(translate(locale, 'branchTransferPage.scan.notice.empty'));
             setScannerOpen(false);
             return;
         }
@@ -352,14 +350,25 @@ export default function BranchTransfersPage({
         form.clearErrors('items');
         validation.clearErrors();
 
-        setNotice(
-            added.toLocaleString(numberLocale) + ' قلم به پیش‌نویس انتقال افزوده شد.' +
-                (merged ? ' تعداد ' + merged.toLocaleString(numberLocale) + ' ردیف تجمیع شد.' : '') +
-                (skipped + capacitySkipped
-                    ? ' ' + (skipped + capacitySkipped).toLocaleString(numberLocale) + ' مورد منتقل نشد.'
-                    : '') +
-                ' انبار مبدأ و مقصد را برای هر ردیف انتخاب و درخواست را جداگانه ثبت کنید.',
-        );
+        const scanNotices = [
+            ...(added > 0
+                ? [translate(locale, 'branchTransferPage.scan.notice.added', {
+                      count: added.toLocaleString(numberLocale),
+                  })]
+                : []),
+            ...(merged > 0
+                ? [translate(locale, 'branchTransferPage.scan.notice.merged', {
+                      count: merged.toLocaleString(numberLocale),
+                  })]
+                : []),
+            ...(skipped + capacitySkipped > 0
+                ? [translate(locale, 'branchTransferPage.scan.notice.skipped', {
+                      count: (skipped + capacitySkipped).toLocaleString(numberLocale),
+                  })]
+                : []),
+            translate(locale, 'branchTransferPage.scan.notice.warehouseReminder'),
+        ];
+        setNotice(scanNotices.join(' '));
         setScannerOpen(false);
     }
 
@@ -941,7 +950,7 @@ export default function BranchTransfersPage({
                                         onClick={() => setScannerOpen(true)}
                                     >
                                         <ScanLine aria-hidden="true" className="me-1 size-4" />
-                                        افزودن اقلام با اسکن
+                                        {translate(locale, 'branchTransferPage.scan.addItems')}
                                     </Button>
                                     <Button
                                         type="button"
@@ -1747,8 +1756,8 @@ export default function BranchTransfersPage({
                 open={scannerOpen}
                 onOpenChange={setScannerOpen}
                 workspaceId={branch.workspace_id}
-                title="افزودن اقلام به انتقال بین شعبه‌ای"
-                entityLabel="کالا"
+                title={translate(locale, 'branchTransferPage.scan.title')}
+                entityLabel={translate(locale, 'branchTransferPage.scan.entityLabel')}
                 duplicatePolicy="increment"
                 quantityEnabled
                 onApply={applyScannedTransferItems}

@@ -2269,12 +2269,16 @@ void test('contextual help resolves Workspace vertical routes to published guide
         null,
         'Nested restaurant recipe actions must not inherit the menu Spotlight',
     );
-    assert.equal(
+    assert.deepEqual(
         resolveContextualSpotlightTargets(
             '/workspaces/12/branches/4/hospitality/reservations/new',
         ),
-        null,
-        'The separate hospitality reservation wizard must not inherit the reservation-list Spotlight',
+        [
+            'hospitality-reservation-wizard-overview',
+            'hospitality-reservation-wizard-steps',
+            'hospitality-reservation-wizard-current-step',
+        ],
+        'The separate hospitality reservation wizard must use its own Spotlight targets',
     );
     assert.equal(
         resolveContextualSpotlightTargets(

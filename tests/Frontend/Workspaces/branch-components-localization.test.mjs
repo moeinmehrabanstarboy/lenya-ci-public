@@ -401,6 +401,15 @@ void test('branch transfers page localizes workflow actions, inventory form, his
         'branchTransferPage.pagination',
         'branchTransferPage.previous',
         'branchTransferPage.next',
+        'branchTransferPage.scan.title',
+        'branchTransferPage.scan.entityLabel',
+        'branchTransferPage.scan.addItems',
+        'branchTransferPage.scan.notice.traceability',
+        'branchTransferPage.scan.notice.empty',
+        'branchTransferPage.scan.notice.added',
+        'branchTransferPage.scan.notice.merged',
+        'branchTransferPage.scan.notice.skipped',
+        'branchTransferPage.scan.notice.warehouseReminder',
     ];
 
     assert.match(branchTransfers, /localeDirection\(locale\)/);
@@ -680,7 +689,7 @@ void test('branch report overview, transfer status, financial ledger and branch 
 void test('branch page inline actions meet the 44px touch target', () => {
     for (const [label, page, expectedCount] of [
         ['members', branchMembers, 3],
-        ['transfers', branchTransfers, 9],
+        ['transfers', branchTransfers, 10],
         ['reports', branchReport, 2],
     ]) {
         const smallActionIndices = [...page.matchAll(/size="sm"/g)].map(
