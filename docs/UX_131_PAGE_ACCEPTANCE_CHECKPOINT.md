@@ -190,3 +190,14 @@
 - Formatter run `52612335891` passed. Full tests run `52612336037` is queued and MySQL 8.4 run `52612336001` is in progress on the corrected SHA; no final result is claimed yet.
 - Security audit run `52612345879` failed on the corrected SHA because the existing locked dependency advisories remain.
 - This is a technical inventory gate only. It does not replace per-page browser, RBAC/tenant or WCAG verification.
+
+
+## Follow-up — runtime mapping exporter and security remediation — 2026-12-29
+
+- Added runtime exporter `scripts/qa/export-inertia-page-route-inventory.php`. It records the 131 requested page components, direct Laravel Route → Inertia render links, methods, route URI/name, controller/action, route/effective middleware, source file/line, and authorization evidence signals.
+- Pages without a direct route link are separately classified as `render_source_only` or `unmapped`; those are not treated as accepted. CI exports a JSON artifact and the frontend test now fails if either runtime route inventory is absent instead of silently skipping.
+- First strict exporter execution found an error in the unmapped summary (`Undefined array key acceptance_status`); fixed with a deterministic inline projection in `95379babd315d675dd741b474c14673c78fbfdb9`. New exact-SHA tests are pending at run `52615584892`.
+- Composer audit remediation: `egulias/email-validator 4.0.7`, `league/commonmark 2.12.1`, `nette/utils v4.1.7`. Security Audit `52614979848` succeeded on the equivalent application/dependency SHA `6d0d946`; Growth validation `52614455080` also passed its security, backend, frontend and MySQL validations.
+- Frontend formatter `52614964475` passed. Strict quality `52614974133` failed only at the exporter error noted above; its earlier PHP syntax check, runtime controller inventory and dependency setup passed.
+- **No page is marked fully accepted from this work alone.** All rows 1–131 remain Partial pending route coverage artifact, page-specific policy/tenant tests and actual browser/Axe/responsive/RTL/theme/keyboard/screen-reader evidence.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; PR #182 remains unmerged.
