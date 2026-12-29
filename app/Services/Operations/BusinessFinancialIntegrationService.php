@@ -274,12 +274,6 @@ class BusinessFinancialIntegrationService
 
             abort_unless($order, 404);
 
-            if (! in_array($order->status, ['partially_received', 'received'], true)) {
-                throw ValidationException::withMessages([
-                    'order' => 'پرداخت فقط برای خریدی که حداقل بخشی از آن دریافت شده مجاز است.',
-                ]);
-            }
-
             $idempotencyKey = trim((string) $data['idempotency_key']);
             if (preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1) {
                 throw ValidationException::withMessages([
@@ -318,6 +312,12 @@ class BusinessFinancialIntegrationService
                 }
 
                 return (int) $existing->id;
+            }
+
+            if (! in_array($order->status, ['partially_received', 'received'], true)) {
+                throw ValidationException::withMessages([
+                    'order' => 'پرداخت فقط برای خریدی که حداقل بخشی از آن دریافت شده مجاز است.',
+                ]);
             }
 
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $amount)
