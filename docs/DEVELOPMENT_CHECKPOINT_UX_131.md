@@ -136,3 +136,15 @@
 - Exact-code CI on 9ca3e849: Security Audit 52626937148 succeeded; Tests 52626928884 was queued; MySQL 8.4 52626928910 was in progress. These checks are on the code SHA; current HEAD 1baa0ccd changes the ledger documentation only.
 - Validation still required: finish SQLite/full static/frontend/browser checks and MySQL suite/migration rollback on the latest code; collect a fresh runtime page-route artifact after the Hospitality fix; mount real page routes with representative role/tenant/branch fixtures and complete responsive, theme, RTL/LTR, keyboard, screen-reader and WCAG 2.2 AA checks.
 - Acceptance remains PARTIAL / BLOCKED. No merge/rebase; no changes to main.
+
+
+## UX continuation — latest development verification — 2026-12-29
+
+- Active branch: `development`; verified remote HEAD: `68687dc34e9f77042072b4a62749e93b97890227`.
+- Latest source changes include `10f3523` (restore scoped CurrentTenant before direct branch setup in the Workspace Profile Family feature test) and `68687dc` (order the test imports to satisfy the changed-PHP formatter). The immediately preceding Tests run `52628426468` failed only at static formatting of `tests/Feature/Security/WorkspaceProfileFamilyEnforcementTest.php`; the import-order correction is now present at HEAD.
+- Security Audit run `52629273385` on `68687dc`: **success**. A duplicate security run `52629282499` also completed successfully.
+- Tests run `52629273414` on exact HEAD `68687dc`: **in progress** at checkpoint refresh; quality, Assistant 4 browser, live Qwen and speech jobs had not yet completed. No full-test pass is claimed.
+- MySQL 8.4 run `52629273298` on exact HEAD `68687dc`: **in progress**; migrations were running and full suite/rollback-reapply were pending. No MySQL pass is claimed.
+- PR #182 remains open and unmerged, targeting protected `main` at `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase or direct main change was performed.
+- UX acceptance remains **PARTIAL / BLOCKED**. Scope is rows 1–131 only; 114 page modules were previously shown directly route-linked, 16 alias-only, one legacy Welcome module; 121 route mapping rows and zero unresolved literal Inertia targets were reported. These counts require a fresh exact-HEAD artifact after subsequent route changes. Module-import smoke and standalone Axe fixture do not prove real per-page production rendering, policy/tenant isolation or WCAG acceptance.
+- Next: poll exact-HEAD Tests and MySQL workflows; inspect the current route-map artifact and refresh the 131-page ledger; then continue page-specific policy/tenant and real-browser responsive, RTL/LTR, theme, keyboard, screen-reader and WCAG 2.2 AA verification. Keep `main` untouched and do not merge PR #182 without explicit permission.
