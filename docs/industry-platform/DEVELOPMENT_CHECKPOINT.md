@@ -3154,3 +3154,71 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Exact-head `f8ca10c` evidence: Industry SQLite focused PHPUnit passed; static PHP/frontend quality passed; OpenAPI lint passed; security audit passed. Both MySQL 8.4 workflows failed at migration execution due solely to the ineffective global import, so their tests/rollback were skipped. Frontend contract/build steps were still in progress when this correction was prepared; no final result is claimed for them.
 - Parent HEAD `e376e62` had previously passed Industry MySQL migration application, focused tests and rollback/reapply; its full Operations MySQL 8.4 suite and rollback/reapply also completed successfully. These results validate the parent without the import correction and are not a pass for this follow-up.
 - Next: rerun exact-head static/OpenAPI/frontend/build, Industry SQLite and MySQL including rollback/reapply, security, full SQLite and full Operations MySQL. Keep branch isolated; PR #174 remains Draft and unmerged.
+
+
+## Development scope and validation summary — 2026-12-29
+
+### Branch and commit boundary
+- Working branch: `feature/lenya-industry-pack-platform`.
+- Source-code HEAD reviewed for this report: `7660d0c7f21777adec916bc8f4db469bfb4a27f6`.
+- This commit contains documentation/checkpoint updates only; it does not change application runtime code, schema, dependencies, or policies.
+- PR #174 remains open, Draft, and unmerged.
+- Latest observed refs during this checkpoint: `development=41da416836a7a9bdc9e373c7eaba7828034e1a71`, `main=0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed by this work.
+
+### Implemented platform foundation
+1. **Workspace occupational profiles and Industry Packs**
+   - 73 server-owned profile definitions: 72 selectable profiles and one compatibility-only legacy profile.
+   - 65 selectable profiles are mapped onto 23 shared industry workflow domains and 36 registered record types.
+   - Profile definitions are checked against the supported organization/business-type catalogue: commercial, industrial, and contracting types remain distinct.
+   - Versioned manifests, dependency compatibility, required/optional modules, availability state, and bounded server-owned settings schemas are registered centrally.
+   - Pack installation/configuration/enable/disable and optional-module settings are managed through Workspace-owned server routes and audited lifecycle events.
+
+2. **Routes, navigation, permissions, and subscription enforcement**
+   - A server-owned contribution catalogue declares module routes, navigation, permissions, reports, and role-specific permission sets.
+   - Manifest validation rejects unregistered routes, permissions, roles, malformed identifiers, unsupported profile modules, and out-of-range settings.
+   - Workspace module middleware resolves Workspace or Branch routes and checks tenant ownership, active membership, business/active Workspace state, profile/module eligibility, subscription entitlements, and role permissions on the server.
+   - Existing Store, Restaurant, Gaming, Hospitality, Finance, Payroll, Manufacturing, Projects, Procurement, and Rental engines remain the authoritative owners of their respective records and postings; the pack layer composes those capabilities rather than creating duplicate ledgers or stock authorities.
+
+3. **Industry workflow domains and operational capabilities**
+   - 23 registered workflow domains / 36 record types have server-owned lifecycle definitions, transition validation, branch scoping, revision checks, idempotency, immutable events, and curated report/export allowlists.
+   - Specialist coverage includes Distribution and delivery, Auto Service, Sports Facilities, Medical administration, Beauty, Insurance, Bakery, Wood/MDF, Recycling, Catering, HVAC, After-sales and other occupational profiles.
+   - Scheduling checks prevent overlapping allocations for supported facilities, practitioners, rooms, instructors, specialists, technicians, and workshop bays; cancellation releases the applicable slot and adjacent bookings remain valid.
+   - Terminal workflow states cannot be edited where the server-owned transition graph has no outgoing transition.
+
+4. **Inventory, procurement, manufacturing, and traceability**
+   - Branch-scoped inventory traceability covers batch/serial identities, stock movements, reservations, staged stocktakes, count evidence, and multi-stage branch transfers.
+   - Reservation and allocation flows preserve tracked identity and FEFO behavior where applicable; canonical Inventory/Store services remain the quantity and valuation authorities.
+   - Procurement V1 covers requisitions, versioned approvals, supplier quote evaluation, budget commitment/release, purchase-order handoff, partial receipts, receipt inspection, discrepancy follow-up, and payable reconciliation after canonical ledger posting.
+   - Manufacturing and project/contracting profiles are mapped to their owning domain routes and permissions without copying their financial-posting logic into the Industry Pack layer.
+
+5. **Rental goods and fixed assets**
+   - Rental V1 includes branch-scoped assets, booking overlap prevention, calendar, contracts/print, handover/return, deposits/refunds/payments, late/damage settlement, maintenance/inspection, utilization/overdue reporting, CSV exports, and idempotent branch transfer.
+   - Fixed Asset V1 includes a dedicated register, custody/location identity, physical stocktake sessions, immutable count evidence, separately authorized discrepancy resolution, lifecycle/transfer history, and private operational exports.
+   - Depreciation, impairment/revaluation, tax books, disposal postings, and journal bridges remain gated until accounting policy is approved.
+
+6. **Security, privacy, and reporting**
+   - Workflow reads and writes are tenant/Workspace/branch scoped and revalidate membership, role permission, module entitlement, linked-record scope, revision, and idempotency.
+   - Generic exports use permission-filtered field allowlists rather than dumping arbitrary JSON details. Sensitive customer, practitioner, member, technician, finance, and cross-branch fields are omitted where the caller lacks the relevant permission.
+   - CSV responses are private/no-store, formula-safe, and sent with `nosniff`; exports are bounded and throttled. Audit events record field keys/labels rather than submitted sensitive values.
+
+7. **Frontend and contracts**
+   - Workspace Industry Pack management, specialist workflow/report pages, rental, procurement, fixed-asset and Workspace branding screens are wired to the server-owned routes and props.
+   - Wayfinder TypeScript generation, PHP/frontend static checks, OpenAPI lint, frontend contract tests, and production frontend build pass on the reviewed source HEAD.
+
+### Verified CI results on source HEAD `7660d0c`
+- **Industry Pack validation — SUCCESS:** static/PHP/frontend checks, Wayfinder generation, OpenAPI lint, frontend contract tests, production build, dependency audits, Industry-focused SQLite tests, MySQL 8.4 migration application, Industry-focused MySQL tests, and MySQL rollback/reapply all completed successfully.
+- **Operations MySQL — SUCCESS:** migrations, the complete Laravel suite against MySQL 8.4, and latest migration rollback/reapply completed successfully.
+- **Security audit — SUCCESS:** Composer and npm dependency audits completed successfully. The security follow-up updated upstream lock references for `egulias/email-validator 4.0.7`, `league/commonmark 2.12.1`, and `nette/utils v4.1.7`.
+- **General tests workflow — IN PROGRESS at last observation:** the full SQLite PHPUnit suite was running. Subsequent receipt-integrity, workflow-regression, SQLite migration rollback/reapply, frontend/static/OpenAPI/build, and loyalty regression steps had not yet reported a final result. Do not mark the general suite as passed until the run reports completion.
+
+### Remaining work and acceptance gates
+- Verify the general full SQLite suite and its downstream regression/migration/frontend steps to completion.
+- Obtain and review official product manuals and product-level software-edition/kit eligibility; catalogue labels alone do not prove parity.
+- Complete external vendor/provider/mobile/route/RMA integrations only when a named provider and documented API/authentication contract are available.
+- Close policy-dependent areas only after approval: collection/settlement at Distribution stops, labour and costing, depreciation/tax/disposal, membership billing/payroll/commission, and additional capacity/shift rules.
+- Customer-facing Rental booking and legally binding e-signature require approved identity, consent, legal text, payment, and retention contracts.
+- Perform owner-side WAMP/browser acceptance for RTL, responsive behavior, keyboard operation, and accessibility. No local WAMP or owner browser session was available during this remote CI work.
+- Reconcile branch history with the latest `development` before any integration decision. Do not rebase, merge, or close the Draft PR without explicit authorization.
+
+### Next action
+Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect the still-running general test workflow, resolve any verified failures, update this checkpoint, and rerun exact-head validation before declaring the branch ready for review.
