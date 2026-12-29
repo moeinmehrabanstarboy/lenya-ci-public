@@ -182,3 +182,11 @@
 3. اجرای Browser/Axe و آزمون responsive/RTL/theme/keyboard برای هر route با داده و نقش واقعی؛ صفحات فاقد محیط/دادهٔ امن به‌عنوان Blocked ثبت شوند.
 4. رفع advisories وابستگی‌ها و اجرای مجدد Security Audit.
 5. تکمیل و امضای پذیرش هر صفحه فقط بعد از وجود شواهد همان صفحه.
+
+
+## Follow-up — validation correction — 2026-12-29
+
+- Growth validation run `52611837764` identified four `no-floating-promises` warnings on the new page-inventory test registrations. All four registrations were corrected to use top-level `await` in commit `8f1ad6ad4351d7501dbbde4b4750de09e2102e4f`.
+- Formatter run `52612335891` passed. Full tests run `52612336037` is queued and MySQL 8.4 run `52612336001` is in progress on the corrected SHA; no final result is claimed yet.
+- Security audit run `52612345879` failed on the corrected SHA because the existing locked dependency advisories remain.
+- This is a technical inventory gate only. It does not replace per-page browser, RBAC/tenant or WCAG verification.
