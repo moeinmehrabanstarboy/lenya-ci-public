@@ -300,7 +300,9 @@ jobs:
         run: php scripts/qa/export-runtime-route-inventory.php
 
       - name: Export runtime Inertia page-to-route inventory
-        run: php scripts/qa/export-inertia-page-route-inventory.php
+        run: |
+          php -l scripts/qa/export-inertia-page-route-inventory.php
+          php scripts/qa/export-inertia-page-route-inventory.php
 
       - name: Upload runtime Laravel route inventory
         if: always()
