@@ -275,12 +275,16 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
         ({ module_alias_of }) => typeof module_alias_of === 'string',
     );
     const legacy = routeInventory.pages.filter(
-        ({ acceptance_status }) => acceptance_status === 'legacy_unrouted_module',
+        ({ acceptance_status }) =>
+            acceptance_status === 'legacy_unrouted_module',
     );
 
     assert.equal(routeInventory.module_alias_page_count, aliases.length);
     assert.equal(routeInventory.legacy_unrouted_page_count, legacy.length);
-    assert.equal(routeInventory.mapped_page_count + routeInventory.unmapped_page_count, 131);
+    assert.equal(
+        routeInventory.mapped_page_count + routeInventory.unmapped_page_count,
+        131,
+    );
 
     const componentByName = new Map(
         routeInventory.pages.map((page) => [page.component, page]),
