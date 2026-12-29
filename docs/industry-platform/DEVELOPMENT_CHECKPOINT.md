@@ -3424,3 +3424,13 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Parent HEAD: `ed6ac04170ba065f3c6d861e439941315872de3b`. Exact-head tests and MySQL/Industry workflows will validate the new regression; no results are assumed before completion.
 - Current read-only observation of `development`: `9e2ef2b0059aedda19a6763bce0afb7268aa5299`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
 - No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.
+
+ 
+## Mid-stream Data Exchange Export entitlement revocation — 2026-12-29
+
+- Added a resource-entitlement recheck to the streaming Export heartbeat. Large single-resource exports and multi-sheet Workspace Bundles revalidate the exact resource/module policy each time the worker renews its processing lease (every 500 mapped rows).
+- Added test coverage that creates 501 scoped party rows, revokes Operations on the first streaming query, and verifies the worker marks the export failed, clears the file path and deletes its partial private file.
+- This closes the remaining runtime symmetry gap with Import preparation/processing, which already rechecks module entitlement for each batch/row and before finalization.
+- Implementation parent: 7c2aad5c7aac1de5f392c8b68ff4b2b01d637ac1. Exact-head CI is pending/running after this commit; no pass is inferred.
+- Latest read-only observation of development: 14e040526f320e200e9eaf28bd0c37aaff80d2bf; main remains 0339f608ea3055254128e7008210a1311838a14d. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
+- No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.

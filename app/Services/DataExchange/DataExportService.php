@@ -389,8 +389,23 @@ final class DataExportService
             ->exists();
     }
 
-    private function touchExportLease(object $tenant, Workspace $workspace, int $exportId, string $processingToken): bool
-    {
+    private function touchExportLease(
+        object $tenant,
+        Workspace $workspace,
+        int $exportId,
+        string $processingToken,
+        string $resourceKey,
+        string $permission,
+    ): bool {
+        // A long-running export can outlive a subscription change. Recheck the
+        // selected resource (including every Workspace Bundle adapter) whenever
+        // the streaming worker renews its lease.
+        app(DataExchangeModulePolicy::class)->assertExportResource(
+            $workspace,
+            $resourceKey,
+            $permission,
+        );
+
         $query = DB::table('data_exports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -510,7 +525,14 @@ final class DataExportService
                             $allowedBranchIds,
                         ),
                         array_keys($adapter->columns()),
-                        fn (): bool => $this->touchExportLease($tenant, $workspace, $exportId, $processingToken),
+                        fn (): bool => $this->touchExportLease(
+                            $tenant,
+                            $workspace,
+                            $exportId,
+                            $processingToken,
+                            $resourceKey,
+                            $permission,
+                        ),
                     );
                     $sheets[] = [
                         'name' => $adapter->key(),
@@ -531,7 +553,14 @@ final class DataExportService
                         $allowedBranchIds,
                     ),
                     $selected,
-                    fn (): bool => $this->touchExportLease($tenant, $workspace, $exportId, $processingToken),
+                    fn (): bool => $this->touchExportLease(
+                            $tenant,
+                            $workspace,
+                            $exportId,
+                            $processingToken,
+                            $resourceKey,
+                            $permission,
+                        ),
                 );
 
                 $rowCount = $export->format === 'csv'

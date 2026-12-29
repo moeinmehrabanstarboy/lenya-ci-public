@@ -865,6 +865,107 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_export_stops_and_removes_partial_file_when_module_entitlement_is_revoked_mid_stream(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Mid-stream export module entitlement revocation');
+        $workspaceId = (int) $workspace->getKey();
+        $now = now();
+        $parties = [];
+
+        for ($row = 1; $row <= 501; $row++) {
+            $parties[] = [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'code' => null,
+                'name' => sprintf('Export entitlement customer %03d', $row),
+                'type' => 'customer',
+                'phone' => null,
+                'email' => null,
+                'status' => 'active',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        foreach (array_chunk($parties, 250) as $batch) {
+            DB::table('operations_parties')->insert($batch);
+        }
+
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'mid-stream-export-module-entitlement-0001',
+        );
+
+        $financeOnlyPlan = Plan::query()->create([
+            'code' => 'test-mid-stream-export-finance-only',
+            'name' => 'Mid-stream Export Finance Only',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 104,
+        ]);
+        $financeOnlyPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['finance']],
+            ],
+        ]);
+
+        $revoked = false;
+        DB::listen(function ($query) use ($tenant, $financeOnlyPlan, &$revoked): void {
+            $sql = strtolower(ltrim((string) $query->sql));
+
+            if (! $revoked
+                && str_starts_with($sql, 'select')
+                && str_contains($sql, 'operations_parties')) {
+                $tenant->subscription()->firstOrFail()->update([
+                    'plan_id' => $financeOnlyPlan->getKey(),
+                ]);
+                $revoked = true;
+            }
+        });
+
+        try {
+            $exports->build($exportId);
+        } finally {
+            // Keep the query listener inert for later assertions and tests.
+            $revoked = true;
+        }
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'resource_key' => 'parties',
+            'status' => 'failed',
+            'file_path' => null,
+        ]);
+        $this->assertSame(
+            501,
+            DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->count(),
+        );
+        Storage::disk('local')->assertDirectoryEmpty(
+            'data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports',
+        );
+    }
+
     public function test_export_download_expires_and_pruning_removes_only_the_private_export_file(): void
     {
         Storage::fake('local');
