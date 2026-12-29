@@ -350,12 +350,15 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
     );
 
     console.log(
-        `PAGE_ROUTE_MAP linked=${routeInventory.mapped_page_count} ` +
-            `aliases=${routeInventory.module_alias_page_count} ` +
-            `legacy=${routeInventory.legacy_unrouted_page_count} ` +
-            `outOfScope=${routeInventory.out_of_scope_render_target_count} ` +
-            `dynamicPrefixes=${routeInventory.dynamic_page_render_prefix_count} ` +
-            `unresolved=${routeInventory.unresolved_render_target_count} ` +
-            `unmapped=${routeInventory.unmapped_page_count} ``links=${routeInventory.route_mapping_count}`,
+        [
+            `PAGE_ROUTE_MAP linked=${routeInventory.mapped_page_count}`,
+            `aliases=${routeInventory.module_alias_page_count}`,
+            `legacy=${routeInventory.legacy_unrouted_page_count}`,
+            `outOfScope=${routeInventory.out_of_scope_render_target_count}`,
+            `dynamicPrefixes=${routeInventory.dynamic_page_render_prefix_count}`,
+            `unresolved=${routeInventory.unresolved_render_target_count}`,
+            `unmapped=${routeInventory.unmapped_page_count}`,
+            `links=${routeInventory.route_mapping_count}`,
+        ].join(' '),
     );
 });
