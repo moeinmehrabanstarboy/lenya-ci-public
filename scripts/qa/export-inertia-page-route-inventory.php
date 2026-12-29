@@ -443,8 +443,35 @@ foreach ($routes as $route) {
 }
 
 // Shared Operations pages are selected through {section}; parties is a
-// separate route with a fixed section default. Only accept values that appear
-// in both the controller's allow-list and the route's actual constraint.
+// separate route with a fixed section default. Parse the actual declaration in
+// routes/operations.php and intersect its constraint with the controller guard.
+$operationSectionConstraints = [];
+$operationsRouteSource = file_get_contents($root.'/routes/operations.php');
+
+if (is_string($operationsRouteSource)) {
+    $operationsSectionPattern = <<<'REGEX'
+~Route::get\('/\{section\}',\s*\[SharedOperationsController::class,\s*'index'\]\)\s*->where\('section',\s*'([^']+)'\)\s*->name\('([^']+)'\)~
+REGEX;
+
+    preg_match_all(
+        $operationsSectionPattern,
+        $operationsRouteSource,
+        $operationsSectionMatches,
+        PREG_SET_ORDER | PREG_OFFSET_CAPTURE,
+    );
+
+    foreach ($operationsSectionMatches as $operationsSectionMatch) {
+        $operationSectionConstraints[$operationsSectionMatch[2][0]] = [
+            'sections' => array_values(array_filter(explode('|', $operationsSectionMatch[1][0]))),
+            'source_file' => 'routes/operations.php',
+            'source_line' => substr_count(
+                substr($operationsRouteSource, 0, $operationsSectionMatch[0][1]),
+                "\n",
+            ) + 1,
+        ];
+    }
+}
+
 foreach ($routes as $route) {
     if (! str_ends_with($route->getActionName(), 'SharedOperationsController@index')) {
         continue;
@@ -462,19 +489,21 @@ foreach ($routes as $route) {
         $allowedSectionValues,
     );
     $controllerSections = $allowedSectionValues[1] ?? [];
-    $routeSections = [];
+    $routeName = (string) $route->getName();
 
-    if (str_ends_with($route->uri(), '/operations/parties')) {
+    if ($routeName === 'workspaces.operations.parties.index') {
         $routeSections = ['parties'];
-    } elseif (str_contains($route->uri(), '{section}')) {
-        // Laravel Route exposes its where constraints as a public property;
-        // it does not provide a stable wheres() getter on the supported version.
-        $wheres = property_exists($route, 'wheres') && is_array($route->wheres)
-            ? $route->wheres
-            : [];
-        $sectionConstraint = (string) ($wheres['section'] ?? '');
-        preg_match_all('/[a-z][a-z-]*/', $sectionConstraint, $constraintValues);
-        $routeSections = $constraintValues[0] ?? [];
+    } else {
+        $routeDefinition = $operationSectionConstraints[$routeName] ?? null;
+
+        if (
+            ! is_array($routeDefinition)
+            || ! str_contains($route->uri(), '{section}')
+        ) {
+            continue;
+        }
+
+        $routeSections = $routeDefinition['sections'];
     }
 
     foreach (array_values(array_intersect($controllerSections, $routeSections)) as $section) {
@@ -483,7 +512,7 @@ foreach ($routes as $route) {
             $route,
             $sourceInfo,
             'controller_section_component_map',
-            str_contains($route->uri(), '{section}') ? ['section' => $section] : ['section' => 'parties'],
+            ['section' => $section],
         );
     }
 }
@@ -535,8 +564,114 @@ foreach (['app', 'routes', 'bootstrap', 'config'] as $directory) {
     }
 }
 
-foreach ($pages as &$page) {
+// Resolve legacy page modules that only re-export another page module.
+// An alias inherits canonical route evidence, but remains explicitly labelled
+// so it is never confused with a direct Inertia render target.
+$moduleAliases = [];
+$pagesRoot = realpath($root.'/resources/js/pages');
+
+if ($pagesRoot !== false) {
+    foreach ($pages as $component => $page) {
+        $pageAbsolutePath = $root.'/'.$page['path'];
+        $pageSource = is_file($pageAbsolutePath) ? file_get_contents($pageAbsolutePath) : false;
+
+        if (! is_string($pageSource)) {
+            continue;
+        }
+
+        if (preg_match(
+            '~^\s*export\s*\{\s*default\s*\}\s*from\s*([\'"])([^\'"]+)\1\s*;?\s*$~m',
+            $pageSource,
+            $aliasMatch,
+        ) !== 1) {
+            continue;
+        }
+
+        $moduleSpecifier = $aliasMatch[2];
+
+        if (! str_starts_with($moduleSpecifier, '.')) {
+            continue;
+        }
+
+        $basePath = dirname($pageAbsolutePath).DIRECTORY_SEPARATOR.$moduleSpecifier;
+        $candidatePaths = [
+            $basePath,
+            $basePath.'.tsx',
+            $basePath.'.ts',
+            $basePath.DIRECTORY_SEPARATOR.'index.tsx',
+            $basePath.DIRECTORY_SEPARATOR.'index.ts',
+        ];
+        $targetComponent = null;
+
+        foreach ($candidatePaths as $candidatePath) {
+            $resolvedPath = realpath($candidatePath);
+
+            if (
+                $resolvedPath === false
+                || ! is_file($resolvedPath)
+                || ! str_starts_with($resolvedPath, $pagesRoot.DIRECTORY_SEPARATOR)
+            ) {
+                continue;
+            }
+
+            $relativeTarget = substr($resolvedPath, strlen($pagesRoot) + 1);
+            $targetCandidate = preg_replace('/\.(?:tsx?|jsx?)$/', '', $relativeTarget);
+
+            if (is_string($targetCandidate) && isset($pages[$targetCandidate])) {
+                $targetComponent = $targetCandidate;
+                break;
+            }
+        }
+
+        if ($targetComponent !== null && $targetComponent !== $component) {
+            $moduleAliases[$component] = [
+                'target_component' => $targetComponent,
+                'source_file' => $page['path'],
+            ];
+        }
+    }
+}
+
+foreach ($moduleAliases as $aliasComponent => $alias) {
+    $canonicalComponent = $alias['target_component'];
+    $pages[$aliasComponent]['module_alias_of'] = $canonicalComponent;
+
+    foreach ($pages[$canonicalComponent]['routes'] as $canonicalRoute) {
+        $aliasRoute = $canonicalRoute;
+        $aliasRoute['mapping_confidence'] = 'module_reexport_alias';
+        $aliasRoute['canonical_component'] = $canonicalComponent;
+        $aliasRoute['source_file'] = $alias['source_file'];
+        $aliasRoute['source_line_start'] = 1;
+        $aliasRoute['source_line_end'] = 1;
+        $aliasRoute['route_parameters'] = (object) ($canonicalRoute['route_parameters'] ?? []);
+
+        $pages[$aliasComponent]['routes'][] = $aliasRoute;
+        $routeMappings[] = [
+            'component' => $aliasComponent,
+            'route' => $aliasRoute,
+        ];
+    }
+}
+
+foreach ($pages as $component => &$page) {
     $page['route_count'] = count($page['routes']);
+    $page['render_location_count'] = count($page['render_locations']);
+
+    if (isset($page['module_alias_of'])) {
+        $page['acceptance_status'] = $page['routes'] !== []
+            ? 'module_alias_resolved'
+            : 'module_alias_target_unrouted';
+    } elseif ($page['routes'] !== []) {
+        $page['acceptance_status'] = 'route_linked';
+    } elseif ($component === 'welcome') {
+        $page['acceptance_status'] = 'legacy_unrouted_module';
+    } else {
+        $page['acceptance_status'] = $page['render_locations'] !== []
+            ? 'render_source_only'
+            : 'unmapped';
+    }
+}
+unset($page);
     $page['render_location_count'] = count($page['render_locations']);
     $page['acceptance_status'] = $page['routes'] !== []
         ? 'route_linked'
@@ -551,6 +686,14 @@ $mappedPages = array_values(array_filter(
     $pages,
     static fn (array $page): bool => $page['routes'] !== [],
 ));
+$moduleAliasPages = array_values(array_filter(
+    $pages,
+    static fn (array $page): bool => isset($page['module_alias_of']),
+));
+$legacyUnroutedPages = array_values(array_filter(
+    $pages,
+    static fn (array $page): bool => $page['acceptance_status'] === 'legacy_unrouted_module',
+));
 $unmappedPages = array_values(array_filter(
     $pages,
     static fn (array $page): bool => $page['routes'] === [],
@@ -564,6 +707,8 @@ $output = [
     'scope_page_count' => count($pages),
     'mapped_page_count' => count($mappedPages),
     'unmapped_page_count' => count($unmappedPages),
+    'module_alias_page_count' => count($moduleAliasPages),
+    'legacy_unrouted_page_count' => count($legacyUnroutedPages),
     'route_mapping_count' => count($routeMappings),
     'unresolved_render_target_count' => count($unresolvedPageRenderTargets),
     'pages' => array_values($pages),
@@ -574,11 +719,20 @@ $output = [
             'path' => $page['path'],
             'component' => $page['component'],
             'render_locations' => $page['render_locations'],
-            'acceptance_status' => $page['render_locations'] !== []
-                ? 'render_source_only'
-                : 'unmapped',
+            'module_alias_of' => $page['module_alias_of'] ?? null,
+            'acceptance_status' => $page['acceptance_status'],
         ],
         $unmappedPages,
+    )),
+    'legacy_unrouted_pages' => array_values(array_map(
+        static fn (array $page): array => [
+            'number' => $page['number'],
+            'path' => $page['path'],
+            'component' => $page['component'],
+            'acceptance_status' => $page['acceptance_status'],
+            'disposition' => 'legacy_module_not_rendered_by_the_current_home_route',
+        ],
+        $legacyUnroutedPages,
     )),
     'unresolved_render_targets' => $unresolvedPageRenderTargets,
 ];
