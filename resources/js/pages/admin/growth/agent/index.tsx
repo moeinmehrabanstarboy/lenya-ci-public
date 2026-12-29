@@ -32,7 +32,7 @@ export default function GrowthAgent({
                     data-lenya-tour-target="admin-growth-agent-overview"
                 >
                     <div>
-                        <p className="text-sm font-bold text-emerald-600">
+                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
                             LENYA GROWTH / AI STUDIO
                         </p>
                         <h1 className="mt-2 text-3xl font-black">
@@ -68,8 +68,8 @@ export default function GrowthAgent({
                             className={
                                 'rounded-full px-3 py-1 text-xs ' +
                                 (runtime_status === 'ready'
-                                    ? 'bg-emerald-500/10 text-emerald-700'
-                                    : 'bg-amber-500/10 text-amber-700')
+                                    ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+                                    : 'bg-amber-500/10 text-amber-800 dark:text-amber-300')
                             }
                         >
                             {runtime_status === 'ready'
