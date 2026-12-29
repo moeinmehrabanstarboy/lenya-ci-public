@@ -795,6 +795,17 @@ export function resolveContextualSpotlightTargets(
     }
 
     if (
+        /^\/workspaces\/[^/]+\/branches\/[^/]+\/hospitality\/reservations\/new$/.test(
+            path,
+        ) &&
+        permissions.canManage === false
+    ) {
+        return targets.filter(
+            (target) => target === 'hospitality-reservation-wizard-overview',
+        );
+    }
+
+    if (
         /^\/workspaces\/[^/]+\/members$/.test(path) &&
         permissions.canManageRoles === true
     ) {
