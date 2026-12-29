@@ -3,7 +3,7 @@
 - Date: 2026-12-29
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Active branch: `development`
-- Current branch HEAD before this checkpoint refresh: `8f1ad6ad4351d7501dbbde4b4750de09e2102e4f`
+- Current development HEAD before this checkpoint refresh: `bdeb2b91a2dae4864abd9e9d951c9d0288933117` (code/test SHA remains `8f1ad6ad4351d7501dbbde4b4750de09e2102e4f`; commits after it are documentation-only).
 - Latest UX test/source SHA (formatted): `8f1ad6ad4351d7501dbbde4b4750de09e2102e4f`
 - Protected main last observed: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
 - PR #182 remains open and unmerged. No merge/rebase was performed.
