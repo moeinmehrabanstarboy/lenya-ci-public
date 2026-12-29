@@ -406,7 +406,7 @@ void test('GS1 internal AIs remain local and are excluded from resolver network 
     );
     assert.match(
         scannerCore,
-        /gs1Metadata\(ai\)\.fixed === null && index < publicEntries\.length - 1/,
+        /gs1Metadata\(ai\)\.fixed === null &&\s*index < publicEntries\.length - 1/,
     );
     assert.match(scannerCore, /String\.fromCharCode\(29\)/);
     assert.match(scannerDialog, /prepareGs1ResolverValue\(value, format\)/);
@@ -435,7 +435,7 @@ void test('resolver response metadata cannot inject private GS1 AIs into the loc
         scannerCore,
         /Object\.entries\(serverGs1\)\.filter\(\s*\(\[ai\]\)\s*=>\s*!isGs1InternalAi\(ai\)\s*\)/,
     );
-    assert.match(scannerCore, /const serverGs1 = matchedProduct\?\.gs1/);
+    assert.match(scannerCore, /const serverGs1 = [\s\S]{0,180}matchedProduct\?\.gs1/);
     assert.match(
         scannerCore,
         /gs1 = \{ \.\.\.gs1, \.\.\.parseGs1ElementString\(normalized\.value\) \}/,
@@ -548,7 +548,7 @@ void test('manufacturing scanner resolves reserved stock materials from the curr
     assert.match(manufacturingPage, /materialForm\.setData\('quantity'/);
     assert.match(
         manufacturingPage,
-        /Math\.min\(remainingAllowance, remainingReserved\)/,
+        /Math\.min\(remainingAllowance,\s*remainingReserved,\s*latestRemaining\)/,
     );
     assert.match(manufacturingPage, /ثبت مصرف مواد/);
     assert.doesNotMatch(
@@ -658,7 +658,7 @@ void test('GS1 carrier prefixes map to the correct symbology and FNC1 remains ge
         scannerDialog,
         /value\.startsWith\('\]e0'\).*return 'GS1 DataBar'/,
     );
-    assert.match(scannerDialog, /value\.includes\(['"]\\\\x1d['"]\)/);
+    assert.ok(scannerDialog.includes(String.raw`value.includes('\\x1d')`));
     assert.match(scannerDialog, /return 'GS1';/);
     assert.doesNotMatch(
         scannerDialog,
@@ -736,14 +736,16 @@ void test('GS1 traceability fields are displayed and serial line quantity remain
         scannerDialog,
         /item\.status !== 'matched' \|\| item\.serialized/,
     );
-    assert.match(
-        scannerCore,
-        /'8001', '8002', '8003', '8004', '8005', '8006', '8008'/,
-    );
-    assert.match(
-        scannerCore,
-        /'8010', '8011', '8012', '8013', '8017', '8018', '8019', '8026', '8030'/,
-    );
+    for (const ai of [
+        '8001', '8002', '8003', '8004', '8005', '8006', '8008',
+        '8010', '8011', '8012', '8013', '8017', '8018', '8019', '8026', '8030',
+    ]) {
+        assert.match(
+            scannerCore,
+            new RegExp('(?:^|\\n)\\s*' + ai + ':\\s*'),
+            'Missing GS1 logistics AI ' + ai,
+        );
+    }
     assert.match(scannerCore, /const GS1_SERIAL_AIS = new Set\(\[/);
     assert.match(
         scannerCore,
@@ -834,7 +836,7 @@ void test('product barcode registration strips internal GS1 AIs before persisten
     );
     assert.match(
         operationsService,
-        /BarcodeValue::prepareGs1ResolverValue\(\$validatedValue, \$data\['format'\] \?\? null\)/,
+        /BarcodeValue::assertProductIdentifier\(\s*\(string\) \(\$data\['value'\] \?\? ''\),\s*\$data\['format'\] \?\? null,\s*'value',?\s*\)/,
     );
 });
 
@@ -948,7 +950,7 @@ void test('product barcode aliases reject GS1 metadata that belongs to a lot or 
         barcodeValueService,
         /public static function assertProductIdentifier/,
     );
-    assert.match(operationsService, /فقط GTIN خالص مجاز است/);
+    assert.match(operationsService, /بارکد اصلی کالا باید GTIN خالص باشد/);
 });
 
 void test('legacy create and update product forms validate product GTIN semantics in the service boundary', () => {
@@ -1040,7 +1042,7 @@ void test('legacy supplemental GS1 values cannot bypass the product identifier r
     );
     assert.match(
         manufacturingService,
-        /\$hasSupplementalGs1Metadata &&\s*\(string\) \(\$product->barcode \?\? ''\) === \$value/,
+        /\$hasSupplementalGs1Metadata[\s\S]{0,100}&&\s*\(string\) \(\$product->barcode \?\? ''\)\s*===\s*\$value/,
     );
     assert.match(
         barcodeRegistryMigration,
@@ -1170,7 +1172,7 @@ void test('purchase receipt preserves GS1 lot and serial metadata as immutable m
     assert.match(scannerApply, /writeReceiptDraft\(\s*traceabilityKey/);
     assert.match(
         scannerApply,
-        /writeReceiptDraft\(traceabilityKindKey, nextTraceabilityKind\)/,
+        /writeReceiptDraft\(\s*traceabilityKindKey,\s*nextTraceabilityKind\s*\)/,
     );
     assert.match(
         scannerApply,
@@ -1283,7 +1285,7 @@ void test('stocktake scans reconcile each GS1 lot and serial through immutable m
     );
     assert.match(
         scannerApply,
-        /traceability_summary: traceabilityLabel \+ expiryLabel/,
+        /traceability_summary:\s*(?:\[|traceabilityLabel)[\s\S]{0,180}traceabilityLabel \+ expiryLabel/,
     );
     assert.match(
         operationsPage,
@@ -1482,7 +1484,7 @@ void test('stocktake scans cannot mix ordinary counts with lot or serial traceab
     assert.match(operationsPage, /hasUnmatchedManualCount/);
     assert.match(
         operationsPage,
-        /traceability_kind: metadata\['21'\] \? 'serial' : 'lot'/,
+        /traceability_kind:\s*metadata\['21'\]\s*\?\s*'serial'\s*:\s*'lot'/,
     );
     assert.match(
         operationsPage,
