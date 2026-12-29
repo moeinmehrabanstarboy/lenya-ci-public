@@ -10,7 +10,10 @@ const operationsPage = readFileSync(
     'utf8',
 );
 const scannerCore = readFileSync(
-    new URL('../../../resources/js/lib/universal-scanner-core.mjs', import.meta.url),
+    new URL(
+        '../../../resources/js/lib/universal-scanner-core.mjs',
+        import.meta.url,
+    ),
     'utf8',
 );
 const viteConfig = readFileSync(
@@ -180,7 +183,10 @@ const operationsService = readFileSync(
     'utf8',
 );
 const barcodeValueService = readFileSync(
-    new URL('../../../app/Services/Operations/BarcodeValue.php', import.meta.url),
+    new URL(
+        '../../../app/Services/Operations/BarcodeValue.php',
+        import.meta.url,
+    ),
     'utf8',
 );
 const manufacturingService = readFileSync(
@@ -377,8 +383,22 @@ void test('closed scanner sessions ignore stale resolver responses and isolate p
 
 void test('GS1 internal AIs remain local and are excluded from resolver network payloads', () => {
     assert.match(scannerCore, /const GS1_INTERNAL_AIS = new Set\(\[/);
-    for (const ai of ['90', '91', '92', '93', '94', '95', '96', '97', '98', '99']) {
-        assert.ok(scannerCore.includes("'" + ai + "'"), 'Missing internal GS1 AI ' + ai);
+    for (const ai of [
+        '90',
+        '91',
+        '92',
+        '93',
+        '94',
+        '95',
+        '96',
+        '97',
+        '98',
+        '99',
+    ]) {
+        assert.ok(
+            scannerCore.includes("'" + ai + "'"),
+            'Missing internal GS1 AI ' + ai,
+        );
     }
     assert.match(
         scannerCore,
@@ -609,9 +629,15 @@ void test('branch transfer scans populate only product and quantity draft fields
     );
     assert.match(applyBody, /product_id: productId/);
     assert.match(applyBody, /quantity: formatQuantityUnits\(scannedUnits\)/);
-    assert.match(branchTransferPage, /const emptyItem = \(\): DraftItem => \(\{[\s\S]*?source_warehouse_id: '',[\s\S]*?destination_warehouse_id: ''/);
+    assert.match(
+        branchTransferPage,
+        /const emptyItem = \(\): DraftItem => \(\{[\s\S]*?source_warehouse_id: '',[\s\S]*?destination_warehouse_id: ''/,
+    );
     assert.match(applyBody, /\.\.\.emptyItem\(\)/);
-    assert.doesNotMatch(applyBody, /source_warehouse_id:\s*\w|destination_warehouse_id:\s*\w/);
+    assert.doesNotMatch(
+        applyBody,
+        /source_warehouse_id:\s*\w|destination_warehouse_id:\s*\w/,
+    );
     assert.doesNotMatch(applyBody, /form\.post\(|router\.post\(/);
 });
 
@@ -682,9 +708,28 @@ void test('GS1 traceability fields are displayed and serial line quantity remain
     assert.match(scannerDialog, /item\.gs1\['7020'\]/);
     assert.match(scannerDialog, /item\.gs1\['7021'\]/);
     assert.match(scannerDialog, /item\.gs1\['7022'\]/);
-    assert.match(scannerCore, /const GS1_TRACEABILITY_AIS = Object\.freeze\(\[/);
-    for (const ai of ['7003', '7004', '7005', '7006', '7007', '7008', '7009', '7010', '7011', '7020', '7021', '7022']) {
-        assert.ok(scannerCore.includes("'" + ai + "'"), 'Missing traceability AI ' + ai);
+    assert.match(
+        scannerCore,
+        /const GS1_TRACEABILITY_AIS = Object\.freeze\(\[/,
+    );
+    for (const ai of [
+        '7003',
+        '7004',
+        '7005',
+        '7006',
+        '7007',
+        '7008',
+        '7009',
+        '7010',
+        '7011',
+        '7020',
+        '7021',
+        '7022',
+    ]) {
+        assert.ok(
+            scannerCore.includes("'" + ai + "'"),
+            'Missing traceability AI ' + ai,
+        );
     }
     assert.match(scannerDialog, /item\.serialized/);
     assert.match(
@@ -699,10 +744,7 @@ void test('GS1 traceability fields are displayed and serial line quantity remain
         scannerCore,
         /'8010', '8011', '8012', '8013', '8017', '8018', '8019', '8026', '8030'/,
     );
-    assert.match(
-        scannerCore,
-        /const GS1_SERIAL_AIS = new Set\(\[/,
-    );
+    assert.match(scannerCore, /const GS1_SERIAL_AIS = new Set\(\[/);
     assert.match(
         scannerCore,
         /graiHasSerial = typeof gs1\?\.\['8003'\] === 'string' && gs1\['8003'\]\.length > 14/,
@@ -898,8 +940,14 @@ void test('product barcode aliases reject GS1 metadata that belongs to a lot or 
     );
     assert.match(productBarcodeManager, /فقط GTIN خالص را ثبت کنید/);
     assert.match(operationsService, /BarcodeValue::assertProductIdentifier\(/);
-    assert.match(barcodeValueService, /hasSupplementalGs1Metadata\(\$attributes\)/);
-    assert.match(barcodeValueService, /public static function assertProductIdentifier/);
+    assert.match(
+        barcodeValueService,
+        /hasSupplementalGs1Metadata\(\$attributes\)/,
+    );
+    assert.match(
+        barcodeValueService,
+        /public static function assertProductIdentifier/,
+    );
     assert.match(operationsService, /فقط GTIN خالص مجاز است/);
 });
 
@@ -937,7 +985,10 @@ void test('legacy create and update product forms validate product GTIN semantic
         operationsService.slice(addStart, addEnd),
         /BarcodeValue::assertProductIdentifier\([\s\S]{0,180}'value'/,
     );
-    assert.match(barcodeValueService, /public static function assertProductIdentifier/);
+    assert.match(
+        barcodeValueService,
+        /public static function assertProductIdentifier/,
+    );
 });
 
 void test('store catalog base products and variants share the server-side GTIN-only barcode boundary', () => {
@@ -1002,7 +1053,9 @@ void test('legacy supplemental GS1 values cannot bypass the product identifier r
 });
 
 void test('manufacturing scan resolver rejects private GS1 AIs before any lookup', () => {
-    const start = manufacturingService.indexOf('private function resolveOrderScan(');
+    const start = manufacturingService.indexOf(
+        'private function resolveOrderScan(',
+    );
     const end = manufacturingService.indexOf('public function ', start + 40);
     assert.ok(start >= 0 && end > start);
     const resolver = manufacturingService.slice(start, end);
@@ -1019,7 +1072,10 @@ void test('manufacturing scan resolver rejects private GS1 AIs before any lookup
 
 void test('camera capture loop does not wait for server barcode resolution', () => {
     const scanFrameStart = scannerDialog.indexOf('const scanFrame = async');
-    const scanFrameEnd = scannerDialog.indexOf('\n            };', scanFrameStart);
+    const scanFrameEnd = scannerDialog.indexOf(
+        '\n            };',
+        scanFrameStart,
+    );
     assert.ok(scanFrameStart >= 0 && scanFrameEnd > scanFrameStart);
     const scanFrame = scannerDialog.slice(scanFrameStart, scanFrameEnd);
 
@@ -1036,15 +1092,30 @@ void test('camera capture loop does not wait for server barcode resolution', () 
 });
 
 void test('scanner resolver endpoints remain workspace-scoped and rate-limited', () => {
-    const scannerResolveIndex = operationsRoutes.indexOf("Route::post('/scanner/resolve'");
+    const scannerResolveIndex = operationsRoutes.indexOf(
+        "Route::post('/scanner/resolve'",
+    );
     const scannerGroupStart = operationsRoutes.lastIndexOf(
         "Route::middleware('workspace.profile:*,operations|inventory')->group(function (): void {",
         scannerResolveIndex,
     );
-    const scannerGroupEnd = operationsRoutes.indexOf('\n    });', scannerResolveIndex);
-    assert.ok(scannerResolveIndex >= 0 && scannerGroupStart >= 0 && scannerGroupEnd > scannerResolveIndex);
-    const scannerRouteGroup = operationsRoutes.slice(scannerGroupStart, scannerGroupEnd);
-    assert.match(scannerRouteGroup, /Route::post\('\/scanner\/resolve'[\s\S]*?->middleware\('throttle:120,1'\)/);
+    const scannerGroupEnd = operationsRoutes.indexOf(
+        '\n    });',
+        scannerResolveIndex,
+    );
+    assert.ok(
+        scannerResolveIndex >= 0 &&
+            scannerGroupStart >= 0 &&
+            scannerGroupEnd > scannerResolveIndex,
+    );
+    const scannerRouteGroup = operationsRoutes.slice(
+        scannerGroupStart,
+        scannerGroupEnd,
+    );
+    assert.match(
+        scannerRouteGroup,
+        /Route::post\('\/scanner\/resolve'[\s\S]*?->middleware\('throttle:120,1'\)/,
+    );
     assert.match(
         operationsRoutes,
         /Route::get\('\/catalog\/products\/\{product\}\/barcodes'[\s\S]*?->middleware\('throttle:60,1'\)/,
@@ -1185,7 +1256,10 @@ void test('warehouse transfers carry FEFO lot and serial allocations while unsup
         inventoryTraceabilityService,
         /public function hasTraceabilityHistory/,
     );
-    assert.match(inventoryTraceabilityService, /\$this->hasTraceabilityHistory\(/);
+    assert.match(
+        inventoryTraceabilityService,
+        /\$this->hasTraceabilityHistory\(/,
+    );
     assert.match(
         inventoryTraceabilityService,
         /public function restoreManufacturingOutputReversal/,
@@ -1217,7 +1291,10 @@ void test('stocktake scans reconcile each GS1 lot and serial through immutable m
     );
     assert.match(operationsService, /prepareStocktakeCounts\(/);
     assert.match(operationsService, /recordStocktakeSnapshot\(/);
-    assert.match(inventoryTraceabilityService, /\$this->hasTraceabilityHistory\(/);
+    assert.match(
+        inventoryTraceabilityService,
+        /\$this->hasTraceabilityHistory\(/,
+    );
     assert.match(operationsService, /\$unitId !== null/);
     assert.match(
         inventoryTraceabilityService,
