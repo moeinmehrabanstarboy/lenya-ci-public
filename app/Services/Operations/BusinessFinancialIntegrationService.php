@@ -4,6 +4,7 @@ namespace App\Services\Operations;
 
 use App\Models\AuditEvent;
 use App\Models\User;
+use App\Models\Tenant;
 use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
@@ -31,7 +32,7 @@ class BusinessFinancialIntegrationService
     /**
      * Resolve the active business workspace and the user's financial scope.
      *
-     * @return array{0: object, 1: Workspace, 2: string, 3: array<int>|null}
+     * @return array{0: Tenant, 1: Workspace, 2: string, 3: array<int>|null}
      */
     private function context(int $workspaceId, User $actor, bool $write = false): array
     {
@@ -122,7 +123,7 @@ class BusinessFinancialIntegrationService
      * still require an active account in RecordFinancialTransaction.
      */
     private function resolvePurchasePaymentAccount(
-        object $tenant,
+        Tenant $tenant,
         Workspace $workspace,
         User $actor,
         int $accountId,
