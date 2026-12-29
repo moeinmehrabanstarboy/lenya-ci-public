@@ -663,3 +663,17 @@
 - Source commit: `a4e189c94cf15366c02a3a2315d596b05ccddc51`; test commit: `7f6d416fb257667494355151c5b923b86aa25b4f`. Checkpoint updated in `docs/DEVELOPMENT_CHECKPOINT.md`.
 - Exact-head formatter run `52609262485` passed and generated `88d7c36`; tests run `52609438993` is queued and MySQL run `52609443291` is in progress. Security audit runs `52609262503` and `52609450437` failed on locked Composer advisories: two high alerts for `egulias/email-validator 4.0.5`, one medium alert for `league/commonmark 2.11.1`, and one low alert for `nette/utils 4.1.6`. No dependency files were changed in this UX slice.
 - Continue exact-head tests and MySQL verification, then address remaining operational guide coverage and the broader keyboard, screen-reader, mobile and WCAG acceptance inventory.
+
+
+## Assistant 2 UX — 131-page technical acceptance gate — 2026-12-29
+
+- Owner-requested scope was reconciled to rows 1–131 of `docs/UI_PAGE_INVENTORY.md`; row 132 (`resources/js/pages/workspaces/webhooks/index.tsx`) remains outside this specific scope. Current tree has 169 TSX page modules; the static inventory has 132 rows.
+- Verified all 131 scoped paths are present in the current `development` tree.
+- Added `tests/Frontend/DesignSystem/ui-page-inventory.test.mjs` and wired it into `test:frontend:contracts`. It checks exact 1–131 scope, order, unique paths, file existence, exclusion of row 132, and generated Runtime Route Inventory integrity when available.
+- Commits: test `2d681bf7e1104164cba7184fc4e6350af07baac8`; package test wiring `846b14ccea87f6fe2fdba5820d6ad65d1b5ca871`.
+- Existing baseline CI: tests run `52609438993` passed on code SHA `88d7c3658371e809dbbd3d5ecf73f8e3e53612b6`; SQLite/PHPUnit, migration rollback/reapply, frontend contracts, static quality, OpenAPI and frontend build passed. MySQL run `52609443291` passed on a docs-only descendant with identical product code. Runtime artifact counted 755 routes and zero unresolved controller/method targets. Assistant4 Browser subjob passed but is not 131-page browser acceptance.
+- Security audit `52609659906` failed due to two High advisories on `egulias/email-validator 4.0.5`, one Medium on `league/commonmark 2.11.1`, one Low on `nette/utils 4.1.6`, and three abandoned packages.
+- New exact-SHA CI for `846b14c` was pending at ledger creation: tests `52611837756`, formatter `52611837669`, security audit `52611837685`, Growth validation `52611837764`, WAMP AI setup `52611837663`.
+- **Acceptance remains Partial / Blocked**, not complete: per-page route-to-controller-policy mapping, role/tenant tests, actual 3-breakpoint browser review, RTL/LTR, Light/Dark, page states, keyboard/focus, screen reader and WCAG 2.2 AA are not yet independently evidenced for all 131 pages. Detailed ledger is `docs/UX_131_PAGE_ACCEPTANCE_CHECKPOINT.md`.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge/rebase or change to main.
+- NEXT_ACTION: poll exact-SHA gates; then map each listed Inertia page to runtime route/middleware/controller/policy and add targeted browser/authorization evidence without marking pages complete prematurely.
