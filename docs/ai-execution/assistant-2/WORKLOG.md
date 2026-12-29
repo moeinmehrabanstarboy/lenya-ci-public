@@ -721,3 +721,14 @@
 - Formatter `52623868855` and Security Audit `52623876162` passed. Qwen3.5 real inference/tool-call and Piper/Faster-Whisper round-trip jobs passed. Full Tests `52623868845` remained in progress (SQLite PHPUnit and browser jobs); MySQL `52623869138` migrations passed while the MySQL suite and rollback/reapply remained in progress.
 - Browser acceptance currently imports all 131 modules and validates module exports; the Axe check applies to a standalone fixture. Real production page rendering and individual WCAG checks remain outstanding.
 - Acceptance remains Partial / Blocked; next: complete the exact-head CI suite, then use route/controller/service mapping for page-scoped policy tests and real rendered browser fixtures.
+
+## Assistant 2 UX — 131-page route acceptance continuation — 2026-12-29
+
+- Latest development HEAD: 1baa0ccd1ca6a5cd36c5470bb0f3b98ed65443ee; code HEAD for pending CI: 9ca3e8496671a337c73bd434f7f9145a00cabe29. Main unchanged: 0339f608ea3055254128e7008210a1311838a14d.
+- Runtime artifact 18188762185 (run 52625529870, source fa05266) records 114 direct route-linked modules, 16 alias-only, 1 legacy Welcome module, 25 aliases total (9 with their own route), 121 mappings, 0 unresolved literal targets, 38 valid out-of-scope targets and 2 dynamic prefixes.
+- Found and fixed a missed Workspace profile boundary for the branch-scoped Hospitality reports route in f47070c; the security regression test now checks a retail workspace is forbidden from workspaces.hospitality.reports.
+- Page-route frontend contracts validate account-active, locale, current tenant/workspace web middleware, authentication/guest, Vertical profile/entitlement gates, platform-admin route boundary and route identity/parameters. Existing feature tests cover workspace route guards, tenant isolation, branch membership isolation and profile-family enforcement.
+- Added tests/Feature/Landing/PublicLandingPageTest.php to verify the current / route renders Blade landing.index with RTL markup, a skip link, main landmark and reduced-motion behavior; legacy welcome.tsx is not the active homepage.
+- The page ledger was rewritten for all 131 rows: direct runtime route, canonical alias or legacy home replacement. 131 Chromium module imports are wired into CI; Axe currently checks only its dedicated fixture, not every rendered page.
+- Exact-code CI on 9ca3e849: Security Audit 52626937148 success; Tests 52626928884 queued; MySQL 8.4 52626928910 in progress. Full Tests and a fresh page-route artifact must finish on a code head after the Hospitality reports fix.
+- Do not mark the 131 pages finally accepted yet. Real page mounting with role-scoped fixtures, production props, responsive/theme/RTL/LTR, keyboard/screen-reader and page-specific WCAG 2.2 AA remain outstanding. No merge and no main changes.
