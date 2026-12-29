@@ -107,7 +107,10 @@ jobs:
           set -euo pipefail
           expected_head="${GITHUB_SHA}"
           current_head="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/feature/lenya-universal-scanner" --jq '.object.sha')"
-          test "$current_head" = "$expected_head"
+          if [ "$current_head" != "$expected_head" ]; then
+            echo "::notice::Scanner branch advanced during this run; keeping the newer branch head and skipping this formatter push."
+            exit 0
+          fi
 
           scanner_files=(
             resources/js/lib/universal-scanner-core.mjs
