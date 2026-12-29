@@ -57,7 +57,7 @@ void test('inventory adjustment and transfer scans only populate their existing 
 });
 
 void test('purchase receipt scans map only to lines in the selected order', () => {
-    assert.match(operationsPage, /setScannerTarget\(\s*'receipt'\s*\)/);
+    assert.match(operationsPage, /setScannerTarget\(\s*'receipt'\s*,?\s*\)/);
     assert.match(scannerApply, /orderLines\(scannerReceiptOrderId\)/);
     assert.match(
         scannerApply,
@@ -661,7 +661,7 @@ void test('GS1 carrier prefixes map to the correct symbology and FNC1 remains ge
         scannerDialog,
         /value\.startsWith\('\]e0'\).*return 'GS1 DataBar'/,
     );
-    assert.ok(scannerDialog.includes(String.raw`value.includes('\\x1d')`));
+    assert.ok(scannerDialog.includes(String.raw`value.includes('\x1d')`));
     assert.match(scannerDialog, /return 'GS1';/);
     assert.doesNotMatch(
         scannerDialog,
@@ -967,7 +967,7 @@ void test('product barcode aliases reject GS1 metadata that belongs to a lot or 
         barcodeValueService,
         /public static function assertProductIdentifier/,
     );
-    assert.match(operationsService, /بارکد اصلی کالا باید GTIN خالص باشد/);
+    assert.match(barcodeValueService, /بارکد اصلی کالا باید GTIN خالص باشد/);
 });
 
 void test('legacy create and update product forms validate product GTIN semantics in the service boundary', () => {
