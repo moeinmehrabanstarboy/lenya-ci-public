@@ -250,6 +250,32 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
 
         for (const route of page.routes) {
             assert.ok(Array.isArray(route.effective_middleware));
+
+            const isWorkspacePage =
+                page.path.startsWith('workspaces/') ||
+                (page.path.startsWith('verticals/') &&
+                    route.uri.includes('workspaces/{workspace}'));
+
+            if (isWorkspacePage) {
+                assert.ok(
+                    route.effective_middleware.some(
+                        (middleware) =>
+                            middleware === 'auth' ||
+                            middleware.startsWith('auth:'),
+                    ),
+                    `workspace page route ${route.uri} must require authentication`,
+                );
+            }
+
+            if (page.path.startsWith('admin/')) {
+                assert.ok(
+                    route.effective_middleware.some((middleware) =>
+                        middleware.endsWith('EnsureGrowthPlatformAdmin'),
+                    ),
+                    `platform admin page route ${route.uri} must require the platform admin boundary`,
+                );
+            }
+
             assert.ok(Array.isArray(route.authorization_signals));
             assert.ok(route.source_file);
             assert.ok(
