@@ -134,10 +134,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('gaming_sessions', function (Blueprint $table): void {
-            $table->dropUnique('gaming_sessions_waitlist_entry_unique');
+            // Remove child foreign keys before the unique indexes they depend on.
             $table->dropForeign('gaming_sessions_waitlist_entry_fk');
-            $table->dropUnique('gaming_sessions_reservation_unique');
+            $table->dropUnique('gaming_sessions_waitlist_entry_unique');
             $table->dropForeign('gaming_sessions_reservation_fk');
+            $table->dropUnique('gaming_sessions_reservation_unique');
             $table->dropColumn(['reservation_id', 'waitlist_entry_id']);
         });
 

@@ -800,6 +800,8 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
 
         $this->assertSame('operations.view', $catalog['inventory_traceability_events']['permission']);
+        // Building an export executes a worker-style tenant context boundary.
+        app(CurrentTenant::class)->set($tenant);
         $eventExportId = $exports->create(
             $workspaceId,
             $staff,
