@@ -155,6 +155,52 @@ $renderPattern = <<<'REGEX'
 REGEX;
 $routeMappings = [];
 $unresolvedPageRenderTargets = [];
+$outOfScopeRenderTargets = [];
+$dynamicPageRenderPrefixes = [];
+
+/**
+ * Resolve a literal Inertia component against the real page-module tree.
+ * Only modules contained by resources/js/pages are accepted.
+ */
+$resolvePageModule = static function (string $component) use ($root): ?string {
+    $pagesRoot = realpath($root.'/resources/js/pages');
+
+    if ($pagesRoot === false || $component === '') {
+        return null;
+    }
+
+    $basePath = $pagesRoot.DIRECTORY_SEPARATOR.str_replace(
+        '/',
+        DIRECTORY_SEPARATOR,
+        trim($component, '/'),
+    );
+    $candidatePaths = [
+        $basePath.'.tsx',
+        $basePath.'.ts',
+        $basePath.'.jsx',
+        $basePath.'.js',
+        $basePath.DIRECTORY_SEPARATOR.'index.tsx',
+        $basePath.DIRECTORY_SEPARATOR.'index.ts',
+        $basePath.DIRECTORY_SEPARATOR.'index.jsx',
+        $basePath.DIRECTORY_SEPARATOR.'index.js',
+    ];
+
+    foreach ($candidatePaths as $candidatePath) {
+        $resolvedPath = realpath($candidatePath);
+
+        if (
+            $resolvedPath === false
+            || ! is_file($resolvedPath)
+            || ! str_starts_with($resolvedPath, $pagesRoot.DIRECTORY_SEPARATOR)
+        ) {
+            continue;
+        }
+
+        return substr($resolvedPath, strlen($pagesRoot) + 1);
+    }
+
+    return null;
+};
 
 /**
  * Register a route-to-page link backed by one explicit source-level mapping.
@@ -247,13 +293,43 @@ foreach ($routes as $route) {
 
     foreach (array_keys($componentNames) as $component) {
         if (! isset($pages[$component])) {
-            $unresolvedPageRenderTargets[] = [
+            $targetEvidence = [
                 'component' => $component,
                 'route' => $route->uri(),
                 'action' => $route->getActionName(),
                 'source_file' => $source['file'],
                 'source_line_start' => $source['start'],
             ];
+
+            if (str_ends_with($component, '/')) {
+                $matchingScopeComponents = array_values(array_filter(
+                    array_keys($pages),
+                    static fn (string $pageComponent): bool => str_starts_with($pageComponent, $component),
+                ));
+
+                if ($matchingScopeComponents !== []) {
+                    $dynamicPageRenderPrefixes[] = $targetEvidence + [
+                        'component_prefix' => $component,
+                        'matched_scope_components' => $matchingScopeComponents,
+                        'disposition' => 'dynamic_component_prefix',
+                    ];
+
+                    continue;
+                }
+            }
+
+            $resolvedModule = $resolvePageModule($component);
+
+            if ($resolvedModule !== null) {
+                $outOfScopeRenderTargets[] = $targetEvidence + [
+                    'resolved_page_module' => $resolvedModule,
+                    'disposition' => 'existing_page_outside_131_page_scope',
+                ];
+
+                continue;
+            }
+
+            $unresolvedPageRenderTargets[] = $targetEvidence;
 
             continue;
         }
@@ -713,6 +789,8 @@ $output = [
     'legacy_unrouted_page_count' => count($legacyUnroutedPages),
     'route_mapping_count' => count($routeMappings),
     'unresolved_render_target_count' => count($unresolvedPageRenderTargets),
+    'out_of_scope_render_target_count' => count($outOfScopeRenderTargets),
+    'dynamic_page_render_prefix_count' => count($dynamicPageRenderPrefixes),
     'pages' => array_values($pages),
     'route_mappings' => $routeMappings,
     'unmapped_pages' => array_values(array_map(
@@ -737,6 +815,8 @@ $output = [
         $legacyUnroutedPages,
     )),
     'unresolved_render_targets' => $unresolvedPageRenderTargets,
+    'out_of_scope_render_targets' => $outOfScopeRenderTargets,
+    'dynamic_page_render_prefixes' => $dynamicPageRenderPrefixes,
 ];
 
 $json = json_encode(
@@ -753,13 +833,15 @@ if (file_put_contents($outputPath, $json.PHP_EOL, LOCK_EX) === false) {
 fwrite(
     STDOUT,
     sprintf(
-        "PAGE_SCOPE=%d; ROUTE_LINKED_PAGES=%d; MODULE_ALIAS_PAGES=%d; LEGACY_UNROUTED_PAGES=%d; UNMAPPED_PAGES=%d; ROUTE_LINKS=%d; UNRESOLVED_RENDER_TARGETS=%d\n",
+        "PAGE_SCOPE=%d; ROUTE_LINKED_PAGES=%d; MODULE_ALIAS_PAGES=%d; LEGACY_UNROUTED_PAGES=%d; UNMAPPED_PAGES=%d; ROUTE_LINKS=%d; OUT_OF_SCOPE_RENDER_TARGETS=%d; DYNAMIC_RENDER_PREFIXES=%d; UNRESOLVED_RENDER_TARGETS=%d\n",
         count($pages),
         count($mappedPages),
         count($moduleAliasPages),
         count($legacyUnroutedPages),
         count($unmappedPages),
         count($routeMappings),
+        count($outOfScopeRenderTargets),
+        count($dynamicPageRenderPrefixes),
         count($unresolvedPageRenderTargets),
     ),
 );

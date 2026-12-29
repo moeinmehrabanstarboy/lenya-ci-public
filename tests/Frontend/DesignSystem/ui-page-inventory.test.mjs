@@ -318,11 +318,44 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
         ['resources/js/pages/welcome.tsx'],
     );
 
+    assert.equal(
+        routeInventory.unresolved_render_target_count,
+        routeInventory.unresolved_render_targets.length,
+    );
+    assert.deepEqual(
+        routeInventory.unresolved_render_targets,
+        [],
+        'every literal Inertia target must resolve to a page module or be identified as a dynamic prefix',
+    );
+    assert.equal(
+        routeInventory.out_of_scope_render_target_count,
+        routeInventory.out_of_scope_render_targets.length,
+    );
+    assert.ok(
+        routeInventory.out_of_scope_render_targets.some(
+            ({ component }) => component === 'workspaces/webhooks/index',
+        ),
+        'the existing 132nd page should be reported as outside the requested scope',
+    );
+    assert.equal(
+        routeInventory.dynamic_page_render_prefix_count,
+        routeInventory.dynamic_page_render_prefixes.length,
+    );
+    assert.ok(
+        routeInventory.dynamic_page_render_prefixes.some(
+            ({ component_prefix }) => component_prefix === 'workspaces/operations/',
+        ),
+        'dynamic Operations component rendering should be reported separately',
+    );
+
     console.log(
         `PAGE_ROUTE_MAP linked=${routeInventory.mapped_page_count} ` +
             `aliases=${routeInventory.module_alias_page_count} ` +
             `legacy=${routeInventory.legacy_unrouted_page_count} ` +
-            `unmapped=${routeInventory.unmapped_page_count} ` +
+            `outOfScope=${routeInventory.out_of_scope_render_target_count} ` +
+            `dynamicPrefixes=${routeInventory.dynamic_page_render_prefix_count} ` +
+            `unresolved=${routeInventory.unresolved_render_target_count} ` +
+            `unmapped=${routeInventory.unmapped_page_count} `
             `links=${routeInventory.route_mapping_count}`,
     );
 });
