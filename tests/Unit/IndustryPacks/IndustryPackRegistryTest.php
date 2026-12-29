@@ -49,7 +49,7 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
-    public function store_purchase_payment_routes_require_store_operations_and_finance_modules(): void
+    public function store_purchase_payment_routes_require_store_profile_and_operations_finance_modules(): void
     {
         foreach ([
             'workspaces.store.purchase-payments.index',
@@ -58,11 +58,18 @@ final class IndustryPackRegistryTest extends TestCase
             $route = Route::getRoutes()->getByName($routeName);
 
             $this->assertNotNull($route, "Store purchase payment route [{$routeName}] must exist.");
+            $middleware = $route->gatherMiddleware();
 
-            foreach (['store', 'operations', 'finance'] as $module) {
+            $this->assertContains(
+                'workspace.profile:commercial,store',
+                $middleware,
+                "Store purchase payment route [{$routeName}] must enforce the Store profile gate.",
+            );
+
+            foreach (['operations', 'finance'] as $module) {
                 $this->assertContains(
                     'workspace.module:'.$module,
-                    $route->gatherMiddleware(),
+                    $middleware,
                     "Store purchase payment route [{$routeName}] must require the [{$module}] module.",
                 );
             }
