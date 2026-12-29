@@ -367,7 +367,7 @@ export default function GrowthDashboard({
                         </div>
                         <div className="flex gap-4 text-xs">
                             <span>● بازدید</span>
-                            <span className="text-emerald-600">● سرنخ</span>
+                            <span className="text-emerald-700 dark:text-emerald-300">● سرنخ</span>
                         </div>
                     </div>
                     <div
