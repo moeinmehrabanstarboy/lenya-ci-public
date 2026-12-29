@@ -223,7 +223,7 @@ export default function DataImportReview({
                 {record.error_message ? (
                     <p
                         role="alert"
-                        className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive"
+                        className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive dark:text-destructive-foreground"
                     >
                         {record.error_message}
                     </p>
@@ -491,7 +491,7 @@ export default function DataImportReview({
                                 <p
                                     key={field}
                                     role="alert"
-                                    className="text-sm text-destructive"
+                                    className="text-sm text-destructive dark:text-destructive-foreground"
                                 >
                                     {message}
                                 </p>
@@ -503,7 +503,7 @@ export default function DataImportReview({
                                     .length > 0) && (
                                 <p
                                     role="alert"
-                                    className="text-sm text-destructive"
+                                    className="text-sm text-destructive dark:text-destructive-foreground"
                                 >
                                     {translate(
                                         locale,
@@ -630,7 +630,7 @@ export default function DataImportReview({
                                             ([field, messages]) => (
                                                 <p
                                                     key={field}
-                                                    className="text-xs text-destructive"
+                                                    className="text-xs text-destructive dark:text-destructive-foreground"
                                                 >
                                                     {field}:{' '}
                                                     {messages.join('، ')}
