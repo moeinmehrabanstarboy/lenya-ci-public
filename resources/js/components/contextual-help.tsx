@@ -485,9 +485,9 @@ export default function ContextualHelp() {
                 <SheetContent
                     side={direction === 'rtl' ? 'right' : 'left'}
                     dir={direction}
-                    className="w-full overflow-y-auto p-0 sm:max-w-md"
+                    className="w-full gap-0 overflow-hidden p-0 sm:max-w-md"
                 >
-                    <SheetHeader className="border-b border-border p-6 pt-10 text-start">
+                    <SheetHeader className="shrink-0 border-b border-border p-6 pt-10 text-start">
                         <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                             <Sparkles className="size-5" aria-hidden="true" />
                         </div>
@@ -497,7 +497,7 @@ export default function ContextualHelp() {
                         </SheetDescription>
                     </SheetHeader>
 
-                    <div className="space-y-6 p-6 text-start">
+                    <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6 text-start">
                         <section aria-labelledby="contextual-help-tips">
                             <h3
                                 id="contextual-help-tips"
@@ -632,46 +632,46 @@ export default function ContextualHelp() {
                             </div>
                         </section>
 
-                        <div className="space-y-3 border-t border-border pt-4">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                disabled={syncStatus === 'saving'}
-                                className="min-h-11 w-full justify-start"
-                                onClick={() => void saveDismissal()}
-                            >
-                                {commonText('dismissAuto')}
-                            </Button>
-                            {contextualArticleSlug ? (
-                                <Link
-                                    href={'/docs/' + contextualArticleSlug}
-                                    className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
-                                >
-                                    <BookOpen
-                                        className="size-4"
-                                        aria-hidden="true"
-                                    />
-                                    {commonText('relatedGuide')}
-                                </Link>
-                            ) : null}
+                    </div>
+                    <div className="shrink-0 space-y-3 border-t border-border bg-background px-6 py-4">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={syncStatus === 'saving'}
+                            className="min-h-11 w-full justify-start"
+                            onClick={() => void saveDismissal()}
+                        >
+                            {commonText('dismissAuto')}
+                        </Button>
+                        {contextualArticleSlug ? (
                             <Link
-                                href="/docs"
-                                className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                                href={'/docs/' + contextualArticleSlug}
+                                className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-medium text-primary underline-offset-4 hover:bg-accent/50 hover:underline"
                             >
                                 <BookOpen
                                     className="size-4"
                                     aria-hidden="true"
                                 />
-                                {commonText('learningCenter')}
+                                {commonText('relatedGuide')}
                             </Link>
-                            <p
-                                className="min-h-5 text-xs text-muted-foreground"
-                                role="status"
-                                aria-live="polite"
-                            >
-                                {syncStatus ? commonText(syncStatus) : ''}
-                            </p>
-                        </div>
+                        ) : null}
+                        <Link
+                            href="/docs"
+                            className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-medium text-primary underline-offset-4 hover:bg-accent/50 hover:underline"
+                        >
+                            <BookOpen
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            {commonText('learningCenter')}
+                        </Link>
+                        <p
+                            className="min-h-5 text-xs text-muted-foreground"
+                            role="status"
+                            aria-live="polite"
+                        >
+                            {syncStatus ? commonText(syncStatus) : ''}
+                        </p>
                     </div>
                 </SheetContent>
             </Sheet>
