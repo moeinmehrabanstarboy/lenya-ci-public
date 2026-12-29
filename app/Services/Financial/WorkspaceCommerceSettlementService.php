@@ -762,9 +762,8 @@ final class WorkspaceCommerceSettlementService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $accountId)
                     ->where('type', 'bank')
-                    ->where('is_active', true)
                     ->lockForUpdate()
-                    ->first(['id', 'branch_id', 'currency']);
+                    ->first(['id', 'branch_id', 'currency', 'is_active']);
 
                 if (! $account) {
                     throw ValidationException::withMessages([
@@ -964,6 +963,14 @@ final class WorkspaceCommerceSettlementService
                         'payload_hash' => (string) $existing->payload_hash,
                         'replayed' => true,
                     ];
+                }
+
+                // Existing exact retries remain readable after an account is deactivated.
+                // New settlement imports still require an active bank account.
+                if (! (bool) $account->is_active) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'برای واردکردن تسویه جدید، حساب بانکی فعال و متعلق به همین Workspace انتخاب کنید.',
+                    ]);
                 }
 
                 $duplicateReference = DB::table('financial_commerce_settlement_batches')

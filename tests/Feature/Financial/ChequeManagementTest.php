@@ -2081,6 +2081,63 @@ class ChequeManagementTest extends TestCase
             'An exact outgoing-cheque reversal retry must return the original reversal.',
         );
 
+        $firstReversalEvidence = DB::table('financial_cheque_settlement_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('cheque_id', $chequeId)
+            ->where('settlement_sequence', 1)
+            ->orderBy('id')
+            ->firstOrFail();
+        $firstReversedPayment = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstReversalEvidence->payment_id)
+            ->firstOrFail();
+        $ledgerCountBeforeTamperedReplay = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstReversedPayment->id)
+            ->update(['reversal_journal_entry_id' => $firstReversedPayment->journal_entry_id]);
+
+        try {
+            $cheques->reverseSettlement(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                $reversalReason,
+            );
+            $this->fail('A multi-document outgoing-cheque replay must reject a pointer to the original journal.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('cheque', $exception->errors());
+        }
+
+        $this->assertSame($ledgerCountBeforeTamperedReplay, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstReversedPayment->id)
+            ->update(['reversal_journal_entry_id' => $firstReversedPayment->reversal_journal_entry_id]);
+
+        $this->assertSame(
+            $reversalId,
+            $cheques->reverseSettlement(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                $reversalReason,
+            ),
+            'Restoring the persisted reversal proof must make the exact retry valid again.',
+        );
+
         $this->assertDatabaseCount('financial_cheque_settlement_reversals', 2);
         $this->assertSame(
             '0.0000',

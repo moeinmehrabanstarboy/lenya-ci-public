@@ -147,6 +147,27 @@ final class CommerceSettlementReconciliationTest extends TestCase
             $this->assertArrayHasKey('settlement_reference', $exception->errors());
         }
 
+        DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $account->getKey())
+            ->update(['is_active' => false]);
+
+        $inactiveReplay = $service->ingest((int) $workspace->getKey(), $owner, $payload);
+        $this->assertSame($first['id'], $inactiveReplay['id']);
+        $this->assertTrue($inactiveReplay['replayed']);
+
+        $newImportOnInactiveAccount = $payload;
+        $newImportOnInactiveAccount['settlement_reference'] = 'SETTLEMENT-INACTIVE-ACCOUNT-0001';
+        $newImportOnInactiveAccount['idempotency_key'] = 'settlement-inactive-account-0001';
+
+        try {
+            $service->ingest((int) $workspace->getKey(), $owner, $newImportOnInactiveAccount);
+            $this->fail('A new provider settlement must not be imported into an inactive bank account.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('financial_account_id', $exception->errors());
+        }
+
         $this->assertDatabaseHas('financial_commerce_settlement_batches', [
             'id' => $first['id'],
             'tenant_id' => $tenant->getKey(),
