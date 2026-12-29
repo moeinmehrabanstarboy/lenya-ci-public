@@ -10639,3 +10639,28 @@ These are route and request-context signals only. The 131 pages are **not accept
 - Verified CI as of checkpoint: security audit `52637645411` succeeded on `4f96f05d`; frontend formatter/validation `52637637319` succeeded on `4f96f05d`. General test run `52637401142` and MySQL 8.4 run `52637404847` are still in progress on code-equivalent `a650fb2d`. No full test-suite or MySQL rollback/reapply success is claimed yet.
 - Acceptance status: **PARTIAL / IN PROGRESS**. Still required: inspect the full 131-page report, fix page mount or Axe findings, rerun browser acceptance to a clean result, validate keyboard/screen-reader behavior and route/service/tenant/branch isolation, and verify all relevant test and migration workflows.
 - Next action: inspect artifact from `52637323750` when it completes; use exact page-path evidence to fix the remaining issues, then rerun the 131-page workflow. Keep changes on `development`; do not merge PR #182 or change `main` without explicit permission.
+
+
+## UX 131 continuation — acceptance gates and latest run — 2026-12-29
+
+- Active branch: development. Code HEAD for this checkpoint: 14e040526f320e200e9eaf28bd0c37aaff80d2bf. Protected main remains 0339f608ea3055254128e7008210a1311838a14d; no commit, push, merge, or direct edit was made to main.
+- PR #182 remains open and unmerged. No PR or branch was merged.
+- Changes committed after the previous checkpoint:
+  - c92f758c: removed all 10 lint warnings from the UX131 harness/exporter and page inventory contract: unnecessary template-literal backtick escapes, unhandled Promise, default sort comparisons, and TypeScript system method references.
+  - 2ac75997: repository Oxfmt output for the corrected UX131 tooling.
+  - 5d8ecdbd: fixed auth-brand accessible-name mismatch by including visible “Lenya” text in its link name.
+  - adc35794: repaired the auth-brand regression test implementation after the first draft contained a malformed regex literal.
+  - 9e2ef2b0: repository Oxfmt output for that contract test.
+  - 7cbdaf6f: improved workspace switcher accessible labels with workspace name, tenant name and workspace type; added full-width 44px focus-visible touch targets to Industry Pack and Branding navigation links.
+  - d21b51c7: supplied tenantName in the real browser fixture's availableWorkspaces data to match the actual Inertia contract.
+  - 14e04052: made full 131-page browser acceptance strict: exact 114 direct routes / 16 aliases / 1 legacy page, 131 mounts, two Axe scans per page, zero browser/execution errors, zero horizontal overflow, and zero WCAG 2.2 AA Axe violations are now required.
+- The 131-page route and authorization inventory still covers exactly rows 1–131; row 132 resources/js/pages/workspaces/webhooks/index.tsx remains outside scope.
+- Browser evidence history:
+  - The earlier partial report from 52634068289 mounted only 9 of 131 pages because navigation fixtures were incomplete. Its 14 Axe violations were all the repeated label-content-name-mismatch on seven auth pages, each in desktop and mobile. The visible Lenya brand is now included in the accessible name, with a regression contract.
+  - Focused dashboard diagnostic 52636685886 succeeded for desktop RTL/light, mobile LTR/dark and tablet RTL/light, with no browser errors, overflow, blocked mutations or off-origin requests. Its contextual-help touch-target finding was addressed by the fixed footer, full-width documentation links and scrollable content committed in ed0f86a6.
+  - Full run 52639431826 on 5d8ecdbd was cancelled when a later development commit arrived during the browser loop. Its artifact did not contain page-acceptance.json; no page count or acceptance result is claimed from that run.
+  - Current full browser run 52640129428 on 14e04052 is in progress at the 131-page mount/Axe stage. Its result and uploaded artifact have not yet been inspected.
+- CI for exact code SHA 14e04052: Security Audit 52640136400 succeeded. General tests 52640129381 are running (full SQLite suite plus Assistant 4 browser, speech round-trip and live inference jobs). MySQL 8.4 52640129371 is running the complete Laravel suite. No full-suite or MySQL rollback/reapply success is claimed yet.
+- MySQL run 52639580071 on 9e2ef2b0 was cancelled while its complete MySQL test suite was running; the always-run migration rollback/reapply step then failed with an existing-table error. This was an interrupted run and is not treated as a completed migration regression result. The clean exact-head run 52640129371 is the current evidence source.
+- Acceptance status remains PARTIAL / IN PROGRESS. Still required: inspect the latest 131-page artifact, fix every page mount/Axe/overflow issue, rerun until strict gates pass on a stable SHA, and complete route/service authorization, tenant/branch isolation, keyboard/focus and manual screen-reader acceptance. Automated Axe does not replace manual assistive-technology testing.
+- Next action: wait for current jobs to report their actual outcomes, inspect the per-page artifact from 52640129428, fix exact page-path findings, then rerun strict acceptance without pushing unrelated changes during the run. Keep all work on development; do not merge PR #182 or change main without explicit permission.
