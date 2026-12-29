@@ -453,6 +453,24 @@ void it(
             'One or more of the 131 page components failed to mount. See artifacts/ux131/page-acceptance.json.',
         );
         assert.equal(report.pages.length, debugPagePath ? 1 : 131);
+        if (!debugPagePath) {
+            assert.equal(report.summary.pages_examined, 131);
+            assert.equal(report.summary.route_mapped_pages, 114);
+            assert.equal(report.summary.route_alias_only_pages, 16);
+            assert.equal(report.summary.legacy_unrouted_pages, 1);
+            assert.equal(report.summary.mounted_pages, 131);
+            assert.equal(report.summary.pages_with_browser_errors, 0);
+            assert.equal(report.summary.pages_with_execution_errors, 0);
+            assert.equal(report.summary.pages_with_horizontal_overflow, 0);
+            assert.equal(report.summary.axe_violations, 0);
+            assert.equal(
+                report.pages.filter(
+                    (item) => Object.keys(item.axe).length === 2,
+                ).length,
+                131,
+                'Every page must complete desktop and mobile WCAG 2.2 AA Axe scans.',
+            );
+        }
 
         console.log(
             [
