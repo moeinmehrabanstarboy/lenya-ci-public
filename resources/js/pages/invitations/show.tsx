@@ -100,7 +100,7 @@ export default function ShowWorkspaceInvitation({
                     </dl>
 
                     {!emailMatches ? (
-                        <p className="rounded-lg border border-destructive/40 p-4 text-sm leading-6 text-destructive">
+                        <p className="rounded-lg border border-destructive/40 p-4 text-sm leading-6 text-destructive dark:text-destructive-foreground">
                             این دعوت برای ایمیل دیگری ارسال شده است. از حسابی
                             وارد شوید که با ایمیل دعوت‌شده مطابقت دارد.
                         </p>
@@ -127,7 +127,7 @@ export default function ShowWorkspaceInvitation({
                     )}
 
                     {form.errors.invitation && (
-                        <p className="text-sm text-destructive">
+                        <p className="text-sm text-destructive dark:text-destructive-foreground">
                             {form.errors.invitation}
                         </p>
                     )}
