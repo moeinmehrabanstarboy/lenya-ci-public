@@ -4961,3 +4961,27 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR #180 remains **open and unmerged**, with base `main` and head `ef125a14`; GitHub reports 1,136 changed files. No target change, rebase, merge or force-push was performed.
 - Overall implementation estimate remains conservatively **75%**. The branch is technically validated for the implemented slice but is **not merge-ready** until its integration topology/history divergence and incorrect PR base are resolved with explicit owner authorization. Live third-party provider onboarding, statutory/tax approval, production recovery/RPO/RTO, key custody, legal retention and operational ownership remain evidence/owner-gated.
 - Next: continue the remaining commercial and platform scope without touching `main` or `development`; prepare a separate, owner-approved integration plan for the diverged branch and PR #180 before any merge-readiness claim.
+
+### Purchase payment idempotency, exact reversal replay and latest cross-engine checkpoint — 2026-12-29
+
+- Active branch: `feature/lenya-financial-commercial-platform`; observed source HEAD: `44f70b34eb6bda9977de2826ae2c904fd06c1f66`.
+- Reversal retry hardening (commits `870837a9c5981f3e8514ba29075ac76422360b56` and `cf712d5bf4fbc6fdde5e6a26b5237a18513d0adc`):
+  - A completed business purchase-payment reversal is now recognized before checking mutable purchase-order status or account details.
+  - Exact replay validates the idempotency key and payload hash, and verifies that the referenced journal row is a reversal linked to the original payment ledger entry.
+  - A stale or inconsistent reversal marker still fails closed; no second reversal journal can be posted.
+- Original purchase-payment retry hardening (commits `f0a77febba3afee72153e00036a4c011a4736525` and `d32ec8c7c551d72a240e768ffc3e0b7fc15b8b32`):
+  - The tenant/workspace-scoped idempotency lookup for an existing purchase payment now runs before the mutable order-status guard.
+  - The purchase-payment regression moves the order to `ordered` after the original payment and reversal have committed, replays the original payment request and the exact reversal request, and asserts the payment row and reversal journal remain singletons.
+- A subsequent feature-branch commit `44f70b34eb6bda9977de2826ae2c904fd06c1f66` additionally:
+  - Centralizes Growth private-media path validation and rejects traversal segments for preview, download, delete and retention prune paths.
+  - Uses driver-aware foreign-key removal in the purchase-payment reversal migration rollback: constrained columns for SQLite and explicit FK names for MySQL.
+  - Adds a traversal regression preserving an unrelated private export file and the referenced media record.
+- Exact-HEAD validation for `44f70b3` at this update:
+  - Security Audit run `52626541118`: **success**.
+  - Operations MySQL run `52626541034`: initial setup/application installation succeeded; MySQL 8.4 migrations were **in progress**. Full Laravel suite and rollback/reapply had not started.
+  - Tests run `52626541387`: **pending**; no SQLite PHPUnit, migration rollback/reapply, static quality, OpenAPI, frontend contract or build result is claimed.
+  - No local runtime test has been performed in this session; validation evidence is from GitHub Actions only.
+- Latest observed governance snapshot: development `f47070cc2c5a33a3d3fcb7e8cc1445b5f5355e3c`; main `0339f608ea3055254128e7008210a1311838a14d`. Feature vs development remains `diverged`, **1,816 ahead / 1,787 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 remains **open and unmerged**, head `44f70b3`, base `main` (not `development`). No retarget, rebase, merge, cherry-pick or force-push was performed. Protected branches remain read-only.
+- No production data, live provider credentials or secret material were accessed.
+- Next: collect exact-`44f70b3` SQLite and MySQL 8.4 completion, including both migration rollback/reapply paths; fix only reproducible regressions. Continue the commercial settlement/concurrency matrix and platform lifecycle scope, then refresh the integration topology review. The branch is **not merge-ready** while CI is incomplete, history is severely diverged, PR #180 targets `main`, and the documented external/legal/production owner gates remain unresolved.
