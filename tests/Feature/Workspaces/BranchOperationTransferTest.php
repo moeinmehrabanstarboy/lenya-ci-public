@@ -278,10 +278,10 @@ class BranchOperationTransferTest extends TestCase
 
     public function test_inactive_tenant_member_cannot_use_stale_branch_role_to_read_transfer_history(): void
     {
-        [$owner, , $tenant, , $source] = $this->scenario();
+        [$owner, , $tenant, $workspace, $source] = $this->scenario();
         $member = User::factory()->create();
         $tenant->users()->attach($member->getKey(), ['role' => 'member']);
-        $source->workspace->users()->attach($member->getKey(), [
+        $workspace->users()->attach($member->getKey(), [
             'tenant_id' => $tenant->getKey(),
             'role' => 'member',
             'status' => 'active',
