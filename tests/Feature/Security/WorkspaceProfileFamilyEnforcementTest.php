@@ -172,27 +172,6 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
         }
 
 
-        $branch = app(CreateBranch::class)->execute($retailWorkspace, $owner, [
-            'name' => 'شعبه فروشگاه بدون ماژول عمودی',
-            'code' => 'RETAIL-DIRECT-VERTICAL',
-            'is_main' => true,
-            'status' => 'active',
-        ]);
-
-        foreach ([
-            'workspaces.gaming.show',
-            'workspaces.hospitality.show',
-            'workspaces.restaurant.show',
-        ] as $routeName) {
-            $this->actingAs($owner)
-                ->withSession(['current_tenant_id' => $tenant->getKey()])
-                ->get(route($routeName, [
-                    'workspace' => $retailWorkspace->getKey(),
-                    'branch' => $branch->getKey(),
-                ]))
-                ->assertForbidden();
-        }
-
         [$industrialOwner, $industrialTenant, $industrialWorkspace] = $this->createProfileWorkspace(
             'کارخانه آزمایش',
             'industrial.factory',
@@ -270,6 +249,28 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get('/workspaces/'.$retailWorkspace->getKey().'/manufacturing')
             ->assertForbidden();
+
+        $branch = app(CreateBranch::class)->execute($retailWorkspace, $owner, [
+            'name' => 'شعبه فروشگاه بدون ماژول عمودی',
+            'code' => 'RETAIL-DIRECT-VERTICAL',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+
+        foreach ([
+            'workspaces.gaming.show',
+            'workspaces.hospitality.show',
+            'workspaces.restaurant.show',
+        ] as $routeName) {
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route($routeName, [
+                    'workspace' => $retailWorkspace->getKey(),
+                    'branch' => $branch->getKey(),
+                ]))
+                ->assertForbidden();
+        }
+
 
         [$industrialOwner, $industrialTenant, $industrialWorkspace] = $this->createProfileWorkspace(
             'کارخانه بدون پروژه پیمانکاری',
