@@ -1161,14 +1161,17 @@ export default function WorkspaceFixedAssets({
     }
 
     function applyAssetScan(items: ScanQueueItem[]): void {
-        const matched = items.find((item) => item.status === 'matched');
-        const candidate = matched ?? items.find((item) => item.status === 'unknown');
-
-        if (!candidate) {
-            setAssetScanFeedback('شناسه قابل استفاده‌ای دریافت نشد.');
+        if (items.length !== 1) {
+            setAssetScanFeedback(
+                items.length > 1
+                    ? 'برای هر بار جست‌وجو یا ثبت دارایی فقط یک شناسه اسکن کنید؛ هیچ موردی اعمال نشد.'
+                    : 'شناسه قابل استفاده‌ای دریافت نشد.',
+            );
             setAssetScannerOpen(false);
             return;
         }
+
+        const candidate = items[0];
 
         const code = (
             candidate.status === 'matched'
