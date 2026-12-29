@@ -17,7 +17,7 @@ const routeInventoryPath = resolve(root, 'runtime-page-route-inventory.json');
 const reportPath = resolve(root, 'artifacts/ux131/page-acceptance.json');
 const inventory = readFileSync(inventoryPath, 'utf8');
 const requestedPages = [
-    ...inventory.matchAll(/^\|\s*(\d+)\s*\|\s*\`([^\`]+)\`\s*\|/gm),
+    ...inventory.matchAll(/^\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|/gm),
 ]
     .map(([, number, pagePath]) => ({
         number: Number(number),
@@ -174,7 +174,7 @@ async function collectViewportState() {
     });
 }
 
-it(
+void it(
     'mounts each of the 131 real page components with typed fixtures and records per-page Axe evidence',
     { timeout: 600_000 },
     async () => {

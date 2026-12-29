@@ -11,7 +11,7 @@ const outputPath = resolve(
 );
 const inventory = readFileSync(inventoryPath, 'utf8');
 const inventoryPages = [
-    ...inventory.matchAll(/^\|\s*(\d+)\s*\|\s*\`([^\`]+)\`\s*\|/gm),
+    ...inventory.matchAll(/^\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|/gm),
 ]
     .map(([, number, pagePath]) => ({
         number: Number(number),
@@ -27,13 +27,13 @@ if (
     throw new Error('The UX131 fixture exporter requires the exact unique 1–131 inventory.');
 }
 
-const configPath = ts.findConfigFile(root, ts.sys.fileExists, 'tsconfig.json');
+const configPath = ts.findConfigFile(root, (path) => ts.sys.fileExists(path), 'tsconfig.json');
 
 if (!configPath) {
     throw new Error('Unable to find tsconfig.json for UX131 fixture generation.');
 }
 
-const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
+const configFile = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path));
 
 if (configFile.error) {
     throw new Error(
