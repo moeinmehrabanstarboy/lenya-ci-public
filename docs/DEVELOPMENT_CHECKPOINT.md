@@ -10669,3 +10669,12 @@ Six tests were added for:
 - At this update `development` is `63d9145800032df5f7ef6060d8515848bd9a6650`; this is an independent branch advance and was not changed by scanner work. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - PR #181 still targets `main` and remains open; no PR, merge, rebase or change to `main` was performed.
 - NEXT: inspect the scanner-browser workflow and exact-head CI results, fix verified failures, and complete real device/browser acceptance.
+
+
+## Universal Scanner — browser test JavaScript syntax correction — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `c98ecb78c269208268b0105f8e964987b5b6f8dc`.
+- Removed TypeScript-only generic syntax from the `.mjs` Playwright callback; the browser test now uses standard JavaScript `querySelector` plus an `HTMLInputElement` runtime guard.
+- Exact-head browser workflow was queued at the time of this patch; no test result is claimed until it finishes.
+- `development` remains independently advanced at `63d9145800032df5f7ef6060d8515848bd9a6650`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
+- NEXT: confirm browser workflow syntax/runtime, inspect full PHPUnit/MySQL and dependency audit results.

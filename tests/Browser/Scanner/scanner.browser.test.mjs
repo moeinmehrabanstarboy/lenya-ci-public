@@ -200,10 +200,10 @@ test('HID multi-scan keeps duplicates, pauses safely, resumes and applies only a
     await scanWithHid('CODE-001');
 
     await page.waitForFunction(() => {
-        const quantity = document.querySelector<HTMLInputElement>(
+        const quantity = document.querySelector(
             'input[aria-label="تعداد کالای آزمایشی اول"]',
         );
-        return quantity?.value === '2';
+        return quantity instanceof HTMLInputElement && quantity.value === '2';
     });
 
     assert.deepEqual(
