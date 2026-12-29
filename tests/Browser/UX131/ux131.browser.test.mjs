@@ -13,6 +13,7 @@ const fixturePropsPath = resolve(
     root,
     'tests/Browser/UX131/page-props.generated.json',
 );
+const routeInventoryPath = resolve(root, 'runtime-page-route-inventory.json');
 const reportPath = resolve(root, 'artifacts/ux131/page-acceptance.json');
 const inventory = readFileSync(inventoryPath, 'utf8');
 const requestedPages = [
@@ -139,6 +140,18 @@ it(
         assert.equal(fixtureDocument.scope_page_count, 131);
         assert.equal(Object.keys(fixtureDocument.pages).length, 131);
 
+        const routeInventory = JSON.parse(
+            readFileSync(routeInventoryPath, 'utf8'),
+        );
+        assert.equal(routeInventory.scope_page_count, 131);
+        assert.equal(routeInventory.pages.length, 131);
+        const routePageByPath = new Map(
+            routeInventory.pages.map((routePage) => [
+                routePage.path,
+                routePage,
+            ]),
+        );
+
         const report = {
             schema_version: 1,
             generated_at: new Date().toISOString(),
@@ -159,6 +172,7 @@ it(
                     pagePath,
                     fixture_inference:
                         fixtureDocument.pages[pagePath].inference,
+                    route_evidence: null,
                     mount: null,
                     viewports: [],
                     axe: {},
@@ -166,6 +180,37 @@ it(
                 };
 
                 try {
+                    const routeEvidence = routePageByPath.get(pagePath);
+
+                    if (!routeEvidence) {
+                        throw new Error(
+                            'The runtime Laravel route inventory is missing ' +
+                                pagePath,
+                        );
+                    }
+
+                    pageRecord.route_evidence = {
+                        acceptance_status: routeEvidence.acceptance_status,
+                        module_alias_of: routeEvidence.module_alias_of ?? null,
+                        route_count: routeEvidence.route_count,
+                        routes: routeEvidence.routes.map((route) => ({
+                            methods: route.methods,
+                            uri: route.uri,
+                            name: route.name,
+                            action: route.action,
+                            controller: route.controller,
+                            controller_method: route.controller_method,
+                            route_middleware: route.route_middleware,
+                            effective_middleware: route.effective_middleware,
+                            web_group_middleware: route.web_group_middleware,
+                            authorization_signals:
+                                route.authorization_signals,
+                            source_file: route.source_file,
+                            source_line_start: route.source_line_start,
+                            mapping_confidence: route.mapping_confidence,
+                        })),
+                    };
+
                     const url = new URL(fixtureUrl);
                     url.searchParams.set('page', pagePath);
                     url.searchParams.set('dir', 'rtl');
@@ -184,6 +229,7 @@ it(
                                 'ready' ||
                             window.__lenyaUx131RenderStatus?.status ===
                                 'error',
+                        undefined,
                         { timeout: 20000 },
                     );
 
@@ -277,6 +323,19 @@ it(
             report.blocked_external_requests = [...blockedExternalRequests];
             report.summary = {
                 pages_examined: report.pages.length,
+                route_mapped_pages: report.pages.filter(
+                    ({ route_evidence }) => (route_evidence?.route_count ?? 0) > 0,
+                ).length,
+                route_alias_only_pages: report.pages.filter(
+                    ({ route_evidence }) =>
+                        (route_evidence?.route_count ?? 0) === 0 &&
+                        Boolean(route_evidence?.module_alias_of),
+                ).length,
+                legacy_unrouted_pages: report.pages.filter(
+                    ({ route_evidence }) =>
+                        route_evidence?.acceptance_status ===
+                        'legacy_unrouted_module',
+                ).length,
                 mounted_pages: report.pages.filter(
                     ({ mount }) =>
                         mount?.renderStatus?.status === 'ready' &&
