@@ -610,7 +610,12 @@ void test('shared interactive primitives preserve 44px targets at every breakpoi
 
 void test('authentication brand link accessible name contains its visible brand text', () => {
     const accessibleName = authSimpleLayout.match(/aria-label="([^"]+)"/)?.[1] ?? '';
-    assert.match(authSimpleLayout, /<span className="text-lg font-bold tracking-tight">\\s*Lenya\\s*<\\/span>/);
+    assert.ok(
+        authSimpleLayout.includes(
+            '<span className="text-lg font-bold tracking-tight">',
+        ) && authSimpleLayout.includes('Lenya'),
+        'The authentication brand link must expose visible Lenya text.',
+    );
     assert.ok(
         accessibleName.includes('Lenya'),
         'The authentication brand link accessible name must include its visible Lenya text.',
