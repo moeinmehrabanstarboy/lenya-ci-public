@@ -7,6 +7,15 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { AssistantShell } from '@/components/ai/assistant-host';
+import AppLayout from '@/layouts/app-layout';
+import AuthLayout from '@/layouts/auth-layout';
+import PublicArticleLayout from '@/layouts/public-article-layout';
+import DocsLayout from '@/layouts/docs-layout';
+import SettingsLayout from '@/layouts/settings/layout';
+
 import '/resources/css/app.css';
 
 type PageFixture = {
@@ -40,6 +49,182 @@ type BoundaryState = {
     error: string | null;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function mergeFixtureProps(
+    base: Record<string, unknown>,
+    overrides: Record<string, unknown>,
+): Record<string, unknown> {
+    const merged = { ...base };
+
+    for (const [key, override] of Object.entries(overrides)) {
+        const baseValue = merged[key];
+
+        if (isRecord(baseValue) && isRecord(override)) {
+            merged[key] = mergeFixtureProps(baseValue, override);
+            continue;
+        }
+
+        if (Array.isArray(baseValue) && Array.isArray(override)) {
+            merged[key] = override.length > 0 ? override : baseValue;
+            continue;
+        }
+
+        if (override === null || override === undefined) {
+            if (baseValue !== undefined && baseValue !== null) {
+                continue;
+            }
+        }
+
+        merged[key] = override;
+    }
+
+    return merged;
+}
+
+const qaUser = {
+    id: 131131,
+    name: 'Lenya UX131 Browser QA',
+    email: 'ux131-browser@example.test',
+    email_verified_at: '2026-12-29T12:00:00.000Z',
+    activity_timezone: 'Asia/Tehran',
+};
+
+const qaTenant = {
+    id: 131,
+    name: 'سازمان آزمایشی پذیرش UX',
+};
+
+const qaBranch = {
+    id: 131,
+    name: 'شعبه آزمایشی',
+    code: 'QA-131',
+    is_main: true,
+    isMain: true,
+    status: 'active',
+    is_active: true,
+    isActive: true,
+    timezone: 'Asia/Tehran',
+    currency: 'IRR',
+};
+
+const qaAccount = {
+    id: 131,
+    name: 'حساب آزمایشی پذیرش',
+    type: 'cash',
+    currency: 'IRR',
+    branch_id: 131,
+    branchId: 131,
+    is_active: true,
+};
+
+const qaWorkspace = {
+    id: 131,
+    tenant_id: 131,
+    tenantId: 131,
+    type: 'business',
+    role: 'owner',
+    name: 'فضای کاری آزمایشی پذیرش',
+    slug: 'ux131-acceptance',
+    currency: 'IRR',
+    timezone: 'Asia/Tehran',
+    workspaceProfileFamily: 'commercial',
+    workspaceProfile: {
+        id: 'commercial.retail',
+        family: 'commercial',
+        modules: [
+            'branches',
+            'members',
+            'finance',
+            'operations',
+            'store',
+            'reports',
+            'payroll',
+            'projects',
+        ],
+    },
+    organization: {
+        name: 'سازمان آزمایشی پذیرش UX',
+        business_type: 'retail',
+        industry_type: 'retail',
+        contracting_type: null,
+    },
+    branches_count: 1,
+    active_branches_count: 1,
+    isArchived: false,
+    isReadOnly: false,
+    canRestore: false,
+    canViewWorkspaceSettings: true,
+    canViewBranches: true,
+    canViewMembers: true,
+    canViewFinancialAccounts: true,
+    canManageWorkspaceSettings: true,
+    canManageBranches: true,
+    canManageMembers: true,
+    canInviteMembers: true,
+    canManageFinancialAccounts: true,
+    canReadOperations: true,
+    canUseWorkspaceWideOperations: true,
+    canWriteOperations: true,
+    canReadManufacturing: true,
+    canWriteManufacturing: true,
+    canReadProjects: true,
+    canWriteProjects: true,
+    canReadRestaurant: true,
+    canWriteRestaurant: true,
+    canReadStore: true,
+    canAccessStore: true,
+    canWriteStore: true,
+    canReadGaming: true,
+    canWriteGaming: true,
+    canReadHospitality: true,
+    canWriteHospitality: true,
+    canReadPayroll: true,
+    canViewPayrollCompensation: true,
+    canManagePayroll: true,
+    canReadLoyalty: true,
+    canReadRental: true,
+    canWriteRental: true,
+    canViewReports: true,
+    defaultBranchId: 131,
+};
+
+const qaCollection = {
+    data: [
+        {
+            id: 131,
+            name: 'داده آزمایشی پذیرش',
+            code: 'QA-131',
+            sku: 'QA-131',
+            status: 'active',
+            is_active: true,
+            quantity: '1',
+            unit: 'عدد',
+            amount: '1000',
+            currency: 'IRR',
+            branch_id: 131,
+            created_at: '2026-12-29T12:00:00.000Z',
+            updated_at: '2026-12-29T12:00:00.000Z',
+        },
+    ],
+    current_page: 1,
+    last_page: 1,
+    per_page: 15,
+    total: 1,
+    from: 1,
+    to: 1,
+    links: [],
+};
+
+const browserWindow = window as Ux131Window;
+const searchParams = new URLSearchParams(window.location.search);
+const pagePath = searchParams.get('page') ?? '';
+const requestedUrl = searchParams.get('url') ?? '';
+const direction = searchParams.get('dir') === 'ltr' ? 'ltr' : 'rtl';
+const theme = searchParams.get('theme') === 'dark' ? 'dark' : 'light';
+
 class PageRenderBoundary extends Component<BoundaryProps, BoundaryState> {
     state: BoundaryState = { error: null };
 
@@ -48,7 +233,6 @@ class PageRenderBoundary extends Component<BoundaryProps, BoundaryState> {
     }
 
     componentDidCatch(error: Error): void {
-        const browserWindow = window as Ux131Window;
         browserWindow.__lenyaUx131RenderStatus = {
             status: 'error',
             pagePath: this.props.pagePath,
@@ -69,17 +253,6 @@ class PageRenderBoundary extends Component<BoundaryProps, BoundaryState> {
     }
 }
 
-const browserWindow = window as Ux131Window;
-const pagePath = new URLSearchParams(window.location.search).get('page') ?? '';
-const direction =
-    new URLSearchParams(window.location.search).get('dir') === 'ltr'
-        ? 'ltr'
-        : 'rtl';
-const theme =
-    new URLSearchParams(window.location.search).get('theme') === 'dark'
-        ? 'dark'
-        : 'light';
-
 browserWindow.__lenyaUx131RenderStatus = {
     status: 'loading',
     pagePath,
@@ -88,11 +261,175 @@ browserWindow.__lenyaUx131RenderStatus = {
 document.documentElement.lang = direction === 'rtl' ? 'fa' : 'en';
 document.documentElement.dir = direction;
 document.documentElement.classList.toggle('dark', theme === 'dark');
+document.documentElement.dataset.lenyaPalette = 'default';
 document.body.classList.add('font-sans', 'antialiased');
 
+function layoutForPage(name: string) {
+    switch (true) {
+        case name === 'welcome':
+            return null;
+        case name === 'ai/index':
+            return null;
+        case name.startsWith('auth/'):
+            return AuthLayout;
+        case name.startsWith('articles/'):
+            return PublicArticleLayout;
+        case name.startsWith('docs/'):
+            return DocsLayout;
+        case name.startsWith('settings/'):
+            return [AppLayout, SettingsLayout, AssistantShell];
+        default:
+            return [AppLayout, AssistantShell];
+    }
+}
+
+const sharedFixtureProps: Record<string, unknown> = {
+    auth: { user: qaUser },
+    user: qaUser,
+    errors: {},
+    flash: { success: '', error: '' },
+    locale: 'fa',
+    direction: 'rtl',
+    userActivityTimezone: 'Asia/Tehran',
+    timezone: 'Asia/Tehran',
+    workspace: qaWorkspace,
+    branch: qaBranch,
+    branches: [qaBranch],
+    financialAccounts: [qaAccount],
+    accounts: [qaAccount],
+    financialAccount: qaAccount,
+    policy: {
+        currency: 'IRR',
+        timezone: 'Asia/Tehran',
+        currencyPrecision: 0,
+        roundingMode: 'half_up',
+    },
+    currency: 'IRR',
+    currencyPrecision: 0,
+    today: '2026-12-29',
+    asOf: '2026-12-29',
+    filters: {
+        search: '',
+        q: '',
+        stage: '',
+        status: '',
+        account_id: '',
+        per_page: 15,
+    },
+    records: {
+        products: qaCollection,
+        balances: qaCollection,
+        orders: qaCollection,
+        parties: qaCollection,
+        customers: qaCollection,
+        suppliers: qaCollection,
+        purchases: qaCollection,
+        sales: qaCollection,
+        inventory: qaCollection,
+        warehouses: qaCollection,
+        payments: qaCollection,
+        transactions: qaCollection,
+        transfers: qaCollection,
+    },
+    tenancy: {
+        currentTenant: qaTenant,
+        isTenantOwner: true,
+        tenants: [qaTenant],
+        personalWorkspace: null,
+        workspaces: [qaWorkspace],
+        availableWorkspaces: [qaWorkspace],
+        archivedWorkspaces: [],
+        currentWorkspaceId: 131,
+        currentWorkspace: {
+            id: 131,
+            name: qaWorkspace.name,
+            type: 'business',
+            isArchived: false,
+        },
+        pendingOwnershipTransfers: [],
+        subscription: {
+            id: 131,
+            status: 'active',
+            isEffective: true,
+            plan: {
+                code: 'ux131_qa',
+                name: 'آزمایشی',
+                tagline: 'داده مصنوعی مرورگر',
+                level: 1,
+            },
+            businessWorkspace: {
+                mode: 'multi',
+                limit: null,
+                used: 1,
+                canCreate: true,
+            },
+            features: {},
+            quotas: {},
+        },
+    },
+    growth: {
+        isPlatformAdmin: true,
+    },
+    announcements: {
+        unreadCount: 0,
+        recent: [],
+    },
+    uxPreferences: {
+        palette: 'default',
+        contextualHelpDismissed: [],
+        navigation: {
+            pinned: [],
+            recent: [],
+        },
+        onboardingChecklist: {
+            profile: 'completed',
+            appearance: 'completed',
+            workspace: 'completed',
+            learning: 'completed',
+        },
+    },
+    permissions: {
+        canRequest: true,
+        canManage: true,
+        canView: true,
+    },
+    canManage: true,
+    canCreate: true,
+    canPay: true,
+    canSettle: true,
+    canViewFinancials: true,
+    canManageFinancials: true,
+    canManageInventory: true,
+    canManageConfiguration: true,
+    canManageRoles: true,
+    canViewReports: true,
+    canViewPayroll: true,
+    canViewPayrollCompensation: true,
+    canManagePayroll: true,
+    canReadOperations: true,
+    canWriteOperations: true,
+    canReadManufacturing: true,
+    canWriteManufacturing: true,
+    canReadProjects: true,
+    canWriteProjects: true,
+    canReadRestaurant: true,
+    canWriteRestaurant: true,
+    canReadStore: true,
+    canWriteStore: true,
+    canReadGaming: true,
+    canWriteGaming: true,
+    canReadHospitality: true,
+    canWriteHospitality: true,
+};
+
 async function mountPage(): Promise<void> {
-    if (!pagePath.startsWith('resources/js/pages/') || !pagePath.endsWith('.tsx')) {
-        throw new Error('The requested UX131 page path is outside the inventory.');
+    if (
+        !pagePath.startsWith('resources/js/pages/') ||
+        !pagePath.endsWith('.tsx')
+    ) {
+        throw new Error(
+            'The requested UX131 page path is outside the inventory.',
+        );
     }
 
     const fixtureResponse = await fetch(
@@ -111,7 +448,9 @@ async function mountPage(): Promise<void> {
         (await fixtureResponse.json()) as FixtureDocument;
 
     if (fixtureDocument.scope_page_count !== 131) {
-        throw new Error('The fixture document does not contain the exact 131-page scope.');
+        throw new Error(
+            'The fixture document does not contain the exact 131-page scope.',
+        );
     }
 
     const pageFixture = fixtureDocument.pages[pagePath];
@@ -141,32 +480,13 @@ async function mountPage(): Promise<void> {
         throw new Error('The UX131 page mount element is missing.');
     }
 
-    const sharedFixtureProps = {
-        auth: {
-            user: {
-                id: 131131,
-                name: 'Lenya UX131 Browser QA',
-                email: 'ux131-browser@example.test',
-                email_verified_at: '2026-12-29T12:00:00.000Z',
-            },
-        },
-        errors: {},
-        flash: {},
-        tenancy: {
-            currentTenant: null,
-            currentWorkspace: null,
-            workspaces: [],
-        },
-    };
-
     const componentName = pageFixture.component;
     const page = {
         component: componentName,
-        props: {
-            ...sharedFixtureProps,
-            ...pageFixture.props,
-        },
-        url: '/__ux131_fixture/' + componentName,
+        props: mergeFixtureProps(sharedFixtureProps, pageFixture.props),
+        url:
+            requestedUrl ||
+            '/__ux131_fixture/' + componentName,
         version: null,
     };
 
@@ -179,8 +499,17 @@ async function mountPage(): Promise<void> {
 
             return pageModule.default as never;
         },
-        layout: () => null,
+        layout: layoutForPage,
         progress: false,
+        strictMode: true,
+        withApp(app) {
+            return createElement(
+                TooltipProvider,
+                { delayDuration: 0 },
+                app,
+                createElement(Toaster),
+            );
+        },
         setup({ el, App, props }) {
             createRoot(el).render(
                 createElement(
