@@ -1707,7 +1707,7 @@ class SharedOperationsServiceTest extends TestCase
                 'updated_at' => now(),
             ]);
             $this->fail('A sale-return line from another sale order must be rejected by the database guard.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
@@ -1718,7 +1718,7 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $returnItem->id)
                 ->update(['quantity' => '0.5000']);
             $this->fail('Sales-return line quantities are immutable after posting.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
@@ -1729,7 +1729,7 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $returnItem->id)
                 ->delete();
             $this->fail('Sales-return line evidence cannot be deleted.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
@@ -1740,7 +1740,7 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $saleReturn->id)
                 ->update(['sale_order_id' => $foreignSaleId]);
             $this->fail('A sales return must not be rebound to a different sale order.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
@@ -1751,7 +1751,7 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $saleReturn->id)
                 ->delete();
             $this->fail('Sales-return history cannot be deleted.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
@@ -7740,7 +7740,7 @@ class SharedOperationsServiceTest extends TestCase
                 'updated_at' => now(),
             ]);
             $this->fail('A receipt item from another purchase order must be rejected by the database guard.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
@@ -7756,7 +7756,7 @@ class SharedOperationsServiceTest extends TestCase
                 'updated_at' => now(),
             ]);
             $this->fail('A return line from another purchase order must be rejected even when it has no receipt allocation.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
@@ -7767,7 +7767,7 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $returnItem->id)
                 ->update(['purchase_receipt_item_id' => null]);
             $this->fail('Receipt allocation evidence must not be cleared or rewritten.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
@@ -7784,7 +7784,7 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $return->id)
                 ->update(['purchase_order_id' => $foreignPurchaseId]);
             $this->fail('A posted purchase return must not be rebound to a different purchase order.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
 
