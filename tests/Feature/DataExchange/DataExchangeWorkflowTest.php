@@ -92,7 +92,6 @@ final class DataExchangeWorkflowTest extends TestCase
         }
     }
 
-
     public function test_background_export_is_failed_when_its_owner_account_is_disabled(): void
     {
         Storage::fake('local');
