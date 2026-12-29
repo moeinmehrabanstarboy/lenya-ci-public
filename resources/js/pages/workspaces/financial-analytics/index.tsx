@@ -230,7 +230,12 @@ export default function FinancialAnalyticsPage() {
                     <h2 className="text-lg font-semibold">
                         عملکرد دوره به تفکیک ارز
                     </h2>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول عملکرد دوره به تفکیک ارز؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[520px] text-sm">
                             <thead>
                                 <tr className="border-b text-right">
@@ -305,7 +310,12 @@ export default function FinancialAnalyticsPage() {
                     <h2 className="text-lg font-semibold">
                         ترازنامه به تفکیک ارز (بدون جمع‌زدن ارزهای متفاوت)
                     </h2>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول ترازنامه به تفکیک ارز؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[760px] text-sm">
                             <thead>
                                 <tr className="border-b text-right">
@@ -348,7 +358,12 @@ export default function FinancialAnalyticsPage() {
                     <h2 className="text-lg font-semibold">
                         تراز آزمایشی تجمعی
                     </h2>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول تراز آزمایشی؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[700px] text-sm">
                             <thead>
                                 <tr className="border-b text-right">
@@ -507,7 +522,12 @@ export default function FinancialAnalyticsPage() {
                     ) : null}
 
                     {props.cashFlowForecast.currencyTotals.length > 0 ? (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="جدول پیش‌بینی جریان نقدی به تفکیک ارز؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[36rem] text-sm">
                                 <thead>
                                     <tr className="border-b text-right">
@@ -588,7 +608,12 @@ export default function FinancialAnalyticsPage() {
                     )}
 
                     {props.cashFlowForecast.rows.length > 0 ? (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="جدول ردیف‌های پیش‌بینی جریان نقدی؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[46rem] text-sm">
                                 <thead>
                                     <tr className="border-b text-right">
