@@ -49,6 +49,10 @@ class SharedOperationsService
         bool $allowRestaurantPermission = false,
         array $requiredProfileModules = ['operations', 'inventory'],
     ): array {
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access Operations.');
+        }
+
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
         if ($write) {

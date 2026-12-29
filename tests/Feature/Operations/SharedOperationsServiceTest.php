@@ -151,6 +151,19 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_shared_operations_rejects_disabled_accounts_at_the_service_boundary(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('کاربر غیرفعال عملیات');
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'نباید ذخیره شود',
+            'type' => 'customer',
+        ]);
+    }
+
     public function test_operations_records_are_restricted_to_active_tenant_and_workspace(): void
     {
         [$owner, $tenantA, $workspaceA] = $this->business('فضای الف');
