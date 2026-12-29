@@ -311,6 +311,47 @@ class ChequeManagementTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $paymentId)
             ->firstOrFail();
+        $ledgerCountBeforeTamperedReplay = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        // A valid foreign-key target is still invalid when it points back to
+        // the original journal instead of the recorded reversal journal.
+        DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->update(['reversal_journal_entry_id' => $payment->journal_entry_id]);
+
+        try {
+            $cheques->reverseSettlement(
+                (int) $workspace->getKey(),
+                $chequeId,
+                $owner,
+                $reversalReason,
+            );
+            $this->fail('A cheque reversal replay must reject a pointer to the original, non-reversal journal.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('cheque', $exception->errors());
+        }
+
+        $this->assertSame($ledgerCountBeforeTamperedReplay, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->update(['reversal_journal_entry_id' => $payment->reversal_journal_entry_id]);
+
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
         $this->assertNotNull($payment->reversed_at);
         $this->assertNotNull($payment->reversal_journal_entry_id);
         $this->assertDatabaseHas('financial_cheque_settlement_reversals', [

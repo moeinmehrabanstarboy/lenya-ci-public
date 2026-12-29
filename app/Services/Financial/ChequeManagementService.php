@@ -2745,11 +2745,80 @@ final class ChequeManagementService
                             ->whereNotNull('reversal_journal_entry_id')
                             ->count();
 
+                        // A non-null reversal pointer is not sufficient evidence:
+                        // it must identify the matching reversal journal for this
+                        // exact original payment, and both immutable records must agree.
+                        $reversalEvidenceMatches = $existingReversals->every(function (object $row) use (
+                            $tenant,
+                            $workspace,
+                            $paymentTable,
+                            $chequeId,
+                            $settlementSequence,
+                            $cheque,
+                            $actor,
+                            $reason,
+                        ): bool {
+                            $paymentId = (int) $row->payment_id;
+                            $payment = DB::table($paymentTable)
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $paymentId)
+                                ->first();
+
+                            $originalJournalEntryId = (int) ($payment->journal_entry_id ?? 0);
+                            $reversalJournalEntryId = (int) ($row->reversal_journal_entry_id ?? 0);
+
+                            if (! $payment
+                                || $originalJournalEntryId < 1
+                                || $reversalJournalEntryId < 1
+                                || (int) ($row->original_journal_entry_id ?? 0) !== $originalJournalEntryId
+                                || (int) ($payment->reversal_journal_entry_id ?? 0) !== $reversalJournalEntryId
+                                || $payment->reversed_at === null
+                                || (int) ($payment->reversed_by ?? 0) !== (int) $row->created_by
+                                || (string) ($payment->reversal_reason ?? '') !== (string) $row->reason
+                                || (int) ($row->branch_id ?? 0) !== (int) ($cheque->branch_id ?? 0)
+                                || (string) $row->direction !== (string) $cheque->direction) {
+                                return false;
+                            }
+
+                            $journalEvidenceExists = DB::table('ledger_entries')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $reversalJournalEntryId)
+                                ->where('type', 'reversal')
+                                ->where('reversal_of_id', $originalJournalEntryId)
+                                ->exists();
+
+                            if (! $journalEvidenceExists) {
+                                return false;
+                            }
+
+                            $expectedAttributes = $this->paymentReversalAttributes(
+                                $chequeId,
+                                $settlementSequence,
+                                $paymentId,
+                                $cheque,
+                                $payment,
+                                $reversalJournalEntryId,
+                                $actor,
+                                $reason,
+                            );
+
+                            return hash_equals(
+                                (string) $expectedAttributes['reversal_idempotency_key'],
+                                (string) ($payment->reversal_idempotency_key ?? ''),
+                            ) && hash_equals(
+                                (string) $expectedAttributes['reversal_payload_hash'],
+                                (string) ($payment->reversal_payload_hash ?? ''),
+                            );
+                        });
+
                         $complete = $existingReversals->count() === ($allocationCount > 0 ? $allocationCount : 1)
                             && $existingReversals->every(fn (object $row): bool => (int) $row->created_by === (int) $actor->getKey()
                                 && hash_equals((string) $row->reason, $reason))
                             && $expectedPaymentIds === $reversedPaymentIds
                             && $reversedPaymentsCount === $existingReversals->count()
+                            && $reversalEvidenceMatches
                             && $reversalEvent !== null
                             && (string) $reversalEvent->note === $expectedNote;
 
