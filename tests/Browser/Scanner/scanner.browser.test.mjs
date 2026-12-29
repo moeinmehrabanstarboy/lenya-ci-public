@@ -218,7 +218,7 @@ afterEach(async () => {
     page = undefined;
 });
 
-test('HID multi-scan keeps duplicates, pauses safely, resumes and applies only a local draft', async () => {
+void test('HID multi-scan keeps duplicates, pauses safely, resumes and applies only a local draft', async () => {
     pageErrors = [];
     browserDiagnostics = [];
     unexpectedMutations = [];
@@ -277,7 +277,7 @@ test('HID multi-scan keeps duplicates, pauses safely, resumes and applies only a
     assert.deepEqual(unexpectedMutations, []);
 });
 
-test('scanner dialog remains responsive and has no serious or critical Axe violations', async () => {
+void test('scanner dialog remains responsive and has no serious or critical Axe violations', async () => {
     pageErrors = [];
     browserDiagnostics = [];
     unexpectedMutations = [];
@@ -316,7 +316,7 @@ test('scanner dialog remains responsive and has no serious or critical Axe viola
     });
 });
 
-test('camera media tracks are acquired only on demand and released on pause and close', async () => {
+void test('camera media tracks are acquired only on demand and released on pause and close', async () => {
     pageErrors = [];
     browserDiagnostics = [];
     unexpectedMutations = [];

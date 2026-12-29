@@ -14,13 +14,13 @@ import {
     validateScanValue,
 } from '../../../resources/js/lib/universal-scanner-core.mjs';
 
-test('scan values remain strings and leading zeroes are preserved', () => {
+void test('scan values remain strings and leading zeroes are preserved', () => {
     assert.equal(normalizeScanValue('0012345678905\r\n'), '0012345678905');
     assert.equal(normalizeScanValue(' CODE 39 '), ' CODE 39 ');
     assert.equal(validateScanValue('0012345678905').value, '0012345678905');
 });
 
-test('EAN, UPC and ITF formats validate structure and check digits', () => {
+void test('EAN, UPC and ITF formats validate structure and check digits', () => {
     assert.equal(validateScanValue('4006381333931', 'EAN-13').format, 'EAN-13');
     assert.equal(validateScanValue('96385074', 'EAN-8').format, 'EAN-8');
     assert.equal(validateScanValue('036000291452', 'UPC-A').format, 'UPC-A');
@@ -30,24 +30,24 @@ test('EAN, UPC and ITF formats validate structure and check digits', () => {
     assert.throws(() => validateScanValue('12345', 'ITF'));
 });
 
-test('ITF-14 requires exactly fourteen digits and a valid check digit', () => {
+void test('ITF-14 requires exactly fourteen digits and a valid check digit', () => {
     assert.equal(validateScanValue('10012345000017', 'ITF-14').value, '10012345000017');
     assert.throws(() => validateScanValue('10012345000018', 'ITF-14'));
     assert.throws(() => validateScanValue('123456', 'ITF-14'));
 });
 
-test('UPC-E validates its expanded Mod10 check digit', () => {
+void test('UPC-E validates its expanded Mod10 check digit', () => {
     assert.equal(validateScanValue('04252614', 'UPC-E').format, 'UPC-E');
     assert.throws(() => validateScanValue('04252615', 'UPC-E'));
 });
 
-test('Code 39 and Code 128 formats are checked without numeric coercion', () => {
+void test('Code 39 and Code 128 formats are checked without numeric coercion', () => {
     assert.equal(validateScanValue('A-123/45', 'Code 39').value, 'A-123/45');
     assert.equal(validateScanValue('000042', 'Code 128').value, '000042');
     assert.throws(() => validateScanValue('LOWERCASE', 'Code 39'));
 });
 
-test('GS1 element strings recognize carrier identifiers without guessing their symbology', () => {
+void test('GS1 element strings recognize carrier identifiers without guessing their symbology', () => {
     const element = '010950600013435210LOT-42\x1d17251231';
     const expected = {
         '01': '09506000134352',
@@ -64,7 +64,7 @@ test('GS1 element strings recognize carrier identifiers without guessing their s
     assert.equal(looksLikeGs1('payload\x1dmore', 'Code 128'), true);
 });
 
-test('GS1 element strings preserve the raw value and parse supported AIs', () => {
+void test('GS1 element strings preserve the raw value and parse supported AIs', () => {
     const raw = ']C1010950600013435210LOT-42\x1d17251231';
     assert.deepEqual(parseGs1ElementString(raw), {
         '01': '09506000134352',
@@ -79,7 +79,7 @@ test('GS1 element strings preserve the raw value and parse supported AIs', () =>
     assert.throws(() => validateScanValue(']C188123456789012995678', 'GS1-128'));
 });
 
-test('GS1 parser supports traceability, manufacturing and logistics AI families', () => {
+void test('GS1 parser supports traceability, manufacturing and logistics AI families', () => {
     const parsed = parseGs1ElementString(
         '(00)123456789012995672(01)09506000134352(03)09506000134352' +
         '(10)LOT-42(11)250101(12)250201(13)250301(15)251231(16)251130(17)251231' +
@@ -108,7 +108,7 @@ test('GS1 parser supports traceability, manufacturing and logistics AI families'
     assert.equal(parsed['3912'], '84012345');
 });
 
-test('GS1 asset and production identifiers validate their precise formats', () => {
+void test('GS1 asset and production identifiers validate their precise formats', () => {
     const parsed = parseGs1ElementString(
         '(8002)MOBILE-ID-001' +
         '(8003)00036000291452ASSET-RETURN-01' +
@@ -132,7 +132,7 @@ test('GS1 asset and production identifiers validate their precise formats', () =
     assert.throws(() => parseGs1ElementString('(8017)123456789012995676'));
 });
 
-test('GS1 two-digit dates use the current-century rolling window', () => {
+void test('GS1 two-digit dates use the current-century rolling window', () => {
     assert.deepEqual(
         parseGs1ElementString('(17)000229', { currentYear: 2026 }),
         { '17': '000229' },
@@ -153,7 +153,7 @@ test('GS1 two-digit dates use the current-century rolling window', () => {
     );
 });
 
-test('GS1 sector date AIs parse optional dates and validate date-time fields', () => {
+void test('GS1 sector date AIs parse optional dates and validate date-time fields', () => {
     const currentYear = 2026;
     const gtin = '00036000291452';
 
@@ -199,7 +199,7 @@ test('GS1 sector date AIs parse optional dates and validate date-time fields', (
     }
 });
 
-test('GS1 sector date AIs honor FNC1 termination between attributes', () => {
+void test('GS1 sector date AIs honor FNC1 termination between attributes', () => {
     const currentYear = 2026;
     const gtin = '00036000291452';
 
@@ -221,7 +221,7 @@ test('GS1 sector date AIs honor FNC1 termination between attributes', () => {
     );
 });
 
-test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundaries', () => {
+void test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundaries', () => {
     assert.deepEqual(
         parseGs1ElementString('(01)00036000291452(416)9506000134352(7020)REFURB-LOT-26'),
         { '01': '00036000291452', '416': '9506000134352', '7020': 'REFURB-LOT-26' },
@@ -255,7 +255,7 @@ test('GS1 refurbishment and asset status AIs preserve X82 data and FNC1 boundari
     assert.throws(() => parseGs1ElementString('(7022)123456789012995678901'));
 });
 
-test('GS1 seafood and production AIs validate numeric and X82 field bounds', () => {
+void test('GS1 seafood and production AIs validate numeric and X82 field bounds', () => {
     const gtin = '00036000291452';
     assert.deepEqual(
         parseGs1ElementString('(01)' + gtin + '(10)LOT-FOOD(7004)1234'),
@@ -314,7 +314,7 @@ test('GS1 seafood and production AIs validate numeric and X82 field bounds', () 
     assert.throws(() => parseGs1ElementString('(7008)COD'));
 });
 
-test('empty optional GS1 potency remains part of scan identity', () => {
+void test('empty optional GS1 potency remains part of scan identity', () => {
     const session = new MultiScanSession();
     const product = {
         status: 'matched',
@@ -344,7 +344,7 @@ test('empty optional GS1 potency remains part of scan identity', () => {
     assert.equal(session.uniqueCount, 2);
 });
 
-test('GS1 roll, price, component and model identifiers enforce format and associations', () => {
+void test('GS1 roll, price, component and model identifiers enforce format and associations', () => {
     for (const [direction, splices] of [['0', '0'], ['1', '8'], ['9', '9']]) {
         const dimensions = '123456789012' + direction + splices;
         assert.deepEqual(
@@ -414,7 +414,7 @@ test('GS1 roll, price, component and model identifiers enforce format and associ
     }
 });
 
-test('GS1 CPID serial numbers are individual serialized scan units', () => {
+void test('GS1 CPID serial numbers are individual serialized scan units', () => {
     const session = new MultiScanSession();
     const product = {
         status: 'matched',
@@ -437,7 +437,7 @@ test('GS1 CPID serial numbers are individual serialized scan units', () => {
     assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
 });
 
-test('GS1 service relation instance numbers require a provider or recipient GSRN', () => {
+void test('GS1 service relation instance numbers require a provider or recipient GSRN', () => {
     const gsrn = '000000000000000000';
 
     assert.deepEqual(
@@ -458,7 +458,7 @@ test('GS1 service relation instance numbers require a provider or recipient GSRN
     );
 });
 
-test('GS1 ITIP content AI8026 requires SSCC and count and validates its embedded GTIN', () => {
+void test('GS1 ITIP content AI8026 requires SSCC and count and validates its embedded GTIN', () => {
     const sscc = '123456789012995672';
     const itipContent = '000360002914520101';
     assert.deepEqual(
@@ -483,7 +483,7 @@ test('GS1 ITIP content AI8026 requires SSCC and count and validates its embedded
     );
 });
 
-test('GS1 ITIP piece identifiers are unique non-incrementable scan units', () => {
+void test('GS1 ITIP piece identifiers are unique non-incrementable scan units', () => {
     const session = new MultiScanSession();
     const product = {
         status: 'matched',
@@ -507,7 +507,7 @@ test('GS1 ITIP piece identifiers are unique non-incrementable scan units', () =>
     assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
 });
 
-test('GS1 digital signature AI8030 validates Z data and exactly one supported association', () => {
+void test('GS1 digital signature AI8030 validates Z data and exactly one supported association', () => {
     const gtin = '00036000291452';
     const serial = 'SERIAL-01';
     const signature = 'Sig_09-ABC';
@@ -532,7 +532,7 @@ test('GS1 digital signature AI8030 validates Z data and exactly one supported as
     );
 });
 
-test('GS1 resolver redaction preserves FNC1 boundaries and parentheses inside public data', () => {
+void test('GS1 resolver redaction preserves FNC1 boundaries and parentheses inside public data', () => {
     const gtin = '00036000291452';
     const separator = String.fromCharCode(29);
     const raw = '01' + gtin + '10LOT(21)ALPHA' + separator
@@ -553,7 +553,7 @@ test('GS1 resolver redaction preserves FNC1 boundaries and parentheses inside pu
     assert.deepEqual(prepared.internalAis, ['90']);
 });
 
-test('GS1 internal company AIs are retained locally and redacted from resolver payloads', () => {
+void test('GS1 internal company AIs are retained locally and redacted from resolver payloads', () => {
     const gtin = '00036000291452';
     const mixed = '(01)' + gtin + '(10)LOT-90(90)PRIVATE-AREA-1(91)ORG-KEY';
     const prepared = prepareGs1ResolverValue(mixed, 'GS1-128');
@@ -610,7 +610,7 @@ test('GS1 internal company AIs are retained locally and redacted from resolver p
     );
 });
 
-test('GS1 internal AIs survive the local scan queue when the resolver only returns public attributes', () => {
+void test('GS1 internal AIs survive the local scan queue when the resolver only returns public attributes', () => {
     const session = new MultiScanSession();
     const gtin = '00036000291452';
     const raw = '(01)' + gtin + '(10)LOT-LOCAL(91)PRIVATE-ORG-CODE';
@@ -631,7 +631,7 @@ test('GS1 internal AIs survive the local scan queue when the resolver only retur
     assert.equal(result.line.gs1['91'], 'PRIVATE-ORG-CODE');
 });
 
-test('internal GS1 AIs from resolver metadata are ignored unless present in the local scan', () => {
+void test('internal GS1 AIs from resolver metadata are ignored unless present in the local scan', () => {
     const session = new MultiScanSession();
     const gtin = '00036000291452';
     const result = session.add(
@@ -653,7 +653,7 @@ test('internal GS1 AIs from resolver metadata are ignored unless present in the 
     assert.equal(Object.hasOwn(result.line.gs1, '91'), false);
 });
 
-test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
+void test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed element strings', () => {
     const raw = ']C1010950600013435210LOT-42\x1d21SERIAL-01\x1d400PO-2026-001';
     assert.deepEqual(parseGs1ElementString(raw), {
         '01': '09506000134352',
@@ -672,13 +672,13 @@ test('GS1 parser supports FNC1 boundaries and rejects duplicate or malformed ele
 });
 
 
-test('QR and Data Matrix payloads remain opaque, including links', () => {
+void test('QR and Data Matrix payloads remain opaque, including links', () => {
     const value = 'https://example.test/items/00042';
     assert.equal(validateScanValue(value, 'QR Code').kind, 'opaque-payload');
     assert.equal(validateScanValue('00000042', 'Data Matrix').value, '00000042');
 });
 
-test('continuous scans increment matching products and suppress duplicate camera frames', () => {
+void test('continuous scans increment matching products and suppress duplicate camera frames', () => {
     const session = new MultiScanSession({ dedupeWindowMs: 850 });
     const match = { status: 'matched', product: { id: 8, sku: 'SKU-8', name: 'Product 8' } };
     assert.equal(session.add({ value: '0012345678905', format: 'EAN-13', source: 'camera' }, match, 1000).status, 'added');
@@ -689,7 +689,7 @@ test('continuous scans increment matching products and suppress duplicate camera
     assert.equal(session.queue[0].quantity, '2');
 });
 
-test('session camera frame history has a hard capacity under rapid unique detections', () => {
+void test('session camera frame history has a hard capacity under rapid unique detections', () => {
     const session = new MultiScanSession({ maxEntries: 400, dedupeWindowMs: 850 });
 
     for (let index = 0; index < 300; index += 1) {
@@ -700,7 +700,7 @@ test('session camera frame history has a hard capacity under rapid unique detect
     assert.equal(session.scannedCount, 300);
 });
 
-test('unknown products remain visible and undo restores the exact previous queue', () => {
+void test('unknown products remain visible and undo restores the exact previous queue', () => {
     const session = new MultiScanSession();
     const known = { status: 'matched', product: { id: 11, sku: 'SKU-11', name: 'Known' } };
     const added = session.add({ value: '123456', format: 'ITF', source: 'usb' }, known, 10);
@@ -713,7 +713,7 @@ test('unknown products remain visible and undo restores the exact previous queue
     assert.equal(session.scannedCount, 1);
 });
 
-test('fractional scan quantity increments remain exact and enforce the per-line ceiling', () => {
+void test('fractional scan quantity increments remain exact and enforce the per-line ceiling', () => {
     const session = new MultiScanSession();
     const product = { status: 'matched', product: { id: 880, sku: 'QTY-880', name: 'Fractional product' } };
     const first = session.add({ value: 'QTY-880-A', source: 'usb' }, product, 100).line;
@@ -731,7 +731,7 @@ test('fractional scan quantity increments remain exact and enforce the per-line 
     assert.equal(session.queue[0].quantity, '999999999.9999');
 });
 
-test('session total quantity sums four-decimal lines without float drift', () => {
+void test('session total quantity sums four-decimal lines without float drift', () => {
     const session = new MultiScanSession({ duplicatePolicy: 'separate' });
     const lines = [10, 11, 12].map((id, index) => session.add(
         { value: 'QTY-TOTAL-' + id, source: 'usb' },
@@ -745,7 +745,7 @@ test('session total quantity sums four-decimal lines without float drift', () =>
     assert.equal(session.totalQuantity, '0.6');
 });
 
-test('session total quantity preserves four-decimal precision for large totals', () => {
+void test('session total quantity preserves four-decimal precision for large totals', () => {
     const session = new MultiScanSession({ duplicatePolicy: 'separate' });
     const first = session.add(
         { value: 'LARGE-QTY-1', source: 'usb' },
@@ -763,7 +763,7 @@ test('session total quantity preserves four-decimal precision for large totals',
     assert.equal(session.totalQuantity, '1999999999.9998');
 });
 
-test('quantity edits, item removal and multi-remove are undoable', () => {
+void test('quantity edits, item removal and multi-remove are undoable', () => {
     const session = new MultiScanSession({ duplicatePolicy: 'separate' });
     const first = session.add({ value: '001', source: 'usb' }, null, 1).line;
     const second = session.add({ value: '002', source: 'usb' }, null, 2).line;
@@ -779,7 +779,7 @@ test('quantity edits, item removal and multi-remove are undoable', () => {
     assert.equal(session.uniqueCount, 0);
 });
 
-test('pause, resume, cancel and apply control session lifecycle', () => {
+void test('pause, resume, cancel and apply control session lifecycle', () => {
     const paused = new MultiScanSession();
     paused.pause();
     assert.equal(paused.add({ value: 'ABC', source: 'usb' }).status, 'inactive');
@@ -796,7 +796,7 @@ test('pause, resume, cancel and apply control session lifecycle', () => {
 });
 
 
-test('keyboard wedge adapter requires its own field and a configured terminator', () => {
+void test('keyboard wedge adapter requires its own field and a configured terminator', () => {
     const adapter = new KeyboardWedgeAdapter({ minLength: 4, maxInterKeyDelayMs: 100 });
 
     assert.equal(adapter.push('0', 100).buffer, '0');
@@ -807,7 +807,7 @@ test('keyboard wedge adapter requires its own field and a configured terminator'
     assert.equal(adapter.buffer, '');
 });
 
-test('keyboard wedge adapter maps Ctrl+] to the GS1 FNC1 separator', () => {
+void test('keyboard wedge adapter maps Ctrl+] to the GS1 FNC1 separator', () => {
     const adapter = new KeyboardWedgeAdapter({ minLength: 4, maxInterKeyDelayMs: 100 });
     const prefix = ']C1010003600029145210LOT-42';
 
@@ -831,7 +831,7 @@ test('keyboard wedge adapter maps Ctrl+] to the GS1 FNC1 separator', () => {
     assert.equal(adapter.buffer, '');
 });
 
-test('keyboard wedge adapter resets human-paced or modifier key sequences', () => {
+void test('keyboard wedge adapter resets human-paced or modifier key sequences', () => {
     const adapter = new KeyboardWedgeAdapter({ maxInterKeyDelayMs: 80 });
     adapter.push('A', 100);
     assert.equal(adapter.push('B', 250).buffer, 'B');
@@ -839,7 +839,7 @@ test('keyboard wedge adapter resets human-paced or modifier key sequences', () =
     assert.equal(adapter.push('Tab', 300).scan, null);
 });
 
-test('keyboard wedge adapter ignores OS auto-repeat instead of duplicating scan characters', () => {
+void test('keyboard wedge adapter ignores OS auto-repeat instead of duplicating scan characters', () => {
     const adapter = new KeyboardWedgeAdapter();
     assert.equal(adapter.push('A', 100).buffer, 'A');
 
@@ -850,7 +850,7 @@ test('keyboard wedge adapter ignores OS auto-repeat instead of duplicating scan 
     assert.equal(adapter.push('B', 120).buffer, 'B');
 });
 
-test('keyboard wedge adapter bounds timing configuration and rejects invalid timestamps', () => {
+void test('keyboard wedge adapter bounds timing configuration and rejects invalid timestamps', () => {
     const defaulted = new KeyboardWedgeAdapter({ maxInterKeyDelayMs: Number.POSITIVE_INFINITY });
     const bounded = new KeyboardWedgeAdapter({ maxInterKeyDelayMs: 5000 });
     assert.equal(defaulted.maxInterKeyDelayMs, 100);
@@ -865,7 +865,7 @@ test('keyboard wedge adapter bounds timing configuration and rejects invalid tim
     assert.equal(adapter.push('C', 120).buffer, 'C');
 });
 
-test('keyboard wedge adapter clamps oversized minimum and maximum payload lengths', () => {
+void test('keyboard wedge adapter clamps oversized minimum and maximum payload lengths', () => {
     const adapter = new KeyboardWedgeAdapter({ minLength: 600, maxLength: 700 });
 
     assert.equal(adapter.minLength, 512);
@@ -878,7 +878,7 @@ test('keyboard wedge adapter clamps oversized minimum and maximum payload length
     assert.equal(adapter.push('B', 612).overflow, true);
 });
 
-test('keyboard wedge adapter caps payload length and supports suffix terminators', () => {
+void test('keyboard wedge adapter caps payload length and supports suffix terminators', () => {
     const adapter = new KeyboardWedgeAdapter({ minLength: 3, maxLength: 4, terminators: ['Enter', 'Tab'] });
     for (let index = 0; index < 4; index += 1) adapter.push(String(index), 100 + index * 10);
     assert.equal(adapter.push('5', 150).overflow, true);
@@ -890,10 +890,10 @@ test('keyboard wedge adapter caps payload length and supports suffix terminators
 });
 
 
-test('continuous scans collect every distinct barcode for the same product', () => {
+void test('continuous scans collect every distinct barcode for the same product', () => {
     const session = new MultiScanSession();
     const product = { status: 'matched', product: { id: 21, sku: 'SKU-21', name: 'Multi-code item' } };
-    const first = session.add({ value: '0001', source: 'usb' }, product, 100).line;
+    session.add({ value: '0001', source: 'usb' }, product, 100);
     const second = session.add({ value: '0002', source: 'usb' }, product, 200);
 
     assert.equal(second.status, 'incremented');
@@ -905,7 +905,7 @@ test('continuous scans collect every distinct barcode for the same product', () 
 });
 
 
-test('continuous scans preserve the detected format for each barcode on one product', () => {
+void test('continuous scans preserve the detected format for each barcode on one product', () => {
     const session = new MultiScanSession();
     const product = { status: 'matched', product: { id: 22, sku: 'SKU-22', name: 'Multi-format item' } };
     session.add({ value: '5901234123457', format: 'EAN-13', source: 'usb' }, product, 100);
@@ -918,7 +918,7 @@ test('continuous scans preserve the detected format for each barcode on one prod
 });
 
 
-test('incrementing a production material scan refreshes the latest server allowance', () => {
+void test('incrementing a production material scan refreshes the latest server allowance', () => {
     const session = new MultiScanSession();
     const first = session.add(
         { value: '036000291452', format: 'UPC-A', source: 'usb' },
@@ -937,7 +937,7 @@ test('incrementing a production material scan refreshes the latest server allowa
 });
 
 
-test('ZXing reader formats are accepted and retain canonical names', () => {
+void test('ZXing reader formats are accepted and retain canonical names', () => {
     const cases = [
         ['Code 93', 'Code 93', 'CODE93-ITEM-01'],
         ['MicroQRCode', 'Micro QR Code', 'MICRO-QR-0001'],
@@ -962,7 +962,7 @@ test('ZXing reader formats are accepted and retain canonical names', () => {
 });
 
 
-test('GS1 lot, expiry, serial and GTIN metadata survives in the scan queue', () => {
+void test('GS1 lot, expiry, serial and GTIN metadata survives in the scan queue', () => {
     const session = new MultiScanSession();
     const raw = ']C1010003600029145210LOT-42\x1d17251231\x1d21SERIAL-001';
     const metadata = {
@@ -1007,7 +1007,7 @@ test('GS1 lot, expiry, serial and GTIN metadata survives in the scan queue', () 
 });
 
 
-test('GS1 lot and expiry attributes keep separate product batches in the scan queue', () => {
+void test('GS1 lot and expiry attributes keep separate product batches in the scan queue', () => {
     const session = new MultiScanSession();
     const product = {
         status: 'matched',
@@ -1028,7 +1028,7 @@ test('GS1 lot and expiry attributes keep separate product batches in the scan qu
     assert.equal(session.queue[0].quantity, '2');
 });
 
-test('GS1 serial numbers stay as individual units and repeated serial scans never increment quantity', () => {
+void test('GS1 serial numbers stay as individual units and repeated serial scans never increment quantity', () => {
     const session = new MultiScanSession();
     const product = {
         status: 'matched',
@@ -1051,7 +1051,7 @@ test('GS1 serial numbers stay as individual units and repeated serial scans neve
     assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
 });
 
-test('GRAI without an individual serial extension remains quantity-based', () => {
+void test('GRAI without an individual serial extension remains quantity-based', () => {
     const session = new MultiScanSession();
     const product = {
         status: 'matched',
@@ -1069,7 +1069,7 @@ test('GRAI without an individual serial extension remains quantity-based', () =>
     assert.equal(session.uniqueCount, 1);
 });
 
-test('GRAI returnable assets are serialized units in the scan queue', () => {
+void test('GRAI returnable assets are serialized units in the scan queue', () => {
     const session = new MultiScanSession();
     const product = {
         status: 'matched',
@@ -1088,7 +1088,7 @@ test('GRAI returnable assets are serialized units in the scan queue', () => {
     assert.throws(() => session.setQuantity(session.queue[0].id, '2'));
 });
 
-test('unknown GS1 scans retain their parsed traceability attributes for review', () => {
+void test('unknown GS1 scans retain their parsed traceability attributes for review', () => {
     const session = new MultiScanSession();
     const raw = '(01)09506000134352(10)UNMATCHED-LOT(17)260301';
     const result = session.add(
@@ -1106,7 +1106,7 @@ test('unknown GS1 scans retain their parsed traceability attributes for review',
 });
 
 
-test('GS1 GRAI/GIAI/ITIP identifiers preserve individual asset and piece identity', () => {
+void test('GS1 GRAI/GIAI/ITIP identifiers preserve individual asset and piece identity', () => {
     const session = new MultiScanSession();
     const product = { status: 'matched', product: { id: 700, sku: 'ASSET-700', name: 'Tracked asset' } };
     const grai = '(01)00036000291452(8003)00036000291452ASSET-01';
@@ -1129,7 +1129,7 @@ test('GS1 GRAI/GIAI/ITIP identifiers preserve individual asset and piece identit
 });
 
 
-test('GS1 harvest date ranges require a later end date across year boundaries', () => {
+void test('GS1 harvest date ranges require a later end date across year boundaries', () => {
     assert.deepEqual(
         parseGs1ElementString('(01)00036000291452(7007)261231270101', { currentYear: 2026 }),
         { '01': '00036000291452', '7007': '261231270101' },
@@ -1143,7 +1143,7 @@ test('GS1 harvest date ranges require a later end date across year boundaries', 
 });
 
 
-test('keyboard wedge adapter reset abandons incomplete scans before the next focus session', () => {
+void test('keyboard wedge adapter reset abandons incomplete scans before the next focus session', () => {
     const adapter = new KeyboardWedgeAdapter({ minLength: 2, maxInterKeyDelayMs: 100 });
 
     assert.equal(adapter.push('A', 100).buffer, 'A');
@@ -1159,7 +1159,7 @@ test('keyboard wedge adapter reset abandons incomplete scans before the next foc
 });
 
 
-test('GS1 supplemental metadata is detected before product-only draft adapters can discard it', () => {
+void test('GS1 supplemental metadata is detected before product-only draft adapters can discard it', () => {
     assert.equal(hasGs1SupplementalMetadata(null), false);
     assert.equal(hasGs1SupplementalMetadata({}), false);
     assert.equal(hasGs1SupplementalMetadata({ '01': '00036000291452' }), false);

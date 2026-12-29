@@ -33,6 +33,22 @@ function incrementScanQuantity(value) {
     return scanQuantityFromUnits(units + SCAN_QUANTITY_SCALE);
 }
 
+function containsForbiddenControlCharacters(value) {
+    for (let index = 0; index < value.length; index += 1) {
+        const code = value.charCodeAt(index);
+        if (
+            code <= 0x08 ||
+            (code >= 0x0b && code <= 0x0c) ||
+            (code >= 0x0e && code <= 0x1c) ||
+            (code >= 0x1e && code <= 0x1f)
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 const FORMAT_ALIASES = new Map([
     ['EAN13', 'EAN-13'], ['EAN8', 'EAN-8'], ['UPCA', 'UPC-A'],
     ['UPCE', 'UPC-E'], ['CODE128', 'Code 128'], ['CODE39', 'Code 39'],
@@ -122,16 +138,6 @@ const GS1_VARIABLE_RULES = Object.freeze({
     '8013': { min: 1, max: 25, characterSet: 'x' },
     '8019': { min: 1, max: 10, numeric: true },
     '8030': { min: 1, max: 90, characterSet: 'z' },
-    '90': { min: 1, max: 30, characterSet: 'x' },
-    '91': { min: 1, max: 90, characterSet: 'x' },
-    '92': { min: 1, max: 90, characterSet: 'x' },
-    '93': { min: 1, max: 90, characterSet: 'x' },
-    '94': { min: 1, max: 90, characterSet: 'x' },
-    '95': { min: 1, max: 90, characterSet: 'x' },
-    '96': { min: 1, max: 90, characterSet: 'x' },
-    '97': { min: 1, max: 90, characterSet: 'x' },
-    '98': { min: 1, max: 90, characterSet: 'x' },
-    '99': { min: 1, max: 90, characterSet: 'x' },
 });
 
 const GS1_MEASURE_AI_PREFIXES = Object.freeze([
@@ -693,7 +699,7 @@ export function validateScanValue(input, format = null) {
     if (
         value.length < 1 ||
         value.length > MAX_SCAN_LENGTH ||
-        /[\u0000-\u0008\u000b\u000c\u000e-\u001c\u001e-\u001f]/u.test(value)
+        containsForbiddenControlCharacters(value)
     ) {
         throw new Error('Invalid, empty, or excessively long scan value.');
     }
@@ -717,7 +723,7 @@ export function validateScanValue(input, format = null) {
             valid = /^[\x20-\x7e]{1,128}$/u.test(value) || value.includes('\x1d');
             break;
         case 'Code 39':
-            valid = /^[0-9A-Z .\/+\-$%]{1,80}$/u.test(value);
+            valid = /^[0-9A-Z ./+\-$%]{1,80}$/u.test(value);
             break;
         case 'Code 93':
             valid = /^[\x20-\x7e]{1,128}$/u.test(value);

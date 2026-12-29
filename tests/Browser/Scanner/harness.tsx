@@ -1,3 +1,4 @@
+import { createInertiaApp } from '@inertiajs/react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -35,4 +36,31 @@ if (!root) {
     throw new Error('The scanner browser fixture root element is missing.');
 }
 
-createRoot(root).render(<ScannerBrowserHarness />);
+const initialPage = {
+    component: 'scanner/browser',
+    props: {
+        locale: 'fa',
+        auth: {
+            user: {
+                id: 501,
+                name: 'کاربر آزمایشی',
+                email: 'scanner-fixture@example.test',
+            },
+        },
+        errors: {},
+    },
+    url: '/scanner-browser',
+    version: null,
+};
+
+void createInertiaApp({
+    page: initialPage,
+    resolve: async (name) => {
+        if (name === initialPage.component) return ScannerBrowserHarness;
+
+        throw new Error('Unexpected scanner fixture page: ' + name);
+    },
+    setup({ el, App, props }) {
+        createRoot(el).render(<App {...props} />);
+    },
+});

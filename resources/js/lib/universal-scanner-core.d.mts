@@ -1,4 +1,4 @@
-export type ScanSource = 'camera' | 'hid' | string;
+export type ScanSource = string;
 
 export type ScanValue = {
     value: string;

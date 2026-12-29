@@ -10707,3 +10707,16 @@ Six tests were added for:
 - Added console-error, uncaught page-error, failed-request and HTTP-error capture; a failed mount now records bounded DOM/module diagnostics and uploads a screenshot instead of yielding only a generic timeout.
 - The separate static-quality error `Identifier manufacturingRoutes has already been declared` was already removed in parent `65e171f9`; its exact-head revalidation is still pending.
 - NEXT: rerun scanner browser QA to identify and correct the actual mount failure; then re-run all gates.
+
+
+## Universal Scanner — browser provider and static-quality cleanup — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `1c459c57e3901a69ee89b9ca4df26619568ac1db`.
+- Fixed the Playwright mount root cause: the scanner's shared DialogContent reads `usePage()` from Inertia. The isolated browser harness now mounts the real component through `createInertiaApp` with a minimal, non-authenticated fixture page instead of rendering it outside Inertia.
+- Removed all 112 scanner test `no-floating-promises` warnings by explicitly marking Node test registration promises as intentionally unawaited (`void test(...)`): 56 unit tests, 53 integration contracts and 3 browser tests.
+- Removed the duplicated second GS1 AI 90–99 block from the variable AI rule map; the first definitions remain authoritative. Replaced the prohibited-control regex with an equivalent bounded character-code scan, removed an unnecessary Code 39 slash escape, narrowed the source type alias and removed an unused test binding.
+- No lint suppressions were introduced and validation behavior was not weakened.
+- Prior exact-head CI: MySQL 8.4 full suite and migration rollback/reapply passed; SQLite full suite, purchase receipt, workflow regression and migration rollback/reapply passed; Composer/npm dependency security audit passed. Static quality was failing on 127 scanner-specific warnings.
+- Browser run identified `usePage must be used within the Inertia component` as the reason the fixture never mounted. The new Inertia-backed harness must pass browser CI before browser acceptance is complete.
+- `main` remains protected and unchanged. `development` advanced independently; no changes or integration operations were made there.
+- NEXT: rerun exact-head static quality, browser HID/camera/Axe, SQLite/MySQL and dependency audit; fix any reproducible failures.
