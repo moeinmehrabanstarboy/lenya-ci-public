@@ -69,8 +69,8 @@ final class EnsureWorkspaceModuleAccess
             throw new AuthorizationException('A Workspace or Branch route parameter is required.');
         }
 
-        if (! $workspace->isBusiness() || $workspace->isArchived()) {
-            throw new AuthorizationException('This module requires an active business Workspace.');
+        if ($workspace->isArchived()) {
+            abort(404);
         }
 
         $membership = $user->workspaces()
@@ -82,6 +82,18 @@ final class EnsureWorkspaceModuleAccess
 
         if (! $membership) {
             throw new AuthorizationException('An active Workspace membership is required.');
+        }
+
+        // Shared finance controllers retain their established Personal Workspace
+        // fallback (unavailable-page and validation responses). Business finance
+        // entitlements apply only to Business Workspaces; Personal Finance has
+        // its own entitlement middleware and must not be re-routed through packs.
+        if ($workspace->isPersonal() && $requiredModules === 'finance') {
+            return $next($request);
+        }
+
+        if (! $workspace->isBusiness()) {
+            throw new AuthorizationException('This module requires an active business Workspace.');
         }
 
         $modules = array_values(array_filter(
