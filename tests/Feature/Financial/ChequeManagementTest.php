@@ -8,6 +8,7 @@ use App\Services\Financial\ChequeManagementService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -397,13 +398,13 @@ class ChequeManagementTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->value('timezone');
         $chequeIssueDate = now($timezone)->subDay()->toDateString();
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'USD',
             'rate' => '1.5000',
             'effective_on' => $chequeIssueDate,
             'source' => 'manual',
         ]);
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'USD',
             'rate' => '1.2500',
             'effective_on' => now($timezone)->toDateString(),
@@ -603,8 +604,6 @@ class ChequeManagementTest extends TestCase
         $this->assertNotNull($reversedPayment->reversal_journal_entry_id);
     }
 
-
-
     public function test_cheque_idempotent_retry_reuses_issue_date_and_fx_snapshot_after_new_rate_revision(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('بازپخش چک با نرخ تاریخی');
@@ -621,7 +620,7 @@ class ChequeManagementTest extends TestCase
             ]);
 
         $effectiveOn = now('UTC')->toDateString();
-        $rateManager = app(\App\Services\Financial\ManageWorkspaceExchangeRates::class);
+        $rateManager = app(ManageWorkspaceExchangeRates::class);
         $rateManager->record($workspace, $owner, [
             'quote_currency' => 'USD',
             'rate' => '1.5000',
@@ -1817,10 +1816,10 @@ class ChequeManagementTest extends TestCase
             ->where('receivable_id', $receivableIds[0])
             ->whereNotNull('reversed_at')
             ->value('id') ?: (int) DB::table('financial_receivable_payments')
-                ->where('tenant_id', $tenant->id)
-                ->where('workspace_id', $workspace->id)
-                ->where('receivable_id', $receivableIds[0])
-                ->value('id');
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('receivable_id', $receivableIds[0])
+            ->value('id');
 
         try {
             app(FinancialDocumentService::class)->reverseReceivablePayment(
@@ -2356,8 +2355,6 @@ class ChequeManagementTest extends TestCase
         }
     }
 
-
-
     public function test_cheque_settlement_reversal_preserves_receivable_status_after_customer_credit(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('برگشت چک با اعتبار مشتری');
@@ -2516,9 +2513,6 @@ class ChequeManagementTest extends TestCase
             ->value('reversal_journal_entry_id'));
     }
 
-
-
-
     public function test_multi_document_cheque_allocation_uses_receivable_balance_after_customer_credits(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('تخصیص چک پس از بستانکاری');
@@ -2657,7 +2651,6 @@ class ChequeManagementTest extends TestCase
             ->count());
     }
 
-
     public function test_adjusted_maturity_uses_following_working_day_and_workspace_holiday_override(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-03-20 12:00:00', 'UTC'));
@@ -2786,7 +2779,7 @@ class ChequeManagementTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->value('timezone');
         $issueDate = now($timezone)->toDateString();
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
             'quote_currency' => 'USD',
             'rate' => '1.5000',
             'effective_on' => $issueDate,
