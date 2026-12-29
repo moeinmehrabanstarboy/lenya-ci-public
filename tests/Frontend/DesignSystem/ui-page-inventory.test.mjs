@@ -72,7 +72,6 @@ await test('generated Laravel route inventory has no unresolved controller targe
     assert.deepEqual(runtimeInventory.unresolved_routes, []);
 });
 
-
 const pageRouteInventoryPath = resolve(
     root,
     'runtime-page-route-inventory.json',
@@ -108,7 +107,9 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
         ),
     );
 
-    const inventoryPaths = requestedPages.map(({ pagePath }) => pagePath).sort();
+    const inventoryPaths = requestedPages
+        .map(({ pagePath }) => pagePath)
+        .sort();
     const mappedPaths = routeInventory.pages.map(({ path }) => path).sort();
 
     assert.deepEqual(mappedPaths, inventoryPaths);
