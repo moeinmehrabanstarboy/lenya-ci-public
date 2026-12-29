@@ -265,15 +265,6 @@ foreach (['app', 'routes', 'bootstrap', 'config'] as $directory) {
     }
 }
 
-$mappedPages = array_values(array_filter(
-    $pages,
-    static fn (array $page): bool => $page['routes'] !== [],
-));
-$unmappedPages = array_values(array_filter(
-    $pages,
-    static fn (array $page): bool => $page['routes'] === [],
-));
-
 foreach ($pages as &$page) {
     $page['route_count'] = count($page['routes']);
     $page['render_location_count'] = count($page['render_locations']);
@@ -282,6 +273,18 @@ foreach ($pages as &$page) {
         : ($page['render_locations'] !== [] ? 'render_source_only' : 'unmapped');
 }
 unset($page);
+
+// Filter only after acceptance metadata has been attached to each page.
+// array_filter/array_values copy the rows, so computing these earlier would
+// leave unmapped pages without acceptance_status and break JSON generation.
+$mappedPages = array_values(array_filter(
+    $pages,
+    static fn (array $page): bool => $page['routes'] !== [],
+));
+$unmappedPages = array_values(array_filter(
+    $pages,
+    static fn (array $page): bool => $page['routes'] === [],
+));
 
 ksort($pages);
 
