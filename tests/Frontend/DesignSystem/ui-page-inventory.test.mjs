@@ -164,6 +164,26 @@ await test('runtime route map resolves Fortify, Route::inertia and page-paramete
             'cash-register',
         ),
     );
+
+    for (const section of [
+        'catalog',
+        'inventory',
+        'purchasing',
+        'sales',
+        'cash-register',
+        'pos',
+    ]) {
+        assert.ok(
+            hasRoute(
+                `resources/js/pages/workspaces/operations/${section}/index.tsx`,
+                'workspaces.operations.index',
+                'controller_section_component_map',
+                'section',
+                section,
+            ),
+            `Operations section ${section} must resolve to its constrained Route`,
+        );
+    }
 });
 
 await test('runtime Inertia page-to-route mapping covers the exact 131-page scope', () => {
@@ -239,6 +259,7 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
                     'fortify_view_route_registration',
                     'controller_parameter_component_map',
                     'controller_section_component_map',
+                    'module_reexport_alias',
                 ].includes(route.mapping_confidence),
                 `unexpected mapping confidence for ${page.path}`,
             );
@@ -250,8 +271,53 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
         }
     }
 
+    const aliases = routeInventory.pages.filter(
+        ({ module_alias_of }) => typeof module_alias_of === 'string',
+    );
+    const legacy = routeInventory.pages.filter(
+        ({ acceptance_status }) => acceptance_status === 'legacy_unrouted_module',
+    );
+
+    assert.equal(routeInventory.module_alias_page_count, aliases.length);
+    assert.equal(routeInventory.legacy_unrouted_page_count, legacy.length);
+    assert.equal(routeInventory.mapped_page_count + routeInventory.unmapped_page_count, 131);
+
+    const componentByName = new Map(
+        routeInventory.pages.map((page) => [page.component, page]),
+    );
+
+    for (const alias of aliases) {
+        const canonical = componentByName.get(alias.module_alias_of);
+
+        assert.ok(canonical, `missing canonical page for alias ${alias.path}`);
+        assert.ok(
+            canonical.routes.length > 0,
+            `canonical page for alias ${alias.path} must have a runtime route`,
+        );
+        assert.ok(alias.routes.length > 0);
+        assert.ok(
+            alias.routes.every(
+                (route) =>
+                    route.mapping_confidence === 'module_reexport_alias' &&
+                    route.canonical_component === alias.module_alias_of,
+            ),
+        );
+    }
+
+    assert.deepEqual(
+        legacy.map(({ path }) => path),
+        ['resources/js/pages/welcome.tsx'],
+    );
+    assert.equal(legacy[0].acceptance_status, 'legacy_unrouted_module');
+    assert.deepEqual(
+        routeInventory.unmapped_pages.map(({ path }) => path),
+        ['resources/js/pages/welcome.tsx'],
+    );
+
     console.log(
         `PAGE_ROUTE_MAP linked=${routeInventory.mapped_page_count} ` +
+            `aliases=${routeInventory.module_alias_page_count} ` +
+            `legacy=${routeInventory.legacy_unrouted_page_count} ` +
             `unmapped=${routeInventory.unmapped_page_count} ` +
             `links=${routeInventory.route_mapping_count}`,
     );
