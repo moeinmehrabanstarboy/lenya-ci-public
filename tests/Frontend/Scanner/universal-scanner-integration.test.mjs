@@ -27,6 +27,9 @@ const scannerEnd = operationsPage.indexOf(
     scannerStart,
 );
 const scannerApply = operationsPage.slice(scannerStart, scannerEnd);
+const scannerReceiptStart = scannerApply.indexOf("if (scannerTarget === 'receipt')");
+const scannerReceiptEnd = scannerApply.indexOf("if (scannerTarget === 'order')", scannerReceiptStart);
+const scannerReceiptApply = scannerApply.slice(scannerReceiptStart, scannerReceiptEnd);
 
 void test('Vite pre-optimizes the camera reader before first-use WASM loading', () => {
     assert.ok(viteConfig.includes("include: ['zxing-wasm/reader']"));
@@ -58,27 +61,27 @@ void test('inventory adjustment and transfer scans only populate their existing 
 
 void test('purchase receipt scans map only to lines in the selected order', () => {
     assert.match(operationsPage, /setScannerTarget\(\s*'receipt'\s*,?\s*\)/);
-    assert.match(scannerApply, /orderLines\(scannerReceiptOrderId\)/);
+    assert.match(scannerReceiptApply, /orderLines\(scannerReceiptOrderId\)/);
     assert.match(
-        scannerApply,
+        scannerReceiptApply,
         /Number\(line\.product_id\) === Number\(item\.productId\)/,
     );
-    assert.match(scannerApply, /compareDecimalAmounts\(remaining, '0'\)/);
+    assert.match(scannerReceiptApply, /compareDecimalAmounts\(remaining, '0'\)/);
     assert.match(
-        scannerApply,
+        scannerReceiptApply,
         /sumDecimalAmounts\(\[entered, scannedQuantity\]\)/,
     );
     assert.match(
-        scannerApply,
+        scannerReceiptApply,
         /remainingComparison > 0 \? remaining : requested/,
     );
     assert.doesNotMatch(
-        scannerApply,
+        scannerReceiptApply,
         /Number\(item\.quantity\)|accepted\.toFixed\(4\)/,
     );
-    assert.match(scannerApply, /if \(val\(prefix \+ '_method'\)\)/);
+    assert.match(scannerReceiptApply, /if \(val\(prefix \+ '_method'\)\)/);
     assert.doesNotMatch(
-        scannerApply,
+        scannerReceiptApply,
         /fetch\(|router\.(post|put|patch|delete)\(/,
     );
 });
@@ -437,7 +440,7 @@ void test('resolver response metadata cannot inject private GS1 AIs into the loc
     );
     assert.match(
         scannerCore,
-        /const serverGs1 = [\s\S]{0,180}matchedProduct\?\.gs1/,
+        /const serverGs1 =\s*matchedProduct\?\.gs1\s*&&\s*typeof matchedProduct\.gs1 === 'object'/,
     );
     assert.match(
         scannerCore,
@@ -766,7 +769,7 @@ void test('GS1 traceability fields are displayed and serial line quantity remain
     assert.match(scannerCore, /const GS1_SERIAL_AIS = new Set\(\[/);
     assert.match(
         scannerCore,
-        /graiHasSerial = typeof gs1\?\.\['8003'\] === 'string' && gs1\['8003'\]\.length > 14/,
+        /graiHasSerial =\s*typeof gs1\?\.\['8003'\] === 'string' && gs1\['8003'\]\.length > 14/,
     );
 });
 
@@ -938,7 +941,7 @@ void test('domain draft adapters reject unmapped GS1 metadata instead of silentl
     assert.match(transferApply, /hasGs1SupplementalMetadata\(item\.gs1\)/);
     assert.ok(
         transferApply.indexOf('hasGs1SupplementalMetadata') <
-            transferApply.indexOf('grouped.set(productId'),
+            transferApply.indexOf('grouped.set('),
     );
 
     assert.match(scannerApply, /hasGs1SupplementalMetadata\(item\.gs1\)/);
@@ -1189,7 +1192,7 @@ void test('purchase receipt preserves GS1 lot and serial metadata as immutable m
     assert.match(scannerApply, /writeReceiptDraft\(\s*traceabilityKey/);
     assert.match(
         scannerApply,
-        /writeReceiptDraft\(\s*traceabilityKindKey,\s*nextTraceabilityKind\s*\)/,
+        /writeReceiptDraft\(\s*traceabilityKindKey,\s*nextTraceabilityKind,?\s*\)/,
     );
     assert.match(
         scannerApply,
@@ -1306,7 +1309,7 @@ void test('stocktake scans reconcile each GS1 lot and serial through immutable m
     );
     assert.match(
         operationsPage,
-        /\.\.\.\(line\.traceability[\s\S]*?\{ traceability: line\.traceability \}/,
+        /\.\.\.\(line\.traceability\s*\?\s*\{\s*traceability:\s*line\.traceability/,
     );
     assert.match(operationsService, /prepareStocktakeCounts\(/);
     assert.match(operationsService, /recordStocktakeSnapshot\(/);

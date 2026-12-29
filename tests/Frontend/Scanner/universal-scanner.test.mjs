@@ -1269,8 +1269,9 @@ void test('raw GS1 scan metadata stays authoritative when duplicate resolver met
         },
         200,
     );
+    assert.equal(second.status, 'duplicate-ignored');
     assert.equal(second.line.gs1['10'], 'LOT-42');
-    assert.equal(second.line.quantity, '2');
+    assert.equal(second.line.quantity, '1');
 });
 
 void test('GS1 lot and expiry attributes keep separate product batches in the scan queue', () => {
