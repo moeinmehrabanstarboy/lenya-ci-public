@@ -4404,6 +4404,10 @@ final class WorkspaceIndustryWorkflowService
      */
     private function context(Workspace $workspace, Branch $branch, User $actor, bool $forWrite): array
     {
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access industry workflows.');
+        }
+
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())

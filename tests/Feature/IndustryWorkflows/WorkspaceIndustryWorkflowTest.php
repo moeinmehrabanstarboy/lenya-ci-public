@@ -34,6 +34,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_disabled_account_cannot_access_industry_workflow_service_directly(): void
+    {
+        [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.disabled-account.0001'),
+        );
+    }
+
     public function test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
