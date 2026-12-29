@@ -31,6 +31,7 @@ const fixtureUrl =
 const fixtureOrigin = new URL(fixtureUrl).origin;
 
 let browser;
+let context;
 let page;
 let activePageErrors = [];
 const blockedMutationRequests = [];
@@ -41,11 +42,13 @@ before(async () => {
         headless: true,
         args: ['--no-sandbox'],
     });
-    page = await browser.newPage({
+    context = await browser.newContext({
         viewport: { width: 1440, height: 1000 },
         locale: 'fa-IR',
         colorScheme: 'light',
+        reducedMotion: 'no-preference',
     });
+    page = await context.newPage();
     page.on('pageerror', (error) => activePageErrors.push(error.message));
     await page.route('**/*', async (route) => {
         const request = route.request();
@@ -71,7 +74,7 @@ before(async () => {
 });
 
 after(async () => {
-    await page?.close();
+    await context?.close();
     await browser?.close();
 });
 
@@ -248,6 +251,8 @@ it(
                                 'The component did not produce a mounted React tree.',
                             browserErrors: pageRecord.browser_errors,
                         });
+                        report.pages.push(pageRecord);
+                        continue;
                     }
 
                     const desktopAxe = await new AxeBuilder({ page })
