@@ -6207,3 +6207,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI: two Security Audit runs (`52633988906`, `52633995735`) **success**; Operations MySQL (`52633988934`) **in progress** at runner setup; Tests/SQLite (`52633989138`) **pending**. No full-suite pass is claimed.
 - PR #180 remains open/unmerged and still targets `main`; feature vs `development` remains diverged (1,843 ahead / 1,839 behind at capture). Neither protected branch was changed; no retarget/rebase/merge was performed.
 - Detailed implementation commits, current CI and owner-gated items are recorded in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
+
+## Financial-commercial continuation — 2026-12-29 (plan locking and reversal evidence)
+
+- Feature branch implementation HEAD: `9fb792b3268607596120bac016144a6483aa8895`.
+- Hardened supplier purchase-return cash-refund and supplier credit-note reversal replay against tampered evidence pointers; exact retry now verifies the reversal journal type and its link to the original journal. Added fail-closed regression coverage with no ledger/payable mutation.
+- Fixed Pint's single trailing blank line in cheque regression tests.
+- Plan publication readiness is now checked against the row-locked current plan and row-locked entitlements within one transaction; added a stale route-bound model regression for concurrent unpublish.
+- Previous exact-head CI (`3541c839`): full SQLite PHPUnit, purchase-receipt integrity, SQLite workflow regressions, SQLite migration rollback/reapply, MySQL 8.4 full Laravel suite and MySQL migration rollback/reapply all succeeded. Static Quality failed only on the trailing blank line, now corrected. OpenAPI, frontend contracts and frontend build were skipped after that failure.
+- New exact-head CI for `9fb792b...`: tests `52638440220`, MySQL `52638440183`, Security Audit `52638440200` were queued at the time of this checkpoint. Their outcomes are not yet claimed.
+- PR #180 remains open/unmerged and still targets `main`; feature vs `development` is diverged (1,848 ahead / 1,853 behind at capture). Neither protected branch was changed; no rebase, merge, cherry-pick or retarget was performed.
+- Detailed changes, exact run IDs and owner-gated release checks are in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
