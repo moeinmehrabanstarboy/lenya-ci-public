@@ -187,7 +187,7 @@ final class BarcodeValue
         }
 
         try {
-            self::parseGs1($input);
+            $parsed = self::parseGs1($input);
         } catch (ValidationException $exception) {
             $canonical = self::canonicalFormat($format);
             $isDataBar = in_array($canonical, [
@@ -203,6 +203,19 @@ final class BarcodeValue
             }
 
             throw $exception;
+        }
+
+        $containsPrivateAi = false;
+        foreach (array_keys($parsed) as $ai) {
+            if (preg_match('/^9[0-9]$/', (string) $ai) === 1) {
+                $containsPrivateAi = true;
+                break;
+            }
+        }
+        if ($containsPrivateAi) {
+            throw ValidationException::withMessages([
+                'value' => 'شناسه‌های داخلی GS1 نباید به سرویس شناسایی ارسال شوند.',
+            ]);
         }
 
         return ['is_gs1' => true, 'resolver_value' => $input, 'internal_ais' => []];

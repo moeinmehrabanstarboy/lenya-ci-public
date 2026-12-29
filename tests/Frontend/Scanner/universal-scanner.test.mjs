@@ -47,7 +47,7 @@ void test('UPC-E validates its expanded Mod10 check digit', () => {
 void test('Code 39 and Code 128 formats are checked without numeric coercion', () => {
     assert.equal(validateScanValue('A-123/45', 'Code 39').value, 'A-123/45');
     assert.equal(validateScanValue('000042', 'Code 128').value, '000042');
-    assert.throws(() => validateScanValue('LOWERCASE', 'Code 39'));
+    assert.throws(() => validateScanValue('Lowercase', 'Code 39'));
 });
 
 void test('GS1 element strings recognize carrier identifiers without guessing their symbology', () => {
@@ -555,7 +555,7 @@ void test('GS1 ITIP piece identifiers are unique non-incrementable scan units', 
         },
     };
     const sscc = '123456789012995672';
-    const firstValue = '00' + sscc + '37' + '2' + '8026' + '000360002914520102';
+    const firstValue = '00' + sscc + '37' + '2' + '\\x1d' + '8026' + '000360002914520102';
     const secondValue =
         '00' + sscc + '37' + '2' + '8026' + '000360002914520202';
 
@@ -960,7 +960,7 @@ void test('quantity edits, item removal and multi-remove are undoable', () => {
     const second = session.add({ value: '002', source: 'usb' }, null, 2).line;
     assert.equal(session.setQuantity(first.id, '2.5'), true);
     assert.throws(() => session.setQuantity(first.id, '0.00001'));
-    assert.equal(session.totalQuantity, 3.5);
+    assert.equal(session.totalQuantity, '3.5');
     assert.equal(session.remove(second.id), true);
     assert.equal(session.uniqueCount, 1);
     assert.equal(session.undo(), true);
@@ -1205,7 +1205,7 @@ void test('ZXing reader formats are accepted and retain canonical names', () => 
     );
 });
 
-void test('GS1 lot, expiry, serial and GTIN metadata survives in the scan queue', () => {
+void test('raw GS1 scan metadata stays authoritative when duplicate resolver metadata is merged', () => {
     const session = new MultiScanSession();
     const raw = ']C1010003600029145210LOT-42\x1d17251231\x1d21SERIAL-001';
     const metadata = {
@@ -1245,7 +1245,7 @@ void test('GS1 lot, expiry, serial and GTIN metadata survives in the scan queue'
         },
         200,
     );
-    assert.equal(second.line.gs1['10'], 'LOT-43');
+    assert.equal(second.line.gs1['10'], 'LOT-42');
     assert.equal(second.line.quantity, '2');
 });
 

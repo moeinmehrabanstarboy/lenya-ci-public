@@ -380,6 +380,7 @@ function gs1KnownAis() {
 }
 
 const GS1_KNOWN_AIS = Object.freeze(gs1KnownAis());
+const GS1_PARSE_ENTRIES = Symbol('gs1-parse-entries');
 
 export function normalizeScanValue(input) {
     if (typeof input !== 'string')
@@ -845,12 +846,20 @@ export function parseGs1ElementString(
     if (value.length === 0) throw new Error('Empty GS1 element string.');
 
     const result = {};
+    const orderedEntries = [];
+    const finalize = () => {
+        Object.defineProperty(result, GS1_PARSE_ENTRIES, {
+            value: orderedEntries,
+        });
+        return finalize();
+    };
     const addElement = (ai, data) => {
         if (Object.hasOwn(result, ai)) {
             throw new Error('Duplicate GS1 application identifier: ' + ai);
         }
         validateGs1Data(ai, data, gs1Metadata(ai), currentYear);
         result[ai] = data;
+        orderedEntries.push([ai, data]);
     };
 
     if (value.startsWith('(')) {
@@ -868,7 +877,7 @@ export function parseGs1ElementString(
             offset = end;
         }
         validateGs1Associations(result);
-        return result;
+        return finalize();
     }
 
     let offset = 0;
@@ -909,7 +918,7 @@ export function parseGs1ElementString(
         addElement(ai, data);
     }
     validateGs1Associations(result);
-    return result;
+    return finalize();
 }
 
 export function prepareGs1ResolverValue(input, format = null) {
@@ -931,7 +940,7 @@ export function prepareGs1ResolverValue(input, format = null) {
         const bareGtin = input.startsWith(']e0') ? input.slice(3) : input;
         if (
             isDataBar &&
-            /^\\d{14}$/u.test(bareGtin) &&
+            /^\d{14}$/u.test(bareGtin) &&
             hasValidMod10CheckDigit(bareGtin)
         ) {
             return {
@@ -942,7 +951,7 @@ export function prepareGs1ResolverValue(input, format = null) {
         }
         throw error;
     }
-    const entries = Object.entries(parsed);
+    const entries = parsed[GS1_PARSE_ENTRIES] ?? Object.entries(parsed);
     const internalAis = entries
         .filter(([ai]) => isGs1InternalAi(ai))
         .map(([ai]) => ai);
@@ -1179,7 +1188,7 @@ export class MultiScanSession {
                     : normalized.value;
                 if (
                     isDataBar &&
-                    /^\\d{14}$/u.test(bareGtin) &&
+                    /^\d{14}$/u.test(bareGtin) &&
                     hasValidMod10CheckDigit(bareGtin)
                 ) {
                     gs1 = { ...gs1, '01': bareGtin };
