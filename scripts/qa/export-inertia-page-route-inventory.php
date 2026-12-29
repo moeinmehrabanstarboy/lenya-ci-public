@@ -717,24 +717,9 @@ if ($pagesRoot !== false) {
 }
 
 foreach ($moduleAliases as $aliasComponent => $alias) {
-    $canonicalComponent = $alias['target_component'];
-    $pages[$aliasComponent]['module_alias_of'] = $canonicalComponent;
-
-    foreach ($pages[$canonicalComponent]['routes'] as $canonicalRoute) {
-        $aliasRoute = $canonicalRoute;
-        $aliasRoute['mapping_confidence'] = 'module_reexport_alias';
-        $aliasRoute['canonical_component'] = $canonicalComponent;
-        $aliasRoute['source_file'] = $alias['source_file'];
-        $aliasRoute['source_line_start'] = 1;
-        $aliasRoute['source_line_end'] = 1;
-        $aliasRoute['route_parameters'] = (object) ($canonicalRoute['route_parameters'] ?? []);
-
-        $pages[$aliasComponent]['routes'][] = $aliasRoute;
-        $routeMappings[] = [
-            'component' => $aliasComponent,
-            'route' => $aliasRoute,
-        ];
-    }
+    // An ES module re-export is a compatibility link, not an additional
+    // Laravel route. Preserve only routes that target this exact component.
+    $pages[$aliasComponent]['module_alias_of'] = $alias['target_component'];
 }
 
 foreach ($pages as $component => &$page) {
@@ -742,9 +727,10 @@ foreach ($pages as $component => &$page) {
     $page['render_location_count'] = count($page['render_locations']);
 
     if (isset($page['module_alias_of'])) {
+        $canonical = $pages[$page['module_alias_of']];
         $page['acceptance_status'] = $page['routes'] !== []
-            ? 'module_alias_resolved'
-            : 'module_alias_target_unrouted';
+            ? 'route_linked_module_alias'
+            : ($canonical['routes'] !== [] ? 'module_alias_resolved' : 'module_alias_target_unrouted');
     } elseif ($page['routes'] !== []) {
         $page['acceptance_status'] = 'route_linked';
     } elseif ($component === 'welcome') {
@@ -768,6 +754,10 @@ $moduleAliasPages = array_values(array_filter(
     $pages,
     static fn (array $page): bool => isset($page['module_alias_of']),
 ));
+$moduleAliasOnlyPages = array_values(array_filter(
+    $moduleAliasPages,
+    static fn (array $page): bool => $page['routes'] === [],
+));
 $legacyUnroutedPages = array_values(array_filter(
     $pages,
     static fn (array $page): bool => $page['acceptance_status'] === 'legacy_unrouted_module',
@@ -786,6 +776,7 @@ $output = [
     'mapped_page_count' => count($mappedPages),
     'unmapped_page_count' => count($unmappedPages),
     'module_alias_page_count' => count($moduleAliasPages),
+    'module_alias_only_page_count' => count($moduleAliasOnlyPages),
     'legacy_unrouted_page_count' => count($legacyUnroutedPages),
     'route_mapping_count' => count($routeMappings),
     'unresolved_render_target_count' => count($unresolvedPageRenderTargets),
@@ -814,6 +805,17 @@ $output = [
         ],
         $legacyUnroutedPages,
     )),
+    'module_alias_only_pages' => array_values(array_map(
+        static fn (array $page): array => [
+            'number' => $page['number'],
+            'path' => $page['path'],
+            'component' => $page['component'],
+            'module_alias_of' => $page['module_alias_of'],
+            'canonical_route_count' => count($pages[$page['module_alias_of']]['routes']),
+            'acceptance_status' => $page['acceptance_status'],
+        ],
+        $moduleAliasOnlyPages,
+    )),
     'unresolved_render_targets' => $unresolvedPageRenderTargets,
     'out_of_scope_render_targets' => $outOfScopeRenderTargets,
     'dynamic_page_render_prefixes' => $dynamicPageRenderPrefixes,
@@ -833,10 +835,11 @@ if (file_put_contents($outputPath, $json.PHP_EOL, LOCK_EX) === false) {
 fwrite(
     STDOUT,
     sprintf(
-        "PAGE_SCOPE=%d; ROUTE_LINKED_PAGES=%d; MODULE_ALIAS_PAGES=%d; LEGACY_UNROUTED_PAGES=%d; UNMAPPED_PAGES=%d; ROUTE_LINKS=%d; OUT_OF_SCOPE_RENDER_TARGETS=%d; DYNAMIC_RENDER_PREFIXES=%d; UNRESOLVED_RENDER_TARGETS=%d\n",
+        "PAGE_SCOPE=%d; ROUTE_LINKED_PAGES=%d; MODULE_ALIAS_PAGES=%d; MODULE_ALIAS_ONLY_PAGES=%d; LEGACY_UNROUTED_PAGES=%d; UNMAPPED_PAGES=%d; ROUTE_LINKS=%d; OUT_OF_SCOPE_RENDER_TARGETS=%d; DYNAMIC_RENDER_PREFIXES=%d; UNRESOLVED_RENDER_TARGETS=%d\n",
         count($pages),
         count($mappedPages),
         count($moduleAliasPages),
+        count($moduleAliasOnlyPages),
         count($legacyUnroutedPages),
         count($unmappedPages),
         count($routeMappings),
