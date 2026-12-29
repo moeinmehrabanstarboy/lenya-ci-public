@@ -516,6 +516,31 @@ final class PublicApiTokenAccessTest extends TestCase
         ]);
 
         $this->getJson($url, $headers)->assertForbidden();
+
+        $withoutFinancePlan = Plan::query()->create([
+            'code' => 'test-sales-api-without-finance',
+            'name' => 'Sales API Without Finance',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 102,
+        ]);
+        $withoutFinancePlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['operations', 'store']],
+            ],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $withoutFinancePlan->getKey(),
+        ]);
+
+        $this->getJson($url, $headers)->assertForbidden();
     }
 
     public function test_products_write_scope_is_mapped_to_workspace_write_permission(): void

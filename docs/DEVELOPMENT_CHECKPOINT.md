@@ -4076,3 +4076,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Changed files in this follow-on: `routes/api.php`; `tests/Feature/Integrations/PublicApiTokenAccessTest.php`; `app/Services/DataExchange/DataImportService.php`.
 - Governance unchanged: branch remains `feature/lenya-industry-pack-platform`; observed `development` at `4f96f05dfeb4f0839294cdd38faf261bd0b349f8`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
 - Next: inspect exact-head CI, then continue cross-checking module/role gates for remaining API and domain routes. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and owner-approved legal/accounting/integration policies remain outstanding.
+
+ 
+## Industry Pack — Public API and Data Exchange security follow-up — 2026-12-29
+
+- Base implementation HEAD: `410601aaad5cbe695d801da8cbcbda94bb66f8a1`.
+- Added an independent Public Sales API regression: Operations+Store without Finance must be denied, just as Operations+Finance without Store is denied; the fully licensed Operations+Finance+Store plan remains allowed. The route therefore requires all three module entitlements as well as the `sales:read` token scope and role permission.
+- Preserved and reviewed the mid-job Import revocation regression: it revokes the resource module after the first row is written, then asserts the next row is not imported and the Import is marked failed.
+- Exact-head baseline before this follow-up: security audit succeeded on `410601aa`; the full test workflow was queued and MySQL workflow was running when checked. Earlier exact Industry validation succeeded on `1d19d8bd` (SQLite, Static/PHP, OpenAPI, frontend contracts, production build, industry-focused MySQL and migration rollback/reapply); full-suite CI was cancelled on subsequent pushes. No full-suite pass is claimed for `410601aa`.
+- No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available in this session.
+- Governance: work remains on `feature/lenya-industry-pack-platform`; current read-only observation of `development`: `d8ab35968eff99162dfb2d0c3db5edd13385d645`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge, rebase or force-push.
+- Next: inspect exact-head CI for this change, then continue route/module and entitlement-revocation coverage. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and owner-approved legal/accounting/integration policies remain outstanding.
