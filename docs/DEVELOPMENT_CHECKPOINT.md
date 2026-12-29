@@ -6190,3 +6190,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - `main` and `development` have not been changed. No PR retarget, rebase, merge, cherry-pick or force-push has been performed.
 - Remaining owner/environment gates: actual provider API/Sandbox approval and credentials; statutory tax/accounting rules; KMS/HSM custody; legally approved retention/hold; production database/object backup restore with RPO/RTO evidence; support/SLA ownership; local WAMP/browser acceptance. Do not claim production or merge readiness until these and exact-head CI are completed.
 - Next: complete current SQLite/MySQL suites and rollback/reapply validation, fix only reproduced failures, then re-check protected refs and branch divergence. Never merge without explicit owner approval.
+
+
+## Financial-commercial branch continuation — 2026-12-29
+
+- Parallel feature work continued only on `feature/lenya-financial-commercial-platform`; this entry records that work and does not change the protected `development` branch.
+- Latest implementation commit at this checkpoint: `34b70b3ecb2ca67de67a7d5c899d57382c1dee6b`. Recent additions include a payable journal-type test correction, cash-shift reconciliation coverage for independent ledger activity and customer receivable cash collection, and stricter cheque reversal replay proof against the exact original/reversal journal pair.
+- Exact-HEAD CI at capture: Security Audit **success**; MySQL 8.4 migrations **success** and full Laravel suite **in progress**; tests/SQLite quality workflow **pending**. No exact-head full-suite pass is claimed and no local test runtime was available.
+- Branch governance at capture: PR #180 remains open/unmerged and currently targets `main`; feature vs `development` is diverged (1,841 ahead / 1,818 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`). The PR has not been retargeted or merged.
+- `main` and `development` were not changed. No merge, rebase, cherry-pick or force-push was performed. See `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md` for commit-level detail and the exact CI run identifiers.

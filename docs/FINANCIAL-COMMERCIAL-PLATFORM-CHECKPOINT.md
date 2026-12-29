@@ -5031,3 +5031,22 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR #180 remains **open and unmerged**, base `main`, head `feature/lenya-financial-commercial-platform`. The user has not authorized retargeting, merging, rebasing or resolving the divergence. `main` and `development` remain untouched.
 - External/provider and production readiness remain owner-gated: actual commerce/reservation provider selection and isolated Sandbox credentials; approved statutory/tax rules and conformance vectors; KMS/HSM key custody and rotation; approved legal retention/hold policy; real production database plus object-store restore and evidenced RPO/RTO; support/SLA ownership; local WAMP/browser RTL, responsive, keyboard and E2E acceptance. The provider registries intentionally remain unconfigured rather than pretending a live provider is connected.
 - Next: collect exact-`1b80ee0` SQLite and MySQL full-suite outcomes, including both rollback/reapply paths; resolve only reproduced failures; then finish owner-approved provider and production evidence gates. Do not mark the branch merge-ready until validation, the severe branch divergence, PR target and owner-gated items are resolved.
+
+
+## Continuation checkpoint — cash-shift and cheque replay integrity — 2026-12-29
+
+- Verified feature implementation HEAD before this documentation commit: `34b70b3ecb2ca67de67a7d5c899d57382c1dee6b`.
+- Latest implementation changes in this continuation:
+  - `f8b1c67b91dd0194166ba1ff955230b413ef1f35`: corrected the payable concurrency regression to assert the financial posting's actual `journal` entry type (the test had incorrectly expected `expense`).
+  - `33c6a6fcb8255d3a2e041ccd0e47f980066ba4da`: added a cash-shift reconciliation regression covering opening float, a direct shift movement and independent income/expense ledger activity without double-counting.
+  - `d56952bfc247c3ad7b3dbc1411d1ba4161da6d68`: added customer receivable cash collection coverage for exact retry, no duplicate payment, over-receipt rejection without a new journal, and a balanced shift close.
+  - `34b70b3ecb2ca67de67a7d5c899d57382c1dee6b`: hardened cheque reversal replay. A replay now requires the payment row, immutable reversal evidence, original journal, actual `reversal` journal with matching `reversal_of_id`, actor/reason/branch/direction and stored idempotency metadata to agree. Added a tampered-pointer regression using a valid FK to the original journal; replay must fail closed without adding a ledger row.
+- Exact-code-HEAD CI for `34b70b3ecb2ca67de67a7d5c899d57382c1dee6b` at this checkpoint:
+  - Security audit run `52632664334`: **success**.
+  - Operations MySQL run `52632664381`: **in progress**. MySQL 8.4 setup, dependency installation and migrations completed successfully; the full Laravel suite was still running. Migration rollback/reapply had not started.
+  - Tests workflow run `52632664322`: **pending**; no SQLite/full quality result is claimed.
+  - No local PHP, PHPUnit, MySQL, SQLite, Node or browser run was available in this session. No local test result is claimed.
+- Governance snapshot: development `7d937c7271af849698d348e2c1e0f9396b125209`; main `0339f608ea3055254128e7008210a1311838a14d`. Feature vs development: **1,841 ahead / 1,818 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 is still **open and unmerged**, head `feature/lenya-financial-commercial-platform`, base `main` (not the intended `development`). No retarget, merge, rebase, cherry-pick or force-push was performed. Neither `main` nor `development` was changed.
+- Conservative mission progress estimates from the preceding checkpoint remain unchanged: Financial 97%, Commercial 68%, Integrations 92%, Platform 42%, Overall 75%. These are implementation estimates only, not coverage, production-readiness or merge-readiness.
+- Next: finish and inspect exact-`34b70b3ecb2ca67de67a7d5c899d57382c1dee6b` MySQL and SQLite/quality CI; resolve only reproduced failures. Extend outgoing multi-document cheque reversal tampered-pointer regression if the current suite confirms the existing single-document guard. Then update the branch checkpoint from the final verified CI outcome. Keep provider, statutory policy, key custody, retention and production restore/SLA gates owner-approved.
