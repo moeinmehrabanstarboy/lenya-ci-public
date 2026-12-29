@@ -236,7 +236,7 @@ class PageRenderBoundary extends Component<BoundaryProps, BoundaryState> {
         browserWindow.__lenyaUx131RenderStatus = {
             status: 'error',
             pagePath: this.props.pagePath,
-            message: error.message,
+            message: error.stack ?? error.message,
         };
     }
 
@@ -539,7 +539,10 @@ async function mountPage(): Promise<void> {
 }
 
 void mountPage().catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
+    const message =
+        error instanceof Error
+            ? error.stack ?? error.message
+            : String(error);
 
     browserWindow.__lenyaUx131RenderStatus = {
         status: 'error',
