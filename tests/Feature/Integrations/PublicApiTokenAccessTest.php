@@ -88,6 +88,22 @@ final class PublicApiTokenAccessTest extends TestCase
             ->where('user_id', $owner->getKey())
             ->update(['status' => 'active']);
 
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->getJson('/api/v1/workspaces/'.$workspace->getKey().'/parties', $headers)
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'active']);
+
         $owner->forceFill(['disabled_at' => now()])->save();
 
         $this->getJson('/api/v1/workspaces/'.$workspace->getKey().'/parties', $headers)
