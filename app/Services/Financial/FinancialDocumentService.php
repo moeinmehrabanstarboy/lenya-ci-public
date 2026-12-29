@@ -5951,12 +5951,6 @@ class FinancialDocumentService
                 $this->assertPayrollPayableAccess($document, $payrollBranchScope);
             }
 
-            if (! in_array((string) $document->status, ['open', 'partially_paid', 'paid'], true)) {
-                throw ValidationException::withMessages([
-                    'document' => 'وضعیت فعلی سند اجازه برگشت پرداخت را نمی‌دهد.',
-                ]);
-            }
-
             $payment = DB::table($paymentTable)
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $lockedWorkspaceId)
@@ -5979,14 +5973,28 @@ class FinancialDocumentService
                 $sameRequest = is_string($payment->reversal_idempotency_key)
                     && hash_equals((string) $payment->reversal_idempotency_key, $idempotencyKey);
 
-                if ($sameRequest && hash_equals((string) $payment->reversal_payload_hash, $payloadHash)
-                    && (int) $payment->reversal_journal_entry_id > 0) {
-                    return (int) $payment->reversal_journal_entry_id;
-                }
-
                 if ($sameRequest) {
+                    if (! hash_equals((string) $payment->reversal_payload_hash, $payloadHash)) {
+                        throw ValidationException::withMessages([
+                            'idempotency_key' => 'شناسه یکتای برگشت برای درخواست دیگری استفاده شده است.',
+                        ]);
+                    }
+
+                    $reversalJournalId = (int) ($payment->reversal_journal_entry_id ?? 0);
+                    $reversalExists = $reversalJournalId > 0 && LedgerEntry::query()
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $lockedWorkspaceId)
+                        ->whereKey($reversalJournalId)
+                        ->where('reversal_of_id', (int) $payment->journal_entry_id)
+                        ->where('type', 'reversal')
+                        ->exists();
+
+                    if ($payment->reversed_at !== null && $reversalExists) {
+                        return $reversalJournalId;
+                    }
+
                     throw ValidationException::withMessages([
-                        'idempotency_key' => 'شناسه یکتای برگشت برای درخواست دیگری استفاده شده است.',
+                        'payment' => 'وضعیت ممیزی برگشت پرداخت ناسازگار است؛ عملیات متوقف شد.',
                     ]);
                 }
 
@@ -5998,6 +6006,12 @@ class FinancialDocumentService
             if ($payment->reversal_idempotency_key !== null || $payment->reversal_payload_hash !== null) {
                 throw ValidationException::withMessages([
                     'payment' => 'وضعیت ممیزی برگشت پرداخت ناسازگار است؛ عملیات متوقف شد.',
+                ]);
+            }
+
+            if (! in_array((string) $document->status, ['open', 'partially_paid', 'paid'], true)) {
+                throw ValidationException::withMessages([
+                    'document' => 'وضعیت فعلی سند اجازه برگشت پرداخت را نمی‌دهد.',
                 ]);
             }
 
