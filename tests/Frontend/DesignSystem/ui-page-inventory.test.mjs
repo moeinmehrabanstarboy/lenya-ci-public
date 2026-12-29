@@ -343,7 +343,8 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
     );
     assert.ok(
         routeInventory.dynamic_page_render_prefixes.some(
-            ({ component_prefix }) => component_prefix === 'workspaces/operations/',
+            ({ component_prefix }) =>
+                component_prefix === 'workspaces/operations/',
         ),
         'dynamic Operations component rendering should be reported separately',
     );
@@ -355,7 +356,6 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
             `outOfScope=${routeInventory.out_of_scope_render_target_count} ` +
             `dynamicPrefixes=${routeInventory.dynamic_page_render_prefix_count} ` +
             `unresolved=${routeInventory.unresolved_render_target_count} ` +
-            `unmapped=${routeInventory.unmapped_page_count} `
-            `links=${routeInventory.route_mapping_count}`,
+            `unmapped=${routeInventory.unmapped_page_count} ``links=${routeInventory.route_mapping_count}`,
     );
 });
