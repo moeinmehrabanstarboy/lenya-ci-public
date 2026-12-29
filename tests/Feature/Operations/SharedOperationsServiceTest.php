@@ -9282,4 +9282,138 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('8.0000', $debitTotal);
         $this->assertSame('2.0000', $creditTotal);
     }
+
+    public function test_customer_receivable_cash_payment_reconciles_to_open_cash_shift(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق دریافت مشتری با شیفت صندوق');
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $productId = $this->product($owner, $workspace, 'CASH-SHIFT-CUSTOMER-RECEIVABLE');
+        $warehouseId = $this->warehouse($owner, $workspace, 'CASH-SHIFT-CUSTOMER-WAREHOUSE');
+        $this->receiveValuedStock(
+            $owner,
+            $workspace,
+            $productId,
+            $warehouseId,
+            '2.0000',
+            '1.0000',
+            'cash-shift-customer-opening-stock',
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری شیفت صندوق',
+            'type' => 'customer',
+        ]);
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'cash-shift-customer-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+
+        $receivableId = (int) DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleOrderId)
+            ->value('id');
+        $this->assertGreaterThan(0, $receivableId);
+
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق دریافت مشتری',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $shiftId = $operations->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $cashAccount->getKey(),
+            'opening_amount' => '10.0000',
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $paymentPayload = [
+            'amount' => '1.5000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'idempotency_key' => 'cash-shift-customer-receipt-0001',
+        ];
+        $paymentId = $documents->receiveReceivable(
+            $workspace->getKey(),
+            $receivableId,
+            $owner,
+            $paymentPayload,
+        );
+        $this->assertSame($paymentId, $documents->receiveReceivable(
+            $workspace->getKey(),
+            $receivableId,
+            $owner,
+            $paymentPayload,
+        ));
+        $this->assertSame(1, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'cash-shift-customer-receipt-0001')
+            ->count());
+
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $payment->journal_entry_id,
+            'financial_account_id' => $cashAccount->getKey(),
+            'side' => 'debit',
+            'amount' => '1.5000',
+        ]);
+
+        $ledgerEntryCountBeforeOverReceipt = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        try {
+            $documents->receiveReceivable($workspace->getKey(), $receivableId, $owner, [
+                'amount' => '3.0000',
+                'financial_account_id' => $cashAccount->getKey(),
+                'idempotency_key' => 'cash-shift-customer-overreceipt-0001',
+            ]);
+            $this->fail('A customer receivable must reject a receipt above its remaining balance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+        $this->assertSame($ledgerEntryCountBeforeOverReceipt, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $operations->closeShift($workspace->getKey(), $shiftId, $owner, [
+            'closing_amount' => '11.5000',
+        ]);
+        $this->assertDatabaseHas('operations_cash_shifts', [
+            'id' => $shiftId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'closed',
+            'opening_amount' => '10.0000',
+            'expected_closing_amount' => '11.5000',
+            'closing_amount' => '11.5000',
+            'closing_difference_amount' => '0.0000',
+            'discrepancy_reason' => null,
+        ]);
+    }
+
 }
