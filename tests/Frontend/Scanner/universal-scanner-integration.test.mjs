@@ -548,6 +548,12 @@ void test('fixed-asset QR scans resolve within workspace and branch visibility',
         'A single-asset form must reject multi-scan queues before choosing a candidate.',
     );
     assert.match(assetApply, /هیچ موردی اعمال نشد/);
+    assert.match(assetApply, /setSearch\(candidate\.sku\)/);
+    assert.doesNotMatch(
+        assetApply,
+        /router\.(post|put|patch|delete)\(/,
+        'Scanning an asset must never submit a registration or lifecycle mutation.',
+    );
 
     assert.match(fixedAssetController, /FixedAsset::query\(\)/);
     assert.match(fixedAssetController, /branchScope/);
