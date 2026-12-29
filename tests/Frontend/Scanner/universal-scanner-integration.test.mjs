@@ -526,7 +526,10 @@ const fixedAssetController = readFileSync(
 
 void test('fixed-asset QR scans resolve within workspace and branch visibility', () => {
     const assetApplyStart = fixedAssetsPage.indexOf('function applyAssetScan(');
-    const assetApplyEnd = fixedAssetsPage.indexOf('const countCards:', assetApplyStart);
+    const assetApplyEnd = fixedAssetsPage.indexOf(
+        'const countCards:',
+        assetApplyStart,
+    );
     const assetApply = fixedAssetsPage.slice(assetApplyStart, assetApplyEnd);
     assert.ok(assetApplyStart >= 0 && assetApplyEnd > assetApplyStart);
     assert.match(assetApply, /if \(items\.length !== 1\)/);

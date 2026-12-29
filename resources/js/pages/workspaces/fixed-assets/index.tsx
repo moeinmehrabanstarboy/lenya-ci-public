@@ -1011,7 +1011,9 @@ export default function WorkspaceFixedAssets({
         filters.status,
     );
     const [assetScannerOpen, setAssetScannerOpen] = useState(false);
-    const [assetScannerMode, setAssetScannerMode] = useState<'lookup' | 'register'>('lookup');
+    const [assetScannerMode, setAssetScannerMode] = useState<
+        'lookup' | 'register'
+    >('lookup');
     const [assetScanFeedback, setAssetScanFeedback] = useState('');
     const form = useForm({
         asset_code: '',
@@ -1175,8 +1177,10 @@ export default function WorkspaceFixedAssets({
 
         const code = (
             candidate.status === 'matched'
-                ? candidate.sku ?? candidate.lastBarcode
-                : candidate.scannedCodes?.[0]?.value ?? candidate.lastBarcode ?? candidate.barcode
+                ? (candidate.sku ?? candidate.lastBarcode)
+                : (candidate.scannedCodes?.[0]?.value ??
+                  candidate.lastBarcode ??
+                  candidate.barcode)
         )
             .replace(/^LENYA-ASSET:/i, '')
             .trim()
@@ -1184,7 +1188,9 @@ export default function WorkspaceFixedAssets({
 
         if (assetScannerMode === 'lookup') {
             if (candidate.status !== 'matched' || !candidate.sku) {
-                setAssetScanFeedback('این شناسه در دارایی‌های قابل مشاهدهٔ این فضای کاری پیدا نشد.');
+                setAssetScanFeedback(
+                    'این شناسه در دارایی‌های قابل مشاهدهٔ این فضای کاری پیدا نشد.',
+                );
                 setAssetScannerOpen(false);
                 return;
             }
@@ -1210,23 +1216,34 @@ export default function WorkspaceFixedAssets({
         }
 
         if (candidate.status === 'matched') {
-            setAssetScanFeedback('دارایی ' + (candidate.sku ?? code) + ' از قبل ثبت شده است؛ از جست‌وجوی اسکن برای یافتن آن استفاده کنید.');
+            setAssetScanFeedback(
+                'دارایی ' +
+                    (candidate.sku ?? code) +
+                    ' از قبل ثبت شده است؛ از جست‌وجوی اسکن برای یافتن آن استفاده کنید.',
+            );
             setAssetScannerOpen(false);
             return;
         }
 
         if (!/^[A-Z0-9][A-Z0-9._/-]{0,63}$/.test(code)) {
-            setAssetScanFeedback('شناسه اسکن‌شده با قالب مجاز شناسه دارایی سازگار نیست.');
+            setAssetScanFeedback(
+                'شناسه اسکن‌شده با قالب مجاز شناسه دارایی سازگار نیست.',
+            );
             setAssetScannerOpen(false);
             return;
         }
 
         setCreateField('asset_code', code);
-        setAssetScanFeedback('شناسه ' + code + ' در فرم ثبت دارایی قرار گرفت؛ سایر اطلاعات را تکمیل و فرم را ذخیره کنید.');
+        setAssetScanFeedback(
+            'شناسه ' +
+                code +
+                ' در فرم ثبت دارایی قرار گرفت؛ سایر اطلاعات را تکمیل و فرم را ذخیره کنید.',
+        );
         setAssetScannerOpen(false);
-        window.requestAnimationFrame(() => document.getElementById('asset_code')?.focus());
+        window.requestAnimationFrame(() =>
+            document.getElementById('asset_code')?.focus(),
+        );
     }
-
 
     const countCards: {
         key: Status;
@@ -1292,7 +1309,11 @@ export default function WorkspaceFixedAssets({
                 </header>
 
                 {assetScanFeedback ? (
-                    <p role="status" aria-live="polite" className="rounded-xl border bg-muted/40 px-4 py-3 text-sm">
+                    <p
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-xl border bg-muted/40 px-4 py-3 text-sm"
+                    >
                         {assetScanFeedback}
                     </p>
                 ) : null}
@@ -2295,9 +2316,17 @@ export default function WorkspaceFixedAssets({
                 open={assetScannerOpen}
                 onOpenChange={setAssetScannerOpen}
                 workspaceId={workspace.id}
-                title={assetScannerMode === 'lookup' ? 'یافتن دارایی با شناسه QR یا بارکد' : 'ثبت شناسه دارایی با اسکن'}
+                title={
+                    assetScannerMode === 'lookup'
+                        ? 'یافتن دارایی با شناسه QR یا بارکد'
+                        : 'ثبت شناسه دارایی با اسکن'
+                }
                 entityLabel="دارایی"
-                resolveEndpoint={'/workspaces/' + workspace.id + '/fixed-assets/scanner/resolve'}
+                resolveEndpoint={
+                    '/workspaces/' +
+                    workspace.id +
+                    '/fixed-assets/scanner/resolve'
+                }
                 duplicatePolicy="ignore"
                 quantityEnabled={false}
                 onApply={applyAssetScan}
