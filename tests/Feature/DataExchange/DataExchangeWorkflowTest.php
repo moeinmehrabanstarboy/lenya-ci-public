@@ -339,7 +339,7 @@ final class DataExchangeWorkflowTest extends TestCase
         [$owner, $tenant, $workspace] = $this->business('Queued export module entitlement');
         $workspaceId = (int) $workspace->getKey();
         $exports = app(DataExportService::class);
-        $export = $exports->create(
+        $exportId = $exports->create(
             $workspaceId,
             $owner,
             'parties',
@@ -372,10 +372,10 @@ final class DataExchangeWorkflowTest extends TestCase
             'plan_id' => $restrictedPlan->getKey(),
         ]);
 
-        $exports->build((int) $export['record_id']);
+        $exports->build($exportId);
 
         $this->assertDatabaseHas('data_exports', [
-            'id' => $export['record_id'],
+            'id' => $exportId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspaceId,
             'resource_key' => 'parties',
