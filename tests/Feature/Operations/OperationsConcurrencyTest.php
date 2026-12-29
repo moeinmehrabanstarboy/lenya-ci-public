@@ -1440,6 +1440,115 @@ class OperationsConcurrencyTest extends TestCase
             ->count());
     }
 
+    public function test_concurrent_distinct_receivable_payments_cannot_overcollect_a_single_customer_receivable(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId, $cashAccountId, , $currency] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'unit_cost' => '1.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'concurrent-direct-receivable-stock-0001',
+        ]);
+
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent direct-payment customer',
+            'type' => 'customer',
+        ]);
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => $currency,
+            'idempotency_key' => 'concurrent-direct-receivable-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+
+        $receivableId = (int) DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleOrderId)
+            ->value('id');
+        $this->assertGreaterThan(0, $receivableId);
+
+        $logs = $this->runWorkers(
+            'receivable-payment',
+            (int) $tenant->getKey(),
+            (int) $owner->getKey(),
+            (int) $workspace->getKey(),
+            [
+                [
+                    'receivable_id' => $receivableId,
+                    'payment' => [
+                        'amount' => '5.0000',
+                        'financial_account_id' => $cashAccountId,
+                        'idempotency_key' => 'concurrent-direct-receivable-payment-0001',
+                    ],
+                ],
+                [
+                    'receivable_id' => $receivableId,
+                    'payment' => [
+                        'amount' => '5.0000',
+                        'financial_account_id' => $cashAccountId,
+                        'idempotency_key' => 'concurrent-direct-receivable-payment-0002',
+                    ],
+                ],
+            ],
+        );
+
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Only one distinct payment may consume the initially available 8.0000 customer receivable: '.implode('---', $logs),
+        );
+        $this->assertCount(
+            1,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT')),
+            'The second receipt must be rejected after the first commits: '.implode('---', $logs),
+        );
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $receivableId)
+            ->firstOrFail();
+        $this->assertSame('8.0000', Decimal::add('0.0000', (string) $receivable->total_amount));
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $receivable->received_amount));
+        $this->assertSame('partially_paid', $receivable->status);
+        $this->assertSame(
+            '3.0000',
+            Decimal::subtract(
+                (string) $receivable->total_amount,
+                Decimal::add(
+                    (string) $receivable->received_amount,
+                    (string) ($receivable->credited_amount ?? '0.0000'),
+                ),
+            ),
+        );
+
+        $payments = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivableId)
+            ->get(['id', 'amount', 'journal_entry_id']);
+
+        $this->assertCount(1, $payments);
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $payments->first()->amount));
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payments->first()->journal_entry_id)
+            ->count());
+    }
+
     public function test_concurrent_cash_movements_with_the_same_key_create_one_financial_entry(): void
     {
         [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
