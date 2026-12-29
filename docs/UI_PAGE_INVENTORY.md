@@ -204,3 +204,12 @@
 - settings/appearance.tsx: عنوان، توضیح و مسیر breadcrumb فارسی.
 - components/appearance-tabs.tsx: روشن/تاریک/پیروی از سیستم، RTL و وضعیت منتخب با aria-pressed.
 - وضعیت هر دو صفحه: partial؛ مرورگر، responsive، Dark/Light و keyboard/screen-reader acceptance هنوز باز است.
+
+## ممیزی پذیرش ۱۳۱ صفحه — 2026-12-29
+
+- دامنهٔ درخواست مالک دقیقاً ردیف‌های ۱ تا ۱۳۱ است؛ ردیف ۱۳۲ (`workspaces/webhooks/index.tsx`) خارج از این دامنه باقی می‌ماند.
+- هر ۱۳۱ مسیر در Tree فعلی `development` موجود است؛ Tree فعلی ۱۶۹ فایل TSX صفحه دارد و موجودی قدیمی ۱۳۲ صفحه را ثبت کرده است.
+- گیت اختصاصی موجودی به `test:frontend:contracts` اضافه شد: توالی ۱ تا ۱۳۱، یکتایی، وجود فایل‌ها و سلامت مقصدهای Controller در Runtime inventory را بررسی می‌کند.
+- CI روی کد پایه: SQLite/PHPUnit، frontend contracts/build، static quality، OpenAPI و MySQL 8.4 موفق؛ Runtime Route inventory تعداد ۷۵۵ Route و صفر مقصد Controller/Method حل‌نشده داشت.
+- Security Audit به‌دلیل advisories در `egulias/email-validator 4.0.5`، `league/commonmark 2.11.1` و `nette/utils 4.1.6` ناموفق است.
+- **این نتایج به‌معنی پذیرش کامل UX هر صفحه نیست.** نگاشت مستقل Route/Policy، مجوز و Tenant، مرورگر سه breakpoint، RTL/LTR، Light/Dark، حالت‌ها، keyboard، screen reader و WCAG 2.2 AA برای هر ۱۳۱ صفحه همچنان باز است. دفتر کامل شواهد: `docs/UX_131_PAGE_ACCEPTANCE_CHECKPOINT.md`.
