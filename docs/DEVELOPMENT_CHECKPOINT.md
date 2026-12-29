@@ -3913,3 +3913,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Verified on parent HEAD: security audit success; Industry-focused SQLite success; MySQL 8.4 migration application success; Industry-focused MySQL PHPUnit success; full MySQL rollback/reapply success. Static failed only on the short-name import requirement; subsequent OpenAPI/frontend/build stages were skipped. Full general SQLite and full Operations MySQL suites were still in progress when superseded; no result is claimed.
 - Earlier MySQL rollback failures were traced to index/FK dependency order (restaurant reservation) and a shared organization composite key. Both were corrected without dropping data or weakening active constraints; the exact-head rollback/reapply on `e376e62c` passed.
 - Next: obtain exact-head CI for formatting/static, OpenAPI, frontend contracts, production build, security, full SQLite and full Operations MySQL. Keep this separate branch unmerged; PR #174 remains Draft. Do not alter `development` or `main`, and do not infer missing vendor, legal or accounting policy.
+
+
+## Industry platform migration runtime correction — 2026-12-29
+
+- Parent feature HEAD: `f8ca10c4cb20ed93d4ab862b90972a14bd092aca`. Exact-head CI found that `use RuntimeException;` is ineffective in a global-namespace migration and Laravel escalates the resulting PHP warning to an ErrorException during MySQL migration execution. Removed the ineffective import; retained the short global built-in `RuntimeException` class name. No runtime logic/schema/rollback policy changed.
+- `f8ca10c` verification: SQLite Industry focused tests, static/Pint and OpenAPI passed; Composer/npm security audit passed. Industry and Operations MySQL 8.4 workflows failed at migration execution on the redundant import, so their tests were skipped. Frontend contract/build stages were still running when superseded.
+- Parent `e376e62` had passed Industry MySQL focused PHPUnit and full rollback/reapply, plus the full Operations MySQL suite and rollback/reapply. Exact-head tests must be repeated after this correction.
+- Re-run all exact-head CI before claiming readiness. Keep PR #174 Draft/unmerged and do not alter `development` or `main`.
