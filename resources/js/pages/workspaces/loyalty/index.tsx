@@ -1247,7 +1247,12 @@ export default function LoyaltyIndex({
                             به‌دست می‌آید.
                         </p>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول اعضای باشگاه مشتریان؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[760px] text-right text-sm">
                             <thead className="bg-muted/50">
                                 <tr>
