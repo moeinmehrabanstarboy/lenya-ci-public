@@ -9,6 +9,7 @@ use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Models\LedgerEntry;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -22,6 +23,7 @@ class BusinessFinancialIntegrationService
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
+        private readonly FinancialAccountAuthorization $financialAuthorization,
         private readonly RecordFinancialTransaction $financialTransactions,
         private readonly ReverseFinancialTransaction $financialReversals,
     ) {}
@@ -112,6 +114,54 @@ class BusinessFinancialIntegrationService
                 ->all();
 
         return [$tenant, $workspace, $workspaceRole, $allowedBranchIds];
+    }
+
+    /**
+     * Replayed purchase payments must retain the original branch authorization
+     * boundary even when the account has since been deactivated. New postings
+     * still require an active account in RecordFinancialTransaction.
+     */
+    private function resolvePurchasePaymentAccount(
+        object $tenant,
+        Workspace $workspace,
+        User $actor,
+        int $accountId,
+        ?int $orderBranchId,
+        string $currency,
+    ): object {
+        $this->financialAuthorization->assertCanAccessBranch(
+            $workspace,
+            $tenant,
+            $actor,
+            $orderBranchId,
+        );
+
+        $account = DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $accountId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'currency', 'branch_id']);
+
+        abort_unless($account, 404);
+
+        $accountBranchId = $account->branch_id === null ? null : (int) $account->branch_id;
+        $this->financialAuthorization->assertCanAccessBranch(
+            $workspace,
+            $tenant,
+            $actor,
+            $accountBranchId,
+        );
+
+        if (! in_array((string) $account->type, ['cash', 'bank'], true)
+            || strtoupper((string) $account->currency) !== strtoupper($currency)
+            || ($accountBranchId !== null && $accountBranchId !== (int) ($orderBranchId ?? 0))) {
+            throw ValidationException::withMessages([
+                'payment' => 'حساب پرداخت ثبت‌شده با ارز یا شعبه سفارش سازگار نیست.',
+            ]);
+        }
+
+        return $account;
     }
 
     public function purchasePaymentsPageData(int $workspaceId, User $actor): array
@@ -311,6 +361,16 @@ class BusinessFinancialIntegrationService
                     ]);
                 }
 
+                $orderBranchId = $order->branch_id === null ? null : (int) $order->branch_id;
+                $this->resolvePurchasePaymentAccount(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    (int) $existing->financial_account_id,
+                    $orderBranchId,
+                    (string) $order->currency,
+                );
+
                 return (int) $existing->id;
             }
 
@@ -481,9 +541,25 @@ class BusinessFinancialIntegrationService
 
             abort_unless($payment, 404);
 
-            // Resolve an already-completed idempotent retry before re-checking
-            // mutable order/account state. A later order transition must not
-            // turn a committed reversal into a failed retry.
+            $branchId = $order->branch_id === null ? null : (int) $order->branch_id;
+            if (strtoupper((string) $payment->currency) !== strtoupper((string) $order->currency)
+                || Decimal::compare((string) $payment->amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'payment' => 'ارز یا مبلغ پرداخت با سفارش خرید سازگار نیست.',
+                ]);
+            }
+
+            // Preserve branch authorization on exact replay without requiring
+            // the original account to remain active after the payment commits.
+            $account = $this->resolvePurchasePaymentAccount(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                (int) $payment->financial_account_id,
+                $branchId,
+                (string) $payment->currency,
+            );
+
             $payloadHash = hash('sha256', json_encode([
                 'purchase_order_id' => $purchaseOrderId,
                 'payment_id' => $paymentId,
@@ -529,30 +605,6 @@ class BusinessFinancialIntegrationService
             if (! in_array((string) $order->status, ['partially_received', 'received'], true)) {
                 throw ValidationException::withMessages([
                     'order' => 'وضعیت سفارش اجازه برگشت پرداخت را نمی‌دهد.',
-                ]);
-            }
-
-            $branchId = $order->branch_id === null ? null : (int) $order->branch_id;
-            if (strtoupper((string) $payment->currency) !== strtoupper((string) $order->currency)
-                || Decimal::compare((string) $payment->amount, '0') <= 0) {
-                throw ValidationException::withMessages([
-                    'payment' => 'ارز یا مبلغ پرداخت با سفارش خرید سازگار نیست.',
-                ]);
-            }
-
-            $account = DB::table('financial_accounts')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('id', $payment->financial_account_id)
-                ->first(['id', 'type', 'currency', 'branch_id']);
-
-            if ($account === null
-                || ! in_array((string) $account->type, ['cash', 'bank'], true)
-                || strtoupper((string) $account->currency) !== strtoupper((string) $payment->currency)
-                || ($account->branch_id !== null
-                    && (int) $account->branch_id !== (int) ($branchId ?? 0))) {
-                throw ValidationException::withMessages([
-                    'payment' => 'حساب پرداخت ثبت‌شده با ارز یا شعبه سفارش سازگار نیست.',
                 ]);
             }
 
