@@ -30,6 +30,10 @@ void test('closing the barcode manager reloads the current page with default pre
         operationsPage,
         /setBarcodeManagerProductId\(null\);\s*setBarcodeManagerProductName\(''\);\s*router\.reload\(\);/,
     );
+    assert.doesNotMatch(
+        operationsPage,
+        /router\.reload\(\{\s*preserve(?:Scroll|State)/u,
+    );
 });
 
 void test('inventory adjustment and transfer scans only populate their existing forms', () => {

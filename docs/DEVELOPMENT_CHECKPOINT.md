@@ -10758,3 +10758,11 @@ Six tests were added for:
 - Branch HEAD before formatter workflow update: `1b26ee8a256eb6fbb762551fc6be0fe747ac6380` (`feature/lenya-universal-scanner`). Browser HID/camera/Axe: 3/3 pass. SQLite PHPUnit, purchase receipt, workflow regressions and SQLite migration rollback/reapply: pass. MySQL 8.4 full Laravel suite and migration rollback/reapply: pass. Security audit: pass.
 - Static lint passed with zero warnings across 418 files. The only static-quality blocker was Oxfmt drift in `resources/js/components/workspaces/operations/operations-live-page.tsx`; TypeScript/build were not reached. Scanner-browser workflow was extended to format that integration file using the pinned project formatter under a guarded branch-only, non-force auto-commit step.
 - `development` advanced independently to `538660757e1e7b567d6ec68536110143770797cd` at the last preflight and remains untouched. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched. No merge, rebase or PR merge. Owner WAMP and physical camera/USB/Bluetooth device acceptance still pending.
+
+
+## Universal Scanner — final regression gates after canonical formatting — 2026-12-29
+
+- Feature branch parent: `c6ef40f723e95984d734b45450169d296cc83281`. The guarded repository formatter committed canonical Oxfmt output for `operations-live-page.tsx`; exact-size change was 401 additions / 138 deletions, formatting-only. The previous static-quality failure identified that file as the sole format mismatch; lint had already passed with zero warnings.
+- Added regression coverage for exact-case legacy barcode matching under case-insensitive SQL collations and for preventing invalid options on Inertia `router.reload`.
+- Previous exact-head validation: SQLite full PHPUnit, receipt/workflow regressions and migration rollback/reapply passed; MySQL 8.4 full Laravel suite and rollback/reapply passed; scanner Playwright HID/Axe/camera 3/3 passed; dependency security audit passed. TypeScript/build were not reached due to the formatter issue and must be rechecked on new HEAD.
+- `development` was last observed at `b33a22cad5d3c3c6ba416a6effcdab132b0d9ea3` and remains untouched; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched. No merge, rebase or PR merge. Owner WAMP/physical scanner device acceptance still pending.

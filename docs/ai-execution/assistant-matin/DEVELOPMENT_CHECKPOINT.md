@@ -1369,3 +1369,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Exact-head `operations-mysql` run `52621346730`: complete Laravel suite on MySQL 8.4 passed and migration rollback/reapply passed. Exact-head security audit passed. Exact-head scanner-browser run `52621346776`: all 3 HID, Axe/mobile/desktop and camera lifecycle scenarios passed.
 - Expanded the scanner-browser workflow's canonical formatter step to include `operations-live-page.tsx` in source formatting and artifact upload. Added its path to push/PR triggers. The auto-format commit remains restricted to push events on `feature/lenya-universal-scanner`, validates the live branch SHA, and uses a normal non-force push.
 - NEXT: let the guarded formatter commit correct the file, then rerun exact-head static quality, TypeScript, frontend contracts, build, SQLite/MySQL and security. Physical device and owner WAMP acceptance remain unverified.
+
+
+## Universal Scanner — exact identifier and Inertia reload regression tests — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `c6ef40f723e95984d734b45450169d296cc83281`.
+- Added a cross-driver resolver regression proving a legacy Code 128-style identifier stored with mixed case is not resolved when the scan changes letter case, while the exact string still matches. This protects the resolver's strict PHP string comparison when MySQL's collation returns a case-insensitive SQL candidate.
+- Strengthened the frontend integration contract to reject reintroduction of unsupported `preserveScroll`/`preserveState` options on `router.reload`.
+- Parent `c6ef40f7` is the canonical Oxfmt commit produced by the guarded feature-only scanner-browser formatter. It formatted `operations-live-page.tsx` (the sole previous static-quality failure) using repository-pinned `vp fmt`; semantic source change remains only the explicit `router.reload()` option removal from its prior implementation.
+- Prior CI evidence on `1b26ee8a`: SQLite full PHPUnit/receipt/workflow regression/migration rollback pass; MySQL 8.4 full Laravel suite and migration rollback pass; browser HID/Axe/camera 3/3 pass; security audit pass. Static lint pass with 0 warnings, then formatter mismatch stopped the job before TypeScript/build.
+- NEXT: verify exact HEAD Actions for SQLite/full static TypeScript/build/frontend contracts, MySQL and security; rerun scanner browser. Owner WAMP and physical camera/USB/Bluetooth device acceptance still pending.
+- `development` last observed during this commit preflight: `b33a22cad5d3c3c6ba416a6effcdab132b0d9ea3` (not modified). `main`: `0339f608ea3055254128e7008210a1311838a14d` (not modified). No merge, rebase or PR merge.

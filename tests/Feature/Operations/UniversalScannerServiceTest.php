@@ -107,6 +107,36 @@ class UniversalScannerServiceTest extends TestCase
     }
 
 
+    public function test_legacy_barcode_resolution_keeps_case_sensitive_identifiers_exact_under_case_insensitive_collations(): void
+    {
+        [$owner, , $workspace] = $this->business('تطبیق دقیق حروف بارکد قدیمی');
+        $service = app(SharedOperationsService::class);
+        $storedValue = 'Scanner-Code-Case-001';
+        $productId = $this->product(
+            $owner,
+            $workspace,
+            'SCANNER-CASE-001',
+            $storedValue,
+        );
+
+        $differentCase = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            strtolower($storedValue),
+        );
+
+        self::assertSame('unknown', $differentCase['status']);
+
+        $exactCase = $service->resolveProductBarcode(
+            $workspace->getKey(),
+            $owner,
+            $storedValue,
+        );
+
+        self::assertSame('matched', $exactCase['status']);
+        self::assertSame($productId, $exactCase['product']['id']);
+    }
+
     public function test_resolver_returns_only_the_allowlisted_product_summary(): void
     {
         [$owner, , $workspace] = $this->business('حداقل‌سازی داده پاسخ اسکنر');
