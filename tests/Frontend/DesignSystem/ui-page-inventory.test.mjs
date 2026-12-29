@@ -415,7 +415,9 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
     );
     assert.equal(legacy[0].acceptance_status, 'legacy_unrouted_module');
     assert.deepEqual(
-        routeInventory.unmapped_pages.map(({ path }) => path).sort((left, right) => left.localeCompare(right)),
+        routeInventory.unmapped_pages
+            .map(({ path }) => path)
+            .sort((left, right) => left.localeCompare(right)),
         [
             ...aliasOnly.map(({ path }) => path),
             'resources/js/pages/welcome.tsx',

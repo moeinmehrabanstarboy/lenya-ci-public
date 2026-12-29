@@ -24,16 +24,26 @@ if (
     inventoryPages.length !== 131 ||
     new Set(inventoryPages.map(({ pagePath }) => pagePath)).size !== 131
 ) {
-    throw new Error('The UX131 fixture exporter requires the exact unique 1–131 inventory.');
+    throw new Error(
+        'The UX131 fixture exporter requires the exact unique 1–131 inventory.',
+    );
 }
 
-const configPath = ts.findConfigFile(root, (path) => ts.sys.fileExists(path), 'tsconfig.json');
+const configPath = ts.findConfigFile(
+    root,
+    (path) => ts.sys.fileExists(path),
+    'tsconfig.json',
+);
 
 if (!configPath) {
-    throw new Error('Unable to find tsconfig.json for UX131 fixture generation.');
+    throw new Error(
+        'Unable to find tsconfig.json for UX131 fixture generation.',
+    );
 }
 
-const configFile = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path));
+const configFile = ts.readConfigFile(configPath, (path) =>
+    ts.sys.readFile(path),
+);
 
 if (configFile.error) {
     throw new Error(
@@ -124,26 +134,25 @@ function findPagePropsType(sourceFile) {
     let genericUsePageType = null;
 
     function visit(node) {
-        if (
-            ts.isAsExpression(node) ||
-            ts.isTypeAssertionExpression(node)
-        ) {
+        if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
             if (isPagePropsExpression(node.expression)) {
                 const type = resolveReferencedType(node.type, sourceFile);
 
                 if (type) {
-                    const typeName = ts.isTypeReferenceNode(node.type) &&
+                    const typeName =
+                        ts.isTypeReferenceNode(node.type) &&
                         ts.isIdentifier(node.type.typeName)
-                        ? node.type.typeName.text
-                        : 'inline-page-props';
+                            ? node.type.typeName.text
+                            : 'inline-page-props';
 
                     candidates.push({
                         type,
                         name: typeName,
                         inference: 'page-props-type-assertion',
-                        score: typeName === 'Props' || typeName.endsWith('Props')
-                            ? 100
-                            : 80,
+                        score:
+                            typeName === 'Props' || typeName.endsWith('Props')
+                                ? 100
+                                : 80,
                     });
                 }
             }
@@ -223,18 +232,27 @@ function propsTypeForPage(sourceFile) {
 
     return {
         type: null,
-        inference: exportedType ? 'untyped-component-or-usePage' : 'missing-default-export',
+        inference: exportedType
+            ? 'untyped-component-or-usePage'
+            : 'missing-default-export',
     };
 }
 
 function sampleStringValue(propertyName) {
-    const key = propertyName.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+    const key = propertyName
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .toLowerCase();
 
     if (/(?:email|e_mail)/u.test(key)) return 'ux131@example.test';
     if (/(?:time_?zone|timezone)$/u.test(key)) return 'Asia/Tehran';
     if (/(?:phone|mobile|telephone|tel)/u.test(key)) return '+989120000000';
-    if (/(?:url|href|website|avatar|image)/u.test(key)) return '/__ux131_fixture/sample';
-    if (/(?:created_at|updated_at|deleted_at|verified_at|starts_at|ends_at|scheduled_at|published_at|expires_at|_timestamp|date_time)/u.test(key)) {
+    if (/(?:url|href|website|avatar|image)/u.test(key))
+        return '/__ux131_fixture/sample';
+    if (
+        /(?:created_at|updated_at|deleted_at|verified_at|starts_at|ends_at|scheduled_at|published_at|expires_at|_timestamp|date_time)/u.test(
+            key,
+        )
+    ) {
         return '2026-12-29T12:00:00.000Z';
     }
     if (/(?:date|_on)$/u.test(key)) return '2026-12-29';
@@ -243,14 +261,23 @@ function sampleStringValue(propertyName) {
     if (/(?:currency|currency_code)/u.test(key)) return 'IRR';
     if (/(?:^|_)(?:dir|direction)(?:_|$)/u.test(key)) return 'rtl';
     if (/(?:password|secret|token|credential|api_key)/u.test(key)) return '';
-    if (/(?:^|_)(?:slug|code|reference|number)(?:_|$)/u.test(key)) return 'qa-sample';
-    if (/(?:amount|price|balance|total|subtotal|tax|quantity)/u.test(key)) return '0';
+    if (/(?:^|_)(?:slug|code|reference|number)(?:_|$)/u.test(key))
+        return 'qa-sample';
+    if (/(?:amount|price|balance|total|subtotal|tax|quantity)/u.test(key))
+        return '0';
     if (/(?:status|state)$/u.test(key)) return 'active';
-    if (/(?:name|title|label|description|message|note)/u.test(key)) return 'داده آزمایشی UX';
+    if (/(?:name|title|label|description|message|note)/u.test(key))
+        return 'داده آزمایشی UX';
     return 'نمونه آزمایشی';
 }
 
-function sampleType(type, sourceFile, depth = 0, ancestors = new Set(), propertyName = '') {
+function sampleType(
+    type,
+    sourceFile,
+    depth = 0,
+    ancestors = new Set(),
+    propertyName = '',
+) {
     if (!type || depth > 6) {
         return {};
     }
@@ -271,7 +298,9 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set(), property
             (member) =>
                 !(
                     member.flags &
-                    (ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Never)
+                    (ts.TypeFlags.Null |
+                        ts.TypeFlags.Undefined |
+                        ts.TypeFlags.Never)
                 ),
         );
 
@@ -466,9 +495,7 @@ for (const { number, pagePath } of inventoryPages) {
     }
 
     const resolved = propsTypeForPage(sourceFile);
-    const props = resolved.type
-        ? sampleType(resolved.type, sourceFile)
-        : {};
+    const props = resolved.type ? sampleType(resolved.type, sourceFile) : {};
 
     if (!props || typeof props !== 'object' || Array.isArray(props)) {
         throw new Error(
@@ -492,22 +519,18 @@ const output = {
     schema_version: 1,
     scope_page_count: inventoryPages.length,
     generated_at: new Date().toISOString(),
-    fixture_source: 'TypeScript component parameters, page.props type assertions and typed usePage declarations',
+    fixture_source:
+        'TypeScript component parameters, page.props type assertions and typed usePage declarations',
     inference_counts: inferenceCounts,
     pages,
 };
 
-writeFileSync(
-    outputPath,
-    JSON.stringify(output, null, 2) + '\n',
-    'utf8',
-);
+writeFileSync(outputPath, JSON.stringify(output, null, 2) + '\n', 'utf8');
 
 console.log(
     [
         'UX131_FIXTURES=131',
-        'TYPED=' +
-            (inferenceCounts['default-export-component-parameter'] ?? 0),
+        'TYPED=' + (inferenceCounts['default-export-component-parameter'] ?? 0),
         'USE_PAGE_TYPED=' + (inferenceCounts['typed-usePage-props'] ?? 0),
         'FALLBACK=' +
             ((inferenceCounts['untyped-component-or-usePage'] ?? 0) +

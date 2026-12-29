@@ -91,10 +91,7 @@ after(async () => {
 });
 
 function resolveFixtureRoute(routePage, aliasPage) {
-    const route =
-        routePage?.routes?.[0] ??
-        aliasPage?.routes?.[0] ??
-        null;
+    const route = routePage?.routes?.[0] ?? aliasPage?.routes?.[0] ?? null;
 
     if (!route?.uri) {
         return null;
@@ -114,10 +111,7 @@ function resolveFixtureRoute(routePage, aliasPage) {
                 return '131';
             }
 
-            if (
-                key === 'page' &&
-                route.name === 'workspaces.store.vertical'
-            ) {
+            if (key === 'page' && route.name === 'workspaces.store.vertical') {
                 return 'customers';
             }
 
@@ -259,8 +253,7 @@ void it(
                             route_middleware: route.route_middleware,
                             effective_middleware: route.effective_middleware,
                             web_group_middleware: route.web_group_middleware,
-                            authorization_signals:
-                                route.authorization_signals,
+                            authorization_signals: route.authorization_signals,
                             source_file: route.source_file,
                             source_line_start: route.source_line_start,
                             mapping_confidence: route.mapping_confidence,
@@ -297,8 +290,7 @@ void it(
                         () =>
                             window.__lenyaUx131RenderStatus?.status ===
                                 'ready' ||
-                            window.__lenyaUx131RenderStatus?.status ===
-                                'error',
+                            window.__lenyaUx131RenderStatus?.status === 'error',
                         undefined,
                         { timeout: 20000 },
                     );
@@ -331,8 +323,7 @@ void it(
                             'wcag22aa',
                         ])
                         .analyze();
-                    pageRecord.axe.desktop_rtl_light =
-                        axeSummary(desktopAxe);
+                    pageRecord.axe.desktop_rtl_light = axeSummary(desktopAxe);
 
                     await page.evaluate(() => {
                         document.documentElement.dir = 'ltr';
@@ -358,8 +349,7 @@ void it(
                             'wcag22aa',
                         ])
                         .analyze();
-                    pageRecord.axe.mobile_ltr_dark =
-                        axeSummary(mobileAxe);
+                    pageRecord.axe.mobile_ltr_dark = axeSummary(mobileAxe);
 
                     await page.evaluate(() => {
                         document.documentElement.dir = 'rtl';
@@ -396,7 +386,8 @@ void it(
             report.summary = {
                 pages_examined: report.pages.length,
                 route_mapped_pages: report.pages.filter(
-                    ({ route_evidence }) => (route_evidence?.route_count ?? 0) > 0,
+                    ({ route_evidence }) =>
+                        (route_evidence?.route_count ?? 0) > 0,
                 ).length,
                 route_alias_only_pages: report.pages.filter(
                     ({ route_evidence }) =>
@@ -424,8 +415,7 @@ void it(
                     (item) =>
                         (item.mount?.horizontalOverflow ?? 0) > 1 ||
                         item.viewports.some(
-                            ({ horizontalOverflow }) =>
-                                horizontalOverflow > 1,
+                            ({ horizontalOverflow }) => horizontalOverflow > 1,
                         ),
                 ).length,
                 axe_violations: report.pages.reduce(
