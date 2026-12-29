@@ -6,9 +6,11 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -17,6 +19,57 @@ use Tests\TestCase;
 class OperationalReportsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_disabled_account_cannot_read_vertical_operational_report_through_service(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Disabled vertical report'],
+            ['name' => 'Disabled vertical report organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BuildVerticalOperationalReport::class)->execute(
+            'store',
+            (int) $workspace->getKey(),
+            null,
+            $owner,
+        );
+    }
+
+    public function test_inactive_tenant_member_cannot_read_vertical_report_with_stale_workspace_membership(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Inactive tenant vertical report'],
+            ['name' => 'Inactive tenant vertical report organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BuildVerticalOperationalReport::class)->execute(
+            'store',
+            (int) $workspace->getKey(),
+            null,
+            $owner,
+        );
+    }
 
     public function test_restaurant_gaming_and_hospitality_reports_read_real_branch_records(): void
     {

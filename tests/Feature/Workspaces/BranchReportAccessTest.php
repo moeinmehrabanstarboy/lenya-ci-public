@@ -20,6 +20,30 @@ class BranchReportAccessTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_disabled_account_cannot_read_organization_branch_report_through_service(): void
+    {
+        [$owner, , $workspace] = $this->scenario();
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BuildOrganizationBranchReport::class)->execute($workspace, $owner);
+    }
+
+    public function test_inactive_tenant_member_cannot_read_branch_report_with_stale_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->scenario();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BuildOrganizationBranchReport::class)->execute($workspace, $owner);
+    }
+
     public function test_workspace_owner_can_view_all_branch_metrics_and_financial_summary(): void
     {
         [$owner, $tenant, $workspace, $first, $second] = $this->scenario();
