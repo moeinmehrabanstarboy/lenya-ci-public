@@ -56,6 +56,7 @@ before(async () => {
     context = await browser.newContext({
         viewport: { width: 1440, height: 1000 },
         locale: 'fa-IR',
+        timezoneId: 'Asia/Tehran',
         colorScheme: 'light',
         reducedMotion: 'no-preference',
     });
