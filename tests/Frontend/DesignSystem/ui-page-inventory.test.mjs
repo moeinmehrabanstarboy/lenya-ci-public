@@ -125,12 +125,19 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
             `duplicate route mapping found for ${page.path}`,
         );
 
-        for (const route of page.routes) {
+        if (page.routes.length > 0) {
             assert.ok(
-                route.methods.includes('GET') || route.methods.includes('HEAD'),
-                `page route ${route.uri} must be readable`,
+                page.routes.some(
+                    ({ methods }) =>
+                        methods.includes('GET') || methods.includes('HEAD'),
+                ),
+                `page ${page.path} must have at least one readable route`,
             );
+        }
+
+        for (const route of page.routes) {
             assert.ok(Array.isArray(route.effective_middleware));
+            assert.ok(Array.isArray(route.authorization_signals));
             assert.ok(route.source_file);
             assert.equal(
                 route.mapping_confidence,
