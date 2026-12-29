@@ -10,6 +10,7 @@ on:
       - 'resources/js/components/workspaces/operations/operations-live-page.tsx'
       - 'resources/js/lib/locale.ts'
       - 'resources/js/pages/workspaces/branches/transfers/index.tsx'
+      - 'resources/js/pages/workspaces/fixed-assets/index.tsx'
       - 'resources/js/lib/universal-scanner-*.mjs'
       - 'resources/js/lib/universal-scanner-*.ts'
       - 'tests/Browser/Scanner/**'
@@ -25,6 +26,7 @@ on:
       - 'resources/js/components/workspaces/operations/operations-live-page.tsx'
       - 'resources/js/lib/locale.ts'
       - 'resources/js/pages/workspaces/branches/transfers/index.tsx'
+      - 'resources/js/pages/workspaces/fixed-assets/index.tsx'
       - 'resources/js/lib/universal-scanner-*.mjs'
       - 'resources/js/lib/universal-scanner-*.ts'
       - 'tests/Browser/Scanner/**'
@@ -88,6 +90,7 @@ jobs:
             resources/js/components/workspaces/operations/operations-live-page.tsx
             resources/js/lib/locale.ts
             resources/js/pages/workspaces/branches/transfers/index.tsx
+            resources/js/pages/workspaces/fixed-assets/index.tsx
             tests/Frontend/Scanner/universal-scanner.test.mjs
             tests/Frontend/Scanner/universal-scanner-integration.test.mjs
             tests/Browser/Scanner/harness.tsx
@@ -117,6 +120,7 @@ jobs:
             resources/js/components/workspaces/operations/operations-live-page.tsx
             resources/js/lib/locale.ts
             resources/js/pages/workspaces/branches/transfers/index.tsx
+            resources/js/pages/workspaces/fixed-assets/index.tsx
             tests/Frontend/Scanner/universal-scanner.test.mjs
             tests/Frontend/Scanner/universal-scanner-integration.test.mjs
             tests/Browser/Scanner/harness.tsx
@@ -146,6 +150,7 @@ jobs:
             resources/js/components/workspaces/operations/operations-live-page.tsx
             resources/js/lib/locale.ts
             resources/js/pages/workspaces/branches/transfers/index.tsx
+            resources/js/pages/workspaces/fixed-assets/index.tsx
             tests/Frontend/Scanner/universal-scanner.test.mjs
             tests/Frontend/Scanner/universal-scanner-integration.test.mjs
             tests/Browser/Scanner/harness.tsx
