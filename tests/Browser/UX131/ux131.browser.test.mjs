@@ -90,8 +90,8 @@ function resolveFixtureRoute(routePage, aliasPage) {
 
     const parameters = route.route_parameters ?? {};
     const path = route.uri
-        .replace(/^\\/+|\\/+$/g, '')
-        .replace(/\\{([^}?]+)(\\?)?\\}/g, (placeholder, key, optional) => {
+        .replace(/^\/+|\/+$/g, '')
+        .replace(/\{([^}?]+)(\?)?\}/g, (placeholder, key, optional) => {
             const value = parameters[key];
 
             if (value !== undefined && value !== null && String(value) !== '') {
@@ -111,8 +111,8 @@ function resolveFixtureRoute(routePage, aliasPage) {
 
             return optional ? '' : '131';
         })
-        .replace(/\\/+/g, '/')
-        .replace(/\\/$/g, '');
+        .replace(/\/+/g, '/')
+        .replace(/\/$/g, '');
 
     return '/' + path;
 }
