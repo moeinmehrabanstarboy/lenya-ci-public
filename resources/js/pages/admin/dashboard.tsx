@@ -764,28 +764,47 @@ export default function PlatformAdminDashboard({
                         />
                         <MetricCard
                             label="رویدادهای Intelligence پاک‌سازی‌شده"
-                            value={overview.retention_runs.intelligence.last_run_affected_count}
+                            value={
+                                overview.retention_runs.intelligence
+                                    .last_run_affected_count
+                            }
                             detail={
-                                (overview.retention_runs.intelligence.last_run_status === 'succeeded'
+                                (overview.retention_runs.intelligence
+                                    .last_run_status === 'succeeded'
                                     ? 'آخرین اجرا موفق'
-                                    : overview.retention_runs.intelligence.last_run_status === 'failed'
+                                    : overview.retention_runs.intelligence
+                                            .last_run_status === 'failed'
                                       ? 'آخرین اجرا ناموفق'
-                                      : overview.retention_runs.intelligence.last_run_status === 'running'
+                                      : overview.retention_runs.intelligence
+                                              .last_run_status === 'running'
                                         ? 'اجرا در حال انجام'
                                         : 'هنوز اجرایی ثبت نشده') +
                                 (overview.retention_runs.intelligence.is_stale
                                     ? ' · هشدار: heartbeat اجرا بیش از ۳۰ دقیقه به‌روز نشده'
                                     : '') +
                                 ' · بررسی‌شده: ' +
-                                number(overview.retention_runs.intelligence.last_run_selected_count) +
+                                number(
+                                    overview.retention_runs.intelligence
+                                        .last_run_selected_count,
+                                ) +
                                 ' · واجد شرایط: ' +
-                                number(overview.retention_runs.intelligence.last_run_eligible_count) +
+                                number(
+                                    overview.retention_runs.intelligence
+                                        .last_run_eligible_count,
+                                ) +
                                 ' · آخرین موفقیت: ' +
-                                (overview.retention_runs.intelligence.last_success_at
-                                    ? new Date(overview.retention_runs.intelligence.last_success_at).toLocaleString('fa-IR')
+                                (overview.retention_runs.intelligence
+                                    .last_success_at
+                                    ? new Date(
+                                          overview.retention_runs.intelligence
+                                              .last_success_at,
+                                      ).toLocaleString('fa-IR')
                                     : 'ثبت نشده') +
-                                (overview.retention_runs.intelligence.last_failure_type
-                                    ? ' · آخرین خطا: ' + overview.retention_runs.intelligence.last_failure_type
+                                (overview.retention_runs.intelligence
+                                    .last_failure_type
+                                    ? ' · آخرین خطا: ' +
+                                      overview.retention_runs.intelligence
+                                          .last_failure_type
                                     : '')
                             }
                             icon={<BrainCircuit aria-hidden="true" />}
