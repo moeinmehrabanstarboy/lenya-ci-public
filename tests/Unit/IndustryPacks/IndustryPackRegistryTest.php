@@ -96,13 +96,12 @@ final class IndustryPackRegistryTest extends TestCase
         $routeNames = IndustryPackContributionCatalog::forModules(['finance'])['routes'];
         $routeNames = array_values(array_filter(
             $routeNames,
-            static fn (string $routeName): bool => ! str_starts_with($routeName, 'workspaces.payroll.')
-                && ! str_starts_with($routeName, 'workspaces.loyalty.'),
+            static fn (string $routeName): bool => ! str_starts_with($routeName, 'workspaces.loyalty.'),
         ));
 
-        // Payroll and Loyalty are business-wide contributions with their own
-        // entitlement gates. These legacy finance mutation/export endpoints are
-        // not yet represented in the pack registry but still require this gate.
+        // Loyalty is a separate business-wide contribution. These legacy
+        // finance mutation/export endpoints are not yet represented in the pack
+        // registry but still require the Finance module gate.
         $routeNames = array_values(array_unique([
             ...$routeNames,
             'workspaces.financial-accounts.store',

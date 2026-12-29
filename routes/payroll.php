@@ -7,7 +7,7 @@ use App\Http\Controllers\Workspaces\WorkspacePayrollReportController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollTimeEntryController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.module:finance'])
     ->prefix('/workspaces/{workspace}/payroll')
     ->group(function (): void {
         Route::get('/', [WorkspacePayrollController::class, 'index'])
