@@ -3,8 +3,8 @@
 - Date: 2026-12-29
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Active branch: `development`
-- Current branch HEAD: `a9d89073441c9d80d8d6ac2bed55271ca630d08e`
-- Latest UX test/source SHA (formatted): `c5223d9bb956ba810555ff343ea00b654ad9c1df`
+- Current branch HEAD before this checkpoint refresh: `8f1ad6ad4351d7501dbbde4b4750de09e2102e4f`
+- Latest UX test/source SHA (formatted): `8f1ad6ad4351d7501dbbde4b4750de09e2102e4f`
 - Protected main last observed: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
 - PR #182 remains open and unmerged. No merge/rebase was performed.
 
@@ -30,15 +30,16 @@
 - `8d950086ff02af968c072059ce5adebd2395c011` — update UI page inventory.
 - `2388c95da65fdc3fa843e1ca729b4b72eceaaa2f` — add 131-page acceptance ledger.
 - `a9d89073441c9d80d8d6ac2bed55271ca630d08e` — update UX worklog.
+- `8f1ad6ad4351d7501dbbde4b4750de09e2102e4f` — await all page-inventory test registrations to satisfy `no-floating-promises` lint.
 
 ## Validation evidence
 
 - Tests run `52609438993` passed on code SHA `88d7c3658371e809dbbd3d5ecf73f8e3e53612b6`: SQLite/PHPUnit, migrations rollback/reapply, static quality, OpenAPI lint, frontend contract suite and frontend build passed. Its Assistant4 browser job passed but is not a full 131-page browser acceptance.
 - MySQL 8.4 run `52609443291` passed on `114081856209f8a020585b8c813261141b3566fa`; comparison confirms only documentation changed after code SHA `88d7c36`.
 - Runtime route inventory artifact from `52609438993`: 755 registered routes and zero unresolved controller/method targets. This does not prove correct authorization, tenant isolation or UI rendering.
-- On exact formatted source SHA `c5223d9`: tests run `52611919957` was pending at checkpoint refresh; MySQL run `52611924296` was in progress. Re-fetch before relying on these outcomes.
-- Security audit run `52612020790` failed on latest documentation tip `a9d8907`. Known Composer advisories: two High for `egulias/email-validator 4.0.5`, one Medium for `league/commonmark 2.11.1`, one Low for `nette/utils 4.1.6`; three abandoned dependencies are also reported.
-- WAMP AI setup run `52611837663` succeeded. Growth validation was still running at last check.
+- Static-quality run `52611837764` failed on the initial new gate because all four `node:test` registrations returned un-awaited Promise values. The test file now awaits all four registrations in source commit `8f1ad6a`; formatter run `52612335891` passed. The new exact-SHA tests run `52612336037` is queued and MySQL run `52612336001` is in progress at the latest refresh. Do not claim them passed until completed.
+- Security audit run `52612345879` failed on source SHA `8f1ad6a`; the same locked Composer advisories remain. Security run `52612335865` on the same SHA also failed. Known Composer advisories: two High for `egulias/email-validator 4.0.5`, one Medium for `league/commonmark 2.11.1`, one Low for `nette/utils 4.1.6`; three abandoned dependencies are also reported.
+- WAMP AI setup run `52611837663` succeeded. Growth validation run `52611837764` completed with frontend static-quality failure caused by the un-awaited test registrations; its MySQL migrations and backend tests passed.
 
 ## Acceptance status
 
@@ -51,9 +52,17 @@
 
 ## Next action
 
-1. Poll tests `52611919957` and MySQL `52611924296` on `c5223d9`; poll Growth validation `52611837764`.
+1. Poll tests `52612336037` and MySQL `52612336001` on `8f1ad6a`; confirm the new lint warnings are resolved.
 2. Fix failures based on logs, re-run the relevant checks on the latest development SHA, and keep the acceptance ledger synchronized.
 3. Build/verify page-to-route/controller/middleware/policy mapping for the 131 rows.
 4. Add/run page-specific browser and role/tenant tests; execute keyboard, RTL/LTR, theme, responsive and screen-reader review. Do not mark pages accepted without their own evidence.
 5. Assess compatible patched Composer releases and run Security Audit again.
 6. Continue only on `development`; keep `main` unchanged and do not merge PR #182 without explicit owner approval.
+
+
+## Follow-up — lint correction
+
+- The first quality run found four `no-floating-promises` warnings in the new Node test registrations. All four calls now use top-level `await test(...)`.
+- Source fix commit: `8f1ad6ad4351d7501dbbde4b4750de09e2102e4f`.
+- Formatter run `52612335891`: success. Exact-source tests `52612336037`: queued. MySQL `52612336001`: in progress. Security audit `52612345879`: failure due locked Composer advisories.
+- Acceptance remains Partial / Blocked; no manual/browser/WCAG page-by-page acceptance claim.
