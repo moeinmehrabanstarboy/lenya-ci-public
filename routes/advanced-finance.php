@@ -38,15 +38,18 @@ Route::middleware($dashboardMiddleware)
             ->middleware(['workspace.module:finance', 'throttle:10,1'])
             ->name('workspaces.fixed-assets.verify');
         Route::get('/fixed-assets/stocktakes', [WorkspaceFixedAssetController::class, 'stocktakes'])
+            ->middleware('workspace.module:finance')
             ->name('workspaces.fixed-assets.stocktakes.index');
         Route::post('/fixed-assets/stocktakes', [WorkspaceFixedAssetController::class, 'storeStocktake'])
             ->middleware(['workspace.module:finance', 'throttle:10,1'])
             ->name('workspaces.fixed-assets.stocktakes.store');
         Route::get('/fixed-assets/stocktakes/{stocktake}/export.csv', [WorkspaceFixedAssetController::class, 'exportStocktake'])
             ->whereNumber('stocktake')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
             ->name('workspaces.fixed-assets.stocktakes.export');
         Route::get('/fixed-assets/stocktakes/{stocktake}', [WorkspaceFixedAssetController::class, 'showStocktake'])
             ->whereNumber('stocktake')
+            ->middleware('workspace.module:finance')
             ->name('workspaces.fixed-assets.stocktakes.show');
         Route::patch('/fixed-assets/stocktakes/{stocktake}/items/{item}', [WorkspaceFixedAssetController::class, 'countStocktakeItem'])
             ->whereNumber('stocktake')->whereNumber('item')

@@ -49,6 +49,39 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function every_fixed_asset_route_requires_the_finance_workspace_module(): void
+    {
+        $routeNames = [
+            'workspaces.fixed-assets.index',
+            'workspaces.fixed-assets.export',
+            'workspaces.fixed-assets.store',
+            'workspaces.fixed-assets.update',
+            'workspaces.fixed-assets.transfer',
+            'workspaces.fixed-assets.transition',
+            'workspaces.fixed-assets.verify',
+            'workspaces.fixed-assets.stocktakes.index',
+            'workspaces.fixed-assets.stocktakes.store',
+            'workspaces.fixed-assets.stocktakes.show',
+            'workspaces.fixed-assets.stocktakes.export',
+            'workspaces.fixed-assets.stocktakes.items.update',
+            'workspaces.fixed-assets.stocktakes.items.resolution',
+            'workspaces.fixed-assets.stocktakes.complete',
+            'workspaces.fixed-assets.stocktakes.cancel',
+        ];
+
+        foreach ($routeNames as $routeName) {
+            $route = Route::getRoutes()->getByName($routeName);
+
+            $this->assertNotNull($route, "Fixed Asset route [{$routeName}] must exist.");
+            $this->assertContains(
+                'workspace.module:finance',
+                $route->middleware(),
+                "Fixed Asset route [{$routeName}] must enforce the Finance module entitlement.",
+            );
+        }
+    }
+
+    #[Test]
     public function industry_workflow_contribution_exposes_all_registered_operational_routes(): void
     {
         $contribution = IndustryPackContributionCatalog::forModules(['industry_workflows']);
