@@ -4,9 +4,9 @@ namespace Tests\Feature\Security;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Projects\ProjectAccountingService;
-use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
