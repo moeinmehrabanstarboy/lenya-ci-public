@@ -10611,7 +10611,7 @@ export default function OperationsLivePage({
                             if (!next) {
                                 setBarcodeManagerProductId(null);
                                 setBarcodeManagerProductName('');
-                                router.reload({ preserveScroll: true, preserveState: true });
+                                router.reload();
                             }
                         }}
                         workspaceId={Number(workspaceId ?? 0)}

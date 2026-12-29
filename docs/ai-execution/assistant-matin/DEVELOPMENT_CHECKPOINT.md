@@ -1350,3 +1350,13 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Simplified the new Vite dependency optimization contract to a literal `includes` assertion so it remains parser- and formatter-safe; the exact config value is still checked.
 - The previous diagnostic browser run confirmed `getUserMedia` was never invoked because Vite aborted the first dynamic WASM dependency fetch during optimization.
 - NEXT: rerun CI after the pre-optimization fix; confirm test contract, browser, SQLite/MySQL and security checks.
+
+
+## Universal Scanner — correct Inertia reload contract — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `33cb2176d29437aab3911f813a14c618c45ab8df`.
+- Removed explicit `preserveScroll` and `preserveState` from the barcode-manager close handler's `router.reload()` call. Inertia v3 reload already enables both preservation behaviors by default; the explicit fields were rejected by `ReloadOptions` and blocked TypeScript checking.
+- Added a frontend regression assertion for the barcode-manager close/reload behavior. Scanner-browser workflow path filters now include `tests/Frontend/Scanner/**`, so scanner integration contract changes also rerun the browser suite.
+- Previous exact-head static run on `5146b181`: lint passed (418 files, zero warnings) and frontend formatting passed; TypeScript then failed only at `operations-live-page.tsx` because `preserveScroll` is not valid for `router.reload`.
+- Previous camera diagnostic proved late Vite optimization aborted `zxing_reader.wasm` before `getUserMedia`; explicit Vite pre-optimization is in parent `48b9a119`, and the unsafe regex test assertion was simplified in `33cb2176`.
+- NEXT: rerun scanner browser, full SQLite/MySQL, TypeScript/static quality and security on the new exact head.

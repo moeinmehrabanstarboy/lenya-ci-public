@@ -25,6 +25,13 @@ void test('Vite pre-optimizes the camera reader before first-use WASM loading', 
     assert.ok(viteConfig.includes("include: ['zxing-wasm/reader']"));
 });
 
+void test('closing the barcode manager reloads the current page with default preservation', () => {
+    assert.match(
+        operationsPage,
+        /setBarcodeManagerProductId\(null\);\s*setBarcodeManagerProductName\(''\);\s*router\.reload\(\);/,
+    );
+});
+
 void test('inventory adjustment and transfer scans only populate their existing forms', () => {
     assert.match(operationsPage, /setScannerTarget\('adjustment'\)/);
     assert.match(operationsPage, /setScannerTarget\('transfer'\)/);
