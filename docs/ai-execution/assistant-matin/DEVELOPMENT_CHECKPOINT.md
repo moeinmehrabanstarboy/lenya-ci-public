@@ -1249,3 +1249,13 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Exact-head browser workflow was queued at the time of this patch; no test result is claimed until it finishes.
 - `development` remains independently advanced at `63d9145800032df5f7ef6060d8515848bd9a6650`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
 - NEXT: confirm browser workflow syntax/runtime, inspect full PHPUnit/MySQL and dependency audit results.
+
+
+## Universal Scanner — robust browser fixture readiness check — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `6df59e1a45a5f1d5562aa80f535f869d5d8b1bf8`.
+- Removed dependence on one Vite log phrase from the browser fixture readiness loop. The check now relies only on successful HTTP responses from the fixture, transformed TSX harness module and React refresh endpoint.
+- This avoids false timeouts if Vite changes its dependency-optimization log wording while preserving actual endpoint readiness checks.
+- The prior browser run was still in its Vite fixture-startup phase; this exact-head workflow revision must verify the improved readiness gate.
+- `development` remains `63d9145800032df5f7ef6060d8515848bd9a6650`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
+- NEXT: inspect browser execution, SQLite, MySQL and security results.
