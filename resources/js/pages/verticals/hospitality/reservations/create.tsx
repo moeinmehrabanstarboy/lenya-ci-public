@@ -288,7 +288,7 @@ function PersianDateRangeCalendar({
                     {calendarAvailabilityStatus === 'error' && (
                         <p
                             role="status"
-                            className="mt-2 text-xs text-amber-600"
+                            className="mt-2 text-xs text-amber-800 dark:text-amber-300"
                         >
                             وضعیت ظرفیت تقویم دریافت نشد؛ ظرفیت بازه در مرحله
                             بعد دوباره بررسی می‌شود.
