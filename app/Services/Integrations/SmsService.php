@@ -66,6 +66,10 @@ final class SmsService
             return [$tenant, $workspace];
         }
 
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to manage SMS integrations.');
+        }
+
         $tenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())

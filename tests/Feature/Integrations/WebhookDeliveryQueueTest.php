@@ -569,6 +569,16 @@ final class WebhookDeliveryQueueTest extends TestCase
         ]);
     }
 
+    public function test_disabled_account_cannot_manage_webhooks_through_service(): void
+    {
+        [$owner, , $workspace] = $this->business('Disabled Webhook owner');
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(WebhookService::class)->dashboard($workspace->getKey(), $owner);
+    }
+
     public function test_webhook_dashboard_requires_active_tenant_membership(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Webhook active tenant membership');

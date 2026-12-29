@@ -337,6 +337,16 @@ final class SmsConsentDeliveryTest extends TestCase
             ->count());
     }
 
+    public function test_disabled_account_cannot_manage_sms_through_service(): void
+    {
+        [$owner, , $workspace] = $this->queuedMessage();
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(SmsService::class)->dashboard($workspace->getKey(), $owner);
+    }
+
     public function test_sms_dashboard_requires_active_tenant_membership(): void
     {
         [$owner, $tenant, $workspace] = $this->queuedMessage();

@@ -551,6 +551,25 @@ final class PublicApiTokenAccessTest extends TestCase
         ]);
     }
 
+    public function test_disabled_account_cannot_manage_api_tokens_through_service(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Disabled API token owner'],
+            ['name' => 'Disabled API token organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ApiTokenService::class)->index($workspace->getKey(), $owner);
+    }
+
     public function test_token_console_requires_active_tenant_membership(): void
     {
         $owner = User::factory()->create();

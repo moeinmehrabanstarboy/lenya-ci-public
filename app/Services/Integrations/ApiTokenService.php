@@ -39,6 +39,10 @@ final class ApiTokenService
 
     private function context(int $workspaceId, User $actor, bool $write = true): array
     {
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to manage API tokens.');
+        }
+
         $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
