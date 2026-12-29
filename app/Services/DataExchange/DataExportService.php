@@ -654,6 +654,7 @@ final class DataExportService
             ? 'finance.view'
             : $this->adapters->get((string) $export->resource_key)->permission();
         [, , $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+        app(DataExchangeModulePolicy::class)->assertExportResource($workspace, (string) $export->resource_key, $permission);
         $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
         $this->assertDownloadBranchScope($export, $allowedBranchIds);
         if ($export->resource_key === 'workspace_bundle') {

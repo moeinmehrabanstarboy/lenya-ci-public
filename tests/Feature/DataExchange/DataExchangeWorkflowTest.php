@@ -301,6 +301,18 @@ final class DataExchangeWorkflowTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
 
         try {
+            $exports->apiStatus((int) $workspace->getKey(), $salesExportId, $owner);
+            $this->fail('A completed Sales export status must not reveal a download URL after the Store module entitlement is removed.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'data.export.downloaded',
+                'subject_id' => $salesExportId,
+            ]);
+        }
+
+        try {
             $exports->download((int) $workspace->getKey(), $salesExportId, $owner);
             $this->fail('A completed Sales export must not be downloadable after the Store module entitlement is removed.');
         } catch (AuthorizationException) {
