@@ -49,11 +49,23 @@ return new class extends Migration
             );
         }
 
-        Schema::table('operations_purchase_payments', function (Blueprint $table): void {
+        $driver = DB::connection()->getDriverName();
+
+        Schema::table('operations_purchase_payments', function (Blueprint $table) use ($driver): void {
             $table->dropUnique('ops_purchase_payment_reversal_idem_unique');
             $table->dropIndex('ops_purchase_payment_reversal_date_index');
-            $table->dropForeign('ops_purchase_payment_reversed_by_fk');
-            $table->dropForeign('ops_purchase_payment_reversal_ledger_fk');
+
+            if ($driver === 'sqlite') {
+                // SQLite rebuilds the table when dropping by constrained columns;
+                // its grammar cannot resolve a custom foreign-key name by itself.
+                $table->dropForeign(['reversed_by']);
+                $table->dropForeign(['tenant_id', 'workspace_id', 'reversal_journal_entry_id']);
+            } else {
+                // Preserve the explicitly named constraints on MySQL.
+                $table->dropForeign('ops_purchase_payment_reversed_by_fk');
+                $table->dropForeign('ops_purchase_payment_reversal_ledger_fk');
+            }
+
             $table->dropColumn([
                 'reversed_at',
                 'reversal_journal_entry_id',

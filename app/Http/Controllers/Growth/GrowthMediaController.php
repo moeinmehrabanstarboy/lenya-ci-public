@@ -169,8 +169,7 @@ class GrowthMediaController extends Controller
     {
         abort_unless(
             in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
-            && $asset->disk === 'local'
-            && str_starts_with($asset->path, 'growth/media/'),
+            && $asset->hasSafePrivateStoragePath(),
             404,
         );
         abort_unless(Storage::disk('local')->exists($asset->path), 404);
@@ -253,6 +252,8 @@ class GrowthMediaController extends Controller
 
     private function streamImage(GrowthMediaAsset $asset, string $cacheControl)
     {
+        abort_unless($asset->hasSafePrivateStoragePath(), 404);
+
         $disk = Storage::disk('local');
         abort_unless($disk->exists($asset->path), 404);
 
@@ -284,9 +285,8 @@ class GrowthMediaController extends Controller
     public function publicPreview(GrowthMediaAsset $asset)
     {
         abort_unless(
-            $asset->disk === 'local'
-            && in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
-            && str_starts_with($asset->path, 'growth/media/'),
+            $asset->hasSafePrivateStoragePath()
+            && in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true),
             404,
         );
 
@@ -297,7 +297,7 @@ class GrowthMediaController extends Controller
 
     public function download(Request $request, GrowthMediaAsset $asset)
     {
-        abort_unless($asset->disk === 'local' && str_starts_with($asset->path, 'growth/media/'), 404);
+        abort_unless($asset->hasSafePrivateStoragePath(), 404);
         abort_unless(Storage::disk('local')->exists($asset->path), 404);
 
         GrowthAuditLog::query()->create([
@@ -344,7 +344,7 @@ class GrowthMediaController extends Controller
                 'ابتدا رسانه را از محتوای مقاله‌ها یا صفحات منتشرشده جدا کنید.',
             );
             abort_unless(
-                $lockedAsset->disk === 'local' && str_starts_with($lockedAsset->path, 'growth/media/'),
+                $lockedAsset->hasSafePrivateStoragePath(),
                 404,
             );
 

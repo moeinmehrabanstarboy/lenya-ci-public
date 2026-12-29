@@ -238,6 +238,64 @@ class GrowthMediaLibraryTest extends TestCase
         $this->assertDatabaseCount('growth_media_assets', 0);
     }
 
+    public function test_growth_media_paths_cannot_escape_private_directory_for_read_delete_or_retention_prune(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        Storage::disk('local')->put('exports/private-export.png', 'private export bytes');
+        $asset = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/../../exports/private-export.png',
+            'original_name' => 'private-export.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 20,
+            'sha256' => hash('sha256', 'private export bytes'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'media-path-traversal-test',
+            'name' => 'Media path test',
+            'name_fa' => 'آزمون مسیر رسانه',
+            'status' => 'active',
+        ]);
+        $page = GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-path-traversal-test',
+            'title' => 'صفحه منتشرشده',
+            'sections' => [['media_asset_id' => $asset->id]],
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $this->assertFalse($asset->hasSafePrivateStoragePath());
+        $this->actingAs($admin)
+            ->get('/growth/media/'.$asset->id.'/published-preview')
+            ->assertNotFound();
+
+        $page->update(['status' => 'draft']);
+
+        $this->actingAs($admin)
+            ->get('/admin/growth/media/'.$asset->id.'/preview')
+            ->assertNotFound();
+        $this->actingAs($admin)
+            ->get('/admin/growth/media/'.$asset->id.'/download')
+            ->assertNotFound();
+        $this->actingAs($admin)
+            ->delete('/admin/growth/media/'.$asset->id)
+            ->assertNotFound();
+
+        $this->artisan('growth:media-prune --limit=100')
+            ->expectsOutput('Pruned 0 expired Growth media asset(s).')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertExists('exports/private-export.png');
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $asset->id]);
+    }
+
     public function test_growth_media_prune_dry_run_counts_only_unreferenced_private_assets_without_mutating_data(): void
     {
         Storage::fake('local');

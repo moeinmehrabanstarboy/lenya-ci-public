@@ -153,7 +153,6 @@ class PruneGrowthMediaAssets extends Command
 
     private function isPrivateMediaPath(GrowthMediaAsset $asset): bool
     {
-        return $asset->disk === 'local'
-            && str_starts_with((string) $asset->path, 'growth/media/');
+        return $asset->hasSafePrivateStoragePath();
     }
 }
