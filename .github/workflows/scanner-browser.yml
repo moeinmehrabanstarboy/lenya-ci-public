@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: scanner-browser-${{ github.event.pull_request.head.ref || github.ref_name }}
@@ -84,6 +84,38 @@ jobs:
           )
           ./node_modules/.bin/vp fmt "${scanner_files[@]}"
           ./node_modules/.bin/vp fmt --check "${scanner_files[@]}"
+
+      - name: Commit canonical formatter output on the scanner feature branch
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-universal-scanner' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_head="${GITHUB_SHA}"
+          current_head="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/feature/lenya-universal-scanner" --jq '.object.sha')"
+          test "$current_head" = "$expected_head"
+
+          scanner_files=(
+            resources/js/lib/universal-scanner-core.mjs
+            tests/Frontend/Scanner/universal-scanner.test.mjs
+            tests/Frontend/Scanner/universal-scanner-integration.test.mjs
+            tests/Browser/Scanner/harness.tsx
+            tests/Browser/Scanner/fixture.html
+            tests/Browser/Scanner/scanner.browser.test.mjs
+            tests/Browser/Scanner/README.md
+          )
+          git add -- "${scanner_files[@]}"
+          if git diff --cached --quiet; then
+            echo "Scanner sources already match the canonical formatter."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "style(scanner): apply canonical formatter output"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/feature/lenya-universal-scanner
 
       - name: Upload canonical scanner formatter output
         if: always()

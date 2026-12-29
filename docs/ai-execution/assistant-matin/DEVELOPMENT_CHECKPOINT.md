@@ -1313,3 +1313,12 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Current scanner-browser run on parent `68208d03` was still running; its final Axe/camera result is pending. Security audit passed. SQLite and MySQL jobs remained in progress.
 - Protected `main` and independently advancing `development` are untouched. No merge, rebase or PR retargeting.
 - NEXT: fetch the formatter artifact, update the exact formatted blobs, inspect browser diagnostics, and rerun full validation.
+
+
+## Universal Scanner — guarded canonical formatter synchronization — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `20ad116fcc65e2e1eece353ca9d3b8ddbd14de80`.
+- The pinned Oxfmt output is now synchronized back to this feature branch by its dedicated browser workflow only when the event is a push to this exact branch. The step checks the live branch SHA equals the checked-out event SHA before committing and uses a normal non-force `git push`, so concurrent branch movement is rejected rather than overwritten.
+- The step stages only the seven scanner core/test/browser fixture files previously formatted in CI. It does not run on `development`, `main`, other feature branches or pull-request events. A separate canonical source artifact remains available for audit.
+- The preceding CI run on `68208d03` had passing HID and Axe browser scenarios, but the camera re-start still timed out; its failure report did not yet expose the detailed camera error. SQLite suite passed, security audit passed; MySQL was still running at last check.
+- NEXT: obtain the formatter commit produced by this guarded step; capture camera restart failure diagnostics and fix the root cause; rerun exact-head static quality, browser, SQLite/MySQL and security.
