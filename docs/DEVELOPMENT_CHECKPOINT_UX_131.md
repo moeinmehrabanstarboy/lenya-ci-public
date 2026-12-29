@@ -110,3 +110,15 @@
 - Chromium/Vite smoke harness imports the 131 requested page modules and checks their default exports; its Axe run is on a standalone fixture only. Real page rendering, data/permission fixtures, responsive states and per-page accessibility remain outstanding.
 - CI: Security Audit passed (`52622840192`); formatter passed on parent `b9377cb` and current `b958488` is its Oxfmt-only descendant (`52622769174`); Tests pending (`52622833047`); MySQL 8.4 in progress (`52622836618`), migrations still running.
 - Keep acceptance Partial / Blocked; do not merge. No main changes.
+
+
+## Follow-up — exact runtime page inventory and inherited middleware correction — 2026-12-29
+
+- Source head validated: `b8502bf89fad776a050e3b40156822405f133184` on `development`. Main remained `0339f608ea3055254128e7008210a1311838a14d`.
+- Fixed the web-middleware import parser. The earlier trim character list was over-escaped and truncated the final `t` from `SetCurrentTenant`; class import normalization now uses default whitespace trim plus leading namespace-separator removal.
+- Runtime artifact `18187886895` from Tests run `52623868845` was generated successfully on the exact source SHA. It reports 131 scoped pages; 114 pages with direct route links (121 route mapping rows); 25 module aliases, of which 9 are independently route-linked and 16 are alias-only; one legacy Welcome page without a current route; zero unresolved literal Inertia render targets; 38 out-of-scope render targets; and two dynamic page prefixes.
+- All 121 emitted route mappings now carry the actual Laravel web-group middleware `EnsureAccountIsActive`, `SetUserLocale`, `SetCurrentTenant` and `SetCurrentWorkspace`. This confirms request-context middleware inheritance, not page-specific policy or cross-tenant authorization on every action.
+- Existing defensive feature coverage includes workspace-route authentication, tenant isolation, branch membership isolation, workspace/module permissions and gaming/restaurant branch access. The 131-page browser harness imports modules and checks default exports; its Axe scan applies to the dedicated fixture, not to mounted production pages.
+- Validation at this source SHA: formatter `52623868855` **success**; Security Audit `52623876162` **success**; real Qwen3.5 inference/tool-call job **success**; Persian Piper/Faster-Whisper round-trip job **success**. Full Tests `52623868845` was still running (SQLite PHPUnit, Assistant 4 browser job); the 131-page browser step was queued after its Assistant 4 browser step. MySQL 8.4 `52623869138` had completed migrations successfully while its complete Laravel suite and rollback/reapply check were still running/pending.
+- Acceptance remains **PARTIAL / BLOCKED**. Per-page production rendering, policy/service authorization, tenant/branch non-disclosure, desktop/tablet/mobile, RTL/LTR, light/dark, loading/empty/error/success, keyboard/focus, screen reader and WCAG 2.2 AA evidence are still required.
+- No merge or rebase. PR #182 remains unmerged; main untouched.

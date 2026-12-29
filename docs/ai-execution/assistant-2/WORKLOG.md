@@ -710,3 +710,14 @@
 - Validation at this source head: Security Audit `52622840192` **success**; formatter `52622769174` **success** on parent `b9377cb` (current source includes only its Oxfmt descendant); Tests `52622833047` **pending**; MySQL 8.4 `52622836618` **in progress**, migration step running, test/rollback steps pending.
 - Next: inspect the fresh artifact after exact-head CI, complete route-to-policy and tenant/branch isolation assertions, render real pages with role-scoped fixtures, then perform responsive, RTL/LTR, theme, keyboard, screen-reader and WCAG 2.2 AA review. Keep the 131-page ledger Partial until those checks are evidenced.
 - `main` remains unchanged; no merge or PR integration.
+
+
+## Assistant 2 UX — exact runtime map and inherited web middleware — 2026-12-29
+
+- Branch `development`, source SHA `b8502bf89fad776a050e3b40156822405f133184`; main unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Corrected the middleware class import normalization that previously truncated `SetCurrentTenant`; exact runtime artifact `18187886895` confirms all 121 emitted UI page-route rows inherit account-active, locale, current-tenant and current-workspace middleware.
+- Runtime map: 131 requested pages; 114 direct route-linked modules; 121 route rows; 25 aliases (9 with their own direct route, 16 resolved by canonical re-export only); one legacy Welcome module without current route; zero unresolved Inertia render targets; 38 out-of-scope render targets; two dynamic prefixes.
+- Route/tenant middleware contract assertions now apply to each emitted page route. Existing tenant isolation, branch-membership and module permission feature tests are documented as supporting tests, not as evidence that all page actions have passed policy tests.
+- Formatter `52623868855` and Security Audit `52623876162` passed. Qwen3.5 real inference/tool-call and Piper/Faster-Whisper round-trip jobs passed. Full Tests `52623868845` remained in progress (SQLite PHPUnit and browser jobs); MySQL `52623869138` migrations passed while the MySQL suite and rollback/reapply remained in progress.
+- Browser acceptance currently imports all 131 modules and validates module exports; the Axe check applies to a standalone fixture. Real production page rendering and individual WCAG checks remain outstanding.
+- Acceptance remains Partial / Blocked; next: complete the exact-head CI suite, then use route/controller/service mapping for page-scoped policy tests and real rendered browser fixtures.

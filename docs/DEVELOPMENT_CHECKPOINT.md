@@ -10559,3 +10559,20 @@ No merge, rebase or change to `main` was performed.
 - Execute real Inertia page rendering in Chromium with safe fixtures and actual role/tenant props at desktop/tablet/mobile, RTL/LTR and light/dark. The module-import fixture alone is not sufficient.
 - Complete keyboard/focus, screen-reader, zoom/reflow, reduced-motion and WCAG 2.2 AA verification; keep pages Partial until evidence is page-specific.
 - Keep this checkpoint, UX ledger and assistant worklog synchronized; no changes to `main`, no merge, and no PR integration without explicit permission.
+
+
+## UX 131 — runtime evidence update — 2026-12-29
+
+Latest source checkpoint: `b8502bf89fad776a050e3b40156822405f133184` on `development`.
+
+The fresh runtime artifact (`18187886895`, Tests run `52623868845`) reports:
+- 131 pages in scope.
+- 114 pages directly linked to Laravel routes, with 121 actual route mapping rows.
+- 25 ES-module aliases: 9 are separately route-linked aliases, 16 are alias-only canonical re-exports.
+- One legacy Welcome page has no current route.
+- Zero unresolved literal Inertia render targets; 38 valid targets are outside the 131-page scope; two dynamic render prefixes are separately recorded.
+- All 121 route rows inherit `EnsureAccountIsActive`, `SetUserLocale`, `SetCurrentTenant` and `SetCurrentWorkspace`.
+
+The parser correction fixed an escaped trim character list that had removed the final `t` from `SetCurrentTenant`. Formatter and dependency audit passed on the source SHA. Full SQLite Tests and MySQL 8.4 suite were still in progress at the time of this update (MySQL migrations passed). The 131-module browser check imports modules and checks exports; its Axe scan is only a standalone fixture check.
+
+These are route and request-context signals only. The 131 pages are **not accepted** until per-page production rendering, authorization/policy, tenant/branch isolation and accessibility evidence is captured for all relevant states and viewports. No merge; main untouched.

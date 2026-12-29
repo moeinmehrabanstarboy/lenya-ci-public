@@ -211,3 +211,15 @@
 - Added a Chromium module smoke harness for the exact 131 inventory modules using Vite's real module loader. It validates module imports/default exports, desktop/mobile fixture metadata and Axe on a standalone RTL fixture. It does not mount each page or prove its production-props, permissions, responsive states or per-page WCAG compliance.
 - Exact-head CI on `b958488`: Security Audit `52622840192` passed; formatter `52622769174` passed on its code parent `b9377cb` and wrote the Oxfmt-only descendant; Tests `52622833047` was pending; MySQL 8.4 `52622836618` was in progress with migrations not yet complete. Earlier runs were cancelled by concurrent branch updates and are not accepted as passes.
 - Acceptance remains **PARTIAL / BLOCKED**. All 131 pages still need page-specific policy/tenant, real browser rendering, RTL/LTR, theme, responsive, keyboard, screen-reader and WCAG evidence.
+
+
+## Follow-up — runtime mapping and request-context evidence — 2026-12-29
+
+- Latest inspected commit: `b8502bf89fad776a050e3b40156822405f133184`; branch `development`; main remained `0339f608ea3055254128e7008210a1311838a14d`.
+- Runtime page-route artifact `18187886895` (Tests run `52623868845`) confirms: scope 131; direct route-linked pages 114; route mapping rows 121; module aliases 25 (9 route-linked alias modules, 16 alias-only); legacy Welcome page 1; unresolved render targets 0; out-of-scope targets 38; dynamic prefixes 2.
+- The parser bug that truncated `SetCurrentTenant` was corrected in `b8502bf`. The artifact now shows all 121 actual route rows inheriting `EnsureAccountIsActive`, `SetUserLocale`, `SetCurrentTenant`, and `SetCurrentWorkspace`.
+- A module re-export is not fabricated into an additional Laravel route. Alias-only files are reported separately and linked to their canonical component.
+- Format run `52623868855` and Security Audit `52623876162` succeeded. Test run `52623868845` and MySQL run `52623869138` were still active at checkpoint time; MySQL migrations passed, while suite and rollback checks had not yet completed.
+- The Chromium harness imports the 131 page modules and checks their exports; Axe applies to the standalone RTL fixture only. It does not yet prove production page rendering or WCAG compliance of every page.
+- Existing feature tests already cover workspace route authentication, tenant isolation, branch membership isolation, module permissions and industry-specific branch access. These remain supplemental evidence and are not represented as full per-page acceptance.
+- Acceptance remains **PARTIAL / BLOCKED** pending page-specific authorization, production rendering, responsive/RTL/theme, keyboard/screen-reader and WCAG 2.2 AA evidence. Main is untouched and PR #182 is not merged.
