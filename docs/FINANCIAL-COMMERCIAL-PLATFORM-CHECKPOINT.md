@@ -5050,3 +5050,21 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR #180 is still **open and unmerged**, head `feature/lenya-financial-commercial-platform`, base `main` (not the intended `development`). No retarget, merge, rebase, cherry-pick or force-push was performed. Neither `main` nor `development` was changed.
 - Conservative mission progress estimates from the preceding checkpoint remain unchanged: Financial 97%, Commercial 68%, Integrations 92%, Platform 42%, Overall 75%. These are implementation estimates only, not coverage, production-readiness or merge-readiness.
 - Next: finish and inspect exact-`34b70b3ecb2ca67de67a7d5c899d57382c1dee6b` MySQL and SQLite/quality CI; resolve only reproduced failures. Extend outgoing multi-document cheque reversal tampered-pointer regression if the current suite confirms the existing single-document guard. Then update the branch checkpoint from the final verified CI outcome. Keep provider, statutory policy, key custody, retention and production restore/SLA gates owner-approved.
+
+
+## Follow-up checkpoint — inactive-account replay and outgoing cheque proof — 2026-12-29
+
+- Latest implementation commit before this documentation update: `c94ffcbc72af9c6546b46ea81e17281cfa8aff12`.
+- New implementation and regression coverage:
+  - `c94ffcbc72af9c6546b46ea81e17281cfa8aff12`: settlement batch ingest now reads the tenant/workspace-scoped bank account even when inactive, verifies branch membership and all payload identity fields, returns an existing exact idempotent batch first, and only then rejects a new import when the account is inactive. This avoids a retry failure after a successful import while keeping new imports blocked on inactive accounts.
+  - The same commit adds regression coverage for exact settlement replay after deactivation, refusal of a new batch on the inactive account, and the outgoing multi-document cheque reversal path. The outgoing-cheque test temporarily substitutes a valid pointer to the original journal, asserts fail-closed replay with no ledger growth, restores the correct reversal pointer, and confirms the exact retry succeeds.
+- Exact-code-HEAD CI for `c94ffcbc72af9c6546b46ea81e17281cfa8aff12`:
+  - Security audit run `52633988906`: **success**.
+  - Duplicate security audit run `52633995735`: **success**.
+  - MySQL 8.4 run `52633988934`: **in progress** at runner checkout/initialization on the last poll; full suite and migration rollback/reapply not yet reported.
+  - Tests/SQLite workflow run `52633989138`: **pending**, no job or SQLite PHPUnit result yet.
+  - No local PHP/PHPUnit/MySQL/SQLite/Node/browser tests were run in this session.
+- Governance snapshot at capture: feature vs development **1,843 ahead / 1,839 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; observed development HEAD `125fe455c8f8aab62cf3f933d6ed3c47303911ae`; observed main HEAD `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #180 remains **open and unmerged**, head branch `feature/lenya-financial-commercial-platform`, base `main`; it has not been retargeted to `development`. `main` and `development` were not changed. No rebase, merge, cherry-pick or force-push was performed.
+- Previous conservative estimates remain: Financial 97%, Commercial 68%, Integrations 92%, Platform 42%, Overall 75%. These are implementation estimates only.
+- Next: wait for exact-`c94ffcbc72af9c6546b46ea81e17281cfa8aff12` MySQL and SQLite/quality results, resolve reproduced failures, then rerun the consolidated validation against the final code SHA. Keep production/provider/legal gates owner-approved.

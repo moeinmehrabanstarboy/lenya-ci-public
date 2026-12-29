@@ -6199,3 +6199,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-HEAD CI at capture: Security Audit **success**; MySQL 8.4 migrations **success** and full Laravel suite **in progress**; tests/SQLite quality workflow **pending**. No exact-head full-suite pass is claimed and no local test runtime was available.
 - Branch governance at capture: PR #180 remains open/unmerged and currently targets `main`; feature vs `development` is diverged (1,841 ahead / 1,818 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`). The PR has not been retargeted or merged.
 - `main` and `development` were not changed. No merge, rebase, cherry-pick or force-push was performed. See `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md` for commit-level detail and the exact CI run identifiers.
+
+
+## Financial-commercial continuation — 2026-12-29 (follow-up)
+
+- Feature branch implementation advanced to `c94ffcbc72af9c6546b46ea81e17281cfa8aff12`. Recent work makes exact idempotent settlement-import retries readable after bank-account deactivation while rejecting new imports on inactive accounts; adds multi-document outgoing-cheque reversal evidence regression; and retains the cash-shift/customer-receivable and cheque replay safeguards recorded in the finance checkpoint.
+- Exact-head CI: two Security Audit runs (`52633988906`, `52633995735`) **success**; Operations MySQL (`52633988934`) **in progress** at runner setup; Tests/SQLite (`52633989138`) **pending**. No full-suite pass is claimed.
+- PR #180 remains open/unmerged and still targets `main`; feature vs `development` remains diverged (1,843 ahead / 1,839 behind at capture). Neither protected branch was changed; no retarget/rebase/merge was performed.
+- Detailed implementation commits, current CI and owner-gated items are recorded in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
