@@ -10814,3 +10814,12 @@ Six tests were added for:
 - PR #181 remains open, unmerged and targeted at `main`; it was not retargeted or merged.
 - No changes were made to `development` or `main`; no merge, rebase or history rewrite was performed. Physical USB/Bluetooth devices, a real camera and local WAMP acceptance remain unverified.
 - NEXT: record final exact-source SQLite/frontend/TypeScript/build and MySQL results when Actions completes. Before calling the branch development-merge-ready, obtain explicit authorization to reconcile the divergence and the 8 overlapping paths; do not silently merge or rebase.
+
+## Universal Scanner — latest CI and branch snapshot — 2026-12-29
+
+- Checkpoint parent/feature head: `5539cba27b34b6cae7ce51d4cf19a6acb636a78e`; latest observed `development`: `98978744577f6c862a6525fa18a74b7fbf0f3e87`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact GitHub comparison: **464 ahead / 358 behind**, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Both branches are actively advancing. The common-base file intersection is 8 paths (composer/package manifests, the operations integration page, locale dictionaries, branch transfers, manufacturing order page, contextual-help tests and this checkpoint); these are overlap-review areas, not a confirmed conflict report.
+- Exact scanner Playwright run `52633093237` on source `9fb93b8c960a9744ec4563315a3cd9ec858c0b63`: completed **3/3 pass**. Security/dependency audits on `9fb93b8c...` and checkpoint parent `8863f5b7921c1d5d2407898c4ffd389e5870c4e0`: success.
+- MySQL 8.4 run `52633093228` on `9fb93b8c...`: migration step succeeded; complete Laravel suite still in progress at last read. SQLite/full quality run `52632896578` on `767aae5b...`: full SQLite PHPUnit still running; exact source test run `52633093263` for `9fb93b8c...` remains queued behind it. The queued source head includes the follow-up FNC1 fixture fix for both ITIP identifiers. Frontend contracts, TypeScript and build have not produced a final exact-source result.
+- PR #181 is still open, unmerged, and targeted at `main`; no retargeting/merge was done. No changes were made to `development` or `main`.
+- NEXT: inspect completion of MySQL and SQLite/quality, then the queued exact-source frontend contracts and build. The feature branch is **not yet declared development-merge-ready**: 358 commits behind and the listed overlap paths require an authorized integration/reconciliation pass. Physical USB/Bluetooth, real-camera and WAMP acceptance are also still unverified.
