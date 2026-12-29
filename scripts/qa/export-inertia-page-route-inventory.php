@@ -672,12 +672,6 @@ foreach ($pages as $component => &$page) {
     }
 }
 unset($page);
-    $page['render_location_count'] = count($page['render_locations']);
-    $page['acceptance_status'] = $page['routes'] !== []
-        ? 'route_linked'
-        : ($page['render_locations'] !== [] ? 'render_source_only' : 'unmapped');
-}
-unset($page);
 
 // Filter only after acceptance metadata has been attached to each page.
 // array_filter/array_values copy the rows, so computing these earlier would
@@ -751,9 +745,11 @@ if (file_put_contents($outputPath, $json.PHP_EOL, LOCK_EX) === false) {
 fwrite(
     STDOUT,
     sprintf(
-        "PAGE_SCOPE=%d; ROUTE_LINKED_PAGES=%d; UNMAPPED_PAGES=%d; ROUTE_LINKS=%d; UNRESOLVED_RENDER_TARGETS=%d\n",
+        "PAGE_SCOPE=%d; ROUTE_LINKED_PAGES=%d; MODULE_ALIAS_PAGES=%d; LEGACY_UNROUTED_PAGES=%d; UNMAPPED_PAGES=%d; ROUTE_LINKS=%d; UNRESOLVED_RENDER_TARGETS=%d\n",
         count($pages),
         count($mappedPages),
+        count($moduleAliasPages),
+        count($legacyUnroutedPages),
         count($unmappedPages),
         count($routeMappings),
         count($unresolvedPageRenderTargets),
