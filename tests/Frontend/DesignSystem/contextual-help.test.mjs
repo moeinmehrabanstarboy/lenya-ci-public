@@ -3670,6 +3670,33 @@ void test('Hospitality shared-page aliases resolve the hospitality guide and liv
         null,
         'Unknown nested Hospitality actions must not inherit page Spotlights',
     );
+
+    const wizardPath =
+        '/workspaces/12/branches/4/hospitality/reservations/new';
+    const wizardTargets = [
+        'hospitality-reservation-wizard-overview',
+        'hospitality-reservation-wizard-steps',
+        'hospitality-reservation-wizard-current-step',
+    ];
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(wizardPath),
+        wizardTargets,
+        'Unspecified reservation permission must preserve the existing wizard guidance',
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(wizardPath, { canManage: true }),
+        wizardTargets,
+        'Users with reservation permission keep the complete wizard guidance',
+    );
+    assert.deepEqual(
+        resolveContextualSpotlightTargets(wizardPath, { canManage: false }),
+        ['hospitality-reservation-wizard-overview'],
+        'Read-only users must not be guided to disabled reservation steps',
+    );
+    assert.ok(
+        hospitalityReservationWizardPage.includes('!props.canManage'),
+        'The permission-scoped tour must match the real reservation page capability',
+    );
 });
 
 void test('Gaming station status guidance is translated and associated with every control', () => {
