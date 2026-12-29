@@ -3941,3 +3941,19 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Parent candidate `370371e8` passed Industry Pack validation and the security audit. Operations MySQL had 1,686 passed / 2 skipped / 3 failed due to Personal Workspace finance fallback and archived Workspace status regressions. The middleware correction is committed as `13dca5a` and must pass exact-head CI before those results can be considered closed. The general tests workflow on that parent had not completed at the last observation.
 - Outstanding product/acceptance gates remain: vendor manual and edition/kit parity, named external provider contracts, approved financial/legal/consent policies, full general/MySQL CI, and owner WAMP/browser RTL/responsive/keyboard/accessibility acceptance.
 - Governance: latest observed `development=f47070cc2c5a33a3d3fcb7e8cc1445b5f5355e3c`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains open, Draft and unmerged.
+
+ 
+## Disabled-account API token revocation — 2026-12-29
+
+- Feature branch: `feature/lenya-industry-pack-platform`.
+- Runtime/test parent: `c6b1d3160e4002a5eba1424e6dcac638115c1a74` (`fix(security): reject disabled API token owners`).
+- Security finding: `EnsureAccountIsActive` is part of the browser/web middleware stack, while bearer API tokens use `AuthenticateApiToken`. A token whose owner account was disabled could therefore bypass the browser-only account-disabled check while tenant and Workspace memberships remained active.
+- Fix: API-token authentication now fails closed with the existing 401 `unauthenticated` response when the token owner has a non-null `users.disabled_at`, in addition to the existing active tenant/Workspace membership checks.
+- Regression: `tests/Feature/Integrations/PublicApiTokenAccessTest.php` now disables the owner after proving the token works, asserts the token request is rejected, and restores the fixture before the no-Operations-plan and revocation assertions.
+- Runtime/test files changed: `app/Http/Middleware/AuthenticateApiToken.php`; `tests/Feature/Integrations/PublicApiTokenAccessTest.php`.
+- Documentation files updated in the following checkpoint commit: `docs/DEVELOPMENT_CHECKPOINT.md`; `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`.
+- Exact-head push CI for runtime/test commit `c6b1d316`: security audit run `52628818436` in progress; Operations MySQL run `52628818262` queued; Industry Pack validation run `52628818215` pending; general tests run `52628818195` pending. No exact-head test pass is claimed yet. On its parent `b0d8ddac`, static PHP/frontend quality, OpenAPI lint, frontend contracts, production build, dependency audits, and Industry-focused SQLite tests completed successfully; MySQL full and focused suites were still in progress at last observation.
+- No local PHP/Composer/Node/MySQL/WAMP/browser execution was available from this session.
+- Governance recheck before this checkpoint: `development=10f3523f47e00aeb84c622c5642b3d9403e91bec`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains open, Draft, and unmerged; the branch remains intentionally divergent from development. No merge, rebase, cherry-pick, or PR state change was performed.
+- Remaining acceptance gates: complete exact-head CI (especially full SQLite, Industry/MySQL and Operations/MySQL plus rollback/reapply); owner-side WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance; official manuals and product-level edition/kit eligibility; and owner-approved external integration, accounting, legal, consent, settlement, costing and retention policies. Do not infer missing contracts or policy, and do not claim full vendor parity.
+- Next: inspect all runs for `c6b1d316`, fix only evidence-backed regressions, then record final exact-head outcomes. Keep this branch isolated; do not merge or rebase without explicit authorization.
