@@ -1195,3 +1195,15 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Validation: dependency manifests and upstream tag commits verified; exact-head `composer audit`, full SQLite/MySQL suites, static checks and frontend build remain pending. Do not mark the audit resolved until the branch Actions audit passes.
 - Branch alignment: at review, `development` was `114081856209f8a020585b8c813261141b3566fa`, protected `main` was `0339f608ea3055254128e7008210a1311838a14d`, and comparison was 432 commits ahead / 234 behind. PR #181 still targets `main` and remains unmerged. Neither `development` nor `main` was modified.
 - NEXT: inspect exact-head CI after this lock refresh; fix only reproducible regressions; then complete remaining scanner/browser, Axe, TypeScript/build, camera/HID and local WAMP acceptance.
+
+
+## Universal Scanner — explicit pause/resume lifecycle — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent commit: `51a2fa5dcf735c44d9e4fee9de65cee823bfde00`.
+- Completed the architecture-plan pause/resume behavior in the actual scanner dialog, not just the queue model: operators can pause/resume from the session footer; a paused camera releases its media tracks and restarts only after an explicit resume; HID keystrokes are discarded while paused; pending resolver requests are aborted and generation-fenced so late responses cannot mutate a paused queue; the same queue and undo history are retained across pause/resume.
+- Added frontend integration coverage for the pause/resume lifecycle and race guards.
+- Changed files: `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, and both checkpoints.
+- Validation: source-level invariants added; exact-head frontend contract, TypeScript, build, PHPUnit and migration CI are pending. Manual camera/HID, browser accessibility/Axe and local WAMP acceptance remain unverified.
+- Exact-head security audit on previous commit `51a2fa5dcf735c44d9e4fee9de65cee823bfde00` passed after the three Composer security updates. Full test workflow was still queued/running at the last check; no full-suite pass is claimed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is tracked separately and neither branch was modified. No merge, rebase, force-push or PR retarget was performed.
+- NEXT: run exact-head CI for this change, fix any reproduced failures, then finish the remaining integration/device acceptance review.

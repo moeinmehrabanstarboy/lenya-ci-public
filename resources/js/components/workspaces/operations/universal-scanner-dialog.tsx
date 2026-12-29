@@ -130,6 +130,7 @@ export default function UniversalScannerDialog({
     const [items, setItems] = useState<ScanQueueItem[]>([]);
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
+    const [sessionPaused, setSessionPaused] = useState(false);
     const [cameraRunning, setCameraRunning] = useState(false);
     const [cameraSupported, setCameraSupported] = useState(true);
     const [cameraDevices, setCameraDevices] = useState<CameraOption[]>([]);
@@ -194,7 +195,7 @@ export default function UniversalScannerDialog({
     ) => {
         const requestSession = sessionRef.current;
         const requestGeneration = sessionGenerationRef.current;
-        if (!requestSession) return;
+        if (!requestSession || requestSession.status !== 'running') return;
 
         const value = rawValue.replace(/(?:\r\n|[\r\n])+$/u, '');
         if (!value || value.length > 512) {
@@ -454,6 +455,7 @@ export default function UniversalScannerDialog({
                 const video = videoRef.current;
                 const decodeDue = timestamp - lastDecodeAtRef.current >= CAMERA_DECODE_INTERVAL_MS;
                 if (
+                    sessionRef.current?.status === 'running' &&
                     decodeDue &&
                     video &&
                     video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
@@ -509,6 +511,7 @@ export default function UniversalScannerDialog({
             recentCameraRef.current.clear();
             pendingRef.current.clear();
             setBusy(false);
+            setSessionPaused(false);
             setItems([]);
             setMessage('');
             setLastScan('');
@@ -524,6 +527,7 @@ export default function UniversalScannerDialog({
             abortPendingResolvers();
             stopCamera();
             setBusy(false);
+            setSessionPaused(false);
         }
 
         return () => {
@@ -586,6 +590,12 @@ export default function UniversalScannerDialog({
     }, [open, source]);
 
     const onHidKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (sessionRef.current?.status !== 'running') {
+            event.preventDefault();
+            adapterRef.current.reset();
+            setHidPreview('');
+            return;
+        }
         const result = adapterRef.current.push(event.key, Date.now(), event);
         if (!result.handled) return;
         event.preventDefault();
@@ -632,6 +642,38 @@ export default function UniversalScannerDialog({
     const removeItem = (item: ScanQueueItem) => {
         sessionRef.current?.remove(item.id);
         syncSession();
+    };
+
+    const pauseSession = () => {
+        const session = sessionRef.current;
+        if (!session || !session.pause()) return;
+
+        // Fence in-flight resolver responses before aborting them so a late
+        // response cannot add a row after the operator has paused scanning.
+        sessionGenerationRef.current += 1;
+        abortPendingResolvers();
+        setBusy(false);
+        adapterRef.current.reset();
+        setHidPreview('');
+        setSessionPaused(true);
+
+        if (source === 'camera') stopCamera();
+        setMessage('اسکن موقتاً متوقف شد. برای ادامه، دکمه ادامه اسکن را بزنید.');
+    };
+
+    const resumeSession = () => {
+        const session = sessionRef.current;
+        if (!session || !session.resume()) return;
+
+        setSessionPaused(false);
+        setMessage('');
+        if (source === 'camera') {
+            void startCamera();
+        } else {
+            window.requestAnimationFrame(() => {
+                document.getElementById('universal-scanner-hid-input')?.focus();
+            });
+        }
     };
 
     const undo = () => {
@@ -820,6 +862,9 @@ export default function UniversalScannerDialog({
                         {unknownItems.length ? (
                             <Badge variant="destructive">{unknownItems.length.toLocaleString('fa-IR')} مورد نیازمند بررسی</Badge>
                         ) : null}
+                        {sessionPaused ? (
+                            <Badge variant="outline">اسکن موقتاً متوقف است</Badge>
+                        ) : null}
                     </div>
                     <span className="text-xs tabular-nums text-muted-foreground">
                         {quantityEnabled ? 'مجموع تعداد: ' : 'تعداد موارد: '}
@@ -948,6 +993,13 @@ export default function UniversalScannerDialog({
 
                 <DialogFooter className="flex-wrap sm:justify-between">
                     <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={sessionPaused ? resumeSession : pauseSession}
+                        >
+                            {sessionPaused ? 'ادامه اسکن' : 'توقف موقت'}
+                        </Button>
                         <Button type="button" variant="outline" onClick={undo} disabled={!items.length}>
                             بازگردانی
                         </Button>

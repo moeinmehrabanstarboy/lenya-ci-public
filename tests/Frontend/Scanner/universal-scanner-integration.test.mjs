@@ -645,6 +645,17 @@ test('scanner resolver endpoints remain workspace-scoped and rate-limited', () =
     );
 });
 
+
+test('scanner dialog pauses safely and resumes the same multi-scan session', () => {
+    assert.match(scannerDialog, /const pauseSession = \(\) => \{[\s\S]*?session\.pause\(\)/);
+    assert.match(scannerDialog, /sessionGenerationRef\.current \+= 1;[\s\S]*?abortPendingResolvers\(\);[\s\S]*?setSessionPaused\(true\)/);
+    assert.match(scannerDialog, /const resumeSession = \(\) => \{[\s\S]*?session\.resume\(\)/);
+    assert.match(scannerDialog, /sessionRef\.current\?\.status !== 'running'/);
+    assert.match(scannerDialog, /sessionRef\.current\?\.status === 'running'[\s\S]*?decoderRef\.current/);
+    assert.match(scannerDialog, /sessionPaused \? 'ادامه اسکن' : 'توقف موقت'/);
+    assert.match(scannerDialog, /اسکن موقتاً متوقف است/);
+});
+
 test('purchase receipt preserves GS1 lot and serial metadata as immutable movement genealogy', () => {
     assert.match(scannerApply, /receiptTraceabilityFromScan/);
     assert.match(scannerApply, /traceabilityScan !== null/);
