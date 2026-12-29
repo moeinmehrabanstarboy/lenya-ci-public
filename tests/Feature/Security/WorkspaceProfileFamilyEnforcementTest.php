@@ -259,6 +259,7 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
             'workspaces.gaming.show',
             'workspaces.hospitality.show',
             'workspaces.restaurant.show',
+            'workspaces.hospitality.reports',
         ] as $routeName) {
             $this->actingAs($owner)
                 ->withSession(['current_tenant_id' => $tenant->getKey()])
