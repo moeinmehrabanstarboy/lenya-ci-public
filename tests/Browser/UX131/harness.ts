@@ -377,7 +377,12 @@ const sharedFixtureProps: Record<string, unknown> = {
         tenants: [qaTenant],
         personalWorkspace: qaPersonalWorkspace,
         workspaces: [qaWorkspace],
-        availableWorkspaces: [qaWorkspace],
+        availableWorkspaces: [
+            {
+                ...qaWorkspace,
+                tenantName: qaTenant.name,
+            },
+        ],
         archivedWorkspaces: [qaArchivedWorkspace],
         currentWorkspaceId: 131,
         currentWorkspace: {
