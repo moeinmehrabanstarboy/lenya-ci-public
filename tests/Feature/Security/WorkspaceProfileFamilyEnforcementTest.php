@@ -248,6 +248,10 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
             ->get('/workspaces/'.$retailWorkspace->getKey().'/manufacturing')
             ->assertForbidden();
 
+        // The completed HTTP request resets the scoped CurrentTenant instance.
+        // Restore the owner tenant before invoking the branch service directly.
+        app(CurrentTenant::class)->set($tenant);
+
         $branch = app(CreateBranch::class)->execute($retailWorkspace, $owner, [
             'name' => 'شعبه فروشگاه بدون ماژول عمودی',
             'code' => 'RETAIL-DIRECT-VERTICAL',
