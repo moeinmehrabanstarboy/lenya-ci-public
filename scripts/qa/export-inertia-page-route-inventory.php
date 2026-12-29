@@ -2,8 +2,16 @@
 
 declare(strict_types=1);
 
+use Closure;
+use FilesystemIterator;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Illuminate\Routing\Route;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use ReflectionException;
+use ReflectionFunction;
+use ReflectionMethod;
 
 $root = dirname(__DIR__, 2);
 
@@ -153,8 +161,8 @@ $unresolvedPageRenderTargets = [];
  * The confidence label distinguishes direct render calls from framework or
  * parameter-driven page selection; a link is not itself a UX acceptance pass.
  *
- * @param array{file: string|null, start: int|null, end: int|null, source: string} $sourceInfo
- * @param array<string, string|null> $routeParameters
+ * @param  array{file: string|null, start: int|null, end: int|null, source: string}  $sourceInfo
+ * @param  array<string, string|null>  $routeParameters
  */
 $recordPageRoute = static function (
     string $component,
