@@ -180,6 +180,43 @@ class BankReconciliationTest extends TestCase
             ->where('id', $paymentId)
             ->firstOrFail();
         $this->assertSame($reversalJournalId, (int) $payment->reversal_journal_entry_id);
+
+        // A valid foreign-key target is not sufficient reversal evidence:
+        // the linked journal must be a reversal of this payment's original entry.
+        DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->update(['reversal_journal_entry_id' => $payment->journal_entry_id]);
+
+        try {
+            $documents->reversePayablePayment(
+                (int) $workspace->getKey(),
+                $payableId,
+                $paymentId,
+                $owner,
+                $reversalReason,
+                $reversalKey,
+            );
+            $this->fail('A reversal replay must reject a journal entry that is not the original payment reversal.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payment', $exception->errors());
+        }
+
+        $this->assertSame(
+            $ledgerEntryCountAfterReversal,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+
+        DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->update(['reversal_journal_entry_id' => $reversalJournalId]);
+
         $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
