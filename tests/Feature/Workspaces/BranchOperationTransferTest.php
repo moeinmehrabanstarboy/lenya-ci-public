@@ -276,6 +276,34 @@ class BranchOperationTransferTest extends TestCase
         $this->assertSame(12, (clone $transferEvents)->count());
     }
 
+    public function test_inactive_tenant_member_cannot_use_stale_branch_role_to_read_transfer_history(): void
+    {
+        [$owner, , $tenant, , $source] = $this->scenario();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $source->workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $source,
+            $owner,
+            (int) $member->getKey(),
+            'branch_manager',
+        );
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BranchOperationTransferService::class)->pageData($source, $member);
+    }
+
     public function test_workspace_member_without_branch_membership_cannot_view_transfer_history(): void
     {
         [$owner, , $tenant, $workspace, $source] = $this->scenario();

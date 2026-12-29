@@ -910,6 +910,16 @@ class BranchOperationTransferService
         User $actor,
         array $roles,
     ): bool {
+        $hasActiveTenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $hasActiveTenantMembership) {
+            return false;
+        }
+
         return DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
