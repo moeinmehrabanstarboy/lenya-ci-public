@@ -558,7 +558,7 @@ void test('GS1 ITIP piece identifiers are unique non-incrementable scan units', 
     const firstValue =
         '00' + sscc + '37' + '2' + '\x1d' + '8026' + '000360002914520102';
     const secondValue =
-        '00' + sscc + '37' + '2' + '8026' + '000360002914520202';
+        '00' + sscc + '37' + '2' + '\x1d' + '8026' + '000360002914520202';
 
     const first = session.add(
         { value: firstValue, format: 'GS1-128', source: 'usb' },
