@@ -1342,3 +1342,11 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Previous exact-head browser result: HID multi-scan passed; Axe mobile/desktop checks passed; camera test failed before `getUserMedia` because the optimizer aborted the WASM request. Security audit passed. SQLite and MySQL full suites were still running.
 - NEXT: rerun browser to verify Vite no longer reloads on first camera use; run full static quality, SQLite/MySQL and dependency audit; update status from exact job outputs.
 - `main` and `development` remain untouched; no merge or PR operation.
+
+
+## Universal Scanner — formatter-safe Vite optimization contract — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `48b9a1193f26ae0d9034ade893c025fdc008b099`.
+- Simplified the new Vite dependency optimization contract to a literal `includes` assertion so it remains parser- and formatter-safe; the exact config value is still checked.
+- The previous diagnostic browser run confirmed `getUserMedia` was never invoked because Vite aborted the first dynamic WASM dependency fetch during optimization.
+- NEXT: rerun CI after the pre-optimization fix; confirm test contract, browser, SQLite/MySQL and security checks.

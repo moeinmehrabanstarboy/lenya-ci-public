@@ -22,10 +22,7 @@ const scannerEnd = operationsPage.indexOf(
 const scannerApply = operationsPage.slice(scannerStart, scannerEnd);
 
 void test('Vite pre-optimizes the camera reader before first-use WASM loading', () => {
-    assert.match(
-        viteConfig,
-        /optimizeDeps:\s*\{\s*include:\s*\[[^\]]*['"]zxing-wasm\\/reader['"]/u,
-    );
+    assert.ok(viteConfig.includes("include: ['zxing-wasm/reader']"));
 });
 
 void test('inventory adjustment and transfer scans only populate their existing forms', () => {
