@@ -3671,8 +3671,7 @@ void test('Hospitality shared-page aliases resolve the hospitality guide and liv
         'Unknown nested Hospitality actions must not inherit page Spotlights',
     );
 
-    const wizardPath =
-        '/workspaces/12/branches/4/hospitality/reservations/new';
+    const wizardPath = '/workspaces/12/branches/4/hospitality/reservations/new';
     const wizardTargets = [
         'hospitality-reservation-wizard-overview',
         'hospitality-reservation-wizard-steps',
