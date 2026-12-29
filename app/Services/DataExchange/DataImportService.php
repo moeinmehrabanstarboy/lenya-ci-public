@@ -312,11 +312,26 @@ final class DataImportService
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey());
+        $resources = array_filter(
+            $this->adapters->catalog(),
+            fn (array $resource, string $key): bool => app(DataExchangeModulePolicy::class)
+                ->canImportResource($workspace, $key),
+            ARRAY_FILTER_USE_BOTH,
+        );
+        $resourceKeys = array_keys($resources);
+        $exportResources = array_filter(
+            app(ExportAdapterRegistry::class)->catalog(),
+            fn (array $resource, string $key): bool => app(DataExchangeModulePolicy::class)
+                ->canExportResource($workspace, $key, $resource['permission']),
+            ARRAY_FILTER_USE_BOTH,
+        );
+        $exportResourceKeys = array_keys($exportResources);
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
-            'resources' => $this->adapters->catalog(),
+            'resources' => $resources,
             'imports' => $scope(DB::table('data_imports'))
+                ->whereIn('resource_key', $resourceKeys)
                 ->orderByDesc('id')
                 ->paginate(15, [
                     'id', 'resource_key', 'format', 'original_name', 'status', 'rows_total',
@@ -324,7 +339,11 @@ final class DataImportService
                     'created_at', 'completed_at', 'error_message',
                 ])
                 ->withQueryString(),
-            'exports' => $scope(DB::table('data_exports'))->orderByDesc('id')->paginate(15)->withQueryString(),
+            'exports' => $scope(DB::table('data_exports'))
+                ->whereIn('resource_key', $exportResourceKeys)
+                ->orderByDesc('id')
+                ->paginate(15)
+                ->withQueryString(),
         ];
     }
 
@@ -332,6 +351,7 @@ final class DataImportService
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
         $adapter = $this->adapters->get($resourceKey);
+        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, $resourceKey);
         $extension = strtolower((string) $file->getClientOriginalExtension());
 
         $format = match ($extension) {
@@ -426,6 +446,7 @@ final class DataImportService
 
                 app(EntitlementService::class)
                     ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+                app(DataExchangeModulePolicy::class)->assertImportResource($workspace, $resourceKey);
 
                 $existing = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
@@ -541,6 +562,7 @@ final class DataImportService
             ]);
 
         abort_unless($import, 404);
+        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);
 
         return ['data' => $import];
     }
@@ -558,6 +580,7 @@ final class DataImportService
             ]);
 
         abort_unless($import, 404);
+        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);
         if ($import->status === 'expired' || $import->status === 'pruning' || $import->file_path === null) {
             abort(410, 'فایل منبع این Import پس از پایان دوره نگهداری پاک شده است.');
         }
@@ -630,6 +653,7 @@ final class DataImportService
             ->first();
 
         abort_unless($import, 404);
+        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);
 
         $sourceExpired = in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null;
         $preview = null;
@@ -709,6 +733,7 @@ final class DataImportService
             ->first();
 
         abort_unless($import, 404);
+        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);
         if (! in_array($import->status, ['uploaded', 'validated', 'failed'], true)) {
             throw ValidationException::withMessages(['import' => 'نگاشت فقط پیش از تأیید نهایی قابل تغییر است.']);
         }
@@ -756,6 +781,8 @@ final class DataImportService
                     'import' => 'وضعیت Import تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
                 ]);
             }
+
+            app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $lockedImport->resource_key);
 
             $updated = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
@@ -1085,6 +1112,7 @@ final class DataImportService
             ->first();
 
         abort_unless($import, 404);
+        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);
         if ($import->status !== 'validated' || (int) $import->rows_valid < 1) {
             throw ValidationException::withMessages(['import' => 'ابتدا Dry Run را کامل کنید و حداقل یک ردیف معتبر داشته باشید.']);
         }
@@ -1103,6 +1131,8 @@ final class DataImportService
             if (! $locked || $locked->status !== 'validated' || (int) $locked->rows_valid < 1) {
                 throw ValidationException::withMessages(['import' => 'این Import قبلاً تأیید شده یا آماده پردازش نیست.']);
             }
+
+            app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $locked->resource_key);
 
             DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
@@ -1168,6 +1198,8 @@ final class DataImportService
                                 || ! hash_equals($processingToken, (string) $lockedImport->processing_token)) {
                                 return false;
                             }
+
+                            app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $lockedImport->resource_key);
 
                             $row = DB::table('data_import_rows')
                                 ->where('tenant_id', $tenant->getKey())
@@ -1336,9 +1368,10 @@ final class DataImportService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $importId)
-            ->first(['id', 'status', 'file_path']);
+            ->first(['id', 'resource_key', 'status', 'file_path']);
 
         abort_unless($import, 404);
+        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);
         if (in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null) {
             throw ValidationException::withMessages(['download' => 'داده اصلی گزارش این Import پس از پایان دوره نگهداری پاک شده است.']);
         }
@@ -1387,7 +1420,7 @@ final class DataImportService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $importId)
                     ->lockForUpdate()
-                    ->first(['id', 'status', 'file_path']);
+                    ->first(['id', 'resource_key', 'status', 'file_path']);
 
                 if (! $locked
                     || in_array($locked->status, ['expired', 'pruning'], true)
@@ -1397,6 +1430,8 @@ final class DataImportService
                         'download' => 'دوره نگهداری این Import آغاز شده است؛ گزارش خطا دیگر در دسترس نیست.',
                     ]);
                 }
+
+                app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $locked->resource_key);
 
                 $stream = fopen($temporaryPath, 'rb');
                 if ($stream === false) {
@@ -1518,6 +1553,7 @@ final class DataImportService
 
             $role = (string) $membership->role;
             $this->permissions->assert($role, 'operations.manage', (int) $workspace->getKey());
+            app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);
             $this->workspaceWideAccess->assert(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),

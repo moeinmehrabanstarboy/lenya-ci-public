@@ -209,6 +209,73 @@ final class DataExchangeWorkflowTest extends TestCase
         }
     }
 
+    public function test_data_exchange_resources_respect_module_entitlements(): void
+    {
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Data Exchange module entitlement');
+
+        $restrictedPlan = Plan::query()->create([
+            'code' => 'test-data-exchange-finance-only',
+            'name' => 'Data Exchange Finance Only',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 97,
+        ]);
+        $restrictedPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['finance']],
+            ],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $restrictedPlan->getKey(),
+        ]);
+
+        $exports = app(DataExportService::class);
+        $exportDashboard = $exports->dashboard($workspace->getKey(), $owner);
+        $this->assertArrayHasKey('ledger', $exportDashboard['exportResources']);
+        $this->assertArrayHasKey('sales', $exportDashboard['exportResources']);
+        $this->assertArrayHasKey('purchases', $exportDashboard['exportResources']);
+        $this->assertArrayNotHasKey('parties', $exportDashboard['exportResources']);
+        $this->assertArrayNotHasKey('products', $exportDashboard['exportResources']);
+        $this->assertArrayNotHasKey('loyalty_members', $exportDashboard['exportResources']);
+        $this->assertArrayNotHasKey('workspace_bundle', $exportDashboard['exportResources']);
+
+        $imports = app(DataImportService::class)->dashboard($workspace->getKey(), $owner);
+        $this->assertArrayNotHasKey('parties', $imports['resources']);
+        $this->assertArrayNotHasKey('products', $imports['resources']);
+        $this->assertArrayNotHasKey('loyalty_members', $imports['resources']);
+
+        try {
+            $exports->create(
+                $workspace->getKey(),
+                $owner,
+                'parties',
+                'csv',
+                [],
+                [],
+                'data-exchange-parties-no-ops-0001',
+            );
+            $this->fail('A resource without a licensed Operations/Projects/Inventory module must not be exportable.');
+        } catch (AuthorizationException) {
+            // Expected: the selected resource is not licensed.
+        }
+
+        try {
+            $this->uploadPartyImport($owner, (int) $workspace->getKey(), 'data-import-parties-no-ops-0001');
+            $this->fail('A resource without a licensed Operations/Inventory module must not be importable.');
+        } catch (AuthorizationException) {
+            // Expected: the selected resource is not licensed.
+        }
+    }
+
     public function test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
     {
         Storage::fake('local');

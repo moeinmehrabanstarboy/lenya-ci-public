@@ -149,6 +149,10 @@ final class DataExportService
         $exportResources = array_filter(
             $this->adapters->catalog(),
             function (array $resource, string $key) use ($role, $allowedBranchIds, $workspace): bool {
+                if (! app(DataExchangeModulePolicy::class)->canExportResource($workspace, $key, $resource['permission'])) {
+                    return false;
+                }
+
                 if ($key === 'workspace_bundle') {
                     if ($allowedBranchIds !== null || ! $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey())) {
                         return false;
@@ -183,7 +187,8 @@ final class DataExportService
 
         $exportsQuery = DB::table('data_exports')
             ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey());
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('resource_key', array_keys($exportResources));
 
         if (! $financeAllowed) {
             $exportsQuery->whereNotIn('resource_key', ['sales', 'purchases', 'ledger', 'workspace_bundle']);
@@ -193,9 +198,18 @@ final class DataExportService
             $exportsQuery->whereNotIn('resource_key', ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle']);
         }
 
+        $importResources = array_filter(
+            app(ImportAdapterRegistry::class)->catalog(),
+            fn (array $resource, string $key): bool => app(DataExchangeModulePolicy::class)
+                ->canImportResource($workspace, $key),
+            ARRAY_FILTER_USE_BOTH,
+        );
+        $importResourceKeys = array_keys($importResources);
+
         $importsQuery = DB::table('data_imports')
             ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey());
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('resource_key', $importResourceKeys);
 
         if ($allowedBranchIds !== null) {
             $importsQuery->whereRaw('1 = 0');
@@ -203,9 +217,7 @@ final class DataExportService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
-            'resources' => $allowedBranchIds === null
-                ? app(ImportAdapterRegistry::class)->catalog()
-                : [],
+            'resources' => $allowedBranchIds === null ? $importResources : [],
             'exportResources' => $exportResources,
             'branches' => $branches,
             'imports' => $importsQuery
@@ -246,6 +258,7 @@ final class DataExportService
         $adapter = $resourceKey === 'workspace_bundle' ? null : $this->adapters->get($resourceKey);
         $permission = $adapter?->permission() ?? 'finance.view';
         [$tenant, $workspace, $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+        app(DataExchangeModulePolicy::class)->assertExportResource($workspace, $resourceKey, $permission);
         $this->assertResourceScope($resourceKey, $allowedBranchIds);
         if ($resourceKey === 'workspace_bundle') {
             $this->assertBundlePermissions($role, (int) $workspace->getKey());
@@ -459,6 +472,7 @@ final class DataExportService
                 ? 'finance.view'
                 : $this->adapters->get($resourceKey)->permission();
             [, , $role, $allowedBranchIds] = $this->context((int) $workspace->getKey(), $actor, $permission);
+            app(DataExchangeModulePolicy::class)->assertExportResource($workspace, $resourceKey, $permission);
             $this->assertResourceScope($resourceKey, $allowedBranchIds);
             if ($resourceKey === 'workspace_bundle') {
                 $this->assertBundlePermissions($role, (int) $workspace->getKey());
@@ -714,6 +728,7 @@ final class DataExportService
             ? 'finance.view'
             : $this->adapters->get((string) $export->resource_key)->permission();
         [, , $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+        app(DataExchangeModulePolicy::class)->assertExportResource($workspace, (string) $export->resource_key, $permission);
         $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
         $this->assertDownloadBranchScope($export, $allowedBranchIds);
         if ($export->resource_key === 'workspace_bundle') {
@@ -903,6 +918,7 @@ final class DataExportService
                 ? 'finance.view'
                 : $this->adapters->get((string) $export->resource_key)->permission();
             $this->permissions->assert((string) $membership->role, $permission, (int) $workspace->getKey());
+            app(DataExchangeModulePolicy::class)->assertExportResource($workspace, (string) $export->resource_key, $permission);
 
             return [$tenant, $workspace, $actor];
         } finally {
