@@ -248,3 +248,31 @@
 - The runtime route map continues to separate 114 direct route-linked modules, 16 alias-only modules and one legacy Welcome module; alias-only pages must use their canonical component/route rather than fabricated Laravel routes. The accepted scope remains inventory rows 1–131 only; row 132 `workspaces/webhooks/index.tsx` is outside this task.
 - Acceptance is **PARTIAL / BLOCKED**. Per-page real render success, all responsive and theme variants, route/service authorization and tenant/branch isolation, keyboard/screen-reader checks, and WCAG 2.2 AA must be evidenced before any row is marked accepted. Use the latest uploaded workflow artifact, not historical fixture counts, to select the next fixes.
 - PR #182 remains open and unmerged. Do not merge, rebase or change `main` without explicit authorization.
+
+
+## UX 131 continuation — verified checkpoint — 2026-12-29
+
+- Active branch: `development`. Code and CI commits through this checkpoint: `4f96f05dfeb4f0839294cdd38faf261bd0b349f8`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no commit, push, merge, or direct edit was made to `main`.
+- PR #182 remains open and unmerged. No PR or branch was merged.
+- Committed work since the previous UX checkpoint:
+  - `125fe455`: fixed browser test route lookup to use the current page's route evidence.
+  - `037cdc0b`: recorded the initial 131-page browser acceptance checkpoint.
+  - `b6ff0729` / `817106f1`: added component error stack reporting and one-page diagnostic mode.
+  - `78a3e066`: supplied navigation usage metadata required by the real app shell.
+  - `80dddc67`: made fixture merging preserve type-compatible synthetic base props when generated fixture values have incompatible shapes.
+  - `0f7ef60e`: added representative personal and archived workspace fixtures.
+  - `454cd2b9`: aligned Chromium's timezone with the synthetic account timezone, preventing an attempted timezone PATCH during read-only acceptance.
+  - `8f1f7eef`: restored the full 131-page run after single-page diagnosis.
+  - `ed0f86a6`: separated contextual-help sheet scrolling content from a persistent footer so help links remain fully visible and tappable.
+  - `a650fb2d`: repository formatter normalized the contextual-help JSX.
+  - `4f96f05d`: changed the development frontend formatter's push guard to fast-forward-only; when remote development has advanced beyond the checked-out `GITHUB_SHA`, it now stops instead of rebasing or force-pushing.
+- Files touched during this continuation: `tests/Browser/UX131/harness.ts`, `tests/Browser/UX131/ux131.browser.test.mjs`, `.github/workflows/ux131-acceptance.yml`, `resources/js/components/contextual-help.tsx`, and `.github/workflows/development-frontend-format.yml`; formatter changes to the contextual-help file are included in `a650fb2d`.
+- Acceptance workflow history:
+  - Older full attempts exposed fixture/test-harness issues, not 131 distinct product failures: an undefined route variable, missing navigation usage data, incompatible workspace fixture shapes, and a synthetic timezone mismatch. Those causes were corrected in the commits above.
+  - Focused Chromium diagnostic `52636685886` on `454cd2b9` succeeded for the real dashboard component: desktop RTL/light, mobile LTR/dark, and tablet RTL/light all mounted; no browser errors, execution errors, horizontal overflow, blocked mutation requests, or blocked external requests. Axe found one desktop target-size issue in the contextual-help documentation link; the footer layout was then revised in `ed0f86a6` and formatted in `a650fb2d`, pending full-suite verification.
+  - Full 131-page browser acceptance run `52637323750` on `ed0f86a6` is in progress at checkpoint time. It must complete and its artifact must be inspected before any page is marked accepted. The last full attempt `52637195626` on `8f1f7eef` was cancelled during browser dependency installation and provides no acceptance result.
+  - Historical partial run `52634068289` examined 131 inventory rows but mounted only 9 because the shared fixture had not yet been corrected. Its Axe findings included an auth-brand accessible-name mismatch; treat this as an outstanding review item, not final 131-page evidence.
+- Runtime route coverage remains 114 direct route-linked modules, 16 alias-only modules and one legacy Welcome module for the 131-row scope. Alias-only entries must use their canonical component/route. Inventory row 132, `workspaces/webhooks/index.tsx`, remains outside scope.
+- Verified CI as of checkpoint: security audit `52637645411` succeeded on `4f96f05d`; frontend formatter/validation `52637637319` succeeded on `4f96f05d`. General test run `52637401142` and MySQL 8.4 run `52637404847` are still in progress on code-equivalent `a650fb2d`. No full test-suite or MySQL rollback/reapply success is claimed yet.
+- Acceptance status: **PARTIAL / IN PROGRESS**. Still required: inspect the full 131-page report, fix page mount or Axe findings, rerun browser acceptance to a clean result, validate keyboard/screen-reader behavior and route/service/tenant/branch isolation, and verify all relevant test and migration workflows.
+- Next action: inspect artifact from `52637323750` when it completes; use exact page-path evidence to fix the remaining issues, then rerun the 131-page workflow. Keep changes on `development`; do not merge PR #182 or change `main` without explicit permission.
