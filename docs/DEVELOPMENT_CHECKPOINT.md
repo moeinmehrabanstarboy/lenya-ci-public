@@ -10432,3 +10432,37 @@ Six tests were added for:
 - Security issue found during the superseded audit: locked `egulias/email-validator 4.0.5` has two high advisories; `league/commonmark 2.11.1` has a medium advisory; `nette/utils 4.1.6` has a low advisory. Audit also reports three abandoned packages. No dependency lockfile was changed; assess compatible fixed releases and full regression impact before remediation.
 - Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #182 remains open and unmerged. No merge, rebase or change to `main` was performed.
 - NEXT_ACTION: complete exact-head CI for `7f6d416fb257667494355151c5b923b86aa25b4f`; investigate dependency advisory remediation separately; then continue keyboard, screen-reader, mobile and route-by-route WCAG acceptance. Full UX mission remains open.
+
+
+## Follow-up — runtime page inventory and Composer security fix — 2026-12-29
+
+- Active branch: `development`; current tip at this checkpoint refresh: `95379babd315d675dd741b474c14673c78fbfdb9`.
+- Protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged). PR #182 remains open/unmerged.
+- Scope remains rows 1–131 of `docs/UI_PAGE_INVENTORY.md`; row 132 is explicitly outside this request. All 131 referenced page files exist.
+
+### New work
+
+- Added `scripts/qa/export-inertia-page-route-inventory.php` to enumerate each of the 131 pages and find direct runtime Laravel Route → Inertia render links, including HTTP methods, URI/name, controller/action, route/effective middleware, source location, and static authorization evidence signals. Indirect renders are listed separately as source-only/unmapped and are not falsely promoted to direct route links.
+- Added the exporter to the CI quality setup, included its JSON output in the runtime artifact, and made both generated route inventories mandatory inputs to the frontend acceptance tests (no more silent skip when an artifact is missing).
+- The first strict run exposed a real exporter bug: the unmapped-page summary read `acceptance_status` from array copies created before that property was assigned. Fixed the summary projection in commit `95379babd315d675dd741b474c14673c78fbfdb9`.
+- Remediated three Composer security advisories by updating only the package records in `composer.lock`: `egulias/email-validator 4.0.5 → 4.0.7`, `league/commonmark 2.11.1 → 2.12.1`, and `nette/utils v4.1.6 → v4.1.7`. `composer.json` and its content hash were unchanged.
+
+### Validation evidence
+
+- Security Audit `52614979848`: **success** on `6d0d9464d8cc1d3bf69bacb627e633abbb4df219` with the patched Composer lock. A second audit `52614455068` also succeeded on `9f376f78e7fc6d763e83dca23f073be22e906411`.
+- Growth validation `52614455080`: **success** on `9f376f78e7fc6d763e83dca23f073be22e906411`; Growth dependency audit, backend tests, MySQL 8.4 migrations/tests, frontend build and types all succeeded.
+- Frontend formatter `52614964475`: **success** on test/source SHA `bbee2c4f3f63960f69280ab52e8c648c38cfd2f5`.
+- Full quality job `52613650771` on earlier source SHA `ce3817a2e078e6b5d3cda87190859780b13379cc` completed all SQLite PHPUnit, receipt/workflow regressions, migration rollback/reapply, static checks, OpenAPI lint, frontend contracts and build successfully. The overall workflow was later cancelled because the optional live AI/browser jobs were cancelled; do not treat that run as final exact-HEAD acceptance.
+- Strict quality run `52614974133` on `6d0d9464d8cc1d3bf69bacb627e633abbb4df219` failed at the new page exporter because of the unmapped summary bug; that bug is fixed in current commit `95379ba`.
+- New full tests run `52615584892` and security audit `52615592483` are pending/in progress respectively on current SHA `95379ba`; poll before claiming results. MySQL 8.4 run `52614964528` remains in progress on `bbee2c4` (same application/test code; later commit changed CI assertions/workflow only).
+
+### Acceptance status
+
+**PARTIAL / BLOCKED — not fully accepted.** Route mapping is now executable and will produce an artifact after the exporter fix passes. Individual page acceptance still requires evidence for each route: correct policy/tenant boundary, browser rendering at desktop/tablet/mobile, RTL/LTR, light/dark, loading/empty/error/success states, keyboard/focus, screen reader and WCAG 2.2 AA. Do not mark pages accepted from file existence or a green shared build alone.
+
+### Next action
+
+1. Poll `52615584892` and `52615592483` on `95379ba`; resolve any new exporter or test failure.
+2. Download `runtime-page-route-inventory.json`, inspect linked/unmapped counts, and close every page's Route/Policy mapping or document why no direct route applies.
+3. Add page-specific RBAC/Tenant and Browser/Axe coverage; continue the responsive, RTL/LTR, theme, keyboard and screen-reader passes.
+4. Keep acceptance ledger and this checkpoint synchronized; keep `main` unchanged; never merge PR #182 without explicit permission.
