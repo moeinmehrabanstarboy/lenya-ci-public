@@ -523,6 +523,22 @@ const fixedAssetController = readFileSync(
     ),
     'utf8',
 );
+const scannerBrowserWorkflow = readFileSync(
+    new URL('../../../.github/workflows/scanner-browser.yml', import.meta.url),
+    'utf8',
+);
+
+void test(
+    'fixed asset scan page is included in canonical formatter coverage',
+    () => {
+        const sourcePath =
+            'resources/js/pages/workspaces/fixed-assets/index.tsx';
+        assert.equal(
+            scannerBrowserWorkflow.split(sourcePath).length - 1,
+            5,
+        );
+    },
+);
 
 void test('fixed-asset QR scans resolve within workspace and branch visibility', () => {
     const assetApplyStart = fixedAssetsPage.indexOf('function applyAssetScan(');
