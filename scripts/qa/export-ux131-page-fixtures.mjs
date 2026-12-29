@@ -11,7 +11,7 @@ const outputPath = resolve(
 );
 const inventory = readFileSync(inventoryPath, 'utf8');
 const inventoryPages = [
-    ...inventory.matchAll(/^\\|\\s*(\\d+)\\s*\\|\\s*`([^`]+)`\\s*\\|/gm),
+    ...inventory.matchAll(/^\|\s*(\d+)\s*\|\s*\`([^\`]+)\`\s*\|/gm),
 ]
     .map(([, number, pagePath]) => ({
         number: Number(number),
@@ -37,7 +37,7 @@ const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
 
 if (configFile.error) {
     throw new Error(
-        ts.flattenDiagnosticMessageText(configFile.error.messageText, '\\n'),
+        ts.flattenDiagnosticMessageText(configFile.error.messageText, '\n'),
     );
 }
 
@@ -167,15 +167,14 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set()) {
         return {};
     }
 
-    if (type.flags & ts.TypeFlags.Any) {
+    if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) {
         return {};
     }
 
-    if (type.flags & ts.TypeFlags.Unknown) {
-        return {};
-    }
-
-    if (type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Never)) {
+    if (
+        type.flags &
+        (ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Never)
+    ) {
         return null;
     }
 
@@ -251,9 +250,7 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set()) {
         return [];
     }
 
-    const symbolName = type.getSymbol()?.getName();
-
-    if (symbolName === 'Date') {
+    if (type.getSymbol()?.getName() === 'Date') {
         return '2026-12-29T12:00:00.000Z';
     }
 
@@ -306,7 +303,10 @@ function sampleType(type, sourceFile, depth = 0, ancestors = new Set()) {
         return value;
     }
 
-    if (checker.getStringIndexType(type) || checker.getNumberIndexType(type)) {
+    if (
+        checker.getIndexTypeOfType(type, ts.IndexKind.String) ||
+        checker.getIndexTypeOfType(type, ts.IndexKind.Number)
+    ) {
         return {};
     }
 
@@ -321,7 +321,12 @@ for (const { number, pagePath } of inventoryPages) {
     const sourceFile = program.getSourceFile(absolutePath);
 
     if (!sourceFile) {
-        throw new Error(`The TypeScript program did not load inventory page ${number}: ${pagePath}`);
+        throw new Error(
+            'The TypeScript program did not load inventory page ' +
+                number +
+                ': ' +
+                pagePath,
+        );
     }
 
     const resolved = propsTypeForPage(sourceFile);
@@ -330,14 +335,16 @@ for (const { number, pagePath } of inventoryPages) {
         : {};
 
     if (!props || typeof props !== 'object' || Array.isArray(props)) {
-        throw new Error(`The generated props for ${pagePath} are not an object.`);
+        throw new Error(
+            'The generated props for ' + pagePath + ' are not an object.',
+        );
     }
 
     pages[pagePath] = {
         number,
         component: pagePath
-            .replace(/^resources\\/js\\/pages\\//, '')
-            .replace(/\\.tsx$/, ''),
+            .replace(/^resources\/js\/pages\//, '')
+            .replace(/\.tsx$/, ''),
         inference: resolved.inference,
         props,
     };
@@ -356,15 +363,18 @@ const output = {
 
 writeFileSync(
     outputPath,
-    JSON.stringify(output, null, 2) + '\\n',
+    JSON.stringify(output, null, 2) + '\n',
     'utf8',
 );
 
 console.log(
     [
         'UX131_FIXTURES=131',
-        `TYPED=${inferenceCounts['default-export-component-parameter'] ?? 0}`,
-        `USE_PAGE_TYPED=${inferenceCounts['typed-usePage-props'] ?? 0}`,
-        `FALLBACK=${(inferenceCounts['untyped-component-or-usePage'] ?? 0) + (inferenceCounts['missing-default-export'] ?? 0)}`,
+        'TYPED=' +
+            (inferenceCounts['default-export-component-parameter'] ?? 0),
+        'USE_PAGE_TYPED=' + (inferenceCounts['typed-usePage-props'] ?? 0),
+        'FALLBACK=' +
+            ((inferenceCounts['untyped-component-or-usePage'] ?? 0) +
+                (inferenceCounts['missing-default-export'] ?? 0)),
     ].join('; '),
 );
