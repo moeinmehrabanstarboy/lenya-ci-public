@@ -84,7 +84,7 @@ await test('runtime route map resolves Fortify, Route::inertia and page-paramete
     );
     const hasRoute = (pagePath, routeName, confidence, parameterName, parameterValue) => {
         const page = pageByPath.get(pagePath);
-        assert.ok(page, \`missing inventory page: \${pagePath}\`);
+        assert.ok(page, 'missing inventory page: ' + pagePath);
 
         return page.routes.some((route) =>
             route.name === routeName &&
@@ -196,8 +196,8 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
 
     for (const page of routeInventory.pages) {
         const routeKeys = page.routes.map(
-            ({ name, uri, action }) => `${name ?? ''}|${uri}|${action}`,
-        );
+            ({ name, uri, action, route_parameters }) =>
+                `${name ?? ''}|${uri}|${action}|${JSON.stringify(route_parameters ?? {})}`,
 
         assert.equal(
             new Set(routeKeys).size,
