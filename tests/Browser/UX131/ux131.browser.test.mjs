@@ -24,20 +24,23 @@ const fixtureUrl =
     'http://127.0.0.1:4173/tests/Browser/UX131/fixture.html';
 
 let browser;
+let context;
 let page;
 const pageErrors = [];
 
 before(async () => {
     browser = await chromium.launch({ headless: true });
-    page = await browser.newPage({
+    context = await browser.newContext({
         viewport: { width: 1440, height: 1000 },
         locale: 'fa-IR',
     });
+    page = await context.newPage();
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.goto(fixtureUrl, { waitUntil: 'networkidle' });
 });
 
 after(async () => {
+    await context?.close();
     await browser?.close();
 });
 
