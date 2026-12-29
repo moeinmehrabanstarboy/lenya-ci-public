@@ -49,34 +49,36 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
-    public function every_fixed_asset_route_requires_the_finance_workspace_module(): void
+    public function every_finance_route_contribution_requires_the_finance_workspace_module(): void
     {
-        $routeNames = [
-            'workspaces.fixed-assets.index',
-            'workspaces.fixed-assets.export',
-            'workspaces.fixed-assets.store',
-            'workspaces.fixed-assets.update',
-            'workspaces.fixed-assets.transfer',
-            'workspaces.fixed-assets.transition',
-            'workspaces.fixed-assets.verify',
-            'workspaces.fixed-assets.stocktakes.index',
-            'workspaces.fixed-assets.stocktakes.store',
-            'workspaces.fixed-assets.stocktakes.show',
-            'workspaces.fixed-assets.stocktakes.export',
-            'workspaces.fixed-assets.stocktakes.items.update',
-            'workspaces.fixed-assets.stocktakes.items.resolution',
-            'workspaces.fixed-assets.stocktakes.complete',
-            'workspaces.fixed-assets.stocktakes.cancel',
-        ];
+        $routeNames = IndustryPackContributionCatalog::forModules(['finance'])['routes'];
+
+        // These workspace finance mutation/export endpoints predate the Industry
+        // Pack contribution registry; they still require the same plan/profile gate.
+        $routeNames = array_values(array_unique([
+            ...$routeNames,
+            'workspaces.financial-accounts.store',
+            'workspaces.financial-accounts.update',
+            'workspaces.financial-accounts.status',
+            'workspaces.financial-reports.export',
+            'workspaces.budgets.store',
+            'workspaces.budgets.status',
+            'workspaces.ledger.store',
+            'workspaces.ledger.reverse',
+            'workspaces.financial-categories.store',
+            'workspaces.financial-categories.status',
+            'workspaces.cost-centers.store',
+            'workspaces.cost-centers.status',
+        ]));
 
         foreach ($routeNames as $routeName) {
             $route = Route::getRoutes()->getByName($routeName);
 
-            $this->assertNotNull($route, "Fixed Asset route [{$routeName}] must exist.");
+            $this->assertNotNull($route, "Finance route [{$routeName}] must exist.");
             $this->assertContains(
                 'workspace.module:finance',
-                $route->middleware(),
-                "Fixed Asset route [{$routeName}] must enforce the Finance module entitlement.",
+                $route->gatherMiddleware(),
+                "Finance route [{$routeName}] must enforce the Finance module entitlement.",
             );
         }
     }
