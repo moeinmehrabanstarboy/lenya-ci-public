@@ -43,7 +43,7 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                     data-lenya-tour-target="admin-growth-demos-overview"
                 >
                     <div>
-                        <p className="text-sm font-bold text-emerald-600">
+                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
                             LENYA GROWTH / SANDBOX
                         </p>
                         <h1 className="mt-2 text-3xl font-black">
@@ -75,7 +75,7 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                             key={key}
                             className="rounded-2xl border bg-card p-5 transition hover:-translate-y-1 hover:shadow-lg"
                         >
-                            <p className="text-xs font-bold text-emerald-600">
+                            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                 {scenario.industry}
                             </p>
                             <h2 className="mt-2 text-xl font-black">
@@ -104,7 +104,7 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                                     {result.title}
                                 </h2>
                             </div>
-                            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-700">
+                            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-800 dark:text-emerald-300">
                                 تکمیل‌شده · داده مصنوعی
                             </span>
                         </div>
