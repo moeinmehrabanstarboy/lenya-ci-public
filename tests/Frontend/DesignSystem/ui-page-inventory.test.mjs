@@ -253,6 +253,18 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
             assert.ok(Array.isArray(route.web_group_middleware));
             assert.ok(
                 route.web_group_middleware.includes(
+                    'App\\Http\\Middleware\\EnsureAccountIsActive',
+                ),
+                `page route ${route.uri} must inherit active-account enforcement`,
+            );
+            assert.ok(
+                route.web_group_middleware.includes(
+                    'App\\Http\\Middleware\\SetUserLocale',
+                ),
+                `page route ${route.uri} must inherit locale selection`,
+            );
+            assert.ok(
+                route.web_group_middleware.includes(
                     'App\\Http\\Middleware\\SetCurrentTenant',
                 ),
                 `page route ${route.uri} must inherit current tenant middleware`,

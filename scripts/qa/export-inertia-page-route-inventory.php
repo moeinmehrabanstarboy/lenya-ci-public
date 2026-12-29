@@ -160,8 +160,12 @@ if (is_string($bootstrapSource)) {
 
     foreach ($importMatches[1] ?? [] as $import) {
         $parts = preg_split('/\s+as\s+/i', trim($import), 2);
-        $className = trim($parts[0] ?? '', " \\t\\n\\r\\0\\x0B\\");
-        $alias = trim($parts[1] ?? substr($className, strrpos($className, '\\') + 1));
+        $className = ltrim(trim($parts[0] ?? ''), '\\');
+        $separator = strrpos($className, '\\');
+        $defaultAlias = $separator === false
+            ? $className
+            : substr($className, $separator + 1);
+        $alias = trim($parts[1] ?? $defaultAlias);
         $middlewareImports[$alias] = $className;
     }
 
