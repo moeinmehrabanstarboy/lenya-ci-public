@@ -882,7 +882,12 @@ export default function UniversalScannerDialog({
                     </p>
                 ) : null}
 
-                <div className="max-h-64 space-y-2 overflow-y-auto" role="list" aria-label="صف اسکن">
+                <div
+                    className="max-h-64 space-y-2 overflow-y-auto"
+                    role="list"
+                    aria-label="صف اسکن"
+                    tabIndex={0}
+                >
                     {items.length ? items.map((item) => (
                         <div
                             key={item.id}
@@ -989,9 +994,12 @@ export default function UniversalScannerDialog({
                             </Button>
                         </div>
                     )) : (
-                        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                        <div
+                            role="listitem"
+                            className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground"
+                        >
                             هنوز موردی اسکن نشده است.
-                        </p>
+                        </div>
                     )}
                 </div>
 

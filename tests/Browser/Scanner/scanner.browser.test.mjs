@@ -389,11 +389,48 @@ void test('camera media tracks are acquired only on demand and released on pause
     );
 
     await page.getByRole('button', { name: 'ادامه اسکن' }).click();
-    await page.getByRole('button', { name: 'توقف دوربین' }).waitFor({
-        state: 'visible',
-        timeout: 20000,
-    });
-    await page.waitForFunction(() => window.__scannerMediaStats?.calls === 2);
+    try {
+        await page.getByRole('button', { name: 'توقف دوربین' }).waitFor({
+            state: 'visible',
+            timeout: 20000,
+        });
+        await page.waitForFunction(() => window.__scannerMediaStats?.calls === 2);
+    } catch (error) {
+        const cameraDiagnostics = await page.evaluate(async () => {
+            const stats = window.__scannerMediaStats;
+            const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+            return {
+                bodyText: document.body.innerText.slice(0, 4000),
+                buttons: Array.from(document.querySelectorAll('button')).map((button) => ({
+                    label: button.innerText.trim(),
+                    disabled: button.disabled,
+                })),
+                media: stats ? {
+                    calls: stats.calls,
+                    stopCalls: stats.stopCalls,
+                    tracks: stats.tracks.map((track) => ({
+                        readyState: track.readyState,
+                        label: track.label,
+                        settings: track.getSettings(),
+                    })),
+                } : null,
+                devices: devices.map((device) => ({
+                    kind: device.kind,
+                    label: device.label,
+                    deviceId: device.deviceId,
+                })),
+            };
+        });
+        throw new Error(
+            'Camera restart failed: ' +
+            JSON.stringify({
+                cameraDiagnostics,
+                pageErrors,
+                browserDiagnostics,
+                cause: error instanceof Error ? error.message : String(error),
+            }),
+        );
+    }
 
     await page.getByRole('button', { name: 'لغو و پاک‌کردن صف' }).click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });

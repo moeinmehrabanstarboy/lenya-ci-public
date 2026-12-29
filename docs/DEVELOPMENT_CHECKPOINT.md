@@ -10720,3 +10720,14 @@ Six tests were added for:
 - Browser run identified `usePage must be used within the Inertia component` as the reason the fixture never mounted. The new Inertia-backed harness must pass browser CI before browser acceptance is complete.
 - `main` remains protected and unchanged. `development` advanced independently; no changes or integration operations were made there.
 - NEXT: rerun exact-head static quality, browser HID/camera/Axe, SQLite/MySQL and dependency audit; fix any reproducible failures.
+
+
+## Universal Scanner — queue accessibility and camera diagnostics — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `a6e009f3cd69145591bfc3fe99ba778df0e8cc75`.
+- Fixed the two confirmed Axe violations in the scan queue: the scroll container is keyboard-focusable, and its empty state is now a valid `role=listitem` child. The queue item semantics remain unchanged.
+- Kept the passing HID multi-scan scenario. Added structured camera restart diagnostics to the Playwright browser test so a failed resume reports the visible state, camera buttons, media track state/device details, page errors and failed requests.
+- Latest parent browser result: HID multi-scan passed; Axe failed with `aria-required-children` (critical) and `scrollable-region-focusable` (serious) on the queue; camera resume timed out waiting for the camera stop button. These are being corrected/diagnosed without suppressing Axe or merely increasing timeouts.
+- Parent `a6e009f3` security audit passed. SQLite and MySQL suites were still running at last check; MySQL migrations had succeeded. No unverified full-suite pass is claimed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d` and is untouched. `development` advanced independently to `20c815f21965ac4f18d1ad56fd235d0ceeca7239`; it is untouched. No merge, rebase or PR retargeting.
+- NEXT: inspect camera resume diagnostics and fix a reproducible cause; rerun browser, full SQLite/MySQL, static quality and security checks.
