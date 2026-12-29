@@ -435,7 +435,10 @@ void test('resolver response metadata cannot inject private GS1 AIs into the loc
         scannerCore,
         /Object\.entries\(serverGs1\)\.filter\(\s*\(\[ai\]\)\s*=>\s*!isGs1InternalAi\(ai\)\s*\)/,
     );
-    assert.match(scannerCore, /const serverGs1 = [\s\S]{0,180}matchedProduct\?\.gs1/);
+    assert.match(
+        scannerCore,
+        /const serverGs1 = [\s\S]{0,180}matchedProduct\?\.gs1/,
+    );
     assert.match(
         scannerCore,
         /gs1 = \{ \.\.\.gs1, \.\.\.parseGs1ElementString\(normalized\.value\) \}/,
@@ -737,8 +740,22 @@ void test('GS1 traceability fields are displayed and serial line quantity remain
         /item\.status !== 'matched' \|\| item\.serialized/,
     );
     for (const ai of [
-        '8001', '8002', '8003', '8004', '8005', '8006', '8008',
-        '8010', '8011', '8012', '8013', '8017', '8018', '8019', '8026', '8030',
+        '8001',
+        '8002',
+        '8003',
+        '8004',
+        '8005',
+        '8006',
+        '8008',
+        '8010',
+        '8011',
+        '8012',
+        '8013',
+        '8017',
+        '8018',
+        '8019',
+        '8026',
+        '8030',
     ]) {
         assert.match(
             scannerCore,
