@@ -69,8 +69,37 @@ jobs:
       - name: Install application dependencies
         run: npm ci
 
-      - name: Format scanner browser fixture and tests
-        run: ./node_modules/.bin/vp fmt tests/Browser/Scanner/harness.tsx tests/Browser/Scanner/fixture.html tests/Browser/Scanner/scanner.browser.test.mjs tests/Browser/Scanner/README.md
+      - name: Format scanner source, browser fixture and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          scanner_files=(
+            resources/js/lib/universal-scanner-core.mjs
+            tests/Frontend/Scanner/universal-scanner.test.mjs
+            tests/Frontend/Scanner/universal-scanner-integration.test.mjs
+            tests/Browser/Scanner/harness.tsx
+            tests/Browser/Scanner/fixture.html
+            tests/Browser/Scanner/scanner.browser.test.mjs
+            tests/Browser/Scanner/README.md
+          )
+          ./node_modules/.bin/vp fmt "${scanner_files[@]}"
+          ./node_modules/.bin/vp fmt --check "${scanner_files[@]}"
+
+      - name: Upload canonical scanner formatter output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scanner-formatted-source-${{ github.run_id }}
+          path: |
+            resources/js/lib/universal-scanner-core.mjs
+            tests/Frontend/Scanner/universal-scanner.test.mjs
+            tests/Frontend/Scanner/universal-scanner-integration.test.mjs
+            tests/Browser/Scanner/harness.tsx
+            tests/Browser/Scanner/fixture.html
+            tests/Browser/Scanner/scanner.browser.test.mjs
+            tests/Browser/Scanner/README.md
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Install isolated Playwright and Axe dependencies
         run: |

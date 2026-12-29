@@ -10731,3 +10731,14 @@ Six tests were added for:
 - Parent `a6e009f3` security audit passed. SQLite and MySQL suites were still running at last check; MySQL migrations had succeeded. No unverified full-suite pass is claimed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d` and is untouched. `development` advanced independently to `20c815f21965ac4f18d1ad56fd235d0ceeca7239`; it is untouched. No merge, rebase or PR retargeting.
 - NEXT: inspect camera resume diagnostics and fix a reproducible cause; rerun browser, full SQLite/MySQL, static quality and security checks.
+
+
+## Universal Scanner — canonical formatter handoff — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `68208d0328906844b9bb6aeb9b325d214c21e5f5`.
+- Extended only the feature branch's scanner-browser workflow to run the repository-pinned Oxfmt formatter/check across the scanner core, unit/integration tests and browser fixture.
+- The workflow uploads those exact formatted sources as a short-lived artifact so canonical formatting can be synchronized back to this feature branch without changing `development` or relying on a separate local formatter installation.
+- Prior static quality run on parent `a6e009f3` showed `vp check --no-fmt` passed with zero warnings/errors across 418 files; only `format:check:changed` failed on four scanner files. This workflow addresses that specific formatting gate.
+- Current scanner-browser run on parent `68208d03` was still running; its final Axe/camera result is pending. Security audit passed. SQLite and MySQL jobs remained in progress.
+- Protected `main` and independently advancing `development` are untouched. No merge, rebase or PR retargeting.
+- NEXT: fetch the formatter artifact, update the exact formatted blobs, inspect browser diagnostics, and rerun full validation.
