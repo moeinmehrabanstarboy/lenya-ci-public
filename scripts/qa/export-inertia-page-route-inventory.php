@@ -144,6 +144,45 @@ $normalizeMiddleware = static fn (mixed $middleware): string => is_string($middl
     ? $middleware
     : get_debug_type($middleware);
 
+/**
+ * Record the concrete middleware appended to Laravel's web group. Route
+ * middleware APIs retain the "web" group label, so this is needed to verify
+ * tenant/workspace context middleware on actual page routes.
+ *
+ * @var list<string> $configuredWebGroupMiddleware
+ */
+$configuredWebGroupMiddleware = [];
+$bootstrapSource = file_get_contents($root.'/bootstrap/app.php');
+
+if (is_string($bootstrapSource)) {
+    $middlewareImports = [];
+    preg_match_all('/^use\s+([^;]+);/m', $bootstrapSource, $importMatches);
+
+    foreach ($importMatches[1] ?? [] as $import) {
+        $parts = preg_split('/\s+as\s+/i', trim($import), 2);
+        $className = trim($parts[0] ?? '', " \\t\\n\\r\\0\\x0B\\");
+        $alias = trim($parts[1] ?? substr($className, strrpos($className, '\\') + 1));
+        $middlewareImports[$alias] = $className;
+    }
+
+    preg_match(
+        '/\$middleware->web\s*\(\s*append:\s*\[(.*?)\]\s*\)/s',
+        $bootstrapSource,
+        $webMiddlewareMatch,
+    );
+    preg_match_all(
+        '/\b([A-Z][A-Za-z0-9_]*)::class\b/',
+        $webMiddlewareMatch[1] ?? '',
+        $webMiddlewareClasses,
+    );
+
+    foreach ($webMiddlewareClasses[1] ?? [] as $middlewareClass) {
+        if (isset($middlewareImports[$middlewareClass])) {
+            $configuredWebGroupMiddleware[] = $middlewareImports[$middlewareClass];
+        }
+    }
+}
+
 $authorizationSignalPatterns = [
     'controller_authorize' => '/\$this->authorize\s*\(|\bauthorize\s*\(/',
     'gate_authorize' => '/\bGate::(?:authorize|inspect|allows|denies)\s*\(/',
@@ -216,7 +255,7 @@ $recordPageRoute = static function (
     array $sourceInfo,
     string $confidence,
     array $routeParameters = [],
-) use (&$pages, &$routeMappings, $normalizeMiddleware, $authorizationSignalPatterns): void {
+) use (&$pages, &$routeMappings, $normalizeMiddleware, $authorizationSignalPatterns, $configuredWebGroupMiddleware): void {
     if (! isset($pages[$component])) {
         return;
     }
@@ -253,6 +292,7 @@ $recordPageRoute = static function (
         'route_parameters' => (object) $routeParameters,
         'route_middleware' => array_map($normalizeMiddleware, $route->middleware()),
         'effective_middleware' => array_map($normalizeMiddleware, $middleware),
+        'web_group_middleware' => in_array('web', $route->middleware(), true) ? $configuredWebGroupMiddleware : [],
         'source_file' => $sourceInfo['file'],
         'source_line_start' => $sourceInfo['start'],
         'source_line_end' => $sourceInfo['end'],
@@ -363,6 +403,7 @@ foreach ($routes as $route) {
             'controller_method' => $route->getActionMethod(),
             'route_middleware' => array_map($normalizeMiddleware, $route->middleware()),
             'effective_middleware' => array_map($normalizeMiddleware, $middleware),
+            'web_group_middleware' => in_array('web', $route->middleware(), true) ? $configuredWebGroupMiddleware : [],
             'source_file' => $source['file'],
             'source_line_start' => $source['start'],
             'source_line_end' => $source['end'],
