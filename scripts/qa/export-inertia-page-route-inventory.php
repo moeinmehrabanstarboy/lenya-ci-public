@@ -78,7 +78,7 @@ $reflectAction = static function (Route $route): \ReflectionFunction|\Reflection
         }
 
         if (is_object($uses) && is_callable($uses)) {
-            return new \\ReflectionMethod($uses, '__invoke');
+            return new \ReflectionMethod($uses, '__invoke');
         }
 
         if (is_string($uses) && str_contains($uses, '@')) {
