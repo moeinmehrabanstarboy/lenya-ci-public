@@ -1170,7 +1170,7 @@ class OperationsConcurrencyTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $payments->first()->journal_entry_id)
-            ->where('type', 'expense')
+            ->where('type', 'journal')
             ->count());
     }
 
