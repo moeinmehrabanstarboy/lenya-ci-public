@@ -418,13 +418,13 @@ export function AppWorkspaceNavigation({
                 <div className="flex flex-col gap-2 px-3 pt-2">
                     <Link
                         href={`/workspaces/${activeWorkspace.id}/industry-pack`}
-                        className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                        className="inline-flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:bg-accent/50 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                         {translate(locale, 'navigation.industryPackManagement')}
                     </Link>
                     <Link
                         href={`/workspaces/${activeWorkspace.id}/branding`}
-                        className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                        className="inline-flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:bg-accent/50 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                         {translate(locale, 'navigation.brandIdentity')}
                     </Link>
@@ -683,10 +683,25 @@ export function AppWorkspaceNavigation({
                                     workspace.type === 'business'
                                         ? Building2
                                         : UserRound;
-                                const accessibleName =
-                                    workspace.name +
-                                    ' · ' +
-                                    workspace.tenantName;
+                                const workspaceTypeLabel = translate(
+                                    locale,
+                                    workspace.type === 'business'
+                                        ? 'workspace.business'
+                                        : 'workspace.personal',
+                                );
+                                const workspaceTenantName =
+                                    workspace.tenantName ||
+                                    tenancy?.tenants?.find(
+                                        (tenant) => tenant.id === workspace.tenantId,
+                                    )?.name ||
+                                    '';
+                                const accessibleName = [
+                                    workspace.name,
+                                    workspaceTenantName,
+                                    workspaceTypeLabel,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ');
 
                                 return (
                                     <button
@@ -726,18 +741,10 @@ export function AppWorkspaceNavigation({
                                                     {workspace.name}
                                                 </strong>
                                                 <small>
-                                                    {workspace.tenantName}
-                                                    {' · '}
-                                                    {workspace.type ===
-                                                    'business'
-                                                        ? translate(
-                                                              locale,
-                                                              'workspace.business',
-                                                          )
-                                                        : translate(
-                                                              locale,
-                                                              'workspace.personal',
-                                                          )}
+                                                    {workspaceTenantName
+                                                        ? `${workspaceTenantName} · `
+                                                        : ''}
+                                                    {workspaceTypeLabel}
                                                 </small>
                                             </span>
                                         )}
