@@ -304,7 +304,9 @@ $output = [
             'path' => $page['path'],
             'component' => $page['component'],
             'render_locations' => $page['render_locations'],
-            'acceptance_status' => $page['acceptance_status'],
+            'acceptance_status' => $page['render_locations'] !== []
+                ? 'render_source_only'
+                : 'unmapped',
         ],
         $unmappedPages,
     )),
