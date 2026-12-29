@@ -2,19 +2,20 @@
 
 namespace Tests\Feature\Financial;
 
+use App\Models\Branch;
 use App\Models\FixedAsset;
 use App\Models\FixedAssetEvent;
 use App\Models\Plan;
 use App\Models\User;
-use App\Support\Financial\DecimalAmount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\FixedAssets\WorkspaceFixedAssetService;
+use App\Support\Financial\DecimalAmount;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use Tests\TestCase;
@@ -604,11 +605,11 @@ class FixedAssetRegisterTest extends TestCase
         app(ProvisionPersonalTenant::class)->execute($foreignOwner);
 
         try {
-            app(\App\Services\FixedAssets\WorkspaceFixedAssetService::class)
+            app(WorkspaceFixedAssetService::class)
                 ->update($workspace, $asset, $owner, ['name' => 'تغییر غیرمجاز']);
 
             $this->fail('A foreign active Tenant must not update this Workspace asset.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->assertDatabaseHas('fixed_assets', [
                 'id' => $asset->getKey(),
                 'tenant_id' => $tenant->getKey(),
@@ -619,7 +620,7 @@ class FixedAssetRegisterTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
     private function createFixedAssetWorkspace(): array
     {
@@ -655,7 +656,7 @@ class FixedAssetRegisterTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function assetData(\App\Models\Branch $branch): array
+    private function assetData(Branch $branch): array
     {
         return [
             'asset_code' => 'LAP-001',

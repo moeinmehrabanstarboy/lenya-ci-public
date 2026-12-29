@@ -334,8 +334,7 @@ final class WorkspaceFixedAssetController extends Controller
             ->whereIn('asset_code', $assetCodeValues)
             ->limit(3)
             ->get(['id', 'asset_code', 'name', 'status', 'branch_id'])
-            ->filter(fn (FixedAsset $asset): bool =>
-                in_array(strtoupper((string) $asset->asset_code), $assetCodeValues, true)
+            ->filter(fn (FixedAsset $asset): bool => in_array(strtoupper((string) $asset->asset_code), $assetCodeValues, true)
             );
 
         $serialMatches = $scopedQuery()
@@ -345,8 +344,7 @@ final class WorkspaceFixedAssetController extends Controller
             // candidates before the strict PHP comparison below; a limit here
             // could hide the exact match behind non-identical variants.
             ->get(['id', 'asset_code', 'name', 'status', 'branch_id', 'serial_number'])
-            ->filter(fn (FixedAsset $asset): bool =>
-                in_array((string) $asset->serial_number, $identifierValues, true)
+            ->filter(fn (FixedAsset $asset): bool => in_array((string) $asset->serial_number, $identifierValues, true)
             );
 
         $matches = $assetCodeMatches
@@ -379,7 +377,6 @@ final class WorkspaceFixedAssetController extends Controller
             ],
         ]);
     }
-
 
     public function store(Request $request, Workspace $workspace, WorkspaceFixedAssetService $assets): RedirectResponse
     {
