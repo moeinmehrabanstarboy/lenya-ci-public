@@ -508,6 +508,91 @@ final class DataExchangeWorkflowTest extends TestCase
         }
     }
 
+    public function test_processing_stops_before_the_next_row_when_module_entitlement_is_revoked_mid_job(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Mid-job import entitlement revocation');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+        $file = UploadedFile::fake()->createWithContent(
+            'parties.csv',
+            "name,type,email\nFirst Authorized Customer,customer,first@example.test\nSecond Unauthorized Customer,customer,second@example.test\n",
+        );
+        $importId = $imports->upload(
+            $workspaceId,
+            $owner,
+            $file,
+            'parties',
+            'mid-job-import-entitlement-revocation-0001',
+        );
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $imports->prepare($importId);
+        $imports->confirm($workspaceId, $importId, $owner);
+
+        $financeOnlyPlan = Plan::query()->create([
+            'code' => 'test-mid-job-import-finance-only',
+            'name' => 'Mid-job Import Finance Only',
+            'tagline' => 'Test-only module entitlement fixture',
+            'description' => null,
+            'level' => ((int) Plan::query()->max('level')) + 1,
+            'is_active' => true,
+            'sort_order' => 102,
+        ]);
+        $financeOnlyPlan->entitlements()->createMany([
+            [
+                'feature_key' => 'business_workspaces',
+                'value' => ['mode' => 'multi'],
+            ],
+            [
+                'feature_key' => 'workspace_modules',
+                'value' => ['modules' => ['finance']],
+            ],
+        ]);
+
+        $revoked = false;
+        DB::listen(function ($query) use ($tenant, $financeOnlyPlan, &$revoked): void {
+            $sql = strtolower(ltrim((string) $query->sql));
+
+            if (! $revoked && str_starts_with($sql, 'insert into') && str_contains($sql, 'operations_parties')) {
+                $tenant->subscription()->firstOrFail()->update([
+                    'plan_id' => $financeOnlyPlan->getKey(),
+                ]);
+                $revoked = true;
+            }
+        });
+
+        try {
+            $imports->process($importId);
+            $this->fail('Import processing must stop when its module entitlement is revoked between rows.');
+        } catch (AuthorizationException) {
+            $this->assertTrue($revoked, 'The fixture must revoke the entitlement after the first row is written.');
+            $this->assertDatabaseHas('operations_parties', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'name' => 'First Authorized Customer',
+            ]);
+            $this->assertDatabaseMissing('operations_parties', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'name' => 'Second Unauthorized Customer',
+            ]);
+            $this->assertDatabaseHas('data_imports', [
+                'id' => $importId,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'status' => 'failed',
+            ]);
+        }
+    }
+
     public function test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
     {
         Storage::fake('local');
