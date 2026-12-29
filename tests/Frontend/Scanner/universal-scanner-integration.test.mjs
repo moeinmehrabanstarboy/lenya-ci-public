@@ -27,9 +27,17 @@ const scannerEnd = operationsPage.indexOf(
     scannerStart,
 );
 const scannerApply = operationsPage.slice(scannerStart, scannerEnd);
-const scannerReceiptStart = scannerApply.indexOf("if (scannerTarget === 'receipt')");
-const scannerReceiptEnd = scannerApply.indexOf("if (scannerTarget === 'order')", scannerReceiptStart);
-const scannerReceiptApply = scannerApply.slice(scannerReceiptStart, scannerReceiptEnd);
+const scannerReceiptStart = scannerApply.indexOf(
+    "if (scannerTarget === 'receipt')",
+);
+const scannerReceiptEnd = scannerApply.indexOf(
+    "if (scannerTarget === 'order')",
+    scannerReceiptStart,
+);
+const scannerReceiptApply = scannerApply.slice(
+    scannerReceiptStart,
+    scannerReceiptEnd,
+);
 
 void test('Vite pre-optimizes the camera reader before first-use WASM loading', () => {
     assert.ok(viteConfig.includes("include: ['zxing-wasm/reader']"));
@@ -66,7 +74,10 @@ void test('purchase receipt scans map only to lines in the selected order', () =
         scannerReceiptApply,
         /Number\(line\.product_id\) === Number\(item\.productId\)/,
     );
-    assert.match(scannerReceiptApply, /compareDecimalAmounts\(remaining, '0'\)/);
+    assert.match(
+        scannerReceiptApply,
+        /compareDecimalAmounts\(remaining, '0'\)/,
+    );
     assert.match(
         scannerReceiptApply,
         /sumDecimalAmounts\(\[entered, scannedQuantity\]\)/,
