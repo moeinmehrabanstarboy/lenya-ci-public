@@ -631,7 +631,6 @@ export default function ContextualHelp() {
                                 )}
                             </div>
                         </section>
-
                     </div>
                     <div className="shrink-0 space-y-3 border-t border-border bg-background px-6 py-4">
                         <Button
@@ -659,10 +658,7 @@ export default function ContextualHelp() {
                             href="/docs"
                             className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-medium text-primary underline-offset-4 hover:bg-accent/50 hover:underline"
                         >
-                            <BookOpen
-                                className="size-4"
-                                aria-hidden="true"
-                            />
+                            <BookOpen className="size-4" aria-hidden="true" />
                             {commonText('learningCenter')}
                         </Link>
                         <p
