@@ -88,6 +88,14 @@ final class PublicApiTokenAccessTest extends TestCase
             ->where('user_id', $owner->getKey())
             ->update(['status' => 'active']);
 
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->getJson('/api/v1/workspaces/'.$workspace->getKey().'/parties', $headers)
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $owner->forceFill(['disabled_at' => null])->save();
+
         $restrictedPlan = Plan::query()->create([
             'code' => 'test-api-without-operations-module',
             'name' => 'API plan without Operations',

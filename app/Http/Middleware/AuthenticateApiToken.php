@@ -69,7 +69,7 @@ final class AuthenticateApiToken
                 ->first();
             $user = User::query()->find((int) $token->user_id);
 
-            if (! $workspace || ! $user) {
+            if (! $workspace || ! $user || $user->disabled_at !== null) {
                 return new JsonResponse(['error' => ['code' => 'unauthenticated', 'message' => 'مالک یا فضای کاری توکن دیگر فعال نیست.']], 401);
             }
 
