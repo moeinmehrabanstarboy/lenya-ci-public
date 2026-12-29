@@ -5,9 +5,9 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Intended base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest application/test implementation commit: `6b985e8048e33cbe9c81a850fa676ed3110074ac` (supplier-payable reversal replay coverage and finance/frontend contract corrections).
-- Latest branch HEAD before this header refresh: `6ca6ccbaa8dffe9c46ae89bc9e22ad53e60b3eb2` (checkpoint-only commit; application code remains at `6b985e8`).
-- Current observed `development` HEAD: `10f3523f47e00aeb84c622c5642b3d9403e91bec`.
+- Latest application/test implementation commit: `1b80ee0d3564c84a0055cba8d361222cb5d8b1cc` (AP/AR concurrency and reversal-evidence regressions, with branch payment retry fixture correction).
+- Latest branch HEAD before this checkpoint update: `1b80ee0d3564c84a0055cba8d361222cb5d8b1cc`.
+- Current observed `development` HEAD: `1bdb40f769169109ce6d9c141a4af888b702b05b`.
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature vs `development` at this snapshot: **1827 ahead / 1793 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - PR #180 remains open and unmerged, currently targets `main` rather than the intended `development`; no retarget or merge has been performed.
@@ -5012,3 +5012,22 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR #180 remains **open and unmerged**, base `main`, head `6b985e8048e33cbe9c81a850fa676ed3110074ac`. No retarget, rebase, merge, cherry-pick or force-push was performed. Main and development remain read-only.
 - External provider Sandbox credentials, statutory/tax approval, key custody, legal retention/hold, real production backup restore with RPO/RTO, support/SLA ownership and local WAMP/browser acceptance remain owner/environment gates. Last conservative implementation estimate remains **75%**; it is not test coverage or production/merge readiness.
 - Next: collect exact-`6b985e8` SQLite and MySQL 8.4 results including both migration rollback/reapply paths; resolve only reproduced failures, then continue remaining commercial settlement and platform lifecycle scope. The branch is not merge-ready while validation, divergence and the incorrect PR target remain unresolved.
+
+
+### AP/AR replay integrity, concurrency and exact-head CI — 2026-12-29
+
+- Additional implementation and regression work after `6b985e8`:
+  - AP and AR payment creation now have process-level concurrency regressions: two concurrent partial payments/receipts cannot overpay a payable or overcollect a receivable. Both service paths lock the Workspace and target document row in the same order before calculating the remaining balance.
+  - Exact reversal retries now verify the persisted reversal marker and that the referenced journal row is a `reversal` whose `reversal_of_id` points to the original payment journal. A non-matching or inconsistent audit reference fails closed; no second reversal is posted.
+  - Separate payable and receivable regressions deliberately point the reversal foreign key at the original journal entry, assert the replay is rejected, and restore the valid pointer inside the test transaction.
+  - The branch-membership replay test fixture explicitly includes `finance.view` as well as manage permissions, because creating the original ledger entry requires read authorization. This is a test-fixture correction; application authorization rules were not weakened.
+- Relevant commits: `54912e066bb18ac36578b45650a57e9077fc1ade` (concurrent payable payments), `ff0065c2ce5a8d5ce41c3d032a04fdc84f055caa` (concurrent receivable receipts), `a39275b22cd994cf4db27a4556a1845849a95dac` (verify persisted reversal evidence before replay), `e05ff983c59e7393ddea654e0ef743a466fbbf96` (branch finance test fixture read permission), `5840d843731ba11d404e944ebb12de51c2971bb9` (payable reversal evidence regression), and `1b80ee0d3564c84a0055cba8d361222cb5d8b1cc` (receivable reversal evidence regression).
+- Exact-head CI for code/test SHA `1b80ee0`:
+  - Security Audit runs `52629753095` and `52629761546`: **success**.
+  - Tests run `52629753149`: **in progress**. The quality job completed checkout, PHP/Node setup, dependency installation, Laravel environment preparation and route inventory. It was still validating AI load-test tooling; full SQLite PHPUnit, specific regressions, migration rollback/reapply, static checks, OpenAPI, frontend contracts and build had not started at the last poll.
+  - Operations MySQL run `52629753102`: MySQL 8.4 container setup, PHP installation and application installation **success**; initial MySQL 8.4 migrations **success**; complete Laravel suite **in progress**; migration rollback/reapply had not started.
+  - No local PHP/Composer/PHPUnit/MySQL/Node/browser runtime is available in this session. No local test result is claimed.
+- Current governance snapshot: development `1bdb40f769169109ce6d9c141a4af888b702b05b`; main `0339f608ea3055254128e7008210a1311838a14d`. Feature vs development remains `diverged`, **1,834 ahead / 1,796 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04` (GitHub comparison is capped at 300 files).
+- PR #180 remains **open and unmerged**, base `main`, head `feature/lenya-financial-commercial-platform`. The user has not authorized retargeting, merging, rebasing or resolving the divergence. `main` and `development` remain untouched.
+- External/provider and production readiness remain owner-gated: actual commerce/reservation provider selection and isolated Sandbox credentials; approved statutory/tax rules and conformance vectors; KMS/HSM key custody and rotation; approved legal retention/hold policy; real production database plus object-store restore and evidenced RPO/RTO; support/SLA ownership; local WAMP/browser RTL, responsive, keyboard and E2E acceptance. The provider registries intentionally remain unconfigured rather than pretending a live provider is connected.
+- Next: collect exact-`1b80ee0` SQLite and MySQL full-suite outcomes, including both rollback/reapply paths; resolve only reproduced failures; then finish owner-approved provider and production evidence gates. Do not mark the branch merge-ready until validation, the severe branch divergence, PR target and owner-gated items are resolved.
