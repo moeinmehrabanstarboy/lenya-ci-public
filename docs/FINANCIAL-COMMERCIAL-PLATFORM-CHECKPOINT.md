@@ -5068,3 +5068,25 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR #180 remains **open and unmerged**, head branch `feature/lenya-financial-commercial-platform`, base `main`; it has not been retargeted to `development`. `main` and `development` were not changed. No rebase, merge, cherry-pick or force-push was performed.
 - Previous conservative estimates remain: Financial 97%, Commercial 68%, Integrations 92%, Platform 42%, Overall 75%. These are implementation estimates only.
 - Next: wait for exact-`c94ffcbc72af9c6546b46ea81e17281cfa8aff12` MySQL and SQLite/quality results, resolve reproduced failures, then rerun the consolidated validation against the final code SHA. Keep production/provider/legal gates owner-approved.
+
+## Continuation checkpoint — reversal evidence, plan publication locking and exact-head validation — 2026-12-29
+
+- Current implementation HEAD: `9fb792b3268607596120bac016144a6483aa8895`.
+- Commits in this continuation:
+  - `be954bb3517600a051bad97021a4dd44254f7e2d`: hardens supplier purchase-return cash-refund and supplier credit-note reversal replay. An exact idempotent retry now requires a tenant/workspace-scoped ledger entry with type `reversal` and `reversal_of_id` matching the actual original journal, plus matching stored branch, actor, reason and idempotency payload. Regression tests seed a structurally valid but semantically wrong pointer to the original journal and assert replay fails closed without changing the ledger or payable.
+  - `babd449370cc681d14b33f99209bcae81374ffd2`: fixes the single trailing class-separator formatting issue identified by Pint in `tests/Feature/Financial/ChequeManagementTest.php`.
+  - `9fb792b3268607596120bac016144a6483aa8895`: moves first-publication plan readiness validation into the transaction after the plan row is locked, reads and locks the current entitlement rows under the same transaction, and adds a stale route-bound-model regression proving a concurrently unpublished plan cannot be re-published without current workspace-capacity and module entitlements. Also keeps the formatter import ordering in the plan test.
+- CI evidence for the preceding code/formatting HEAD `3541c839d31a19a8e7c1a6dbf33d7537d5a8e2dc`:
+  - Security Audit: success (runs `52636787825` and `52636797575`).
+  - SQLite full PHPUnit suite: success.
+  - SQLite purchase-receipt integrity tests: success.
+  - SQLite workflow regression tests: success.
+  - SQLite migration rollback/reapply: success.
+  - SQLite Static Quality: failed only on one extra blank line at end of `ChequeManagementTest.php`; corrected in `babd449`. OpenAPI lint, frontend contract tests and frontend build were skipped because the static-quality step failed.
+  - MySQL 8.4 full Laravel suite: success.
+  - MySQL 8.4 migration rollback/reapply: success.
+- Exact final HEAD `9fb792b...` validation has been newly triggered and was queued at checkpoint time: tests run `52638440220`, operations-MySQL run `52638440183`, security audit run `52638440200`. No result is claimed for those runs yet. The newly added stale-plan publication regression therefore still requires this exact-HEAD CI pass.
+- No local PHP/PHPUnit/MySQL/SQLite/Node/browser tests were run in this session; all claimed test results above are from GitHub Actions.
+- Governance snapshot: feature vs `development` is **1,848 ahead / 1,853 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; observed `development` HEAD `d8ab35968eff99162dfb2d0c3db5edd13385d645`. PR #180 remains **open and unmerged**, currently targets `main` rather than intended `development`. `main` and `development` were not changed. No merge, rebase, cherry-pick, retarget or force-push was performed.
+- Conservative implementation estimates remain Financial 97%, Commercial 68%, Integrations 92%, Platform 44%, Overall 75%. These estimates do not represent test coverage, production readiness or merge readiness.
+- Next: inspect exact-`9fb792b` CI, resolve any reproduced formatting/test failures, then complete OpenAPI, frontend contract and build checks. Continue the remaining platform/operations backlog only after this validation cycle. Provider Sandbox credentials, statutory/tax approval, KMS/HSM custody, legal retention policy, production backup/restore evidence and support/SLA ownership remain owner-gated.
