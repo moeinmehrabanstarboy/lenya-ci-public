@@ -107,26 +107,17 @@ jobs:
                   git add -- "${changed_files[@]}"
                   git commit -m "style(frontend): apply repository Oxfmt"
 
-                  # Other assistants and checkpoint updates may advance development
-                  # while this formatter is running. Rebase the local formatting
-                  # commit onto the current tip before every push attempt; never force-push.
-                  for attempt in 1 2 3; do
-                      git fetch origin development
-                      if ! git rebase FETCH_HEAD; then
-                          git rebase --abort || true
-                          echo "Could not safely rebase formatter changes onto development." >&2
-                          exit 1
-                      fi
+                  # Never rebase or force-push development. If another commit
+                  # arrived after this workflow checked out GITHUB_SHA, leave the
+                  # formatter changes unpushed for a later clean run.
+                  git fetch origin development
+                  remote_development="$(git rev-parse origin/development)"
+                  if [[ "$remote_development" != "$GITHUB_SHA" ]]; then
+                      echo "Development advanced while formatting; refusing a non-fast-forward push." >&2
+                      exit 1
+                  fi
 
-                      if git push origin HEAD:refs/heads/development; then
-                          break
-                      fi
-
-                      if [[ "$attempt" -eq 3 ]]; then
-                          echo "Development kept advancing; formatter push was not forced." >&2
-                          exit 1
-                      fi
-                  done
+                  git push origin HEAD:refs/heads/development
 
                   gh workflow run tests.yml --repo "$GITHUB_REPOSITORY" --ref development
                   gh workflow run operations-mysql.yml --repo "$GITHUB_REPOSITORY" --ref development
