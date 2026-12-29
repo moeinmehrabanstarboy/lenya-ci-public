@@ -259,6 +259,7 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
             ->get('/workspaces/'.$industrialWorkspace->getKey().'/projects')
             ->assertForbidden();
     }
+
     public function test_finance_workspace_routes_reject_plans_without_finance_module_entitlement(): void
     {
         [$owner, $tenant, $workspace] = $this->createProfileWorkspace(
