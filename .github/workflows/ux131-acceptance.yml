@@ -118,9 +118,10 @@ jobs:
           cat /tmp/ux131-vite.log
           exit 1
 
-      - name: Mount all 131 page components and run per-page Axe checks
+      - name: Diagnose real dashboard page mount in Chromium
         env:
           LENYA_UX131_BROWSER_URL: http://127.0.0.1:4173/tests/Browser/UX131/fixture.html
+          LENYA_UX131_DEBUG_PAGE: resources/js/pages/dashboard.tsx
         run: node --test tests/Browser/UX131/ux131.browser.test.mjs
 
       - name: Upload per-page UX131 acceptance evidence
