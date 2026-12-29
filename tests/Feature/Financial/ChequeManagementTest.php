@@ -2988,5 +2988,4 @@ class ChequeManagementTest extends TestCase
             'settlement_revision' => 1,
         ]);
     }
-
 }
