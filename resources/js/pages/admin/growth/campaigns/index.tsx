@@ -855,7 +855,12 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             </span>
                         </h2>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول کمپین‌ها؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[850px] text-right text-sm">
                             <thead className="bg-muted/40 text-muted-foreground">
                                 <tr>
