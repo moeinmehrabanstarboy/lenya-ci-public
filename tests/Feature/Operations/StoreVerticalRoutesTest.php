@@ -859,4 +859,212 @@ class StoreVerticalRoutesTest extends TestCase
             'idempotency_key' => 'first-product-with-unit-0001',
         ]);
     }
+
+    public function test_non_inventory_purchase_payment_can_be_reversed_once_with_a_balanced_ledger_snapshot(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('برگشت پرداخت خرید خدمات');
+        app(CurrentTenant::class)->set($tenant);
+
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->value('currency');
+
+        $operations = app(SharedOperationsService::class);
+        $supplierId = $operations->storeParty($workspace->id, $owner, [
+            'name' => 'تأمین‌کننده خدمات',
+            'type' => 'supplier',
+        ]);
+        $serviceId = $operations->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'reverse-purchase-service-product',
+            'sku' => 'REV-SVC-001',
+            'name' => 'خدمت خریداری‌شده',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->id, $owner, [
+            'code' => 'REV-SVC-WH',
+            'name' => 'انبار اسناد خدمات',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.purchases.store', ['workspace' => $workspace->id]), [
+                'party_id' => $supplierId,
+                'warehouse_id' => $warehouseId,
+                'currency' => $currency,
+                'idempotency_key' => 'reverse-purchase-service-order',
+                'items' => [[
+                    'product_id' => $serviceId,
+                    'quantity' => '1.0000',
+                    'unit_price' => '13.0000',
+                ]],
+            ])
+            ->assertRedirect();
+
+        $order = DB::table('operations_purchase_orders')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('idempotency_key', 'reverse-purchase-service-order')
+            ->firstOrFail();
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('purchase_order_id', $order->id)
+            ->value('id');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.purchases.receive', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+            ]), [
+                'idempotency_key' => 'reverse-purchase-service-receipt',
+                'items' => [['order_item_id' => $orderItemId, 'quantity' => '1.0000']],
+            ])
+            ->assertRedirect();
+
+        app(CurrentTenant::class)->set($tenant);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'بانک خدمات',
+            'type' => 'bank',
+            'currency' => $currency,
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه خدمات',
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.store.purchase-payments.store', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+            ]), [
+                'amount' => '4.0000',
+                'financial_account_id' => $account->id,
+                'category_id' => $category->id,
+                'idempotency_key' => 'purchase-service-payment-0001',
+                'note' => 'پرداخت نخست',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $payment = DB::table('operations_purchase_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('purchase_order_id', $order->id)
+            ->firstOrFail();
+
+        $original = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $payment->ledger_entry_id)
+            ->firstOrFail();
+
+        $this->assertSame('expense', $original->type);
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $original->amount));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.store.purchase-payments.reverse', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+                'payment' => $payment->id,
+            ]), [
+                'reason' => 'پرداخت از حساب اشتباه انجام شد',
+                'idempotency_key' => 'purchase-service-payment-reverse-01',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $reversedPayment = DB::table('operations_purchase_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $payment->id)
+            ->firstOrFail();
+
+        $this->assertNotNull($reversedPayment->reversed_at);
+        $this->assertSame('purchase-service-payment-reverse-01', $reversedPayment->reversal_idempotency_key);
+        $this->assertSame('پرداخت از حساب اشتباه انجام شد', $reversedPayment->reversal_reason);
+        $this->assertGreaterThan(0, (int) $reversedPayment->reversal_journal_entry_id);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $reversedPayment->reversal_journal_entry_id,
+            'reversal_of_id' => $payment->ledger_entry_id,
+            'type' => 'reversal',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'event_key' => 'operations.purchase.payment_reversed',
+            'subject_type' => 'operations_purchase_payment',
+            'subject_id' => $payment->id,
+        ]);
+
+        $this->assertSame(
+            0,
+            DB::table('operations_purchase_payments')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('purchase_order_id', $order->id)
+                ->whereNull('reversed_at')
+                ->count(),
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.purchase-payments.index', ['workspace' => $workspace->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/store/live/purchase-payments/index')
+                ->where('orders.0.paidAmount', '0.0000')
+                ->where('orders.0.remainingAmount', '13.0000')
+                ->where('orders.0.payments.0.reversalReason', 'پرداخت از حساب اشتباه انجام شد')
+                ->where('orders.0.payments.0.reversedAt', fn ($value) => is_string($value) && $value !== ''));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.store.purchase-payments.reverse', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+                'payment' => $payment->id,
+            ]), [
+                'reason' => 'پرداخت از حساب اشتباه انجام شد',
+                'idempotency_key' => 'purchase-service-payment-reverse-01',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('reversal_of_id', $payment->ledger_entry_id)
+            ->count());
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.store.purchase-payments.reverse', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+                'payment' => $payment->id,
+            ]), [
+                'reason' => 'دلیل متفاوت برای همان برگشت',
+                'idempotency_key' => 'purchase-service-payment-reverse-01',
+            ])
+            ->assertSessionHasErrors('payment');
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        app(\App\Services\Financial\ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            \App\Models\LedgerEntry::query()->findOrFail($payment->ledger_entry_id),
+            $owner,
+            'generic reversal must be blocked',
+        );
+    }
+
 }

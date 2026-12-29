@@ -34,6 +34,7 @@ class ReverseFinancialTransaction
         bool $allowSupplierCreditNoteReversal = false,
         bool $allowPurchaseReturnCashRefundReversal = false,
         bool $allowCustomerCreditNoteReversal = false,
+        bool $allowBusinessPurchasePaymentReversal = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
@@ -48,6 +49,7 @@ class ReverseFinancialTransaction
             $allowChequeSettlementReversal,
             $allowCustomerCreditRefundReversal,
             $allowCustomerCreditNoteReversal,
+            $allowBusinessPurchasePaymentReversal,
             $allowSupplierCreditNoteReversal,
             $allowPurchaseReturnCashRefundReversal,
         ): LedgerEntry {
@@ -130,6 +132,7 @@ class ReverseFinancialTransaction
                 'operations_sales_orders' => ['ledger_entry_id'],
                 'operations_sales_returns' => ['ledger_entry_id'],
                 'operations_purchase_returns' => ['ledger_entry_id'],
+                'operations_purchase_payments' => ['ledger_entry_id'],
             ];
 
             foreach ($immutableEvidenceTables as $table => $entryColumns) {
@@ -199,6 +202,13 @@ class ReverseFinancialTransaction
                     'financial_bank_transactions',
                     'operations_purchase_returns',
                 ], true)) {
+                    continue;
+                }
+
+                // Business purchase payments have a dedicated reversal path
+                // which persists the matching subledger reversal evidence.
+                if ($allowBusinessPurchasePaymentReversal
+                    && $table === 'operations_purchase_payments') {
                     continue;
                 }
 
