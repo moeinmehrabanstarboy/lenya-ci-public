@@ -380,6 +380,7 @@ const sharedFixtureProps: Record<string, unknown> = {
         navigation: {
             pinned: [],
             recent: [],
+            usage: {},
         },
         onboardingChecklist: {
             profile: 'completed',
