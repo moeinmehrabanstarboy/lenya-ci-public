@@ -128,6 +128,7 @@ class BusinessFinancialIntegrationService
         int $accountId,
         ?int $orderBranchId,
         string $currency,
+        bool $requireCashOrBank = false,
     ): object {
         $this->financialAuthorization->assertCanAccessBranch(
             $workspace,
@@ -153,7 +154,7 @@ class BusinessFinancialIntegrationService
             $accountBranchId,
         );
 
-        if (! in_array((string) $account->type, ['cash', 'bank'], true)
+        if (($requireCashOrBank && ! in_array((string) $account->type, ['cash', 'bank'], true))
             || strtoupper((string) $account->currency) !== strtoupper($currency)
             || ($accountBranchId !== null && $accountBranchId !== (int) ($orderBranchId ?? 0))) {
             throw ValidationException::withMessages([
@@ -558,6 +559,7 @@ class BusinessFinancialIntegrationService
                 (int) $payment->financial_account_id,
                 $branchId,
                 (string) $payment->currency,
+                requireCashOrBank: true,
             );
 
             $payloadHash = hash('sha256', json_encode([
