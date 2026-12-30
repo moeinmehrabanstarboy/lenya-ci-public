@@ -334,3 +334,8 @@ The project owner requested the isolated `/docs` loading experience on `feature/
 - Exact feature-head validation: Docs Feature tests 12 passed / 319 assertions; Docs frontend contracts 9 passed; Docs browser/responsive/accessibility tests 7 passed; Pint passed all 3 changed Docs PHP files; Docs browser workflow, dependency audit and security check succeeded.
 - Broader CI also reported unrelated baseline issues: malformed regex in `tests/Frontend/Dashboard/personal-profile-contract.test.mjs` and `tests/Frontend/Financial/money-input.test.mjs`; Pint findings in `app/Http/Controllers/Payments/StripeWebhookController.php`, `app/Services/Payments/VandarSubscriptionBillingService.php`, `routes/console.php` and `tests/Feature/Payments/VandarSubscriptionBillingTest.php`. None of these files is part of PR #187.
 - Full repository SQLite and MySQL suites were still running at merge time. Their post-merge development workflows were queued/in progress at the latest observation; no result is claimed until their exact commit run completes.
+
+
+## Owner-authorized personal dashboard layout integration (2026-12-30)
+
+The project owner explicitly authorized integration of `feature/dashboard-layout-experience` into `development` via PR #188. The change is restricted to personal dashboard card ordering, half/full width controls, pointer/touch interaction, animation and responsive card content. Preserve the current development branch's Docs loading experience, its checkpoints, governance entries and all unrelated files. Use a normal merge commit; keep `main` untouched. No future merge, rebase, cherry-pick, branch deletion or additional PR is authorized by this instruction.

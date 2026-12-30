@@ -121,7 +121,7 @@ void test('personal dashboard layout is persisted per account with keyboard alte
         dashboardLayoutBuilder,
         /settings\/preferences\/dashboard-layout/,
     );
-    assert.match(dashboardLayoutBuilder, /const moveBy\\s*=\\s*\\(/);
+    assert.match(dashboardLayoutBuilder, /const moveBy\s*=\s*\(/);
     assert.match(dashboardLayoutBuilder, /dashboard\.layout\.moveUp/);
     assert.match(dashboardLayoutBuilder, /dashboard\.layout\.moveDown/);
     assert.match(dashboardLayoutBuilder, /draggable/);

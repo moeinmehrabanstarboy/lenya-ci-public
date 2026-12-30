@@ -1,5 +1,7 @@
 .uac-card {
     min-width: 0;
+    container-name: uac-card;
+    container-type: inline-size;
     overflow: hidden;
     border: 1px solid var(--lenya-color-border);
     border-radius: var(--lenya-radius-panel);
@@ -419,5 +421,43 @@
     .uac-card *::after {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+
+@container uac-card (max-width: 460px) {
+    .uac-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .uac-heading > div:first-child {
+        min-width: 0;
+    }
+
+    .uac-heading-mark {
+        margin-inline-start: auto;
+    }
+
+    .uac-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+    }
+
+    .uac-stat {
+        padding: 0.65rem 0.6rem;
+    }
+
+    .uac-stat strong {
+        font-size: 1rem;
+    }
+
+    .uac-toolbar {
+        align-items: flex-start;
+    }
+
+    .uac-range-picker {
+        max-width: 100%;
+        flex-wrap: wrap;
     }
 }

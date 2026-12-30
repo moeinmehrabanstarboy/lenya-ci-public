@@ -12481,3 +12481,14 @@ NaN
 - Broader CI failures were isolated to existing, out-of-scope files: malformed regular expressions in `tests/Frontend/Dashboard/personal-profile-contract.test.mjs` and `tests/Frontend/Financial/money-input.test.mjs`; Pint findings in Payments controller/service, `routes/console.php` and Payments test files. Those files are not in PR #187 and were not modified.
 - The complete repository SQLite and MySQL suites were still running at merge time. Post-merge runs on `68abf6b44039b71b506da94ab500e07fc2071fe4` were launched/queued; inspect exact run conclusions before claiming repository-wide validation. No result is inferred from an in-progress run.
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Personal Dashboard Layout Experience — merge preparation (2026-12-30)
+
+- PR #188: [Improve personal dashboard drag-and-resize layout](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/188), targeting `development`.
+- Feature implementation validated by focused workflow run 52795979127: **18 passed, 0 failed**; security audit run 52795979172 succeeded on the same functional code commit `81e05bc45d67efb4fdb031fbeb389c573ae3581c`.
+- Repository-wide Tests (run 52795979125) and Operations MySQL (run 52795979148) were still in progress at merge preparation. They are not marked green.
+- To preserve concurrent work, integration resolves the shared `AGENTS.md`, `docs/coordination/branch-governance.md`, and `docs/DEVELOPMENT_CHECKPOINT.md` by taking the latest `development` content and appending the dashboard entry. The Docs loading experience and its merged history remain intact.
+- Existing feature implementation, responsive styles and focused dashboard tests are applied onto the latest development tree. No backend, route, authorization or preference payload change is introduced.
+- The current feature source SHA before sync is `785d13a4480735c5054dc48203ffc2ee57d02487`; latest development base for the merge is `d92b5e84cb37ec1c1add51885fe45ddd4e351f79`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
