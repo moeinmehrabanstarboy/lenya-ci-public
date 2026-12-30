@@ -33,6 +33,10 @@ const liquidGlassDashboard = readFileSync(
     fromRoot('../../../resources/css/liquid-glass-dashboard.css'),
     'utf8',
 );
+const liquidGlassResponsive = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-responsive.css'),
+    'utf8',
+);
 const appUiSystem = readFileSync(
     fromRoot('../../../resources/css/app-ui-system.css'),
     'utf8',
@@ -775,4 +779,27 @@ void test('dashboard profile, workspace, statistics and activity use distinct Li
     assert.match(liquidGlassDashboard, /@media \(max-width: 48rem\)/);
     assert.match(liquidGlassDashboard, /prefers-reduced-motion:\s*reduce/);
     assert.match(liquidGlassDashboard, /@supports not/);
+});
+
+
+void test('mobile Liquid Glass surfaces honor safe areas, touch targets and narrow viewports', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-responsive\.css';/);
+    for (const selector of [
+        "[data-slot='dialog-content']",
+        "[data-slot='sheet-content'][data-side='bottom']",
+        "[data-slot='sheet-content'][data-side='left']",
+        "[data-slot='dropdown-menu-content']",
+        '.lenya-command-sheet',
+        '.lenya-mobile-dock',
+        '.lenya-workspace-main',
+    ]) {
+        assert.ok(liquidGlassResponsive.includes(selector), `Missing responsive glass selector: ${selector}`);
+    }
+    assert.match(liquidGlassResponsive, /100dvh/);
+    assert.match(liquidGlassResponsive, /safe-area-inset-top/);
+    assert.match(liquidGlassResponsive, /safe-area-inset-bottom/);
+    assert.match(liquidGlassResponsive, /font-size:\s*16px/);
+    assert.match(liquidGlassResponsive, /@media \(hover: none\) and \(pointer: coarse\)/);
+    assert.match(liquidGlassResponsive, /@media \(prefers-reduced-motion: reduce\)/);
+    assert.match(liquidGlassResponsive, /@supports not/);
 });
