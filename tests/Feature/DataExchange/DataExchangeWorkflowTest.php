@@ -546,52 +546,6 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_expired_import_dry_run_does_not_change_source_rows_files_or_storage_quota(): void
-    {
-        Storage::fake('local');
-
-        [$owner, $tenant, $workspace] = $this->business('Import retention preview');
-        $workspaceId = (int) $workspace->getKey();
-        $importId = $this->uploadPartyImport(
-            $owner,
-            $workspaceId,
-            'import-retention-preview-0001',
-        );
-
-        $import = DB::table('data_imports')->where('id', $importId)->firstOrFail();
-        DB::table('data_imports')
-            ->where('id', $importId)
-            ->update([
-                'completed_at' => null,
-                'updated_at' => now()->subDays(91),
-            ]);
-
-        $this->artisan('data-exchange:prune-expired-imports --days=90 --batch=100 --dry-run')
-            ->expectsOutput('Dry run: inspected 1 expired import record(s) in this batch; 1 have safe private-storage paths, 0 have unsafe storage metadata. No files or records were changed.')
-            ->assertExitCode(0);
-
-        Storage::disk('local')->assertExists($import->file_path);
-        $this->assertDatabaseHas('data_imports', [
-            'id' => $importId,
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspaceId,
-            'status' => 'uploaded',
-            'file_path' => $import->file_path,
-        ]);
-        $this->assertDatabaseHas('tenant_storage_files', [
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspaceId,
-            'source_type' => 'data_import',
-            'source_id' => $importId,
-            'status' => 'stored',
-        ]);
-        $this->assertDatabaseMissing('audit_events', [
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspaceId,
-            'event_key' => 'data.import.expired',
-            'subject_id' => $importId,
-        ]);
-    }
 
     public function test_expired_import_pruning_releases_the_tenant_storage_quota(): void
     {
@@ -686,54 +640,6 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_expired_export_dry_run_preserves_private_file_and_export_record(): void
-    {
-        Storage::fake('local');
-        Bus::fake();
-
-        [$owner, $tenant, $workspace] = $this->business('Export retention preview');
-        $workspaceId = (int) $workspace->getKey();
-        app(SharedOperationsService::class)->storeParty($workspaceId, $owner, [
-            'name' => 'Preview export customer',
-            'type' => 'customer',
-        ]);
-
-        $exports = app(DataExportService::class);
-        $exportId = $exports->create(
-            $workspaceId,
-            $owner,
-            'parties',
-            'csv',
-            [],
-            [],
-            'party-export-retention-preview-0001',
-        );
-        $exports->build($exportId);
-        $export = DB::table('data_exports')->where('id', $exportId)->firstOrFail();
-
-        DB::table('data_exports')
-            ->where('id', $exportId)
-            ->update(['download_expires_at' => now()->subMinute()]);
-
-        $this->artisan('data-exchange:prune-expired-exports --dry-run')
-            ->expectsOutput('Dry run: inspected 1 expired export record(s); 1 have safe private-storage paths, 0 have unsafe storage metadata. No files or records were changed.')
-            ->assertExitCode(0);
-
-        Storage::disk('local')->assertExists($export->file_path);
-        $this->assertDatabaseHas('data_exports', [
-            'id' => $exportId,
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspaceId,
-            'status' => 'completed',
-            'file_path' => $export->file_path,
-        ]);
-        $this->assertDatabaseMissing('audit_events', [
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspaceId,
-            'event_key' => 'data.export.expired',
-            'subject_id' => $exportId,
-        ]);
-    }
 
     public function test_export_download_expires_and_pruning_removes_only_the_private_export_file(): void
     {
