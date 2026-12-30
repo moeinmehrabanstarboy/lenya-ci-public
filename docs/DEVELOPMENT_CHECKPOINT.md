@@ -13576,3 +13576,15 @@ NaN
 - The temporary formatter-workflow modification was removed from the PR before merge; it is not part of development.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - Next: refresh tests/MySQL/security/scanner runs for `development` HEAD, address only confirmed failures, then complete local WAMP visual acceptance for RTL/LTR, mobile dock, collapsed sidebar and light/dark themes.
+
+
+## Liquid Glass Experience mission started — 2026-12-30
+
+- Dedicated branch: `feature/lenya-liquid-glass-experience`, created directly from the latest observed development HEAD `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; it was not modified. No PR, merge, rebase or cherry-pick was performed.
+- Stage 1 complete on the mission branch: added the shared role-specific Liquid Glass tokens/materials and ambient light environment in `resources/css/liquid-glass-system.css`, imported it from `resources/css/app.css`, applied the new shell class through `resources/js/components/app-shell.tsx`, and added design-system contract coverage in `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`.
+- Stage 1 commits: `36c844cc97b4d9fad434b1b7f4ccb8b670e5f905`, `d5108280c88ed45302e38d8efd4096d04bfeeef5`, `5949c03a44c7ff98bf8d7263f7096d6bf6fc9d46`, `fb6f699249904da7a96c8817720379d213c9d066`.
+- Mission checkpoint created at `docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md`; it records scope, changed files, architectural decisions, current branch SHA and next action.
+- Validation is not complete: design-system contract added but not executed locally; exact-HEAD Actions were tests pending (`52861435284`), MySQL queued (`52861435279`) and security audit pending (`52861435263`) at last inspection. No green result is claimed. TypeScript, Oxfmt, build and browser review remain outstanding.
+- Next: Stage 2 shared Button/Input/Select/Card/Dialog/Sheet/Dropdown/Tooltip/Toast visual treatment, preserving semantics, 44px targets, form validation, portals, keyboard focus and reduced motion.
+- Working branch is currently `feature/lenya-liquid-glass-experience`; do not move the work to `development` or `main`. Do not merge or open a PR without explicit authorization.
