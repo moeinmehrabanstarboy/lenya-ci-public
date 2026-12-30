@@ -1862,10 +1862,13 @@
     }
 }
 
-
 /* Lenya Club shortcut: a restrained liquid-glass highlight in the quick dock. */
 .lenya-mobile-dock-item.is-featured {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 28%, transparent);
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 28%,
+        transparent
+    );
     background: linear-gradient(
         145deg,
         color-mix(in srgb, var(--lenya-color-surface) 70%, transparent),
@@ -1874,14 +1877,23 @@
     color: var(--lenya-color-interactive);
     box-shadow:
         inset 0 1px 0 color-mix(in srgb, white 58%, transparent),
-        0 8px 20px -17px color-mix(in srgb, var(--lenya-color-interactive) 65%, transparent);
+        0 8px 20px -17px
+            color-mix(in srgb, var(--lenya-color-interactive) 65%, transparent);
     -webkit-backdrop-filter: blur(16px) saturate(1.25);
     backdrop-filter: blur(16px) saturate(1.25);
 }
 .lenya-mobile-dock-item.is-featured.is-active,
 .lenya-mobile-dock-item.is-featured[aria-current='page'] {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 46%, transparent);
-    background: color-mix(in srgb, var(--lenya-color-interactive) 16%, var(--lenya-color-surface));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 46%,
+        transparent
+    );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 16%,
+        var(--lenya-color-surface)
+    );
 }
 
 /* Lenya Club discovery card — layered glass and a quiet moving reflection. */
@@ -1890,22 +1902,34 @@
     isolation: isolate;
     display: block;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 22%, var(--lenya-color-border));
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 22%,
+            var(--lenya-color-border)
+        );
     border-radius: 1.65rem;
     padding: clamp(1.15rem, 2.8vw, 1.8rem);
     background: var(--lenya-color-surface);
     background: linear-gradient(
         128deg,
         color-mix(in srgb, var(--lenya-color-surface) 82%, transparent),
-        color-mix(in srgb, var(--lenya-color-interactive) 8%, var(--lenya-color-surface)) 54%,
+        color-mix(
+                in srgb,
+                var(--lenya-color-interactive) 8%,
+                var(--lenya-color-surface)
+            )
+            54%,
         color-mix(in srgb, oklch(0.72 0.13 305) 8%, var(--lenya-color-surface))
     );
     color: var(--lenya-color-content);
     text-decoration: none;
     box-shadow:
         inset 0 1px 0 color-mix(in srgb, white 58%, transparent),
-        0 22px 54px -42px color-mix(in srgb, var(--lenya-color-content) 32%, transparent),
-        0 8px 22px -20px color-mix(in srgb, var(--lenya-color-interactive) 52%, transparent);
+        0 22px 54px -42px
+            color-mix(in srgb, var(--lenya-color-content) 32%, transparent),
+        0 8px 22px -20px
+            color-mix(in srgb, var(--lenya-color-interactive) 52%, transparent);
     -webkit-backdrop-filter: blur(26px) saturate(1.35);
     backdrop-filter: blur(26px) saturate(1.35);
     transition:
@@ -1939,7 +1963,8 @@
     inset-inline-end: -4rem;
     width: 18rem;
     aspect-ratio: 1;
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent);
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent);
     border-radius: 50%;
     background: radial-gradient(
         circle,
@@ -1947,7 +1972,8 @@
         transparent 68%
     );
     box-shadow:
-        0 0 0 1.8rem color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
+        0 0 0 1.8rem
+            color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
         0 0 0 3.6rem color-mix(in srgb, oklch(0.72 0.13 305) 3%, transparent);
 }
 .dashboard-club-entry-inner {
@@ -1963,13 +1989,15 @@
     width: 4.1rem;
     height: 4.1rem;
     place-items: center;
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
     border-radius: 1.35rem;
     background: color-mix(in srgb, var(--lenya-color-surface) 70%, transparent);
     color: var(--lenya-color-interactive);
     box-shadow:
         inset 0 1px 0 color-mix(in srgb, white 65%, transparent),
-        0 12px 26px -20px color-mix(in srgb, var(--lenya-color-interactive) 70%, transparent);
+        0 12px 26px -20px
+            color-mix(in srgb, var(--lenya-color-interactive) 70%, transparent);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
 }
@@ -1992,7 +2020,8 @@
     letter-spacing: 0.16em;
 }
 .dashboard-club-entry-access {
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
     border-radius: 999px;
     padding: 0.2rem 0.6rem;
     background: color-mix(in srgb, var(--lenya-color-surface) 60%, transparent);
@@ -2019,7 +2048,8 @@
     align-items: center;
     gap: 0.45rem;
     margin-block-start: 0.25rem;
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 24%, transparent);
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 24%, transparent);
     border-radius: 999px;
     padding: 0.35rem 0.8rem;
     background: color-mix(in srgb, var(--lenya-color-surface) 66%, transparent);
@@ -2032,22 +2062,38 @@
 }
 .dashboard-club-entry:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 40%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 40%,
+        var(--lenya-color-border)
+    );
     box-shadow:
         inset 0 1px 0 color-mix(in srgb, white 62%, transparent),
-        0 28px 64px -42px color-mix(in srgb, var(--lenya-color-content) 38%, transparent),
-        0 12px 28px -18px color-mix(in srgb, var(--lenya-color-interactive) 56%, transparent);
+        0 28px 64px -42px
+            color-mix(in srgb, var(--lenya-color-content) 38%, transparent),
+        0 12px 28px -18px
+            color-mix(in srgb, var(--lenya-color-interactive) 56%, transparent);
 }
 .dashboard-club-entry:hover .dashboard-club-entry-action {
-    background: color-mix(in srgb, var(--lenya-color-interactive) 10%, var(--lenya-color-surface));
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 10%,
+        var(--lenya-color-surface)
+    );
 }
 .dashboard-club-entry:focus-visible {
     outline: 2px solid var(--lenya-color-interactive);
     outline-offset: 4px;
 }
 @keyframes lenya-club-glass-reflection {
-    from { opacity: 0.5; transform: translate3d(-0.4%, 0, 0); }
-    to { opacity: 0.82; transform: translate3d(0.4%, 0, 0); }
+    from {
+        opacity: 0.5;
+        transform: translate3d(-0.4%, 0, 0);
+    }
+    to {
+        opacity: 0.82;
+        transform: translate3d(0.4%, 0, 0);
+    }
 }
 @media (max-width: 639px) {
     .dashboard-club-entry {
@@ -2067,7 +2113,9 @@
         font-size: 0.74rem;
         line-height: 1.75;
     }
-    .dashboard-club-entry-access { font-size: 0.58rem; }
+    .dashboard-club-entry-access {
+        font-size: 0.58rem;
+    }
 }
 @media (prefers-reduced-motion: reduce) {
     .lenya-mobile-dock-item.is-featured,
@@ -2075,6 +2123,10 @@
     .dashboard-club-entry-action {
         transition: none !important;
     }
-    .dashboard-club-entry::before { animation: none !important; }
-    .dashboard-club-entry:hover { transform: none !important; }
+    .dashboard-club-entry::before {
+        animation: none !important;
+    }
+    .dashboard-club-entry:hover {
+        transform: none !important;
+    }
 }

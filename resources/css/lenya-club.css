@@ -8,16 +8,21 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    border: 1px solid color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 15%,
-        var(--lenya-color-border)
-    );
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 15%,
+            var(--lenya-color-border)
+        );
     border-radius: 1.4rem;
     background: linear-gradient(
         142deg,
         color-mix(in srgb, var(--lenya-color-surface) 86%, transparent),
-        color-mix(in srgb, var(--lenya-color-interactive) 3%, var(--lenya-color-surface))
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 3%,
+            var(--lenya-color-surface)
+        )
     );
     box-shadow:
         inset 0 1px 0 color-mix(in srgb, white 48%, transparent),
@@ -58,7 +63,12 @@
     background: linear-gradient(
         128deg,
         color-mix(in srgb, var(--lenya-color-surface) 78%, transparent),
-        color-mix(in srgb, var(--lenya-color-interactive) 12%, var(--lenya-color-surface)) 54%,
+        color-mix(
+                in srgb,
+                var(--lenya-color-interactive) 12%,
+                var(--lenya-color-surface)
+            )
+            54%,
         color-mix(in srgb, oklch(0.72 0.13 305) 9%, var(--lenya-color-surface))
     );
     box-shadow:
@@ -78,11 +88,8 @@
     inset-inline-end: -4rem;
     width: 23rem;
     aspect-ratio: 1;
-    border: 1px solid color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 14%,
-        transparent
-    );
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 14%, transparent);
     border-radius: 50%;
     background: radial-gradient(
         circle,
@@ -90,7 +97,8 @@
         transparent 68%
     );
     box-shadow:
-        0 0 0 2rem color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
+        0 0 0 2rem
+            color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
         0 0 0 4rem color-mix(in srgb, oklch(0.72 0.13 305) 3%, transparent);
     content: '';
     pointer-events: none;
@@ -108,7 +116,11 @@
 }
 
 .lenya-club-progress-card {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 23%, var(--lenya-color-border)) !important;
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 23%,
+        var(--lenya-color-border)
+    ) !important;
 }
 
 .lenya-club-stat-card {
@@ -120,10 +132,18 @@
 }
 
 .lenya-club-level-card.is-current {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 48%, transparent) !important;
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 48%,
+        transparent
+    ) !important;
     background: linear-gradient(
         145deg,
-        color-mix(in srgb, var(--lenya-color-interactive) 11%, var(--lenya-color-surface)),
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 11%,
+            var(--lenya-color-surface)
+        ),
         color-mix(in srgb, var(--lenya-color-surface) 82%, transparent)
     ) !important;
     box-shadow:
@@ -139,7 +159,11 @@
 
 .lenya-club-mission,
 .lenya-club-activity {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 14%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 14%,
+        var(--lenya-color-border)
+    );
     background: color-mix(in srgb, var(--lenya-color-surface) 68%, transparent);
     box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent);
     -webkit-backdrop-filter: blur(14px);
@@ -154,8 +178,16 @@
 }
 
 .lenya-club-mission:has(a:hover) {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 36%, var(--lenya-color-border));
-    background: color-mix(in srgb, var(--lenya-color-interactive) 5%, var(--lenya-color-surface));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 36%,
+        var(--lenya-color-border)
+    );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 5%,
+        var(--lenya-color-surface)
+    );
 }
 
 .lenya-club-activity {
@@ -163,11 +195,19 @@
 }
 
 .lenya-club-tool-link {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 18%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 18%,
+        var(--lenya-color-border)
+    );
     background: linear-gradient(
         135deg,
         color-mix(in srgb, var(--lenya-color-surface) 86%, transparent),
-        color-mix(in srgb, var(--lenya-color-interactive) 5%, var(--lenya-color-surface))
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 5%,
+            var(--lenya-color-surface)
+        )
     );
     box-shadow:
         inset 0 1px 0 color-mix(in srgb, white 50%, transparent),
@@ -183,7 +223,11 @@
 
 .lenya-club-tool-link:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 42%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 42%,
+        var(--lenya-color-border)
+    );
     box-shadow:
         inset 0 1px 0 color-mix(in srgb, white 62%, transparent),
         0 18px 38px -26px
@@ -191,16 +235,28 @@
 }
 
 .lenya-club-badge-card.is-earned {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 32%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 32%,
+        var(--lenya-color-border)
+    );
     background: linear-gradient(
         135deg,
-        color-mix(in srgb, var(--lenya-color-interactive) 7%, var(--lenya-color-surface)),
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 7%,
+            var(--lenya-color-surface)
+        ),
         color-mix(in srgb, var(--lenya-color-surface) 88%, transparent)
     );
 }
 
 .lenya-club-history-card [data-slot='card-content'] > div {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 13%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 13%,
+        var(--lenya-color-border)
+    );
 }
 
 @media (max-width: 639px) {
