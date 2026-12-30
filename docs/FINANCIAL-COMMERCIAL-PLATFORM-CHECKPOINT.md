@@ -5250,3 +5250,11 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - These tests are present in the **2,190-test SQLite suite** that passed on the preceding code revision. Exact-current-branch MySQL verification remains pending; the retry of MySQL job `162965775689` is currently in the full Laravel suite after successful MySQL 8.4 migrations.
 - The isolated MySQL 8.4 backup/restore rehearsal is implemented and scoped to two disposable CI databases; it validates exact DECIMAL values, foreign keys, procedure, trigger execution and event metadata. It is not production backup proof and has not been claimed as one. Production backup coverage, encryption/key custody, cross-region copy, restore credentials, approved RPO/RTO and owner sign-off remain external operational gates.
 - No new accounting formula, historical FX rewrite, production purge, live-provider call, or production restore was introduced. Such actions still require approved policy or owner-controlled infrastructure.
+
+## Latest branch/ref poll — 2026-12-30
+
+- Feature ref before this checkpoint append: `edac08c3158f0a85a4d883d28045bb53f45fbe5f`; latest code/test change remains `dcc0c3abc3856cef1324652b2b24ddfff9cccbb5` (the subsequent commits only updated checkpoints).
+- MySQL retry: workflow run `52658634318`, latest attempt job `162965775689`, has completed setup and MySQL 8.4 migrations and is still executing the full Laravel suite; migration rollback/reapply is pending. No completed MySQL result is claimed.
+- Security Audit `52659887218` passed on the formatting-corrected code head `dcc0c3a`. The standard Tests/Operations MySQL workflows have no new run on the current PR head because their pull-request triggers target `development` only, while PR #180 targets `main`; no workflow dispatch action is available in this runtime.
+- Fresh Git ref check: `main` remains exactly `0339f608ea3055254128e7008210a1311838a14d` (unchanged); `development` is now `628393ea5d4c49da0f6e5c6e62bedee101c27026`; feature ref is `edac08c3158f0a85a4d883d28045bb53f45fbe5f` before this append.
+- Fresh compare: feature is **1,891 ahead / 2,429 behind** `development`, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. PR #180 remains open/unmerged and targets `main`. No protected ref was modified and no integration operation was performed.
