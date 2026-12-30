@@ -85,10 +85,18 @@ void test('the shared navbar reserves balanced start, centered title and end act
     assert.match(topNavigation, /lenya-nav-page-heading-title/);
     assert.match(topNavigation, /lenya-nav-page-back-column/);
     assert.match(topNavigation, /pageContextHeader\.actions/);
-    const actionsColumn = topNavigation.indexOf('lenya-nav-page-actions-column');
-    const headingColumn = topNavigation.indexOf('lenya-nav-page-heading min-w-0');
+    const actionsColumn = topNavigation.indexOf(
+        'lenya-nav-page-actions-column',
+    );
+    const headingColumn = topNavigation.indexOf(
+        'lenya-nav-page-heading min-w-0',
+    );
     const backColumn = topNavigation.indexOf('lenya-nav-page-back-column');
-    assert.ok(actionsColumn >= 0 && actionsColumn < headingColumn && headingColumn < backColumn);
+    assert.ok(
+        actionsColumn >= 0 &&
+            actionsColumn < headingColumn &&
+            headingColumn < backColumn,
+    );
     assert.match(topNavigation, /breadcrumbs\.slice\(/);
     assert.match(topNavigation, /WorkspaceSwitcher/);
 });
@@ -257,7 +265,10 @@ void test('shared page actions are rendered through the accessible hover and cli
         /document\.addEventListener\('pointerdown', closeFromOutside\)/,
     );
     assert.match(pageActionDropdown, /event\.key !== 'Escape'/);
-    assert.match(pageActionDropdown, /aria-hidden=\{!isOpen \|\| !panelPosition\}/);
+    assert.match(
+        pageActionDropdown,
+        /aria-hidden=\{!isOpen \|\| !panelPosition\}/,
+    );
     assert.match(
         pageActionDropdown,
         /target\.closest\('a, button, \[role="button"\]'\)/,
@@ -291,8 +302,14 @@ void test('the page-action panel keeps registered controls in one horizontal str
         /window\.innerHeight - triggerRect\.bottom - margin/,
     );
 
-    assert.match(navigationCss, /\\n\\.lenya-page-actions-panel\\s*\\{\\s*position:\\s*fixed;/);
-    assert.match(navigationCss, /\\.lenya-page-actions-panel\\[dir='rtl'\\]\\s*\\{\\s*transform-origin:\\s*top right;/);
+    assert.match(
+        navigationCss,
+        /\\n\\.lenya-page-actions-panel\\s*\\{\\s*position:\\s*fixed;/,
+    );
+    assert.match(
+        navigationCss,
+        /\\.lenya-page-actions-panel\\[dir='rtl'\\]\\s*\\{\\s*transform-origin:\\s*top right;/,
+    );
     assert.match(panelStyles, /max-height:/);
     assert.match(panelInnerStyles, /flex-flow:\s*row wrap/);
     assert.match(panelInnerStyles, /overflow:\s*visible/);
@@ -304,7 +321,10 @@ void test('the page-action panel keeps registered controls in one horizontal str
         pageActionDropdown,
         /data-positioned=\{panelPosition \? 'true' : 'false'\}/,
     );
-    assert.match(pageActionDropdown, /aria-hidden=\{!isOpen \|\| !panelPosition\}/);
+    assert.match(
+        pageActionDropdown,
+        /aria-hidden=\{!isOpen \|\| !panelPosition\}/,
+    );
     assert.match(pageActionDropdown, /triggerRect\.bottom - 1/);
     assert.match(
         navigationCss,
@@ -380,7 +400,6 @@ void test('the main-navbar workspace selector is rendered only when a workspace 
     );
 });
 
-
 void test('top navbar brand and profile controls use the Lenya identity and avatar-only account menu', () => {
     assert.match(appLogo, /className="lenya-app-logo-title">LENYA/);
     assert.match(appLogo, /className="lenya-app-logo-subtitle">WORKSPACE OS/);
@@ -396,5 +415,8 @@ void test('top navbar brand and profile controls use the Lenya identity and avat
     );
     assert.doesNotMatch(profileTrigger, /ChevronsUpDown/);
     assert.match(userInfo, /AvatarFallback className="rounded-full/);
-    assert.match(navigationCss, /\.lenya-nav-user > \.grid\s*\{\s*display:\s*none/);
+    assert.match(
+        navigationCss,
+        /\.lenya-nav-user > \.grid\s*\{\s*display:\s*none/,
+    );
 });
