@@ -257,6 +257,7 @@ jobs:
               if (count($sourceMethods) < 1 || count($targetMethods) < 1) throw new RuntimeException("Method extraction returned no declarations: ".$targetPath);
               $missing = array_diff_key($sourceMethods, $targetMethods);
               foreach ($missing as $methodName => $methodSource) {
+                  printf("MISSING METHOD %s::%s bytes=%d\\n", $targetPath, $methodName, strlen($methodSource));
                   if (str_contains($methodSource, "<?php") || str_contains($methodSource, "final class ")) {
                       throw new RuntimeException("Invalid extracted method chunk: ".$targetPath."::".$methodName);
                   }
@@ -324,11 +325,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          php -l tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php || {
-            status=$?
-            nl -ba tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php | sed -n '2495,2525p'
-            exit "$status"
+          lint_output="$(php -l tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php 2>&1)" || {
+            printf '%s\\n' "$lint_output"
+            error_line="$(printf '%s\\n' "$lint_output" | sed -n 's/.* on line \\([0-9][0-9]*\\)$/\\1/p' | tail -1)"
+            if [[ -n "$error_line" ]]; then
+              start=$((error_line > 20 ? error_line - 20 : 1))
+              end=$((error_line + 20))
+              nl -ba tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php | sed -n "${start},${end}p"
+            fi
+            exit 1
           }
+          printf '%s\\n' "$lint_output"
       - name: Install PHP and frontend dependencies
         run: |
           set -euo pipefail
