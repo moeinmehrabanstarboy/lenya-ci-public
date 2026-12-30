@@ -13588,3 +13588,15 @@ NaN
 - Validation is not complete: design-system contract added but not executed locally; exact-HEAD Actions were tests pending (`52861435284`), MySQL queued (`52861435279`) and security audit pending (`52861435263`) at last inspection. No green result is claimed. TypeScript, Oxfmt, build and browser review remain outstanding.
 - Next: Stage 2 shared Button/Input/Select/Card/Dialog/Sheet/Dropdown/Tooltip/Toast visual treatment, preserving semantics, 44px targets, form validation, portals, keyboard focus and reduced motion.
 - Working branch is currently `feature/lenya-liquid-glass-experience`; do not move the work to `development` or `main`. Do not merge or open a PR without explicit authorization.
+
+
+## Liquid Glass Experience — Stage 2 shared primitives — 2026-12-30
+
+- Working branch: `feature/lenya-liquid-glass-experience`; Stage 2 implementation HEAD before checkpoint refresh: `51a149488194b33cc2ed43d264655536d2e31021`.
+- Added `resources/css/liquid-glass-components.css` and imported it from `resources/css/app.css`. Shared controls, form states, Cards, Dialog/Sheet, dropdown/select portals, tooltips, checkbox/radio/toggles and Sonner toasts now receive distinct glass material treatments and interaction feedback.
+- Button hover/press, focus rings, input error/disabled states, safe-area-aware mobile dialog constraints and reduced-motion behavior are included; 44px target sizing and component logic remain unchanged.
+- Contract assertions added to `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`. They are not yet executed locally.
+- Stage 2 commits: `bb2a400d4dc358dec9667e4c4fd41104f5bc24a3`, `a88de1e0e96ea6361fb4d1641458e9fa43e8e42a`, `51a149488194b33cc2ed43d264655536d2e31021`.
+- Latest exact-head Actions at check: tests `52861654574`, security audit `52861654512`, and MySQL `52861654496` pending; none is claimed as passed. TypeScript, Oxfmt, build and browser review remain unverified.
+- Main last observed as `0339f608ea3055254128e7008210a1311838a14d`, unchanged; development remains at mission base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`, unchanged. No PR or merge.
+- Next: Stage 3 application shell and navigation surfaces on the mission branch.
