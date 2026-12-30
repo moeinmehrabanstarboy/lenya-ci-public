@@ -35,6 +35,10 @@ jobs:
       - name: Validate clean installation
         run: npm ci --ignore-scripts
 
+      - name: Emit exact npm lockfile for commit
+        run: |
+          node -e "const fs=require('node:fs'); const s=fs.readFileSync('package-lock.json','base64'); for(let i=0;i<s.length;i+=6000) console.log('LOCKFILE_CHUNK_'+String(i/6000).padStart(3,'0')+'='+s.slice(i,i+6000));"
+
       - name: Audit resolved dependencies
         run: npm audit --audit-level=high
 
