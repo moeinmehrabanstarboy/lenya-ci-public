@@ -12550,3 +12550,20 @@ NaN
 - Operations MySQL `52798212462`: migrations were still running at the last observation; full MySQL suite and rollback/reapply checks had not completed. No overall pass claimed.
 - Browser/WAMP visual acceptance has not been performed in this environment.
 - Checkpoint-only commit follows the validated application/test revision. development observed at `0431e87084deff496a6a0c5f3002c648a2e6e09c` with overlapping dashboard-layout work; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR and no merge.
+
+
+
+## Pinned dashboard operations — merge completed (2026-12-30)
+
+- Feature: `feature/pinned-dashboard-navigation-loading`; PR #189 merged into `development`.
+- Merge commit: `9a8701728fbc5b0170bba6ebec8936a3c5999948`; source branch validated head: `6d25b48784656539017470ff85aed88726990167`.
+- Development HEAD immediately after merge: `9a8701728fbc5b0170bba6ebec8936a3c5999948`.
+- Integrated files: `.github/workflows/pinned-dashboard-navigation-validation.yml`, `docs/DEVELOPMENT_CHECKPOINT.md`, `resources/js/lib/locale.ts`, `resources/js/pages/dashboard.tsx`, `resources/js/pages/features/index.tsx`, `tests/Frontend/Dashboard/dashboard-localization.test.mjs`, `tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs`.
+- The merge synchronization preserved concurrent `development` work: dashboard insight-grid class updates, current locale changes, rental maintenance/calendar/reporting work and the updated rental module.
+- The merge introduced a placement error for three multiline locale entries. It was corrected on the feature branch before merge; the three navigation labels were moved ahead of their multiline search-placeholder keys. The exact final source revision `6d25b48784656539017470ff85aed88726990167` passed the pinned-navigation workflow `52800814710`: scoped Oxfmt, all 12 focused frontend contracts and production Vite build.
+- Security Audit passed on the exact final source revision (run `52800814583`).
+- Earlier full SQLite suite run `52798212447` on the pre-sync revision reported 4 unrelated financial exchange-rate errors and 1 inventory traceability failure. Earlier MySQL run `52798212462` reported 6 failures in finance/reconciliation and inventory tests outside the feature files. Do not attribute these to the dashboard change.
+- Post-merge workflows on merge commit `9a8701728fbc5b0170bba6ebec8936a3c5999948` at checkpoint writing time: pinned-navigation workflow `52801053515`, Security Audit `52801053520`, scanner browser `52801053504`, and workspace browser `52801053556` were running; repository Tests `52801053525` and Operations MySQL `52801053564` were pending; UX 131-page browser acceptance `52801053532` was queued. No post-merge overall suite or browser pass is claimed.
+- Local WAMP visual acceptance has not been performed.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: inspect post-merge workflow results; perform local WAMP browser acceptance for pinned operations, permission/workspace filtering, de-duplication and navigation loading feedback; classify and route unrelated finance/inventory test failures to their owners.
