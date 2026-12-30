@@ -4361,6 +4361,42 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertStringNotContainsString('SPORT-ATTENDANCE-MEMBER-001', $csv);
         $this->assertStringNotContainsString('+989120000000', $csv);
 
+        $suspendedMembership = $service->transition(
+            $workspace,
+            $branch,
+            $activeMembership,
+            $owner,
+            'suspended',
+            2,
+            'industry.sports-attendance.member-suspended-after-checkin.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $checkedIn,
+                $owner,
+                'completed',
+                3,
+                'industry.sports-attendance.booking-completed-while-suspended.0001',
+            );
+            $this->fail('A checked-in booking must not complete while its attendance membership is suspended.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $reactivatedMembership = $service->transition(
+            $workspace,
+            $branch,
+            $suspendedMembership,
+            $owner,
+            'active',
+            3,
+            'industry.sports-attendance.member-reactivated-before-completion.0001',
+        );
+        $this->assertSame('active', $reactivatedMembership->status);
+
         $completedBooking = $service->transition(
             $workspace,
             $branch,

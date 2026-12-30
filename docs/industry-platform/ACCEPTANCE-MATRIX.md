@@ -594,3 +594,10 @@ Release acceptance remains open for owner WAMP/browser RTL and responsive review
 
 
 | Active matching-email non-Tenant recipient declines an invitation | Allow decline, write the matching invitation audit event, and do not create Tenant membership. | test_matching_email_account_can_decline_without_joining_tenant |
+
+
+### Sports attendance membership-state revalidation
+
+| Scenario | Required behavior | Regression |
+|---|---|---|
+| A recorded attendance entry's membership is suspended or cancelled before the booking is completed | Completion revalidates the same-branch membership status and validity dates; only active or date-valid expired memberships are accepted. Reactivation allows the checked-in booking to complete. | test_sports_member_attendance_is_branch_booking_and_membership_scoped_and_privacy_safe |
