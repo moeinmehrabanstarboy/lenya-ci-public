@@ -67,6 +67,15 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Check Oxfmt on changed frontend files
+        run: |
+          ./node_modules/.bin/vp fmt --check \
+            resources/js/pages/dashboard.tsx \
+            resources/js/pages/features/index.tsx \
+            resources/js/lib/locale.ts \
+            tests/Frontend/Dashboard/dashboard-localization.test.mjs \
+            tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
+
       - name: Run focused dashboard and feature discovery contracts
         run: node --test tests/Frontend/Dashboard/dashboard-localization.test.mjs tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
 
