@@ -211,7 +211,7 @@ jobs:
               preg_match_all($pattern, $source, $matches, PREG_OFFSET_CAPTURE);
               $declarations = [];
               foreach ($matches[0] as $index => $match) {
-                  $lineStart = strrpos(substr($source, 0, $match[1]), "\\n");
+                  $lineStart = strrpos(substr($source, 0, $match[1]), chr(10));
                   $lineStart = $lineStart === false ? 0 : $lineStart + 1;
                   $prefix = substr($source, 0, $lineStart);
                   if (preg_match('/(?:[ \\t]*\\/\\*\\*[\\s\\S]*?\\*\\/[ \\t]*\\n|[ \\t]*#\\[[^\\n]+\\][ \\t]*\\n)+\\z/', $prefix, $leading)) {
@@ -222,7 +222,7 @@ jobs:
                       'start' => $lineStart,
                   ];
               }
-              $classClose = strrpos($source, "\\n}");
+              $classClose = strrpos($source, chr(10)."}");
               $classEnd = $classClose === false ? strlen($source) : $classClose + 1;
               $result = [];
               foreach ($declarations as $index => $declaration) {
@@ -253,7 +253,13 @@ jobs:
               $source = file_get_contents($sourcePath);
               $targetMethods = methods($target);
               $sourceMethods = methods($source);
+              if (count($sourceMethods) < 1 || count($targetMethods) < 1) throw new RuntimeException("Method extraction returned no declarations: ".$targetPath);
               $missing = array_diff_key($sourceMethods, $targetMethods);
+              foreach ($missing as $methodName => $methodSource) {
+                  if (str_contains($methodSource, "<?php") || str_contains($methodSource, "final class ")) {
+                      throw new RuntimeException("Invalid extracted method chunk: ".$targetPath."::".$methodName);
+                  }
+              }
               $targetImports = imports($target);
               $targetAliases = [];
               foreach ($targetImports as $entry) $targetAliases[aliasOf($entry)] = trim($entry);
@@ -286,7 +292,7 @@ jobs:
                   $target = substr($target, 0, $close)."\n\n".implode("\n\n", $missing)."\n".substr($target, $close);
               }
               file_put_contents($targetPath, $target);
-              printf("%s: added %d methods, %d imports\n", $targetPath, count($missing), count($newImports));
+              printf("%s: source=%d target=%d added=%d imports=%d".PHP_EOL, $targetPath, count($sourceMethods), count($targetMethods), count($missing), count($newImports));
           }
           $targets = [
               'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php',
