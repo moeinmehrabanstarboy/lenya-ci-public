@@ -35,25 +35,28 @@ Presentation-only refinement of `/admin/growth/leads`. No backend, database, rou
 
 ## Validation
 
-- GitHub Actions `security-audit` on commit `5391e56b40b730909982a445e573f741cd058f82`: **passed**.
-- GitHub Actions `tests` on that commit: **pending/queued**, with no jobs created at the last poll; no pass is claimed.
-- GitHub Actions `operations-mysql`: **in progress** at the last poll; migration and full-suite results are not yet available.
+- GitHub Actions security audit on the PR head and after merge: **passed**.
+- Growth MySQL 8.4 migrations and Growth feature tests: **passed**, 89 tests / 916 assertions.
+- Growth frontend production build: **passed**. TypeScript: **failed** on five unrelated existing errors (`dialogId` missing in three components and duplicate `chequeLinked` in financial-receivables).
+- Growth Pint: **failed** only on two unchanged files (`routes/console.php` and `GrowthPublicAcquisitionTest.php`).
+- Full repository SQLite suite reported four existing missing-exchange-rate errors and one FEFO traceability failure; repository static checks reported three existing frontend-contract syntax/regex errors. These files are outside this PR's change set.
+- The new focused frontend contract is registered but the broader frontend contract step was skipped after an earlier static-check failure. Real browser/WAMP acceptance remains pending.
 - The focused Node contract, TypeScript, production build, PHP/SQLite suite, MySQL suite, and browser visual review have not been run locally in this GitHub-only environment.
 - Owner-side WAMP/browser acceptance at `http://127.0.0.1:8000/admin/growth/leads` remains outstanding.
 
 ## Branch safety
 
-- All changes are isolated on `feature/growth-leads-layout`.
-- No implementation commits were written to `development`; its independently advanced Growth-demo commits are preserved and have not been synchronized into this branch.
+- Source implementation and history remain preserved on `feature/growth-leads-layout`; PR #184 has integrated the work into `development`.
+- `development` received the two independent Growth-demo fixes plus the Leads layout through merge commit `21529b3c553d62cc460960773f041d2b5bb2b3df`; the official Oxfmt workflow committed formatter output as `16cd9cb335dc3de0d107e36f022a5498dddcd958`.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
-- PR #184 is open to `development`. The concurrent root-checkpoint conflict has been resolved by replaying the latest full development checkpoint content and appending the Growth leads record. No application-code conflicts were found; no rebase, cherry-pick, or history rewrite was performed.
+- PR #184 is closed and merged into `development` at `21529b3c553d62cc460960773f041d2b5bb2b3df`. The source branch is preserved at `d7ef29c7f3a891b1222c200d7cadd2b444c1e9c7`; no rebase, cherry-pick or history rewrite was performed.
 
 ## Next
 
 1. Poll exact-head CI and correct only evidence-backed failures.
 2. Run/confirm the focused frontend contract and full required quality checks on the final branch head.
 3. Review the responsive and RTL layout in the owner's WAMP browser.
-4. Recheck PR #184 mergeability and exact-head CI, then merge into `development` only after all required checks pass.
+4. Owner-side WAMP/browser visual review remains the final acceptance step; keep the preserved feature branch for audit/recovery.
 
 
 ## PR #184 merge-conflict resolution — 2026-12-30
@@ -63,3 +66,14 @@ Presentation-only refinement of `/admin/growth/leads`. No backend, database, rou
 - Resolved on the source branch by replacing the root checkpoint with the full latest `development` checkpoint and appending the Leads layout record. The demo fix documentation is preserved.
 - All source files, dedicated checkpoint and the existing branch audit history remain intact.
 - Next: verify GitHub marks PR #184 mergeable, await exact-head test/MySQL/security workflows, then merge using a normal merge commit. Keep `main` untouched.
+
+
+## Final integration outcome — 2026-12-30
+
+- **Merged:** PR #184, `Improve Growth leads CRM layout and readability`, merged into `development` via normal merge commit `21529b3c553d62cc460960773f041d2b5bb2b3df`.
+- **Latest development formatter commit:** `16cd9cb335dc3de0d107e36f022a5498dddcd958`; the official development Oxfmt workflow completed successfully and formatted the changed frontend files.
+- **Preserved source branch:** `feature/growth-leads-layout` at `d7ef29c7f3a891b1222c200d7cadd2b444c1e9c7`.
+- **Growth CI:** dependency security audit passed; MySQL 8.4 migration and Growth test job passed (89 tests / 916 assertions); production build passed. TypeScript failed on five unrelated existing errors; Pint failed on two unchanged files. Details are recorded in the root development checkpoint.
+- **Full repository CI:** SQLite suite surfaced existing FX-rate fixture errors and an FEFO traceability failure; unrelated frontend contract syntax/regex issues also stopped the broader quality job. The task's touched files are not among those reported failures.
+- **Still outstanding:** owner-side WAMP/browser visual review for responsive RTL/desktop behavior. The registered Node contract could not be reached in the aggregate CI workflow because quality checks stopped earlier.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
