@@ -52,6 +52,13 @@ type FixedAsset = {
     status: Status;
     disposedAt: string | null;
     disposedReason: string | null;
+    lastVerifiedAt: string | null;
+    lastVerificationStatus: 'found' | 'missing' | null;
+    lastVerificationCondition: string | null;
+    lastVerificationLocation: string | null;
+    lastVerificationCustodianName: string | null;
+    lastVerifiedBy: string | null;
+    lastVerificationNote: string | null;
     revision: number;
 };
 
@@ -148,6 +155,14 @@ function AssetManagement({
         to_status: allowedTransitions[asset.status][0] ?? 'active',
         reason: '',
         disposed_at: '',
+    });
+    const verification = useForm({
+        revision: asset.revision,
+        verification_status: 'found' as 'found' | 'missing',
+        observed_condition: (asset.status === 'maintenance' ? 'maintenance' : 'good') as 'good' | 'fair' | 'damaged' | 'maintenance',
+        observed_location: asset.location ?? '',
+        observed_custodian_user_id: asset.custodianUserId ? String(asset.custodianUserId) : '',
+        note: '',
     });
     const updateValidation = useSmartFormValidation(
         update.data,
@@ -327,6 +342,27 @@ function AssetManagement({
             },
         );
     }
+
+    function submitVerification(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (verification.processing || asset.status === 'disposed') return;
+        verification.transform((data) => ({
+            ...data,
+            observed_custodian_user_id: data.verification_status === 'found'
+                ? data.observed_custodian_user_id || null
+                : null,
+            observed_location: data.verification_status === 'found' ? data.observed_location : '',
+        }));
+        verification.post('/workspaces/' + workspaceId + '/fixed-assets/' + asset.id + '/verify', {
+            preserveScroll: true,
+            onSuccess: () => {
+                verification.setData('revision', verification.data.revision + 1);
+                verification.setData('note', '');
+                setFeedback('نتیجه شمارش ثبت شد؛ وضعیت ثبتی و دفترکل تغییر نکرد.');
+            },
+        });
+    }
+
 
     return (
         <details className="mt-4 rounded-xl border bg-muted/20">
@@ -984,6 +1020,97 @@ function AssetManagement({
                         </p>
                     )}
                 </form>
+                <form
+                    id={`asset-verification-form-${asset.id}`}
+                    onSubmit={submitVerification}
+                    className="space-y-3 border-t pt-4 xl:border-t-0 xl:border-s xl:pt-0 xl:ps-4"
+                >
+                    <h3 className="font-semibold">راستی‌آزمایی فیزیکی دارایی</h3>
+                    {asset.lastVerifiedAt && (
+                        <div className="rounded-xl bg-muted/40 p-3 text-xs text-muted-foreground">
+                            آخرین بررسی: {new Date(asset.lastVerifiedAt).toLocaleString('fa-IR')}
+                            {' · '}
+                            {asset.lastVerificationStatus === 'found' ? 'پیدا شده' : 'پیدا نشده'}
+                            {asset.lastVerifiedBy ? ' · ثبت‌کننده: ' + asset.lastVerifiedBy : ''}
+                            {asset.lastVerificationNote ? <p className="mt-1">{asset.lastVerificationNote}</p> : null}
+                        </div>
+                    )}
+                    {asset.status === 'disposed' ? (
+                        <p className="text-sm text-muted-foreground">دارایی اسقاط‌شده در شمارش دارایی‌های فعال قابل تأیید نیست.</p>
+                    ) : (
+                        <>
+                            <div className="space-y-1.5">
+                                <Label htmlFor={'asset-verification-result-' + asset.id}>نتیجه شمارش</Label>
+                                <select
+                                    id={'asset-verification-result-' + asset.id}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={verification.data.verification_status}
+                                    onChange={(event) => verification.setData('verification_status', event.target.value as 'found' | 'missing')}
+                                >
+                                    <option value="found">دارایی پیدا شد</option>
+                                    <option value="missing">دارایی پیدا نشد</option>
+                                </select>
+                                <InputError message={verification.errors.verification_status} />
+                            </div>
+                            {verification.data.verification_status === 'found' && (
+                                <>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor={'asset-verification-condition-' + asset.id}>وضعیت مشاهده‌شده</Label>
+                                        <select
+                                            id={'asset-verification-condition-' + asset.id}
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={verification.data.observed_condition}
+                                            onChange={(event) => verification.setData('observed_condition', event.target.value as 'good' | 'fair' | 'damaged' | 'maintenance')}
+                                        >
+                                            <option value="good">سالم</option>
+                                            <option value="fair">کارکرده</option>
+                                            <option value="damaged">آسیب‌دیده</option>
+                                            <option value="maintenance">نیازمند تعمیر</option>
+                                        </select>
+                                        <InputError message={verification.errors.observed_condition} />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor={'asset-verification-location-' + asset.id}>محل مشاهده‌شده</Label>
+                                        <Input
+                                            id={'asset-verification-location-' + asset.id}
+                                            value={verification.data.observed_location}
+                                            onChange={(event) => verification.setData('observed_location', event.target.value)}
+                                            maxLength={160}
+                                        />
+                                        <InputError message={verification.errors.observed_location} />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor={'asset-verification-custodian-' + asset.id}>مسئول حاضر</Label>
+                                        <select
+                                            id={'asset-verification-custodian-' + asset.id}
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={verification.data.observed_custodian_user_id}
+                                            onChange={(event) => verification.setData('observed_custodian_user_id', event.target.value)}
+                                        >
+                                            <option value="">تعیین نشده</option>
+                                            {custodians.map((custodian) => <option key={custodian.id} value={custodian.id}>{custodian.name}</option>)}
+                                        </select>
+                                        <InputError message={verification.errors.observed_custodian_user_id} />
+                                    </div>
+                                </>
+                            )}
+                            <div className="space-y-1.5">
+                                <Label htmlFor={'asset-verification-note-' + asset.id}>یادداشت بررسی</Label>
+                                <Input
+                                    id={'asset-verification-note-' + asset.id}
+                                    value={verification.data.note}
+                                    onChange={(event) => verification.setData('note', event.target.value)}
+                                    maxLength={500}
+                                />
+                                <InputError message={verification.errors.note} />
+                            </div>
+                            <Button type="submit" size="sm" variant="outline" disabled={verification.processing}>
+                                {verification.processing ? 'در حال ثبت...' : 'ثبت نتیجه راستی‌آزمایی'}
+                            </Button>
+                        </>
+                    )}
+                </form>
+
             </div>
         </details>
     );
@@ -1336,6 +1463,15 @@ export default function WorkspaceFixedAssets({
                         {assetScanFeedback}
                     </p>
                 ) : null}
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Link
+                        href={'/workspaces/' + workspace.id + '/fixed-assets/stocktakes'}
+                        className="inline-flex min-h-10 items-center rounded-xl border px-4 text-sm font-semibold text-primary hover:bg-muted/50"
+                    >
+                        موجودی‌برداری فیزیکی دارایی‌ها
+                    </Link>
+                </div>
 
                 <section
                     aria-label="خلاصه وضعیت دارایی‌ها"
