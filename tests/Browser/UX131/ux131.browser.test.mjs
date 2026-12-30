@@ -141,6 +141,187 @@ function axeSummary(results) {
     };
 }
 
+async function collectKeyboardEvidence() {
+    const selector =
+        'a[href], area[href], button, input, select, textarea, summary, iframe, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+    await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+    });
+
+    const focusableCount = await page.evaluate((focusableSelector) => {
+        return Array.from(
+            document.querySelectorAll(focusableSelector),
+        ).filter((element) => {
+            if (!(element instanceof HTMLElement)) {
+                return false;
+            }
+
+            const style = window.getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+
+            return (
+                element.tabIndex >= 0 &&
+                !element.matches(':disabled') &&
+                style.display !== 'none' &&
+                style.visibility !== 'hidden' &&
+                rect.width > 0 &&
+                rect.height > 0
+            );
+        }).length;
+    }, selector);
+
+    const targets = [];
+    const issues = [];
+    const visited = new Set();
+    const maxTabStops = Math.min(focusableCount, 12);
+
+    for (let step = 0; step < maxTabStops; step += 1) {
+        await page.keyboard.press('Tab');
+
+        const target = await page.evaluate((focusableSelector) => {
+            const active = document.activeElement;
+
+            if (
+                !(active instanceof HTMLElement) ||
+                active === document.body ||
+                active === document.documentElement
+            ) {
+                return null;
+            }
+
+            const candidates = Array.from(
+                document.querySelectorAll(focusableSelector),
+            ).filter((element) => element instanceof HTMLElement);
+            const candidateIndex = candidates.indexOf(active);
+            const style = window.getComputedStyle(active);
+            const rect = active.getBoundingClientRect();
+            const labelledBy = active
+                .getAttribute('aria-labelledby')
+                ?.split(/\\s+/)
+                .map((id) => document.getElementById(id)?.innerText ?? '')
+                .join(' ')
+                .trim();
+            const accessibleText =
+                active.getAttribute('aria-label')?.trim() ||
+                labelledBy ||
+                active.innerText?.trim() ||
+                active.getAttribute('title')?.trim() ||
+                active.getAttribute('placeholder')?.trim() ||
+                active.getAttribute('alt')?.trim() ||
+                '';
+
+            return {
+                key: active.id
+                    ? 'id:' + active.id
+                    : [
+                          candidateIndex,
+                          active.tagName,
+                          active.getAttribute('name') ?? '',
+                          active.getAttribute('role') ?? '',
+                          accessibleText,
+                      ].join(':'),
+                tag: active.tagName.toLowerCase(),
+                role: active.getAttribute('role'),
+                type: active.getAttribute('type'),
+                accessibleText: accessibleText.slice(0, 120),
+                tabIndex: active.tabIndex,
+                visible:
+                    rect.width > 0 &&
+                    rect.height > 0 &&
+                    style.display !== 'none' &&
+                    style.visibility !== 'hidden',
+                focusVisible: active.matches(':focus-visible'),
+                disabled: active.matches(':disabled'),
+                hiddenByAncestor: Boolean(
+                    active.closest('[aria-hidden="true"], [inert]'),
+                ),
+                focusStyle: {
+                    outlineStyle: style.outlineStyle,
+                    outlineWidth: style.outlineWidth,
+                    outlineColor: style.outlineColor,
+                    boxShadow: style.boxShadow,
+                    borderColor: style.borderColor,
+                },
+            };
+        }, selector);
+
+        if (!target) {
+            if (focusableCount > 0 && targets.length === 0) {
+                issues.push({
+                    step: step + 1,
+                    issue: 'tab-did-not-focus-a-visible-control',
+                });
+            }
+
+            break;
+        }
+
+        if (visited.has(target.key)) {
+            break;
+        }
+
+        visited.add(target.key);
+        targets.push(target);
+
+        if (!target.visible) {
+            issues.push({
+                step: step + 1,
+                issue: 'keyboard-focused-control-is-not-visible',
+                target,
+            });
+        }
+
+        if (target.disabled) {
+            issues.push({
+                step: step + 1,
+                issue: 'keyboard-focused-control-is-disabled',
+                target,
+            });
+        }
+
+        if (target.tabIndex < 0) {
+            issues.push({
+                step: step + 1,
+                issue: 'keyboard-focused-control-has-negative-tabindex',
+                target,
+            });
+        }
+
+        if (target.hiddenByAncestor) {
+            issues.push({
+                step: step + 1,
+                issue: 'keyboard-focused-control-is-hidden-from-accessibility-tree',
+                target,
+            });
+        }
+
+        if (!target.focusVisible) {
+            issues.push({
+                step: step + 1,
+                issue: 'keyboard-focus-does-not-match-focus-visible',
+                target,
+            });
+        }
+    }
+
+    await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+    });
+
+    return {
+        focusable_candidates: focusableCount,
+        checked_tab_stops: targets.length,
+        max_tab_stops: maxTabStops,
+        targets,
+        issues,
+    };
+}
+
 async function collectViewportState() {
     return page.evaluate(() => {
         const app = document.getElementById('app');
@@ -194,6 +375,98 @@ void it(
         );
         assert.equal(routeInventory.scope_page_count, 131);
         assert.equal(routeInventory.pages.length, 131);
+        const pageRouteRecords = routeInventory.pages.flatMap((routePage) =>
+            routePage.routes.map((route) => ({
+                pagePath: routePage.path,
+                route,
+            })),
+        );
+        const routeAccessIssues = [];
+        const tenantContextMiddleware =
+            'App\\Http\\Middleware\\SetCurrentTenant';
+        const workspaceContextMiddleware =
+            'App\\Http\\Middleware\\SetCurrentWorkspace';
+
+        for (const { pagePath, route } of pageRouteRecords) {
+            const routeMiddleware = new Set(route.route_middleware ?? []);
+            const effectiveMiddleware = new Set(
+                route.effective_middleware ?? [],
+            );
+            const webGroupMiddleware = new Set(
+                route.web_group_middleware ?? [],
+            );
+
+            if (!routeMiddleware.has('web')) {
+                routeAccessIssues.push({
+                    pagePath,
+                    uri: route.uri,
+                    issue: 'missing-web-middleware',
+                });
+            }
+
+            if (
+                !['auth', 'auth:web', 'guest:web'].some((guard) =>
+                    effectiveMiddleware.has(guard),
+                )
+            ) {
+                routeAccessIssues.push({
+                    pagePath,
+                    uri: route.uri,
+                    issue: 'missing-auth-or-guest-guard',
+                });
+            }
+
+            if (!webGroupMiddleware.has(tenantContextMiddleware)) {
+                routeAccessIssues.push({
+                    pagePath,
+                    uri: route.uri,
+                    issue: 'missing-tenant-context',
+                });
+            }
+
+            if (!webGroupMiddleware.has(workspaceContextMiddleware)) {
+                routeAccessIssues.push({
+                    pagePath,
+                    uri: route.uri,
+                    issue: 'missing-workspace-context',
+                });
+            }
+        }
+
+        const routeAccess = {
+            route_records: pageRouteRecords.length,
+            authenticated_routes: pageRouteRecords.filter(({ route }) =>
+                ['auth', 'auth:web'].some((guard) =>
+                    (route.effective_middleware ?? []).includes(guard),
+                ),
+            ).length,
+            guest_routes: pageRouteRecords.filter(({ route }) =>
+                (route.effective_middleware ?? []).includes('guest:web'),
+            ).length,
+            routes_missing_web_group: routeAccessIssues.filter(
+                ({ issue }) => issue === 'missing-web-middleware',
+            ).length,
+            routes_missing_guard: routeAccessIssues.filter(
+                ({ issue }) => issue === 'missing-auth-or-guest-guard',
+            ).length,
+            routes_missing_tenant_context: routeAccessIssues.filter(
+                ({ issue }) => issue === 'missing-tenant-context',
+            ).length,
+            routes_missing_workspace_context: routeAccessIssues.filter(
+                ({ issue }) => issue === 'missing-workspace-context',
+            ).length,
+            workspace_permission_assertion_signals:
+                pageRouteRecords.reduce(
+                    (total, { route }) =>
+                        total +
+                        (route.authorization_signals ?? []).filter(
+                            ({ signal }) =>
+                                signal === 'workspace_permission_assertion',
+                        ).length,
+                    0,
+                ),
+            issues: routeAccessIssues,
+        };
         const routePageByPath = new Map(
             routeInventory.pages.map((routePage) => [
                 routePage.path,
@@ -208,6 +481,7 @@ void it(
             scope_page_count: 131,
             diagnostic_mode: Boolean(debugPagePath),
             fixture_inference_counts: fixtureDocument.inference_counts,
+            route_access: routeAccess,
             pages: [],
             blocked_mutation_requests: blockedMutationRequests,
             blocked_external_requests: blockedExternalRequests,
@@ -226,6 +500,7 @@ void it(
                     mount: null,
                     viewports: [],
                     axe: {},
+                    keyboard: null,
                     browser_errors: [],
                 };
 
@@ -324,6 +599,15 @@ void it(
                         ])
                         .analyze();
                     pageRecord.axe.desktop_rtl_light = axeSummary(desktopAxe);
+                    pageRecord.keyboard = await collectKeyboardEvidence();
+
+                    if (pageRecord.keyboard.issues.length > 0) {
+                        failures.push({
+                            pagePath,
+                            reason: 'One or more keyboard focus smoke checks failed.',
+                            keyboardIssues: pageRecord.keyboard.issues,
+                        });
+                    }
 
                     await page.evaluate(() => {
                         document.documentElement.dir = 'ltr';
@@ -405,6 +689,13 @@ void it(
                         mount?.appChildren > 0 &&
                         !mount?.errorBoundary,
                 ).length,
+                keyboard_smoke_pages: report.pages.filter(
+                    ({ keyboard }) => keyboard !== null,
+                ).length,
+                keyboard_focus_issue_pages: report.pages.filter(
+                    ({ keyboard }) => (keyboard?.issues.length ?? 0) > 0,
+                ).length,
+                route_access_guard_failures: routeAccessIssues.length,
                 pages_with_browser_errors: report.pages.filter(
                     ({ browser_errors }) => browser_errors.length > 0,
                 ).length,
@@ -443,6 +734,11 @@ void it(
         }
 
         assert.deepEqual(
+            routeAccessIssues,
+            [],
+            'One or more page routes are missing expected web/auth/tenant/workspace context.',
+        );
+        assert.deepEqual(
             blockedMutationRequests,
             [],
             'The read-only page fixture attempted to issue a mutation request.',
@@ -459,6 +755,9 @@ void it(
             assert.equal(report.summary.route_alias_only_pages, 16);
             assert.equal(report.summary.legacy_unrouted_pages, 1);
             assert.equal(report.summary.mounted_pages, 131);
+            assert.equal(report.summary.keyboard_smoke_pages, 131);
+            assert.equal(report.summary.keyboard_focus_issue_pages, 0);
+            assert.equal(report.summary.route_access_guard_failures, 0);
             assert.equal(report.summary.pages_with_browser_errors, 0);
             assert.equal(report.summary.pages_with_execution_errors, 0);
             assert.equal(report.summary.pages_with_horizontal_overflow, 0);
@@ -475,6 +774,10 @@ void it(
         console.log(
             [
                 'UX131_RENDERED_PAGES=' + report.summary.mounted_pages,
+                'UX131_KEYBOARD_FOCUS_ISSUES=' +
+                    report.summary.keyboard_focus_issue_pages,
+                'UX131_ROUTE_GUARD_FAILURES=' +
+                    report.summary.route_access_guard_failures,
                 'UX131_PAGE_ERRORS=' + report.summary.pages_with_browser_errors,
                 'UX131_OVERFLOW_PAGES=' +
                     report.summary.pages_with_horizontal_overflow,
