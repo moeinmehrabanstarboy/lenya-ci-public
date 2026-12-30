@@ -33,6 +33,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import MediaDropzone from '@/components/media/media-dropzone';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -291,6 +292,8 @@ export default function AdminArticlesIndex({
     const [previewOpen, setPreviewOpen] = useState(true);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
+    const [pendingInlineFiles, setPendingInlineFiles] = useState<File[]>([]);
+    const [pendingCoverFiles, setPendingCoverFiles] = useState<File[]>([]);
     const [historyArticle, setHistoryArticle] = useState<number | null>(null);
     const [historyItems, setHistoryItems] = useState<Revision[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
@@ -304,8 +307,6 @@ export default function AdminArticlesIndex({
     const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string | null>(null);
     const lastAutoSavedDraft = useRef<string | null>(null);
     const bodyRef = useRef<HTMLTextAreaElement>(null);
-    const coverInputRef = useRef<HTMLInputElement>(null);
-    const inlineImageInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (
@@ -391,6 +392,8 @@ export default function AdminArticlesIndex({
         setLastAutoSavedAt(null);
         form.reset();
         form.clearErrors();
+        setPendingInlineFiles([]);
+        setPendingCoverFiles([]);
     }
 
     function submit(event: FormEvent) {
@@ -495,8 +498,9 @@ export default function AdminArticlesIndex({
         file: File,
         target: 'cover' | 'inline',
         askDetails = true,
-    ) {
-        setIsUploading(true);
+        manageLoading = true,
+    ): Promise<boolean> {
+        if (manageLoading) setIsUploading(true);
         setUploadError(null);
         try {
             const payload = new FormData();
@@ -577,14 +581,16 @@ export default function AdminArticlesIndex({
                         '")\n\n',
                 );
             }
+            return true;
         } catch (error) {
             setUploadError(
                 error instanceof Error
                     ? error.message
                     : 'بارگذاری تصویر ناموفق بود.',
             );
+            return false;
         } finally {
-            setIsUploading(false);
+            if (manageLoading) setIsUploading(false);
         }
     }
 
@@ -597,9 +603,24 @@ export default function AdminArticlesIndex({
             return;
         }
 
-        for (const file of supported) {
-            await uploadImage(file, 'inline', supported.length === 1);
+        setPendingInlineFiles(supported);
+        setIsUploading(true);
+        try {
+            for (const file of supported) {
+                const uploaded = await uploadImage(file, 'inline', supported.length === 1, false);
+                if (!uploaded) return;
+            }
+            setPendingInlineFiles([]);
+        } finally {
+            setIsUploading(false);
         }
+    }
+
+    async function uploadCoverFile() {
+        const file = pendingCoverFiles[0];
+        if (!file) return;
+        const uploaded = await uploadImage(file, 'cover', false);
+        if (uploaded) setPendingCoverFiles([]);
     }
 
     function insertLibraryImage(asset: MediaAsset) {
@@ -1191,18 +1212,6 @@ export default function AdminArticlesIndex({
                                             <Button
                                                 type="button"
                                                 size="sm"
-                                                variant="outline"
-                                                disabled={isUploading}
-                                                onClick={() =>
-                                                    inlineImageInputRef.current?.click()
-                                                }
-                                            >
-                                                <ImagePlus className="size-3.5" />{' '}
-                                                تصویر
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                size="sm"
                                                 variant={
                                                     mediaLibraryOpen
                                                         ? 'secondary'
@@ -1217,26 +1226,31 @@ export default function AdminArticlesIndex({
                                                 <ImagePlus className="size-3.5" />{' '}
                                                 کتابخانه رسانه
                                             </Button>
-                                            <input
-                                                ref={inlineImageInputRef}
-                                                type="file"
-                                                accept="image/jpeg,image/png,image/webp"
-                                                multiple
-                                                className="hidden"
-                                                onChange={(event) => {
-                                                    const files = Array.from(
-                                                        event.currentTarget
-                                                            .files ?? [],
-                                                    );
-                                                    if (files.length)
-                                                        void uploadInlineFiles(
-                                                            files,
-                                                        );
-                                                    event.currentTarget.value =
-                                                        '';
-                                                }}
-                                            />
                                         </div>
+                                    </div>
+                                    <MediaDropzone
+                                        title="افزودن تصاویر به متن مقاله"
+                                        description="چند تصویر را با هم انتخاب کنید؛ پس از پیش‌نمایش، آن‌ها به ترتیب داخل متن درج می‌شوند."
+                                        accept="image/jpeg,image/png,image/webp"
+                                        files={pendingInlineFiles}
+                                        onFilesChange={setPendingInlineFiles}
+                                        multiple
+                                        maxFiles={10}
+                                        maxFileSize={10 * 1024 * 1024}
+                                        disabled={isUploading}
+                                        uploading={isUploading}
+                                        error={uploadError}
+                                    />
+                                    <div className="flex justify-end">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled={isUploading || pendingInlineFiles.length === 0}
+                                            onClick={() => void uploadInlineFiles(pendingInlineFiles)}
+                                        >
+                                            <ImagePlus className="ml-2 size-4" />
+                                            بارگذاری و درج تصاویر انتخاب‌شده
+                                        </Button>
                                     </div>
                                     {mediaLibraryOpen && (
                                         <div className="space-y-3 rounded-xl border bg-muted/20 p-3">
@@ -1468,36 +1482,30 @@ export default function AdminArticlesIndex({
                                                 ))}
                                             </select>
                                         </label>
-                                        <div className="flex items-end gap-2">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                disabled={isUploading}
-                                                onClick={() =>
-                                                    coverInputRef.current?.click()
-                                                }
-                                            >
-                                                <Upload className="ml-2 size-4" />{' '}
-                                                بارگذاری تصویر
-                                            </Button>
-                                            <input
-                                                ref={coverInputRef}
-                                                type="file"
+                                        <div className="space-y-2 sm:col-span-2">
+                                            <MediaDropzone
+                                                title="تصویر جلد مقاله"
+                                                description="تصویر شاخص را انتخاب کنید یا داخل این کادر رها کنید."
                                                 accept="image/jpeg,image/png,image/webp"
-                                                className="hidden"
-                                                onChange={(event) => {
-                                                    const file =
-                                                        event.currentTarget
-                                                            .files?.[0];
-                                                    if (file)
-                                                        void uploadImage(
-                                                            file,
-                                                            'cover',
-                                                        );
-                                                    event.currentTarget.value =
-                                                        '';
-                                                }}
+                                                files={pendingCoverFiles}
+                                                onFilesChange={setPendingCoverFiles}
+                                                maxFiles={1}
+                                                maxFileSize={10 * 1024 * 1024}
+                                                disabled={isUploading}
+                                                uploading={isUploading}
+                                                error={uploadError}
                                             />
+                                            <div className="flex justify-end">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    disabled={isUploading || pendingCoverFiles.length === 0}
+                                                    onClick={() => void uploadCoverFile()}
+                                                >
+                                                    <Upload className="ml-2 size-4" />
+                                                    بارگذاری تصویر جلد
+                                                </Button>
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="grid gap-3 sm:grid-cols-2">

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { FileImage, FileText, FileVideo, File as FileIcon, ImagePlus, UploadCloud, X } from 'lucide-react';
 
 type Props = {
+    id?: string;
     title: string;
     description?: string;
     accept: string;
@@ -41,11 +42,11 @@ function Preview({ file }: { file: File }) {
 }
 
 export default function MediaDropzone({
-    title, description, accept, files, onFilesChange, multiple = false,
+    id: providedId, title, description, accept, files, onFilesChange, multiple = false,
     maxFiles = 10, maxFileSize = 10 * 1024 * 1024, disabled = false,
     uploading = false, progress = null, error = null, className = '',
 }: Props) {
-    const id = 'media-dropzone-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
+    const controlId = providedId ?? ('media-dropzone-' + useId().replace(/[^a-zA-Z0-9_-]/g, ''));
     const inputRef = useRef<HTMLInputElement>(null);
     const zoneRef = useRef<HTMLDivElement>(null);
     const [dragging, setDragging] = useState(false);
@@ -103,7 +104,7 @@ export default function MediaDropzone({
                 onDragLeave={(event) => { if (!zoneRef.current?.contains(event.relatedTarget as Node | null)) setDragging(false); }}
                 onDrop={drop}
             >
-                <input ref={inputRef} id={id} type="file" accept={accept} multiple={multiple}
+                <input ref={inputRef} id={controlId + '-input'} type="file" accept={accept} multiple={multiple}
                     disabled={disabled || uploading} className="media-dropzone__input" tabIndex={-1}
                     aria-hidden="true" onChange={(event) => addFiles(event.currentTarget.files ?? [])} />
                 <div className="media-dropzone__content">
@@ -120,7 +121,7 @@ export default function MediaDropzone({
                             {(multiple ? 'حداکثر ' + maxFiles.toLocaleString('fa-IR') + ' فایل' : 'یک فایل') + ' · حداکثر ' + sizeLabel(maxFileSize)}
                         </p>
                     </div>
-                    <button type="button" className="media-dropzone__browse" disabled={disabled || uploading}
+                    <button type="button" id={controlId} className="media-dropzone__browse" disabled={disabled || uploading}
                         onClick={() => inputRef.current?.click()}>
                         <ImagePlus className="size-4" /> انتخاب فایل
                     </button>

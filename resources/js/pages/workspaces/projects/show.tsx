@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import MediaDropzone from '@/components/media/media-dropzone';
 import {
     Card,
     CardContent,
@@ -3926,24 +3927,19 @@ export default function ProjectShow() {
                                     onSubmit={submitDocument}
                                     className="space-y-3"
                                 >
-                                    <label className="grid gap-1.5 text-sm">
-                                        <span className="font-medium">
-                                            انتخاب فایل (PDF، JPG، PNG، DOCX،
-                                            XLSX)
-                                        </span>
-                                        <Input
-                                            type="file"
-                                            required
-                                            accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
-                                            onChange={(event) =>
-                                                documentForm.setData(
-                                                    'file',
-                                                    event.target.files?.[0] ??
-                                                        null,
-                                                )
-                                            }
-                                        />
-                                    </label>
+                                    <MediaDropzone
+                                        title="افزودن مدرک به پرونده پروژه"
+                                        description="PDF، JPG، PNG، DOCX یا XLSX · حداکثر ۲۰ مگابایت"
+                                        accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                                        files={documentForm.data.file ? [documentForm.data.file] : []}
+                                        onFilesChange={(files) => documentForm.setData('file', files[0] ?? null)}
+                                        maxFiles={1}
+                                        maxFileSize={20 * 1024 * 1024}
+                                        disabled={documentForm.processing}
+                                        uploading={documentForm.processing}
+                                        progress={documentForm.progress?.percentage ?? null}
+                                        error={documentForm.errors.file}
+                                    />
                                     {documentForm.errors.file && (
                                         <p
                                             className="text-sm text-destructive"
