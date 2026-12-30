@@ -186,3 +186,30 @@ The inventory workspace now supports independent stock holds for active products
 ### Rental reporting coverage — V1
 
 Rental V1 includes printable contracts and scoped CSV exports for contracts, utilization, maintenance/inspection history, overdue contracts and active returns due within seven local calendar days. Operational exports omit customer fields, free-text notes and financial values. Customer-facing booking and legal electronic-signature flows remain pending approved identity, consent, legal and payment requirements.
+
+
+## Current implementation and verification snapshot — Industry Pack 1.26.28 (2026-12-30)
+
+The trusted version is maintained in `config/industry-packs.php`: platform `1.0.0`, pack `1.26.28`. The current server-owned settings registry contains 22 schemas. Earlier version notes in this README are historical; they are not the current release identifier.
+
+The current implementation covers 72 selectable Workspace profiles (plus the legacy compatibility definition), with 65 profiles bound to 23 shared occupational workflow domains. The server remains authoritative for profile manifests, module/route/navigation/report/permission contributions, setting schemas, tenant and branch boundaries, subscription entitlements and workflow state transitions. Workspace branding uses private, versioned assets and quota/audit controls.
+
+The later implementation increments include privacy-minimized occupational exports and aggregate reports; Distribution run/stop lifecycle and exact base-unit order-line fulfilment linked to canonical Store/Sales orders; Auto Service parts requests handed to canonical Inventory reservation/consume/release flows; technician labour approval and branch-level capacity conflict checks; identity-aware stock reservations, staged stocktake and traceability-preserving branch transfers; and Rental and Fixed Asset operational registers/reports. These workflows deliberately leave stock, valuation, cash and journal ownership in the existing Store, Inventory, Manufacturing and Finance services.
+
+### Exact-head CI evidence
+
+At feature HEAD `dd72bb60bee9994ac846e8f9cbc084dba99c740b` on 2026-12-30, GitHub Actions reported:
+- Security audit: **SUCCESS**.
+- Industry-focused PHPUnit on SQLite: **SUCCESS**.
+- Static/PHP quality, frontend contracts, OpenAPI and production build: **SUCCESS**.
+- Industry-focused PHPUnit on MySQL 8.4 and migration rollback/reapply: **SUCCESS**.
+- Complete Operations/Laravel MySQL suite: **IN_PROGRESS** at the last checkpoint poll.
+- General `tests` workflow: **PENDING** at the last checkpoint poll.
+
+These are exact-head CI results only; no local PHP/Composer/Node/MySQL/WAMP/browser run is claimed. A completed focused Industry workflow does not imply the complete repository suite has passed.
+
+### Remaining release gates
+
+Do not claim full vendor parity. Exact manufacturer manuals and edition-to-kit eligibility remain incomplete, including the Spad subsystem/document/role matrix. Owner WAMP/browser acceptance is still required for RTL, responsive layouts, keyboard/focus behavior and accessibility. Policy-dependent features remain gated: fixed-asset depreciation/tax/journal rules, alternate inventory valuation methods, consignment ownership/custody/settlement, procurement thresholds/quorum and category/cost-centre policies, insurer decisions/settlement, customer-facing Rental booking/e-signature/payment, and real provider/mobile/route integrations. These require authoritative product evidence and the owner's approved legal, accounting, privacy and provider contracts; no policy is inferred here.
+
+PR #174 remains Draft/open/unmerged. The feature branch is intentionally isolated. Do not merge or rebase it into `development` until the owner explicitly authorizes integration and the divergent branch history is reconciled.

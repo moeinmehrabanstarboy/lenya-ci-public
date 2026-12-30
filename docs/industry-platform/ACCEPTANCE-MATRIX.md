@@ -537,3 +537,20 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - The report page must hide the per-record overdue/upcoming panels for those profiles. The Feature regression asserts empty arrays on Insurance, Sports, Bakery/Grains, Wood/MDF, Medical Practice and Beauty Clinic; the frontend contract test checks the server allowlist and UI guard.
 - This is additive to the existing count-only CSV privacy requirements: selected-branch isolation, profile/module gate, throttle, formula-prefix safety, UTF-8 BOM, `private, no-store`, `nosniff`, and omission of raw/private identifiers, free text and monetary values.
 - Exact-head test execution and owner browser/accessibility acceptance remain required.
+
+
+## Exact-head CI evidence — dd72bb60bee9994ac846e8f9cbc084dba99c740b (2026-12-30)
+
+| Validation | Exact-head result |
+|---|---|
+| Security audit (Composer/npm advisories) | **SUCCESS** |
+| Industry-focused PHPUnit — SQLite | **SUCCESS** |
+| Static/PHP quality, frontend contracts, OpenAPI and production build | **SUCCESS** |
+| Industry-focused PHPUnit — MySQL 8.4 | **SUCCESS** |
+| MySQL 8.4 migration rollback and reapply | **SUCCESS** |
+| Complete Operations/Laravel MySQL suite | **IN_PROGRESS** at last poll |
+| General repository `tests` workflow | **PENDING** at last poll |
+
+Only completed SUCCESS checks above are counted as passes. The full MySQL and general suite must not be reported as successful until their own exact-head workflows complete successfully. Local PHP/Composer/Node/MySQL/WAMP/browser tests were not run in this session.
+
+Release acceptance remains open for owner WAMP/browser RTL and responsive review, keyboard/focus and accessibility walkthrough, official manufacturer manuals and edition/kit eligibility, and owner-approved legal/accounting/privacy/retention/provider contracts. This branch is not declared fully vendor-parity complete. PR #174 remains Draft and unmerged.
