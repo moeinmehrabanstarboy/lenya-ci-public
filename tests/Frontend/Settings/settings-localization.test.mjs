@@ -192,7 +192,7 @@ void test('privacy settings explain automatic structured collection without a to
     assert.match(privacy, /dir=\{direction\}/);
     assert.doesNotMatch(privacy, /analytics_consent|intelligence-consent|consentedAt|privacy\.action\.(enable|disable)/);
     assert.doesNotMatch(privacy, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
-}
+});
 
 void test('settings navigation has distinct icons and centered content', () => {
     for (const icon of ['UserRound', 'ShieldCheck', 'Database', 'MessageSquareText', 'Palette']) {
