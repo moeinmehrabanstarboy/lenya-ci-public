@@ -13558,7 +13558,7 @@ NaN
   - `resources/css/app-navigation.css`
   - `resources/css/app-workspace-sidebar.css`
   - `resources/css/lenya-club.css`
-- The latest `development` HEAD at checkpoint capture is `6251ad545400f60f453d6476506dd2d5e434aafa`; this checkpoint update will create the next documentation-only commit.
+- Latest functional `development` commit at this checkpoint: `6251ad545400f60f453d6476506dd2d5e434aafa` (`style(frontend): apply repository Oxfmt`). This checkpoint is a documentation-only follow-up on top of that code/formatting commit.
 - Delivered experience:
   - Global `/club` shortcut in core navigation, independent of selected workspace.
   - Direct mobile dock shortcut after Dashboard.
@@ -13571,7 +13571,7 @@ NaN
   - Dependency audit run `52857999702` on source revision `1dcfcbe96194679d648f8f6e93e221c1dce0f38c`: **success**.
   - Full SQLite run `52857999727` on that source revision: **failure**, 2 existing cheque assertion mismatches in `Tests\\Feature\\Financial\\ChequeManagementTest` (expected `440.0000` / `550.0000`, actual `440` / `550`); 2,426 tests, 28,382 assertions, 37 skipped. These failures are outside the Club/navigation changes.
   - Focused pinned-dashboard validation on the pre-formatter PR head failed at Oxfmt and did not reach focused contracts/build. The subsequent repository Oxfmt formatter on development succeeded for its 31-file scope.
-  - Post-format validation on exact development HEAD `6251ad545400f60f453d6476506dd2d5e434aafa`: tests run `52859658132` was pending; MySQL run `52859661522` and security audit run `52859664619` were in progress at last poll. Scanner browser run `52859570131` on integration commit `ec94856...` was also in progress. Do not treat these as passes until completed.
+  - Post-format validation on exact development code/formatter commit `6251ad545400f60f453d6476506dd2d5e434aafa`: tests run `52859658132` remained pending; MySQL run `52859661522` was in progress; security audit run `52859664619` completed **successfully**. Scanner browser run `52859570131` on integration commit `ec94856...` remained in progress. Do not treat pending/in-progress checks as passes.
   - No local WAMP browser acceptance or independent production build has been executed in this session.
 - The temporary formatter-workflow modification was removed from the PR before merge; it is not part of development.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
