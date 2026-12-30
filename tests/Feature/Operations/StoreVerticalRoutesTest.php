@@ -1279,6 +1279,11 @@ class StoreVerticalRoutesTest extends TestCase
                 ->where('orders.0.payments.0.reversalReason', 'پرداخت از حساب اشتباه انجام شد')
                 ->where('orders.0.payments.0.reversedAt', fn ($value) => is_string($value) && $value !== ''));
 
+        $ledgerCountBeforeInactiveAccountReplay = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count();
+
         // A committed reversal must remain idempotent even if the purchase
         // order later moves to a state that would block a new payment action.
         DB::table('operations_purchase_orders')
