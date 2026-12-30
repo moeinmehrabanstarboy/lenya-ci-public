@@ -12567,3 +12567,16 @@ NaN
 - Local WAMP visual acceptance has not been performed.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: inspect post-merge workflow results; perform local WAMP browser acceptance for pinned operations, permission/workspace filtering, de-duplication and navigation loading feedback; classify and route unrelated finance/inventory test failures to their owners.
+
+
+## Announcements inbox card stability — 2026-12-30
+
+- Feature branch: `feature/announcements-filter-card-stability`, created from `development` HEAD `27571283c722c3f772bd6a4264f29f52534d015d`; no merge or PR.
+- Root cause: the mark-as-read control was conditionally rendered only on unread cards. This changed available content width and caused title/body wrapping to vary across `all` and `unread` results. Variable content lengths compounded the card-height shift.
+- Implemented a fixed two-slot action column (with an accessible-hidden placeholder when mark-as-read is unavailable), consistent card minimum height, two-line title and three-line body preview, and reserved metadata/body space.
+- Added an Inertia filter-request lifecycle state exposed with `aria-busy`; view/category/search submissions are disabled while the request is active.
+- Added a focused frontend contract for stable card geometry and loading-state hooks.
+- Files changed: `resources/js/pages/announcements/index.tsx`, `tests/Frontend/Announcements/contract.test.mjs`, `AGENTS.md`, `docs/coordination/branch-governance.md`, `docs/DEVELOPMENT_CHECKPOINT.md`, and `docs/announcements-filter-stability/DEVELOPMENT_CHECKPOINT.md`.
+- Validation at this checkpoint: source-level assertions added; local Node/TypeScript/build/browser tests not yet executed in this GitHub-only environment. Check exact-head GitHub Actions before claiming success.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Next: verify formatting, focused announcements contracts, TypeScript/build and available browser checks on this exact branch HEAD; record actual results before any integration proposal.

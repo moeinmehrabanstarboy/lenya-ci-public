@@ -102,6 +102,7 @@ export default function AnnouncementsIndex({
         number | null
     >(null);
     const [searchQuery, setSearchQuery] = useState(filters.q);
+    const [isFilterLoading, setIsFilterLoading] = useState(false);
     const [categoryFilter, setCategoryFilter] =
         useState<AnnouncementCategoryFilter>(filters.category);
     const [archiveProcessingId, setArchiveProcessingId] = useState<
@@ -163,10 +164,12 @@ export default function AnnouncementsIndex({
         setBulkPreview(null);
         setBulkArchivePreview(null);
         setReadActionStatus(null);
+        setIsFilterLoading(true);
         router.get('/announcements', data, {
             preserveScroll: true,
             preserveState: true,
             replace: true,
+            onFinish: () => setIsFilterLoading(false),
         });
     }
 
@@ -487,7 +490,11 @@ export default function AnnouncementsIndex({
                     </div>
                 </section>
 
-                <div data-lenya-tour-target="announcements-inbox" className="space-y-6">
+                <div
+                    data-lenya-tour-target="announcements-inbox"
+                    className="space-y-6"
+                    aria-busy={isFilterLoading}
+                >
                     {!setupRequired && (
                         <section className="rounded-2xl border bg-card p-4 shadow-sm">
                         <form
@@ -527,7 +534,7 @@ export default function AnnouncementsIndex({
                                     className="h-11 ps-10"
                                 />
                             </div>
-                            <Button type="submit" className="gap-2">
+                            <Button type="submit" className="gap-2" disabled={isFilterLoading}>
                                 <Search className="size-4" aria-hidden="true" />
                                 {translate(
                                     locale,
@@ -555,6 +562,7 @@ export default function AnnouncementsIndex({
                                                 : 'outline'
                                         }
                                         aria-pressed={filters.view === view}
+                                        disabled={isFilterLoading}
                                         onClick={() => updateView(view)}
 
                                         className="min-h-11"
@@ -580,6 +588,7 @@ export default function AnnouncementsIndex({
                             <select
                                 id="announcement-category-filter"
                                 value={categoryFilter}
+                                disabled={isFilterLoading}
                                 onChange={(event) =>
                                     updateCategory(
                                         event.target
@@ -808,7 +817,7 @@ export default function AnnouncementsIndex({
                 )}
 
                 {!setupRequired && inbox.data.length > 0 ? (
-                    <div className="space-y-3">
+                    <div className="space-y-3" aria-busy={isFilterLoading}>
                         {inbox.data.map((item) => {
                             const unread = !item.read_at;
                             const archived = item.archived_at !== null;
@@ -817,12 +826,12 @@ export default function AnnouncementsIndex({
                                 <article
                                     key={item.id}
                                     className={
-                                        'lenya-announcement-card' +
+                                        'lenya-announcement-card flex min-h-[15rem] items-stretch gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-colors duration-200 sm:gap-4' +
                                         (unread ? ' is-unread' : ' is-read') +
                                         (archived ? ' is-archived' : '')
                                     }
                                 >
-                                    <div className="flex items-start gap-3">
+                                    <div className="flex shrink-0 pt-1">
                                         <Checkbox
                                             checked={selectedIds.includes(
                                                 item.id,
@@ -850,21 +859,22 @@ export default function AnnouncementsIndex({
                                                 'announcements.page.bulk.selectItem',
                                                 { title: item.title },
                                             )}
-                                            className="mt-1"
                                         />
-                                        <span className="lenya-announcement-card-icon">
-                                            {unread ? (
-                                                <Bell className="size-5" />
-                                            ) : (
-                                                <CircleCheck className="size-5" />
-                                            )}
-                                        </span>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="font-extrabold">
-                                                    {item.title}
-                                                </h2>
-                                                <span className="rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-semibold text-muted-foreground">
+                                    </div>
+                                    <span className="mt-1 flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                        {unread ? (
+                                            <Bell className="size-5" />
+                                        ) : (
+                                            <CircleCheck className="size-5" />
+                                        )}
+                                    </span>
+                                    <div className="flex min-w-0 flex-1 flex-col">
+                                        <div className="min-h-[4.75rem]">
+                                            <h2 className="line-clamp-2 min-h-[3rem] break-words font-extrabold leading-6">
+                                                {item.title}
+                                            </h2>
+                                            <div className="mt-1 flex min-h-6 flex-nowrap items-center gap-2 overflow-hidden">
+                                                <span className="whitespace-nowrap rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-semibold text-muted-foreground">
                                                     {translate(
                                                         locale,
                                                         'notifications.category.' +
@@ -872,14 +882,14 @@ export default function AnnouncementsIndex({
                                                     )}
                                                 </span>
                                                 {unread ? (
-                                                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-extrabold text-primary">
+                                                    <span className="whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-extrabold text-primary">
                                                         {translate(
                                                             locale,
                                                             'announcements.page.status.new',
                                                         )}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-[0.65rem] font-semibold text-muted-foreground">
+                                                    <span className="whitespace-nowrap text-[0.65rem] font-semibold text-muted-foreground">
                                                         {translate(
                                                             locale,
                                                             'announcements.page.status.read',
@@ -887,25 +897,27 @@ export default function AnnouncementsIndex({
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="mt-2 text-sm leading-7 whitespace-pre-wrap text-muted-foreground">
-                                                {item.body}
-                                            </p>
-                                            <time
-                                                className="mt-3 block text-xs text-muted-foreground"
-                                                dateTime={item.created_at}
-                                            >
-                                                {formatLocaleDateTime(
-                                                    item.created_at,
-                                                    locale,
-                                                )}
-                                            </time>
                                         </div>
-                                        {unread && !archived && (
+                                        <p className="mt-2 min-h-[5.25rem] line-clamp-3 overflow-hidden whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
+                                            {item.body}
+                                        </p>
+                                        <time
+                                            className="mt-3 block min-h-5 text-xs leading-5 text-muted-foreground"
+                                            dateTime={item.created_at}
+                                        >
+                                            {formatLocaleDateTime(
+                                                item.created_at,
+                                                locale,
+                                            )}
+                                        </time>
+                                    </div>
+                                    <div className="flex w-11 shrink-0 flex-col gap-1 sm:w-32">
+                                        {unread && !archived ? (
                                             <Button
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
-                                                className="min-h-11 shrink-0 gap-1.5"
+                                                className="h-11 w-full justify-center gap-1.5 px-2 sm:justify-start"
                                                 disabled={
                                                     markingAllRead ||
                                                     markingAnnouncementId !==
@@ -923,21 +935,25 @@ export default function AnnouncementsIndex({
                                                     markAnnouncementRead(item)
                                                 }
                                             >
-                                                <CheckCheck className="size-4" />
-                                                <span className="hidden sm:inline">
+                                                <CheckCheck className="size-4 shrink-0" />
+                                                <span className="hidden whitespace-nowrap sm:inline">
                                                     {translate(
                                                         locale,
                                                         'announcements.page.action.markRead',
                                                     )}
                                                 </span>
                                             </Button>
+                                        ) : (
+                                            <span
+                                                aria-hidden="true"
+                                                className="h-11 w-full shrink-0"
+                                            />
                                         )}
-
                                         <Button
                                             type="button"
                                             variant="ghost"
                                             size="sm"
-                                            className="min-h-11 shrink-0 gap-1.5"
+                                            className="h-11 w-full justify-center gap-1.5 px-2 sm:justify-start"
                                             disabled={
                                                 markingAllRead ||
                                                 markingAnnouncementId !==
@@ -964,16 +980,16 @@ export default function AnnouncementsIndex({
                                         >
                                             {archived ? (
                                                 <RotateCcw
-                                                    className="size-4"
+                                                    className="size-4 shrink-0"
                                                     aria-hidden="true"
                                                 />
                                             ) : (
                                                 <Archive
-                                                    className="size-4"
+                                                    className="size-4 shrink-0"
                                                     aria-hidden="true"
                                                 />
                                             )}
-                                            <span className="hidden sm:inline">
+                                            <span className="hidden whitespace-nowrap sm:inline">
                                                 {translate(
                                                     locale,
                                                     archived
