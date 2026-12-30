@@ -37,7 +37,7 @@ async function openDocs(
         (mode) => localStorage.setItem('appearance', mode),
         appearance,
     );
-    await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
+    await page.goto(baseUrl + path, { waitUntil: 'commit' });
     await page.locator('.lenya-docs').waitFor({
         state: 'visible',
         timeout: 30000,
