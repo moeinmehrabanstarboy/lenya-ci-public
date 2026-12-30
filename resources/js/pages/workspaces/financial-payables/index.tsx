@@ -150,9 +150,6 @@ export default function FinancialPayablesPage() {
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
     const paymentAttempts = useRef<PaymentAttemptMap>({});
-    const reversalAttempts = useRef<
-        Record<number, { reason: string; idempotencyKey: string }>
-    >({});
     const supplierCreditNoteReversalAttempts = useRef<
         Record<number, { reason: string; idempotencyKey: string }>
     >({});
