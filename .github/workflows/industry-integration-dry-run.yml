@@ -433,7 +433,7 @@ jobs:
             --filter=every_finance_route_contribution_requires_the_finance_workspace_module \
             tests/Unit/IndustryPacks/IndustryPackRegistryTest.php
 
-      - name: Run Industry Pack and Workflow unit tests
+      - name: Run Industry Pack unit tests in an isolated PHPUnit process
         env:
           APP_ENV: testing
           DB_CONNECTION: sqlite
@@ -442,9 +442,18 @@ jobs:
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
         run: |
-          php -d memory_limit=1024M vendor/bin/phpunit \
-            tests/Unit/IndustryPacks/IndustryPackRegistryTest.php \
-            tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php
+          php -d memory_limit=1024M vendor/bin/phpunit tests/Unit/IndustryPacks/IndustryPackRegistryTest.php
+
+      - name: Run Industry Workflow catalog unit tests in an isolated PHPUnit process
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php -d memory_limit=1024M vendor/bin/phpunit --debug tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php
 
       - name: Run Industry Pack and Workflow feature tests
         env:
