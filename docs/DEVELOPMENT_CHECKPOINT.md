@@ -12297,3 +12297,41 @@ NaN
 - Files changed: `routes/growth.php`, `app/Http/Controllers/Growth/GrowthDemoController.php`, `resources/js/pages/admin/growth/demos/index.tsx`, `tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, and this checkpoint.
 - Validation: source-level route/controller/UI/test review completed. PHPUnit, frontend tests, TypeScript, build, and browser validation were not executable in this GitHub-only environment; no passing test result is claimed.
 - Next: run `php artisan test tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, then frontend/type/build checks locally or verify exact-head CI. Keep work on `development`; do not modify `main` or merge anything without explicit authorization.
+
+
+## Unified media upload redesign — 2026-12-30
+
+- Work branch: `feature/lenya-media-upload-redesign`.
+- Branch creation base: `c7fd5b59ebac9e8bdcaf0244ff097be2da062822` (the observed `development` HEAD when the task began).
+- Current `development` observed later at `d2a00901e27ed4d6d4bdcab408e4060d1c46102e`; compare now reports this isolated branch 5 commits ahead / 17 behind. No rebase, merge, cherry-pick or sync was performed; keep the branch isolated until explicit approval.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no write was made to it.
+- Latest implementation commit before this checkpoint: `ea721c8d48a943b37376b935bed1920fc6ae2398`.
+- Implementation commits:
+  - `f6f469ee4b02590e2e4f7211ab4030ef5ef1676b` — shared animated upload surface, shared CSS and global import.
+  - `b65a3cc305dabaf1d3f332e8d7a2f75e74d3d086` — atomic multi-file Growth and article media endpoints, quota key support and PHP feature tests.
+  - `3a5e641122a0f0b8125a41e3483816416e914656` — Growth library, article inline/cover, workspace branding, project-document integration and frontend contract.
+  - `cb3de2c8211fa551d08da1a8c6a50f9301c9b675` — article batch markdown escaping and newline correction.
+  - `ea721c8d48a943b37376b935bed1920fc6ae2398` — clear stale media-library form errors and keep file selection required.
+- Shared uploader UX: multi-selection, up to 20 files where the endpoint supports batches, drag/drop, duplicate filtering, image previews, document-type icons, removable queue entries, per-file size/type checks, progress/indeterminate state, retry/error feedback, keyboard focus treatment, responsive layout, semantic theme tokens and reduced-motion handling.
+- Integrated upload surfaces:
+  - Growth Media Library: batch of up to 20 private JPG/JPEG/PNG/WebP/PDF files, 10 MB per file; existing shared alt/caption and retention inputs remain.
+  - Growth article inline media: batch of up to 20 JPG/PNG/WebP files; the returned assets are added to the media library and inserted into Markdown in one operation.
+  - Growth article cover image: single image, up to 10 MB.
+  - Workspace logo variants: one image at a time, up to 5 MB.
+  - Project documents: one PDF/JPG/PNG/DOCX/XLSX file at a time, up to 20 MB, preserving the existing single-file server contract.
+  - Preset avatar selection and bank CSV data import are not media-upload endpoints and were not changed.
+- Backend behavior: both Growth batch endpoints validate each file, apply the shared server quota per item, write private local assets and audit rows within one DB transaction attempt, preserve legacy single-file article response compatibility, and clean up stored paths if the batch transaction fails. `ServerUploadQuota::assertCanStore` now accepts an optional indexed validation-error key.
+- Regression coverage added:
+  - `test_growth_admin_can_upload_multiple_private_media_files_in_one_batch`
+  - `test_growth_media_batch_rolls_back_all_files_when_shared_quota_is_exceeded`
+  - `test_article_inline_media_upload_accepts_a_batch_and_keeps_each_asset_private`
+  - `test_article_inline_media_batch_uses_shared_quota_and_rolls_back_partial_storage`
+  - `tests/Frontend/Growth/media-upload-experience.test.mjs`, registered in `test:frontend:contracts`.
+- Exact-head validation:
+  - Dependency security audit run `52779330220` on code commit `cb3de2c8211fa551d08da1a8c6a50f9301c9b675`: **success**.
+  - Full Tests run `52779330114` on `cb3de2c8211fa551d08da1a8c6a50f9301c9b675`: **in progress at last observation**; its SQLite PHPUnit quality job was running.
+  - MySQL 8.4 run `52779089463` was still running against the earlier code commit `3a5e641122a0f0b8125a41e3483816416e914656`.
+  - The latest small follow-up commit `ea721c8d48a943b37376b935bed1920fc6ae2398` did not yet have a reported workflow run at checkpoint time. No test suite is claimed as passed for this latest exact HEAD.
+  - Local PHPUnit, Node contracts, TypeScript, build, browser RTL/LTR, keyboard, screen-reader and reduced-motion acceptance have not been executed in this session.
+- No pull request was opened and no merge was performed.
+- Next: verify CI against the latest exact HEAD, fix any evidenced failures, perform visual/accessibility acceptance, then wait for explicit owner approval before any PR synchronization or merge.
