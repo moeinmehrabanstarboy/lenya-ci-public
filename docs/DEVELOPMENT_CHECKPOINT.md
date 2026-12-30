@@ -12389,3 +12389,15 @@ NaN
 - The earlier focused contract run 52791585345 executed 5 tests: 4 passed, 1 failed only because a regex required a Persian phrase to be contiguous across JSX source lines. The assertion was changed to accept whitespace/newlines in commit bcece4351cda16b579a3a95183db88a8c11821a1.
 - The workflow now triggers on development pushes for a real rerun of that corrected assertion. Its result remains pending until the new Actions run completes.
 - The aggregate frontend quality gate previously failed on three untouched existing syntax errors in Financial, SharedOperations and Dashboard test files; the full contract/build steps in that job were skipped. These unrelated files remain unchanged.
+
+
+## Docs non-blocking loading experience — workstream start — 2026-12-30
+
+- New isolated branch: `feature/docs-nonblocking-loading`.
+- Base development HEAD: `b45f201d5e6fccb89501002454bf9d4166d5cb06`.
+- Branch created from that exact development commit. `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; no writes to `main` or `development`.
+- Scope: accessible delayed Docs navigation status, restrained route-entry transition, per-request Docs catalog/Markdown reuse, smaller article response payload, focused tests and recovery notes.
+- Starting findings: Inertia progress is disabled globally; Docs has no local route feedback. `DocsCatalog` repeatedly rebuilds article metadata during a single request. Article-show responses currently include an unused full articles list with body search text.
+- Implementation has not started; tests have not run. Registry updates are being committed first.
+- No PR, merge, rebase, cherry-pick or synchronization is authorized.
+- Dedicated checkpoint: `docs/docs-loading-experience/DEVELOPMENT_CHECKPOINT.md`.
