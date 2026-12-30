@@ -171,16 +171,13 @@ export function AppContent({
 
         if (!hasRouteChanged) return;
 
-        // Flame keeps its own motion and interaction model.
-        if (
+        const isAssistantRoute =
             previous.component.startsWith('ai/') ||
-            component.startsWith('ai/')
-        ) {
-            setPageEntering(false);
-            return;
-        }
+            component.startsWith('ai/');
 
-        setPageEntering(true);
+        // Give assistive technology a reliable landing point after an SPA
+        // navigation. Preserve focus when the new page has already focused a
+        // field/control, or when a modal owns focus.
         let firstFrame = 0;
         let secondFrame = 0;
         let stopElementAnimations = () => {};
@@ -188,12 +185,70 @@ export function AppContent({
         firstFrame = window.requestAnimationFrame(() => {
             secondFrame = window.requestAnimationFrame(() => {
                 const mainContent = document.getElementById('main-content');
-                if (mainContent) {
+                if (!mainContent) return;
+
+                const focusedElement = document.activeElement;
+                const focusIsInsidePage =
+                    focusedElement instanceof HTMLElement &&
+                    focusedElement !== mainContent &&
+                    mainContent.contains(focusedElement);
+                const dialogIsOpen =
+                    document.querySelector<HTMLElement>(
+                        '[role="dialog"]:not([aria-hidden="true"])',
+                    ) !== null;
+
+                if (!focusIsInsidePage && !dialogIsOpen) {
+                    const pageHeading = mainContent.querySelector<HTMLElement>(
+                        'h1, [data-page-heading]',
+                    );
+                    const target = pageHeading ?? mainContent;
+
+                    if (
+                        target !== mainContent &&
+                        !target.hasAttribute('tabindex')
+                    ) {
+                        target.setAttribute('tabindex', '-1');
+                        target.dataset.lenyaRouteFocusTemporaryTabindex = 'true';
+                    }
+
+                    target.classList.add('lenya-route-focus-target');
+
+                    const restoreFocusTarget = () => {
+                        target.classList.remove('lenya-route-focus-target');
+
+                        if (
+                            target.dataset.lenyaRouteFocusTemporaryTabindex ===
+                            'true'
+                        ) {
+                            target.removeAttribute('tabindex');
+                            delete target.dataset.lenyaRouteFocusTemporaryTabindex;
+                        }
+                    };
+
+                    target.addEventListener('blur', restoreFocusTarget, {
+                        once: true,
+                    });
+                    target.focus({ preventScroll: true });
+                }
+
+                // Flame keeps its own motion and interaction model.
+                if (!isAssistantRoute) {
                     stopElementAnimations = animatePageElements(mainContent);
                 }
             });
         });
 
+        if (isAssistantRoute) {
+            setPageEntering(false);
+
+            return () => {
+                window.cancelAnimationFrame(firstFrame);
+                window.cancelAnimationFrame(secondFrame);
+                stopElementAnimations();
+            };
+        }
+
+        setPageEntering(true);
         const timeout = window.setTimeout(
             () => setPageEntering(false),
             PAGE_ENTER_DURATION_MS,

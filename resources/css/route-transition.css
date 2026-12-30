@@ -2,6 +2,13 @@
     position: relative;
 }
 
+/* SPA navigation focus target: visible for keyboard users, announced by SRs. */
+.lenya-route-focus-target:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 4px;
+    border-radius: 0.25rem;
+}
+
 .lenya-app-content > .lenya-route-progress {
     position: absolute;
     inset-block-start: 0;
