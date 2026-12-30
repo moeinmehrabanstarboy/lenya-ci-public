@@ -39,3 +39,11 @@
 2. Confirm Oxfmt, frontend contracts, TypeScript and production build through CI.
 3. Perform WAMP/browser validation for file selection/drop, text entry, validation errors, keyboard use, expanded card sizing, RTL/mobile and the single sidebar.
 4. Keep the branch isolated; do not merge or modify `development` or `main` without explicit authorization.
+
+
+## Contract test matcher correction
+
+- Follow-up test-only commit: `d91b0fe01f6a83c69b3c73324890c278f0feca5b`.
+- Corrected the multiline JSX matcher to use a whitespace regex and replaced escaped-slash regexes with direct string checks. Application behavior is unchanged.
+- Exact-head CI for this commit: Tests run `52804705275` pending, Operations MySQL run `52804705294` queued, Security Audit run `52804705260` in progress at the time of this update.
+- The earlier Security Audit on application commit `7452ebeb73a65d420a0028a0a0422c317795676a` passed, but this is not substituted for exact-head validation of the test-correction commit.
