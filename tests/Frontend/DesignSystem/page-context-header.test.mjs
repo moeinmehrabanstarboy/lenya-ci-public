@@ -225,7 +225,7 @@ const featureDiscoveryPage = read('resources/js/pages/features/index.tsx');
 void test('shared page actions are rendered through the accessible hover and click disclosure', () => {
     assert.match(
         topNavigation,
-        /import \{ PageContextActionsDropdown \} from '@\/components\/page-context-actions-dropdown'/,
+        /import\s*\{\s*PageContextActionsDropdown\s*\}\s*from\s*['"]@\/components\/page-context-actions-dropdown['"]/,
     );
     assert.match(topNavigation, /<PageContextActionsDropdown/);
     assert.match(topNavigation, /key=\{currentUrl\}/);
