@@ -106,7 +106,21 @@ class ManageSubscriptionCancellation
                 $providerResponse = Http::asForm()
                     ->withToken($secret)
                     ->withHeaders([
-                        'Idempotency-Key' => 'lenya-subscription-'.$subscription->getKey().'-'.($schedule ? 'cancel' : 'resume').'-'.($subscription->ends_at?->timestamp ?? 'period'),
+                        // The last immutable cancellation event versions each provider state transition.
+                // A retry after a rolled-back local transaction keeps the same key, while
+                // scheduling again after a resume gets a fresh Stripe idempotency key.
+                $cancellationRevision = (int) DB::table('subscription_events')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('subscription_id', $subscription->getKey())
+                    ->whereIn('event_type', ['cancellation_scheduled', 'cancellation_resumed'])
+                    ->max('id');
+
+                $providerIdempotencyKey = 'lenya-subscription-'.$subscription->getKey()
+                    .'-'.($schedule ? 'cancel' : 'resume')
+                    .'-'.$cancellationRevision
+                    .'-'.($subscription->ends_at?->timestamp ?? 'period');
+
+                                'Idempotency-Key' => $providerIdempotencyKey,
                     ])
                     ->timeout(15)
                     ->post('https://api.stripe.com/v1/subscriptions/'.rawurlencode($providerSubscriptionId), [

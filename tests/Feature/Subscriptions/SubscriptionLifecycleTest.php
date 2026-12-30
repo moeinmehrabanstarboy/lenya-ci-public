@@ -113,6 +113,54 @@ class SubscriptionLifecycleTest extends TestCase
         $this->assertTrue($subscription->fresh()->cancel_at_period_end);
     }
 
+    public function test_stripe_cancellation_cycle_uses_a_fresh_idempotency_key_after_resuming(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        app(CurrentTenant::class)->set($tenant);
+
+        config(['services.stripe.secret' => 'sk_test_fake']);
+        Payment::query()->create([
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'plan_id' => $subscription->plan_id,
+            'provider' => 'stripe',
+            'provider_subscription_id' => 'sub_test_cycle_123',
+            'status' => 'paid',
+            'amount' => 1000,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+
+        $idempotencyKeys = [];
+        Http::fake(function ($request) use (&$idempotencyKeys) {
+            $idempotencyKeys[] = $request->header('Idempotency-Key');
+
+            $cancelAtPeriodEnd = $request['cancel_at_period_end'] === 'true';
+
+            return Http::response([
+                'id' => 'sub_test_cycle_123',
+                'cancel_at_period_end' => $cancelAtPeriodEnd,
+            ], 200);
+        });
+
+        $service = app(ManageSubscriptionCancellation::class);
+        $service->schedule($tenant, $owner);
+        $service->resume($tenant, $owner);
+        $service->schedule($tenant, $owner);
+
+        $this->assertCount(3, $idempotencyKeys);
+        $this->assertNotSame($idempotencyKeys[0], $idempotencyKeys[1]);
+        $this->assertNotSame($idempotencyKeys[1], $idempotencyKeys[2]);
+        $this->assertNotSame(
+            $idempotencyKeys[0],
+            $idempotencyKeys[2],
+            'A new cancellation after a resume must not reuse Stripe’s cached first cancellation response.',
+        );
+        $this->assertTrue($subscription->fresh()->cancel_at_period_end);
+        $this->assertSame(2, $subscription->fresh()->events()->where('event_type', 'cancellation_scheduled')->count());
+        $this->assertSame(1, $subscription->fresh()->events()->where('event_type', 'cancellation_resumed')->count());
+    }
+
     public function test_stripe_cancel_state_is_not_saved_when_provider_returns_a_mismatched_subscription_response(): void
     {
         [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
