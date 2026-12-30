@@ -12389,3 +12389,14 @@ NaN
 - The earlier focused contract run 52791585345 executed 5 tests: 4 passed, 1 failed only because a regex required a Persian phrase to be contiguous across JSX source lines. The assertion was changed to accept whitespace/newlines in commit bcece4351cda16b579a3a95183db88a8c11821a1.
 - The workflow now triggers on development pushes for a real rerun of that corrected assertion. Its result remains pending until the new Actions run completes.
 - The aggregate frontend quality gate previously failed on three untouched existing syntax errors in Financial, SharedOperations and Dashboard test files; the full contract/build steps in that job were skipped. These unrelated files remain unchanged.
+
+
+## Growth Agent focused test result — 2026-12-30
+
+- Corrected focused workflow run 52792297239 passed on commit ff8ff8d3773f989839cab6085417ae46db3942e8: all 5/5 tests passed. This verifies the waiting panel/accessibility copy contract, prompt editability and duplicate-request guard, elapsed timer cleanup/reset, responsive/reduced-motion styles and frontend-contract registration.
+- The first post-merge run 52791585345 had 4/5 passed; its only failure was the text assertion that did not accept a newline in a Persian sentence. The corrected regex accepts whitespace. Production UI and backend logic were unchanged in the fix.
+- The focused workflow's trigger is now enabled on development pushes and feature-branch pushes, plus PRs targeting development.
+- Security audit on PR head 3b5ee55fbc35831a0680458d26ae9bcb5418e735 completed success (run 52791585417). A subsequent audit run on ff8ff8 was cancelled by a newer revision; the successful exact PR-head audit remains recorded.
+- Post-merge repository Tests run 52791776025 is still in progress at last observation; its full SQLite PHPUnit suite is running. UX 131-page browser acceptance run 52791775965 is in progress. Settings browser run 52791775992 succeeded. Operations MySQL run 52791776042 and post-merge Security Audit run 52791776062 were cancelled; no pass is claimed for them.
+- Earlier aggregate static-quality run failed on three untouched existing syntax issues in Financial/money-input.test.mjs, SharedOperations/contract.test.mjs and Dashboard/personal-profile-contract.test.mjs; unrelated scope. The frontend-contract/build stage in that aggregate job was skipped, but the dedicated Growth Agent contract now passed separately.
+- Current code branch remains development; main untouched. Final merge SHA is 0997e098c5654c48c26f51c8ebd444d2c7638da9; latest checkpoint/code follow-up is recorded by subsequent commits.
