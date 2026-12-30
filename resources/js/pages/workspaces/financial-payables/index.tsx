@@ -9,6 +9,7 @@ import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { PageContextHeader } from '@/components/page-context-header';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import {
     clearFinancialPaymentReversalAttempt,
@@ -840,77 +841,71 @@ export default function FinancialPayablesPage() {
             <Head title={'حساب‌های پرداختنی | ' + props.workspace.name} />
             <div
                 dir="rtl"
-                className="financial-command-page financial-command-page--payables mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+                className="financial-command-page financial-command-page--payables mx-auto max-w-7xl space-y-5 px-4 pt-3 pb-4 md:px-8 md:pt-5 md:pb-8"
             >
-                <header
-                    className="flex flex-wrap items-start justify-between gap-3"
-                    data-lenya-tour-target="financial-payables-overview"
-                >
-                    <div className="space-y-2">
-                        <Link
-                            href={
-                                '/workspaces/' + props.workspace.id + '/ledger'
-                            }
-                            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowRight className="size-4" /> بازگشت به دفترکل
-                        </Link>
-                        <h1 className="text-2xl font-bold">حساب‌های پرداختنی</h1>
-                        <p className="text-sm text-muted-foreground">
-                            بدهی تأمین‌کنندگان و حقوق پرسنل؛ پرداخت‌ها از مسیر
-                            دفترکل، حساب بانکی و چک ثبت می‌شوند.
-                        </p>
-                        <nav className="flex flex-wrap gap-2 text-sm">
-                            <Link
-                                className="underline underline-offset-4"
-                                href={
-                                    '/workspaces/' +
-                                    props.workspace.id +
-                                    '/financial-receivables'
-                                }
+                <PageContextHeader
+                    title="حساب‌های پرداختنی"
+                    description="بدهی تأمین‌کنندگان و حقوق پرسنل؛ پرداخت‌ها از مسیر دفترکل، حساب بانکی و چک ثبت می‌شوند."
+                    backHref={'/workspaces/' + props.workspace.id + '/ledger'}
+                    backLabel="بازگشت به دفترکل"
+                    dataTourTarget="financial-payables-overview"
+                    actions={
+                        <div className="flex flex-wrap items-center gap-2">
+                            <nav
+                                aria-label="بخش‌های مالی"
+                                className="flex flex-wrap items-center gap-2 text-sm"
                             >
-                                دریافتنی‌ها
-                            </Link>
-                            <Link
-                                className="underline underline-offset-4"
-                                href={
-                                    '/workspaces/' +
-                                    props.workspace.id +
-                                    '/bank-reconciliation'
-                                }
+                                <Link
+                                    className="rounded-xl border px-3 py-2 text-xs font-semibold hover:bg-muted"
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/financial-receivables'
+                                    }
+                                >
+                                    دریافتنی‌ها
+                                </Link>
+                                <Link
+                                    className="rounded-xl border px-3 py-2 text-xs font-semibold hover:bg-muted"
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/bank-reconciliation'
+                                    }
+                                >
+                                    تطبیق بانکی
+                                </Link>
+                                <Link
+                                    className="rounded-xl border px-3 py-2 text-xs font-semibold hover:bg-muted"
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/financial-analytics'
+                                    }
+                                >
+                                    گزارش‌های تحلیلی
+                                </Link>
+                                <Link
+                                    className="rounded-xl border px-3 py-2 text-xs font-semibold hover:bg-muted"
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/financial-balances'
+                                    }
+                                >
+                                    دارایی و بدهی
+                                </Link>
+                            </nav>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => router.reload()}
                             >
-                                تطبیق بانکی
-                            </Link>
-                            <Link
-                                className="underline underline-offset-4"
-                                href={
-                                    '/workspaces/' +
-                                    props.workspace.id +
-                                    '/financial-analytics'
-                                }
-                            >
-                                گزارش‌های تحلیلی
-                            </Link>
-                            <Link
-                                className="underline underline-offset-4"
-                                href={
-                                    '/workspaces/' +
-                                    props.workspace.id +
-                                    '/financial-balances'
-                                }
-                            >
-                                دارایی و بدهی
-                            </Link>
-                        </nav>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => router.reload()}
-                    >
-                        <RefreshCw className="size-4" /> تازه‌سازی
-                    </Button>
-                </header>
+                                <RefreshCw className="size-4" /> تازه‌سازی
+                            </Button>
+                        </div>
+                    }
+                />
 
                 {!props.canManage ? (
                     <p className="finance-permission-notice" role="status">

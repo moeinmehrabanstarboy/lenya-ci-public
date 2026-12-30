@@ -18,6 +18,7 @@ const financialAccounts = read('resources/js/pages/workspaces/financial-accounts
 const financialAnalytics = read('resources/js/pages/workspaces/financial-analytics/index.tsx');
 const financialReceivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
 const financialReports = read('resources/js/pages/workspaces/financial-reports/index.tsx');
+const financialPayables = read('resources/js/pages/workspaces/financial-payables/index.tsx');
 
 void test('page context header registration is scoped to its mounted page and cleans up safely', () => {
     assert.match(pageContext, /createContext<PageContextHeaderContextValue \| null>\(null\)/);
@@ -73,4 +74,15 @@ void test('financial overview headers use the shared navigation while preserving
     assert.match(financialReports, /<PageContextHeader/);
     assert.match(financialReports, /dataTourTarget="financial-reports-overview"/);
     assert.match(financialReports, /workspace\.financialReport\.manageBudgets/);
+});
+
+void test('payables navigation and refresh action are relocated without losing the page tour anchor', () => {
+    assert.match(financialPayables, /<PageContextHeader/);
+    assert.match(financialPayables, /dataTourTarget="financial-payables-overview"/);
+    assert.match(financialPayables, /router\.reload\(\)/);
+    assert.match(financialPayables, /financial-receivables/);
+    assert.match(financialPayables, /bank-reconciliation/);
+    assert.match(financialPayables, /financial-analytics/);
+    assert.match(financialPayables, /financial-balances/);
+    assert.doesNotMatch(financialPayables, /data-lenya-tour-target="financial-payables-overview"/);
 });
