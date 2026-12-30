@@ -6351,3 +6351,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Remaining finance work is limited by statutory policy and owner-approved legacy FX migration/reconciliation; do not introduce depreciation/revaluation/disposal formulas or bulk historical FX changes without approved policy/evidence.
 - MySQL 8.4 retry job `162965775689` remains in the full Laravel suite; initial migrations passed and rollback/reapply is not yet run. Exact-head security audit passed; OpenAPI/frontend/build and exact-head test workflow remain unverified due PR/CI trigger configuration.
 - Branch governance unchanged: PR #180 remains open/unmerged targeting `main`; no retarget, merge, rebase or cherry-pick. `main` stays at `0339f608ea3055254128e7008210a1311838a14d`; `development` was last observed at `628393ea5d4c49da0f6e5c6e62bedee101c27026`. Neither protected branch was modified.
+
+## Financial branch final ref/status snapshot — 2026-12-30
+
+- Before this checkpoint append: feature ref `d9ae8a76e1e4c2710131627af2a21dfcbe6fadf3`; current code/test fix `dcc0c3abc3856cef1324652b2b24ddfff9cccbb5`.
+- Direct Git ref verification: `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is `628393ea5d4c49da0f6e5c6e62bedee101c27026`. No updates were made to either protected branch.
+- Fresh feature/development comparison: **1,895 ahead / 2,429 behind**, `diverged`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 remains open/unmerged and targets `main`; no retarget, merge, rebase or cherry-pick.
+- SQLite full suite passed on pre-format-fix revision (2,190 tests / 25,959 assertions / 36 skipped); migration and workflow regression suites passed. Pint import ordering was corrected in `dcc0c3a` and Security Audit `52659887218` passed. MySQL retry job `162965775689` remains in the full Laravel suite after successful migrations; rollback/reapply is pending.
+- Latest financial-domain and commercial-matrix test inventories, validation gaps and owner-gated items are recorded in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`. This is not a merge or release authorization.
