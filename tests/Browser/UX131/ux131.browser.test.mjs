@@ -61,6 +61,12 @@ before(async () => {
         reducedMotion: 'no-preference',
     });
     page = await context.newPage();
+    await page.addInitScript(() => {
+        window.sessionStorage.setItem(
+            'lenya-contextual-guide-seen:dashboard',
+            '1',
+        );
+    });
     page.on('pageerror', (error) => activePageErrors.push(error.message));
     await page.route('**/*', async (route) => {
         const request = route.request();
@@ -205,7 +211,11 @@ function axeSummary(results) {
             description: check.description,
             help: check.help,
             node_count: check.nodes.length,
-            targets: check.nodes.slice(0, 5).map((node) => node.target),
+            nodes: check.nodes.slice(0, 5).map((node) => ({
+                target: node.target,
+                html: node.html.slice(0, 500),
+                failure_summary: node.failureSummary?.slice(0, 700) ?? null,
+            })),
         })),
         violations: results.violations.map((violation) => ({
             id: violation.id,
@@ -576,104 +586,179 @@ function shiftCalendarIsoDate(date, offset) {
 }
 
 async function collectActivityCalendarKeyboardEvidence() {
-    const calendar = page.locator('.uac-calendar-scroll');
-    await calendar.waitFor({ state: 'visible', timeout: 10000 });
+    let stage = 'wait-for-calendar';
 
-    const days = page.locator('.uac-day:not(:disabled)');
-    const dayCount = await days.count();
-    assert.equal(
-        dayCount,
-        365,
-        'The fixture should render all dates in the 365-day range.',
-    );
+    try {
+        const calendar = page.locator('.uac-calendar-scroll');
+        await calendar.waitFor({ state: 'visible', timeout: 10000 });
 
-    const initialTabStops = await calendar
-        .locator('.uac-day[tabindex="0"]')
-        .count();
-    assert.equal(
-        initialTabStops,
-        1,
-        'Only one UAC day should be in the Tab order.',
-    );
-
-    const chosenButton = days.nth(Math.floor(dayCount / 2));
-    const chosenId = await chosenButton.getAttribute('id');
-    assert.ok(chosenId?.startsWith('uac-day-'));
-    const chosenDate = chosenId.slice('uac-day-'.length);
-
-    const waitForFocusedDate = async (date) => {
-        const expectedId = 'uac-day-' + date;
-        await page.waitForFunction((id) => {
-            const active = document.activeElement;
-            const tabStop = document.querySelector('.uac-day[tabindex="0"]');
-
-            return (
-                active instanceof HTMLElement &&
-                active.id === id &&
-                document.querySelectorAll('.uac-day[tabindex="0"]').length ===
-                    1 &&
-                tabStop === active
-            );
-        }, expectedId);
+        const days = page.locator('.uac-day:not(:disabled)');
+        const dayCount = await days.count();
         assert.equal(
-            await calendar.locator('.uac-day[tabindex="0"]').getAttribute('id'),
-            expectedId,
+            dayCount,
+            365,
+            'The fixture should render all dates in the 365-day range.',
         );
-    };
 
-    await chosenButton.evaluate((element) => element.focus());
-    await waitForFocusedDate(chosenDate);
+        const initialTabStops = await calendar
+            .locator('.uac-day[tabindex="0"]')
+            .count();
+        assert.equal(
+            initialTabStops,
+            1,
+            'Only one UAC day should be in the Tab order.',
+        );
 
-    const movementChecks = [];
-    const pressAndCheck = async (key, expectedDate) => {
-        await page.keyboard.press(key);
-        await waitForFocusedDate(expectedDate);
-        movementChecks.push({ key, date: expectedDate });
-    };
+        const chosenButton = days.nth(Math.floor(dayCount / 2));
+        const chosenId = await chosenButton.getAttribute('id');
+        assert.ok(chosenId?.startsWith('uac-day-'));
+        const chosenDate = chosenId.slice('uac-day-'.length);
 
-    await pressAndCheck('ArrowDown', shiftCalendarIsoDate(chosenDate, 1));
-    await pressAndCheck('ArrowUp', chosenDate);
-    await pressAndCheck('ArrowRight', shiftCalendarIsoDate(chosenDate, 7));
-    await pressAndCheck('ArrowLeft', chosenDate);
+        const waitForFocusedDate = async (date, reason) => {
+            stage = reason;
+            const expectedId = 'uac-day-' + date;
 
-    const weekday = new Date(chosenDate + 'T12:00:00Z').getUTCDay();
-    const saturdayOffset = (weekday + 1) % 7;
-    const weekStart = shiftCalendarIsoDate(chosenDate, -saturdayOffset);
-    await pressAndCheck('Home', weekStart);
-    await pressAndCheck('End', shiftCalendarIsoDate(weekStart, 6));
+            await page.waitForFunction(
+                (id) => {
+                    const active = document.activeElement;
+                    const tabStop = document.querySelector(
+                        '.uac-day[tabindex="0"]',
+                    );
 
-    await chosenButton.evaluate((element) => element.focus());
-    await waitForFocusedDate(chosenDate);
-    await page.keyboard.press('Control+ArrowRight');
-    await waitForFocusedDate(chosenDate);
+                    return (
+                        active instanceof HTMLElement &&
+                        active.id === id &&
+                        document.querySelectorAll('.uac-day[tabindex="0"]')
+                            .length === 1 &&
+                        tabStop === active
+                    );
+                },
+                expectedId,
+                { timeout: 5000 },
+            );
 
-    await page.keyboard.press('Enter');
-    await page.waitForFunction((id) => {
-        const button = document.getElementById(id);
-        return button?.getAttribute('aria-pressed') === 'true';
-    }, chosenId);
-    await page.locator('.uac-detail').waitFor({ state: 'visible' });
+            assert.equal(
+                await calendar
+                    .locator('.uac-day[tabindex="0"]')
+                    .getAttribute('id'),
+                expectedId,
+            );
+        };
 
-    const keyboardHelp = (
-        (await page.locator('#uac-calendar-keyboard-help').textContent()) ?? ''
-    ).trim();
-    assert.ok(keyboardHelp.length > 0);
-    assert.equal(
-        await calendar.locator('.uac-day[tabindex="0"]').count(),
-        1,
-        'Selecting a day must retain a single Tab stop.',
-    );
+        stage = 'focus-initial-day';
+        await chosenButton.scrollIntoViewIfNeeded();
+        await chosenButton.focus();
+        await waitForFocusedDate(chosenDate, 'verify-initial-day-focus');
 
-    return {
-        passed: true,
-        rendered_days: dayCount,
-        tab_stops: 1,
-        selected_date: chosenDate,
-        keyboard_help_present: true,
-        detail_panel_visible: true,
-        modifier_shortcut_preserved: true,
-        movement_checks: movementChecks,
-    };
+        const movementChecks = [];
+        const pressAndCheck = async (key, expectedDate) => {
+            await page.keyboard.press(key);
+            await waitForFocusedDate(expectedDate, 'verify-' + key);
+            movementChecks.push({ key, date: expectedDate });
+        };
+
+        await pressAndCheck(
+            'ArrowDown',
+            shiftCalendarIsoDate(chosenDate, 1),
+        );
+        await pressAndCheck('ArrowUp', chosenDate);
+        await pressAndCheck(
+            'ArrowRight',
+            shiftCalendarIsoDate(chosenDate, 7),
+        );
+        await pressAndCheck('ArrowLeft', chosenDate);
+
+        const weekday = new Date(chosenDate + 'T12:00:00Z').getUTCDay();
+        const saturdayOffset = (weekday + 1) % 7;
+        const weekStart = shiftCalendarIsoDate(chosenDate, -saturdayOffset);
+        await pressAndCheck('Home', weekStart);
+        await pressAndCheck(
+            'End',
+            shiftCalendarIsoDate(weekStart, 6),
+        );
+
+        stage = 'restore-initial-day-focus';
+        await chosenButton.scrollIntoViewIfNeeded();
+        await chosenButton.focus();
+        await waitForFocusedDate(chosenDate, 'verify-restored-initial-day-focus');
+
+        stage = 'modifier-shortcut';
+        await page.keyboard.press('Control+ArrowRight');
+        await waitForFocusedDate(chosenDate, 'verify-modifier-shortcut-focus');
+
+        stage = 'select-day';
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(
+            (id) => {
+                const button = document.getElementById(id);
+                return button?.getAttribute('aria-pressed') === 'true';
+            },
+            chosenId,
+            { timeout: 5000 },
+        );
+
+        stage = 'wait-for-day-details';
+        await page.locator('.uac-detail').waitFor({
+            state: 'visible',
+            timeout: 5000,
+        });
+
+        const keyboardHelp = (
+            (await page.locator('#uac-calendar-keyboard-help').textContent()) ??
+            ''
+        ).trim();
+        assert.ok(keyboardHelp.length > 0);
+        assert.equal(
+            await calendar.locator('.uac-day[tabindex="0"]').count(),
+            1,
+            'Selecting a day must retain a single Tab stop.',
+        );
+
+        return {
+            passed: true,
+            rendered_days: dayCount,
+            tab_stops: 1,
+            selected_date: chosenDate,
+            keyboard_help_present: true,
+            detail_panel_visible: true,
+            modifier_shortcut_preserved: true,
+            dashboard_guide_suppressed_for_fixture: true,
+            movement_checks: movementChecks,
+        };
+    } catch (error) {
+        const diagnostic = await page
+            .evaluate(() => ({
+                active_element: document.activeElement instanceof HTMLElement
+                    ? {
+                          id: document.activeElement.id,
+                          tag: document.activeElement.tagName.toLowerCase(),
+                          text: document.activeElement.innerText?.trim().slice(0, 120) ?? '',
+                      }
+                    : null,
+                open_dialogs: Array.from(
+                    document.querySelectorAll('[role="dialog"][data-state="open"]'),
+                ).map((dialog) => ({
+                    label: dialog.getAttribute('aria-label'),
+                    title: dialog.querySelector('[id]')?.textContent?.trim().slice(0, 120) ?? '',
+                })),
+                tab_stops: Array.from(
+                    document.querySelectorAll('.uac-day[tabindex="0"]'),
+                ).map((element) => element.id),
+                enabled_days: document.querySelectorAll('.uac-day:not(:disabled)').length,
+            }))
+            .catch(() => ({}));
+        const message =
+            error instanceof Error ? error.message : String(error);
+
+        throw new Error(
+            'UAC keyboard acceptance failed at "' +
+                stage +
+                '": ' +
+                message +
+                '; diagnostics=' +
+                JSON.stringify(diagnostic),
+        );
+    }
 }
 
 async function collectViewportState() {
@@ -1109,7 +1194,7 @@ void it(
                             ),
                         ),
                     ),
-                ).sort(),
+                ).sort((left, right) => left.localeCompare(right)),
                 activity_calendar_keyboard_passed: report.pages.filter(
                     ({ activity_calendar_keyboard }) =>
                         activity_calendar_keyboard?.passed === true,
