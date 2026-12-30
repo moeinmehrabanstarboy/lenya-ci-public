@@ -989,7 +989,7 @@ export default function PublicPlans({
                                     کاری، اعضا و شعب است.
                                 </p>
                             </details>
-                            <details className="rounded-xl border p-4">
+                            <details className="lenya-public-plans__faq-item rounded-xl border p-4">
                                 <summary className="cursor-pointer font-semibold">
                                     تخفیف پرداخت سالانه چگونه محاسبه می‌شود؟
                                 </summary>
@@ -1001,7 +1001,7 @@ export default function PublicPlans({
                                     است.
                                 </p>
                             </details>
-                            <details className="rounded-xl border p-4">
+                            <details className="lenya-public-plans__faq-item rounded-xl border p-4">
                                 <summary className="cursor-pointer font-semibold">
                                     مزیت مالی ارتقا به پلن بالاتر چیست؟
                                 </summary>
@@ -1012,7 +1012,7 @@ export default function PublicPlans({
                                     پرداخت سالانه تفاوت دارد.
                                 </p>
                             </details>
-                            <details className="rounded-xl border p-4">
+                            <details className="lenya-public-plans__faq-item rounded-xl border p-4">
                                 <summary className="cursor-pointer font-semibold">
                                     منظور از ثبت و استفاده بدون سقف پلنی چیست؟
                                 </summary>
@@ -1024,7 +1024,7 @@ export default function PublicPlans({
                                     همچنان برقرارند.
                                 </p>
                             </details>
-                            <details className="rounded-xl border p-4">
+                            <details className="lenya-public-plans__faq-item rounded-xl border p-4">
                                 <summary className="cursor-pointer font-semibold">
                                     سهمیه ۳۰ درخواست Flame در پلن شخصی چگونه
                                     است؟
@@ -1036,7 +1036,7 @@ export default function PublicPlans({
                                     تجاری فعلاً سقف پلنی برای Flame وجود ندارد.
                                 </p>
                             </details>
-                            <details className="rounded-xl border p-4">
+                            <details className="lenya-public-plans__faq-item rounded-xl border p-4">
                                 <summary className="cursor-pointer font-semibold">
                                     برای پیشنهاد سازمانی یا گروه حسابداری چه
                                     کنم؟
