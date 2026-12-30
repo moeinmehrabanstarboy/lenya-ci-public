@@ -2035,9 +2035,17 @@ export function AppTopNavigation({
                 {pageContextHeader ? (
                     <div
                         className="lenya-app-nav-context-inner lenya-app-nav-context-inner--page mx-auto w-full max-w-[1680px] px-3 py-2 sm:px-6 xl:px-8"
-                        dir={direction}
+                        dir="ltr"
                     >
-                        <div className="lenya-app-nav-context-start min-w-0">
+                        <div
+                            className="lenya-app-nav-context-end min-w-0"
+                            dir={direction}
+                        >
+                            {pageContextHeader.actions ? (
+                                <div className="lenya-nav-page-actions flex min-w-0 flex-wrap items-center gap-2">
+                                    {pageContextHeader.actions}
+                                </div>
+                            ) : null}
                             <Breadcrumbs
                                 breadcrumbs={breadcrumbs.slice(
                                     0,
@@ -2069,7 +2077,7 @@ export function AppTopNavigation({
                                     )}
                                     <span>
                                         {pageContextHeader.backLabel ??
-                                            translate(locale, 'navigation.back')}
+                                            (direction === 'rtl' ? 'بازگشت' : 'Back')}
                                     </span>
                                 </Link>
                             ) : null}
@@ -2085,12 +2093,10 @@ export function AppTopNavigation({
                             </div>
                         </div>
 
-                        <div className="lenya-app-nav-context-end min-w-0">
-                            {pageContextHeader.actions ? (
-                                <div className="lenya-nav-page-actions flex min-w-0 flex-wrap items-center gap-2">
-                                    {pageContextHeader.actions}
-                                </div>
-                            ) : null}
+                        <div
+                            className="lenya-app-nav-context-start min-w-0"
+                            dir={direction}
+                        >
                             <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
                                 {activeWorkspace && (
                                     <span

@@ -219,3 +219,12 @@ The owner authorized integration of `feature/dashboard-layout-experience` into `
 - The source branch is preserved as a historical audit/recovery ref and is no longer an active workstream.
 - Follow-up changes belong on `development` unless the project owner explicitly assigns another branch.
 - `main` remains untouched.
+
+
+## Owner-assigned compact page-context navigation workstream (2026-12-30)
+
+The project owner explicitly authorized a new isolated workstream on `feature/compact-page-context-navigation`, created from verified `development` HEAD `febcdbd3e09ba840578de3a531d7608b44b1cadd`.
+
+Scope: consolidate authenticated page-level titles, concise descriptions, back navigation and primary page actions into the existing `lenya-app-nav-context` row; preserve the global app shell, tenant/workspace switchers, active workspace indicators, breadcrumbs, route semantics, authorization, page actions and responsive behavior; reclaim duplicated vertical space without removing page content. Introduce a shared opt-in page-context header contract and migrate representative workspace pages (starting with financial balances and fixed assets). Keep ordinary headers intact on pages not yet migrated and provide RTL/LTR, keyboard and reduced-motion support.
+
+Keep all implementation, focused tests and recovery records on `feature/compact-page-context-navigation`. Do not commit to `development` or `main`; do not merge, rebase, cherry-pick, synchronize, or open a PR unless the owner explicitly requests that next step. Preserve all existing branch histories and keep `main` untouched. Maintain `docs/compact-page-context-navigation/DEVELOPMENT_CHECKPOINT.md` and append accurate progress to the root checkpoint after each logical implementation slice.

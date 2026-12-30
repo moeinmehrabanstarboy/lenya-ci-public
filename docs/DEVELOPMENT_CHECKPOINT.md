@@ -12780,3 +12780,16 @@ NaN
 - Manual WAMP/browser acceptance has not been performed.
 - `main` before merge: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 
+
+
+## Compact page-context navigation — implementation and validation (2026-12-30)
+
+- Feature branch: `feature/compact-page-context-navigation`; initial base: `febcdbd3e09ba840578de3a531d7608b44b1cadd`.
+- Initial implementation commit: `4bd63e14f0f90c76e2d74e7339c15cc51d93e92a`.
+- Shared opt-in page-context component, responsive three-zone navigation row, RTL-aware back navigation, and focused frontend contract added.
+- Migrated `resources/js/pages/workspaces/financial-balances/index.tsx` and `resources/js/pages/workspaces/fixed-assets/index.tsx`; fixed-assets scanner action moved to the shared context row, while its accounting policy warning remains in page content.
+- Tests added: `tests/Frontend/DesignSystem/page-context-header.test.mjs`, included in `test:frontend:contracts`.
+- Exact-head CI at initial implementation SHA: Security Audit run `52813069390` passed; Tests run `52813069408`, Operations MySQL `52813069376`, and Scanner Browser `52813069462` were in progress at the last recorded check. No test pass is claimed until completed.
+- No local repository checkout or manual WAMP/browser run was available. Unconverted page headers remain unchanged.
+- `development` independently advanced to `9cb331939f59e8d5744bb94bfe11b4cd28ae6265`; this feature remains isolated and was not synchronized.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR or merge created.

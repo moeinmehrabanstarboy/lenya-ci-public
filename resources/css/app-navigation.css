@@ -1060,6 +1060,7 @@
 .lenya-app-nav-context-inner--page {
     display: grid;
     min-height: 3.75rem;
+    grid-template-areas: "actions heading workspace";
     grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
     align-items: center;
     column-gap: 1rem;
@@ -1067,11 +1068,13 @@
 }
 
 .lenya-app-nav-context-start {
+    grid-area: workspace;
     min-width: 0;
-    justify-self: start;
+    justify-self: end;
 }
 
 .lenya-nav-page-heading {
+    grid-area: heading;
     display: flex;
     min-width: 0;
     max-width: min(46rem, 100%);
@@ -1129,10 +1132,11 @@
 }
 
 .lenya-app-nav-context-end {
+    grid-area: actions;
     display: flex;
     min-width: 0;
     align-items: center;
-    justify-self: end;
+    justify-self: start;
     gap: 0.75rem;
 }
 
@@ -1154,6 +1158,7 @@
     }
 
     .lenya-nav-page-heading {
+        grid-area: auto;
         order: -1;
         width: 100%;
         max-width: 100%;
@@ -1165,6 +1170,17 @@
     .lenya-app-nav-context-end {
         min-width: 0;
         flex: 1 1 0;
+    }
+
+    .lenya-app-nav-context-end {
+        grid-area: auto;
+        order: 1;
+    }
+
+    .lenya-app-nav-context-start {
+        grid-area: auto;
+        order: 2;
+        justify-self: end;
     }
 
     .lenya-app-nav-context-end {
