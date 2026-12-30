@@ -1,7 +1,8 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
-import { useState } from 'react';
 import type { FormEvent } from 'react';
+
+import MediaUploadZone from '@/components/media/media-upload-zone';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -96,7 +97,6 @@ export default function EditWorkspaceBrand({
         variant: 'primary',
         file: null,
     });
-    const [logoInputKey, setLogoInputKey] = useState(0);
 
     function submitBrand(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -170,7 +170,6 @@ export default function EditWorkspaceBrand({
             onSuccess: () => {
                 logoForm.setData('file', null);
                 logoForm.clearErrors();
-                setLogoInputKey((current) => current + 1);
             },
             onError: () => {
                 window.requestAnimationFrame(() => {
@@ -509,18 +508,16 @@ export default function EditWorkspaceBrand({
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="logo-file">
-                                    تصویر لوگو (JPEG، PNG یا WebP · حداکثر ۵
-                                    مگابایت)
+                                    تصویر لوگو (JPEG، PNG یا WebP · حداکثر ۵ مگابایت)
                                 </Label>
-                                <Input
-                                    key={logoInputKey}
+                                <MediaUploadZone
                                     id="logo-file"
-                                    type="file"
+                                    title="لوگوی این نسخه را انتخاب کنید"
+                                    description="فایل را بکشید و اینجا رها کنید یا از دستگاه انتخاب کنید."
                                     accept="image/jpeg,image/png,image/webp"
-                                    required
-                                    onChange={(event) => {
-                                        const selectedFile =
-                                            event.target.files?.[0] ?? null;
+                                    files={logoForm.data.file ? [logoForm.data.file] : []}
+                                    onFilesChange={(files) => {
+                                        const selectedFile = files[0] ?? null;
                                         logoForm.setData('file', selectedFile);
                                         logoForm.clearErrors('file');
 
@@ -529,39 +526,23 @@ export default function EditWorkspaceBrand({
                                         if (selectedFile.size > 5_242_880) {
                                             logoForm.setError(
                                                 'file',
-                                                translate(
-                                                    locale,
-                                                    'brand.upload.tooLarge',
-                                                ),
+                                                translate(locale, 'brand.upload.tooLarge'),
                                             );
                                         } else if (
                                             selectedFile.type &&
-                                            ![
-                                                'image/jpeg',
-                                                'image/png',
-                                                'image/webp',
-                                            ].includes(selectedFile.type)
+                                            !['image/jpeg', 'image/png', 'image/webp'].includes(selectedFile.type)
                                         ) {
                                             logoForm.setError(
                                                 'file',
-                                                translate(
-                                                    locale,
-                                                    'brand.upload.invalidType',
-                                                ),
+                                                translate(locale, 'brand.upload.invalidType'),
                                             );
                                         }
                                     }}
-                                    aria-invalid={Boolean(logoForm.errors.file)}
-                                    aria-describedby={
-                                        logoForm.errors.file
-                                            ? 'logo-file-error'
-                                            : undefined
-                                    }
-                                />
-                                <InputError
-                                    id="logo-file-error"
-                                    role="alert"
-                                    message={logoForm.errors.file}
+                                    maxFiles={1}
+                                    maxSizeBytes={5_242_880}
+                                    disabled={!canManage || logoForm.processing}
+                                    uploading={logoForm.processing}
+                                    error={logoForm.errors.file}
                                 />
                             </div>
                             <Button

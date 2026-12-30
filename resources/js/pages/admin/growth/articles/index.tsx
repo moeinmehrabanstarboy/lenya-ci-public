@@ -24,13 +24,13 @@ import {
     Star,
     Table2,
     Type,
-    Upload,
     WandSparkles,
     Bold,
     type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
+import MediaUploadZone from '@/components/media/media-upload-zone';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -285,6 +285,10 @@ export default function AdminArticlesIndex({
     const [previewOpen, setPreviewOpen] = useState(true);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
+    const [inlineUploadError, setInlineUploadError] = useState<string | null>(null);
+    const [coverUploadError, setCoverUploadError] = useState<string | null>(null);
+    const [inlineUploadFiles, setInlineUploadFiles] = useState<File[]>([]);
+    const [coverUploadFiles, setCoverUploadFiles] = useState<File[]>([]);
     const [historyArticle, setHistoryArticle] = useState<number | null>(null);
     const [historyItems, setHistoryItems] = useState<Revision[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
@@ -298,8 +302,6 @@ export default function AdminArticlesIndex({
     const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string | null>(null);
     const lastAutoSavedDraft = useRef<string | null>(null);
     const bodyRef = useRef<HTMLTextAreaElement>(null);
-    const coverInputRef = useRef<HTMLInputElement>(null);
-    const inlineImageInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (
@@ -489,9 +491,11 @@ export default function AdminArticlesIndex({
         file: File,
         target: 'cover' | 'inline',
         askDetails = true,
-    ) {
+    ): Promise<boolean> {
         setIsUploading(true);
-        setUploadError(null);
+        if (target === 'cover') setCoverUploadError(null);
+        else setInlineUploadError(null);
+
         try {
             const payload = new FormData();
             const altText =
@@ -507,8 +511,7 @@ export default function AdminArticlesIndex({
                 target === 'cover'
                     ? form.data.cover_caption
                     : askDetails
-                      ? (window.prompt('توضیح کوتاه تصویر (اختیاری):', '') ??
-                        '')
+                      ? (window.prompt('توضیح کوتاه تصویر (اختیاری):', '') ?? '')
                       : '';
             payload.append('file', file);
             payload.append('alt_text', altText);
@@ -537,6 +540,7 @@ export default function AdminArticlesIndex({
                         result.message ||
                         'بارگذاری تصویر انجام نشد.',
                 );
+
             const asset: MediaAsset = {
                 id: result.id,
                 original_name: result.original_name,
@@ -558,6 +562,7 @@ export default function AdminArticlesIndex({
                     remove_cover_image: false,
                 }));
                 setExistingCoverUrl(result.preview_url);
+                setCoverUploadFiles([]);
             } else {
                 const markdownAlt = altText.replace(/\]/g, '\\]');
                 const markdownCaption = caption.replace(/"/g, "'");
@@ -571,28 +576,100 @@ export default function AdminArticlesIndex({
                         '")\n\n',
                 );
             }
+            return true;
         } catch (error) {
-            setUploadError(
-                error instanceof Error
-                    ? error.message
-                    : 'بارگذاری تصویر ناموفق بود.',
-            );
+            const message = error instanceof Error
+                ? error.message
+                : 'بارگذاری تصویر ناموفق بود.';
+            if (target === 'cover') setCoverUploadError(message);
+            else setInlineUploadError(message);
+            return false;
         } finally {
             setIsUploading(false);
         }
     }
 
     async function uploadInlineFiles(files: File[]) {
+        setInlineUploadFiles(files);
+        setInlineUploadError(null);
         const supported = files.filter((file) =>
             ['image/jpeg', 'image/png', 'image/webp'].includes(file.type),
         );
-        if (supported.length === 0) {
-            setUploadError('فرمت تصویر باید JPG، PNG یا WebP باشد.');
+
+        if (supported.length !== files.length || supported.length === 0) {
+            setInlineUploadError('فقط تصاویر JPG، PNG یا WebP قابل بارگذاری هستند.');
             return;
         }
 
-        for (const file of supported) {
-            await uploadImage(file, 'inline', supported.length === 1);
+        setIsUploading(true);
+        try {
+            const payload = new FormData();
+            supported.forEach((file) => {
+                payload.append('files[]', file);
+                payload.append('alt_texts[]', form.data.title.trim() || file.name);
+                payload.append('captions[]', '');
+            });
+
+            const csrf = document.querySelector<HTMLMetaElement>(
+                'meta[name="csrf-token"]',
+            )?.content ?? '';
+            const response = await fetch('/admin/growth/articles/media', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: payload,
+            });
+            const result = await response.json() as {
+                assets?: UploadedMedia[];
+                message?: string;
+                errors?: Record<string, string[]>;
+            };
+
+            if (!response.ok || !Array.isArray(result.assets)) {
+                throw new Error(
+                    Object.values(result.errors ?? {}).flat()[0] ||
+                        result.message ||
+                        'بارگذاری تصاویر انجام نشد.',
+                );
+            }
+
+            const uploadedAssets = result.assets;
+            const nextAssets: MediaAsset[] = uploadedAssets.map((asset) => ({
+                id: asset.id,
+                original_name: asset.original_name,
+                mime_type: asset.mime_type,
+                alt_text: asset.alt_text,
+                caption: asset.caption,
+                preview_url: asset.preview_url,
+            }));
+
+            setMediaAssets((current) => [
+                ...nextAssets,
+                ...current.filter(
+                    (item) => !nextAssets.some((asset) => asset.id === item.id),
+                ),
+            ]);
+
+            const markdown = uploadedAssets.map((asset) => {
+                const markdownAlt = (asset.alt_text || asset.original_name).replace(/\]/g, '\\]');
+                const markdownCaption = (asset.caption || '').replace(/"/g, "'");
+                return '\n\n![' + markdownAlt + '](' + asset.public_url + ' "' + markdownCaption + '")\n\n';
+            }).join('');
+
+            insertText(markdown);
+            setInlineUploadFiles([]);
+        } catch (error) {
+            setInlineUploadError(
+                error instanceof Error
+                    ? error.message
+                    : 'بارگذاری تصاویر ناموفق بود.',
+            );
+        } finally {
+            setIsUploading(false);
         }
     }
 
@@ -1182,18 +1259,26 @@ export default function AdminArticlesIndex({
                                                 <Plus className="size-3.5" />{' '}
                                                 CTA
                                             </Button>
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                disabled={isUploading}
-                                                onClick={() =>
-                                                    inlineImageInputRef.current?.click()
-                                                }
-                                            >
-                                                <ImagePlus className="size-3.5" />{' '}
-                                                تصویر
-                                            </Button>
+<div className="min-w-[min(100%,19rem)] max-w-full flex-1">
+                                                <MediaUploadZone
+                                                    id="article-inline-media-upload"
+                                                    title="افزودن تصویر به متن"
+                                                    description="چند تصویر را هم‌زمان انتخاب کنید یا اینجا رها کنید."
+                                                    accept="image/jpeg,image/png,image/webp"
+                                                    multiple
+                                                    maxFiles={20}
+                                                    files={inlineUploadFiles}
+                                                    onFilesChange={(files) => {
+                                                        setInlineUploadFiles(files);
+                                                        setInlineUploadError(null);
+                                                        if (files.length) void uploadInlineFiles(files);
+                                                    }}
+                                                    uploading={isUploading}
+                                                    error={inlineUploadError}
+                                                    onRetry={() => void uploadInlineFiles(inlineUploadFiles)}
+                                                    compact
+                                                />
+                                            </div>
                                             <Button
                                                 type="button"
                                                 size="sm"
@@ -1211,25 +1296,6 @@ export default function AdminArticlesIndex({
                                                 <ImagePlus className="size-3.5" />{' '}
                                                 کتابخانه رسانه
                                             </Button>
-                                            <input
-                                                ref={inlineImageInputRef}
-                                                type="file"
-                                                accept="image/jpeg,image/png,image/webp"
-                                                multiple
-                                                className="hidden"
-                                                onChange={(event) => {
-                                                    const files = Array.from(
-                                                        event.currentTarget
-                                                            .files ?? [],
-                                                    );
-                                                    if (files.length)
-                                                        void uploadInlineFiles(
-                                                            files,
-                                                        );
-                                                    event.currentTarget.value =
-                                                        '';
-                                                }}
-                                            />
                                         </div>
                                     </div>
                                     {mediaLibraryOpen && (
@@ -1381,11 +1447,6 @@ export default function AdminArticlesIndex({
                                             نویسه
                                         </span>
                                     </div>
-                                    {isUploading && (
-                                        <p className="text-xs text-primary">
-                                            در حال بارگذاری و آماده‌سازی رسانه...
-                                        </p>
-                                    )}
                                     {uploadError && (
                                         <p
                                             role="alert"
@@ -1462,35 +1523,27 @@ export default function AdminArticlesIndex({
                                                 ))}
                                             </select>
                                         </label>
-                                        <div className="flex items-end gap-2">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                disabled={isUploading}
-                                                onClick={() =>
-                                                    coverInputRef.current?.click()
-                                                }
-                                            >
-                                                <Upload className="ml-2 size-4" />{' '}
-                                                بارگذاری تصویر
-                                            </Button>
-                                            <input
-                                                ref={coverInputRef}
-                                                type="file"
+<div className="flex min-w-0 items-end">
+                                            <MediaUploadZone
+                                                id="article-cover-media-upload"
+                                                title="تصویر شاخص را انتخاب کنید"
+                                                description="برای هر مقاله یک تصویر جلد انتخاب می‌شود."
                                                 accept="image/jpeg,image/png,image/webp"
-                                                className="hidden"
-                                                onChange={(event) => {
-                                                    const file =
-                                                        event.currentTarget
-                                                            .files?.[0];
-                                                    if (file)
-                                                        void uploadImage(
-                                                            file,
-                                                            'cover',
-                                                        );
-                                                    event.currentTarget.value =
-                                                        '';
+                                                files={coverUploadFiles}
+                                                onFilesChange={(files) => {
+                                                    setCoverUploadFiles(files.slice(0, 1));
+                                                    setCoverUploadError(null);
+                                                    if (files[0]) void uploadImage(files[0], 'cover', false);
                                                 }}
+                                                maxFiles={1}
+                                                maxSizeBytes={10 * 1024 * 1024}
+                                                uploading={isUploading}
+                                                error={coverUploadError}
+                                                onRetry={() => {
+                                                    const file = coverUploadFiles[0];
+                                                    if (file) void uploadImage(file, 'cover', false);
+                                                }}
+                                                compact
                                             />
                                         </div>
                                     </div>

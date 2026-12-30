@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import MediaUploadZone from '@/components/media/media-upload-zone';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 type MediaAsset = {
@@ -39,7 +40,7 @@ function formatMiB(bytes: number): string {
 
 export default function GrowthMedia({ assets, storageQuota }: Props) {
     const form = useForm({
-        file: null as File | null,
+        files: [] as File[],
         alt_text: '',
         caption: '',
         retention_days: '365',
@@ -183,30 +184,29 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                     <div className="md:col-span-2">
                         <h2 className="font-black">افزودن رسانه</h2>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            JPG، PNG، WebP یا PDF تا ۱۰ مگابایت؛ فایل‌ها در فضای
-                            خصوصی ذخیره می‌شوند و URL عمومی ندارند.
+                            حداکثر ۲۰ فایل JPG، PNG، WebP یا PDF (هرکدام تا ۱۰ مگابایت)؛ فایل‌ها در فضای خصوصی ذخیره می‌شوند و URL عمومی ندارند.
                         </p>
                     </div>
-                    <label className="grid gap-2 text-sm md:col-span-2">
-                        فایل
-                        <input
-                            required
-                            type="file"
+                    <div className="md:col-span-2">
+                        <MediaUploadZone
+                            id="growth-media-upload"
+                            title="رسانه‌ها را به فضای لنیا اضافه کنید"
+                            description="چند تصویر یا فایل PDF را هم‌زمان انتخاب کنید یا به این کادر بکشید."
                             accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
-                            onChange={(event) =>
-                                form.setData(
-                                    'file',
-                                    event.target.files?.[0] ?? null,
-                                )
+                            multiple
+                            maxFiles={20}
+                            maxSizeBytes={10 * 1024 * 1024}
+                            files={form.data.files}
+                            onFilesChange={(files) => form.setData('files', files)}
+                            uploading={form.processing}
+                            progress={form.progress?.percentage ?? null}
+                            error={
+                                form.errors.files ||
+                                form.errors['files.0'] ||
+                                form.errors.file
                             }
-                            className="rounded-lg border bg-background p-3"
                         />
-                        {form.errors.file && (
-                            <span className="text-xs text-rose-700 dark:text-rose-400">
-                                {form.errors.file}
-                            </span>
-                        )}
-                    </label>
+                    </div>
                     <label className="grid gap-1 text-sm">
                         متن جایگزین (Alt)
                         <input
@@ -249,7 +249,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                     </label>
                     <div className="md:col-span-2">
                         <button
-                            disabled={form.processing || !form.data.file}
+                            disabled={form.processing || form.data.files.length === 0}
                             className="rounded-lg bg-primary px-6 py-3 font-bold text-primary-foreground disabled:opacity-40"
                         >
                             ذخیره خصوصی رسانه
@@ -271,7 +271,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                         {assets.data.map((asset) => (
                             <article
                                 key={asset.id}
-                                className="space-y-3 rounded-2xl border bg-card p-4"
+                                className="media-library-card space-y-3 rounded-2xl border bg-card p-4"
                             >
                                 {asset.preview_url && (
                                     <img
