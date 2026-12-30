@@ -393,6 +393,22 @@ class RecordAuditEvent
         int $subjectId,
         array $metadata = [],
     ): void {
+        // Always start a transaction before validating the persisted actor. Without
+        // this boundary standalone callers could pass the disabled-account check
+        // before any row lock was held, then write an attributed audit event later.
+        DB::transaction(function () use ($tenant, $workspace, $actor, $eventKey, $subjectId, $metadata): void {
+            $this->record($tenant, $workspace, $actor, $eventKey, $subjectId, $metadata);
+        });
+    }
+
+    private function record(
+        Tenant $tenant,
+        Workspace $workspace,
+        ?User $actor,
+        string $eventKey,
+        int $subjectId,
+        array $metadata = [],
+    ): void {
         $subjectType = self::SUBJECT_TYPES[$eventKey]
             ?? throw new InvalidArgumentException('Unsupported audit event.');
 

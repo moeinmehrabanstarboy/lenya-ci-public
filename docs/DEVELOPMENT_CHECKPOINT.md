@@ -4215,3 +4215,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - This change is new implementation/test code and requires fresh exact-head industry, security, full MySQL and general test workflows. No local PHP, Composer, Node, MySQL, WAMP or browser test was run.
 - Governance: `development=628393ea5d4c49da0f6e5c6e62bedee101c27026`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. PR #174 remains open, Draft, unmerged; no merge, rebase or force-push.
 - Next: inspect exact-head CI for this change; fix only reproducible regressions. Owner WAMP/browser RTL, responsive, keyboard/focus/accessibility acceptance; official manual/edition/kit research; and approved legal/accounting/privacy/provider contracts remain outstanding.
+
+
+## Audit actor validation transaction boundary — 2026-12-30
+
+- Security review found that RecordAuditEvent::execute only opened a transaction for the final insert. Standalone callers therefore validated users.disabled_at and active tenant_user membership before the service's transaction, so the conditional lockForUpdate checks were not protecting actor-state validation against concurrent disable/revocation.
+- Wrapped the complete audit operation in a transaction before actor/workspace/subject validation. Persisted actor and Tenant membership checks now run under row locks for standalone calls and callers already inside a transaction; append-only event insertion and activity recording remain atomic.
+- Added test_standalone_audit_writer_checks_actor_inside_a_transaction, which observes the actor lookup transaction level and asserts that a successful audit is still persisted.
+- Exact-head baseline 4b3e9fd54e68697467ed5aad35f435737fd56c30: security-audit SUCCESS; Industry SQLite and MySQL specialist tests/migration rollback-reapply SUCCESS; PHP/static, frontend contract, OpenAPI and production build SUCCESS; full Operations MySQL suite SUCCESS. General tests workflow was still running its full SQLite suite at last inspection.
+- This follow-up requires fresh exact-head CI. No local PHP/Composer/Node/MySQL/WAMP/browser tests are available in this session.
+- Governance: latest observed development=6f9f849ec9f81048449f35a1eae55e84869a4229; main=0339f608ea3055254128e7008210a1311838a14d. Neither branch was changed. PR #174 remains open, Draft, unmerged; branch comparison remains diverged (2,120 ahead / 4,744 behind). No merge, rebase or force-push.
+- Remaining owner-side release gates: WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance; official manufacturer manual and edition/kit eligibility confirmation; and approved legal/accounting/privacy/provider contracts. This branch is not declared fully vendor-parity complete.

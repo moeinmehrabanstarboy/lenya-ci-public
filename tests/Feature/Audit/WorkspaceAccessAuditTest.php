@@ -17,6 +17,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -208,6 +209,44 @@ class WorkspaceAccessAuditTest extends TestCase
         $this->assertDatabaseHas('audit_events', [
             'id' => $eventId,
             'actor_user_id' => null,
+            'event_key' => 'workspace.member.added',
+        ]);
+    }
+
+    public function test_standalone_audit_writer_checks_actor_inside_a_transaction(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $accountLookupTransactionLevel = null;
+
+        DB::listen(static function (QueryExecuted $query) use (&$accountLookupTransactionLevel): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                str_contains($sql, 'users')
+                && str_contains($sql, 'disabled_at')
+                && str_contains($sql, 'email')
+            ) {
+                $accountLookupTransactionLevel = DB::transactionLevel();
+            }
+        });
+
+        app(RecordAuditEvent::class)->execute(
+            $tenant,
+            $workspace,
+            $owner,
+            'workspace.member.added',
+            (int) $owner->getKey(),
+            ['role' => 'owner', 'status' => 'active'],
+        );
+
+        $this->assertNotNull($accountLookupTransactionLevel);
+        $this->assertGreaterThan(0, $accountLookupTransactionLevel);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'actor_user_id' => $owner->getKey(),
             'event_key' => 'workspace.member.added',
         ]);
     }

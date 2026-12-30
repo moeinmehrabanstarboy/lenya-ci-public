@@ -3522,3 +3522,14 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Automatic expiry is evaluated before the response-account guard. Expiry remains a system transition, records an append-only audit event with null actor, and can complete even after the recipient's Tenant membership is revoked and account disabled.
 - Regressions: `test_disabled_account_cannot_decline_workspace_ownership_transfer`; `test_expired_ownership_transfer_is_system_audited_after_recipient_access_is_revoked`.
 - Local test execution is unavailable. Exact-head GitHub Actions must validate the service and test changes.
+
+
+## Audit actor validation transaction boundary — 2026-12-30
+
+- Security review found that RecordAuditEvent::execute only opened a transaction for the final insert. Standalone callers therefore validated users.disabled_at and active tenant_user membership before the service's transaction, so the conditional lockForUpdate checks were not protecting actor-state validation against concurrent disable/revocation.
+- Wrapped the complete audit operation in a transaction before actor/workspace/subject validation. Persisted actor and Tenant membership checks now run under row locks for standalone calls and callers already inside a transaction; append-only event insertion and activity recording remain atomic.
+- Added test_standalone_audit_writer_checks_actor_inside_a_transaction, which observes the actor lookup transaction level and asserts that a successful audit is still persisted.
+- Exact-head baseline 4b3e9fd54e68697467ed5aad35f435737fd56c30: security-audit SUCCESS; Industry SQLite and MySQL specialist tests/migration rollback-reapply SUCCESS; PHP/static, frontend contract, OpenAPI and production build SUCCESS; full Operations MySQL suite SUCCESS. General tests workflow was still running its full SQLite suite at last inspection.
+- This follow-up requires fresh exact-head CI. No local PHP/Composer/Node/MySQL/WAMP/browser tests are available in this session.
+- Governance: latest observed development=6f9f849ec9f81048449f35a1eae55e84869a4229; main=0339f608ea3055254128e7008210a1311838a14d. Neither branch was changed. PR #174 remains open, Draft, unmerged; branch comparison remains diverged (2,120 ahead / 4,744 behind). No merge, rebase or force-push.
+- Remaining owner-side release gates: WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance; official manufacturer manual and edition/kit eligibility confirmation; and approved legal/accounting/privacy/provider contracts. This branch is not declared fully vendor-parity complete.

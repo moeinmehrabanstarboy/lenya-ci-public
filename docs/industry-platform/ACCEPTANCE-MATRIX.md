@@ -563,3 +563,10 @@ Release acceptance remains open for owner WAMP/browser RTL and responsive review
 | Disabled recipient attempts to decline a still-pending transfer | Deny from the persisted locked account row; leave transfer pending; do not emit a decline event; preserve ownership roles. | `test_disabled_account_cannot_decline_workspace_ownership_transfer` |
 | Recipient is disabled and Tenant membership revoked before request expiry | On expiry, perform a system cancellation/expiry transition with null audit actor; do not attribute cleanup to the revoked recipient or change ownership. | `test_expired_ownership_transfer_is_system_audited_after_recipient_access_is_revoked` |
 
+
+
+### Audit actor concurrency
+
+| Scenario | Required behavior | Regression |
+|---|---|---|
+| Standalone audit write (no caller-owned transaction) | Validate the persisted actor and active Tenant membership inside the same transaction that protects the audit write; prevent concurrent disable/revocation from racing between validation and insert. | test_standalone_audit_writer_checks_actor_inside_a_transaction |
