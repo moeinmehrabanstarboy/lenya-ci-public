@@ -234,8 +234,10 @@ class ReverseFinancialTransaction
                         (int) $lockedWorkspace->getKey(),
                         $original,
                     )) {
-                    // Only the exact bank transaction linked to this settled
-                    // cheque payment is bypassed. All ordinary matches stay immutable.
+                    // A single-cheque reconciliation uses the historic bank
+                    // transaction's matched ledger pointer instead of allocation
+                    // rows. The dedicated cheque reversal keeps that bank match
+                    // immutable while reversing the underlying payment.
                     continue;
                 }
 
@@ -416,13 +418,6 @@ class ReverseFinancialTransaction
         });
     }
 
-    /**
-     * A single-cheque bank match points directly at its payable/receivable
-     * payment journal entry. Only treat that matched bank row as historical
-     * cheque evidence when the exact payment, cheque event, account, reference,
-     * currency, amount and direction all agree. Ordinary bank matches remain
-     * protected from journal-only reversal.
-     */
     private function isChequeSettlementBankMatch(
         int $tenantId,
         int $workspaceId,
