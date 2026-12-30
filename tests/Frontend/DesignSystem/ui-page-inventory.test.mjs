@@ -642,6 +642,20 @@ await test('UX131 keyboard acceptance resolves associated labels and requires ac
         ),
     );
     assert.ok(browserHarness.includes('requiresAccessibleName'));
+    assert.ok(browserHarness.includes("requestUrl.hostname === 'fonts.googleapis.com'"));
+    assert.ok(browserHarness.includes("contentType: 'text/css'"));
+    assert.ok(browserHarness.includes('const maxTabStops = Math.min(focusableCount, 6);'));
+    assert.ok(browserHarness.includes('{ timeout: 720_000 }'));
+
+    const labelledByIndex = browserHarness.indexOf('labelledBy ||');
+    const ariaLabelIndex = browserHarness.indexOf(
+        "active.getAttribute('aria-label')?.trim()",
+    );
+
+    assert.ok(
+        labelledByIndex >= 0 && labelledByIndex < ariaLabelIndex,
+        'aria-labelledby must have precedence over aria-label when deriving accessible names.',
+    );
 });
 
 await test('UX131 contrast and keyboard-scroll fixes remain in the shared page sources', () => {
