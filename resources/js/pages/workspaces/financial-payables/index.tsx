@@ -775,32 +775,69 @@ export default function FinancialPayablesPage() {
 
     function reverseSupplierCreditNote(item: Payable, creditNote: SupplierCreditNote) {
         const reason = (supplierCreditNoteReversalReasons[creditNote.id] ?? '').trim();
+        if (reason.length < 5 || reason.length > 500) {
             setNotice('برای برگشت اعتبار تأمین‌کننده، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.');
+            return;
+        }
         if (busy !== null) return;
+
         const previous = supplierCreditNoteReversalAttempts.current[creditNote.id];
         const idempotencyKey = previous?.reason === reason
             ? previous.idempotencyKey
             : requestKey();
         supplierCreditNoteReversalAttempts.current[creditNote.id] = { reason, idempotencyKey };
         setBusy(item.id);
+
+        router.post(
             '/workspaces/' + props.workspace.id +
                 '/financial-payables/' + item.id +
                 '/credit-notes/' + creditNote.id + '/reverse',
+            { reason, idempotency_key: idempotencyKey },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
                     delete supplierCreditNoteReversalAttempts.current[creditNote.id];
                     setSupplierCreditNoteReversalReasons((current) => ({ ...current, [creditNote.id]: '' }));
                     setNotice('اعتبار تأمین‌کننده برگشت داده شد و مانده پرداختنی بازیابی شد.');
+                },
                 onError: () => setNotice('برگشت اعتبار انجام نشد؛ وضعیت سند، دوره حسابداری و مجوز مالی را بررسی کنید.'),
                 onFinish: () => setBusy(null),
+            },
+        );
+    }
+
     function reversePayment(item: Payable, payment: Payment) {
+        const reason = (reversalReasons[payment.id] ?? '').trim();
+        if (reason.length < 5 || reason.length > 500) {
             setNotice('برای برگشت پرداخت، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.');
+            return;
+        }
+        if (busy !== null) return;
+
         const previous = reversalAttempts.current[payment.id];
         const idempotencyKey =
             previous?.reason === reason ? previous.idempotencyKey : requestKey();
         reversalAttempts.current[payment.id] = { reason, idempotencyKey };
+        setBusy(item.id);
+
+        router.post(
+            '/workspaces/' + props.workspace.id +
+                '/financial-payables/' + item.id +
                 '/payments/' + payment.id + '/reverse',
+            { reason, idempotency_key: idempotencyKey },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete reversalAttempts.current[payment.id];
                     setReversalReasons((current) => ({ ...current, [payment.id]: '' }));
                     setNotice('برگشت پرداخت ' + item.number + ' در دفترکل ثبت شد.');
+                },
                 onError: () => setNotice('برگشت پرداخت انجام نشد؛ وضعیت سند و مجوز مالی را بررسی کنید.'),
+                onFinish: () => setBusy(null),
+            },
+        );
+    }
+
     return (
         <>
             <Head title={'حساب‌های پرداختنی | ' + props.workspace.name} />
