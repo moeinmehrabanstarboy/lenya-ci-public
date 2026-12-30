@@ -58,6 +58,64 @@ class WorkspaceOwnershipTransferTest extends TestCase
         );
     }
 
+    public function test_disabled_account_cannot_decline_workspace_ownership_transfer(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        app(ProvisionPersonalTenant::class)->execute($recipient);
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        DB::table('users')
+            ->where('id', $recipient->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($recipient->disabled_at, 'The fixture intentionally retains a stale authenticated User instance.');
+
+        try {
+            app(RespondToWorkspaceOwnershipTransfer::class)->execute(
+                $transfer,
+                $tenant,
+                $recipient,
+                false,
+            );
+            $this->fail('A disabled account must not respond to a pending ownership transfer.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'status' => 'pending',
+            ]);
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'workspace.ownership_transfer.declined',
+                'subject_id' => $transfer->getKey(),
+            ]);
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+        }
+    }
+
     public function test_inactive_tenant_member_cannot_accept_workspace_ownership_transfer(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
@@ -623,7 +681,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
         $this->travelBack();
     }
 
-    public function test_expired_ownership_transfer_is_system_audited_after_recipient_membership_is_revoked(): void
+    public function test_expired_ownership_transfer_is_system_audited_after_recipient_access_is_revoked(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
         $recipient = User::factory()->create();
@@ -647,6 +705,11 @@ class WorkspaceOwnershipTransferTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $recipient->getKey())
             ->update(['status' => 'inactive']);
+        DB::table('users')
+            ->where('id', $recipient->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($recipient->disabled_at, 'The fixture intentionally retains a stale recipient User instance.');
 
         $this->travel(4)->days();
 

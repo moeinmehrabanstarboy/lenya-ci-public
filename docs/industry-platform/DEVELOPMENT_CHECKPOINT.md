@@ -3515,3 +3515,10 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - No local PHP, Composer, Node, MySQL, WAMP or browser test execution was performed; all test evidence is from GitHub Actions.
 - Governance: development remains 628393ea5d4c49da0f6e5c6e62bedee101c27026; main remains 0339f608ea3055254128e7008210a1311838a14. Neither was modified. PR #174 remains open, Draft, unmerged, and mergeable=false. Last compare with development showed 2,114 commits ahead / 4,740 behind; no merge, rebase or force-push.
 - Next: collect 5472e812 full MySQL, full SQLite and Industry validation results; fix only confirmed failures. Owner WAMP/browser RTL, responsive, keyboard/focus/accessibility acceptance; official manual/edition/kit confirmation; and approved legal/accounting/privacy/provider policy remain outstanding.
+
+## Disabled ownership-transfer response acceptance — 2026-12-30
+
+- A recipient must have an active persisted account to accept **or decline** a pending Workspace ownership transfer. The service re-reads and locks the user row; stale authenticated User state cannot authorize a response.
+- Automatic expiry is evaluated before the response-account guard. Expiry remains a system transition, records an append-only audit event with null actor, and can complete even after the recipient's Tenant membership is revoked and account disabled.
+- Regressions: `test_disabled_account_cannot_decline_workspace_ownership_transfer`; `test_expired_ownership_transfer_is_system_audited_after_recipient_access_is_revoked`.
+- Local test execution is unavailable. Exact-head GitHub Actions must validate the service and test changes.

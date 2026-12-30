@@ -554,3 +554,12 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 Only completed SUCCESS checks above are counted as passes. The full MySQL and general suite must not be reported as successful until their own exact-head workflows complete successfully. Local PHP/Composer/Node/MySQL/WAMP/browser tests were not run in this session.
 
 Release acceptance remains open for owner WAMP/browser RTL and responsive review, keyboard/focus and accessibility walkthrough, official manufacturer manuals and edition/kit eligibility, and owner-approved legal/accounting/privacy/retention/provider contracts. This branch is not declared fully vendor-parity complete. PR #174 remains Draft and unmerged.
+
+
+## Workspace ownership-transfer response identity and expiry
+
+| Scenario | Required behavior | Regression |
+|---|---|---|
+| Disabled recipient attempts to decline a still-pending transfer | Deny from the persisted locked account row; leave transfer pending; do not emit a decline event; preserve ownership roles. | `test_disabled_account_cannot_decline_workspace_ownership_transfer` |
+| Recipient is disabled and Tenant membership revoked before request expiry | On expiry, perform a system cancellation/expiry transition with null audit actor; do not attribute cleanup to the revoked recipient or change ownership. | `test_expired_ownership_transfer_is_system_audited_after_recipient_access_is_revoked` |
+
