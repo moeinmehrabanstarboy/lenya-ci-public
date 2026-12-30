@@ -12269,3 +12269,27 @@ NaN
 3. Run real screen-reader acceptance (NVDA/VoiceOver/TalkBack) with a human tester; do not infer manual acceptance from automated Axe or DOM tests.
 4. Continue checking for other real media upload entry points before declaring the unified rollout complete.
 5. Present the branch for owner review. Wait for explicit permission before any sync/rebase/PR/merge action.
+
+
+## Lenya Media Upload Experience — verification update (2026-12-30)
+
+- Latest code head before this checkpoint commit: `891ab1cd15e533bf6ddbb49845bd7b51ddb0c0f3`.
+- Branch comparison snapshot: `development` = `c7fd5b59ebac9e8bdcaf0244ff097be2da062822`; workstream branch is 8 commits ahead and 30 behind. It remains intentionally isolated; no sync/rebase/cherry-pick/merge/PR was performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Follow-up code commit `891ab1cd15e533bf6ddbb49845bd7b51ddb0c0f3`: preserve the original required-file behavior for workspace logos, surface indexed `files.N` errors from batch upload, and clarify that Growth metadata fields apply to every selected asset.
+- A media-scope review confirms the actual image/media upload surfaces in the UI are Growth Media Library, Growth article inline/cover images, and Workspace branding logos. Profile avatars are selected from preset assets, not uploaded; bank CSV import is a data-import flow, not a media upload, and remains outside this visual component.
+
+### Latest automated checks
+
+- `security-audit` for current code head `891ab1c`: **success**, run `52776229551`.
+- `tests` for current code head `891ab1c`: **in progress**, run `52776229546`; full SQLite PHPUnit suite is running. No final result is claimed.
+- MySQL 8.4 run `52775738568` for code head `9645732`: **in progress**, running complete Laravel suite. The later `891ab1c` changes after that commit are front-end only; PHP upload backend is identical.
+- The previous full SQLite run `52775303659` for code head `487b181` executed 2,410 tests / 27,901 assertions, with 4 errors, 1 failure and 37 skipped. The 4 errors were missing EUR/USD and JPY/USD rates in unrelated Financial/Cheque and Operations payment tests; the 1 failure was unrelated FEFO partial-return inventory traceability. These files are not changed by this workstream, and the run does not establish whether those failures pre-existed on the current development branch.
+- In that earlier run, Node frontend contracts reported 11/11 pass and no front-end test failures. Exact-head test run for `891ab1c` is still in progress.
+- No local browser, real device, or screen-reader acceptance has been run.
+
+### Scope and remaining work
+
+- Shared uploader is integrated into all identified user-facing image/media upload flows.
+- Pending: finish current SQLite/MySQL CI, verify new uploader tests on the latest code head, inspect browser rendering/keyboard/reduced-motion/RTL/LTR/responsive behavior, and obtain manual screen-reader acceptance.
+- Do not modify unrelated Financial/Operations failures in this branch. No merge or PR without explicit owner approval.
