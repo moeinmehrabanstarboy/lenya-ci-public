@@ -249,7 +249,7 @@ function WorkspaceGroup({
                 ? moved
                     ? [
                           {
-                              transform: \`translate3d(\${deltaX}px, \${deltaY}px, 0)\`,
+                              transform: `translate3d(${deltaX}px, ${deltaY}px, 0)`,
                           },
                           { transform: 'translate3d(0, 0, 0)' },
                       ]
