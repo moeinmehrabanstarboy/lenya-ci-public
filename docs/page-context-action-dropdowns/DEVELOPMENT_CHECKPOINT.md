@@ -57,3 +57,15 @@ All dynamically registered `PageContextHeader.actions` now render through `PageC
 
 ## Next action
 Poll exact-final-head Tests, Security Audit and Operations MySQL workflows. Fix only verified regressions. Keep this feature branch isolated, with no PR or merge until separately authorized.
+
+
+## Live reconciliation and CI refresh — 2026-12-30
+
+- Current isolated branch head before this checkpoint refresh: `fc5615ca2582574841584e3b00067e34b1da4044`; latest implementation/test commit: `0f15314dd89f1716d74254e028e1f7330021cdd6`.
+- `development` advanced from the task base by one commit to `1bdb5a39c103f70135acaf0d576c3a093610b615` (`fix(finance): capture settlement snapshot and align FX fixture`). That commit changes only `app/Services/Financial/FinancialDocumentService.php` and `tests/Feature/Financial/ChequeManagementTest.php`; neither overlaps the feature's changed files.
+- Branch comparison after that movement: feature branch 15 commits ahead / 1 behind `development`. No rebase, merge, cherry-pick or synchronization was performed; the task-specific branch remains isolated by design.
+- Exact implementation-head GitHub Actions:
+  - Security Audit run `52828153455`: **success**.
+  - Operations MySQL run `52828153377`: **in progress**; migrations were running at the latest poll.
+  - Tests run `52828153344`: **pending**; no test result is claimed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
