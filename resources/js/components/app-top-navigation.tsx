@@ -2082,7 +2082,10 @@ export function AppTopNavigation({
                                 </Link>
                             ) : null}
                             <div className="lenya-nav-page-heading-copy min-w-0">
-                                <h1 className="lenya-nav-page-heading-title">
+                                <h1
+                                    data-lenya-tour-target={pageContextHeader.dataTourTarget}
+                                    className="lenya-nav-page-heading-title"
+                                >
                                     {pageContextHeader.title}
                                 </h1>
                                 {pageContextHeader.description ? (

@@ -18,6 +18,7 @@ export type PageContextHeaderConfig = {
     description?: ReactNode;
     backHref?: string;
     backLabel?: string;
+    dataTourTarget?: string;
     actions?: ReactNode;
 };
 
@@ -92,6 +93,7 @@ export function PageContextHeader({
     description,
     backHref,
     backLabel,
+    dataTourTarget,
     actions,
 }: PageContextHeaderConfig) {
     const context = useContext(PageContextHeaderContext);
@@ -129,7 +131,10 @@ export function PageContextHeader({
             ) : null}
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight">
+                    <h1
+                        data-lenya-tour-target={dataTourTarget}
+                        className="text-2xl font-bold tracking-tight"
+                    >
                         {title}
                     </h1>
                     {description ? (

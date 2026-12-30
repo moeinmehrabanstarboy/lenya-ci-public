@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Wallet } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -10,6 +10,7 @@ import { formatCurrencyAmountInLocale } from '@/lib/finance';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { PageContextHeader } from '@/components/page-context-header';
 
 type Branch = { id: number; name: string };
 
@@ -93,61 +94,51 @@ export default function WorkspaceFinancialReport({
             />
             <div
                 dir={direction}
-                className="workspace-command-page workspace-command-page--reports financial-command-page financial-command-page--reports mx-auto max-w-6xl space-y-6 p-4 md:p-8"
+                className="workspace-command-page workspace-command-page--reports financial-command-page financial-command-page--reports mx-auto max-w-6xl space-y-5 px-4 pt-3 pb-4 md:px-8 md:pt-5 md:pb-8"
             >
-                <header>
-                    <Link
-                        href={'/workspaces/' + workspace.id + '/ledger'}
-                        className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        {direction === 'rtl' ? (
-                            <ArrowRight aria-hidden="true" className="size-4" />
-                        ) : (
-                            <ArrowLeft aria-hidden="true" className="size-4" />
-                        )}
-                        {translate(
-                            locale,
-                            'workspace.financialReport.backToLedger',
-                        )}
-                    </Link>
-                    <h1
-                        data-lenya-tour-target="financial-reports-overview"
-                        className="text-2xl font-bold"
-                    >
-                        {translate(locale, 'workspace.financialReport.heading')}
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {translate(
-                            locale,
-                            'workspace.financialReport.description',
-                            {
-                                name: workspace.name,
-                            },
-                        )}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-4">
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/budgets'}
-                            className="inline-flex text-sm text-primary hover:underline"
-                        >
-                            {translate(
-                                locale,
-                                'workspace.financialReport.manageBudgets',
-                            )}
-                        </Link>
-                        <Link
-                            href={
-                                '/workspaces/' + workspace.id + '/fixed-assets'
-                            }
-                            className="inline-flex text-sm text-primary hover:underline"
-                        >
-                            {translate(
-                                locale,
-                                'workspace.financialReport.manageFixedAssets',
-                            )}
-                        </Link>
-                    </div>
-                </header>
+                <PageContextHeader
+                    title={translate(
+                        locale,
+                        'workspace.financialReport.heading',
+                    )}
+                    description={translate(
+                        locale,
+                        'workspace.financialReport.description',
+                        { name: workspace.name },
+                    )}
+                    backHref={'/workspaces/' + workspace.id + '/ledger'}
+                    backLabel={translate(
+                        locale,
+                        'workspace.financialReport.backToLedger',
+                    )}
+                    dataTourTarget="financial-reports-overview"
+                    actions={
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                                href={'/workspaces/' + workspace.id + '/budgets'}
+                                className="inline-flex min-h-10 items-center rounded-xl border px-3 text-sm font-semibold text-primary transition hover:bg-muted"
+                            >
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.manageBudgets',
+                                )}
+                            </Link>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/fixed-assets'
+                                }
+                                className="inline-flex min-h-10 items-center rounded-xl border px-3 text-sm font-semibold text-primary transition hover:bg-muted"
+                            >
+                                {translate(
+                                    locale,
+                                    'workspace.financialReport.manageFixedAssets',
+                                )}
+                            </Link>
+                        </div>
+                    }
+                />
 
                 <BusinessTaskSection
                     className="financial-report-filters-card"

@@ -10,6 +10,7 @@ import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { PageContextHeader } from '@/components/page-context-header';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import {
     clearFinancialPaymentReversalAttempt,
@@ -771,24 +772,18 @@ export default function FinancialReceivablesPage() {
             <Head title={'حساب‌های دریافتنی ـ ' + props.workspace.name} />
             <div
                 dir="rtl"
-                className="financial-command-page financial-command-page--receivables mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+                className="financial-command-page financial-command-page--receivables mx-auto max-w-7xl space-y-5 px-4 pt-3 pb-4 md:px-8 md:pt-5 md:pb-8"
             >
-                <header
-                    className="space-y-2"
-                    data-lenya-tour-target="financial-receivables-overview"
-                >
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به دفترکل
-                    </Link>
-                    <h1 className="text-2xl font-bold">حساب‌های دریافتنی</h1>
-                    <p className="text-sm text-muted-foreground">
-                        {props.workspace.name} · ثبت دریافت‌های مشتری و پیگیری
-                        مانده مطالبات
-                    </p>
-                </header>
+                <PageContextHeader
+                    title="حساب‌های دریافتنی"
+                    description={
+                        props.workspace.name +
+                        ' · ثبت دریافت‌های مشتری و پیگیری مانده مطالبات'
+                    }
+                    backHref={'/workspaces/' + props.workspace.id + '/ledger'}
+                    backLabel="بازگشت به دفترکل"
+                    dataTourTarget="financial-receivables-overview"
+                />
                 {!props.canManage ? (
                     <p className="finance-permission-notice" role="status">
                         مشاهده مطالبات فعال است؛ برای ثبت دریافت، مجوز مدیریت

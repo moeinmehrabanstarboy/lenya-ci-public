@@ -14,6 +14,10 @@ const financialBalances = read(
     'resources/js/pages/workspaces/financial-balances/index.tsx',
 );
 const fixedAssets = read('resources/js/pages/workspaces/fixed-assets/index.tsx');
+const financialAccounts = read('resources/js/pages/workspaces/financial-accounts/index.tsx');
+const financialAnalytics = read('resources/js/pages/workspaces/financial-analytics/index.tsx');
+const financialReceivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
+const financialReports = read('resources/js/pages/workspaces/financial-reports/index.tsx');
 
 void test('page context header registration is scoped to its mounted page and cleans up safely', () => {
     assert.match(pageContext, /createContext<PageContextHeaderContextValue \| null>\(null\)/);
@@ -55,4 +59,17 @@ void test('fixed asset actions move into the context row while the accounting po
     assert.match(fixedAssets, /بازگشت به گزارش مالی/);
     assert.match(fixedAssets, /این نسخه دفتر ثبت و کنترل عملیاتی دارایی است/);
     assert.doesNotMatch(fixedAssets, /<header className="relative isolate overflow-hidden rounded-3xl/);
+});
+
+void test('financial overview headers use the shared navigation while preserving tour anchors and primary links', () => {
+    assert.match(financialAccounts, /<PageContextHeader/);
+    assert.match(financialAccounts, /dataTourTarget="financial-accounts-overview"/);
+    assert.match(financialAccounts, /href={'\/workspaces\/' \+ workspace\.id \+ '\/ledger'}/);
+    assert.match(financialAnalytics, /<PageContextHeader/);
+    assert.match(financialAnalytics, /مدیریت نرخ‌های تبدیل ارز/);
+    assert.match(financialReceivables, /<PageContextHeader/);
+    assert.match(financialReceivables, /dataTourTarget="financial-receivables-overview"/);
+    assert.match(financialReports, /<PageContextHeader/);
+    assert.match(financialReports, /dataTourTarget="financial-reports-overview"/);
+    assert.match(financialReports, /workspace\.financialReport\.manageBudgets/);
 });
