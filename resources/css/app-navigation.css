@@ -125,19 +125,6 @@
     background-color: var(--lenya-color-canvas);
 }
 
-.lenya-nav-active-workspace {
-    max-width: 13rem;
-    color: var(--lenya-color-content-secondary);
-}
-
-.lenya-nav-live-dot {
-    width: 0.42rem;
-    height: 0.42rem;
-    flex: 0 0 auto;
-    border-radius: 999px;
-    background-color: var(--lenya-color-success);
-}
-
 .lenya-command-sheet {
     width: min(94vw, 760px) !important;
     max-width: none !important;
@@ -1490,5 +1477,42 @@
     .lenya-page-actions-panel,
     .lenya-page-actions-panel[data-open='true'] {
         transform: none !important;
+    }
+}
+
+
+/* Keep the active workspace selector in the primary navigation control row. */
+.lenya-app-nav-workspace-switcher {
+    width: clamp(7rem, 22vw, 13rem);
+    max-width: 13rem;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.lenya-app-nav-workspace-switcher .lenya-workspace-switcher {
+    width: 100%;
+    min-width: 0;
+    gap: 0;
+}
+
+.lenya-app-nav-workspace-switcher .lenya-workspace-switch-select {
+    width: 100%;
+    max-width: 100%;
+}
+
+@media (max-width: 639px) {
+    .lenya-app-nav-workspace-switcher {
+        width: clamp(6.5rem, 27vw, 8rem);
+        max-width: 8rem;
+    }
+
+    .lenya-app-nav-workspace-switcher .lenya-workspace-switcher > svg {
+        display: none;
+    }
+}
+
+@media (min-width: 640px) {
+    .lenya-app-nav-workspace-switcher {
+        width: min(13rem, 22vw);
     }
 }
