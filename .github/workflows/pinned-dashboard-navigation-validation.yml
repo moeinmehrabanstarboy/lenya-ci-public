@@ -1,0 +1,58 @@
+name: Pinned dashboard navigation
+
+on:
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/pages/features/**'
+      - 'resources/js/lib/locale.ts'
+      - 'tests/Frontend/Dashboard/dashboard-localization.test.mjs'
+      - 'tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs'
+      - '.github/workflows/pinned-dashboard-navigation-validation.yml'
+  push:
+    branches:
+      - feature/pinned-dashboard-navigation-loading
+      - development
+    paths:
+      - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/pages/features/**'
+      - 'resources/js/lib/locale.ts'
+      - 'tests/Frontend/Dashboard/dashboard-localization.test.mjs'
+      - 'tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs'
+      - '.github/workflows/pinned-dashboard-navigation-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pinned-dashboard-navigation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-and-build:
+    name: Pinned dashboard navigation contract and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run focused dashboard and feature discovery contracts
+        run: node --test tests/Frontend/Dashboard/dashboard-localization.test.mjs tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
+
+      - name: Build production frontend assets
+        run: npm run build
