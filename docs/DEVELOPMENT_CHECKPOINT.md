@@ -12752,3 +12752,17 @@ NaN
 - Remaining current TypeScript diagnostics observed before Wayfinder generation included unrelated `dialogId` prop mismatches and duplicate `chequeLinked` identifiers. Recheck after generation; no such errors are changed in this feature.
 - No final build result claimed yet.
 
+
+
+### Exact validation snapshot — shared task disclosure (2026-12-30)
+
+- Feature branch HEAD validated: `2656dbf764c939d36553993ed7c582bc159f0be8`; workflow run [52809698952](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52809698952).
+- Passed: PHP/composer setup, Wayfinder generation, npm install, Oxfmt apply/check, and all **3/3** dedicated disclosure contracts.
+- Full repository TypeScript check after Wayfinder generation still reports 5 existing errors outside this feature:
+  - Missing required `dialogId` props in `app-top-navigation.tsx`, `WorkspaceCard.tsx`, and `features/index.tsx`.
+  - Duplicate `chequeLinked` identifier in `financial-receivables/index.tsx`.
+- Production build then failed on a separate CSS parser error: `resources/css/dashboard-experience.css` — Tailwind reported `CssSyntaxError: Missing opening {`. This stylesheet is outside the branch's changed-file set; it was not modified here.
+- The TypeScript/build failures remain open repository-level blockers and are not attributed to this disclosure fix. No WAMP/manual browser acceptance performed.
+- Latest `development`: `0ce8d5da2c4b5c96b146aa7a3625f31a1965f0f8`; feature branch compare is ahead 8 / behind 0. `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Feature is ready for review at the isolated branch. No PR opened; no merge into development or main.
+

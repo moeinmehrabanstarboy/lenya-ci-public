@@ -101,7 +101,7 @@ jobs:
         run: npm run build
 
       - name: Preserve TypeScript failure in the final validation result
-        if: steps.typecheck.outcome == 'failure'
+        if: always() && steps.typecheck.outcome == 'failure'
         run: |
           echo "The repository-wide TypeScript check reports errors outside this disclosure change."
           exit 1
