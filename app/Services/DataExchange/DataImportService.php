@@ -243,7 +243,7 @@ final class DataImportService
         $unsafe = 0;
 
         foreach ($candidates as $candidate) {
-            $expectedFilePattern = '#^data-exchange/'.(int) $candidate->tenant_id.'/'.(int) $candidate->workspace_id.'/imports/[a-f0-9]{32}\\\\.(?:csv|xlsx)$#D';
+            $expectedFilePattern = '#^data-exchange/'.(int) $candidate->tenant_id.'/'.(int) $candidate->workspace_id.'/imports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
             if ((string) $candidate->disk !== 'local' || preg_match($expectedFilePattern, (string) $candidate->file_path) !== 1) {
                 $unsafe++;
 
