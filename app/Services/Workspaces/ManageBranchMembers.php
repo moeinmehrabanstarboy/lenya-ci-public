@@ -193,7 +193,6 @@ class ManageBranchMembers
             $this->assertCanAssignRole($role, $actorAuthority);
 
             $member = User::query()->whereKey($userId)->firstOrFail();
-            $this->assertMemberAccountIsActive($member);
 
             $tenantMembershipExists = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -214,6 +213,8 @@ class ManageBranchMembers
                     'user_id' => 'کاربر باید عضو فعال همین Tenant و همین Workspace باشد.',
                 ]);
             }
+
+            $this->assertMemberAccountIsActive($member);
 
             $membership = BranchMembership::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -518,7 +519,6 @@ class ManageBranchMembers
             $destinationAuthority = $this->assertCanManage($destination, $tenant, $workspace, $organization, $actor);
 
             $sourceMembership = $this->membership($source, $tenant, $workspace, $member);
-            $this->assertMemberAccountIsActive($member);
 
             if (! $sourceMembership || $sourceMembership->status !== 'active') {
                 throw ValidationException::withMessages([
@@ -537,6 +537,8 @@ class ManageBranchMembers
                     'member' => 'عضویت کاربر در Workspace فعال نیست و انتقال شعبه مجاز نیست.',
                 ]);
             }
+
+            $this->assertMemberAccountIsActive($member);
 
             $destinationMembership = BranchMembership::query()
                 ->where('tenant_id', $tenant->getKey())
