@@ -53,7 +53,7 @@ export default function TaskDisclosure({
                 {...cardProps}
                 data-slot="card"
                 className={cn(
-                    'h-fit overflow-hidden rounded-xl border border-border/70 bg-card/95 p-0 text-card-foreground shadow-sm transition-all duration-200',
+                    'h-fit overflow-hidden rounded-xl border border-border/70 bg-card/95 p-0 text-card-foreground shadow-sm transition-[border-color,box-shadow] duration-300 ease-out motion-reduce:transition-none',
                     isOpen
                         ? 'border-primary/30 shadow-md'
                         : 'hover:border-primary/25',
@@ -64,9 +64,9 @@ export default function TaskDisclosure({
                     <CollapsibleTrigger asChild>
                         <button
                             type="button"
-                            className="group flex min-h-20 min-w-0 flex-1 items-center gap-3 p-4 text-start transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                            className="lenya-task-disclosure__trigger group flex min-h-20 min-w-0 flex-1 items-center gap-3 p-4 text-start transition-colors duration-300 ease-out hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none"
                         >
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 ring-inset">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 ring-inset transition-[transform,background-color] duration-300 ease-out group-hover:scale-[1.04] group-active:scale-[0.98] motion-reduce:transition-none">
                                 {icon ?? <ClipboardList className="size-5" />}
                             </span>
                             <span className="min-w-0 flex-1">
@@ -97,8 +97,7 @@ export default function TaskDisclosure({
                                 >
                                     <ChevronDown
                                         className={cn(
-                                            'size-4 transition-transform duration-200',
-                                            isOpen && 'rotate-180',
+                                            'lenya-task-disclosure__chevron size-4 transition-transform duration-300 ease-out motion-reduce:transition-none',
                                         )}
                                     />
                                 </span>
@@ -113,9 +112,9 @@ export default function TaskDisclosure({
                 </div>
                 <CollapsibleContent
                     forceMount
-                    hidden={!isOpen}
                     aria-hidden={!isOpen}
-                    className="overflow-hidden border-t border-border/70 bg-muted/10"
+                    inert={!isOpen}
+                    className="lenya-task-disclosure__content overflow-hidden border-t border-border/70 bg-muted/10"
                 >
                     <div className={cn('p-4 sm:p-5', contentClassName)}>
                         {children}

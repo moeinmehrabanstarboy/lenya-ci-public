@@ -294,3 +294,30 @@ void test('admin article navigation remains admin-only and sidebar hover does no
     assert.doesNotMatch(usersPage, /AppLayout/);
     assert.doesNotMatch(userPage, /AppLayout/);
 });
+
+
+void test('article editor disclosure cards use smooth shared motion and stay inaccessible while closed', () => {
+    const disclosure = read(
+        'resources/js/components/workspaces/core/TaskDisclosure.tsx',
+    );
+    const styles = read('resources/css/app.css');
+
+    assert.ok(disclosure.includes('lenya-task-disclosure__content'));
+    assert.ok(disclosure.includes('inert={!isOpen}'));
+    assert.ok(disclosure.includes('aria-hidden={!isOpen}'));
+    assert.doesNotMatch(disclosure, /(?:^|\s)hidden=\{!isOpen\}/);
+    assert.ok(styles.includes('var(--radix-collapsible-content-height)'));
+    assert.ok(styles.includes('lenya-task-disclosure-open'));
+    assert.ok(styles.includes('lenya-task-disclosure-close'));
+    assert.ok(styles.includes('prefers-reduced-motion: reduce'));
+});
+
+void test('live article preview wraps long unbroken content and animates its disclosure', () => {
+    const editor = read('resources/js/pages/admin/growth/articles/index.tsx');
+
+    assert.ok(editor.includes('[overflow-wrap:anywhere]'));
+    assert.ok(editor.includes('max-w-full'));
+    assert.ok(editor.includes('CollapsibleContent'));
+    assert.ok(editor.includes('inert={!previewOpen}'));
+    assert.ok(editor.includes('lenya-task-disclosure__trigger'));
+});
