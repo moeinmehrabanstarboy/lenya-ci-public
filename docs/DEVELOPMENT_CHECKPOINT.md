@@ -4487,3 +4487,20 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Parent `6f15b0f761fee0ba90544219a1f3babd520ecd2b` includes the Distribution payment-revision fix and exact-head CI is running; its Static workflow is pending/completing. This follow-up requires a fresh exact-head static run and does not inherit test results from the parent.
 - No local Pint/PHPUnit/MySQL/WAMP/browser run is claimed.
 - Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; PR #174 open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## Inventory min/target reorder policy verification coverage — 2026-12-30
+
+- Added test_inventory_reorder_policies_are_branch_scoped_revisioned_and_idempotent in tests/Feature/Operations/SharedOperationsServiceTest.php.
+- Coverage includes:
+  - create and exact replay; conflicting payload replay rejected;
+  - one policy per Workspace/warehouse/product; duplicate create denied;
+  - owner read model computes available on-hand (on-hand minus reservations) and advisory suggested replenishment;
+  - revision-1 update to revision 2, exact update replay, conflicting update replay and stale-revision rejection;
+  - branch manager can read/manage only the assigned branch policy; another branch's policy is omitted from the read model and an attempted write is denied;
+  - policy creation/update does not change stock balances, stock movements, purchase orders or ledger entries;
+  - only three successful policy events exist for create A, create B and update A; replays/denials add no duplicate events.
+- Updated the Acceptance Matrix, Feature Gap Matrix and Implementation Roadmap. Min/target policy is now implemented and covered at source level; the remaining Spad gaps (blocked-stock equivalence, document form builder/signers, full operation registry, alternate/opposing product graph, valuation selector and full official vendor manuals) remain open.
+- Parent exact-head 701da97f1ff850cd9f9a89b4bedf841bb80dd927: Security Audit SUCCESS; Operations MySQL was running the full Laravel suite; Industry Validation and general tests were queued. The focused Industry and full-suite results for this head must still be collected. The new Operations Feature regression is not yet executed.
+- No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
+- Governance: feature/lenya-industry-pack-platform only; no modification to development or main; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.

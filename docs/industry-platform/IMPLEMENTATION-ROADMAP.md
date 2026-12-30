@@ -92,6 +92,9 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 
 ## Phase 7 — Quality and delivery
 
+- [x] Add Workspace/warehouse/product-unique inventory min/target reorder policies with exact decimal thresholds, branch-scoped authorization, active/inactive status, optimistic Revision, idempotent create/update events and append-only history. The calculation is advisory and does not create POs, reservations, movements or ledger posts.
+- [x] Add a Feature regression covering exact create/update retries, conflicting idempotency keys, duplicate policy rejection, stale Revision denial, branch-manager create/read isolation, suggested replenishment calculation and absence of stock/finance side effects.
+
 - [x] Confirm full PHPUnit feature/unit suite, SQLite and MySQL 8.4, migration rollback/reapply, frontend contracts, static quality/format, OpenAPI lint and production build on the earlier verified source HEAD f7d7e88825767a3468ae5ce5999e275e09f3712f.
 - [x] Run exact-head SQLite full PHPUnit, receipt/workflow regressions, migration rollback/reapply, Pint/static quality, OpenAPI lint, frontend contracts and Vite production build on `ce79ce7bf32f9736745bf76d6a0ef27a96d25339` (run `50637963705`).
 - [x] Run exact-head MySQL 8.4 migrations, full Laravel suite and migration rollback/reapply (run `50637963758`) and Composer/npm audits (run `50637963711`).

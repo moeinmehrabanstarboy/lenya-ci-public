@@ -4032,6 +4032,218 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('1.0000', (string) $serialUnits['SERIAL-QUICK-003']);
     }
 
+    public function test_inventory_reorder_policies_are_branch_scoped_revisioned_and_idempotent(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('سیاست حداقل و هدف موجودی');
+
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه سیاست موجودی مجاز',
+            'code' => 'REORDER-POLICY-A',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه سیاست موجودی خارج از دسترس',
+            'code' => 'REORDER-POLICY-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $productId = $this->product($owner, $workspace, 'REORDER-POLICY-SKU');
+        $warehouseA = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'REORDER-WH-A',
+            'name' => 'انبار سیاست مجاز',
+            'branch_id' => $branchA->getKey(),
+        ]);
+        $warehouseB = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'REORDER-WH-B',
+            'name' => 'انبار سیاست خارج از دسترس',
+            'branch_id' => $branchB->getKey(),
+        ]);
+
+        $service = app(SharedOperationsService::class);
+        $movementCount = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $balanceCount = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $purchaseOrderCount = DB::table('operations_purchase_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $ledgerEntryCount = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $createA = [
+            'warehouse_id' => $warehouseA,
+            'product_id' => $productId,
+            'minimum_quantity' => '2.0000',
+            'target_quantity' => '8.0000',
+            'status' => 'active',
+            'idempotency_key' => 'inventory.reorder.policy.create.a.0001',
+        ];
+        $policyA = $service->saveInventoryReorderPolicy($workspace->getKey(), $owner, $createA);
+        $policyB = $service->saveInventoryReorderPolicy($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseB,
+            'product_id' => $productId,
+            'minimum_quantity' => '3.0000',
+            'target_quantity' => '9.0000',
+            'status' => 'active',
+            'idempotency_key' => 'inventory.reorder.policy.create.b.0001',
+        ]);
+
+        $this->assertGreaterThan(0, $policyA);
+        $this->assertGreaterThan(0, $policyB);
+        $this->assertNotSame($policyA, $policyB);
+        $this->assertSame(
+            $policyA,
+            $service->saveInventoryReorderPolicy($workspace->getKey(), $owner, $createA),
+            'An exact create retry returns the original policy.',
+        );
+
+        try {
+            $service->saveInventoryReorderPolicy($workspace->getKey(), $owner, [
+                ...$createA,
+                'target_quantity' => '9.0000',
+            ]);
+            $this->fail('A create idempotency key cannot be reused for a different threshold.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            $service->saveInventoryReorderPolicy($workspace->getKey(), $owner, [
+                ...$createA,
+                'idempotency_key' => 'inventory.reorder.policy.duplicate.0001',
+            ]);
+            $this->fail('A second policy for the same product and warehouse must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('product_id', $exception->errors());
+        }
+
+        $ownerPage = $service->pageData($workspace->getKey(), $owner, 'inventory');
+        $ownerPolicyA = collect($ownerPage['records']['inventoryReorderPolicies']->items())
+            ->firstWhere('id', $policyA);
+        $this->assertNotNull($ownerPolicyA);
+        $this->assertTrue($ownerPolicyA->reorder_required);
+        $this->assertSame('8.0000', $ownerPolicyA->suggested_replenishment);
+        $this->assertSame('0.0000', $ownerPolicyA->available_quantity);
+
+        $updateA = [
+            'minimum_quantity' => '3.0000',
+            'target_quantity' => '10.0000',
+            'status' => 'inactive',
+            'expected_revision' => 1,
+            'idempotency_key' => 'inventory.reorder.policy.update.a.0001',
+        ];
+        $this->assertSame(
+            $policyA,
+            $service->saveInventoryReorderPolicy($workspace->getKey(), $owner, $updateA, $policyA),
+        );
+        $this->assertDatabaseHas('operations_inventory_reorder_policies', [
+            'id' => $policyA,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseA,
+            'product_id' => $productId,
+            'minimum_quantity' => '3.0000',
+            'target_quantity' => '10.0000',
+            'status' => 'inactive',
+            'revision' => 2,
+        ]);
+        $this->assertSame(
+            $policyA,
+            $service->saveInventoryReorderPolicy($workspace->getKey(), $owner, $updateA, $policyA),
+            'An exact update retry returns the same revision without creating another event.',
+        );
+
+        try {
+            $service->saveInventoryReorderPolicy($workspace->getKey(), $owner, [
+                ...$updateA,
+                'target_quantity' => '11.0000',
+            ], $policyA);
+            $this->fail('An update idempotency key cannot be reused for a different threshold.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            $service->saveInventoryReorderPolicy($workspace->getKey(), $owner, [
+                ...$updateA,
+                'target_quantity' => '11.0000',
+                'idempotency_key' => 'inventory.reorder.policy.stale.a.0001',
+            ], $policyA);
+            $this->fail('A stale inventory reorder revision must not overwrite a newer policy.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('expected_revision', $exception->errors());
+        }
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $branchA,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        try {
+            $service->saveInventoryReorderPolicy($workspace->getKey(), $manager, [
+                'warehouse_id' => $warehouseB,
+                'product_id' => $productId,
+                'minimum_quantity' => '1.0000',
+                'target_quantity' => '5.0000',
+                'status' => 'active',
+                'idempotency_key' => 'inventory.reorder.policy.denied.b.0001',
+            ]);
+            $this->fail('A branch manager cannot create a reorder policy in an unassigned branch.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('operations_inventory_reorder_policies', 2);
+        }
+
+        $managerPage = $service->pageData($workspace->getKey(), $manager, 'inventory');
+        $visiblePolicies = $managerPage['records']['inventoryReorderPolicies']->items();
+        $this->assertCount(1, $visiblePolicies);
+        $this->assertSame($warehouseA, (int) $visiblePolicies[0]->warehouse_id);
+        $this->assertFalse((bool) $visiblePolicies[0]->reorder_required);
+        $this->assertSame('0.0000', (string) $visiblePolicies[0]->suggested_replenishment);
+
+        $this->assertSame(
+            3,
+            DB::table('operations_inventory_reorder_policy_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'Only create A, create B and the single successful update create events.',
+        );
+        $this->assertSame($movementCount, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame($balanceCount, DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame($purchaseOrderCount, DB::table('operations_purchase_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame($ledgerEntryCount, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
     public function test_operations_dashboard_prerequisite_counts_use_active_workspace_records(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شمارش پیش‌نیازهای داشبورد');
