@@ -348,8 +348,18 @@ void test('workspace navigation is a contextual, keyboard-accessible information
         workspaceSidebarStyles,
         /\.lenya-workspace-nav-panel\[data-expanded='true'\]/,
     );
-    assert.match(workspaceSidebarStyles, /scrollbar-width:\s*none/);
-    assert.match(workspaceSidebarStyles, /::-webkit-scrollbar/);
+    const workspaceScrollbarRule =
+        workspaceSidebarStyles.match(
+            /\.lenya-workspace-sidebar-nav\s*\{([\s\S]*?)\n\}/,
+        )?.[1] ?? '';
+    assert.match(workspaceScrollbarRule, /scrollbar-width:\s*thin/);
+    assert.match(workspaceScrollbarRule, /scrollbar-color:/);
+    assert.doesNotMatch(workspaceScrollbarRule, /scrollbar-width:\s*none/);
+    assert.match(
+        workspaceSidebarStyles,
+        /\.lenya-workspace-sidebar-nav::-webkit-scrollbar-thumb\s*\{[\s\S]*?background-clip:\s*padding-box/,
+    );
+    assert.match(appLayout, /dir=\{localeDirection\(locale\)\}/);
     assert.match(workspaceSidebarStyles, /prefers-reduced-motion:\s*reduce/);
     assert.match(workspaceSidebarStyles, /lenya-workspace-nav-item-current/);
     assert.match(
