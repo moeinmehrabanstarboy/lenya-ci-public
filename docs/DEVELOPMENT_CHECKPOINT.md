@@ -12897,3 +12897,14 @@ NaN
 - Operations MySQL run `52825187316`: MySQL container initialization, checkout, PHP setup and application dependency installation succeeded; MySQL 8.4 migrations were **in progress**. Full MySQL suite and rollback/reapply validation had not yet run.
 - No PHPUnit, frontend contract, production build, or MySQL suite pass is claimed at this refresh. Local WAMP/manual browser acceptance remains open.
 - Latest branch ref includes documentation refresh commit `e02d256ffcb59bf6c1e8732da7874c6d4186296d`; implementation/test code remains at `d837e910f553155479360d618e06beed530a0eea`.
+
+
+### Payroll onboarding CI status — latest poll (2026-12-30)
+
+- Security Audit run `52825187375`: **success**, including both Composer and npm dependency audits.
+- Tests run `52825187277`: setup and runtime route inventory steps passed; full SQLite PHPUnit suite is **in progress**. It has not yet reported a final result, and frontend contract / build stages have not been reached.
+- Operations MySQL run `52825187316`: MySQL 8.4 container setup, app dependencies and migrations **succeeded**; the complete Laravel suite against MySQL is **in progress**. Rollback/reapply verification has not yet run.
+- Do not label either full suite as passed until the workflow job concludes. Current workflow run IDs are preserved above for follow-up.
+- The latest feature branch ref at this refresh is `881252d8645dd10a9c3344244af91736bfeab417` (checkpoint-only commit after implementation/test head `d837e910f553155479360d618e06beed530a0eea)); documentation-only checkpoint updates do not change the implementation-under-test.
+- Latest observed `development` is `9b1ace3570234c8abad4ddfdcbbc8874013cd908`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No PR, merge or rebase has been performed. Follow-up: obtain final SQLite/MySQL/contract/build results and complete browser acceptance after authorized integration.
