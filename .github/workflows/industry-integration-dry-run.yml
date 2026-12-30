@@ -395,6 +395,22 @@ jobs:
             return lines.join('\n');
           }
 
+          function extractArrayBlock(source, arrayStartMarker, closeIndent, file) {
+            const lines = source.split('\n');
+            const start = lines.findIndex((line) => line.includes(arrayStartMarker));
+            if (start < 0) throw new Error('Array block start not found in ' + file + ': ' + arrayStartMarker);
+            let close = -1;
+            for (let index = start + 1; index < lines.length; index += 1) {
+              const leading = (lines[index].match(/^ */) || [''])[0].length;
+              if (leading === closeIndent && /^(?:\],|\];)$/.test(lines[index].trim())) {
+                close = index;
+                break;
+              }
+            }
+            if (close < 0) throw new Error('Array block close not found in ' + file + ': ' + arrayStartMarker);
+            return lines.slice(start, close + 1).join('\n');
+          }
+
           function replaceEntryBlock(section, oldBlock, newBlock, file, entryName) {
             const index = section.indexOf(oldBlock);
             if (index < 0 || section.indexOf(oldBlock, index + oldBlock.length) >= 0) {
@@ -477,11 +493,30 @@ jobs:
 
                 const fieldsStart = "                        'fields' => [";
                 const fieldsEnd = "                        ],";
-                const developmentFields = extractEntries(developmentRecord, fieldsStart, fieldsEnd, 28, 24);
-                const featureFields = extractEntries(featureRecord, fieldsStart, fieldsEnd, 28, 24);
                 let mergedRecord = developmentRecord;
+                const developmentHasFields = mergedRecord.includes(fieldsStart);
+                const featureHasFields = featureRecord.includes(fieldsStart);
 
-                for (const [fieldName, featureField] of featureFields.entries) {
+                if (!developmentHasFields && featureHasFields) {
+                  const fieldsBlock = extractArrayBlock(
+                    featureRecord,
+                    fieldsStart,
+                    24,
+                    path + ':' + domainName + '.' + recordName
+                  );
+                  mergedRecord = insertBeforeArrayClose(
+                    mergedRecord,
+                    "                    '" + recordName + "' => [",
+                    20,
+                    fieldsBlock,
+                    path + ':' + domainName + '.' + recordName
+                  );
+                  addedFields += 1;
+                } else if (developmentHasFields && featureHasFields) {
+                  const developmentFields = extractEntries(developmentRecord, fieldsStart, fieldsEnd, 28, 24);
+                  const featureFields = extractEntries(featureRecord, fieldsStart, fieldsEnd, 28, 24);
+
+                  for (const [fieldName, featureField] of featureFields.entries) {
                   const developmentField = developmentFields.entries.get(fieldName);
                   if (!developmentField) {
                     const fieldSection = extractEntries(mergedRecord, fieldsStart, fieldsEnd, 28, 24).section;
@@ -520,6 +555,7 @@ jobs:
                       domainName + '.' + recordName + '.fields'
                     );
                     strengthenedDecimalRules += 1;
+                  }
                   }
                 }
 
