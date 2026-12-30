@@ -17,6 +17,10 @@ const designSystem = readFileSync(
     fromRoot('../../../resources/css/lenya-design-system.css'),
     'utf8',
 );
+const liquidGlassSystem = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-system.css'),
+    'utf8',
+);
 const appUiSystem = readFileSync(
     fromRoot('../../../resources/css/app-ui-system.css'),
     'utf8',
@@ -660,4 +664,32 @@ void test('the document scrollbar is theme-aware, direction-aware and reduced-mo
     assert.match(scrollbarCss, /::-webkit-scrollbar-thumb:hover/);
     assert.match(scrollbarCss, /prefers-reduced-motion:\s*reduce/);
     assert.match(scrollbarCss, /scroll-behavior:\s*auto\s*!important/);
+});
+
+
+void test('Liquid Glass foundations provide layered light and theme-aware materials', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-system\.css';/);
+    for (const token of [
+        '--lenya-glass-blur-control',
+        '--lenya-glass-blur-surface',
+        '--lenya-glass-blur-floating',
+        '--lenya-glass-saturation',
+        '--lenya-glass-highlight',
+        '--lenya-glass-reflection',
+        '--lenya-glass-shadow-control',
+        '--lenya-glass-shadow-surface',
+        '--lenya-glass-shadow-floating',
+        '--lenya-glass-ambient-cyan',
+        '--lenya-glass-ambient-blue',
+        '--lenya-glass-ambient-violet',
+    ]) {
+        assert.ok(liquidGlassSystem.includes(token), `Missing Liquid Glass token: ${token}`);
+    }
+    assert.match(liquidGlassSystem, /\.dark\s*\{/);
+    assert.match(liquidGlassSystem, /\.lenya-app-shell\s*\{/);
+    assert.match(liquidGlassSystem, /\.lenya-app-content\s*\{/);
+    assert.match(liquidGlassSystem, /\.lenya-glass-floating\s*\{/);
+    assert.match(liquidGlassSystem, /@media \(max-width: 48rem\)/);
+    assert.match(liquidGlassSystem, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassSystem, /@supports not/);
 });
