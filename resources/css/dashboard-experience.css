@@ -1580,8 +1580,10 @@
     inset-block-start: 50%;
     inset-inline-start: 0.35rem;
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     place-items: center;
     border: 1px solid var(--lenya-color-border);
     border-radius: 0.8rem;
@@ -1888,7 +1890,7 @@
 
     .dashboard-layout-width-handle {
         inset-inline-start: 0.45rem;
-        width: 2rem;
-        height: 2rem;
+        width: 2.75rem;
+        height: 2.75rem;
     }
 }

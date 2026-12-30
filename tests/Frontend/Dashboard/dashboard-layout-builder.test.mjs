@@ -217,3 +217,15 @@ void test('dashboard widget internals adapt to actual card width and narrow scre
     assert.match(activityCalendarStyles, /@container uac-card \(max-width:\s*460px\)/);
     assert.match(dashboard, /dashboard-insights-grid/);
 });
+
+
+void test('dashboard width drag handle keeps a 44px minimum touch target on desktop and mobile', () => {
+    assert.match(
+        dashboardStyles,
+        /\.dashboard-layout-width-handle\s*\{[\s\S]*?width:\s*2\.75rem;[\s\S]*?height:\s*2\.75rem;[\s\S]*?min-width:\s*2\.75rem;[\s\S]*?min-height:\s*2\.75rem;/,
+    );
+    assert.match(
+        dashboardStyles,
+        /@media \(max-width:\s*767px\)[\s\S]*?\.dashboard-layout-width-handle\s*\{[\s\S]*?width:\s*2\.75rem;[\s\S]*?height:\s*2\.75rem;/,
+    );
+});
