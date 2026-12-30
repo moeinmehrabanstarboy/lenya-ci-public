@@ -1438,3 +1438,14 @@ Record the completed development promotion in the durable checkpoint.`); no comm
 - Manual acceptance remains unverified: physical USB/Bluetooth scanners, real camera devices, local WAMP, and mobile/screen-reader checks.
 - NEXT: complete exact-head SQLite/frontend/OpenAPI/TypeScript/build checks and MySQL 8.4 full-suite plus migration rollback/reapply; fix only failures reproduced by CI. Then refresh both checkpoints. Development integration remains blocked by the 399-commit divergence and overlapping paths until reconciliation is explicitly authorized.
 
+
+
+## Universal Scanner — final graph and CI refresh — 2026-12-30
+
+- Exact application/test commit under full CI: `59c7faa740a77eb4a9a7ed3161b70567349fd153`. The current branch tip before this documentation-only refresh was `73d514461c22dedabcf0ca9ee29e4a11c52a198f`; later commits in this section only update checkpoint documents.
+- At this graph preflight, `development` = `befe78ff5619bff27cbf46f0125ffab8461e9141`, protected `main` = `0339f608ea3055254128e7008210a1311838a14d`, and the feature was **516 ahead / 399 behind** from merge base `750458485f80ac9a5798574208905e6bccbc0843`. The eight paths touched on both sides are listed in the preceding section. No merge, rebase or history rewrite was performed.
+- Exact-code Tests run `52649798287`: bootstrap/preparation passed and the full SQLite PHPUnit suite was still in progress at the last poll; no failing step was reported. MySQL run `52649798476`: MySQL 8.4 migrations passed and the complete Laravel suite was still in progress; migration rollback/reapply remained pending. Security audits for push and PR passed. Scanner-browser `52648406829` passed 3/3 scenarios on unchanged runtime code.
+- PR #181 remains open, unmerged and targeted at `main`. Neither `development` nor `main` was changed. Do not treat this feature branch as ready for development integration while its history is 399 commits behind and the eight overlapping paths remain unreconciled.
+- Manual acceptance still outstanding: physical USB/Bluetooth devices, a real camera, local WAMP, and mobile/screen-reader review.
+- NEXT: inspect exact-code SQLite/frontend/build and MySQL completion; fix only CI-reproduced failures. Development integration requires an explicitly authorized history reconciliation; do not merge or rebase without that authorization.
+
