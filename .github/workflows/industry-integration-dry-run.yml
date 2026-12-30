@@ -274,9 +274,13 @@ jobs:
       - name: Install PHP and frontend dependencies
         run: |
           set -euo pipefail
-          composer install --no-interaction --prefer-dist --no-progress
+          composer install --no-interaction --prefer-dist --no-progress --no-scripts
+          test -f app/Http/Controllers/Tenancy/OpenPersonalAccountPageController.php
+          grep -n "OpenPersonalAccountPageController" routes/web.php
+          php -r 'require "vendor/autoload.php"; if (! class_exists(\App\Http\Controllers\Tenancy\OpenPersonalAccountPageController::class)) { fwrite(STDERR, "Controller PSR-4 autoload failed.\n"); exit(1); } echo "Controller PSR-4 autoload OK.\n";'
           cp .env.example .env
           php artisan key:generate --force
+          php artisan package:discover --ansi
           npm ci
 
       - name: Run focused Industry, Procurement and Operations PHPUnit tests
