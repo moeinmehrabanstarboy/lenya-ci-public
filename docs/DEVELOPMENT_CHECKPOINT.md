@@ -13625,3 +13625,16 @@ NaN
 - Exact-HEAD Actions: tests `52862129128` pending, MySQL `52862129034` pending, security audit `52862129106` queued. Do not mark as passed.
 - `development` remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`; neither modified. No PR or merge.
 - Next: Stage 5 mobile-first responsive refinement across shell, sheets, forms, cards, tables and safe-area surfaces.
+
+
+## Liquid Glass Experience — Stage 5 responsive/mobile — 2026-12-30
+
+- Working branch: `feature/lenya-liquid-glass-experience`; Stage 5 implementation HEAD before checkpoint refresh: `b3ed236fa753d0bfb1878669915b85c8d5873d7a`.
+- Added `resources/css/liquid-glass-responsive.css` and imported it in `resources/css/app.css`. It refines compact navigation, mobile command center, dialogs/sheets, popup bounds, touch interactions, form field sizing, safe areas, mobile dock clearance and narrow-screen layout.
+- Mobile inputs use 16px text; controls retain 44px+ targets. Added `data-side={side}` to shared Sheet content to let responsive CSS distinguish left/right/top/bottom presentations while preserving Radix behavior.
+- Stage 5 commits: `d6fc250b916e717551830222f77b9d1a810b577f`, `035b3b340009150fdfb213457a685c128c32edf7`, `159d0096dabd0e87d5698800e2fd500bba3649a0`, `1b4238df34eb75d9f86f9eb7c6e8e473e65c14bc`, `24d7e0d3345d45d28eac9af051a4134b01cc2832`, `b3ed236fa753d0bfb1878669915b85c8d5873d7a`.
+- Source checks show balanced responsive CSS braces, the app import, Sheet side hook and regression matcher. The frontend test suite has not been executed.
+- Exact-head Actions `52862422293` security, `52862422233` MySQL and `52862422248` tests were pending at last poll.
+- Concurrent base advancement: development moved from the mission base SHA `64fc653eaccf9cd228c98ce4066a4f86be7f2de8` to `720b61babe3417fa68e2c9b4464b2db5aac28284` through three commits (app shell duplicate sidebar correction, checkpoint doc update, Club navigation regression contract). Mission branch remains based on the original SHA and is 3 commits behind current development. Do not synchronize or rebase without explicit authorization.
+- Main last observed as `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR or merge.
+- Next: Stage 6 product-wide page coverage and style-consistency migration, using a route/CSS inventory while preserving existing functionality.
