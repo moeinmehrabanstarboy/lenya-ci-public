@@ -198,7 +198,11 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                             maxFiles={20}
                             maxSizeBytes={10 * 1024 * 1024}
                             files={form.data.files}
-                            onFilesChange={(files) => form.setData('files', files)}
+                            onFilesChange={(files) => {
+                                form.setData('files', files);
+                                form.clearErrors();
+                            }}
+                            required
                             uploading={form.processing}
                             progress={form.progress?.percentage ?? null}
                             error={
