@@ -110,6 +110,7 @@ function CurrentPasswordConfirmationForm({
             <PasswordInput
                 id={id}
                 ref={inputRef}
+                className="h-10 min-h-10 w-full text-sm"
                 name="current_password"
                 value={form.data.current_password}
                 onChange={(event) => {
@@ -231,7 +232,7 @@ export default function Security(props: Props) {
         <>
             <Head title={translate(locale, 'security.page.title')} />
 
-            <div dir={direction} className="space-y-8">
+            <div dir={direction} className="mx-auto w-full max-w-2xl space-y-8">
                 <h1 className="sr-only">
                     {translate(locale, 'security.page.title')}
                 </h1>
@@ -251,7 +252,7 @@ export default function Security(props: Props) {
                         data-lenya-tour-target="account-security-password"
                         noValidate
                         onSubmit={updatePassword}
-                        className="space-y-6"
+                        className="mx-auto w-full max-w-md space-y-5"
                     >
                         <div className="grid gap-2">
                             <Label htmlFor="current_password">
@@ -279,7 +280,7 @@ export default function Security(props: Props) {
                                         'current_password',
                                     )
                                 }
-                                className="mt-1 block w-full"
+                                className="mt-1 block h-10 min-h-10 w-full text-sm"
                                 dir="ltr"
                                 autoComplete="current-password"
                                 showPasswordLabel={translate(
@@ -343,7 +344,7 @@ export default function Security(props: Props) {
                                 onBlur={() =>
                                     passwordValidation.validateField('password')
                                 }
-                                className="mt-1 block w-full"
+                                className="mt-1 block h-10 min-h-10 w-full text-sm"
                                 dir="ltr"
                                 autoComplete="new-password"
                                 showPasswordLabel={translate(
@@ -406,7 +407,7 @@ export default function Security(props: Props) {
                                         'password_confirmation',
                                     )
                                 }
-                                className="mt-1 block w-full"
+                                className="mt-1 block h-10 min-h-10 w-full text-sm"
                                 dir="ltr"
                                 autoComplete="new-password"
                                 showPasswordLabel={translate(
