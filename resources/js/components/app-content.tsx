@@ -38,6 +38,7 @@ export function AppContent({
     const skeletonVisibleAt = useRef<number | null>(null);
     const [pageEntering, setPageEntering] = useState(false);
     const [navigationPending, setNavigationPending] = useState(false);
+    const [contentBusy, setContentBusy] = useState(false);
     const [loadingSkeletonVisible, setLoadingSkeletonVisible] = useState(false);
 
     useEffect(() => {
@@ -57,11 +58,15 @@ export function AppContent({
             navigationStartedAt.current = null;
             skeletonVisibleAt.current = null;
             setNavigationPending(false);
+            setContentBusy(false);
             setLoadingSkeletonVisible(false);
         };
         const completeNavigationFeedback = () => {
             if (pendingVisit.current === null) return;
 
+            // Assistive technology should wait only for the actual Inertia
+            // response, not for the visual progress/skeleton minimum duration.
+            setContentBusy(false);
             clearLoadingTimer();
             if (feedbackClearTimer.current !== null) return;
 
@@ -126,6 +131,7 @@ export function AppContent({
                 feedbackClearTimer.current = null;
             }
             pendingVisit.current = destination.href;
+            setContentBusy(true);
             navigationStartedAt.current = window.performance.now();
             skeletonVisibleAt.current = null;
             setLoadingSkeletonVisible(false);
@@ -285,7 +291,7 @@ export function AppContent({
             <div
                 id="main-content"
                 tabIndex={-1}
-                aria-busy={navigationPending}
+                aria-busy={contentBusy}
                 className={contentClassName}
                 {...props}
             >
@@ -300,7 +306,7 @@ export function AppContent({
             <SidebarInset
                 id="main-content"
                 tabIndex={-1}
-                aria-busy={navigationPending}
+                aria-busy={contentBusy}
                 className={contentClassName}
                 {...props}
             >
@@ -314,7 +320,7 @@ export function AppContent({
         <main
             id="main-content"
             tabIndex={-1}
-            aria-busy={navigationPending}
+            aria-busy={contentBusy}
             className={cn(
                 contentClassName,
                 'mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl',
