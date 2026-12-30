@@ -71,6 +71,59 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         );
     }
 
+    public function test_inactive_tenant_member_cannot_be_reactivated_in_workspace(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(ValidationException::class);
+
+        app(ManageWorkspaceMembers::class)->add(
+            $workspace,
+            $tenant,
+            $owner,
+            (string) $member->email,
+            'member',
+        );
+    }
+
+    public function test_inactive_tenant_member_cannot_be_reactivated_or_promoted_in_workspace(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ManageWorkspaceMembers::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $member,
+            'manager',
+            'active',
+        );
+    }
+
     public function test_member_can_leave_workspace_without_losing_tenant_membership(): void
     {
         [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();

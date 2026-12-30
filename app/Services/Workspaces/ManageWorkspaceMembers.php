@@ -45,6 +45,18 @@ class ManageWorkspaceMembers
                 ]);
             }
 
+            $tenantMembershipActive = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $tenantMembershipActive) {
+                throw ValidationException::withMessages([
+                    'email' => 'کاربر باید عضویت فعال در Tenant داشته باشد.',
+                ]);
+            }
+
             if ($member->disabled_at !== null) {
                 throw new AuthorizationException('A disabled account cannot be added to an active Workspace membership.');
             }
@@ -159,6 +171,15 @@ class ManageWorkspaceMembers
             $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
             $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
+            $tenantMembershipActive = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $tenantMembershipActive && ($status === 'active' || $grantsAdditionalPermissions)) {
+                throw new AuthorizationException('An inactive Tenant member cannot receive active Workspace membership or additional permissions.');
+            }
 
             if (
                 $member->disabled_at !== null
