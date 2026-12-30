@@ -21,6 +21,10 @@ const liquidGlassSystem = readFileSync(
     fromRoot('../../../resources/css/liquid-glass-system.css'),
     'utf8',
 );
+const liquidGlassComponents = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-components.css'),
+    'utf8',
+);
 const appUiSystem = readFileSync(
     fromRoot('../../../resources/css/app-ui-system.css'),
     'utf8',
@@ -692,4 +696,27 @@ void test('Liquid Glass foundations provide layered light and theme-aware materi
     assert.match(liquidGlassSystem, /@media \(max-width: 48rem\)/);
     assert.match(liquidGlassSystem, /prefers-reduced-motion:\s*reduce/);
     assert.match(liquidGlassSystem, /@supports not/);
+});
+
+
+void test('shared controls, overlays and portal surfaces use role-specific Liquid Glass materials', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-components\.css';/);
+    for (const selector of [
+        "[data-slot='button']",
+        "[data-slot='card']",
+        "[data-slot='dialog-content']",
+        "[data-slot='sheet-content']",
+        "[data-slot='dropdown-menu-content']",
+        "[data-slot='select-content']",
+        "[data-slot='tooltip-content']",
+        "[data-sonner-toaster] [data-sonner-toast]",
+    ]) {
+        assert.ok(liquidGlassComponents.includes(selector), `Missing shared glass selector: ${selector}`);
+    }
+    assert.match(liquidGlassComponents, /:active[\s\S]*?transform:\s*translateY\(1px\) scale\(0\.985\)/);
+    assert.match(liquidGlassComponents, /:focus-visible[\s\S]*?outline:\s*2px solid/);
+    assert.match(liquidGlassComponents, /aria-invalid/);
+    assert.match(liquidGlassComponents, /safe-area-inset-bottom/);
+    assert.match(liquidGlassComponents, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassComponents, /backdrop-filter:\s*blur\(var\(--lenya-glass-blur-floating\)\)/);
 });
