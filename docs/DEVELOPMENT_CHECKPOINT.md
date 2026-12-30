@@ -12828,3 +12828,22 @@ NaN
 - At checkpoint time, current `development` HEAD was `60de019ba73ee02979edf5b08cb4bf05d15ada73`; it advanced after this branch was created. The branch was intentionally kept on its own base; no merge or rebase was performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - Remaining: obtain the current feature-branch CI results, fix any new failures, run the WAMP/browser acceptance checks, then request explicit approval before any merge. No PR was opened and no branch was merged.
+
+
+
+### Settings branch follow-up validation — 2026-12-30
+
+- Latest source commit: `572a77d7e69d0257169a53677f6ccde696b78a25`.
+- Follow-up changes after the previous checkpoint:
+  - Expanded pointer modality handling so ordinary keyboard input (not only Tab) switches back to keyboard focus mode.
+  - Suppressed pointer-focused decoration for both `:focus-visible` and `:focus:not(:focus-visible)`; keyboard focus indicators remain available.
+  - Corrected the closing delimiter in the privacy frontend contract test before the latest test run.
+- Latest validation observed on source commit `572a77d7e69d0257169a53677f6ccde696b78a25`:
+  - Security Audit run `52821207924`: **success**.
+  - Tests run `52821207903`: queued/pending; no test-suite result yet.
+  - Operations MySQL run `52821208037`: in progress.
+  - An earlier test run on `4a936553e9d4e3677e99ff3a0ff72d29501bf0f1` remained in the full SQLite PHPUnit suite when last checked; it predates the frontend test delimiter correction and is not treated as final validation.
+- Controller syntax issue that previously blocked bootstrap was fixed and the PHP class brace counts were rechecked. No completed PHP/full-suite/frontend build pass is claimed yet.
+- Latest observed `development` HEAD: `60de019ba73ee02979edf5b08cb4bf05d15ada73`; this branch remains isolated on its original base and was not rebased.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No PR, merge, or deployment was performed. Next step: inspect the latest test and MySQL workflow outcomes, fix any newly reported regressions, and run the local WAMP/browser acceptance checks.
