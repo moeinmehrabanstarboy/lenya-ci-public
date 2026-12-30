@@ -11991,3 +11991,27 @@ NaN
 - Tests workflow 52677958011 on the same code snapshot is still active: Assistant4 browser/Axe job 163027929136 and Quality job 163027930116 (full SQLite PHPUnit) are running, with no failures reported at latest check. The live Qwen/Piper smoke jobs were skipped by workflow_dispatch; their earlier live CI evidence remains separately recorded.
 - UX browser acceptance run 52677870185 on code SHA ee993 (same app/test code) succeeded with 131/131 mounts, 131/131 keyboard smoke, zero accessible-name/focus/route-context failures, zero Axe violations, zero browser/execution errors/overflow, and zero blocked mutation/external requests. Artifact 18210717315 contains exact detailed evidence.
 - NEXT: finish the active Tests workflow. Record final SQLite PHPUnit, Assistant4 browser/Axe and static quality outcomes. Do not merge or modify main.
+
+
+## Strict UX131 keyboard/accessibility acceptance passed — MySQL passed — 2026-12-30
+
+- Application/test code SHA: ee993632c1706322f735383548dce7e6892e807e. Current branch before this documentation commit: 8aed22178b0c4b79ab577eb3b6deb2848559ee74. Protected main remains 0339f608ea3055254128e7008210a1311838a14d.
+- UX browser workflow 52677870185 completed with conclusion success. Artifact 18210717315 (ux131-page-acceptance) was downloaded and inspected:
+  - 131/131 inventory pages mounted; all 131 rendered desktop RTL/light at 1440px with zero overflow; 131/131 mobile LTR/dark 390px ready; 131/131 tablet RTL/light 768px ready; zero horizontal overflow in all inspected sizes.
+  - 131/131 per-page keyboard smoke runs; 768 focus stops inspected across the suite. All checked targets were visible, keyboard-focus-visible, enabled, and not hidden/inert; zero keyboard focus issue pages.
+  - 768/768 interactive targets requiring accessible names had names; zero missing-name targets. Login remember checkbox id=remember correctly reports its associated Persian label “مرا به خاطر بسپار”.
+  - Desktop Axe: 131 pages, 3,614 passes, 0 violations. Mobile Axe: 131 pages, 3,540 passes, 0 violations. Each profile also returned 250 incomplete checks, which are inconclusive items, not violations, and remain subject to human review.
+  - Route context checks: 121 concrete Laravel route records; 0 missing web group, 0 missing auth/guest guard, 0 missing tenant context, 0 missing workspace context. Counts: 116 authenticated routes, 5 guest auth routes; ten static workspace permission assertion signals.
+  - Zero browser errors, execution errors, Error Boundary pages, failed render states, overflow, blocked mutation requests, or blocked external requests.
+- MySQL 8.4 workflow 52677960948 on documentation-only descendant 04f032aa1916072798bfb765282e0bad13ab4fcc (same app/test code ee993) completed success, all 11 steps including migrations, complete Laravel test suite, and migration rollback/reapply.
+- Current Tests workflow_dispatch 52677958011 on the same doc-only descendant / app-test code ee993 is still in progress at the time of this checkpoint:
+  - Assistant4 browser job 163027929136 is active in browser/Axe validation after all preparation.
+  - Quality job 163027930116 is active in full SQLite PHPUnit after environment setup.
+  - No failed steps reported. Workflow-dispatch intentionally skips the live Qwen/Piper jobs; previous live Piper/Faster-Whisper and Qwen3.5 inference/tool-call push tests on code SHA 78354f0 were green; do not describe them as rerun on ee993.
+- Repository Oxfmt workflow 52677870163 on ee993: success. Security audits 52677870155 and 52677876145 on ee993: success.
+- Corrective implementation/test changes on ee993:
+  - e0055a3e8243678e24d6fcecc65b47b1e55154f7: 6 Tab stops/page (the actual report covered 768 total), 12-minute test timeout, local empty CSS response for Google Fonts only (all other outbound requests stay blocked), correct aria-labelledby precedence, expanded interactive ARIA role coverage.
+  - ee993632c1706322f735383548dce7e6892e807e: frontend test contract for the harness timeout, font isolation, reduced Tab budget, and accessible-name precedence.
+  - Earlier Growth reminder contrast fix e5748c6f9d7ba9279bb6fdf84c515b78f0816ff0 and regression contract 78354f079dea706e33618ad69adcb98102b93aa5 remain green on the pre-keyboard UX131+tests+MySQL baseline; the all-page zero-Axe result on ee993 confirms no regression.
+- Remaining manual acceptance: screen-reader behavior; keyboard end-to-end beyond the first six Tab stops per page; focus-indicator visual review at representative breakpoints; authenticated user/role/workspace/branch isolation using safe fixture data. The automated route-stack contract is not full authorization behavior proof.
+- NEXT: finish and inspect Tests workflow 52677958011 (full SQLite PHPUnit, Assistant4 browser/API/action-form E2E, contracts/build/loyalty regression); update the checkpoint with its exact result. Do not merge PR #182 or any branch; keep main untouched.
