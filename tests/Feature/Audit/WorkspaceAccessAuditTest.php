@@ -11,6 +11,7 @@ use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Services\Invitations\DeclineWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -209,6 +210,88 @@ class WorkspaceAccessAuditTest extends TestCase
             'id' => $eventId,
             'actor_user_id' => null,
             'event_key' => 'workspace.member.added',
+        ]);
+    }
+
+    public function test_audit_writer_rechecks_disabled_actor_from_the_database(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($owner->disabled_at, 'The fixture intentionally retains a stale audit actor.');
+        $this->expectException(AuthorizationException::class);
+
+        app(RecordAuditEvent::class)->execute(
+            $tenant,
+            $workspace,
+            $owner,
+            'workspace.member.added',
+            (int) $owner->getKey(),
+            ['role' => 'owner', 'status' => 'active'],
+        );
+    }
+
+    public function test_audit_writer_requires_active_tenant_membership_with_active_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'active',
+        ]);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(RecordAuditEvent::class)->execute(
+            $tenant,
+            $workspace,
+            $owner,
+            'workspace.member.added',
+            (int) $owner->getKey(),
+            ['role' => 'owner', 'status' => 'active'],
+        );
+    }
+
+    public function test_audit_writer_preserves_the_unjoined_recipient_invitation_decline_exception(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'decline.member@example.test',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+        $invitee = User::factory()->create(['email' => 'decline.member@example.test']);
+
+        $this->assertDatabaseMissing('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+
+        app(DeclineWorkspaceInvitation::class)->execute($token, $invitee);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.invitation.declined',
+            'actor_user_id' => $invitee->getKey(),
+            'subject_id' => $created['invitation']->getKey(),
         ]);
     }
 

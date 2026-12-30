@@ -409,25 +409,43 @@ class RecordAuditEvent
         }
 
         if ($actor !== null) {
-            $isTenantMember = DB::table('tenant_user')
+            $accountQuery = DB::table('users')->where('id', $actor->getKey());
+
+            if (DB::transactionLevel() > 0) {
+                $accountQuery->lockForUpdate();
+            }
+
+            $account = $accountQuery->first(['disabled_at', 'email']);
+
+            if (! $account || $account->disabled_at !== null) {
+                throw new AuthorizationException('An active account is required to write audit events.');
+            }
+
+            $tenantMembershipQuery = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $actor->getKey())
-                ->exists();
+                ->where('user_id', $actor->getKey());
+
+            if (DB::transactionLevel() > 0) {
+                $tenantMembershipQuery->lockForUpdate();
+            }
+
+            $tenantMembership = $tenantMembershipQuery->first(['status']);
+            $isActiveTenantMember = $tenantMembership?->status === 'active';
 
             // A recipient may decline an invitation before joining the Tenant.
-            // Permit this single audited action only when the invitation itself
-            // belongs to the same Workspace and the recipient's email matches.
+            // Permit this single audited action only when the persisted account
+            // email matches the invitation in this exact Workspace.
             $isDecliningOwnInvitation = $eventKey === 'workspace.invitation.declined'
                 && DB::table('workspace_invitations')
                     ->where('id', $subjectId)
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
-                    ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($actor->email))])
+                    ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim((string) $account->email))])
                     ->whereNotNull('declined_at')
                     ->exists();
 
-            if (! $isTenantMember && ! $isDecliningOwnInvitation) {
-                throw new AuthorizationException('The audit actor is not a member of this tenant.');
+            if (! $isActiveTenantMember && ! $isDecliningOwnInvitation) {
+                throw new AuthorizationException('An active Tenant member is required to write audit events.');
             }
         }
 
