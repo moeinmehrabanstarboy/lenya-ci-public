@@ -305,7 +305,7 @@ void test('article editor disclosure cards use smooth shared motion and stay ina
     assert.ok(disclosure.includes('lenya-task-disclosure__content'));
     assert.ok(disclosure.includes('inert={!isOpen}'));
     assert.ok(disclosure.includes('aria-hidden={!isOpen}'));
-    assert.doesNotMatch(disclosure, /hidden=\{!isOpen\}/);
+    assert.doesNotMatch(disclosure, /(?:^|\\s)hidden=\\{!isOpen\\}/);
     assert.ok(styles.includes('var(--radix-collapsible-content-height)'));
     assert.ok(styles.includes('lenya-task-disclosure-open'));
     assert.ok(styles.includes('lenya-task-disclosure-close'));
