@@ -3563,3 +3563,11 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Exact-head previous commit 794f2b120d66e048376c2c284eaf76c1ed7fe7ee: security-audit SUCCESS; Industry SQLite PHPUnit SUCCESS; PHP/static, frontend contracts, OpenAPI and production build SUCCESS; Industry MySQL migration, focused PHPUnit and rollback/reapply were in progress/completing at last poll; full Operations MySQL and general SQLite suites were still in progress. This follow-up requires fresh exact-head CI. No local PHP/Composer/Node/MySQL/WAMP/browser tests were run in this session.
 - Governance: latest observed development=58fd3005205089e0e926cb7fdb5898ec76b5dc1f; main=0339f608ea3055254128e7008210a1311838a14d. Neither branch was changed. PR #174 remains open, Draft=true, merged=false; comparison is diverged (ahead 2123 / behind 4756). No merge, rebase or force-push.
 - Remaining owner-side release gates: WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance; official manufacturer manuals and edition/kit eligibility; and approved legal/accounting/privacy/provider contracts. This branch is not declared fully vendor-parity complete.
+
+
+## Workspace invitation decline success-path regression — 2026-12-30
+
+- Added test_matching_email_account_can_decline_without_joining_tenant as a positive counterpart to the disabled-recipient denial test. It verifies an active matching-email recipient can decline before joining the Tenant, the declined audit event is attributed to that recipient, and no Tenant membership is granted.
+- The paired positive/negative tests now cover the explicit persisted-account guard and the narrow workspace.invitation.declined audit exception.
+- This test-only follow-up is on top of 00019355237dfd077f849fbf15aedce0bff8067c; exact-head CI must be checked on the new commit. No local PHP/Composer/Node/MySQL/WAMP/browser tests are available in this session.
+- Governance: work remains on feature/lenya-industry-pack-platform; main remains untouched; PR #174 remains open, Draft, unmerged. No merge, rebase or force-push.

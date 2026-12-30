@@ -92,6 +92,41 @@ class WorkspaceInvitationTest extends TestCase
         }
     }
 
+    public function test_matching_email_account_can_decline_without_joining_tenant(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'active.decline@example.test',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+        $invitee = User::factory()->create(['email' => 'active.decline@example.test']);
+
+        $declined = app(DeclineWorkspaceInvitation::class)->execute($token, $invitee);
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->assertNotNull($declined->declined_at);
+        $this->assertNull($declined->accepted_at);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'actor_user_id' => $invitee->getKey(),
+            'event_key' => 'workspace.invitation.declined',
+            'subject_id' => $created['invitation']->getKey(),
+        ]);
+        $this->assertDatabaseMissing('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $invitee->getKey(),
+            'status' => 'active',
+        ]);
+    }
+
     public function test_inactive_tenant_member_cannot_accept_workspace_invitation(): void
     {
         Notification::fake();

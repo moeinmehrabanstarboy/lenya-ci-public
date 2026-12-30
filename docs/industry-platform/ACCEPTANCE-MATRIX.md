@@ -591,3 +591,6 @@ Release acceptance remains open for owner WAMP/browser RTL and responsive review
 | Scenario | Required behavior | Regression |
 |---|---|---|
 | A stale authenticated User attempts to decline an invitation after the persisted account is disabled | Re-read and lock the persisted recipient after Workspace/invitation locks; deny before setting declined_at; leave the invitation pending and write no decline audit event. | test_disabled_account_cannot_decline_a_workspace_invitation |
+
+
+| Active matching-email non-Tenant recipient declines an invitation | Allow decline, write the matching invitation audit event, and do not create Tenant membership. | test_matching_email_account_can_decline_without_joining_tenant |
