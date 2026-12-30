@@ -12063,3 +12063,9 @@ NaN
 - Other verification at checkpoint time: MySQL 8.4 run 52684228699 on exact formatted head 414e9f4 had passed setup and migrations and was running the full Laravel suite; Tests workflow_dispatch 52684226061 on 414e9f4 was queued; prior Tests run 52684175031 on 56b6fc9 was still running SQLite PHPUnit while its live Piper/Qwen and Assistant4 browser jobs were cancelled/skipped; UX 131-page browser run 52684175326 and Settings browser run 52684175034 on 56b6fc9 were still running (no final conclusions recorded). These are not treated as passing until concluded.
 - Remaining human acceptance: actual screen-reader testing on a physical supported device, visual confirmation of focus behavior, and authenticated tenant/role/workspace/branch isolation. CI Axe/keyboard checks do not replace a real screen-reader session. Do not claim completion for this item until a human tester records the device, browser, assistive-technology version and observed results.
 - NEXT: inspect all active/current-head workflow conclusions and UX131 artifact; rerun or verify the 131-page browser gate on the formatted app/test-equivalent head. Keep main untouched; do not merge PR #182 or any branch.
+
+
+## Manual screen-reader acceptance plan added — pending human execution — 2026-12-30
+
+- Added docs/UX_SCREEN_READER_MANUAL_ACCEPTANCE.md with reproducible NVDA/Edge+Firefox, VoiceOver/Safari, and TalkBack/Chrome scenarios covering SPA heading focus, dialogs, command search, feature pins, dashboard/UAC, onboarding, Persian form/server errors, bulk actions, reduced motion and RTL/LTR.
+- Status remains pending; no claim of physical-device or screen-reader execution is made. The guide requires recording device, OS, browser and assistive-technology versions and results before sign-off.

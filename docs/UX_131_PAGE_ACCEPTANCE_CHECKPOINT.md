@@ -534,3 +534,9 @@ NaN
 - Security audit 52684231249 on exact formatted head 414e9f4 succeeded. MySQL run 52684228699 on 414e9f4 was executing the full Laravel suite after successful migrations. Full Tests run 52684226061 on 414e9f4 was queued. A prior UX131 baseline in older report sections is historical and does not constitute a retest of the new focus behavior.
 - Manual Screen Reader review on a physical device remains open. Axe and six-stop-per-page keyboard smoke cannot prove speech output, reading order or focus announcement behavior for an actual screen reader. Record hardware, OS, browser and screen reader version when human validation is carried out.
 - NEXT: wait for/inspect run 52684175326 and its artifact; obtain a fresh formatted-head UX131 run through a source-relevant push or explicit dispatch; retain manual screen-reader sign-off as an external acceptance item.
+
+
+## Physical-device Screen Reader procedure added — execution still pending — 2026-12-30
+
+- Added docs/UX_SCREEN_READER_MANUAL_ACCEPTANCE.md containing manual scenarios and evidence fields for NVDA on Windows, VoiceOver on Apple platforms, and TalkBack on Android, with coverage for SPA focus, dialogs/search, pins, dashboard/UAC, onboarding, server form errors, bulk action feedback and reduced motion.
+- This is a test procedure only, not a pass result. Human execution on real devices remains required before final acceptance.
