@@ -12355,3 +12355,17 @@ NaN
 - This isolates the new waiting UX contract because repo-wide static checks currently stop on three pre-existing malformed test files outside this feature (Financial/money-input, SharedOperations/contract and Dashboard/personal-profile-contract), which causes the aggregate frontend-contract step to be skipped.
 - The focused workflow uses pinned checkout/setup-node actions, read-only permissions, npm ci and node --test for the one scoped contract. No secrets or deployment side effects.
 - Latest branch code/workflow commit: d52d80f7c8ad8f203b11ec47287e973d7beaf786. Exact-head scoped result remains pending.
+
+
+## Growth Agent non-blocking waiting UX — merged to development (2026-12-30)
+
+- PR #186 (https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/186) was explicitly authorized and merged into development with a normal merge commit.
+- Merge commit / current development HEAD at this checkpoint: 0997e098c5654c48c26f51c8ebd444d2c7638da9.
+- Source branch: feature/growth-agent-nonblocking-wait, PR head 3b5ee55fbc35831a0680458d26ae9bcb5418e735; it is preserved as an audit/recovery ref and is now one merge commit behind development.
+- Delivered the non-modal animated thinking panel, elapsed timer, accessible polite status, editable prompt during processing, duplicate-send guard, explicit Inertia state/scroll preservation, responsive behavior and reduced-motion support.
+- Backend route/controller, data aggregation, privacy boundary, AI runtime and audit semantics were unchanged.
+- Files integrated: AGENTS.md, docs/coordination/branch-governance.md, docs/growth/AGENT_NONBLOCKING_WAIT_CHECKPOINT.md, .github/workflows/growth-agent-waiting.yml, package.json, resources/css/app.css, resources/css/growth-agent-experience.css, resources/js/pages/admin/growth/agent/index.tsx, tests/Frontend/Growth/growth-agent-waiting-experience.test.mjs.
+- Validation snapshot before integration: Security Audit succeeded on predecessor code commit c050a076f26a5a68f594dad16ee8bacc4c68df29. AI Core SQLite tests succeeded; Non-Moadian SQLite suite succeeded (293 tests / 3,768 assertions); Scanner Browser and Assistant 4 validation workflows succeeded. The broad quality job failed before frontend contracts/build because of three pre-existing syntax errors in untouched tests/Frontend/Financial/money-input.test.mjs, tests/Frontend/SharedOperations/contract.test.mjs and tests/Frontend/Dashboard/personal-profile-contract.test.mjs; frontend contracts and build were skipped in that job. The focused Growth Agent waiting contract workflow was queued at the last pre-merge observation and did not yet have a result. MySQL and final PR security-audit workflows were also pending/queued. Do not claim these as passing.
+- Post-merge development workflows at observation: Tests, Operations MySQL, Growth backend/frontend/security validation, Security Audit, and frontend/browser acceptance were queued; no post-merge pass is claimed.
+- main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d.
+- Next: inspect post-merge focused Growth Agent contract, Growth frontend build/types, Growth backend/MySQL and Security Audit runs. Fix only confirmed failures within this Growth Agent scope; leave the three unrelated historical test files to their owners.

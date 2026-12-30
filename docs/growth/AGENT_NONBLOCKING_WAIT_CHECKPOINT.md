@@ -63,3 +63,12 @@
 - Reason: the broader static check is currently failing on three unrelated pre-existing malformed regex/syntax assertions in Financial, SharedOperations and Dashboard frontend test files. That failure skips the repository-wide frontend contract step, so this scoped job ensures the new waiting test itself executes and reports a real result.
 - The workflow is read-only and path-filtered; it does not publish artifacts, mutate refs or require secrets.
 - Latest workflow commit at this entry: d52d80f7c8ad8f203b11ec47287e973d7beaf786. Exact-head focused workflow result is pending.
+
+
+## Merge record — 2026-12-30
+
+- PR #186 merged into development at 0997e098c5654c48c26f51c8ebd444d2c7638da9; current development HEAD at handoff is 0997e098c5654c48c26f51c8ebd444d2c7638da9.
+- Source feature branch remains preserved at 3b5ee55fbc35831a0680458d26ae9bcb5418e735; it is one merge commit behind development.
+- main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d.
+- Pre-merge validation details and pending exact-head CI are recorded in the root DEVELOPMENT_CHECKPOINT.md merge addendum. Specifically, the aggregate quality step failed on three untouched pre-existing malformed frontend test files, so the frontend-contract and build steps were skipped. The focused waiting UX workflow was queued and has not been observed passing.
+- Post-merge Growth validation, main tests, MySQL, security and browser acceptance were queued at handoff. Do not claim completion until exact results are inspected.
