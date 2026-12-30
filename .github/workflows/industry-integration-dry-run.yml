@@ -127,14 +127,14 @@ jobs:
               imports = {}
               for raw_line in source.splitlines():
                   line = raw_line.strip()
-                  if not line.startswith("use App\\\\Http\\\\Controllers\\\\") or not line.endswith(";"):
+                  if not line.startswith("use App" + chr(92) + "Http" + chr(92) + "Controllers" + chr(92)) or not line.endswith(";"):
                       continue
                   value = line[4:-1].strip()
                   if " as " in value:
                       fqcn, alias = value.rsplit(" as ", 1)
                   else:
                       fqcn = value
-                      alias = fqcn.rsplit("\\\\", 1)[-1]
+                      alias = fqcn.rsplit(chr(92), 1)[-1]
                   imports[alias] = fqcn
               return imports
 
@@ -154,7 +154,7 @@ jobs:
                   raise SystemExit("Cannot safely preserve controller imports: use section is missing.")
               lines = route_source.splitlines(keepends=True)
               insert_after = use_lines[-1]
-              lines.insert(insert_after + 1, "".join(line + "\\n" for line in missing_imports))
+              lines.insert(insert_after + 1, "".join(line + chr(10) for line in missing_imports))
               route_path.write_text("".join(lines), encoding="utf-8")
               subprocess.run(["git", "add", "routes/web.php"], check=True)
 
