@@ -682,30 +682,25 @@ await test('UX131 contrast and keyboard-scroll fixes remain in the shared page s
     }
 });
 
-await test('Growth follow-up reminder metadata has explicit light and dark contrast tokens', () => {
+
+await test('Growth follow-up reminder metadata uses explicit accessible theme utilities', () => {
     const leadsPage = readFileSync(
         resolve(root, 'resources/js/pages/admin/growth/leads/index.tsx'),
         'utf8',
     );
-    const appUiCss = readFileSync(
-        resolve(root, 'resources/css/app-ui-system.css'),
-        'utf8',
-    );
+
+    const reminderClassNames = [
+        ...leadsPage.matchAll(/className="([^"]+)"/g),
+    ].map((match) => match[1]);
 
     assert.equal(
-        (leadsPage.match(/lenya-growth-reminder-secondary/g) ?? []).length,
+        reminderClassNames.filter(
+            (className) =>
+                className.includes('text-slate-600') &&
+                className.includes('dark:text-neutral-300'),
+        ).length,
         2,
     );
-    assert.ok(
-        appUiCss.includes(
-            '.admin-growth-page.admin-growth-page--leads .lenya-growth-reminder-secondary',
-        ),
-    );
-    assert.ok(
-        appUiCss.includes(
-            '.dark .admin-growth-page.admin-growth-page--leads',
-        ) &&
-            appUiCss.includes('color: #5f6368;') &&
-            appUiCss.includes('color: #a3a3a3;'),
-    );
+    assert.doesNotMatch(leadsPage, /lenya-growth-reminder-secondary/);
 });
+
