@@ -12732,3 +12732,13 @@ NaN
 - Frontend formatter run `52807679903` completed Oxfmt formatting and `fmt --check` on 23 files, then safely refused to push because development advanced during the run. The failure is the stale-HEAD concurrency guard, not a reported formatting mismatch; no formatter commit was pushed.
 - Earlier unrelated SQLite failures on implementation SHA `c46bc1abe4d8e99a288935f05b71feebbb37f4d9` are recorded above; the frontend checks were skipped by that earlier suite failure. They are not represented as announcements regressions.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+### Narrowed exact-scope disclosure validation — 2026-12-30
+
+- Exact-head feature run `52809040512` passed dependency setup, Oxfmt apply and Oxfmt check. Node test execution reported **59 passed / 1 failed** in the broader BusinessVerticals contract.
+- The one remaining BusinessVerticals failure asserts an unrelated `OrganizationSection` wrapper's `forceCollapsible` contract; it does not involve `TaskDisclosure`, `BusinessTaskCard`, `BusinessTaskSection` or the financial-accounts page. It is left untouched.
+- The dedicated workflow now runs only `tests/Frontend/DesignSystem/task-disclosure.test.mjs`, which specifically covers the existing Radix trigger, native hidden panel, no inert state, and the financial account creation path through shared cards.
+- TypeScript and production build have not yet run because the broad test gate stopped first. No pass is claimed.
+- Feature branch remains isolated; main unchanged; no merge.
+
