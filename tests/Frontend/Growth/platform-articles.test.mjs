@@ -348,7 +348,10 @@ void test('the shared animated uploader replaces all established media and docum
     assert.ok(mediaComponent.includes('URL.createObjectURL'));
     assert.ok(mediaComponent.includes('URL.revokeObjectURL'));
     assert.ok(mediaComponent.includes('multiple'));
-    assert.match(mediaStyles, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/);
+    assert.match(
+        mediaStyles,
+        /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/,
+    );
     assert.ok(mediaStyles.includes('@keyframes media-upload-card-in'));
     assert.ok(editor.includes('uploadInlineFiles'));
     assert.ok(editor.includes('uploadCoverFile'));
