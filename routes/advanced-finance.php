@@ -12,7 +12,7 @@ use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceLifecycleController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxRegistrationController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.module:finance'])
     ->prefix('/workspaces/{workspace}')
     ->group(function (): void {
         Route::get('/fixed-assets', [WorkspaceFixedAssetController::class, 'index'])
