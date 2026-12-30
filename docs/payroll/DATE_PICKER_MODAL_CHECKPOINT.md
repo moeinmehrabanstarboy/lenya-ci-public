@@ -79,3 +79,10 @@
 - Branch was deliberately not synchronized, rebased or merged. No merge/PR is authorized by this task request.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
 - CI on the exact source/test commit: Security Audit success; Tests pending; Operations MySQL in progress at last poll. Local Node, formatter, TypeScript, production build and browser acceptance remain outstanding.
+
+
+### Latest development comparison (2026-12-30)
+
+- Latest observed `development`: `4388c4643274599d9dc2bbffe63985431b0db26f`; latest commit changes root/dedicated cost-center onboarding checkpoint docs only.
+- Comparison immediately before this note: diverged, 5 ahead / 5 behind.
+- No rebase/synchronization or merge was performed.
