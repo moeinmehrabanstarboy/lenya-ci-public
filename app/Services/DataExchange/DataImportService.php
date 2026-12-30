@@ -209,6 +209,57 @@ final class DataImportService
         return $this->adapters->catalog();
     }
 
+    /**
+     * @return array{selected:int, eligible:int, unsafe:int}
+     */
+    public function previewExpired(int $retentionDays = 90, int $batchSize = 100): array
+    {
+        $retentionDays = min(3650, max(30, $retentionDays));
+        $batchSize = min(500, max(1, $batchSize));
+        $cutoff = now()->subDays($retentionDays);
+
+        $candidates = DB::table('data_imports')
+            ->whereNotNull('file_path')
+            ->where(function ($query) use ($cutoff): void {
+                $query->where('status', 'pruning')
+                    ->orWhere(function ($eligible) use ($cutoff): void {
+                        $eligible->whereIn('status', ['uploaded', 'validated', 'failed', 'completed', 'completed_errors'])
+                            ->where(function ($age) use ($cutoff): void {
+                                $age->where(function ($completed) use ($cutoff): void {
+                                    $completed->whereNotNull('completed_at')
+                                        ->where('completed_at', '<=', $cutoff);
+                                })->orWhere(function ($updated) use ($cutoff): void {
+                                    $updated->whereNull('completed_at')
+                                        ->where('updated_at', '<=', $cutoff);
+                                });
+                            });
+                    });
+            })
+            ->orderBy('id')
+            ->limit($batchSize)
+            ->get(['id', 'tenant_id', 'workspace_id', 'disk', 'file_path']);
+
+        $eligible = 0;
+        $unsafe = 0;
+
+        foreach ($candidates as $candidate) {
+            $expectedFilePattern = '#^data-exchange/'.(int) $candidate->tenant_id.'/'.(int) $candidate->workspace_id.'/imports/[a-f0-9]{32}\\\\.(?:csv|xlsx)$#D';
+            if ((string) $candidate->disk !== 'local' || preg_match($expectedFilePattern, (string) $candidate->file_path) !== 1) {
+                $unsafe++;
+
+                continue;
+            }
+
+            $eligible++;
+        }
+
+        return [
+            'selected' => $candidates->count(),
+            'eligible' => $eligible,
+            'unsafe' => $unsafe,
+        ];
+    }
+
     public function pruneExpired(int $retentionDays = 90, int $batchSize = 100): int
     {
         $retentionDays = min(3650, max(30, $retentionDays));
