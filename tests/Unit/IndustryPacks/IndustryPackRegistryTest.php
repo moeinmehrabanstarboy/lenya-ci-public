@@ -231,7 +231,30 @@ final class IndustryPackRegistryTest extends TestCase
             array_keys($schema['fields']),
         );
         $this->assertSame(
-            ['workspace.reporting_preferences'],
+            [
+                'workspace.reporting_preferences',
+                'rental.operations',
+                'distribution.operations',
+                'food_retail.traceability',
+                'bakery_grains.production',
+                'auto_service.operations',
+                'sports_facility.operations',
+                'beauty_clinic.appointments',
+                'wood_mdf.production',
+                'recycling.traceability',
+                'hair_salon.appointments',
+                'property_agency.pipeline',
+                'medical_practice.administrative_appointments',
+                'car_wash.operations',
+                'after_sales.operations',
+                'stone_processing.operations',
+                'print_service.operations',
+                'hvac_service.operations',
+                'catering_service.operations',
+                'general_manufacturing.production',
+                'contracting_projects.workflow',
+                'insurance_agency.administration',
+            ],
             IndustryPackSettingsSchemaRegistry::ids(),
         );
     }

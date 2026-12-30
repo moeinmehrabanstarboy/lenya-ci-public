@@ -68,6 +68,20 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    private function recordExchangeRateForToday(
+        Workspace $workspace,
+        User $owner,
+        string $quoteCurrency,
+        string $rate,
+    ): void {
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => $quoteCurrency,
+            'rate' => $rate,
+            'effective_on' => now('UTC')->toDateString(),
+            'source' => 'manual',
+        ]);
+    }
+
     private function configureMinimumSalesMargin(Workspace $workspace, User $owner, string $minimum = '20.00'): void
     {
         app(SharedOperationsService::class)->updateSalesDiscountPolicy($workspace->getKey(), $owner, [
@@ -7559,6 +7573,9 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
 
+        $this->recordExchangeRateForToday($workspace, $owner, 'EUR', '1.1000');
+        $this->recordExchangeRateForToday($workspace, $owner, 'JPY', '0.0100');
+
         $product = $this->product($owner, $workspace, 'THIRD-CURRENCY-SKU');
         $warehouse = $this->warehouse($owner, $workspace, 'THIRD-CURRENCY-WH');
         $party = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
@@ -7684,6 +7701,8 @@ class SharedOperationsServiceTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
+
+        $this->recordExchangeRateForToday($workspace, $owner, 'JPY', '0.0100');
 
         $product = $this->product($owner, $workspace, 'THIRD-CURRENCY-PAYABLE-SKU');
         $warehouse = $this->warehouse($owner, $workspace, 'THIRD-CURRENCY-PAYABLE-WH');

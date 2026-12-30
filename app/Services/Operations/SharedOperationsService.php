@@ -7986,6 +7986,20 @@ class SharedOperationsService
                         ->where('idempotency_key', $returnMovementKey)
                         ->value('id');
                 }
+                if ($traceabilityOriginalMovementId !== null && $traceabilityReturnMovementId !== null) {
+                    app(InventoryTraceabilityService::class)->restoreSaleReturnMovement(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $item->product_id,
+                        (int) $order->warehouse_id,
+                        $orderId,
+                        (int) $item->id,
+                        $traceabilityOriginalMovementId,
+                        $returnId,
+                        $traceabilityReturnMovementId,
+                        $actor,
+                    );
+                }
                 DB::table('operations_sales_order_items')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -8065,21 +8079,6 @@ class SharedOperationsService
                 throw ValidationException::withMessages([
                     'refund_amount' => 'ارزش خالص مرجوعی پس از تخصیص تخفیف باید بزرگ‌تر از صفر باشد.',
                 ]);
-
-                if ($traceabilityOriginalMovementId !== null && $traceabilityReturnMovementId !== null) {
-                    app(InventoryTraceabilityService::class)->restoreSaleReturnMovement(
-                        (int) $tenant->getKey(),
-                        (int) $workspace->getKey(),
-                        (int) $item->product_id,
-                        (int) $order->warehouse_id,
-                        $orderId,
-                        (int) $item->id,
-                        $traceabilityOriginalMovementId,
-                        $returnId,
-                        $traceabilityReturnMovementId,
-                        $actor,
-                    );
-                }
             }
 
             $hasOriginalCostJournal = DB::table('operations_inventory_cost_journal_links')
