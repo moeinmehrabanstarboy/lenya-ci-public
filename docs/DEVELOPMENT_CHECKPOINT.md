@@ -6369,3 +6369,8 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - MySQL 8.4 retry job `162965775689` succeeded: **2,187 passed / 3 skipped / 25,557 assertions**, migration rollback/reapply succeeded. It ran at `680e4b0`; only subsequent PHP change was import ordering, followed by frontend-only changes.
 - Current feature ref before this checkpoint append: `2a44f597378beec6bc05218d1b0783ce9b17056a`; latest observed `development` = `6f9f849ec9f81048449f35a1eae55e84869a4229`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Divergence: **1,899 ahead / 2,433 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - PR #180 stays open/unmerged targeting `main`. No merge, retarget, rebase or cherry-pick; neither `main` nor `development` was changed. Branch-specific details are in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
+
+## Backup/restore rehearsal result — financial branch
+
+- Verified run `51668797506` on commit `5a3e261ff7ed3d7e69a87ca9191ab20d694c9066`: isolated MySQL 8.4.13 backup/restore workflow **success**. It validated two separate disposable databases, rows/exact DECIMAL values, foreign key, stored procedure, trigger execution and scheduled event metadata. Synthetic dump size 8,278 bytes; backup 63 ms; restore 78 ms.
+- This is a CI rehearsal only, not a production restore or RPO/RTO guarantee. Key custody, encrypted/off-site production backup, private object storage consistency, operational recovery credentials and owner-approved targets remain unresolved. Detailed notes are in the financial checkpoint.
