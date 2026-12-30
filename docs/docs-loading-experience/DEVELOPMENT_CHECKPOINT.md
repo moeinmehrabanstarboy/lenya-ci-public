@@ -51,3 +51,12 @@ No merge into development or main is performed by this synchronization commit. N
 - Both events used the same concurrency group (`lenya-docs-browser-feature/docs-nonblocking-loading`), so GitHub cancelled the PR browser run before setup completed.
 - Added the event kind to the concurrency group so push and pull_request validations cannot cancel each other. Multiple runs of the same PR still share the PR-number group.
 - No application behavior changed. Exact-head Docs browser QA must be rerun after this workflow correction.
+
+
+## PHP style correction — 2026-12-30
+
+- Exact-head aggregate CI found `class_attributes_separation` in `tests/Feature/Docs/DocsPublicAccessTest.php`, due to one redundant blank line between test methods.
+- Removed that blank line in commit `121ad735c92b6b7a134310b4caab86d06a25b518`.
+- No application/runtime behavior changed. Focused Docs browser QA and Security Audit passed on the predecessor; the formatter and full relevant checks must be rerun on this exact commit.
+- Aggregate non-Docs checks also showed existing formatting findings in Payments files. Those files are out of scope and unchanged.
+- Next: verify exact-head focused Docs backend/frontend/browser, formatter, repository tests, MySQL and security checks; merge PR #187 into `development` only after relevant checks pass. `main` remains untouched.
