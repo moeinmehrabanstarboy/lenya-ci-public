@@ -2958,12 +2958,12 @@ class FinancialDocumentService
             $legacyPayloadHash = $existingPayment === null
                 ? null
                 : hash('sha256', json_encode([
-                'payable_id' => $payableId,
-                'amount' => $amount,
-                'financial_account_id' => $accountId,
-                'rate' => $rate,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+                    'payable_id' => $payableId,
+                    'amount' => $amount,
+                    'financial_account_id' => $accountId,
+                    'rate' => $rate,
+                    'note' => (string) ($data['note'] ?? ''),
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $payloadHash = hash('sha256', json_encode([
                 'payable_id' => $payableId,
                 'amount' => $amount,
@@ -5797,12 +5797,12 @@ class FinancialDocumentService
             $legacyPayloadHash = $existingPayment === null
                 ? null
                 : hash('sha256', json_encode([
-                'receivable_id' => $receivableId,
-                'amount' => $amount,
-                'financial_account_id' => $accountId,
-                'rate' => $rate,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+                    'receivable_id' => $receivableId,
+                    'amount' => $amount,
+                    'financial_account_id' => $accountId,
+                    'rate' => $rate,
+                    'note' => (string) ($data['note'] ?? ''),
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $payloadHash = hash('sha256', json_encode([
                 'receivable_id' => $receivableId,
                 'amount' => $amount,
