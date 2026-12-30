@@ -5,6 +5,7 @@ import {
     Compass,
     Copy,
     Grid3X3,
+    LoaderCircle,
     Pin,
     PinOff,
     Search,
@@ -58,6 +59,7 @@ export default function FeatureDiscoveryPage() {
     const [search, setSearch] = useState('');
     const [selectedGroup, setSelectedGroup] = useState('all');
     const [pendingPinHref, setPendingPinHref] = useState<string | null>(null);
+    const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [copyingHref, setCopyingHref] = useState<string | null>(null);
     const [copiedHref, setCopiedHref] = useState<string | null>(null);
@@ -283,14 +285,26 @@ export default function FeatureDiscoveryPage() {
         const usageCount = navigationPreferences.usage[item.href] ?? 0;
         const pinPending = pendingPinHref === item.href;
         const active = isActive(item.href);
+        const navigating = navigatingHref === item.href;
 
         return (
             <article
                 key={item.href}
-                className="flex min-w-0 items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md"
+                className={`flex min-w-0 items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm transition-[border-color,background-color,box-shadow] hover:border-primary/40 hover:shadow-md ${navigating ? 'border-primary/60 bg-primary/[0.04] shadow-md ring-1 ring-primary/20' : ''}`}
+                data-navigating={navigating ? 'true' : undefined}
+                aria-busy={navigating}
             >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Icon className="size-5" aria-hidden="true" />
+                <span
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors ${navigating ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary'}`}
+                >
+                    {navigating ? (
+                        <LoaderCircle
+                            className="size-5 animate-spin"
+                            aria-hidden="true"
+                        />
+                    ) : (
+                        <Icon className="size-5" aria-hidden="true" />
+                    )}
                 </span>
                 <div className="min-w-0 flex-1">
                     <Link
@@ -300,11 +314,39 @@ export default function FeatureDiscoveryPage() {
                             (activeWorkspace?.active_branches_count ?? 0) > 0
                         }
                         onClick={(event) => handleFeatureOpen(event, item)}
+                        onStart={() => setNavigatingHref(item.href)}
+                        onFinish={() =>
+                            setNavigatingHref((current) =>
+                                current === item.href ? null : current,
+                            )
+                        }
                         aria-current={active ? 'page' : undefined}
-                        className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-busy={navigating}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         {item.title}
+                        {navigating ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                                <LoaderCircle
+                                    className="size-3.5 animate-spin"
+                                    aria-hidden="true"
+                                />
+                                {translate(
+                                    locale,
+                                    'featureDiscovery.navigating',
+                                )}
+                            </span>
+                        ) : null}
                     </Link>
+                    {navigating ? (
+                        <span
+                            className="sr-only"
+                            role="status"
+                            aria-live="polite"
+                        >
+                            {translate(locale, 'featureDiscovery.navigating')}
+                        </span>
+                    ) : null}
                     {item.description ? (
                         <p className="mt-1 text-xs leading-6 text-muted-foreground">
                             {item.description}
