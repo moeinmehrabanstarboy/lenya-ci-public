@@ -701,7 +701,7 @@ void test('branch transfer scans retain validated GS1 lot and serial identities 
     );
     assert.match(
         branchTransferPage,
-        /readOnly=\{item\.traceability\.length > 0\}/,
+        /readOnly=\{\s*item\.traceability\s*\.length > 0\s*\}/,
     );
     assert.match(
         branchTransferPage,
@@ -714,11 +714,11 @@ void test('branch transfer scans retain validated GS1 lot and serial identities 
 void test('branch transfer history displays immutable lot and serial identities', () => {
     assert.match(
         branchTransferPage,
-        /traceability\?: \{ kind: 'lot' \| 'serial'; identifier: string; quantity: string \}\[\]/,
+        /traceability\?:\s*\{\s*kind: 'lot' \| 'serial';\s*identifier: string;\s*quantity: string;\s*\}\[\]/,
     );
     assert.match(
         branchTransferPage,
-        /item\.traceability\.map\(\(entry, traceIndex\)/,
+        /item\.traceability\.map\(\s*\(\s*entry,\s*traceIndex,?\s*\)\s*=>/,
     );
     assert.match(branchTransferPage, /branchTransferPage\.scan\.kind\.serial/);
     assert.match(branchTransferPage, /branchTransferPage\.scan\.kind\.lot/);
