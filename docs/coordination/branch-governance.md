@@ -303,3 +303,11 @@ Scope:
 - Do not change backend logic, database schema, business rules, API payloads, or unrelated Growth pages.
 
 Keep all implementation, focused frontend contracts and the recovery checkpoint only on `feature/growth-leads-layout`. Do not commit directly to `development` or `main`; do not merge, rebase, cherry-pick, synchronize, or open a PR without a separate explicit owner request. Preserve all existing branch histories and keep `main` untouched.
+
+## Owner-assigned Growth Agent non-blocking waiting experience (2026-12-30)
+
+The project owner explicitly assigned the isolated waiting-state and interaction refinement for `/admin/growth/agent` to `feature/growth-agent-nonblocking-wait`, created from development HEAD `d2a00901e27ed4d6d4bdcab408e4060d1c46102e`.
+
+Scope is limited to the Growth Agent page experience: provide a clear, accessible, animated but non-modal activity indicator while analysis is processing; show elapsed time without inventing a completion percentage; keep the prompt editable and the rest of the page interactive; prevent duplicate submissions while one request is active; respect reduced motion and RTL. Preserve the existing POST route, controller, aggregated-data privacy boundary, AI runtime, response contract and audit behavior. Do not add polling, background jobs, external providers, persistent prompt storage or new agent capabilities.
+
+Keep all implementation, focused tests and recovery records on `feature/growth-agent-nonblocking-wait`. Do not commit to `development` or `main`; do not merge, rebase, cherry-pick, synchronize or open a PR unless the owner explicitly requests that exact next action. Keep `main` untouched and preserve all existing branches. Maintain `docs/growth/AGENT_NONBLOCKING_WAIT_CHECKPOINT.md` and append a concise, accurate entry to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.

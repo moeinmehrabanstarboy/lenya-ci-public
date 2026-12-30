@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 
 type Props = {
@@ -14,10 +15,35 @@ export default function GrowthAgent({
     data_window,
 }: Props) {
     const form = useForm({ prompt });
+    const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+    useEffect(() => {
+        if (!form.processing) {
+            return;
+        }
+
+        const startedAt = Date.now();
+        const interval = window.setInterval(() => {
+            setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+        }, 1000);
+
+        return () => window.clearInterval(interval);
+    }, [form.processing]);
+
+    const elapsedLabel = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:${String(elapsedSeconds % 60).padStart(2, '0')}`;
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
-        form.post('/admin/growth/agent', { preserveScroll: true });
+
+        if (form.processing) {
+            return;
+        }
+
+        form.post('/admin/growth/agent', {
+            preserveState: true,
+            preserveScroll: true,
+            onStart: () => setElapsedSeconds(0),
+        });
     }
 
     return (
@@ -103,26 +129,107 @@ export default function GrowthAgent({
                             onChange={(event) =>
                                 form.setData('prompt', event.target.value)
                             }
+                            aria-invalid={Boolean(form.errors.prompt)}
+                            aria-describedby={
+                                form.errors.prompt
+                                    ? 'growth-agent-prompt-error'
+                                    : undefined
+                            }
                             placeholder="مثلاً: بر اساس وضعیت فعلی سرنخ‌ها، سه اقدام کم‌هزینه برای بهبود پیگیری پیشنهاد بده."
                             className="w-full rounded-xl border bg-background p-4 leading-8"
                         />
                         {form.errors.prompt && (
-                            <p className="text-sm text-rose-600">
+                            <p
+                                id="growth-agent-prompt-error"
+                                role="alert"
+                                className="text-sm text-rose-600"
+                            >
                                 {form.errors.prompt}
                             </p>
                         )}
+
+                        {form.processing && (
+                            <>
+                                <section
+                                    className="growth-agent-thinking-panel"
+                                    aria-busy={form.processing}
+                                >
+                                    <div
+                                        className="growth-agent-orbit"
+                                        aria-hidden="true"
+                                    >
+                                        <span className="growth-agent-orbit__ring growth-agent-orbit__ring--outer" />
+                                        <span className="growth-agent-orbit__ring growth-agent-orbit__ring--inner" />
+                                        <span className="growth-agent-orbit__core" />
+                                    </div>
+                                    <div className="growth-agent-thinking-copy">
+                                        <p className="growth-agent-thinking-eyebrow">
+                                            LENYA / THINKING
+                                        </p>
+                                        <h3 className="text-base font-black sm:text-lg">
+                                            درخواست شما در حال پردازش است
+                                        </h3>
+                                        <p className="mt-1 text-sm leading-7 text-muted-foreground">
+                                            دستیار مشغول آماده‌کردن پاسخ است.
+                                            این نشانگر زنده است و درصد پیشرفت
+                                            غیرواقعی نمایش نمی‌دهد.
+                                        </p>
+                                        <div
+                                            className="growth-agent-thinking-wave"
+                                            aria-hidden="true"
+                                        >
+                                            <span />
+                                            <span />
+                                            <span />
+                                            <span />
+                                            <span />
+                                            <span />
+                                            <span />
+                                        </div>
+                                    </div>
+                                    <div className="growth-agent-elapsed">
+                                        <span>زمان سپری‌شده</span>
+                                        <output aria-label="زمان سپری‌شده" aria-live="off">
+                                            {elapsedLabel}
+                                        </output>
+                                    </div>
+                                </section>
+                                <p
+                                    role="status"
+                                    aria-live="polite"
+                                    aria-atomic="true"
+                                    className="sr-only"
+                                >
+                                    درخواست تحلیل در حال پردازش است. فرم همچنان
+                                    قابل ویرایش است و صفحه قفل نشده است.
+                                </p>
+                                <p className="text-xs leading-6 text-muted-foreground">
+                                    در همین صفحه می‌توانید اسکرول کنید و متن
+                                    درخواست بعدی را آماده کنید. فقط ارسال مجدد
+                                    تا پایان این تحلیل متوقف است.
+                                </p>
+                            </>
+                        )}
+
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <p className="text-xs text-muted-foreground">
                                 Agent فقط پیشنهاد و پیش‌نویس تولید می‌کند؛ هیچ
                                 پیام یا کمپینی منتشر نمی‌شود.
                             </p>
                             <button
+                                type="submit"
                                 disabled={
                                     form.processing ||
                                     form.data.prompt.trim().length < 5
                                 }
-                                className="rounded-xl bg-primary px-6 py-3 font-bold text-primary-foreground disabled:opacity-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 font-bold text-primary-foreground transition-[transform,opacity,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lg disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none"
                             >
+                                {form.processing && (
+                                    <span
+                                        className="growth-agent-button-spinner"
+                                        aria-hidden="true"
+                                    />
+                                )}
                                 {form.processing
                                     ? 'در حال تحلیل…'
                                     : 'ارسال برای تحلیل'}
@@ -131,7 +238,7 @@ export default function GrowthAgent({
                     </form>
                 </section>
                 {response && (
-                    <section className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[.04] p-5 sm:p-7">
+                    <section className="growth-agent-response-panel rounded-2xl border border-emerald-500/20 bg-emerald-500/[.04] p-5 sm:p-7">
                         <div className="flex items-center gap-2">
                             <span className="size-2 rounded-full bg-emerald-500" />
                             <h2 className="font-black">پاسخ دستیار</h2>

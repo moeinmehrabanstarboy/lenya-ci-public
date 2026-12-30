@@ -12321,3 +12321,88 @@ NaN
 - Full repository validation did not complete green: SQLite suite reported four missing exchange-rate fixture errors and one FEFO traceability failure; three pre-existing frontend contract syntax/regex errors were also reported in Financial, SharedOperations and Dashboard tests. None of these files are in the PR's changed-file set.
 - Focused layout source assertions passed; the automated frontend contract suite was skipped when earlier quality checks stopped the workflow. Owner WAMP/browser visual review remains outstanding.
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Growth Agent non-blocking waiting UX — 2026-12-30
+
+- Work branch: feature/growth-agent-nonblocking-wait, based on development HEAD d2a00901e27ed4d6d4bdcab408e4060d1c46102e.
+- Implemented an accessible, animated, non-modal waiting panel for /admin/growth/agent with an elapsed-time counter and indeterminate activity indicator (no fabricated progress percentage).
+- The prompt remains editable while processing; only duplicate submission is prevented. The page remains scrollable and the Inertia visit preserves scroll.
+- Added screen-reader status messaging, responsive treatment and prefers-reduced-motion support.
+- Existing GrowthMarketingAgentController, POST route, aggregated-data privacy rules, AI runtime and audit behavior were preserved.
+- Files: resources/js/pages/admin/growth/agent/index.tsx; resources/css/app.css; new resources/css/growth-agent-experience.css; package.json; new tests/Frontend/Growth/growth-agent-waiting-experience.test.mjs; AGENTS.md; docs/coordination/branch-governance.md; docs/growth/AGENT_NONBLOCKING_WAIT_CHECKPOINT.md.
+- Implementation commit before this checkpoint: c050a076f26a5a68f594dad16ee8bacc4c68df29. The focused frontend contract was registered; local test/build/browser execution was unavailable in this GitHub-only session.
+- Exact-head workflows at last poll: Tests pending, Scanner Browser in progress, Security Audit in progress. No passing result is claimed. WAMP browser acceptance remains pending.
+- No PR or merge created. development and main were not modified; main last observed at 0339f608ea3055254128e7008210a1311838a14d.
+- Next: inspect exact-head CI, repair only confirmed failures, and complete focused frontend, type/build and WAMP browser validation before requesting integration.
+
+
+## Growth Agent non-blocking waiting UX — final validation checkpoint (2026-12-30)
+
+- Work branch: feature/growth-agent-nonblocking-wait; implementation base: development HEAD d2a00901e27ed4d6d4bdcab408e4060d1c46102e.
+- Final implementation commit before this documentation update: 76b378db9b32523b9a2898a6d4b0ee05fbf9fc6b.
+- The prompt stays editable during analysis; duplicate submissions are blocked, while the same-page layout remains scrollable. Inertia preserveState/preserveScroll are explicit. An animated orbit/wave, elapsed timer, accessible polite status, responsive treatment and reduced-motion fallback are included.
+- Backend route/controller, aggregated-data privacy and AI runtime contracts are unchanged.
+- Exact-head CI: Tests 52790552578 pending; Operations MySQL 52790552623 pending; Security Audit 52790552634 queued. Earlier Security Audit 52790133529 succeeded on the implementation predecessor, but its Tests run was cancelled; no complete test pass is claimed.
+- Manual local Node/TypeScript/build/browser checks remain outstanding. Source-level review confirmed the expected UI, timer cleanup, form editability and test registration.
+- Current development baseline remains d2a00901e27ed4d6d4bdcab408e4060d1c46102e; main remains 0339f608ea3055254128e7008210a1311838a14d. No PR or merge.
+- Next: inspect exact-head CI results and complete WAMP browser acceptance before requesting integration.
+
+
+## Growth Agent waiting feature — focused test isolation (2026-12-30)
+
+- Added .github/workflows/growth-agent-waiting.yml on feature/growth-agent-nonblocking-wait; it runs the dedicated frontend contract on pushes to the feature branch and PRs targeting development.
+- This isolates the new waiting UX contract because repo-wide static checks currently stop on three pre-existing malformed test files outside this feature (Financial/money-input, SharedOperations/contract and Dashboard/personal-profile-contract), which causes the aggregate frontend-contract step to be skipped.
+- The focused workflow uses pinned checkout/setup-node actions, read-only permissions, npm ci and node --test for the one scoped contract. No secrets or deployment side effects.
+- Latest branch code/workflow commit: d52d80f7c8ad8f203b11ec47287e973d7beaf786. Exact-head scoped result remains pending.
+
+
+## Growth Agent non-blocking waiting UX — merged to development (2026-12-30)
+
+- PR #186 (https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/186) was explicitly authorized and merged into development with a normal merge commit.
+- Merge commit / current development HEAD at this checkpoint: 0997e098c5654c48c26f51c8ebd444d2c7638da9.
+- Source branch: feature/growth-agent-nonblocking-wait, PR head 3b5ee55fbc35831a0680458d26ae9bcb5418e735; it is preserved as an audit/recovery ref and is now one merge commit behind development.
+- Delivered the non-modal animated thinking panel, elapsed timer, accessible polite status, editable prompt during processing, duplicate-send guard, explicit Inertia state/scroll preservation, responsive behavior and reduced-motion support.
+- Backend route/controller, data aggregation, privacy boundary, AI runtime and audit semantics were unchanged.
+- Files integrated: AGENTS.md, docs/coordination/branch-governance.md, docs/growth/AGENT_NONBLOCKING_WAIT_CHECKPOINT.md, .github/workflows/growth-agent-waiting.yml, package.json, resources/css/app.css, resources/css/growth-agent-experience.css, resources/js/pages/admin/growth/agent/index.tsx, tests/Frontend/Growth/growth-agent-waiting-experience.test.mjs.
+- Validation snapshot before integration: Security Audit succeeded on predecessor code commit c050a076f26a5a68f594dad16ee8bacc4c68df29. AI Core SQLite tests succeeded; Non-Moadian SQLite suite succeeded (293 tests / 3,768 assertions); Scanner Browser and Assistant 4 validation workflows succeeded. The broad quality job failed before frontend contracts/build because of three pre-existing syntax errors in untouched tests/Frontend/Financial/money-input.test.mjs, tests/Frontend/SharedOperations/contract.test.mjs and tests/Frontend/Dashboard/personal-profile-contract.test.mjs; frontend contracts and build were skipped in that job. The focused Growth Agent waiting contract workflow was queued at the last pre-merge observation and did not yet have a result. MySQL and final PR security-audit workflows were also pending/queued. Do not claim these as passing.
+- Post-merge development workflows at observation: Tests, Operations MySQL, Growth backend/frontend/security validation, Security Audit, and frontend/browser acceptance were queued; no post-merge pass is claimed.
+- main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d.
+- Next: inspect post-merge focused Growth Agent contract, Growth frontend build/types, Growth backend/MySQL and Security Audit runs. Fix only confirmed failures within this Growth Agent scope; leave the three unrelated historical test files to their owners.
+
+
+## Growth Agent focused test correction after merge — 2026-12-30
+
+- Post-merge focused workflow run 52791585345 executed all five Growth Agent waiting contract tests: 4 passed, 1 failed.
+- The sole failure was the copy assertion requiring "درصد پیشرفت غیرواقعی نمایش نمی‌دهد" to appear contiguously. The rendered TSX source intentionally wraps the Persian sentence across a newline between "پیشرفت" and "غیرواقعی"; product UI and accessible state assertions passed.
+- Corrected the assertion to accept source whitespace/newline between those words: /درصد پیشرفت\s+غیرواقعی نمایش نمی‌دهد/.
+- Updated .github/workflows/growth-agent-waiting.yml so its focused job runs on pushes to development as well as the feature branch and development-targeting PRs.
+- Test correction commit: bcece4351cda16b579a3a95183db88a8c11821a1. Workflow branch-trigger update commit: e289c30a34c720e70c2be4382135fe8e73dbae48. The workflow was committed before the corrected assertion; the test correction commit is the current development code HEAD before this checkpoint entry.
+- A rerun on development is expected from the corrected test/workflow paths; its result must be inspected before calling the focused test green.
+- No application runtime or backend code changed in this follow-up.
+
+
+## Growth Agent focused workflow trigger correction — 2026-12-30
+
+- Corrected the focused workflow's branch-list indentation after reviewing the GitHub Actions YAML structure. Both pull_request targeting development and push on development / feature/growth-agent-nonblocking-wait now have properly nested branch arrays.
+- Latest workflow correction commit: ff8ff8d3773f989839cab6085417ae46db3942e8.
+- The earlier focused contract run 52791585345 executed 5 tests: 4 passed, 1 failed only because a regex required a Persian phrase to be contiguous across JSX source lines. The assertion was changed to accept whitespace/newlines in commit bcece4351cda16b579a3a95183db88a8c11821a1.
+- The workflow now triggers on development pushes for a real rerun of that corrected assertion. Its result remains pending until the new Actions run completes.
+- The aggregate frontend quality gate previously failed on three untouched existing syntax errors in Financial, SharedOperations and Dashboard test files; the full contract/build steps in that job were skipped. These unrelated files remain unchanged.
+
+
+## Media upload experience — synchronized pre-merge checkpoint (2026-12-30)
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public
+- Feature branch: `feature/media-upload-experience`
+- Feature HEAD before synchronization: `7c1b967bbaf386e70843dfd4025827a4803cc295`
+- Latest development HEAD used as the synchronization parent: `b45f201d5e6fccb89501002454bf9d4166d5cb06`
+- Common ancestor before synchronization: `d2a00901e27ed4d6d4bdcab408e4060d1c46102e`
+- The feature branch was 23 commits behind development at the first synchronization check. This merge preserves all current Development changes, including the Growth Agent waiting experience, its workflow, stylesheet, frontend contract registration, branch governance notes and checkpoint entries.
+- Only two shared source files required integration: `package.json` preserves the Growth Agent contract registration and adds the media upload contract; `resources/css/app.css` preserves the Growth Agent stylesheet import and adds the media upload stylesheet import. All other media-specific files are carried over from the feature branch.
+- Media files synchronized: `.github/workflows/media-upload-formatter.yml`, `.github/workflows/media-upload-validation.yml`, `app/Http/Controllers/Growth/GrowthMediaController.php`, `resources/css/media-upload.css`, `resources/js/components/media/media-dropzone.tsx`, Growth article/campaign/media pages, workspace branding/project pages, `tests/Feature/Growth/GrowthMediaLibraryTest.php`, and the Growth media/article frontend contracts.
+- Validation on feature predecessor `7c1b967bbaf386e70843dfd4025827a4803cc295`: media library backend tests passed (10 tests, 95 assertions); campaign receipt test passed (1 test, 22 assertions); project document integrity test passed (1 assertion); media/article frontend contracts passed (13/13); Oxfmt and Pint/PHP syntax passed; dependency audit passed; production frontend build passed.
+- Repository-wide TypeScript check reported 43 errors in unrelated route-generation, workspace, Features and finance files; none referenced files changed by this media feature. This is an existing repository-wide blocker, not a passing TypeScript result.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: validate the synchronized branch head, merge PR #185 into development, then record the resulting merge SHA and post-merge CI state.
+
