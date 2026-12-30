@@ -102,7 +102,7 @@ function SeoReportPanel({
     };
     const statusClasses: Record<SeoCheck['status'], string> = {
         good: 'text-emerald-700',
-        warning: 'text-amber-700',
+        warning: 'text-amber-800 dark:text-amber-300',
         attention: 'text-rose-700',
         not_applicable: 'text-muted-foreground',
     };
@@ -491,7 +491,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                     data-lenya-tour-target="admin-growth-content-overview"
                 >
                     <div>
-                        <p className="text-sm font-bold text-emerald-600">
+                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
                             LENYA GROWTH / CONTENT STUDIO
                         </p>
                         <h1 className="mt-2 text-3xl font-black">
@@ -528,7 +528,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                             className="rounded-2xl border bg-card p-5"
                         >
                             <div className="flex items-center justify-between gap-3">
-                                <span className="text-xs font-bold text-emerald-600">
+                                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                     {page.industry ?? 'بدون صنعت'}
                                 </span>
                                 <span className="rounded-full bg-muted px-3 py-1 text-xs">
@@ -565,7 +565,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                             )}
 
                             {page.working_review_status && (
-                                <p className="mt-2 text-xs font-semibold text-amber-700">
+                                <p className="mt-2 text-xs font-semibold text-amber-800 dark:text-amber-300">
                                     {page.working_review_status === 'pending'
                                         ? 'نسخه‌ای در انتظار تأیید مدیر دوم است'
                                         : page.working_review_status ===
@@ -929,7 +929,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-xs font-bold text-emerald-600">
+                                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                     {selected.industry}
                                 </p>
                                 <h2 className="mt-1 text-xl font-black">

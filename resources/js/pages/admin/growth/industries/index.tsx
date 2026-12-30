@@ -76,7 +76,7 @@ export default function GrowthIndustries({ industries }: Props) {
                     data-lenya-tour-target="admin-growth-industries-overview"
                 >
                     <div>
-                        <p className="text-sm font-bold text-emerald-600">
+                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
                             LENYA GROWTH / INDUSTRIES
                         </p>
                         <h1 className="mt-2 text-3xl font-black">
@@ -105,7 +105,7 @@ export default function GrowthIndustries({ industries }: Props) {
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <div>
-                                    <p className="text-xs font-bold tracking-wider text-emerald-600 uppercase">
+                                    <p className="text-xs font-bold tracking-wider text-emerald-700 dark:text-emerald-300 uppercase">
                                         {industry.slug}
                                     </p>
                                     <h2 className="mt-2 text-xl font-black">

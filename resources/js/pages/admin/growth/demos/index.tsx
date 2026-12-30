@@ -97,7 +97,7 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                     <section className="space-y-5 rounded-2xl border border-emerald-500/30 bg-card p-5 sm:p-7">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <p className="text-xs font-bold text-emerald-600">
+                                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                     SANDBOX RUN #{result.id}
                                 </p>
                                 <h2 className="mt-2 text-2xl font-black">

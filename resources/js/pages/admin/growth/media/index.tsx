@@ -202,7 +202,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                             className="rounded-lg border bg-background p-3"
                         />
                         {form.errors.file && (
-                            <span className="text-xs text-rose-600">
+                            <span className="text-xs text-rose-700 dark:text-rose-400">
                                 {form.errors.file}
                             </span>
                         )}
@@ -349,7 +349,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => removeAsset(asset)}
-                                        className="rounded-lg border border-rose-500/30 px-3 py-2 text-xs font-semibold text-rose-600"
+                                        className="rounded-lg border border-rose-500/30 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-400"
                                     >
                                         حذف
                                     </button>
