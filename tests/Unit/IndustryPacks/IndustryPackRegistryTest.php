@@ -174,7 +174,7 @@ final class IndustryPackRegistryTest extends TestCase
             $this->assertNotNull($route, "Finance route [{$routeName}] must exist.");
             $this->assertContains(
                 'workspace.module:finance',
-                $route->gatherMiddleware(),
+                $route->middleware(),
                 "Finance route [{$routeName}] must enforce the Finance module entitlement.",
             );
         }
