@@ -1,0 +1,61 @@
+name: industry-branch-one-shot-frontend-format
+
+on:
+  push:
+    branches:
+      - feature/lenya-industry-pack-platform
+    paths:
+      - '.github/workflows/industry-branch-one-shot-frontend-format.yml'
+      - 'resources/js/components/workspaces/operations/operations-live-page.tsx'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: industry-branch-one-shot-frontend-format
+  cancel-in-progress: false
+
+jobs:
+  format:
+    if: ${{ !contains(github.event.head_commit.message || '', '[industry-format]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: feature/lenya-industry-pack-platform
+          fetch-depth: 0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install pinned frontend dependencies
+        run: npm ci
+
+      - name: Format and verify the exact CI-failing file
+        run: |
+          ./node_modules/.bin/vp fmt resources/js/components/workspaces/operations/operations-live-page.tsx
+          ./node_modules/.bin/vp fmt --check resources/js/components/workspaces/operations/operations-live-page.tsx
+          git diff --check
+
+      - name: Commit formatting only to the feature branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          if git diff --quiet -- resources/js/components/workspaces/operations/operations-live-page.tsx; then
+            echo "The file already matches Oxfmt."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- resources/js/components/workspaces/operations/operations-live-page.tsx
+          git commit -m "style(industry): format operations frontend [industry-format]"
+          git push origin HEAD:refs/heads/feature/lenya-industry-pack-platform
