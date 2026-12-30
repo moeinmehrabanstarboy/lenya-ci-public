@@ -251,6 +251,19 @@ jobs:
           function mergeFile(string $targetPath, string $sourcePath): void {
               $target = file_get_contents($targetPath);
               $source = file_get_contents($sourcePath);
+              if (str_ends_with($targetPath, 'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php')) {
+                  $methodStart = '    public function test_distribution_delivery_line_allocations_reconcile_posted_order_items_without_posting_stock_or_finance(): void';
+                  $nextMethod = '    public function test_delivery_run_cancellation_requires_each_registered_stop_to_be_cancelled_first(): void';
+                  $sourceStart = strpos($source, $methodStart);
+                  $sourceEnd = $sourceStart === false ? false : strpos($source, $nextMethod, $sourceStart);
+                  $targetStart = strpos($target, $methodStart);
+                  $targetEnd = $targetStart === false ? false : strpos($target, $nextMethod, $targetStart);
+                  if ($sourceStart === false || $sourceEnd === false || $targetStart === false || $targetEnd === false) {
+                      throw new RuntimeException("Could not locate exact distribution delivery test boundaries.");
+                  }
+                  $completeMethod = substr($source, $sourceStart, $sourceEnd - $sourceStart);
+                  $target = substr($target, 0, $targetStart).$completeMethod.substr($target, $targetEnd);
+              }
               $targetMethods = methods($target);
               $sourceMethods = methods($source);
               if (count($sourceMethods) < 1 || count($targetMethods) < 1) throw new RuntimeException("Method extraction returned no declarations: ".$targetPath);
