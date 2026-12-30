@@ -12732,3 +12732,14 @@ NaN
 - Frontend formatter run `52807679903` completed Oxfmt formatting and `fmt --check` on 23 files, then safely refused to push because development advanced during the run. The failure is the stale-HEAD concurrency guard, not a reported formatting mismatch; no formatter commit was pushed.
 - Earlier unrelated SQLite failures on implementation SHA `c46bc1abe4d8e99a288935f05b71feebbb37f4d9` are recorded above; the frontend checks were skipped by that earlier suite failure. They are not represented as announcements regressions.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+### Shared TaskDisclosure root-cause correction — 2026-12-30
+
+- Review of run `52808573594` exposed a synchronization omission: the feature synchronization tree was based on the latest development snapshot but did not re-apply `TaskDisclosure.tsx` or add the new regression test, so the prior fix was absent from that exact revision. The existing BusinessVerticals contract correctly caught the missing native hidden state.
+- Restored the existing `CollapsibleTrigger asChild` contract. The actual behavioral fix is narrow: keep the panel mounted with `forceMount`, restore `hidden={!isOpen}` alongside `aria-hidden`, and remove `inert={!isOpen}`. This preserves Radix keyboard/expanded-state handling while making the open panel focusable and editable.
+- Re-added `tests/Frontend/DesignSystem/task-disclosure.test.mjs` (three focused assertions) and registered it in the frontend contract script.
+- The previous validation reached Node contracts after successful setup and Oxfmt; 69/74 passed, with five failures: one BusinessVerticals assertion caused by the omitted TaskDisclosure fix and four stale Financial module assertions. The dedicated workflow now runs only the new disclosure contract and the shared BusinessVerticals contract.
+- TypeScript/build and browser verification have not yet been validated on the corrected source. No pass is claimed.
+- Main unchanged; no merge into development.
+
