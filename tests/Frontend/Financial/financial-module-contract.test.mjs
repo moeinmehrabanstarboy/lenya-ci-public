@@ -52,6 +52,7 @@ await test('financial account creation reports success and failure in a toast', 
         /toast\.error\(\s*'ساخت حساب انجام نشد'/,
     );
     assert.match(financialAccountsPage, /onError:\s*\(errors\)\s*=>/);
+    assert.match(financialAccountsPage, /onCancel:\s*\(\)\s*=>/);
     assert.match(financialAccountsPage, /onFinish:\s*\(\)\s*=>/);
 });
 

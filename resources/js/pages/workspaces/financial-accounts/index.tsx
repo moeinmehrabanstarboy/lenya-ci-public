@@ -414,6 +414,10 @@ export default function WorkspaceFinancialAccounts({
                 },
                 onCancel: () => {
                     submissionFeedbackHandled = true;
+                    toast.error('ثبت حساب لغو شد', {
+                        description:
+                            'درخواست پیش از تکمیل ثبت لغو شد. در صورت نیاز دوباره تلاش کنید.',
+                    });
                 },
                 onFinish: () => {
                     if (!submissionFeedbackHandled) {
