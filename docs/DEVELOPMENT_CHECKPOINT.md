@@ -12926,31 +12926,44 @@ NaN
 - Next: refresh merge-commit CI and verify the payroll page locally in WAMP; address only payroll-related regressions if any are found.
 
 
-## Settings experience polish — latest development reconciliation (2026-12-30)
+## Business workspace onboarding polish — merged into development (2026-12-30)
 
-- Feature source branch: `feature/settings-experience-polish`.
-- Feature source HEAD at reconciliation: `0e146724f9ee98b206483f6130a1bb6b74320a36`.
-- Latest development HEAD included: `ad821ad676812f1b022fba4fae9d42b804696306`.
-- Changes in development since the previous synchronization were preserved:
-  - Updated financial document service and cheque-management tests.
-  - Added payroll contract/employee/revision services and their feature tests.
-  - Updated the workspace payroll page and financial frontend contract test.
-  - The workspace payroll page had a second small edit after the prior synchronization; the newest development version was copied in.
-- No overlapping Settings, Privacy, Platform Intelligence or locale files were found in these newer development commits.
-- Settings feature implementation retained:
-  - Split first/last name inputs transformed to the existing backend `name` field.
-  - Compact, centered profile and security inputs with responsive layout.
-  - Distinct settings icons with the latest shared PageContextHeader architecture.
-  - Privacy information page explains automatic structured usage collection; no user opt-in/opt-out control or consent update route.
-  - Active-user event recording, Platform Intelligence, Customer 360, cohort metrics and account exports use automatic tracking of allowlisted structured events.
-  - Free-form text, conversation contents, credentials, arbitrary event properties and session fingerprints remain excluded.
-  - Pointer click focus decoration is suppressed without removing keyboard focus visibility.
+- Pull request [#201](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/201) was merged into `development` using a normal merge commit (no squash/rebase).
+- Feature branch: `feature/business-workspace-onboarding-polish`; implementation commit: `79b17e571c2badf2ad3bd0ef2ef375dfbbf8be22`; feature checkpoint commit: `062a96c92017dc39ce657d14f6c04eb93c396d4b`.
+- Development base before merge: `ad821ad676812f1b022fba4fae9d42b804696306`; merge commit / development HEAD at integration: `f7150335466612391f3a0882b09e060dc4b9d431`.
+- Removed the redundant onboarding hero/eyebrow visual while preserving the shared page context header.
+- On profile selection, the long business search/category/profile list is replaced in-place by a compact selected-profile card and workspace-name field. The change action returns to discovery without clearing the workspace name.
+- Replaced the large quota notice with an icon-only trigger. Hover/focus opens the detailed plan/quota panel; pointer leave or focus leaving closes it. Keyboard focus and the blocked-plan link remain supported.
+- Search focus now has a neutral border and restrained shadow instead of the bright interactive-blue border. RTL and semantic theme tokens are retained.
+- Changed files: `resources/js/pages/workspaces/create.tsx`, `resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx`, `resources/css/business-workspace-onboarding.css`, `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs`, and `docs/BUSINESS-WORKSPACE-ONBOARDING-CHECKPOINT.md`.
+- Added frontend contract coverage for hero removal, in-place selected-profile collapse/recovery, quota hover/focus behavior and neutral search focus.
+- Exact implementation-head CI before merge: Security Audit run `52829574696` succeeded. Tests run `52829574815` remained in progress at the last inspection (full SQLite PHPUnit suite running); Operations MySQL run `52829574722` also remained in progress. PR #201 follow-up workflows were queued at merge time. **No full test-suite or MySQL pass is claimed.**
+- Source-level structural checks passed before the implementation commit. Local Node tests, TypeScript, formatter, production build, browser/accessibility and WAMP visual validation were not run in this environment.
+- `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, untouched. No force push, rebase, or direct main change.
+- Next: refresh the merged PR CI runs, then pull `origin/development` locally and verify selection collapse, quota hover/focus/touch behavior, search focus, RTL and narrow-screen layout.
+
+
+## Settings experience polish — latest sync and CI refresh (2026-12-30)
+
+- Feature branch: `feature/settings-experience-polish`.
+- Feature source HEAD before this synchronization: `aac27821b1354073a7e51057684504b061fee196`.
+- Latest development HEAD being integrated: `748c4efa54e6c6e0a086bb9c09eb0c7665785264`.
+- New development work carried forward without modifying Settings feature files:
+  - `resources/css/business-workspace-onboarding.css`
+  - `resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx`
+  - `resources/js/pages/workspaces/create.tsx`
+  - `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs`
+  - latest `docs/DEVELOPMENT_CHECKPOINT.md`
+- Earlier development updates are also preserved: FinancialDocumentService/ChequeManagement and Payroll contract/employee/revision services, tests, workspace payroll view and financial frontend contract.
+- Settings implementation remains as documented above: split full-name fields persisted into the existing name field; compact profile/security controls; creative settings icons; transparent automatic structured usage collection; pointer-vs-keyboard focus modality; updated intelligence cohorts/customer detail and locale copy.
 - Latest validation history:
-  - Settings RTL/responsive/accessibility Playwright passed on prior candidate `3f72fe603828c0729c265189918e5768b547f716` (run `52826971385` had passed in the earlier candidate sequence; the latest settings-browser run on `f06489b6283a5def2502a34ae9748d13e02542cd` was in progress at last inspection).
-  - Security audit passed on `f06489b6283a5def2502a34ae9748d13e02542cd` (run `52828329656`).
-  - The focused Oxfmt check found `resources/js/lib/locale.ts` needed wrapping for long translated strings. Follow-up formatting-only changes were committed in `eaac69d3ed4a772841b97b87b0413b5a7310cd7f` and `0e146724f9ee98b206483f6130a1bb6b74320a36`; the second pass has not yet been verified by a completed formatter check.
-  - Full SQLite and MySQL test history from the previous candidate: SQLite 2,423 tests / 28,342 assertions / 1 error / 2 failures / 37 skipped; MySQL 8.4 2,416 passed / 4 failed / 3 skipped. Failures were in Financial ChequeManagement/FinancialDocumentService FX-rate paths and Industry Workflow event-count expectations, not Settings/Privacy.
-  - The latest full-test and browser runs on the new candidate are pending/in progress; no full pass is claimed. No production build or manual WAMP acceptance has been performed.
+  - Security audit on candidate `0e146724f9ee98b206483f6130a1bb6b74320a36`: **success** (run `52829145933`).
+  - Scanner browser on the same candidate: **success** (run `52829145902`).
+  - Settings browser on preceding synchronized candidate `f06489b6283a5def2502a34ae9748d13e02542cd`: **success** (run `52828329941`).
+  - Repository Oxfmt check on `f06489b6283a5def2502a34ae9748d13e02542cd` still reported `resources/js/lib/locale.ts` as unformatted. Follow-up commits `eaac69d3ed4a772841b97b87b0413b5a7310cd7f` and `0e146724f9ee98b206483f6130a1bb6b74320a36` wrapped long tracked labels and settings translations; a successful Oxfmt result has not yet been observed.
+  - Full SQLite tests for candidate `0e146724f9ee98b206483f6130a1bb6b74320a36` were canceled when the branch advanced; a new test run was queued for `aac27821b1354073a7e51057684504b061fee196`. No fresh full-suite pass is claimed.
+  - Prior completed full-suite results remain recorded above: SQLite 2,423 tests / 1 error / 2 failures / 37 skipped; MySQL 8.4 2,416 passed / 4 failed / 3 skipped. Failures were Financial ChequeManagement/FinancialDocumentService FX-rate cases and Industry Workflow event-count expectations, not Settings/Privacy.
+  - No production build or manual WAMP acceptance has been performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
-- No merge into development has been performed yet. Re-run the focused Settings browser, Oxfmt, and security checks on the final synchronized head before merging PR #197.
+- This synchronization tree includes all development changes up through `748c4efa54e6c6e0a086bb9c09eb0c7665785264`. Re-check current branch refs before committing; rerun Oxfmt and Settings browser on the final head before merge PR #197.
 
