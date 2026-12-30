@@ -6,14 +6,20 @@ use Illuminate\Console\Command;
 
 final class PrunePlatformMissionEvidence extends Command
 {
-    protected $signature = 'platform-missions:prune-evidence {--limit=500}';
+    protected $signature = 'platform-missions:prune-evidence {--limit=500} {--dry-run : Inspect expired evidence without deleting files or changing records}';
 
     protected $description = 'Compatibility alias for the reviewed platform mission evidence retention command';
 
     public function handle(): int
     {
-        return $this->call('platform-missions:purge-expired-evidence', [
+        $options = [
             '--limit' => (int) $this->option('limit'),
-        ]);
+        ];
+
+        if ($this->option('dry-run')) {
+            $options['--dry-run'] = true;
+        }
+
+        return $this->call('platform-missions:purge-expired-evidence', $options);
     }
 }
