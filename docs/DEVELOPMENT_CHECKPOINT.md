@@ -12967,3 +12967,34 @@ NaN
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - This synchronization tree includes all development changes up through `748c4efa54e6c6e0a086bb9c09eb0c7665785264`. Re-check current branch refs before committing; rerun Oxfmt and Settings browser on the final head before merge PR #197.
 
+
+
+## Settings experience polish — merged into development (2026-12-30)
+
+- Pull request [#197](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/197) was successfully merged with a normal two-parent merge commit.
+- Source branch: `feature/settings-experience-polish`; final PR head: `4e7174927ebd208b36f602fd04d07ef79f08aebb`.
+- Development base immediately before merge: `748c4efa54e6c6e0a086bb9c09eb0c7665785264`.
+- Final development merge commit: `ba5d082e0b8ce228d7f2c8d59c60eaebcfbea41a`.
+- Delivered:
+  - Dedicated settings navigation icons for profile, security, privacy/data, feedback and appearance, with centered responsive content.
+  - First name / last name inputs, retaining the existing backend `name` persistence contract.
+  - Compact, centered profile and security controls; existing email verification, deletion review, sessions, 2FA and passkey paths remain.
+  - Privacy settings explain automatic structured product-usage collection; the old opt-in/opt-out switch and consent mutation endpoint are removed.
+  - Platform Intelligence, Customer 360, cohorts and account exports use the automatic tracking model.
+  - Structured telemetry remains allowlisted; free-form text, conversation bodies, credentials, arbitrary properties and session fingerprints are excluded.
+  - Pointer-driven focus decoration is suppressed while keyboard focus visibility is preserved.
+  - Locale dictionaries and Settings/Privacy/Intelligence regression contracts updated.
+- Later development changes were preserved during synchronization: Financial/Cheque FX and Payroll work, plus Business Workspace onboarding selection/quota UX.
+- Exact merge-commit CI status at checkpoint update:
+  - Security audit run `52830956693`: queued.
+  - Full SQLite tests run `52830957237`: queued.
+  - Operations MySQL run `52830956577`: in progress.
+  - Settings RTL/responsive/accessibility Playwright run `52830956580`: queued.
+  - Development frontend format run `52830957328`: queued.
+  - Pre-merge security audit for source head `c2527fa7d4f8a5ca14d9c49404bb4160ad138fb8`, run `52830625444`: success. This is not a substitute for exact merge-commit checks.
+  - Earlier Settings Playwright success and historical PHP/MySQL outcomes remain documented above; no new full-suite pass is claimed here.
+- No production build or manual WAMP/browser acceptance is claimed.
+- Verified after merge: PR #197 is closed and merged; `development` points to `ba5d082e0b8ce228d7f2c8d59c60eaebcfbea41a`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. The feature branch was not deleted or force-updated.
+- Next: refresh the exact merge-commit CI results and update this checkpoint with the final outcomes.
+
