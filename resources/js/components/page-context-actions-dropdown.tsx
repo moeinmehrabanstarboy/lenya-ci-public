@@ -23,6 +23,7 @@ export function PageContextActionsDropdown({
     const [pinned, setPinned] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
     const panelId = useId();
     const isOpen = hovered || pinned;
 
@@ -63,7 +64,16 @@ export function PageContextActionsDropdown({
     }
 
     function handlePointerLeave(event: PointerEvent<HTMLDivElement>) {
-        if (event.pointerType === 'mouse') setHovered(false);
+        if (event.pointerType !== 'mouse') return;
+
+        if (
+            panelRef.current?.contains(document.activeElement) &&
+            !pinned
+        ) {
+            setPinned(true);
+        }
+
+        setHovered(false);
     }
 
     function handleBlur(event: FocusEvent<HTMLDivElement>) {
@@ -130,6 +140,7 @@ export function PageContextActionsDropdown({
             </button>
 
             <div
+                ref={panelRef}
                 id={panelId}
                 className="lenya-page-actions-panel"
                 role="group"
