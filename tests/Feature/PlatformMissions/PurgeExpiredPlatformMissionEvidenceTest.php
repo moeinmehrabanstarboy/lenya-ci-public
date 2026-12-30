@@ -378,5 +378,4 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'subject_id' => $progress->getKey(),
         ]);
     }
-
 }
