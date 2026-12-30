@@ -34,8 +34,8 @@
 - Commit: `bfe31307c186e051f948ecd4f3486ad9c63ce154`.
 - Security audit: success (run `52657562703`).
 - Frontend format: success (run `52657562816`).
-- Scanner browser QA: in progress (run `52657562719`).
-- MySQL 8.4: migrations succeeded; full Laravel suite and rollback/reapply still in progress (run `52657562737`).
+- Scanner browser QA: **success** (run `52657562719`; HID, camera and accessibility Playwright checks passed; screenshots uploaded).
+- MySQL 8.4: migrations succeeded; full Laravel suite and rollback/reapply remain in progress (run `52657562737`).
 - Full tests workflow: pending (run `52657562731`).
 
 ## Outstanding acceptance
