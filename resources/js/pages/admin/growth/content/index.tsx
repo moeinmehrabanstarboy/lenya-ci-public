@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
 
 type Section = {
@@ -486,37 +488,39 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--content space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4"
-                    data-lenya-tour-target="admin-growth-content-overview"
-                >
-                    <div>
-                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                            LENYA GROWTH / CONTENT STUDIO
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            استودیوی محتوای بازاریابی
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>استودیوی محتوای بازاریابی</>}
+                    description={
+                        <>
                             ویرایش عنوان، SEO، بخش‌های صفحه و پیش‌نمایش پیش از
                             انتشار.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Link
-                            href="/admin/growth/media"
-                            className="rounded-lg border px-4 py-2 text-sm"
-                        >
-                            کتابخانه رسانه
-                        </Link>
-                        <Link
-                            href="/admin/growth"
-                            className="rounded-lg border px-4 py-2 text-sm"
-                        >
-                            بازگشت به داشبورد
-                        </Link>
-                    </div>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / CONTENT STUDIO</>}
+                    dataTourTarget="admin-growth-content-overview"
+                    actions={
+                        <>
+                            <div className="flex flex-wrap gap-2">
+                                <Link
+                                    href="/admin/growth/media"
+                                    className="rounded-lg border px-4 py-2 text-sm"
+                                >
+                                    کتابخانه رسانه
+                                </Link>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section
                     className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"

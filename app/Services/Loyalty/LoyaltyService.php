@@ -693,6 +693,11 @@ final class LoyaltyService
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey());
+        // Joined membership queries must qualify tenant/workspace columns because
+        // operations_parties and loyalty_tiers carry the same column names.
+        $membershipScope = fn ($query) => $query
+            ->where('loyalty_memberships.tenant_id', $tenant->getKey())
+            ->where('loyalty_memberships.workspace_id', $workspace->getKey());
 
         $program = $scope(DB::table('loyalty_programs'))->first();
         $campaignStats = $scope(DB::table('loyalty_points_ledger'))
@@ -729,7 +734,7 @@ final class LoyaltyService
                 return $values;
             });
 
-        $members = $scope(DB::table('loyalty_memberships'))
+        $members = $membershipScope(DB::table('loyalty_memberships'))
             ->join('operations_parties', function ($join): void {
                 $join->on('operations_parties.id', '=', 'loyalty_memberships.party_id')
                     ->on('operations_parties.tenant_id', '=', 'loyalty_memberships.tenant_id')
@@ -768,7 +773,7 @@ final class LoyaltyService
             'analytics' => [
                 'pointsOutstanding' => (int) $scope(DB::table('loyalty_memberships'))->sum('points_balance'),
                 'membersInDebt' => $scope(DB::table('loyalty_memberships'))->where('points_balance', '<', 0)->count(),
-                'tierDistribution' => $scope(DB::table('loyalty_memberships'))
+                'tierDistribution' => $membershipScope(DB::table('loyalty_memberships'))
                     ->leftJoin('loyalty_tiers', function ($join): void {
                         $join->on('loyalty_tiers.id', '=', 'loyalty_memberships.tier_id')
                             ->on('loyalty_tiers.tenant_id', '=', 'loyalty_memberships.tenant_id')
@@ -780,7 +785,7 @@ final class LoyaltyService
                     ->groupBy('loyalty_tiers.name')
                     ->orderByDesc('members_count')
                     ->get(),
-                'topMembers' => $scope(DB::table('loyalty_memberships'))
+                'topMembers' => $membershipScope(DB::table('loyalty_memberships'))
                     ->join('operations_parties', function ($join): void {
                         $join->on('operations_parties.id', '=', 'loyalty_memberships.party_id')
                             ->on('operations_parties.tenant_id', '=', 'loyalty_memberships.tenant_id')

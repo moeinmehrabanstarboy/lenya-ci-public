@@ -381,3 +381,10 @@ The owner explicitly authorized integration of `feature/global-date-picker-modal
 - Source branch `feature/global-date-picker-modal` remains preserved at `e459f5d334270b3df94560ddb2ef99978480ae67`.
 - All follow-up implementation belongs on `development`.
 - `main` remained `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+| Owner-directed compact page-context navigation | Shared compact title/description/back/action context across 107 authenticated page files; preserve workspace controls, breadcrumbs, responsive and RTL/LTR behavior | `development` (integrated) | Merged PR #196 (2026-12-30); source branch preserved |
+## Owner-directed compact page-context navigation — PR #196 integration record
+- PR #196: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/196 — merged into `development`.
+- Source branch: `feature/compact-page-context-navigation`; preserve at its final merge head for audit/recovery.
+- Follow-up work belongs on `development`; `main` remains untouched.

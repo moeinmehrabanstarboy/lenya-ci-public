@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -514,95 +516,108 @@ export default function WorkspaceBranches({
                 dir={direction}
                 className="workspace-command-page workspace-command-page--branches workspace-branches-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    data-lenya-tour-target="workspace-overview"
-                    className="workspace-branches-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                    <div>
-                        <Link
-                            href="/dashboard"
-                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowRight aria-hidden="true" className="size-4" />
-                            {translate(
-                                locale,
-                                'branch.management.backToDashboard',
-                            )}
-                        </Link>
-                        <h1 className="text-2xl font-bold">
-                            {translate(locale, 'branch.management.pageTitle')}
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={
+                        <>{translate(locale, 'branch.management.pageTitle')}</>
+                    }
+                    description={
+                        <>
                             {workspace.name} · {workspace.organization}
-                        </p>
-                    </div>
-                    <div
-                        data-lenya-tour-target="workspace-actions"
-                        className="flex flex-wrap gap-2"
-                    >
-                        <Button type="button" variant="outline" asChild>
-                            <Link
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/branch-reports'
-                                }
+                        </>
+                    }
+                    dataTourTarget="workspace-overview"
+                    actions={
+                        <>
+                            <div>
+                                <Link
+                                    href="/dashboard"
+                                    className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                                >
+                                    <ArrowRight
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    {translate(
+                                        locale,
+                                        'branch.management.backToDashboard',
+                                    )}
+                                </Link>
+                            </div>
+                            <div
+                                data-lenya-tour-target="workspace-actions"
+                                className="flex flex-wrap gap-2"
                             >
-                                <BarChart3
-                                    aria-hidden="true"
-                                    className="me-2 size-4"
-                                />
-                                {translate(locale, 'branch.management.reports')}
-                            </Link>
-                        </Button>
-                        {canManageBranches && (
-                            <Button
-                                ref={formTriggerRef}
-                                type="button"
-                                disabled={
-                                    branchQuota.remaining === 0 || isReadOnly
-                                }
-                                aria-expanded={isFormOpen}
-                                aria-controls="branch-form"
-                                onClick={() => {
-                                    if (isFormOpen) {
-                                        setIsFormOpen(false);
-                                        return;
-                                    }
+                                <Button type="button" variant="outline" asChild>
+                                    <Link
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/branch-reports'
+                                        }
+                                    >
+                                        <BarChart3
+                                            aria-hidden="true"
+                                            className="me-2 size-4"
+                                        />
+                                        {translate(
+                                            locale,
+                                            'branch.management.reports',
+                                        )}
+                                    </Link>
+                                </Button>
+                                {canManageBranches && (
+                                    <Button
+                                        ref={formTriggerRef}
+                                        type="button"
+                                        disabled={
+                                            branchQuota.remaining === 0 ||
+                                            isReadOnly
+                                        }
+                                        aria-expanded={isFormOpen}
+                                        aria-controls="branch-form"
+                                        onClick={() => {
+                                            if (isFormOpen) {
+                                                setIsFormOpen(false);
+                                                return;
+                                            }
 
-                                    cancelEdit();
-                                    setIsFormOpen(true);
-                                    window.requestAnimationFrame(() => {
-                                        document
-                                            .getElementById('branch-form')
-                                            ?.scrollIntoView({
-                                                behavior: 'smooth',
-                                                block: 'start',
+                                            cancelEdit();
+                                            setIsFormOpen(true);
+                                            window.requestAnimationFrame(() => {
+                                                document
+                                                    .getElementById(
+                                                        'branch-form',
+                                                    )
+                                                    ?.scrollIntoView({
+                                                        behavior: 'smooth',
+                                                        block: 'start',
+                                                    });
                                             });
-                                    });
-                                }}
-                            >
-                                {isFormOpen ? (
-                                    <X
-                                        aria-hidden="true"
-                                        className="me-2 size-4"
-                                    />
-                                ) : (
-                                    <Plus
-                                        aria-hidden="true"
-                                        className="me-2 size-4"
-                                    />
+                                        }}
+                                    >
+                                        {isFormOpen ? (
+                                            <X
+                                                aria-hidden="true"
+                                                className="me-2 size-4"
+                                            />
+                                        ) : (
+                                            <Plus
+                                                aria-hidden="true"
+                                                className="me-2 size-4"
+                                            />
+                                        )}
+                                        {translate(
+                                            locale,
+                                            isFormOpen
+                                                ? 'branch.management.closeForm'
+                                                : 'branch.management.addBranch',
+                                        )}
+                                    </Button>
                                 )}
-                                {translate(
-                                    locale,
-                                    isFormOpen
-                                        ? 'branch.management.closeForm'
-                                        : 'branch.management.addBranch',
-                                )}
-                            </Button>
-                        )}
-                    </div>
-                </header>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <div
                     className="workspace-branches-quota flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"

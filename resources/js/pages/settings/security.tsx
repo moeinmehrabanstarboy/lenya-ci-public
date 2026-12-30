@@ -2,6 +2,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { useId, useRef } from 'react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
+import { PageContextHeader } from '@/components/page-context-header';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -231,12 +232,12 @@ export default function Security(props: Props) {
     return (
         <>
             <Head title={translate(locale, 'security.page.title')} />
+            <PageContextHeader
+                eyebrow={translate(locale, 'settings.layout.title')}
+                title={translate(locale, 'security.page.title')}
+            />
 
             <div dir={direction} className="mx-auto w-full max-w-2xl space-y-8">
-                <h1 className="sr-only">
-                    {translate(locale, 'security.page.title')}
-                </h1>
-
                 <div className="space-y-6">
                     <Heading
                         variant="small"

@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
@@ -458,21 +460,29 @@ export default function BankReconciliationPage() {
                 dir="rtl"
                 className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به دفترکل
-                    </Link>
-                    <h1 className="text-2xl font-bold">
-                        تطبیق بانکی و ورود تراکنش‌ها
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        فایل CSV را با ستون‌های date, amount, currency و در صورت
-                        نیاز description, reference وارد کنید.
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>تطبیق بانکی و ورود تراکنش‌ها</>}
+                    description={
+                        <>
+                            فایل CSV را با ستون‌های date, amount, currency و در
+                            صورت نیاز description, reference وارد کنید.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/ledger'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به دفترکل
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
                 {!props.canManage ? (
                     <p className="finance-permission-notice" role="status">
                         تراکنش‌های بانکی قابل مشاهده‌اند؛ برای ورود فایل، تطبیق یا

@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState, type FormEvent } from 'react';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
@@ -150,23 +152,31 @@ export default function WorkspacePayrollTimeEntriesPage() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/payroll'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به حقوق و دستمزد
-                    </Link>
-                    <h1 className="text-2xl font-bold">
-                        کارکرد، مرخصی، غیبت و اضافه‌کاری
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        ثبت و تأیید ورودی‌های زمانی پرسنل؛ این داده‌ها تا زمان
-                        سیاست نسخه‌دار و تأییدشده محاسبه مرخصی، غیبت و اضافه‌کاری
-                        هنوز فعال نشده است؛ وجود هرکدام از این ورودی‌های
-                        تأییدشده، محاسبه دوره حقوق را متوقف می‌کند.
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>کارکرد، مرخصی، غیبت و اضافه‌کاری</>}
+                    description={
+                        <>
+                            ثبت و تأیید ورودی‌های زمانی پرسنل؛ این داده‌ها تا زمان
+                            سیاست نسخه‌دار و تأییدشده محاسبه مرخصی، غیبت و
+                            اضافه‌کاری هنوز فعال نشده است؛ وجود هرکدام از این
+                            ورودی‌های تأییدشده، محاسبه دوره حقوق را متوقف می‌کند.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/payroll'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به حقوق و دستمزد
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {props.flash?.success && (
                     <p role="status" className="rounded-lg border p-3 text-sm">

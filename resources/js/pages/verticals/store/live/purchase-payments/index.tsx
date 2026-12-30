@@ -1,4 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useMemo, useState } from 'react';
 import { ArrowRight, CreditCard, RefreshCw } from 'lucide-react';
 
@@ -334,40 +336,49 @@ export default function StorePurchasePayments() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--store-payments mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header
-                    className="flex flex-wrap items-start justify-between gap-3"
-                    data-lenya-tour-target="purchase-payments-overview"
-                >
-                    <div>
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                props.workspace.id +
-                                '/store/purchases'
-                            }
-                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowRight className="size-4" /> بازگشت به خریدها
-                        </Link>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold">
-                                پرداخت‌های خرید
-                            </h1>
-                            <Badge variant="outline">دفترکل مشترک</Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>پرداخت‌های خرید</>}
+                    description={
+                        <>
                             {props.workspace.name} · ثبت پرداخت واقعی به
                             تأمین‌کننده از حساب مالی انتخاب‌شده
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => router.reload()}
-                    >
-                        <RefreshCw className="size-4" /> تازه‌سازی
-                    </Button>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/store/purchases'
+                                }
+                                className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight className="size-4" /> بازگشت به
+                                خریدها
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="purchase-payments-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        دفترکل مشترک
+                                    </Badge>
+                                </div>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => router.reload()}
+                            >
+                                <RefreshCw className="size-4" /> تازه‌سازی
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p

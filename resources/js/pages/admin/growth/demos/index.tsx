@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 
+import { PageContextHeader } from '@/components/page-context-header';
 type Scenario = { industry: string; title: string; description: string };
 type DemoResult = {
     id: number;
@@ -44,29 +45,27 @@ export default function GrowthDemos({
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--demos space-y-7 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4"
-                    data-lenya-tour-target="admin-growth-demos-overview"
-                >
-                    <div>
-                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                            LENYA GROWTH / SANDBOX
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            مرکز تجربه Agent
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>مرکز تجربه Agent</>}
+                    description={
+                        <>
                             سناریوهای مستقل با داده کاملاً مصنوعی؛ بدون اتصال به
                             عملیات مشتری.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-lg border px-4 py-2 text-sm"
-                    >
-                        بازگشت به داشبورد
-                    </Link>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / SANDBOX</>}
+                    dataTourTarget="admin-growth-demos-overview"
+                ></PageContextHeader>
                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[.04] p-4 text-sm leading-7">
                     <strong>محیط ایزوله:</strong> خروجی‌ها فقط از داده‌های نمونه
                     تولید می‌شوند. هیچ خرید، سفارش، رزرو، تراکنش یا تغییر واقعی

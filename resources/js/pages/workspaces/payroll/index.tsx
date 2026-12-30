@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -335,71 +337,78 @@ export default function WorkspacePayrollIndex(props: Props) {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                    <div>
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/ledger'}
-                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowRight className="size-4" /> بازگشت به دفترکل
-                        </Link>
-                        <h1
-                            data-lenya-tour-target="payroll-overview"
-                            className="text-2xl font-bold md:text-3xl"
-                        >
-                            حقوق و دستمزد
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>حقوق و دستمزد</>}
+                    description={
+                        <>
                             {workspace.name} · پرسنل، قرارداد، قواعد و فیش حقوقی
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/payroll/components'
-                            }
-                            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
-                        >
-                            کاتالوگ مولفه‌های حقوق
-                        </Link>
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/payroll/time-entries'
-                            }
-                            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
-                        >
-                            کارکرد و مرخصی
-                        </Link>
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/payroll/contract-revisions'
-                            }
-                            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
-                        >
-                            اصلاحیه قراردادها
-                        </Link>
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/payroll/corrections'
-                            }
-                            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
-                        >
-                            اصلاح حقوق دوره‌های نهایی‌شده
-                        </Link>
-                        <div className="rounded-lg border px-4 py-2 text-sm">
-                            واحد پول سازمان:{' '}
-                            <strong>{workspace.currency ?? 'تنظیم‌نشده'}</strong>
-                        </div>
-                    </div>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={'/workspaces/' + workspace.id + '/ledger'}
+                                className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight className="size-4" /> بازگشت به
+                                دفترکل
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="payroll-overview"
+                    actions={
+                        <>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        workspace.id +
+                                        '/payroll/components'
+                                    }
+                                    className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+                                >
+                                    کاتالوگ مولفه‌های حقوق
+                                </Link>
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        workspace.id +
+                                        '/payroll/time-entries'
+                                    }
+                                    className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+                                >
+                                    کارکرد و مرخصی
+                                </Link>
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        workspace.id +
+                                        '/payroll/contract-revisions'
+                                    }
+                                    className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+                                >
+                                    اصلاحیه قراردادها
+                                </Link>
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        workspace.id +
+                                        '/payroll/corrections'
+                                    }
+                                    className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+                                >
+                                    اصلاح حقوق دوره‌های نهایی‌شده
+                                </Link>
+                                <div className="rounded-lg border px-4 py-2 text-sm">
+                                    واحد پول سازمان:{' '}
+                                    <strong>
+                                        {workspace.currency ?? 'تنظیم‌نشده'}
+                                    </strong>
+                                </div>
+                            </div>
+                        </>
+                    }
+                />
 
                 {message ? (
                     <p role="status" className="rounded-lg border p-3 text-sm">
@@ -873,13 +882,18 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 )}
                                             </select>
                                             {!props.costCenters.some(
-                                                (item) => item.branch_id === null,
+                                                (item) =>
+                                                    item.branch_id === null,
                                             ) ? (
                                                 <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm">
                                                     <p className="text-muted-foreground">
-                                                        مرکز هزینه پیش‌فرضی برای این فضای کاری تعریف نشده است.
-                                                        برای اینکه بتوانید مرکز هزینه مشترک را به پرسنل اختصاص دهید،
-                                                        ابتدا آن را در بخش مراکز هزینه ایجاد کنید.
+                                                        مرکز هزینه پیش‌فرضی برای
+                                                        این فضای کاری تعریف نشده
+                                                        است. برای اینکه بتوانید
+                                                        مرکز هزینه مشترک را به
+                                                        پرسنل اختصاص دهید، ابتدا
+                                                        آن را در بخش مراکز هزینه
+                                                        ایجاد کنید.
                                                     </p>
                                                     <Link
                                                         href={
@@ -889,7 +903,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                         }
                                                         className="mt-2 inline-flex min-h-10 items-center gap-2 font-medium text-primary hover:underline"
                                                     >
-                                                        مدیریت و ایجاد مرکز هزینه
+                                                        مدیریت و ایجاد مرکز
+                                                        هزینه
                                                         <ArrowRight className="size-4" />
                                                     </Link>
                                                 </div>

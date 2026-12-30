@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -395,30 +397,37 @@ export default function PayrollCorrectionsIndex(props: Props) {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                    <div className="space-y-2">
-                        <Link
-                            href={
-                                '/workspaces/' + props.workspace.id + '/payroll'
-                            }
-                            className="text-sm text-muted-foreground hover:underline"
-                        >
-                            بازگشت به حقوق و دستمزد
-                        </Link>
-                        <h1 className="text-2xl font-bold">
-                            اصلاح حقوق دوره‌های نهایی‌شده
-                        </h1>
-                        <p className="text-sm leading-6 text-muted-foreground">
+                <PageContextHeader
+                    title={<>اصلاح حقوق دوره‌های نهایی‌شده</>}
+                    description={
+                        <>
                             اصلاحیه مستقل با دلیل، Snapshot رمزنگاری‌شده،
                             تأییدکننده جداگانه و سند معکوس/جایگزین؛ اجرای اصلی و
                             فیش‌های صادرشده بازنویسی نمی‌شوند.
-                        </p>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/payroll'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به حقوق و دستمزد
+                            </Link>
+                        </>
+                    }
+                >
+                    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                        <div className="rounded-lg border px-4 py-2 text-sm">
+                            ارز سازمان:{' '}
+                            <strong>{props.workspace.currency ?? '—'}</strong>
+                        </div>
                     </div>
-                    <div className="rounded-lg border px-4 py-2 text-sm">
-                        ارز سازمان:{' '}
-                        <strong>{props.workspace.currency ?? '—'}</strong>
-                    </div>
-                </header>
+                </PageContextHeader>
 
                 {message ? (
                     <p role="status" className="rounded-lg border p-3 text-sm">

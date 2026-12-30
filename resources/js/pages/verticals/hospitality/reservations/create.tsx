@@ -1,4 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     ArrowLeft,
     ArrowRight,
@@ -928,32 +930,34 @@ export default function HospitalityReservationWizard() {
                     </span>
                 </div>
 
-                <header
-                    className="overflow-hidden rounded-[1.8rem] border border-primary/10 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7"
-                    data-lenya-tour-target="hospitality-reservation-wizard-overview"
+                <PageContextHeader
+                    title={<>رزرو اقامتگاه، ساده و مرحله‌به‌مرحله</>}
+
+                    description={
+                        <>
+                            تاریخ‌ها را انتخاب کنید، ظرفیت واقعی را ببینید و پیش
+                            از ثبت نهایی، تمام جزئیات اقامت را مرور کنید.
+                        </>
+                    }
+
+                    eyebrow={<>LENYA · HOSPITALITY</>}
+
+                    dataTourTarget="hospitality-reservation-wizard-overview"
                 >
-                    <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                        <div className="max-w-2xl">
-                            <p className="mb-2 text-xs font-bold tracking-wide text-primary">
-                                LENYA · HOSPITALITY
-                            </p>
-                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                رزرو اقامتگاه، ساده و مرحله‌به‌مرحله
-                            </h1>
-                            <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                                تاریخ‌ها را انتخاب کنید، ظرفیت واقعی را ببینید و
-                                پیش از ثبت نهایی، تمام جزئیات اقامت را مرور
-                                کنید.
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-border/70 bg-background/80 px-4 py-3 text-sm">
-                            <p className="text-xs text-muted-foreground">
-                                شعبه فعال
-                            </p>
-                            <p className="mt-1 font-semibold">{branch.name}</p>
+                    <div className="overflow-hidden rounded-[1.8rem] border border-primary/10 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7">
+                        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                            <div className="rounded-2xl border border-border/70 bg-background/80 px-4 py-3 text-sm">
+                                <p className="text-xs text-muted-foreground">
+                                    شعبه فعال
+                                </p>
+
+                                <p className="mt-1 font-semibold">
+                                    {branch.name}
+                                </p>
+                            </div>
                         </div>
                     </div>
-                </header>
+                </PageContextHeader>
 
                 <nav
                     aria-label="مراحل ثبت رزرو"

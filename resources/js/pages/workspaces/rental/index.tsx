@@ -1,4 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     ArrowLeft,
     Box,
@@ -3036,31 +3038,36 @@ export default function RentalWorkspacePage(props: Props) {
     return (
         <div dir="rtl" className="min-h-full space-y-6 p-4 md:p-6">
             <Head title={`اجاره کالا | ${workspace.name}`} />
-            <header className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                        <Package className="size-6" />
-                    </div>
-                    <div>
-                        <p className="text-xs text-muted-foreground">
-                            {workspace.name} · {branch.name}
-                        </p>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            مرکز اجاره کالا
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            مدیریت دارایی، رزرو، تحویل، بازگشت و تسویه مالی
-                        </p>
+            <PageContextHeader
+                title={<>مرکز اجاره کالا</>}
+                description={
+                    <>مدیریت دارایی، رزرو، تحویل، بازگشت و تسویه مالی</>
+                }
+                backAction={
+                    <>
+                        <Link
+                            href={`/workspaces/${workspace.id}/branches`}
+                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                        >
+                            <ArrowLeft className="size-4" />
+                            بازگشت به شعب
+                        </Link>
+                    </>
+                }
+                eyebrow={
+                    <>
+                        {workspace.name} · {branch.name}
+                    </>
+                }
+            >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                        <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                            <Package className="size-6" />
+                        </div>
                     </div>
                 </div>
-                <Link
-                    href={`/workspaces/${workspace.id}/branches`}
-                    className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
-                >
-                    <ArrowLeft className="size-4" />
-                    بازگشت به شعب
-                </Link>
-            </header>
+            </PageContextHeader>
 
             <nav
                 aria-label="بخش‌های اجاره کالا"

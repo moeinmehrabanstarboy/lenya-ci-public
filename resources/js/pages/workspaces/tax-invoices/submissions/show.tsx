@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormEvent } from 'react';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
@@ -267,39 +269,43 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                 dir="rtl"
                 className="financial-command-page financial-command-page--tax-submission mx-auto max-w-5xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={
-                            '/workspaces/' +
-                            props.workspace.id +
-                            '/tax-invoices'
-                        }
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به صورتحساب‌های مالیاتی
-                    </Link>
-                    <h1 className="text-2xl font-bold md:text-3xl">
-                        تاریخچه صورتحساب #{item.id}
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        {props.workspace.name}
-                    </p>
-                    {props.canDownloadSnapshot ? (
-                        <a
-                            href={
-                                '/workspaces/' +
-                                props.workspace.id +
-                                '/tax-invoices/submissions/' +
-                                item.id +
-                                '/internal-snapshot'
-                            }
-                            download
-                            className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
-                        >
-                            دریافت Snapshot داخلی JSON
-                        </a>
-                    ) : null}
-                </header>
+                <PageContextHeader
+                    title={<>تاریخچه صورتحساب #{item.id}</>}
+                    description={<>{props.workspace.name}</>}
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/tax-invoices'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به صورتحساب‌های مالیاتی
+                            </Link>
+                        </>
+                    }
+                    actions={
+                        <>
+                            {props.canDownloadSnapshot ? (
+                                <a
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/tax-invoices/submissions/' +
+                                        item.id +
+                                        '/internal-snapshot'
+                                    }
+                                    download
+                                    className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                                >
+                                    دریافت Snapshot داخلی JSON
+                                </a>
+                            ) : null}
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
                     <div>

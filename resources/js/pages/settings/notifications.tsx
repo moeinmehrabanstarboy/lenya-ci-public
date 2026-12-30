@@ -1,4 +1,6 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     Bell,
     CreditCard,
@@ -8,7 +10,6 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -64,18 +65,16 @@ export default function NotificationSettings({
             <Head
                 title={translate(locale, 'notificationsSettings.page.title')}
             />
-            <div data-lenya-tour-target="notification-settings-overview" className="space-y-7" dir={direction}>
-                <Heading
-                    title={translate(
-                        locale,
-                        'notificationsSettings.page.title',
-                    )}
-                    description={translate(
-                        locale,
-                        'notificationsSettings.page.description',
-                    )}
-                />
-
+            <PageContextHeader
+                eyebrow={translate(locale, 'settings.layout.title')}
+                title={translate(locale, 'notificationsSettings.page.title')}
+                description={translate(
+                    locale,
+                    'notificationsSettings.page.description',
+                )}
+                dataTourTarget="notification-settings-overview"
+            />
+            <div className="space-y-7" dir={direction}>
                 <form onSubmit={submit} className="space-y-4">
                     <section
                         data-lenya-tour-target="notification-settings-options"

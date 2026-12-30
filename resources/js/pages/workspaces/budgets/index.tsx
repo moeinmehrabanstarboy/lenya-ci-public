@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { ArrowRight, Plus, Redo2, Target, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -322,24 +324,30 @@ export default function WorkspaceBudgets({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--budgets mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
-                    <Link
-                        href={
-                            '/workspaces/' + workspace.id + '/financial-reports'
-                        }
-                        className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به گزارش مالی
-                    </Link>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-                        بودجه‌بندی
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} ـ تعیین سقف هزینه برای دسته‌بندی‌ها و
-                        بازه‌های مشخص
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>بودجه‌بندی</>}
+                    description={
+                        <>
+                            {workspace.name} ـ تعیین سقف هزینه برای دسته‌بندی‌ها و
+                            بازه‌های مشخص
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/financial-reports'
+                                }
+                                className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight className="size-4" />
+                                بازگشت به گزارش مالی
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {statusFeedback && (
                     <p

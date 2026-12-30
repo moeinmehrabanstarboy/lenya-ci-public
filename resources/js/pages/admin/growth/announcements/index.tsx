@@ -1,4 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { AlertTriangle, BellRing, Megaphone, Send, Users } from 'lucide-react';
 import { type FormEvent } from 'react';
 
@@ -30,10 +32,16 @@ export default function AdminAnnouncementsIndex({
     stats,
     setupRequired,
 }: Props) {
-    const form = useForm({ title: '', body: '', category: 'product' as AnnouncementCategory });
+    const form = useForm({
+        title: '',
+        body: '',
+        category: 'product' as AnnouncementCategory,
+    });
     const categoryLabels: Record<AnnouncementCategory, string> = {
-        product: 'محصول و به‌روزرسانی‌ها', workspace: 'فعالیت فضای کاری',
-        billing: 'اشتراک و پرداخت', security: 'امنیت حساب (همیشه برای همه ارسال می‌شود)',
+        product: 'محصول و به‌روزرسانی‌ها',
+        workspace: 'فعالیت فضای کاری',
+        billing: 'اشتراک و پرداخت',
+        security: 'امنیت حساب (همیشه برای همه ارسال می‌شود)',
     };
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -73,54 +81,53 @@ export default function AdminAnnouncementsIndex({
                         </div>
                     </div>
                 )}
-                <section className="rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
-                    <div className="flex items-center gap-3">
-                        <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                            <Megaphone className="size-6" />
-                        </span>
-                        <div>
-                            <p className="text-xs font-bold text-primary">
-                                PLATFORM COMMUNICATION
-                            </p>
-                            <h1 className="mt-1 text-2xl font-black">
-                                مدیریت اعلانات
-                            </h1>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                ارسال اطلاعیه متنی به صندوق اعلانات همه کاربران.
-                            </p>
+                <PageContextHeader
+                    title={<>مدیریت اعلانات</>}
+                    description={
+                        <>ارسال اطلاعیه متنی به صندوق اعلانات همه کاربران.</>
+                    }
+                    eyebrow={<>PLATFORM COMMUNICATION</>}
+                >
+                    <div className="rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
+                        <div className="flex items-center gap-3">
+                            <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                <Megaphone className="size-6" />
+                            </span>
+                        </div>
+                        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                            <Card>
+                                <CardContent className="flex items-center gap-3 p-4">
+                                    <Users className="size-5 text-primary" />
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                            دریافت‌کنندگان هر اعلان
+                                        </p>
+                                        <p className="text-xl font-black">
+                                            {stats.users.toLocaleString(
+                                                'fa-IR',
+                                            )}
+                                        </p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                            <Card>
+                                <CardContent className="flex items-center gap-3 p-4">
+                                    <BellRing className="size-5 text-primary" />
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                            اعلان‌های ارسال‌شده
+                                        </p>
+                                        <p className="text-xl font-black">
+                                            {stats.announcements.toLocaleString(
+                                                'fa-IR',
+                                            )}
+                                        </p>
+                                    </div>
+                                </CardContent>
+                            </Card>
                         </div>
                     </div>
-                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                        <Card>
-                            <CardContent className="flex items-center gap-3 p-4">
-                                <Users className="size-5 text-primary" />
-                                <div>
-                                    <p className="text-xs text-muted-foreground">
-                                        دریافت‌کنندگان هر اعلان
-                                    </p>
-                                    <p className="text-xl font-black">
-                                        {stats.users.toLocaleString('fa-IR')}
-                                    </p>
-                                </div>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardContent className="flex items-center gap-3 p-4">
-                                <BellRing className="size-5 text-primary" />
-                                <div>
-                                    <p className="text-xs text-muted-foreground">
-                                        اعلان‌های ارسال‌شده
-                                    </p>
-                                    <p className="text-xl font-black">
-                                        {stats.announcements.toLocaleString(
-                                            'fa-IR',
-                                        )}
-                                    </p>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                </section>
+                </PageContextHeader>
                 <Card>
                     <CardHeader>
                         <CardTitle>ارسال اعلان جدید</CardTitle>
@@ -155,13 +162,42 @@ export default function AdminAnnouncementsIndex({
                                 )}
                             </div>
                             <div>
-                                <label htmlFor="announcement-category" className="mb-2 block text-sm font-bold">دسته‌بندی اعلان</label>
-                                <select id="announcement-category" value={form.data.category}
-                                    onChange={(event) => form.setData('category', event.target.value as AnnouncementCategory)}
-                                    className="h-12 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
-                                    {(['product', 'workspace', 'billing', 'security'] as const).map((category) => <option key={category} value={category}>{categoryLabels[category]}</option>)}
+                                <label
+                                    htmlFor="announcement-category"
+                                    className="mb-2 block text-sm font-bold"
+                                >
+                                    دسته‌بندی اعلان
+                                </label>
+                                <select
+                                    id="announcement-category"
+                                    value={form.data.category}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'category',
+                                            event.target
+                                                .value as AnnouncementCategory,
+                                        )
+                                    }
+                                    className="h-12 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                                >
+                                    {(
+                                        [
+                                            'product',
+                                            'workspace',
+                                            'billing',
+                                            'security',
+                                        ] as const
+                                    ).map((category) => (
+                                        <option key={category} value={category}>
+                                            {categoryLabels[category]}
+                                        </option>
+                                    ))}
                                 </select>
-                                {form.errors.category && <p className="mt-1 text-xs text-destructive">{form.errors.category}</p>}
+                                {form.errors.category && (
+                                    <p className="mt-1 text-xs text-destructive">
+                                        {form.errors.category}
+                                    </p>
+                                )}
                             </div>
                             <div>
                                 <label
@@ -193,7 +229,11 @@ export default function AdminAnnouncementsIndex({
                                 </div>
                             </div>
                             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
-                                <span>ارسال بر اساس ترجیحات هر حساب انجام می‌شود؛ اعلان‌های امنیتی همیشه به همه کاربران تحویل می‌شوند.</span>
+                                <span>
+                                    ارسال بر اساس ترجیحات هر حساب انجام می‌شود؛
+                                    اعلان‌های امنیتی همیشه به همه کاربران تحویل
+                                    می‌شوند.
+                                </span>
                                 <Button
                                     type="submit"
                                     disabled={
@@ -228,7 +268,14 @@ export default function AdminAnnouncementsIndex({
                         >
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{item.title}</h3><span className="rounded-full bg-muted px-2.5 py-1 text-[0.7rem] font-semibold text-muted-foreground">{categoryLabels[item.category]}</span></div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h3 className="font-extrabold">
+                                            {item.title}
+                                        </h3>
+                                        <span className="rounded-full bg-muted px-2.5 py-1 text-[0.7rem] font-semibold text-muted-foreground">
+                                            {categoryLabels[item.category]}
+                                        </span>
+                                    </div>
                                     <p className="mt-2 text-sm leading-7 whitespace-pre-wrap text-muted-foreground">
                                         {item.body}
                                     </p>

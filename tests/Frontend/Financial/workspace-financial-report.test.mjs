@@ -36,6 +36,8 @@ void test('workspace financial reports use account locale, localized currency an
         ),
     );
     assert.ok(report.includes('max-h-[34rem] overflow-auto'));
+    assert.ok(report.includes('w-full min-w-[520px] text-center text-sm'));
+    assert.ok(!report.includes('w-full min-w-[520px] text-start text-sm'));
     assert.ok(report.includes('sticky top-0 z-10 bg-muted/50'));
     assert.ok(report.includes('md:hidden'));
     assert.ok(!/[\u0600-\u06FF]/.test(report));

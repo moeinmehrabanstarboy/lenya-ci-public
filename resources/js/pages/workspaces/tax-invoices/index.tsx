@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -190,36 +192,46 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                 dir="rtl"
                 className="financial-command-page financial-command-page--tax mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header
-                    className="space-y-2"
-                    data-lenya-tour-target="financial-tax-invoices-overview"
-                >
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به دفترکل
-                    </Link>
-                    <h1 className="text-2xl font-bold md:text-3xl">
-                        سامانه صورتحساب الکترونیکی
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        {props.workspace.name} · پروفایل مؤدی، پایانه و وضعیت صف
-                        صورتحساب‌ها
-                    </p>
-                    <div>
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                props.workspace.id +
-                                '/tax-invoices/fiscal-memories'
-                            }
-                            className="text-sm font-medium text-primary hover:underline"
-                        >
-                            مدیریت حافظه‌های مالیاتی و اعتبارنامه‌ها
-                        </Link>
-                    </div>
-                </header>
+                <PageContextHeader
+                    title={<>سامانه صورتحساب الکترونیکی</>}
+                    description={
+                        <>
+                            {props.workspace.name} · پروفایل مؤدی، پایانه و
+                            وضعیت صف صورتحساب‌ها
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/ledger'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به دفترکل
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="financial-tax-invoices-overview"
+                    actions={
+                        <>
+                            <div>
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/tax-invoices/fiscal-memories'
+                                    }
+                                    className="text-sm font-medium text-primary hover:underline"
+                                >
+                                    مدیریت حافظه‌های مالیاتی و اعتبارنامه‌ها
+                                </Link>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
                 {!props.canManage && (
                     <p className="finance-permission-notice" role="status">
                         این بخش در حالت مشاهده است. برای ایجاد پروفایل مؤدی یا

@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState, type FormEvent } from 'react';
 import { Input } from '@/components/ui/input';
 
@@ -439,29 +441,27 @@ export default function GrowthLeads({
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--leads space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
             >
-                <header
-                    className="admin-growth-page-header flex flex-wrap items-end justify-between gap-5 rounded-3xl border border-border/70 bg-card p-6 shadow-sm sm:p-8"
-                    data-lenya-tour-target="admin-leads-overview"
-                >
-                    <div>
-                        <p className="text-xs font-black tracking-[0.18em] text-emerald-600">
-                            LENYA GROWTH / CRM
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
-                            مدیریت سرنخ‌ها
-                        </h1>
-                        <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
+                <PageContextHeader
+                    title={<>مدیریت سرنخ‌ها</>}
+                    description={
+                        <>
                             اطلاعات تماس، منبع جذب و مرحله فروش را در یک نمای امن
                             مدیریت کنید.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-xl border border-border/70 bg-background px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-muted/60"
-                    >
-                        بازگشت به داشبورد
-                    </Link>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-xl border border-border/70 bg-background px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-muted/60"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / CRM</>}
+                    dataTourTarget="admin-leads-overview"
+                ></PageContextHeader>
                 {follow_up_reminders.length > 0 && (
                     <section className="space-y-4 rounded-3xl border border-border/70 bg-card p-5 shadow-sm sm:p-6">
                         <div className="flex flex-wrap items-center justify-between gap-2">

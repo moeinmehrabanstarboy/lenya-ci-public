@@ -1,4 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     ArrowDownLeft,
     ArrowUpLeft,
@@ -93,8 +95,7 @@ type Props = {
 };
 
 const number = (value: number) => value.toLocaleString('fa-IR');
-const date = (value: string | null) =>
-    formatPersianDate(value, 'Asia/Tehran');
+const date = (value: string | null) => formatPersianDate(value, 'Asia/Tehran');
 
 function MissionCard({ mission }: { mission: Mission }) {
     const [expanded, setExpanded] = useState(false);
@@ -159,9 +160,7 @@ function MissionCard({ mission }: { mission: Mission }) {
             disableAutoCollapse
             className={
                 'w-full min-w-0 overflow-hidden border-border/70 transition-[border-color,box-shadow] duration-300 hover:shadow-md ' +
-                (expanded
-                    ? 'lg:col-span-2 border-primary/40 shadow-lg'
-                    : '')
+                (expanded ? 'border-primary/40 shadow-lg lg:col-span-2' : '')
             }
         >
             <CardContent className="p-5 sm:p-6">
@@ -293,7 +292,8 @@ function MissionCard({ mission }: { mission: Mission }) {
                                 </p>
                             </div>
                             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                                +{number(mission.points_reward)} امتیاز پس از تأیید
+                                +{number(mission.points_reward)} امتیاز پس از
+                                تأیید
                             </span>
                         </div>
 
@@ -312,7 +312,8 @@ function MissionCard({ mission }: { mission: Mission }) {
                                     {evidenceTypes
                                         .map(
                                             (type) =>
-                                                evidenceTypeLabels[type] || type,
+                                                evidenceTypeLabels[type] ||
+                                                type,
                                         )
                                         .join('، ')}
                                 </p>
@@ -327,17 +328,19 @@ function MissionCard({ mission }: { mission: Mission }) {
                                         className="text-sm font-semibold"
                                     >
                                         توضیحات انجام مأموریت
-                                        {mission.evidence_required && !acceptsFile
+                                        {mission.evidence_required &&
+                                        !acceptsFile
                                             ? ' (الزامی)'
                                             : ' (اختیاری)'}
                                     </label>
-                                    <span className="text-xs tabular-nums text-muted-foreground">
-                                        {number(form.data.evidence_text.length)} / ۵۰۰۰
+                                    <span className="text-xs text-muted-foreground tabular-nums">
+                                        {number(form.data.evidence_text.length)}{' '}
+                                        / ۵۰۰۰
                                     </span>
                                 </div>
                                 <textarea
                                     id={textFieldId}
-                                    className="min-h-36 w-full resize-y rounded-2xl border border-input bg-background px-4 py-3 text-sm leading-7 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10"
+                                    className="min-h-36 w-full resize-y rounded-2xl border border-input bg-background px-4 py-3 text-sm leading-7 shadow-sm transition-[border-color,box-shadow] outline-none placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10"
                                     value={form.data.evidence_text}
                                     onChange={(event) =>
                                         form.setData(
@@ -373,7 +376,8 @@ function MissionCard({ mission }: { mission: Mission }) {
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="text-sm font-semibold">
                                         بارگذاری مدرک
-                                        {mission.evidence_required && !acceptsText
+                                        {mission.evidence_required &&
+                                        !acceptsText
                                             ? ' (الزامی)'
                                             : ' (اختیاری)'}
                                     </p>
@@ -428,8 +432,13 @@ function MissionCard({ mission }: { mission: Mission }) {
                                         onDrop={(event) => {
                                             event.preventDefault();
                                             setIsDragging(false);
-                                            const file = event.dataTransfer.files?.[0];
-                                            if (file) form.setData('evidence_file', file);
+                                            const file =
+                                                event.dataTransfer.files?.[0];
+                                            if (file)
+                                                form.setData(
+                                                    'evidence_file',
+                                                    file,
+                                                );
                                         }}
                                         className={
                                             'rounded-2xl border-2 border-dashed p-4 transition-colors sm:p-6 ' +
@@ -440,26 +449,34 @@ function MissionCard({ mission }: { mission: Mission }) {
                                     >
                                         <button
                                             type="button"
-                                            onClick={() => fileInputRef.current?.click()}
+                                            onClick={() =>
+                                                fileInputRef.current?.click()
+                                            }
                                             className="flex min-h-32 w-full flex-col items-center justify-center gap-3 rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
                                         >
                                             <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                                                 <UploadCloud className="size-7" />
                                             </span>
                                             <span className="text-sm font-semibold">
-                                                برای انتخاب فایل کلیک کنید یا آن را اینجا رها کنید
+                                                برای انتخاب فایل کلیک کنید یا آن
+                                                را اینجا رها کنید
                                             </span>
                                             <span className="text-xs leading-6 text-muted-foreground">
                                                 {evidenceTypes
-                                                    .filter((type) => type !== 'text')
+                                                    .filter(
+                                                        (type) =>
+                                                            type !== 'text',
+                                                    )
                                                     .map(
                                                         (type) =>
-                                                            evidenceTypeLabels[type] ||
-                                                            type,
+                                                            evidenceTypeLabels[
+                                                                type
+                                                            ] || type,
                                                     )
                                                     .join('، ')}
                                                 {' · '}
-                                                تصویر و PDF تا ۵ مگابایت، ویدئو تا ۲۰ مگابایت
+                                                تصویر و PDF تا ۵ مگابایت، ویدئو
+                                                تا ۲۰ مگابایت
                                             </span>
                                         </button>
                                     </div>
@@ -470,15 +487,18 @@ function MissionCard({ mission }: { mission: Mission }) {
                                     </p>
                                 )}
                                 <p className="text-xs leading-6 text-muted-foreground">
-                                    اطلاعات محرمانه مثل رمز عبور یا کدهای یک‌بارمصرف را در فایل قرار ندهید.
+                                    اطلاعات محرمانه مثل رمز عبور یا کدهای
+                                    یک‌بارمصرف را در فایل قرار ندهید.
                                 </p>
                             </section>
                         )}
 
                         {mission.evidence_required && (
                             <p className="rounded-xl bg-muted/60 p-3 text-xs leading-6 text-muted-foreground">
-                                مدرک ارسالی فقط برای بررسی همین مأموریت در فضای خصوصی نگهداری می‌شود و پس از{' '}
-                                {number(mission.evidence_retention_days)} روز از زمان بررسی، طبق سیاست نگهداری حذف خواهد شد.
+                                مدرک ارسالی فقط برای بررسی همین مأموریت در فضای
+                                خصوصی نگهداری می‌شود و پس از{' '}
+                                {number(mission.evidence_retention_days)} روز از
+                                زمان بررسی، طبق سیاست نگهداری حذف خواهد شد.
                             </p>
                         )}
 
@@ -501,7 +521,9 @@ function MissionCard({ mission }: { mission: Mission }) {
                                     }
                                 />
                                 <span>
-                                    با نگهداری امن توضیح یا فایل ارسالی برای بررسی این مأموریت و حذف آن طبق دوره اعلام‌شده موافقم.
+                                    با نگهداری امن توضیح یا فایل ارسالی برای
+                                    بررسی این مأموریت و حذف آن طبق دوره اعلام‌شده
+                                    موافقم.
                                 </span>
                             </label>
                         )}
@@ -509,10 +531,16 @@ function MissionCard({ mission }: { mission: Mission }) {
                         {Object.entries(form.errors)
                             .filter(
                                 ([key]) =>
-                                    !['evidence_text', 'evidence_file'].includes(key),
+                                    ![
+                                        'evidence_text',
+                                        'evidence_file',
+                                    ].includes(key),
                             )
                             .map(([key, error]) => (
-                                <p key={key} className="text-sm text-destructive">
+                                <p
+                                    key={key}
+                                    className="text-sm text-destructive"
+                                >
                                     {error}
                                 </p>
                             ))}
@@ -635,35 +663,38 @@ export default function MissionsIndex({
                 className="mx-auto w-full max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8"
                 dir="rtl"
             >
-                <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 p-6 text-white shadow-xl sm:p-9">
-                    <div className="pointer-events-none absolute -top-20 -left-12 size-64 rounded-full bg-violet-500/20 blur-3xl" />
-                    <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-                        <div className="max-w-2xl">
-                            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs text-violet-100">
-                                <Sparkles className="size-3.5" />
-                                باشگاه امتیاز لنیا
-                            </span>
-                            <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
-                                هر قدم، یک امتیاز تازه.
-                            </h1>
-                            <p className="mt-3 max-w-xl text-sm leading-7 text-slate-300">
-                                مأموریت‌ها را انجام بده، امتیاز جمع کن و آن را به
-                                امکانات واقعی Lenya تبدیل کن.
-                            </p>
-                        </div>
-                        <div className="min-w-56 rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur">
-                            <p className="text-sm text-violet-100">
-                                موجودی قابل استفاده
-                            </p>
-                            <p className="mt-2 text-4xl font-black tabular-nums">
-                                {number(wallet.balance)}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-300">
-                                امتیاز
-                            </p>
+                <PageContextHeader
+                    title={<>هر قدم، یک امتیاز تازه.</>}
+                    description={
+                        <>
+                            مأموریت‌ها را انجام بده، امتیاز جمع کن و آن را به
+                            امکانات واقعی Lenya تبدیل کن.
+                        </>
+                    }
+                >
+                    <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 p-6 text-white shadow-xl sm:p-9">
+                        <div className="pointer-events-none absolute -top-20 -left-12 size-64 rounded-full bg-violet-500/20 blur-3xl" />
+                        <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+                            <div className="max-w-2xl">
+                                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs text-violet-100">
+                                    <Sparkles className="size-3.5" />
+                                    باشگاه امتیاز لنیا
+                                </span>
+                            </div>
+                            <div className="min-w-56 rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur">
+                                <p className="text-sm text-violet-100">
+                                    موجودی قابل استفاده
+                                </p>
+                                <p className="mt-2 text-4xl font-black tabular-nums">
+                                    {number(wallet.balance)}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-300">
+                                    امتیاز
+                                </p>
+                            </div>
                         </div>
                     </div>
-                </section>
+                </PageContextHeader>
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {[
                         {

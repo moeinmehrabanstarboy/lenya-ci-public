@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { Search, UserRound, Wallet } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -27,17 +29,11 @@ export default function MissionsUsers({ users, filters }: Props) {
                 dir="rtl"
                 className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header>
-                    <p className="text-sm font-semibold text-primary">
-                        باشگاه امتیاز لنیا
-                    </p>
-                    <h1 className="mt-1 text-3xl font-black">
-                        کاربران و کیف امتیاز
-                    </h1>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        جست‌وجوی حساب‌ها و مشاهده جزئیات تراکنش‌ها.
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>کاربران و کیف امتیاز</>}
+                    description={<>جست‌وجوی حساب‌ها و مشاهده جزئیات تراکنش‌ها.</>}
+                    eyebrow={<>باشگاه امتیاز لنیا</>}
+                ></PageContextHeader>
                 <form
                     className="flex gap-2"
                     onSubmit={(event) => {

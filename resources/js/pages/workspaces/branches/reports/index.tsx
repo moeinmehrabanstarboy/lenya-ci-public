@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     ArrowRight,
     BarChart3,
@@ -208,51 +210,58 @@ export default function OrganizationBranchReport({
                 dir={direction}
                 className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header
-                    data-lenya-tour-target="branch-reports-overview"
-                    className="workspace-branch-reports-header space-y-3"
-                >
-                    <Link
-                        href={'/workspaces/' + workspace.id + '/branches'}
-                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight aria-hidden="true" className="size-4" />
-                        {translate(locale, 'branch.report.back')}
-                    </Link>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-sm text-muted-foreground">
-                                {workspace.name}
-                            </p>
-                            <h1 className="text-2xl font-bold">
-                                {translate(locale, 'branch.report.heading')}
-                            </h1>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(
-                                    locale,
-                                    'branch.report.description',
-                                    { organization: organization.name },
-                                )}
-                            </p>
-                        </div>
-                        <Button type="button" variant="outline" asChild>
+                <PageContextHeader
+                    title={<>{translate(locale, 'branch.report.heading')}</>}
+                    description={
+                        <>
+                            {translate(locale, 'branch.report.description', {
+                                organization: organization.name,
+                            })}
+                        </>
+                    }
+                    backAction={
+                        <>
                             <Link
                                 href={
                                     '/workspaces/' + workspace.id + '/branches'
                                 }
+                                className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                             >
-                                <Building2
+                                <ArrowRight
                                     aria-hidden="true"
-                                    className="ml-2 size-4"
+                                    className="size-4"
                                 />
-                                {translate(
-                                    locale,
-                                    'branch.report.manageBranches',
-                                )}
+                                {translate(locale, 'branch.report.back')}
                             </Link>
-                        </Button>
-                    </div>
-                </header>
+                        </>
+                    }
+                    eyebrow={<>{workspace.name}</>}
+                    dataTourTarget="branch-reports-overview"
+                    actions={
+                        <>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                                <Button type="button" variant="outline" asChild>
+                                    <Link
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/branches'
+                                        }
+                                    >
+                                        <Building2
+                                            aria-hidden="true"
+                                            className="ml-2 size-4"
+                                        />
+                                        {translate(
+                                            locale,
+                                            'branch.report.manageBranches',
+                                        )}
+                                    </Link>
+                                </Button>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <BusinessTaskSection
                     className="branch-report-filters-card"

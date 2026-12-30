@@ -1618,8 +1618,8 @@ class ChequeManagementTest extends TestCase
             'amount' => '4.0000',
             'currency' => 'EUR',
             'exchange_rate' => '1.1000',
-            'issue_date' => now()->toDateString(),
-            'due_date' => now()->addDays(3)->toDateString(),
+            'issue_date' => $effectiveOn,
+            'due_date' => now($timezone)->addDays(3)->toDateString(),
             'payable_id' => $payableId,
             'idempotency_key' => 'outgoing-third-cheque-register-0001',
         ]);

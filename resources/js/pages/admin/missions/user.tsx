@@ -1,4 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { Wallet } from 'lucide-react';
 
 import { formatPersianDate } from '@/lib/persian-calendar';
@@ -64,12 +66,10 @@ export default function MissionsUserDetail({
                 dir="rtl"
                 className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header>
-                    <p className="text-sm text-muted-foreground">
-                        {user.email}
-                    </p>
-                    <h1 className="mt-1 text-3xl font-black">{user.name}</h1>
-                </header>
+                <PageContextHeader
+                    title={<>{user.name}</>}
+                    eyebrow={<>{user.email}</>}
+                ></PageContextHeader>
 
                 <Card>
                     <CardContent className="flex items-center gap-4 p-6">

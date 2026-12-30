@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import WorkspaceCommerceSettlementController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceCommerceSettlementController';
 import WorkspaceIntegrationHealthController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationHealthController';
 import {
@@ -133,50 +135,47 @@ export default function SettlementDetail({
                 dir="rtl"
                 className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                        <div className="rounded-2xl border bg-muted p-3">
-                            <ReceiptText className="size-5" />
-                        </div>
-                        <div>
-                            <p className="text-sm text-muted-foreground">
-                                {workspace.name} · {batch.provider}
-                            </p>
-                            <h1 className="mt-1 text-xl font-semibold">
-                                جزئیات و تطبیق تسویه
-                            </h1>
-                            <p
-                                className="mt-2 text-sm text-muted-foreground"
-                                dir="ltr"
-                            >
-                                {batch.settlement_reference}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Link
-                            href={WorkspaceIntegrationHealthController.index.url(
-                                {
-                                    workspace: workspace.id,
-                                },
-                            )}
-                            className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
-                        >
-                            سلامت اتصال‌ها
-                        </Link>
-                        <Link
-                            href={WorkspaceCommerceSettlementController.index.url(
-                                {
-                                    workspace: workspace.id,
-                                },
-                            )}
-                            className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
-                        >
-                            <ArrowLeft className="size-4" />
-                            فهرست تسویه‌ها
-                        </Link>
-                    </div>
-                </header>
+                <PageContextHeader
+                    title={<>جزئیات و تطبیق تسویه</>}
+                    description={<>{batch.settlement_reference}</>}
+                    eyebrow={
+                        <>
+                            {workspace.name} · {batch.provider}
+                        </>
+                    }
+                    actions={
+                        <>
+                            <div className="flex items-start gap-3">
+                                <div className="rounded-2xl border bg-muted p-3">
+                                    <ReceiptText className="size-5" />
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <Link
+                                    href={WorkspaceIntegrationHealthController.index.url(
+                                        {
+                                            workspace: workspace.id,
+                                        },
+                                    )}
+                                    className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
+                                >
+                                    سلامت اتصال‌ها
+                                </Link>
+                                <Link
+                                    href={WorkspaceCommerceSettlementController.index.url(
+                                        {
+                                            workspace: workspace.id,
+                                        },
+                                    )}
+                                    className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
+                                >
+                                    <ArrowLeft className="size-4" />
+                                    فهرست تسویه‌ها
+                                </Link>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>

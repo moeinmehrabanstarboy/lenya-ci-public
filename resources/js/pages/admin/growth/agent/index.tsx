@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { Head, Link, useForm } from '@inertiajs/react';
 
 type Props = {
@@ -53,29 +55,27 @@ export default function GrowthAgent({
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--agent mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4"
-                    data-lenya-tour-target="admin-growth-agent-overview"
-                >
-                    <div>
-                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                            LENYA GROWTH / AI STUDIO
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            دستیار هوشمند بازاریابی
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>دستیار هوشمند بازاریابی</>}
+                    description={
+                        <>
                             تحلیل داده‌های تجمیعی Growth و تولید پیش‌نویس؛ بدون
                             اجرای عملیات خارجی.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-lg border px-4 py-2 text-sm"
-                    >
-                        بازگشت به داشبورد
-                    </Link>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / AI STUDIO</>}
+                    dataTourTarget="admin-growth-agent-overview"
+                ></PageContextHeader>
                 <section
                     className="rounded-2xl border bg-card p-5 sm:p-7"
                     data-lenya-tour-target="admin-growth-agent-data"
@@ -170,8 +170,8 @@ export default function GrowthAgent({
                                             درخواست شما در حال پردازش است
                                         </h3>
                                         <p className="mt-1 text-sm leading-7 text-muted-foreground">
-                                            دستیار مشغول آماده‌کردن پاسخ است.
-                                            این نشانگر زنده است و درصد پیشرفت
+                                            دستیار مشغول آماده‌کردن پاسخ است. این
+                                            نشانگر زنده است و درصد پیشرفت
                                             غیرواقعی نمایش نمی‌دهد.
                                         </p>
                                         <div
@@ -189,7 +189,10 @@ export default function GrowthAgent({
                                     </div>
                                     <div className="growth-agent-elapsed">
                                         <span>زمان سپری‌شده</span>
-                                        <output aria-label="زمان سپری‌شده" aria-live="off">
+                                        <output
+                                            aria-label="زمان سپری‌شده"
+                                            aria-live="off"
+                                        >
                                             {elapsedLabel}
                                         </output>
                                     </div>

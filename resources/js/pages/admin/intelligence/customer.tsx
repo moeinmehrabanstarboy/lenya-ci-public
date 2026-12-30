@@ -1,4 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     formatLocaleDate,
     formatLocaleDateTime,
@@ -99,7 +101,7 @@ type Props = {
         workspaces: Workspace[];
         recent_activity: ActivityItem[];
         analytics_tracking_enabled: boolean;
-        feature_usage_status: 'partial';
+        feature_usage_status: 'partial' | 'consent_required';
         feature_usage_summary: {
             total_recorded_uses: number;
             known_feature_uses: number;
@@ -126,7 +128,10 @@ function localizedValue(locale: string, scope: string, value: string): string {
 
 function localizedProfileName(locale: string, workspace: Workspace): string {
     if (!workspace.profile_id) {
-        return workspace.profile_name ?? translate(locale, 'adminIntelligence.customer.notDefined');
+        return (
+            workspace.profile_name ??
+            translate(locale, 'adminIntelligence.customer.notDefined')
+        );
     }
 
     const key = 'adminIntelligence.customer.profile.' + workspace.profile_id;
@@ -137,8 +142,11 @@ function localizedProfileName(locale: string, workspace: Workspace): string {
     }
 
     return locale === 'fa'
-        ? workspace.profile_name ?? translate(locale, 'adminIntelligence.customer.notDefined')
-        : workspace.profile_name_en ?? workspace.profile_name ?? translate(locale, 'adminIntelligence.customer.notDefined');
+        ? (workspace.profile_name ??
+              translate(locale, 'adminIntelligence.customer.notDefined'))
+        : (workspace.profile_name_en ??
+              workspace.profile_name ??
+              translate(locale, 'adminIntelligence.customer.notDefined'));
 }
 
 function Metric({
@@ -159,7 +167,9 @@ function Metric({
             <span className="intelligence-metric-icon">{icon}</span>
             <div className="min-w-0">
                 <p className="intelligence-muted">{title}</p>
-                <p className="intelligence-metric-value">{number(value, locale)}</p>
+                <p className="intelligence-metric-value">
+                    {number(value, locale)}
+                </p>
                 <p className="intelligence-metric-note">{note}</p>
             </div>
         </article>
@@ -178,9 +188,7 @@ function ChipList({
     }
 
     if (values.length === 0) {
-        return (
-            <p className="intelligence-inline-note">{empty}</p>
-        );
+        return <p className="intelligence-inline-note">{empty}</p>;
     }
 
     return (
@@ -213,82 +221,152 @@ export default function IntelligenceCustomerProfile({
 
     return (
         <>
-            <Head title={data.user.name + ' · ' + translate(locale, 'adminIntelligence.customer.pageTitle')} />
-            <main className="lenya-intelligence" dir={localeDirection(locale)} lang={locale}>
-                <header className="intelligence-hero">
-                    <div className="intelligence-hero-copy">
-                        <span className="intelligence-eyebrow">
-                            <ShieldCheck aria-hidden="true" />
-                            {translate(locale, 'adminIntelligence.customer.eyebrow')}
-                        </span>
-                        <h1>{data.user.name}</h1>
-                        <p>
-                            {translate(locale, 'adminIntelligence.customer.description')}
-                        </p>
-                        <div className="intelligence-hero-meta">
-                            <span>
+            <Head
+                title={
+                    data.user.name +
+                    ' · ' +
+                    translate(locale, 'adminIntelligence.customer.pageTitle')
+                }
+            />
+            <main
+                className="lenya-intelligence"
+                dir={localeDirection(locale)}
+                lang={locale}
+            >
+                <PageContextHeader
+                    title={<>{data.user.name}</>}
+                    description={
+                        <>
+                            {translate(
+                                locale,
+                                'adminIntelligence.customer.description',
+                            )}
+                        </>
+                    }
+                >
+                    <div className="intelligence-hero">
+                        <div className="intelligence-hero-copy">
+                            <span className="intelligence-eyebrow">
                                 <ShieldCheck aria-hidden="true" />
-                                {data.user.is_platform_admin
-                                    ? translate(locale, 'adminIntelligence.customer.platformAdmin')
-                                    : translate(locale, 'adminIntelligence.customer.account')}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.customer.eyebrow',
+                                )}
                             </span>
-                            <span>
-                                <CalendarDays aria-hidden="true" />
-                                {translate(locale, 'adminIntelligence.customer.memberSince', { date: date(data.user.created_at) })}
-                            </span>
-                            <span>
-                                <Clock3 aria-hidden="true" />
-                                {translate(locale, 'adminIntelligence.customer.reportDate', { date: date(generatedAt) })}
-                            </span>
+
+                            <div className="intelligence-hero-meta">
+                                <span>
+                                    <ShieldCheck aria-hidden="true" />
+                                    {data.user.is_platform_admin
+                                        ? translate(
+                                              locale,
+                                              'adminIntelligence.customer.platformAdmin',
+                                          )
+                                        : translate(
+                                              locale,
+                                              'adminIntelligence.customer.account',
+                                          )}
+                                </span>
+                                <span>
+                                    <CalendarDays aria-hidden="true" />
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.customer.memberSince',
+                                        { date: date(data.user.created_at) },
+                                    )}
+                                </span>
+                                <span>
+                                    <Clock3 aria-hidden="true" />
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.customer.reportDate',
+                                        { date: date(generatedAt) },
+                                    )}
+                                </span>
+                            </div>
+                            <div className="intelligence-profile-actions">
+                                <Link
+                                    href="/admin/intelligence/customers"
+                                    className="intelligence-profile-back"
+                                >
+                                    <ArrowRight aria-hidden="true" />
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.customer.backToCustomers',
+                                    )}
+                                </Link>
+                                <span className="intelligence-profile-email">
+                                    {data.user.email_hint ??
+                                        translate(
+                                            locale,
+                                            'adminIntelligence.customer.emailNotSet',
+                                        )}
+                                </span>
+                            </div>
                         </div>
-                        <div className="intelligence-profile-actions">
-                            <Link
-                                href="/admin/intelligence/customers"
-                                className="intelligence-profile-back"
-                            >
-                                <ArrowRight aria-hidden="true" />
-                                {translate(locale, 'adminIntelligence.customer.backToCustomers')}
-                            </Link>
-                            <span className="intelligence-profile-email">
-                                {data.user.email_hint ?? translate(locale, 'adminIntelligence.customer.emailNotSet')}
+                        <div
+                            className="intelligence-hero-art"
+                            aria-hidden="true"
+                        >
+                            <div className="intelligence-orbit intelligence-orbit--one" />
+                            <div className="intelligence-orbit intelligence-orbit--two" />
+                            <span className="intelligence-orbit-core">
+                                <ShieldCheck />
                             </span>
                         </div>
                     </div>
-                    <div className="intelligence-hero-art" aria-hidden="true">
-                        <div className="intelligence-orbit intelligence-orbit--one" />
-                        <div className="intelligence-orbit intelligence-orbit--two" />
-                        <span className="intelligence-orbit-core">
-                            <ShieldCheck />
-                        </span>
-                    </div>
-                </header>
+                </PageContextHeader>
 
                 <div className="intelligence-metrics-grid">
                     <Metric
-                        title={translate(locale, 'adminIntelligence.customer.metric.organizationMembership')}
+                        title={translate(
+                            locale,
+                            'adminIntelligence.customer.metric.organizationMembership',
+                        )}
                         value={data.summary.tenants}
-                        note={translate(locale, 'adminIntelligence.customer.metric.organizationMembershipNote')}
+                        note={translate(
+                            locale,
+                            'adminIntelligence.customer.metric.organizationMembershipNote',
+                        )}
                         icon={<Building2 />}
                         locale={locale}
                     />
                     <Metric
-                        title={translate(locale, 'adminIntelligence.customer.metric.workspaces')}
+                        title={translate(
+                            locale,
+                            'adminIntelligence.customer.metric.workspaces',
+                        )}
                         value={data.summary.workspaces}
-                        note={translate(locale, 'adminIntelligence.customer.metric.workspacesNote')}
+                        note={translate(
+                            locale,
+                            'adminIntelligence.customer.metric.workspacesNote',
+                        )}
                         icon={<Layers3 />}
                         locale={locale}
                     />
                     <Metric
-                        title={translate(locale, 'adminIntelligence.customer.metric.activeBranches')}
+                        title={translate(
+                            locale,
+                            'adminIntelligence.customer.metric.activeBranches',
+                        )}
                         value={data.summary.active_branches}
-                        note={translate(locale, 'adminIntelligence.customer.metric.activeBranchesNote')}
+                        note={translate(
+                            locale,
+                            'adminIntelligence.customer.metric.activeBranchesNote',
+                        )}
                         icon={<Store />}
                         locale={locale}
                     />
                     <Metric
-                        title={translate(locale, 'adminIntelligence.customer.metric.trackedInteractions')}
+                        title={translate(
+                            locale,
+                            'adminIntelligence.customer.metric.trackedInteractions',
+                        )}
                         value={data.summary.tracked_events}
-                        note={translate(locale, 'adminIntelligence.customer.metric.trackedInteractionsNote')}
+                        note={translate(
+                            locale,
+                            'adminIntelligence.customer.metric.trackedInteractionsNote',
+                        )}
                         icon={<Activity />}
                         locale={locale}
                     />
@@ -299,14 +377,25 @@ export default function IntelligenceCustomerProfile({
                         <div className="intelligence-panel-heading">
                             <div>
                                 <span className="intelligence-kicker">
-                                    {translate(locale, 'adminIntelligence.customer.tenantKicker')}
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.customer.tenantKicker',
+                                    )}
                                 </span>
-                                <h3>{translate(locale, 'adminIntelligence.customer.connectedOrganizations')}</h3>
+                                <h3>
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.customer.connectedOrganizations',
+                                    )}
+                                </h3>
                             </div>
                         </div>
                         {data.subscriptions.length === 0 ? (
                             <div className="intelligence-empty-inline">
-                                {translate(locale, 'adminIntelligence.customer.noActiveOrganization')}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.customer.noActiveOrganization',
+                                )}
                             </div>
                         ) : (
                             <div className="intelligence-profile-stack">
@@ -321,30 +410,70 @@ export default function IntelligenceCustomerProfile({
                                                     {item.tenant_name}
                                                 </strong>
                                                 <span>
-                                                    {translate(locale, 'adminIntelligence.customer.rolePrefix')}{' '}
-                                                    {localizedValue(locale, 'role', item.tenant_role)}
+                                                    {translate(
+                                                        locale,
+                                                        'adminIntelligence.customer.rolePrefix',
+                                                    )}{' '}
+                                                    {localizedValue(
+                                                        locale,
+                                                        'role',
+                                                        item.tenant_role,
+                                                    )}
                                                 </span>
                                             </div>
                                             <span className="intelligence-profile-state">
                                                 {item.status
-                                                    ? (localizedValue(locale, 'subscription', item.status))
-                                                    : translate(locale, 'adminIntelligence.customer.subscriptionNotRecorded')}
+                                                    ? localizedValue(
+                                                          locale,
+                                                          'subscription',
+                                                          item.status,
+                                                      )
+                                                    : translate(
+                                                          locale,
+                                                          'adminIntelligence.customer.subscriptionNotRecorded',
+                                                      )}
                                             </span>
                                         </div>
                                         <div className="intelligence-profile-facts">
                                             <span>
-                                                {translate(locale, 'adminIntelligence.customer.planPrefix')}{' '}
-                                                {item.plan_name ?? translate(locale, 'adminIntelligence.customer.notDefined')}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.planPrefix',
+                                                )}{' '}
+                                                {item.plan_name ??
+                                                    translate(
+                                                        locale,
+                                                        'adminIntelligence.customer.notDefined',
+                                                    )}
                                             </span>
                                             <span>
-                                                {translate(locale, 'adminIntelligence.customer.startsAt', { date: date(item.starts_at) })}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.startsAt',
+                                                    {
+                                                        date: date(
+                                                            item.starts_at,
+                                                        ),
+                                                    },
+                                                )}
                                             </span>
                                             <span>
-                                                {translate(locale, 'adminIntelligence.customer.endsAt', { date: date(item.ends_at) })}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.endsAt',
+                                                    {
+                                                        date: date(
+                                                            item.ends_at,
+                                                        ),
+                                                    },
+                                                )}
                                             </span>
                                             {item.cancel_at_period_end ? (
                                                 <span>
-                                                    {translate(locale, 'adminIntelligence.customer.renewalStopped')}
+                                                    {translate(
+                                                        locale,
+                                                        'adminIntelligence.customer.renewalStopped',
+                                                    )}
                                                 </span>
                                             ) : null}
                                         </div>
@@ -358,19 +487,33 @@ export default function IntelligenceCustomerProfile({
                         <div className="intelligence-panel-heading">
                             <div>
                                 <span className="intelligence-kicker">
-                                    {translate(locale, 'adminIntelligence.customer.activityKicker')}
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.customer.activityKicker',
+                                    )}
                                 </span>
-                                <h3>{translate(locale, 'adminIntelligence.customer.latestActivity')}</h3>
+                                <h3>
+                                    {translate(
+                                        locale,
+                                        'adminIntelligence.customer.latestActivity',
+                                    )}
+                                </h3>
                             </div>
                             <span className="intelligence-panel-caption">
                                 {data.summary.last_active_at
                                     ? date(data.summary.last_active_at)
-                                    : translate(locale, 'adminIntelligence.customer.noEvents')}
+                                    : translate(
+                                          locale,
+                                          'adminIntelligence.customer.noEvents',
+                                      )}
                             </span>
                         </div>
                         {formattedRecentActivity.length === 0 ? (
                             <div className="intelligence-empty-inline">
-                                {translate(locale, 'adminIntelligence.customer.noProductEvents')}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.customer.noProductEvents',
+                                )}
                             </div>
                         ) : (
                             <div className="intelligence-activity-list">
@@ -386,16 +529,29 @@ export default function IntelligenceCustomerProfile({
                                         <span className="intelligence-activity-dot" />
                                         <div>
                                             <strong>
-                                                {localizedValue(locale, 'event', event.event_name)}
+                                                {localizedValue(
+                                                    locale,
+                                                    'event',
+                                                    event.event_name,
+                                                )}
                                             </strong>
                                             <span>
                                                 {event.feature_key ??
                                                     (event.module
-                                                        ? (localizedValue(locale, 'module', event.module))
-                                                        : translate(locale, 'adminIntelligence.customer.noModule'))}
+                                                        ? localizedValue(
+                                                              locale,
+                                                              'module',
+                                                              event.module,
+                                                          )
+                                                        : translate(
+                                                              locale,
+                                                              'adminIntelligence.customer.noModule',
+                                                          ))}
                                             </span>
                                         </div>
-                                        <time dateTime={event.occurred_at}>{event.date}</time>
+                                        <time dateTime={event.occurred_at}>
+                                            {event.date}
+                                        </time>
                                     </div>
                                 ))}
                             </div>
@@ -407,91 +563,204 @@ export default function IntelligenceCustomerProfile({
                     <div className="intelligence-panel-heading">
                         <div>
                             <span className="intelligence-kicker">
-                                {translate(locale, 'adminIntelligence.customer.featureKicker')}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.customer.featureKicker',
+                                )}
                             </span>
-                            <h3>{translate(locale, 'adminIntelligence.customer.featureAdoption')}</h3>
+                            <h3>
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.customer.featureAdoption',
+                                )}
+                            </h3>
                         </div>
                         <span className="intelligence-panel-caption">
                             {data.analytics_tracking_enabled
-                                ? translate(locale, 'adminIntelligence.customer.recordedUses', { count: number(data.feature_usage_summary.total_recorded_uses, locale) })
-                                : translate(locale, 'adminIntelligence.customer.analyticsDisabled')}
+                                ? translate(
+                                      locale,
+                                      'adminIntelligence.customer.recordedUses',
+                                      {
+                                          count: number(
+                                              data.feature_usage_summary
+                                                  .total_recorded_uses,
+                                              locale,
+                                          ),
+                                      },
+                                  )
+                                : translate(
+                                      locale,
+                                      'adminIntelligence.customer.analyticsDisabled',
+                                  )}
                         </span>
                     </div>
 
                     {!data.analytics_tracking_enabled ? (
                         <div className="intelligence-empty-inline">
-                            {translate(locale, 'adminIntelligence.customer.consentRequired')}
+                            {translate(
+                                locale,
+                                'adminIntelligence.customer.consentRequired',
+                            )}
                         </div>
                     ) : (
                         <>
                             <div className="intelligence-feature-summary">
                                 <article>
                                     <strong>
-                                        {number(data.feature_usage_summary.observed_features, locale)}
+                                        {number(
+                                            data.feature_usage_summary
+                                                .observed_features,
+                                            locale,
+                                        )}
                                     </strong>
-                                    <span>{translate(locale, 'adminIntelligence.customer.featuresWithEvents')}</span>
+                                    <span>
+                                        {translate(
+                                            locale,
+                                            'adminIntelligence.customer.featuresWithEvents',
+                                        )}
+                                    </span>
                                 </article>
                                 <article>
                                     <strong>
-                                        {number(data.feature_usage_summary.catalog_features, locale)}
+                                        {number(
+                                            data.feature_usage_summary
+                                                .catalog_features,
+                                            locale,
+                                        )}
                                     </strong>
-                                    <span>{translate(locale, 'adminIntelligence.customer.trackedFeatures')}</span>
+                                    <span>
+                                        {translate(
+                                            locale,
+                                            'adminIntelligence.customer.trackedFeatures',
+                                        )}
+                                    </span>
                                 </article>
                                 <article>
                                     <strong>
-                                        {number(data.feature_usage_summary.unregistered_features, locale)}
+                                        {number(
+                                            data.feature_usage_summary
+                                                .unregistered_features,
+                                            locale,
+                                        )}
                                     </strong>
-                                    <span>{translate(locale, 'adminIntelligence.customer.unknownFeatureKeys')}</span>
+                                    <span>
+                                        {translate(
+                                            locale,
+                                            'adminIntelligence.customer.unknownFeatureKeys',
+                                        )}
+                                    </span>
                                 </article>
                             </div>
 
                             <p className="intelligence-inline-note">
-                                {translate(locale, 'adminIntelligence.customer.partialCoverage')}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.customer.partialCoverage',
+                                )}
                             </p>
 
                             <div className="intelligence-table-wrap mt-3">
                                 <table className="intelligence-table">
                                     <caption className="sr-only">
-                                        {translate(locale, 'adminIntelligence.customer.tableCaption')}
+                                        {translate(
+                                            locale,
+                                            'adminIntelligence.customer.tableCaption',
+                                        )}
                                     </caption>
                                     <thead>
                                         <tr>
-                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.feature')}</th>
-                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.section')}</th>
-                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.usageCount')}</th>
-                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.firstUse')}</th>
-                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.lastUse')}</th>
-                                            <th scope="col">{translate(locale, 'adminIntelligence.customer.dataStatus')}</th>
+                                            <th scope="col">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.feature',
+                                                )}
+                                            </th>
+                                            <th scope="col">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.section',
+                                                )}
+                                            </th>
+                                            <th scope="col">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.usageCount',
+                                                )}
+                                            </th>
+                                            <th scope="col">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.firstUse',
+                                                )}
+                                            </th>
+                                            <th scope="col">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.lastUse',
+                                                )}
+                                            </th>
+                                            <th scope="col">
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.dataStatus',
+                                                )}
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {data.feature_usage.map((feature) => (
                                             <tr key={feature.feature_key}>
                                                 <td>
-                                                    <strong>{localizedValue(locale, 'feature', feature.feature_key)}</strong>
+                                                    <strong>
+                                                        {localizedValue(
+                                                            locale,
+                                                            'feature',
+                                                            feature.feature_key,
+                                                        )}
+                                                    </strong>
                                                     <span dir="ltr">
                                                         {feature.feature_key}
                                                     </span>
                                                 </td>
                                                 <td>
-                                                    {localizedValue(locale, 'module', feature.module)}
+                                                    {localizedValue(
+                                                        locale,
+                                                        'module',
+                                                        feature.module,
+                                                    )}
                                                 </td>
-                                                <td>{number(feature.uses, locale)}</td>
+                                                <td>
+                                                    {number(
+                                                        feature.uses,
+                                                        locale,
+                                                    )}
+                                                </td>
                                                 <td>
                                                     {feature.first_used_at
-                                                        ? dateTime(feature.first_used_at)
+                                                        ? dateTime(
+                                                              feature.first_used_at,
+                                                          )
                                                         : '—'}
                                                 </td>
                                                 <td>
                                                     {feature.last_used_at
-                                                        ? dateTime(feature.last_used_at)
+                                                        ? dateTime(
+                                                              feature.last_used_at,
+                                                          )
                                                         : '—'}
                                                 </td>
                                                 <td>
                                                     <span className="intelligence-profile-state">
-                                                        {feature.status === 'used'
-                                                            ? translate(locale, 'adminIntelligence.customer.usageRecorded')
-                                                            : translate(locale, 'adminIntelligence.customer.noFeatureEvent')}
+                                                        {feature.status ===
+                                                        'used'
+                                                            ? translate(
+                                                                  locale,
+                                                                  'adminIntelligence.customer.usageRecorded',
+                                                              )
+                                                            : translate(
+                                                                  locale,
+                                                                  'adminIntelligence.customer.noFeatureEvent',
+                                                              )}
                                                     </span>
                                                 </td>
                                             </tr>
@@ -502,18 +771,40 @@ export default function IntelligenceCustomerProfile({
 
                             {data.unknown_features.length > 0 ? (
                                 <div className="intelligence-feature-unknown">
-                                    <strong>{translate(locale, 'adminIntelligence.customer.unregisteredFeatures')}</strong>
+                                    <strong>
+                                        {translate(
+                                            locale,
+                                            'adminIntelligence.customer.unregisteredFeatures',
+                                        )}
+                                    </strong>
                                     <ul>
-                                        {data.unknown_features.map((feature) => (
-                                            <li key={feature.feature_key}>
-                                                <code>{feature.feature_key}</code>
-                                                <span>{translate(locale, 'adminIntelligence.customer.unknownFeatureSummary', {
-                                                    count: number(feature.uses, locale),
-                                                    first: dateTime(feature.first_used_at),
-                                                    last: dateTime(feature.last_used_at),
-                                                })}</span>
-                                            </li>
-                                        ))}
+                                        {data.unknown_features.map(
+                                            (feature) => (
+                                                <li key={feature.feature_key}>
+                                                    <code>
+                                                        {feature.feature_key}
+                                                    </code>
+                                                    <span>
+                                                        {translate(
+                                                            locale,
+                                                            'adminIntelligence.customer.unknownFeatureSummary',
+                                                            {
+                                                                count: number(
+                                                                    feature.uses,
+                                                                    locale,
+                                                                ),
+                                                                first: dateTime(
+                                                                    feature.first_used_at,
+                                                                ),
+                                                                last: dateTime(
+                                                                    feature.last_used_at,
+                                                                ),
+                                                            },
+                                                        )}
+                                                    </span>
+                                                </li>
+                                            ),
+                                        )}
                                     </ul>
                                 </div>
                             ) : null}
@@ -525,17 +816,37 @@ export default function IntelligenceCustomerProfile({
                     <div className="intelligence-panel-heading">
                         <div>
                             <span className="intelligence-kicker">
-                                {translate(locale, 'adminIntelligence.customer.workspaceKicker')}
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.customer.workspaceKicker',
+                                )}
                             </span>
-                            <h3>{translate(locale, 'adminIntelligence.customer.workspaceProfile')}</h3>
+                            <h3>
+                                {translate(
+                                    locale,
+                                    'adminIntelligence.customer.workspaceProfile',
+                                )}
+                            </h3>
                         </div>
                         <span className="intelligence-panel-caption">
-                            {translate(locale, 'adminIntelligence.customer.workspaceCount', { count: number(data.workspaces.length, locale) })}
+                            {translate(
+                                locale,
+                                'adminIntelligence.customer.workspaceCount',
+                                {
+                                    count: number(
+                                        data.workspaces.length,
+                                        locale,
+                                    ),
+                                },
+                            )}
                         </span>
                     </div>
                     {data.workspaces.length === 0 ? (
                         <div className="intelligence-empty-inline">
-                            {translate(locale, 'adminIntelligence.customer.noActiveWorkspaces')}
+                            {translate(
+                                locale,
+                                'adminIntelligence.customer.noActiveWorkspaces',
+                            )}
                         </div>
                     ) : (
                         <div className="intelligence-profile-workspaces">
@@ -550,45 +861,102 @@ export default function IntelligenceCustomerProfile({
                                             <span>
                                                 {workspace.tenant_name} ·{' '}
                                                 {workspace.type === 'personal'
-                                                    ? translate(locale, 'adminIntelligence.customer.personalWorkspace')
-                                                    : translate(locale, 'adminIntelligence.customer.businessWorkspace')}
+                                                    ? translate(
+                                                          locale,
+                                                          'adminIntelligence.customer.personalWorkspace',
+                                                      )
+                                                    : translate(
+                                                          locale,
+                                                          'adminIntelligence.customer.businessWorkspace',
+                                                      )}
                                             </span>
                                         </div>
                                         <span className="intelligence-profile-state">
-                                            {localizedValue(locale, 'role', workspace.workspace_role)}
+                                            {localizedValue(
+                                                locale,
+                                                'role',
+                                                workspace.workspace_role,
+                                            )}
                                         </span>
                                     </div>
                                     <div className="intelligence-profile-facts">
                                         <span>
-                                            {translate(locale, 'adminIntelligence.customer.profilePrefix')}{' '}
-                                            {localizedProfileName(locale, workspace)}
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.customer.profilePrefix',
+                                            )}{' '}
+                                            {localizedProfileName(
+                                                locale,
+                                                workspace,
+                                            )}
                                         </span>
                                         <span>
-                                            {translate(locale, 'adminIntelligence.customer.organizationRolePrefix')}{' '}
-                                            {localizedValue(locale, 'role', workspace.tenant_role)}
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.customer.organizationRolePrefix',
+                                            )}{' '}
+                                            {localizedValue(
+                                                locale,
+                                                'role',
+                                                workspace.tenant_role,
+                                            )}
                                         </span>
                                         <span>
-                                            {translate(locale, 'adminIntelligence.customer.activeBranchesPrefix')}{' '}
-                                            {number(workspace.active_branches, locale)}
+                                            {translate(
+                                                locale,
+                                                'adminIntelligence.customer.activeBranchesPrefix',
+                                            )}{' '}
+                                            {number(
+                                                workspace.active_branches,
+                                                locale,
+                                            )}
                                         </span>
                                     </div>
                                     <div className="intelligence-profile-module-groups">
                                         <div>
-                                            <strong>{translate(locale, 'adminIntelligence.customer.baseProfileModules')}</strong>
+                                            <strong>
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.baseProfileModules',
+                                                )}
+                                            </strong>
                                             <ChipList
                                                 values={workspace.profile_module_keys.map(
-                                                    (module) => localizedValue(locale, 'module', module),
+                                                    (module) =>
+                                                        localizedValue(
+                                                            locale,
+                                                            'module',
+                                                            module,
+                                                        ),
                                                 )}
-                                                empty={translate(locale, 'adminIntelligence.customer.noStandardProfile')}
+                                                empty={translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.noStandardProfile',
+                                                )}
                                             />
                                         </div>
                                         <div>
-                                            <strong>{translate(locale, 'adminIntelligence.customer.licensedModules')}</strong>
+                                            <strong>
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.licensedModules',
+                                                )}
+                                            </strong>
                                             <ChipList
-                                                values={workspace.licensed_module_keys?.map(
-                                                    (module) => localizedValue(locale, 'module', module),
-                                                ) ?? null}
-                                                empty={translate(locale, 'adminIntelligence.customer.licensedModulesMissing')}
+                                                values={
+                                                    workspace.licensed_module_keys?.map(
+                                                        (module) =>
+                                                            localizedValue(
+                                                                locale,
+                                                                'module',
+                                                                module,
+                                                            ),
+                                                    ) ?? null
+                                                }
+                                                empty={translate(
+                                                    locale,
+                                                    'adminIntelligence.customer.licensedModulesMissing',
+                                                )}
                                             />
                                         </div>
                                     </div>
@@ -600,7 +968,10 @@ export default function IntelligenceCustomerProfile({
 
                 <p className="intelligence-profile-privacy">
                     <LockKeyhole aria-hidden="true" />
-                    {translate(locale, 'adminIntelligence.customer.privacyNote')}
+                    {translate(
+                        locale,
+                        'adminIntelligence.customer.privacyNote',
+                    )}
                 </p>
             </main>
         </>

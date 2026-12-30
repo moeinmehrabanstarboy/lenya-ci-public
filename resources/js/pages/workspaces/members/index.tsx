@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     ArrowRight,
     Crown,
@@ -889,44 +891,48 @@ export default function WorkspaceMembers({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--members workspace-members-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6"
             >
-                <header
-                    data-lenya-tour-target="workspace-overview"
-                    className="workspace-members-header"
+                <PageContextHeader
+                    title={<>مدیریت اعضا</>}
+                    description={<>{workspace.name}</>}
+                    backAction={
+                        <>
+                            <Link
+                                href="/dashboard"
+                                className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
+                            >
+                                <ArrowRight className="size-4" />
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="workspace-overview"
                 >
-                    <Link
-                        href="/dashboard"
-                        className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به داشبورد
-                    </Link>
-                    <h1 className="text-2xl font-bold">مدیریت اعضا</h1>
-                    <p className="text-sm text-muted-foreground">
-                        {workspace.name}
-                    </p>
-                    <p
-                        className="mt-2 text-sm text-muted-foreground"
-                        aria-live="polite"
-                    >
-                        اعضای فعال: {numberFormatter.format(memberQuota.used)}{' '}
-                        از{' '}
-                        {memberQuota.limit === null
-                            ? 'سقف در پلن تعیین نشده'
-                            : numberFormatter.format(memberQuota.limit)}
-                        {memberQuota.remaining === 0 &&
-                            ' · ظرفیت تکمیل شده است'}
-                    </p>
-                    {isReadOnly && (
+                    <div className="workspace-members-header">
                         <p
-                            className="workspace-members-readonly mt-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground"
-                            role="status"
+                            className="mt-2 text-sm text-muted-foreground"
+                            aria-live="polite"
                         >
-                            این فضای کاری به‌دلیل سهمیه پلن فقط‌خواندنی است؛
-                            می‌توانید دسترسی اعضای فعلی را کاهش دهید یا دعوت‌ها را
-                            لغو کنید، اما افزودن عضو و افزایش دسترسی ممکن نیست.
+                            اعضای فعال:{' '}
+                            {numberFormatter.format(memberQuota.used)} از{' '}
+                            {memberQuota.limit === null
+                                ? 'سقف در پلن تعیین نشده'
+                                : numberFormatter.format(memberQuota.limit)}
+                            {memberQuota.remaining === 0 &&
+                                ' · ظرفیت تکمیل شده است'}
                         </p>
-                    )}
-                </header>
+                        {isReadOnly && (
+                            <p
+                                className="workspace-members-readonly mt-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground"
+                                role="status"
+                            >
+                                این فضای کاری به‌دلیل سهمیه پلن فقط‌خواندنی است؛
+                                می‌توانید دسترسی اعضای فعلی را کاهش دهید یا
+                                دعوت‌ها را لغو کنید، اما افزودن عضو و افزایش
+                                دسترسی ممکن نیست.
+                            </p>
+                        )}
+                    </div>
+                </PageContextHeader>
                 {feedback && (
                     <p
                         role={feedback.type}

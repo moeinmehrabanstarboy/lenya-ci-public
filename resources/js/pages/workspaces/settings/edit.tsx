@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Copy, Save } from 'lucide-react';
@@ -130,45 +132,58 @@ export default function EditWorkspaceSettings({
                 dir={direction}
                 className="workspace-command-page workspace-command-page--settings workspace-settings-page mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    data-lenya-tour-target="workspace-settings-overview"
-                    className="workspace-settings-header space-y-2"
-                >
-                    <Button variant="ghost" asChild className="-ms-3">
-                        <Link href="/dashboard">
-                            {direction === 'rtl' ? (
-                                <ArrowRight
-                                    aria-hidden="true"
-                                    className="ms-2 size-4"
-                                />
-                            ) : (
-                                <ArrowLeft
+                <PageContextHeader
+                    title={
+                        <>{translate(locale, 'workspace.settings.heading')}</>
+                    }
+                    description={
+                        <>
+                            {translate(
+                                locale,
+                                'workspace.settings.description',
+                            )}
+                        </>
+                    }
+                    dataTourTarget="workspace-settings-overview"
+                    actions={
+                        <>
+                            <Button variant="ghost" asChild className="-ms-3">
+                                <Link href="/dashboard">
+                                    {direction === 'rtl' ? (
+                                        <ArrowRight
+                                            aria-hidden="true"
+                                            className="ms-2 size-4"
+                                        />
+                                    ) : (
+                                        <ArrowLeft
+                                            aria-hidden="true"
+                                            className="me-2 size-4"
+                                        />
+                                    )}
+                                    {translate(
+                                        locale,
+                                        'workspace.settings.backToDashboard',
+                                    )}
+                                </Link>
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => void copyWorkspaceLink()}
+                                data-lenya-tour-target="workspace-settings-copy-link"
+                            >
+                                <Copy
                                     aria-hidden="true"
                                     className="me-2 size-4"
                                 />
-                            )}
-                            {translate(
-                                locale,
-                                'workspace.settings.backToDashboard',
-                            )}
-                        </Link>
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => void copyWorkspaceLink()}
-                        data-lenya-tour-target="workspace-settings-copy-link"
-                    >
-                        <Copy aria-hidden="true" className="me-2 size-4" />
-                        {translate(locale, 'workspace.settings.copyLink')}
-                    </Button>
-                    <h1 className="text-2xl font-bold">
-                        {translate(locale, 'workspace.settings.heading')}
-                    </h1>
-                    <p className="text-sm leading-6 text-muted-foreground">
-                        {translate(locale, 'workspace.settings.description')}
-                    </p>
-                </header>
+                                {translate(
+                                    locale,
+                                    'workspace.settings.copyLink',
+                                )}
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <BusinessTaskSection
                     className="workspace-settings-form-card"

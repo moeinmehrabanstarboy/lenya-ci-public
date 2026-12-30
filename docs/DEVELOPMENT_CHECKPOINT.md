@@ -12858,24 +12858,71 @@ NaN
 - Current task checkpoint refresh is documentation-only; it does not change the merged implementation.
 
 
-## Settings experience polish — staged merge into development (2026-12-30)
+## Compact page-context navigation — merged implementation (2026-12-30)
+
+- Feature branch: `feature/compact-page-context-navigation`; PR #196 targets `development`.
+- Shared page-context navigation was migrated across 107 authenticated/page-level TSX files. Page title, concise description, return navigation and primary actions now use the global context row while preserving workspace switching, breadcrumbs, permissions, RTL/LTR and responsive behavior.
+- Reconciled against development HEAD `9a22ecd7def1cca84c677af5554146e0b462e00f`. Kept concurrent development-only additions on fixed assets, industry workflows, ledger and payroll; preserved the latest development versions of AGENTS and branch governance while recording this integration.
+- Added structural React-node equality to the page-context header registration contract to avoid repeated updates when JSX nodes are recreated on render.
+- Pre-sync feature validation: Security Audit succeeded. PHPUnit reported 5 errors and 2 failures in unrelated IndustryWorkflows, SharedOperations and ChequeManagement tests; Operations MySQL reported 8 failures. The frontend contract/build stages were skipped by the failed PHPUnit gate, so frontend CI remains unverified until the post-sync validation result is available.
+- PR #196 integration commit and post-sync CI results are recorded after reconciliation.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+## Financial reports table alignment — merged into development (2026-12-30)
+
+- Feature branch: `fix/financial-reports-table-centering`; PR #198: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/198 — merged.
+- Feature implementation commit: `2aca25d8a06b4dc8e93265ea163ec417f76887d7`; regression test commit: `46f13fd03aa1b311fbbef8775b105802ed680de8`; feature checkpoint commit: `604321dac2187867d455177a4c7f609328c7ebc1`.
+- Merge commit on `development`: `d97f76f8d2e5fcbe2a5ca3072463ebc625dad204` (normal merge commit; feature head verified as `604321dac2187867d455177a4c7f609328c7ebc1`).
+- Desktop financial report table headers and body cells are centered via `text-center`. RTL direction/column order and mobile cards are preserved.
+- Added a frontend regression assertion for the centered class and rejection of the previous `text-start` class.
+- Validation: no GitHub Actions check-runs were present for the feature head at merge time; focused Node test, Oxfmt, TypeScript/build and manual WAMP/browser verification remain unverified.
+- Verified after merge: `development` points to `d97f76f8d2e5fcbe2a5ca3072463ebc625dad204`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+## Loyalty dashboard ambiguous tenant scope fix — 2026-12-30
+
+- Base branch: `development`; starting HEAD: `17f09894c1bd9de189eb74fd028728d247f799a8`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; left untouched.
+- Root cause: the dashboard applied an unqualified `tenant_id` / `workspace_id` filter to a joined `loyalty_memberships` query. Both joined tables also contain these columns, so MySQL raised error 1052 while building the paginator count query.
+- Fixed all three joined membership dashboard queries (member list, tier distribution and top members) by applying explicitly qualified `loyalty_memberships.tenant_id` and `loyalty_memberships.workspace_id` filters. Single-table queries continue using the existing shared scope.
+- Added a regression test that loads the dashboard and exercises the member paginator, active-member summary, top-members query and tier distribution.
+- Files changed: `app/Services/Loyalty/LoyaltyService.php`, `tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php`, and this checkpoint.
+- Validation in this GitHub-only environment: source-level checks confirm all three joined queries use the qualified scope; PHP/Pest execution and local MySQL/WAMP browser verification have not been run here. Exact-head CI must be checked before claiming the automated test passed.
+- Next: inspect CI for the implementation commit and verify `/workspaces/11/loyalty` locally.
+
+
+
+## Settings experience polish — synchronized with latest development (2026-12-30)
 
 - Feature source branch: `feature/settings-experience-polish`.
-- Feature commit at synchronization: `8654fc22263b3fc094970bfa6a21b95713481d01`.
-- Latest development parent included in this integration: `9a22ecd7def1cca84c677af5554146e0b462e00f`.
-- Merge base: `e98f0fe5c97c42ba8c8deb18fa56944110db9636`. Branches had no overlapping application or test files; only this checkpoint required a content-level combination.
-- Implemented:
-  - Separate first-name and last-name fields mapped back to the existing `users.name` persistence field; compact centered profile controls.
-  - Compact security password fields and reusable password-reveal controls.
-  - Distinct icons and centered navigation for profile, security, privacy/data, product feedback and appearance.
-  - Privacy page redesigned to explain automatic structured product-usage event collection; removed opt-in switch and its update endpoint.
-  - Event recording, admin analytics cohorts, Customer 360 usage, and account data export now align with automatic structured collection for enabled accounts. Arbitrary/free-form input, conversation content, passwords, session fingerprints and arbitrary event properties remain outside telemetry.
-  - Updated translations and frontend contracts, plus pointer/keyboard-aware focus styling to prevent pointer clicks from leaving unwanted blue focus decoration while preserving keyboard focus.
-- Validation snapshot from feature CI before synchronization:
-  - Security Audit run `52821207924`: success.
-  - Full SQLite PHPUnit run `52820809390` on earlier implementation SHA `4a936553e9d4e3677e99ff3a0ff72d29501bf0f1`: 2,422 tests, 5 errors and 5 failures. One failure was this feature's account-export assertion assuming the new event would be first; corrected in feature commit `8654fc22263b3fc094970bfa6a21b95713481d01` by selecting the exported event by UUID. The remaining reported failures/errors were in unrelated Financial, Operations and Industry Workflows tests; rerun on the synchronized branch is required.
-  - MySQL rollback/reapply run `52820809285` stopped at the existing `2026_12_01_245000_repair_waitlist_entry_scope_keys` migration: MySQL 8.4 refused to drop `gaming_waitlist_entries_scope_id_unique` while it was needed by a foreign-key constraint. This migration is outside the feature's changed-file set.
-  - No successful full-suite or production build is claimed. WAMP/manual browser validation remains outstanding.
-- `main` remains `0339f608ea3055254128e7008210a1311838a14d` and is untouched.
-- This commit only synchronizes the feature branch with the latest development history; the development branch ref has not yet been moved. Complete a PR/CI review before the final merge.
+- Feature source HEAD before synchronization: `a361e7cf04b6662cab76583b9102b62d8734c3c5`.
+- Latest development HEAD included: `4b2bb3cabc07c18df118756c08ec1d92ac9939c8`.
+- Development changes since the previous synchronization were reviewed. They touched only:
+  - `app/Services/Financial/FinancialDocumentService.php`
+  - `tests/Feature/Financial/ChequeManagementTest.php`
+  - `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
+  These changes were carried into the merge tree without modifying their content.
+- Shared page files were reconciled with development's current PageContextHeader architecture:
+  - Profile and Security keep the new shared page header and all existing verification, account deletion, session, 2FA and passkey flows.
+  - Profile collects first name and last name separately, transforms them into the existing backend `name` field, and uses compact centered responsive inputs.
+  - Security inputs and password controls use compact consistent dimensions.
+  - Settings navigation has dedicated icons for profile, security, privacy/data, feedback and appearance.
+  - Privacy has a transparent automatic structured-usage collection page, without an opt-in/opt-out control or consent mutation route.
+  - Admin Intelligence and Customer 360 keep the latest development hero/layout while using automatic-tracking cohort and data fields.
+- Backend behavior retained from the feature:
+  - Enabled accounts automatically record only allowlisted structured product-usage events.
+  - Admin metrics, Customer 360, cohort filters and account data exports use automatic tracking.
+  - Conversation bodies, free-form text, passwords, arbitrary properties and session fingerprints remain outside telemetry records/exports.
+  - Pointer focus decoration is suppressed after pointer use; keyboard focus indicators remain.
+  - Locale copy and regression contracts are updated for fa/en/zh/fr/ru.
+- Validation results from the previous candidate `a361e7cf04b6662cab76583b9102b62d8734c3c5`:
+  - Security audit run `52823239387`: **success**.
+  - Settings RTL/responsive/accessibility Playwright run `52823330655`: **success**.
+  - SQLite full suite run `52823330931`: 2,423 tests, 28,342 assertions, 1 error, 2 failures, 37 skipped. The error/failures were in Financial ChequeManagement FX-rate scenarios and Industry Workflow event-count expectations; no Settings or Platform Intelligence regression was listed.
+  - MySQL 8.4 run `52823330685`: 2,416 passed, 4 failed, 3 skipped. Logged failures include FinancialDocumentService FX-rate validation and an Industry Workflow event-count expectation (23 vs 22); no Settings failure was listed. The final three migration rollback/reapply checks completed successfully.
+  - Frontend repository static check in run `52823330675` failed on two existing `no-floating-promises` errors and nine warnings in `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs`, outside the Settings changes.
+  - No production build pass or manual WAMP/browser acceptance is claimed.
+- Current `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+- This checkpoint update accompanies the synchronization commit. The new synchronized commit must receive fresh CI checks before the PR is merged.
 

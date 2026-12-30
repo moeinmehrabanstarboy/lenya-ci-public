@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Download, ImageDown, Plus, Trash2 } from 'lucide-react';
@@ -345,19 +347,17 @@ export default function LenyaClubPosterStudio({
                 dir="rtl"
                 className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="space-y-2">
-                    <p className="text-sm font-bold text-primary">
-                        استودیوی خلاقانه فضای شخصی
-                    </p>
-                    <h1 className="text-3xl font-black tracking-tight">
-                        استودیوی پوستر
-                    </h1>
-                    <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
-                        از قالب‌های آماده شروع کن، متن و رنگ‌ها را تغییر بده و
-                        خروجی SVG یا PNG با اندازه بزرگ بگیر. طرح‌ها فقط در فضای
-                        شخصی خودت ذخیره می‌شوند.
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>استودیوی پوستر</>}
+                    description={
+                        <>
+                            از قالب‌های آماده شروع کن، متن و رنگ‌ها را تغییر بده و
+                            خروجی SVG یا PNG با اندازه بزرگ بگیر. طرح‌ها فقط در
+                            فضای شخصی خودت ذخیره می‌شوند.
+                        </>
+                    }
+                    eyebrow={<>استودیوی خلاقانه فضای شخصی</>}
+                ></PageContextHeader>
 
                 <div className="grid gap-5 xl:grid-cols-[1fr_0.9fr]">
                     <div className="space-y-5">

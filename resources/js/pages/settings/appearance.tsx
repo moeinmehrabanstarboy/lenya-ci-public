@@ -1,9 +1,10 @@
 import { Head, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import AppearanceTabs from '@/components/appearance-tabs';
 import AppearancePalette from '@/components/appearance-palette';
 import AppearanceDensity from '@/components/appearance-density';
 import AppearanceLanguageSelector from '@/components/appearance-language-selector';
-import Heading from '@/components/heading';
 import { normalizeLocale, localeDirection, translate } from '@/lib/locale';
 import { edit as editAppearance } from '@/routes/appearance';
 
@@ -20,14 +21,13 @@ export default function Appearance() {
         <>
             <Head title={title} />
 
-            <h1 className="sr-only">{title}</h1>
+            <PageContextHeader
+                eyebrow={translate(locale, 'settings.layout.title')}
+                title={title}
+                description={translate(locale, 'appearance.description')}
+            />
 
             <div className="space-y-6" dir={localeDirection(locale)}>
-                <Heading
-                    variant="small"
-                    title={title}
-                    description={translate(locale, 'appearance.description')}
-                />
                 <AppearanceTabs
                     aria-label={translate(locale, 'appearance.displayMode')}
                 />

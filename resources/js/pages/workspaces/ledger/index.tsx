@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { ArrowRight, Plus, ReceiptText } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useRef, useState } from 'react';
@@ -583,120 +585,132 @@ export default function WorkspaceLedger({
                 dir={direction}
                 className="financial-command-page financial-command-page--ledger mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
-                <header>
-                    {returnToPayroll ? (
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/payroll#payroll-section-people'
-                            }
-                            className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"
-                        >
-                            <ArrowRight className="size-4" />
-                            بازگشت به ثبت پرسنل
-                        </Link>
-                    ) : (
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/financial-accounts'
-                            }
-                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowRight className="size-4" />
-                            بازگشت به حساب‌های مالی
-                        </Link>
-                    )}
-                    <h1 className="text-2xl font-bold">دفترکل و تراکنش‌ها</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
-                    </p>
-                    {canViewReports && workspace.type === 'business' && (
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/financial-reports'
-                            }
-                            className="mt-3 inline-flex text-sm text-primary hover:underline"
-                        >
-                            مشاهده گزارش مالی
-                        </Link>
-                    )}
-                    {workspace.type === 'business' && (
-                        <nav
-                            aria-label="بخش‌های تکمیلی مالی"
-                            className="mt-4 flex flex-wrap gap-2 text-sm"
-                        >
-                            <Link
-                                className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/financial-payables'
-                                }
-                            >
-                                پرداختنی‌ها و تأمین‌کنندگان
-                            </Link>
-                            <Link
-                                className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/financial-receivables'
-                                }
-                            >
-                                دریافتنی‌ها
-                            </Link>
-                            <Link
-                                className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/bank-reconciliation'
-                                }
-                            >
-                                تطبیق بانکی
-                            </Link>
-                            {canViewTaxInvoices && (
+                <PageContextHeader
+                    title={<>دفترکل و تراکنش‌ها</>}
+                    description={
+                        <>
+                            {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال
+                            وجه
+                        </>
+                    }
+                    backAction={
+                        <>
+                            {returnToPayroll ? (
                                 <Link
-                                    className="rounded-md border px-3 py-2 hover:bg-muted"
                                     href={
                                         '/workspaces/' +
                                         workspace.id +
-                                        '/tax-invoices'
+                                        '/payroll#payroll-section-people'
                                     }
+                                    className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"
                                 >
-                                    صورتحساب الکترونیکی
+                                    <ArrowRight className="size-4" />
+                                    بازگشت به ثبت پرسنل
                                 </Link>
-                            )}
-                            <Link
-                                className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/financial-balances'
-                                }
-                            >
-                                دارایی‌ها و بدهی‌ها
-                            </Link>
-                            {canViewReports && (
+                            ) : (
                                 <Link
-                                    className="rounded-md border px-3 py-2 hover:bg-muted"
                                     href={
                                         '/workspaces/' +
                                         workspace.id +
-                                        '/financial-analytics'
+                                        '/financial-accounts'
                                     }
+                                    className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                                 >
-                                    تحلیل مالی
+                                    <ArrowRight className="size-4" />
+                                    بازگشت به حساب‌های مالی
                                 </Link>
                             )}
-                        </nav>
-                    )}
-                </header>
+                        </>
+                    }
+                    actions={
+                        <>
+                            {canViewReports &&
+                                workspace.type === 'business' && (
+                                    <Link
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-reports'
+                                        }
+                                        className="mt-3 inline-flex text-sm text-primary hover:underline"
+                                    >
+                                        مشاهده گزارش مالی
+                                    </Link>
+                                )}
+                            {workspace.type === 'business' && (
+                                <nav
+                                    aria-label="بخش‌های تکمیلی مالی"
+                                    className="mt-4 flex flex-wrap gap-2 text-sm"
+                                >
+                                    <Link
+                                        className="rounded-md border px-3 py-2 hover:bg-muted"
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-payables'
+                                        }
+                                    >
+                                        پرداختنی‌ها و تأمین‌کنندگان
+                                    </Link>
+                                    <Link
+                                        className="rounded-md border px-3 py-2 hover:bg-muted"
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-receivables'
+                                        }
+                                    >
+                                        دریافتنی‌ها
+                                    </Link>
+                                    <Link
+                                        className="rounded-md border px-3 py-2 hover:bg-muted"
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/bank-reconciliation'
+                                        }
+                                    >
+                                        تطبیق بانکی
+                                    </Link>
+                                    {canViewTaxInvoices && (
+                                        <Link
+                                            className="rounded-md border px-3 py-2 hover:bg-muted"
+                                            href={
+                                                '/workspaces/' +
+                                                workspace.id +
+                                                '/tax-invoices'
+                                            }
+                                        >
+                                            صورتحساب الکترونیکی
+                                        </Link>
+                                    )}
+                                    <Link
+                                        className="rounded-md border px-3 py-2 hover:bg-muted"
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-balances'
+                                        }
+                                    >
+                                        دارایی‌ها و بدهی‌ها
+                                    </Link>
+                                    {canViewReports && (
+                                        <Link
+                                            className="rounded-md border px-3 py-2 hover:bg-muted"
+                                            href={
+                                                '/workspaces/' +
+                                                workspace.id +
+                                                '/financial-analytics'
+                                            }
+                                        >
+                                            تحلیل مالی
+                                        </Link>
+                                    )}
+                                </nav>
+                            )}
+                        </>
+                    }
+                />
                 {!canManage && (
                     <p className="finance-permission-notice" role="status">
                         دفترکل در حالت فقط‌خواندنی است. برای ثبت، برگشت یا مدیریت

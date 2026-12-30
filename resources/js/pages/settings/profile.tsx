@@ -1,9 +1,9 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { PageContextHeader } from '@/components/page-context-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
@@ -152,20 +152,13 @@ export default function Profile() {
         <>
             <Head title={translate(locale, 'profile.page.title')} />
 
-            <h1 className="sr-only">
-                {translate(locale, 'profile.page.title')}
-            </h1>
+            <PageContextHeader
+                eyebrow={translate(locale, 'settings.layout.title')}
+                title={translate(locale, 'profile.heading.title')}
+                description={translate(locale, 'profile.heading.description')}
+            />
 
             <div className="space-y-6" dir={direction}>
-                <Heading
-                    variant="small"
-                    title={translate(locale, 'profile.heading.title')}
-                    description={translate(
-                        locale,
-                        'profile.heading.description',
-                    )}
-                />
-
                 {mustVerifyEmail && !auth.user.email_verified_at && (
                     <section
                         className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4"

@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -887,48 +889,53 @@ export default function WorkspaceChequesPage() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--cheques mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950"
-                    data-lenya-tour-target="financial-cheques-overview"
+                <PageContextHeader
+                    title={<>چک‌ها و دسته‌چک‌ها</>}
+                    description={
+                        <>
+                            ثبت چک‌های دریافتی و صادره، کنترل شماره دسته‌چک و
+                            نگهداری تاریخچه وضعیت.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/financial-payables'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به امور مالی
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="financial-cheques-overview"
                 >
-                    <Link
-                        href={
-                            '/workspaces/' +
-                            props.workspace.id +
-                            '/financial-payables'
-                        }
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به امور مالی
-                    </Link>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-                        چک‌ها و دسته‌چک‌ها
-                    </h1>
-                    <Link
-                        href={
-                            '/workspaces/' +
-                            props.workspace.id +
-                            '/cheques/aging'
-                        }
-                        className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
-                    >
-                        گزارش سررسید و چک‌های معوق
-                    </Link>
-                    <Link
-                        href={
-                            '/workspaces/' +
-                            props.workspace.id +
-                            '/cheque-reminders'
-                        }
-                        className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
-                    >
-                        یادآوری سررسیدها
-                    </Link>
-                    <p className="text-sm text-muted-foreground">
-                        ثبت چک‌های دریافتی و صادره، کنترل شماره دسته‌چک و نگهداری
-                        تاریخچه وضعیت.
-                    </p>
-                </header>
+                    <div className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/cheques/aging'
+                            }
+                            className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                        >
+                            گزارش سررسید و چک‌های معوق
+                        </Link>
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/cheque-reminders'
+                            }
+                            className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                        >
+                            یادآوری سررسیدها
+                        </Link>
+                    </div>
+                </PageContextHeader>
 
                 {settlementNotice ? (
                     <p role="status" className="rounded-lg border p-3 text-sm">

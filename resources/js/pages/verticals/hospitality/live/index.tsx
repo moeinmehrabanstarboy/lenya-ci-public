@@ -1,4 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { compareDecimalAmounts } from '@/lib/finance';
 import { normalizeLocale, translate } from '@/lib/locale';
 import type { FormDataConvertible } from '@inertiajs/core';
@@ -1515,121 +1517,129 @@ export default function HospitalityLiveOperations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--hospitality mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header
-                    className="flex flex-wrap items-start justify-between gap-3"
-                    data-lenya-tour-target="hospitality-overview"
-                >
-                    <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                {pageTitle}
-                            </h1>
-                            <Badge variant="outline">متصل به سرور</Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>{pageTitle}</>}
+                    description={
+                        <>
                             {workspace.name} · {branch.name} · ارز{' '}
                             {workspace.currency} · منطقه زمانی{' '}
                             {workspace.timezone}
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href="/dashboard">خانه Lenya</Link>
-                        </Button>
-                        <VerticalHomeLink
-                            href={base}
-                            label="صفحه اصلی اقامت‌داری"
-                        />
-                        <WorkspaceBranchSwitcher
-                            workspaceId={workspace.id}
-                            currentBranchId={branch.id}
-                            vertical="hospitality"
-                            branches={props.availableBranches}
-                        />
-                        <nav
-                            aria-label="زیرمنوهای اقامتگاه"
-                            data-lenya-tour-target="hospitality-navigation"
-                            className="flex flex-wrap items-center gap-1 rounded-2xl border border-border/70 bg-muted/30 p-1"
-                        >
-                            <Button
-                                size="sm"
-                                type="button"
-                                variant={
-                                    pageMode === 'reservations'
-                                        ? 'default'
-                                        : 'ghost'
-                                }
-                                asChild
-                            >
-                                <Link
-                                    href={base + '/reservations'}
-                                    aria-current={
-                                        pageMode === 'reservations'
-                                            ? 'page'
-                                            : undefined
-                                    }
+                        </>
+                    }
+                    dataTourTarget="hospitality-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        متصل به سرور
+                                    </Badge>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
                                 >
-                                    رزروها
-                                </Link>
-                            </Button>
-                            <Button
-                                size="sm"
-                                type="button"
-                                variant={
-                                    pageMode === 'folio' ? 'default' : 'ghost'
-                                }
-                                asChild
-                            >
-                                <Link
-                                    href={base + '/folio'}
-                                    aria-current={
-                                        pageMode === 'folio'
-                                            ? 'page'
-                                            : undefined
-                                    }
+                                    <Link href="/dashboard">خانه Lenya</Link>
+                                </Button>
+                                <VerticalHomeLink
+                                    href={base}
+                                    label="صفحه اصلی اقامت‌داری"
+                                />
+                                <WorkspaceBranchSwitcher
+                                    workspaceId={workspace.id}
+                                    currentBranchId={branch.id}
+                                    vertical="hospitality"
+                                    branches={props.availableBranches}
+                                />
+                                <nav
+                                    aria-label="زیرمنوهای اقامتگاه"
+                                    data-lenya-tour-target="hospitality-navigation"
+                                    className="flex flex-wrap items-center gap-1 rounded-2xl border border-border/70 bg-muted/30 p-1"
                                 >
-                                    صورتحساب
-                                </Link>
-                            </Button>
-                            <Button
-                                size="sm"
-                                type="button"
-                                variant={
-                                    pageMode === 'housekeeping'
-                                        ? 'default'
-                                        : 'ghost'
-                                }
-                                asChild
-                            >
-                                <Link
-                                    href={base + '/housekeeping'}
-                                    aria-current={
-                                        pageMode === 'housekeeping'
-                                            ? 'page'
-                                            : undefined
-                                    }
+                                    <Button
+                                        size="sm"
+                                        type="button"
+                                        variant={
+                                            pageMode === 'reservations'
+                                                ? 'default'
+                                                : 'ghost'
+                                        }
+                                        asChild
+                                    >
+                                        <Link
+                                            href={base + '/reservations'}
+                                            aria-current={
+                                                pageMode === 'reservations'
+                                                    ? 'page'
+                                                    : undefined
+                                            }
+                                        >
+                                            رزروها
+                                        </Link>
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        type="button"
+                                        variant={
+                                            pageMode === 'folio'
+                                                ? 'default'
+                                                : 'ghost'
+                                        }
+                                        asChild
+                                    >
+                                        <Link
+                                            href={base + '/folio'}
+                                            aria-current={
+                                                pageMode === 'folio'
+                                                    ? 'page'
+                                                    : undefined
+                                            }
+                                        >
+                                            صورتحساب
+                                        </Link>
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        type="button"
+                                        variant={
+                                            pageMode === 'housekeeping'
+                                                ? 'default'
+                                                : 'ghost'
+                                        }
+                                        asChild
+                                    >
+                                        <Link
+                                            href={base + '/housekeeping'}
+                                            aria-current={
+                                                pageMode === 'housekeeping'
+                                                    ? 'page'
+                                                    : undefined
+                                            }
+                                        >
+                                            خانه‌داری
+                                        </Link>
+                                    </Button>
+                                </nav>
+                                <Button type="button" variant="outline" asChild>
+                                    <Link href={base + '/reports'}>
+                                        گزارش‌های هتل
+                                    </Link>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => router.reload()}
                                 >
-                                    خانه‌داری
-                                </Link>
-                            </Button>
-                        </nav>
-                        <Button type="button" variant="outline" asChild>
-                            <Link href={base + '/reports'}>گزارش‌های هتل</Link>
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => router.reload()}
-                        >
-                            <RefreshCw className="size-4" /> تازه‌سازی
-                        </Button>
-                    </div>
-                </header>
+                                    <RefreshCw className="size-4" /> تازه‌سازی
+                                </Button>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {props.stays.some((stay) =>
                     ['checkout_due', 'awaiting_settlement'].includes(
