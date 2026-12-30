@@ -87,7 +87,7 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $this->artisan('platform-missions:purge-expired-evidence --limit=50')
+        $this->artisan('platform-missions:purge-expired-evidence --limit=50 --force')
             ->assertExitCode(0);
 
         $this->assertFalse(Storage::disk('local')->exists($path));
@@ -139,7 +139,7 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'submitted_at' => now(),
         ]);
 
-        $this->artisan('platform-missions:purge-expired-evidence')
+        $this->artisan('platform-missions:purge-expired-evidence --force')
             ->assertExitCode(0);
 
         $this->assertTrue(Storage::disk('local')->exists($path));
@@ -179,7 +179,7 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'completed_at' => now()->subDay(),
         ]);
 
-        $this->artisan('platform-missions:purge-expired-evidence')
+        $this->artisan('platform-missions:purge-expired-evidence --force')
             ->assertExitCode(0);
 
         $this->assertNull($progress->fresh()->evidence_text);
@@ -218,11 +218,97 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'submitted_at' => now()->subDays(2),
         ]);
 
-        $this->artisan('platform-missions:purge-expired-evidence')
+        $this->artisan('platform-missions:purge-expired-evidence --force')
             ->assertExitCode(0);
 
         $this->assertTrue(Storage::disk('local')->exists($path));
         $this->assertSame($path, $progress->fresh()->evidence_path);
+    }
+
+    public function test_purge_requires_explicit_force_and_leaves_expired_evidence_untouched(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'evidence-force-required-'.str()->random(8),
+            'title' => 'نیاز به تأیید حذف مدرک',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+        $path = 'platform-missions/evidence/force-required.enc';
+        Storage::disk('local')->put($path, Crypt::encryptString('private evidence'));
+        $progress = UserMissionProgress::query()->create([
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => 'once',
+            'progress_value' => 0,
+            'target_value' => 1,
+            'status' => 'rejected',
+            'evidence_path' => $path,
+            'evidence_text' => 'مدرک باید تا تأیید صریح باقی بماند',
+            'evidence_retention_until' => now()->subDay(),
+            'submitted_at' => now()->subDays(2),
+        ]);
+
+        $this->artisan('platform-missions:purge-expired-evidence')
+            ->expectsOutput('Permanent evidence deletion requires explicit retention approval. Run --dry-run first, then pass --force to confirm. No files or records were changed.')
+            ->assertExitCode(1);
+
+        $this->assertTrue(Storage::disk('local')->exists($path));
+        $this->assertSame($path, $progress->fresh()->evidence_path);
+        $this->assertSame('مدرک باید تا تأیید صریح باقی بماند', $progress->fresh()->evidence_text);
+        $this->assertNull($progress->fresh()->evidence_purged_at);
+        $this->assertDatabaseMissing('platform_mission_audit_events', [
+            'event_key' => 'mission.evidence_purged',
+            'subject_id' => $progress->getKey(),
+        ]);
+    }
+
+    public function test_compatibility_alias_forwards_explicit_force_to_the_purge_command(): void
+    {
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'evidence-alias-force-'.str()->random(8),
+            'title' => 'تأیید صریح مسیر سازگاری',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+        $progress = UserMissionProgress::query()->create([
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => 'once',
+            'progress_value' => 0,
+            'target_value' => 1,
+            'status' => 'rejected',
+            'evidence_text' => 'متن مدرک مجاز به پاک‌سازی',
+            'evidence_retention_until' => now()->subDay(),
+            'submitted_at' => now()->subDays(2),
+        ]);
+
+        $this->artisan('platform-missions:prune-evidence --force --limit=25')
+            ->expectsOutput('Purged 1 expired mission evidence file(s).')
+            ->assertExitCode(0);
+
+        $this->assertNull($progress->fresh()->evidence_text);
+        $this->assertNotNull($progress->fresh()->evidence_purged_at);
+        $this->assertDatabaseHas('platform_mission_audit_events', [
+            'event_key' => 'mission.evidence_purged',
+            'subject_id' => $progress->getKey(),
+        ]);
     }
 
     public function test_dry_run_reports_eligible_evidence_without_mutating_files_records_or_audit(): void
