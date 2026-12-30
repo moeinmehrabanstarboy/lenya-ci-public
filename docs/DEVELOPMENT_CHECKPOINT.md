@@ -12445,3 +12445,15 @@ NaN
 - Scope checkpoint: `docs/DASHBOARD_LAYOUT_EXPERIENCE_CHECKPOINT.md`.
 - `development` remained at `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`; `main` remained at `0339f608ea3055254128e7008210a1311838a14d`. No PR or merge was created.
 - Next: inspect focused and repository CI results, fix only confirmed dashboard-scope issues, then update the scoped checkpoint with the actual outcome.
+
+
+## Personal Dashboard Layout Experience — validated implementation update (2026-12-30)
+
+- Isolated feature branch: `feature/dashboard-layout-experience`, from development HEAD `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`.
+- Validated functional implementation commit: `81e05bc45d67efb4fdb031fbeb389c573ae3581c`. Earlier scoped commits added the four-dot reorder/side width controls, 44px minimum resize touch target, fixed dashboard test contracts, and added onboarding-card container responsiveness.
+- Dedicated four-dot top handle supports mouse and touch card reorder with selected/drop motion feedback. Separate 44px two-dot side control changes card width by drag, click or keyboard.
+- The personal dashboard cards (profile, activity, onboarding, insights, active workspaces, quick access) now respond to container width. Existing account-specific persistence, profiles, hide/show, undo/redo and keyboard controls remain intact; no backend/schema changes.
+- Focused CI: [Personal dashboard layout experience — run 52795979127](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52795979127) — **success; 18 passed, 0 failed** using the layout-builder and personal-profile contract test files.
+- Remaining exact-commit workflows at checkpoint: repository Tests `pending`; Security Audit `completed`; Operations MySQL `in_progress`. No pass is claimed for unfinished workflows. No local browser/WAMP verification was available.
+- Scoped recovery document: `docs/DASHBOARD_LAYOUT_EXPERIENCE_CHECKPOINT.md`.
+- `development` remained at `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`; `main` remained at `0339f608ea3055254128e7008210a1311838a14d`. No PR or merge was created.

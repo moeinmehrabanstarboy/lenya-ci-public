@@ -3,44 +3,49 @@
 - Date: 2026-12-30
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Work branch: `feature/dashboard-layout-experience`
+- Validated implementation commit: `81e05bc45d67efb4fdb031fbeb389c573ae3581c`
 - Base branch: `development`
 - Base HEAD: `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`
-- `main` observed at start: `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+- `main` observed unchanged at: `0339f608ea3055254128e7008210a1311838a14d`.
 
-## Scope and implementation
+## Implemented
 
-- Added a dedicated four-dot card-top reorder handle.
-- Added touch-pointer card reordering in addition to the existing native drag-and-drop path; keyboard up/down controls remain available.
-- Added a separate side handle with two dots. Click/keyboard activation toggles half/full width; pointer dragging across the handle also toggles width.
-- Kept per-account persistence through the existing `/settings/preferences/dashboard-layout` endpoint and existing payload.
-- Added visual lift/drop/resizing feedback and an animation for width changes.
-- Added container queries for the profile card, activity calendar, dashboard insights, active workspace cards and quick-access cards; half-width cards become full-width on narrow screens.
-- Preserved existing visibility controls, layout profiles, undo/redo, keyboard alternatives and server-side validation.
+- Replaced the old one-piece grip with a dedicated four-dot top-corner card handle for reordering. Mouse drag/drop and touch-pointer reorder are supported, with selected/drop animation and live status feedback.
+- Added a two-dot side handle for half/full width. Horizontal drag switches width; click and keyboard activation remain available. The side target has a minimum 44px touch area.
+- Preserved existing per-account preference persistence through `/settings/preferences/dashboard-layout`, existing payload, profiles, hide/show, undo/redo and keyboard up/down controls.
+- Added container-query responsive behavior for profile details/achievements, activity-calendar stats and toolbar, onboarding steps, insight cards, active workspaces and quick access. Half-width dashboard cards become full-width at narrow viewport sizes.
+- Updated the editor hint in all five supported languages.
+- Kept changes presentation-focused: no database, route, permission, preference schema or backend behavior changes.
 
-## Files changed
+## Changed files
 
+- `.github/workflows/dashboard-layout-experience.yml`
+- `AGENTS.md`
+- `docs/coordination/branch-governance.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/DASHBOARD_LAYOUT_EXPERIENCE_CHECKPOINT.md`
 - `resources/js/components/dashboard/dashboard-layout-builder.tsx`
+- `resources/js/components/progressive-onboarding-checklist.tsx`
 - `resources/js/pages/dashboard.tsx`
 - `resources/js/lib/locale.ts`
 - `resources/css/dashboard-experience.css`
 - `resources/css/dashboard-profile.css`
 - `resources/css/user-activity-calendar.css`
 - `tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs`
-- `AGENTS.md`
-- `docs/coordination/branch-governance.md`
-- `.github/workflows/dashboard-layout-experience.yml`
-- This checkpoint.
+- `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`
 
 ## Validation
 
-- Focused dashboard layout/profile contracts are registered in the dedicated branch workflow.
-- Exact-head GitHub Actions result: pending immediately after the implementation commit; do not claim a pass until the branch-head run completes.
-- Local WAMP/PowerShell and browser verification are not available in this GitHub-only work session.
-- Repository-wide TypeScript baseline already has unrelated reported errors; no broad type-check pass is claimed here.
+- Focused GitHub Actions workflow: `Personal dashboard layout experience`, run [52795979127](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52795979127) — **success** on implementation commit `81e05bc`.
+- Command: `node --test tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs tests/Frontend/Dashboard/personal-profile-contract.test.mjs`.
+- Result: **18 passed, 0 failed**.
+- Repository-wide `tests` workflow on this exact commit: `pending` / `pending`.
+- Security audit on this exact commit: `completed` / `success`.
+- Operations MySQL on this exact commit: `in_progress` / `pending`.
+- No local WAMP/PowerShell browser session was available; no manual browser pass is claimed.
 
-## Guardrails and next steps
+## Guardrails and next step
 
-- No backend route, database schema, authorization or preference payload changes.
-- No PR, merge, rebase or cherry-pick.
-- `development` and `main` were not changed.
-- Next: inspect focused GitHub Actions and repository CI on the exact branch head; fix only failures attributable to this dashboard scope; then append actual results and final commit to `docs/DEVELOPMENT_CHECKPOINT.md`.
+- The work remains isolated to `feature/dashboard-layout-experience`.
+- `development` and `main` were not modified; no PR, merge, rebase or cherry-pick was performed.
+- Recheck the remaining repository-wide workflows when they complete; fix only confirmed regressions attributable to this branch.
