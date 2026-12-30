@@ -4,6 +4,7 @@ namespace Tests\Feature\Growth;
 
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLandingPage;
+use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthMediaAsset;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,7 +115,7 @@ class GrowthMediaLibraryTest extends TestCase
             $this->assertSame('توضیح مشترک', $asset->caption);
             Storage::disk('local')->assertExists($asset->path);
         }
-        $this->assertSame(2, \App\Models\Growth\GrowthAuditLog::query()->where('action', 'media.asset_uploaded')->count());
+        $this->assertSame(2, GrowthAuditLog::query()->where('action', 'media.asset_uploaded')->count());
     }
 
     public function test_server_upload_quota_rejects_growth_media_before_writing_a_file(): void
