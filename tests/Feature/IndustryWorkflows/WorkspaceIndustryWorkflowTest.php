@@ -4155,6 +4155,37 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.sports_facility');
         $service = app(WorkspaceIndustryWorkflowService::class);
 
+        $priorMembership = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت فصل گذشته',
+            'idempotency_key' => 'industry.sports-attendance.member-prior.0001',
+            'details' => [
+                'plan_name' => 'عضویت ورزشی',
+                'start_date' => '2026-01-01',
+                'end_date' => '2026-12-31',
+                'member_reference' => 'SPORT-ATTENDANCE-MEMBER-001',
+            ],
+        ]);
+        $priorMembership = $service->transition(
+            $workspace,
+            $branch,
+            $priorMembership,
+            $owner,
+            'active',
+            1,
+            'industry.sports-attendance.member-prior-active.0001',
+        );
+        $priorMembership = $service->transition(
+            $workspace,
+            $branch,
+            $priorMembership,
+            $owner,
+            'expired',
+            2,
+            'industry.sports-attendance.member-prior-expired.0001',
+        );
+        $this->assertSame('expired', $priorMembership->status);
+
         $membership = $service->create($workspace, $branch, $owner, [
             'record_type' => 'membership',
             'title' => 'عضویت سالانه',

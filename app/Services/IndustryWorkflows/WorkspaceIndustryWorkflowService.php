@@ -4872,31 +4872,58 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
-            $membership = IndustryWorkflowItem::query()
+            $matchingMemberships = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'sports_facility')
                 ->where('record_type', 'membership')
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get(['id', 'status', 'details'])
-                ->first(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
+                ->filter(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
                     === Str::lower($memberReference)
-                );
+                )
+                ->values();
 
-            if (! $membership || ! in_array($membership->status, ['active', 'expired'], true)) {
+            $eligibleMemberships = $matchingMemberships
+                ->filter(static fn (IndustryWorkflowItem $candidate): bool => in_array($candidate->status, ['active', 'expired'], true))
+                ->values();
+
+            if ($eligibleMemberships->isEmpty()) {
                 throw ValidationException::withMessages([
                     'details.member_reference' => 'شناسه عضویت باید به عضویت معتبر ثبت‌شده در همین شعبه اشاره کند.',
                 ]);
             }
 
-            $membershipDetails = $membership->details ?? [];
-            $startsOn = CarbonImmutable::parse((string) ($membershipDetails['start_date'] ?? ''))->startOfDay();
-            $endsOn = CarbonImmutable::parse((string) ($membershipDetails['end_date'] ?? ''))->startOfDay();
+            $dateMatchingMemberships = $eligibleMemberships
+                ->filter(static function (IndustryWorkflowItem $candidate) use ($attendanceDate): bool {
+                    $membershipDetails = is_array($candidate->details) ? $candidate->details : [];
 
-            if ($attendanceDate->lt($startsOn) || $attendanceDate->gt($endsOn)) {
+                    if (! isset($membershipDetails['start_date'], $membershipDetails['end_date'])) {
+                        return false;
+                    }
+
+                    try {
+                        $startsOn = CarbonImmutable::parse((string) $membershipDetails['start_date'])->startOfDay();
+                        $endsOn = CarbonImmutable::parse((string) $membershipDetails['end_date'])->startOfDay();
+                    } catch (\\Throwable) {
+                        return false;
+                    }
+
+                    return ! $attendanceDate->lt($startsOn) && ! $attendanceDate->gt($endsOn);
+                })
+                ->values();
+
+            if ($dateMatchingMemberships->isEmpty()) {
                 throw ValidationException::withMessages([
                     'details.attendance_date' => 'تاریخ حضور خارج از بازه اعتبار عضویت ثبت‌شده است.',
+                ]);
+            }
+
+            if ($dateMatchingMemberships->count() !== 1) {
+                throw ValidationException::withMessages([
+                    'details.member_reference' => 'برای این شناسه، چند عضویت معتبر هم‌زمان وجود دارد؛ ابتدا سوابق عضویت را اصلاح کنید.',
                 ]);
             }
 
@@ -7473,8 +7500,8 @@ final class WorkspaceIndustryWorkflowService
             foreach ($membershipQuery->get(['status', 'details']) as $membershipRow) {
                 $reference = Str::lower(trim((string) ($membershipRow->details['member_reference'] ?? '')));
 
-                if ($reference !== '' && ! array_key_exists($reference, $membershipsByReference)) {
-                    $membershipsByReference[$reference] = $membershipRow;
+                if ($reference !== '') {
+                    $membershipsByReference[$reference][] = $membershipRow;
                 }
             }
         }
@@ -7486,28 +7513,38 @@ final class WorkspaceIndustryWorkflowService
                 ? CarbonImmutable::parse((string) $entryDetails['attendance_date'])->toDateString()
                 : null;
             $membershipReference = Str::lower(trim($memberReference));
-            $membership = $membershipReference === ''
-                ? null
-                : ($membershipsByReference[$membershipReference] ?? null);
 
-            $membershipDetails = is_array($membership?->details) ? $membership->details : [];
-            $membershipStart = isset($membershipDetails['start_date'])
-                ? CarbonImmutable::parse((string) $membershipDetails['start_date'])->toDateString()
-                : null;
-            $membershipEnd = isset($membershipDetails['end_date'])
-                ? CarbonImmutable::parse((string) $membershipDetails['end_date'])->toDateString()
-                : null;
+            $dateMatchingMemberships = collect($membershipsByReference[$membershipReference] ?? [])
+                ->filter(static function (IndustryWorkflowItem $membership) use ($attendanceDate): bool {
+                    if (
+                        ! in_array($membership->status, ['active', 'expired'], true)
+                        || $attendanceDate === null
+                    ) {
+                        return false;
+                    }
+
+                    $membershipDetails = is_array($membership->details) ? $membership->details : [];
+
+                    if (! isset($membershipDetails['start_date'], $membershipDetails['end_date'])) {
+                        return false;
+                    }
+
+                    try {
+                        $membershipStart = CarbonImmutable::parse((string) $membershipDetails['start_date'])->toDateString();
+                        $membershipEnd = CarbonImmutable::parse((string) $membershipDetails['end_date'])->toDateString();
+                    } catch (\\Throwable) {
+                        return false;
+                    }
+
+                    return $attendanceDate >= $membershipStart && $attendanceDate <= $membershipEnd;
+                })
+                ->values();
 
             if (
                 $entry->status !== 'recorded'
                 || $attendanceDate === null
                 || $attendanceDate !== $bookingDate
-                || ! $membership
-                || ! in_array($membership->status, ['active', 'expired'], true)
-                || $membershipStart === null
-                || $membershipEnd === null
-                || $attendanceDate < $membershipStart
-                || $attendanceDate > $membershipEnd
+                || $dateMatchingMemberships->count() !== 1
             ) {
                 throw ValidationException::withMessages([
                     'status' => 'یکی از رکوردهای حضور با عضویت فعال یا تاریخ رزرو تطبیق ندارد؛ ابتدا اطلاعات را اصلاح کنید.',
