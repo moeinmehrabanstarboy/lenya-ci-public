@@ -43,7 +43,16 @@
 
 ## Guardrails and next action
 
-- All work remains on `feature/dashboard-hover-layout-controls`, based on the verified development snapshot.
-- `main` remains unchanged. PR #193 targets `development`; the initial mergeability check detected concurrent changes. The feature branch is being synchronized with `development` through a two-parent merge commit, not a rebase or cherry-pick.
-- Current development verification at sync preparation: HEAD is `0341871b6c5bda6b8cfb74499925fe02c300b759`, 34 commits beyond the original feature base. The merge commit will preserve this development history and the feature history.
-- Next: validate the synchronized exact head, then merge PR #193 into `development`. No action on `main`.
+- PR #193 was merged into `development` on 2026-12-30 with merge commit `032e57bfbc83d038ca212aab65fc22e5197ade2b`.
+- Its parents are development `27d8235161c6be229f0355ae9208926752f898db` and feature `69b716631ff538825714b3caf700f3bda15b4aaf`. The branch was synchronized through normal merge commits; no rebase or cherry-pick.
+- Focused dashboard workflow on synchronized feature head: 22/22 passed. Security audit passed. Broad SQLite/MySQL workflows remained in progress at the latest observation; the previous SQLite run showed unrelated Finance/Operations exchange-rate, IndustryPack and Inventory fixture failures.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. The source feature branch is preserved.
+
+
+## Final integration result
+
+- PR #193 merged to `development`: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/193
+- Merge commit: `032e57bfbc83d038ca212aab65fc22e5197ade2b`.
+- Focused dashboard contracts on the synchronized source head `69b716631ff538825714b3caf700f3bda15b4aaf`: **22/22 passed**. Security audit: **success**.
+- Full SQLite and MySQL runs on the synchronized source head were still in progress when last inspected; previous full SQLite run reported four exchange-rate fixture errors and two unrelated IndustryPack/Inventory failures. No full-suite pass is claimed.
+- Source branch preserved. `main` remains untouched.

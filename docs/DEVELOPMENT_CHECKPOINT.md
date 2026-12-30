@@ -12632,4 +12632,18 @@ NaN
 - Full SQLite tests [52803809589]: 2,420 tests / 28,156 assertions / 4 errors / 2 failures. Failures are in missing exchange-rate fixtures for Financial/Operations tests and separate IndustryPackRegistry / Inventory FEFO tests; no dashboard source file is implicated. MySQL 8.4 migrations in [52803809424] passed; broader MySQL tests remained in progress.
 - During merge preparation, an invalid reduced-motion CSS selector left behind after editor CSS removal was found and corrected.
 - WAMP/mobile browser validation is not available in this session and is not claimed.
-- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. PR #193 targets `development`; it will be merged after exact-head focused validation on the synchronized branch. No rebase or cherry-pick is being used.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. PR #193 was merged into `development` on 2026-12-30 using merge commit `032e57bfbc83d038ca212aab65fc22e5197ade2b`; no rebase or cherry-pick was used.
+
+
+## Dashboard hover-first layout controls — merge completed (2026-12-30)
+
+- PR #193: `feat(dashboard): hover-first layout controls and touch activation` — merged and closed.
+- Merge commit: `032e57bfbc83d038ca212aab65fc22e5197ade2b`.
+- Merge commit parents: development `27d8235161c6be229f0355ae9208926752f898db`; feature `69b716631ff538825714b3caf700f3bda15b4aaf`.
+- The feature synchronization commit `69b716631ff538825714b3caf700f3bda15b4aaf` preserved both histories by merging feature source `160cba733529e1c25f249a533468cf3de5ea042f` with development snapshot `0341871b6c5bda6b8cfb74499925fe02c300b759`. No rebase or cherry-pick.
+- Final behavior: editor panel removed; desktop handles reveal on hover/focus; mobile handles reveal on long-press; card reorder/resize, keyboard alternatives, profile controls, auto-save and hidden-card recovery are preserved.
+- Fixed an invalid reduced-motion CSS selector found during conflict resolution. Added a regression contract for the selector.
+- Exact synchronized-branch focused dashboard workflow [52806704393](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52806704393): **22 passed / 0 failed**. Dependency security audit [52806704473](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52806704473): **success**.
+- Full SQLite run [52806704810] and MySQL run [52806720123] on the synchronized feature head were still in progress at the last observation. Earlier pre-sync full SQLite run [52803809589] reported 4 Financial/Operations exchange-rate fixture errors and 2 failures in IndustryPack/Inventory tests; these were outside the changed dashboard files. Do not mark the broad suites passed until the latest runs complete.
+- Post-merge development runs on merge commit `032e57bfbc83d038ca212aab65fc22e5197ade2b` were queued/pending at checkpoint time, including repository Tests and Operations MySQL. Manual WAMP/mobile browser acceptance remains unverified.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`. Feature branch `feature/dashboard-hover-layout-controls` is preserved at `69b716631ff538825714b3caf700f3bda15b4aaf`.
