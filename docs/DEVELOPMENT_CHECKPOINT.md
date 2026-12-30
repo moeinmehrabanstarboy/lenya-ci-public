@@ -4226,3 +4226,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - This follow-up requires fresh exact-head CI. No local PHP/Composer/Node/MySQL/WAMP/browser tests are available in this session.
 - Governance: latest observed development=6f9f849ec9f81048449f35a1eae55e84869a4229; main=0339f608ea3055254128e7008210a1311838a14d. Neither branch was changed. PR #174 remains open, Draft, unmerged; branch comparison remains diverged (2,120 ahead / 4,744 behind). No merge, rebase or force-push.
 - Remaining owner-side release gates: WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance; official manufacturer manual and edition/kit eligibility confirmation; and approved legal/accounting/privacy/provider contracts. This branch is not declared fully vendor-parity complete.
+
+
+## Food Retail workflow definition permission parity — 2026-12-30
+
+- Found a mismatch in WorkspaceIndustryWorkflowService::definition: pageData hid Food Retail Operations-backed fields for roles without operations.view, while the public service definition still included food_lot.store_sku, food_lot.supplier_code and food_batch.store_sku.
+- Added the same server-owned field filtering to definition, matching the existing pageData policy. Create/update service gates already deny unauthorized Store product/supplier linking or unlinking; the fix makes the definition contract consistent and avoids exposing fields to consumers of the definition method.
+- Extended test_food_lot_links_to_workspace_store_product_and_redacts_it_without_operations_view to assert that the restricted role receives none of those fields from definition, in addition to the existing page-data, linked-record redaction and denied-mutation assertions.
+- Exact-head baseline 5d3e3411663772eb967a342bc81d21779c7b72ef: security audit SUCCESS; Industry SQLite focused PHPUnit SUCCESS; PHP/static, frontend contracts, OpenAPI and production build SUCCESS; full Operations MySQL and Industry MySQL focused suites remained IN_PROGRESS; general tests workflow remained PENDING. New changes require fresh exact-head CI. No local PHP/Composer/Node/MySQL/WAMP/browser tests are available here.
+- Governance: latest observed development=2b0e650201447507af02ae885a2feaa81249dce3; main=0339f608ea3055254128e7008210a1311838a14d. Neither branch was changed. PR #174 remains open, Draft, unmerged; branch comparison was diverged (2,121 ahead / 4,747 behind). No merge, rebase or force-push.
+- Remaining owner-side release gates: WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance; official manufacturer manual and edition/kit eligibility confirmation; and approved legal/accounting/privacy/provider contracts. This branch is not declared fully vendor-parity complete.

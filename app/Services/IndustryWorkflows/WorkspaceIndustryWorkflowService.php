@@ -87,6 +87,13 @@ final class WorkspaceIndustryWorkflowService
                 'operations.view',
                 (int) $lockedWorkspace->getKey(),
             );
+            if (! $canViewOperations && $definition['key'] === 'food_retail') {
+                unset(
+                    $definition['record_types']['food_lot']['fields']['store_sku'],
+                    $definition['record_types']['food_lot']['fields']['supplier_code'],
+                    $definition['record_types']['food_batch']['fields']['store_sku'],
+                );
+            }
             if (! $canViewOperations && $definition['key'] === 'recycling') {
                 unset(
                     $definition['record_types']['material_lot']['fields']['store_sku'],

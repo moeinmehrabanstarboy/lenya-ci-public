@@ -570,3 +570,10 @@ Release acceptance remains open for owner WAMP/browser RTL and responsive review
 | Scenario | Required behavior | Regression |
 |---|---|---|
 | Standalone audit write (no caller-owned transaction) | Validate the persisted actor and active Tenant membership inside the same transaction that protects the audit write; prevent concurrent disable/revocation from racing between validation and insert. | test_standalone_audit_writer_checks_actor_inside_a_transaction |
+
+
+### Food Retail Operations field visibility parity
+
+| Scenario | Required behavior | Regression |
+|---|---|---|
+| Role can manage Industry Workflows but lacks Operations view permission | Both definition() and pageData() omit Food Retail Store product/Supplier linkage fields; persisted links remain redacted and create/update cannot alter those links. | test_food_lot_links_to_workspace_store_product_and_redacts_it_without_operations_view |
