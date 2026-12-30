@@ -1,9 +1,9 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { MessageSquareText, Send, ShieldCheck, Star } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
@@ -293,14 +293,12 @@ export default function ProductFeedback({
     return (
         <>
             <Head title={translate(locale, 'feedback.page.title')} />
+            <PageContextHeader
+                eyebrow={translate(locale, 'settings.layout.title')}
+                title={translate(locale, 'feedback.heading.title')}
+                description={translate(locale, 'feedback.heading.description')}
+            />
             <div className="space-y-7" dir={direction}>
-                <Heading
-                    title={translate(locale, 'feedback.heading.title')}
-                    description={translate(
-                        locale,
-                        'feedback.heading.description',
-                    )}
-                />
 
                 {successMessage ? (
                     <div
