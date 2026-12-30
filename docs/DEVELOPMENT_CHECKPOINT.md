@@ -13652,3 +13652,12 @@ NaN
 - Current development = 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a (six commits newer than mission base); mission branch is 39 ahead / 6 behind current development. No sync or merge performed. Current main = 0339f608ea3055254128e7008210a1311838a14d, untouched.
 - Important limitation: shared styling is broadly applied but 180 routes have not each been visually inspected in a browser. Deep page-by-page visual acceptance, complex form/table/upload flows and visual regression remain outstanding.
 - Next: Stage 7 final validation and repair any failures; then record exact outcomes and unresolved items in both Checkpoints.
+
+## Liquid Glass Experience — Stage 7 validation attempt — 2026-12-30
+
+- Current working branch: `feature/lenya-liquid-glass-experience`; latest checkpoint update begins at HEAD `caef0e8e1527f80b68306bfb09b515fcfe6a66f6`; implementation under validation is `e51d9389758102bd077d7c28938a45fd50321bb9`.
+- Actions: tests run `52863356490` pending with no job results available at poll; MySQL run `52863356508` in progress (container/dependency install and MySQL 8.4 migrations passed, complete Laravel suite running, rollback/reapply pending); security run `52863356514` succeeded (Composer and npm audit steps succeeded).
+- Local checkout attempt failed at DNS resolution (`Could not resolve host: github.com`). No local PHP/Node tests, TypeScript, Oxfmt, production build or browser checks have been run. This is reported as an environment limitation, not a pass/fail test outcome.
+- `tests.yml` quality job is configured for the SQLite PHPUnit suite, frontend contract suite (including `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` and SPA navigation contracts) and `npm run build`; exact-HEAD execution is still pending.
+- `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; mission branch was last observed 40 ahead / 6 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed or synchronized.
+- Next: inspect exact-HEAD Actions to completion and address verified failures; perform browser, accessibility and performance acceptance when a network-enabled application runtime is available.
