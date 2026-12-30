@@ -147,8 +147,7 @@ await test('payroll corrections and slips use active-locale date-time formatting
         corrections,
         /import \{[\s\S]*formatPersianDateTime[\s\S]*\} from '@\/lib\/persian-calendar';/,
     );
-    assert.match(
-        corrections,
+    assert.match(        corrections,
         /formatPersianDateTime\(value, props\.workspace\.timezone\)/,
     );
     assert.match(
@@ -312,6 +311,7 @@ await test('legacy FX snapshot controls are read-only without workspace-wide fin
     assert.ok(page.includes('role="status"'));
     assert.ok(service.includes('assertCanManageWorkspaceWide('));
     assert.ok(listing.includes("'canManage' => $this->authorization->canManage"));
+});
 await test('payable and receivable payments expose audited reversals without bypassing cheque settlement', () => {
     const service = read('app/Services/Financial/FinancialDocumentService.php');
     const controller = read('app/Http/Controllers/Workspaces/AdvancedFinancialController.php');
@@ -349,6 +349,7 @@ await test('payable and receivable payments expose audited reversals without byp
     assert.ok(receivables.includes("payment.reversalJournalEntryId"));
     assert.ok(chequeService.includes("'payment_id' => $paymentId"));
     assert.ok(chequeService.includes('paymentReversalAttributes('));
+});
 await test('purchase return cash refunds post WAC inventory and purchase price variance rather than revenue', () => {
     const financial = read('app/Services/Financial/FinancialDocumentService.php');
     const operations = read('app/Services/Operations/SharedOperationsService.php');
@@ -362,6 +363,7 @@ await test('purchase return cash refunds post WAC inventory and purchase price v
     assert.ok(controller.includes("private function purchaseReturnRules(): array"));
     assert.match(page, /\[\s*'cash'\s*,\s*'bank'\s*,?\s*\]\s*\.includes\(/);
     assert.ok(!page.includes('purchase_return_category_'));
+});
 await test('purchase return offers a supplier credit note against a matching posted payable', () => {
     const service = read('app/Services/Operations/SharedOperationsService.php');
     const finance = read('app/Services/Financial/FinancialDocumentService.php');
@@ -374,6 +376,7 @@ await test('purchase return offers a supplier credit note against a matching pos
     assert.ok(page.includes('purchase_return_credit_note_payable_'));
     assert.ok(page.includes('supplier_credit_note_payable_id'));
     assert.ok(page.includes('supplierPayables.some'));
+});
 
 void test('wide finance tables expose named keyboard-scrollable regions', () => {
     const bankReconciliation = read(
@@ -392,7 +395,6 @@ void test('wide finance tables expose named keyboard-scrollable regions', () => 
         /role="region"\s+aria-label="مقایسه سود و زیان با دوره قبل؛ پیمایش افقی"\s+tabIndex=\{0\}/,
     );
 });
-
 
 void test('receivables aging table is a named keyboard-scrollable region', () => {
     const receivables = read(
