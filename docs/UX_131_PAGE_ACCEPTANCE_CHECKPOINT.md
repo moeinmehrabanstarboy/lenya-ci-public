@@ -498,3 +498,19 @@ NaN
 - MySQL 8.4 workflow_dispatch 52677960948 on SHA 04f032 completed success: all migrations, complete Laravel test suite, migration rollback/reapply, cleanup.
 - Security audit workflow_dispatch 52677963920 and Oxfmt workflow 52677870163 passed on the code/test source. Code snapshot 04f032 and current development tree differ only in checkpoint documentation after the workflow runs.
 - Remaining manual: actual screen-reader use, real device/browser visual focus review, and authenticated tenant/workspace/branch authorization journeys with a test account. No merge or main change.
+
+
+## Final automated acceptance gates closed — 2026-12-30
+
+- Strict UX131 run 52677870185 on harness code ee993632c1706322f735383548dce7e6892e807e: success; artifact 18210717315 inspected.
+  - 131/131 mounted pages at desktop RTL/light; 131/131 mobile LTR/dark; 131/131 tablet RTL/light; zero horizontal overflow.
+  - 131/131 keyboard smoke pages; 768 focus targets; zero keyboard focus issues and zero interactive missing-name targets (768/768 named). Login remember id=remember reports “مرا به خاطر بسپار”.
+  - Desktop Axe 3,614 passes / 0 violations across 131 scans; mobile Axe 3,540 passes / 0 violations across 131 scans. 250 incomplete checks/profile remain inconclusive, not violations.
+  - 121 route records (116 authenticated, 5 guest); zero missing web/auth-or-guest/Tenant/Workspace context; zero route failures.
+  - Zero browser/execution errors, Error Boundaries, failed render states, horizontal overflow, blocked mutation or blocked external requests.
+- Full Tests workflow_dispatch 52677958011 on source head 04f032aa1916072798bfb765282e0bad13ab4fcc: success. SQLite PHPUnit, receipt integrity, workflow regressions, rollback/reapply, static quality, OpenAPI, frontend contracts, production build, loyalty regressions, Assistant4 browser/Axe, unmocked Laravel API and action/form lifecycle E2E all succeeded. The workflow_dispatch skipped live Qwen/Piper runs; those live checks passed in a prior push workflow and are separately recorded in the general Checkpoint.
+- MySQL 8.4 workflow_dispatch 52677960948 on source head 04f032: success, 11/11 steps including full Laravel suite and migration rollback/reapply.
+- Oxfmt 52677870163 succeeded on ee993. Security audit 52677963920 succeeded on 04f032 and security audit 52679724077 succeeded on current development tip bc10.
+- Current branch has only documentation updates and an Oxfmt-only test-contract formatting adjustment after the validated application harness; no merge or main change. PR #182 remains unmerged.
+- Manual human acceptance remains open: actual screen-reader use, complete keyboard-only journeys beyond the six-stop/page automated smoke, visual focus indicator review, and authenticated user/role/workspace/branch access isolation. The automated scanner is not a manual sign-off.
+- NEXT: keep main untouched; continue any remaining manual UX/accessibility/security checks separately and record their evidence before declaring the entire UX mission fully complete.
