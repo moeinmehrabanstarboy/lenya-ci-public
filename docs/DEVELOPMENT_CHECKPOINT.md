@@ -4340,3 +4340,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No changes to approval thresholds, quorum policy, budget amounts, purchase order, stock, payable or ledger semantics.
 - Exact-head CI is pending for the new implementation. No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
 - Governance: feature branch only; no modification to `development` or `main`; no merge, rebase or force-push. PR #174 remains a validation draft.
+
+
+## Sports membership renewal reference uniqueness — CI correction
+
+- Exact MySQL 8.4 focused validation for the previous implementation identified one failing regression: the fixture attempted to reuse the same `member_reference` for two membership records in the same branch. The current service contract explicitly enforces branch-unique membership references and correctly rejects that duplicate.
+- Corrected the regression to give the expired historical membership and the renewed membership distinct references, and added a negative assertion that reusing the old reference is rejected. Attendance creation/completion continue to validate the referenced membership's status and validity dates, including the batched lookup and date-based fail-closed checks.
+- Updated `docs/industry-platform/SPORTS-MEMBERSHIP-RENEWAL-CHECKPOINT.md` and the Industry Acceptance Matrix to document branch-unique membership identifiers; a renewal must issue a new identifier.
+- The observed parent MySQL failure was 1 failed / 186 passed in `WorkspaceIndustryWorkflowTest`, with the exception at the deliberate duplicate-reference validation. No product schema or service uniqueness rule was weakened.
+- New exact-head CI is required; no local PHPUnit/MySQL/WAMP/browser run is claimed.
+- Governance: keep work on `feature/lenya-industry-pack-platform`; do not modify `development` or `main`; no merge, rebase or force-push. PR #174 remains open and Draft.

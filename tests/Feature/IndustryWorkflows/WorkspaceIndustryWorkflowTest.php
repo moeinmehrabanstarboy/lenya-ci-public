@@ -4163,7 +4163,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'plan_name' => 'عضویت ورزشی',
                 'start_date' => '2026-01-01',
                 'end_date' => '2026-12-31',
-                'member_reference' => 'SPORT-ATTENDANCE-MEMBER-001',
+                'member_reference' => 'SPORT-ATTENDANCE-MEMBER-PRIOR-001',
             ],
         ]);
         $priorMembership = $service->transition(
@@ -4185,6 +4185,23 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry.sports-attendance.member-prior-expired.0001',
         );
         $this->assertSame('expired', $priorMembership->status);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'membership',
+                'title' => 'عضویت با شناسه تکراری',
+                'idempotency_key' => 'industry.sports-attendance.member-duplicate-prior.0001',
+                'details' => [
+                    'plan_name' => 'عضویت ورزشی',
+                    'start_date' => '2027-01-01',
+                    'end_date' => '2027-12-31',
+                    'member_reference' => 'SPORT-ATTENDANCE-MEMBER-PRIOR-001',
+                ],
+            ]);
+            $this->fail('A renewed membership must use a new branch-unique membership reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.member_reference', $exception->errors());
+        }
 
         $membership = $service->create($workspace, $branch, $owner, [
             'record_type' => 'membership',
