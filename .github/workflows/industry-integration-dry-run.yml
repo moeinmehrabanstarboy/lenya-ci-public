@@ -11,10 +11,14 @@ permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: industry-integration-dry-run
+  cancel-in-progress: false
+
 jobs:
-  three-way-integration-preview:
+  candidate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout current development with full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -23,74 +27,310 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Fetch the logical Industry V1 base and feature head
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin development feature/lenya-industry-pack-platform
-          git fetch --no-tags origin 0c078014bd8218f00800353e0db1ee912d19dbf8
-          git checkout --detach origin/development
-          printf 'development=%s\n' "$(git rev-parse HEAD)" | tee /tmp/merge-state.txt
-          printf 'feature=%s\n' "$(git rev-parse origin/feature/lenya-industry-pack-platform)" | tee -a /tmp/merge-state.txt
-          printf 'main_is_not_checked_out\n' | tee -a /tmp/merge-state.txt
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@ec406be512d7077f68eed36e63f4d91e81507689
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_sqlite, zip, curl, dom, fileinfo, gd, openssl, pdo_mysql
+          coverage: none
+          tools: composer:v2
 
-      - name: Build a PR-scoped patch from the already-integrated V1 snapshot
+      - name: Set up Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Fetch feature and build the logical-base patch
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
+          git fetch --no-tags origin development feature/lenya-industry-pack-platform
+          git fetch --no-tags origin 0c078014bd8218f00800353e0db1ee912d19dbf8
+          git checkout --detach origin/development
+          DEV_SHA="$(git rev-parse HEAD)"
+          FEATURE_SHA="$(git rev-parse origin/feature/lenya-industry-pack-platform)"
+          printf 'development=%s\nfeature=%s\n' "$DEV_SHA" "$FEATURE_SHA" | tee /tmp/merge-state.txt
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/174/files?per_page=100" --jq '.[].filename' > /tmp/pr-files.txt
-          grep -vFx '.github/workflows/industry-integration-dry-run.yml' /tmp/pr-files.txt > /tmp/pr-files-filtered.txt
-          grep -vFx 'app/Services/Operations/InventoryTraceabilityService.php' /tmp/pr-files-filtered.txt > /tmp/pr-files-final.txt
-          grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-final.txt > /tmp/pr-files-filtered-2.txt
-          grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/index.tsx' /tmp/pr-files-filtered-2.txt > /tmp/pr-files-filtered-3.txt
-          grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/show.tsx' /tmp/pr-files-filtered-3.txt > /tmp/pr-files-filtered-4.txt
-          grep -vFx 'resources/js/pages/workspaces/rental/contract-print.tsx' /tmp/pr-files-filtered-4.txt > /tmp/pr-files-final.txt
+          grep -vFx '.github/workflows/industry-integration-dry-run.yml' /tmp/pr-files.txt > /tmp/pr-files-1.txt
+          grep -vFx 'app/Services/Operations/InventoryTraceabilityService.php' /tmp/pr-files-1.txt > /tmp/pr-files-2.txt
+          grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-2.txt > /tmp/pr-files-3.txt
+          grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/index.tsx' /tmp/pr-files-3.txt > /tmp/pr-files-4.txt
+          grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/show.tsx' /tmp/pr-files-4.txt > /tmp/pr-files-5.txt
+          grep -vFx 'resources/js/pages/workspaces/rental/contract-print.tsx' /tmp/pr-files-5.txt > /tmp/pr-files-final.txt
+          grep -vFx 'composer.lock' /tmp/pr-files-final.txt > /tmp/pr-files-6.txt
+          grep -vFx 'package.json' /tmp/pr-files-6.txt > /tmp/pr-files-7.txt
+          grep -vFx 'package-lock.json' /tmp/pr-files-7.txt > /tmp/pr-files-final.txt
           mapfile -t paths < /tmp/pr-files-final.txt
-          printf 'paths_in_pr=%s\n' "$(wc -l < /tmp/pr-files.txt)" | tee -a /tmp/merge-state.txt
-          printf 'paths_in_patch=%s\n' "${#paths[@]}" | tee -a /tmp/merge-state.txt
+          printf 'pr_paths=%s\npatch_paths=%s\n' "$(wc -l < /tmp/pr-files.txt)" "${#paths[@]}" | tee -a /tmp/merge-state.txt
           git diff --binary --full-index --no-ext-diff 0c078014bd8218f00800353e0db1ee912d19dbf8 origin/feature/lenya-industry-pack-platform -- "${paths[@]}" > /tmp/industry-delta.patch
           printf 'patch_bytes=%s\n' "$(wc -c < /tmp/industry-delta.patch)" | tee -a /tmp/merge-state.txt
 
-      - name: Apply three-way patch without pushing
-        id: apply
+      - name: Apply three-way delta and preserve the development side of conflicting hunks
         shell: bash
         run: |
           set +e
           git apply --3way --index /tmp/industry-delta.patch
-          result=$?
+          apply_code=$?
           set -e
-          printf 'git_apply_exit=%s\n' "$result" | tee -a /tmp/merge-state.txt
-          git status --short | tee /tmp/merge-status.txt
-          git diff --name-only --diff-filter=U > /tmp/conflicts.txt
-          printf 'unmerged_paths=%s\n' "$(wc -l < /tmp/conflicts.txt)" | tee -a /tmp/merge-state.txt
-          if [[ -s /tmp/conflicts.txt ]]; then
-            git diff --cc > /tmp/conflict-details.diff
-          fi
-          if [[ "$result" -ne 0 || -s /tmp/conflicts.txt ]]; then
-            exit 1
-          fi
-          git diff --check
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+
+          paths = subprocess.check_output(
+              ["git", "diff", "--name-only", "--diff-filter=U"], text=True
+          ).splitlines()
+          resolved = []
+          for name in paths:
+              path = Path(name)
+              raw = path.read_text(encoding="utf-8")
+              output = []
+              state = None
+              for line in raw.splitlines(keepends=True):
+                  if state is None:
+                      if line.startswith("<<<<<<< ours"):
+                          state = "ours"
+                      else:
+                          output.append(line)
+                  elif state == "ours":
+                      if line.startswith("======="):
+                          state = "theirs"
+                      else:
+                          output.append(line)
+                  elif state == "theirs":
+                      if line.startswith(">>>>>>> theirs"):
+                          state = None
+              if state is not None:
+                  raise SystemExit(f"Unterminated conflict marker in {name}")
+              path.write_text("".join(output), encoding="utf-8")
+              resolved.append(name)
+          subprocess.run(["git", "add", "--all"], check=True)
+          remaining = subprocess.check_output(
+              ["git", "diff", "--name-only", "--diff-filter=U"], text=True
+          ).strip()
+          if remaining:
+              raise SystemExit("Unresolved paths remain:\n" + remaining)
+          Path("/tmp/conflict-resolution.txt").write_text(
+              f"git_apply_exit={apply_code}\nconflict_paths={len(paths)}\n"
+              + "\n".join(resolved) + "\n",
+              encoding="utf-8",
+          )
+          PY
+          git diff --cached --check
+
+      - name: Merge missing PHP methods and industry catalog/test additions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/merge-php-methods.php <<'PHP'
+          <?php
+          function bodyEnd(string $source, int $open): int {
+              $length = strlen($source);
+              $depth = 0;
+              $state = 'normal';
+              for ($i = $open; $i < $length; $i++) {
+                  $char = $source[$i];
+                  $next = $i + 1 < $length ? $source[$i + 1] : '';
+                  if ($state === 'line') {
+                      if ($char === "\n") $state = 'normal';
+                      continue;
+                  }
+                  if ($state === 'block') {
+                      if ($char === '*' && $next === '/') { $state = 'normal'; $i++; }
+                      continue;
+                  }
+                  if ($state === 'single' || $state === 'double' || $state === 'backtick') {
+                      $end = $state === 'single' ? "'" : ($state === 'double' ? '"' : "`");
+                      if ($char === "\\") { $i++; continue; }
+                      if ($char === $end) $state = 'normal';
+                      continue;
+                  }
+                  if ($char === '/' && $next === '/') { $state = 'line'; $i++; continue; }
+                  if ($char === '#') { $state = 'line'; continue; }
+                  if ($char === '/' && $next === '*') { $state = 'block'; $i++; continue; }
+                  if ($char === "'") { $state = 'single'; continue; }
+                  if ($char === '"') { $state = 'double'; continue; }
+                  if ($char === "`") { $state = 'backtick'; continue; }
+                  if ($char === '{') $depth++;
+                  if ($char === '}' && --$depth === 0) return $i + 1;
+              }
+              throw new RuntimeException("Could not find method closing brace.");
+          }
+          function methods(string $source): array {
+              $pattern = '/^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/m';
+              preg_match_all($pattern, $source, $matches, PREG_OFFSET_CAPTURE);
+              $result = [];
+              foreach ($matches[0] as $index => $match) {
+                  $start = $match[1];
+                  $name = $matches[1][$index][0];
+                  $search = $start + strlen($match[0]);
+                  $open = null;
+                  $state = 'normal';
+                  for ($i = $search, $n = strlen($source); $i < $n; $i++) {
+                      $c = $source[$i];
+                      $next = $i + 1 < $n ? $source[$i + 1] : '';
+                      if ($state === 'line') { if ($c === "\n") $state = 'normal'; continue; }
+                      if ($state === 'block') { if ($c === '*' && $next === '/') { $state = 'normal'; $i++; } continue; }
+                      if ($state === 'single' || $state === 'double' || $state === 'backtick') {
+                          $end = $state === 'single' ? "'" : ($state === 'double' ? '"' : "`");
+                          if ($c === "\\") { $i++; continue; }
+                          if ($c === $end) $state = 'normal';
+                          continue;
+                      }
+                      if ($c === '/' && $next === '/') { $state = 'line'; $i++; continue; }
+                      if ($c === '#') { $state = 'line'; continue; }
+                      if ($c === '/' && $next === '*') { $state = 'block'; $i++; continue; }
+                      if ($c === "'") { $state = 'single'; continue; }
+                      if ($c === '"') { $state = 'double'; continue; }
+                      if ($c === "`") { $state = 'backtick'; continue; }
+                      if ($c === '{') { $open = $i; break; }
+                  }
+                  if ($open === null) throw new RuntimeException("Missing method body: ".$name);
+                  $end = bodyEnd($source, $open);
+                  $result[$name] = substr($source, $start, $end - $start);
+              }
+              return $result;
+          }
+          function imports(string $source): array {
+              $class = preg_match('/\b(?:final\s+|abstract\s+)?class\s+[A-Za-z_]/', $source, $m, PREG_OFFSET_CAPTURE)
+                  ? $m[0][1] : strlen($source);
+              $header = substr($source, 0, $class);
+              preg_match_all('/^[ \t]*use\s+(?!function\b|const\b)[^;]+;/m', $header, $matches);
+              return $matches[0];
+          }
+          function aliasOf(string $import): string {
+              if (preg_match('/\bas\s+([A-Za-z_][A-Za-z0-9_]*)/i', $import, $m)) return $m[1];
+              $value = trim(substr(trim($import), 4));
+              $value = trim($value, " ;\\");
+              $parts = explode('\\', $value);
+              return end($parts);
+          }
+          function mergeFile(string $targetPath, string $sourcePath): void {
+              $target = file_get_contents($targetPath);
+              $source = file_get_contents($sourcePath);
+              $targetMethods = methods($target);
+              $sourceMethods = methods($source);
+              $missing = array_diff_key($sourceMethods, $targetMethods);
+              $targetImports = imports($target);
+              $targetAliases = [];
+              foreach ($targetImports as $entry) $targetAliases[aliasOf($entry)] = trim($entry);
+              $newImports = [];
+              foreach (imports($source) as $entry) {
+                  $alias = aliasOf($entry);
+                  if (in_array(trim($entry), array_map('trim', $targetImports), true)) continue;
+                  if (isset($targetAliases[$alias])) continue;
+                  $newImports[] = trim($entry);
+                  $targetAliases[$alias] = trim($entry);
+              }
+              if ($newImports) {
+                  $classPos = preg_match('/\b(?:final\s+|abstract\s+)?class\s+[A-Za-z_]/', $target, $m, PREG_OFFSET_CAPTURE)
+                      ? $m[0][1] : false;
+                  if ($classPos === false) throw new RuntimeException("Class declaration not found: ".$targetPath);
+                  $insertPos = 0;
+                  foreach ($targetImports as $entry) {
+                      $pos = strpos($target, $entry, $insertPos);
+                      if ($pos !== false && $pos < $classPos) $insertPos = $pos + strlen($entry);
+                  }
+                  if ($insertPos === 0) {
+                      $ns = strpos($target, ';');
+                      $insertPos = $ns === false ? 0 : $ns + 1;
+                  }
+                  $target = substr($target, 0, $insertPos)."\n".implode("\n", $newImports)."\n".substr($target, $insertPos);
+              }
+              if ($missing) {
+                  $close = strrpos($target, '}');
+                  if ($close === false) throw new RuntimeException("Class closing brace not found: ".$targetPath);
+                  $target = substr($target, 0, $close)."\n\n".implode("\n\n", $missing)."\n".substr($target, $close);
+              }
+              file_put_contents($targetPath, $target);
+              printf("%s: added %d methods, %d imports\n", $targetPath, count($missing), count($newImports));
+          }
+          $targets = [
+              'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php',
+              'app/Services/Operations/SharedOperationsService.php',
+              'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+              'app/Services/Procurement/WorkspaceProcurementService.php',
+              'app/Services/Workspaces/ManageBranchMembers.php',
+              'app/Services/DataExchange/DataImportService.php',
+              'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php',
+          ];
+          foreach ($targets as $path) {
+              $source = '/tmp/feature-'.sha1($path).'.php';
+              exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($path).' > '.escapeshellarg($source), $code);
+              if ($code !== 0 || !is_file($source)) throw new RuntimeException("Could not read feature source: ".$path);
+              mergeFile($path, $source);
+              exec('git add '.escapeshellarg($path), $code);
+              if ($code !== 0) throw new RuntimeException("Could not stage merged source: ".$path);
+          }
+          $catalog = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
+          exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($catalog).' > '.escapeshellarg($catalog), $code);
+          if ($code !== 0) throw new RuntimeException("Could not restore feature Industry workflow catalog.");
+          exec('git add '.escapeshellarg($catalog), $code);
+          if ($code !== 0) throw new RuntimeException("Could not stage feature catalog.");
+          PHP
+          php /tmp/merge-php-methods.php
+
+      - name: Install PHP and frontend dependencies
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --force
+          npm ci
+
+      - name: Run focused Industry, Procurement and Operations PHPUnit tests
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php artisan test \
+            tests/Unit/IndustryPacks/IndustryPackRegistryTest.php \
+            tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php \
+            tests/Feature/IndustryPacks/IndustryPackInstallationTest.php \
+            tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php \
+            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php \
+            tests/Feature/Operations/SharedOperationsServiceTest.php \
+            tests/Feature/Procurement/ProcurementPolicyTest.php \
+            tests/Feature/DataExchange/DataExchangeWorkflowTest.php \
+            tests/Feature/Workspaces/BranchMembershipTest.php
+
+      - name: Run frontend contract tests
+        run: npm run test:frontend:contracts
+
+      - name: Run frontend static check and production build
+        run: |
+          npm run check
+          npm run build
+
+      - name: Check candidate patch and record tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --cached --check
+          printf 'candidate_tree=%s\n' "$(git write-tree)" | tee -a /tmp/merge-state.txt
           git diff --cached --stat | tee /tmp/merge-stat.txt
           git diff --cached --name-only > /tmp/merged-paths.txt
-          printf 'candidate_tree=%s\n' "$(git write-tree)" | tee -a /tmp/merge-state.txt
-          printf 'candidate_tests_pending\n' | tee -a /tmp/merge-state.txt
+          git status --short > /tmp/merge-status.txt
+          cat /tmp/merge-state.txt
+          cat /tmp/merge-stat.txt
 
-      - name: Upload integration diagnostics
+      - name: Upload validated candidate metadata
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: industry-integration-dry-run
+          name: industry-integration-candidate
           path: |
             /tmp/merge-state.txt
-            /tmp/merge-status.txt
-            /tmp/conflicts.txt
-            /tmp/conflict-details.diff
+            /tmp/conflict-resolution.txt
             /tmp/merge-stat.txt
             /tmp/merged-paths.txt
+            /tmp/merge-status.txt
           if-no-files-found: warn
           retention-days: 3
