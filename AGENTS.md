@@ -11,7 +11,6 @@ The following exact branches are currently authorized for active assistant devel
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 3 — Lenya Growth platform acquisition, CRM, campaigns, analytics, experiments and content: `feature/lenya-growth-platform` (owner-assigned 2026-12-11; exact branch and scope only)
 - Owner-assigned Docs loading experience: `feature/docs-nonblocking-loading` (2026-12-30; public Docs navigation waiting feedback, request-scoped Markdown catalog caching, lighter article payloads and scoped tests only).
-- Owner-directed announcements inbox card stability: `feature/announcements-filter-card-stability` (2026-12-30; stable announcement-card geometry and accessible filter loading state only).
 - Owner-directed Growth leads UI refinement: `feature/growth-leads-layout` (owner-assigned 2026-12-30; exact presentation-only scope).
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
 - Jack — Lenya Home and business-specific dashboards (Gaming, Hospitality, Restaurant/Cafe, Store), owner/operator experience, and scoped Gaming customer-payment permission: `feature/lenya-business-dashboards-jack` (owner-assigned 2026-12-12; exact branch and scope only)
@@ -211,3 +210,12 @@ Keep all implementation, tests, and recovery records for the public `/docs` navi
 ## Owner-authorized dashboard layout integration (2026-12-30)
 
 The owner authorized integration of `feature/dashboard-layout-experience` into `development` through PR #188. The feature adds four-dot card reorder, a separate side width handle, touch support, animated interaction feedback and container-responsive dashboard widgets. Preserve the existing per-account layout preferences, profiles, visibility, undo/redo, keyboard alternatives and backend preference contract. Keep `main` untouched. The branch was synchronized with the latest development history as part of the authorized integration; no unrelated Docs loading experience changes may be removed.
+
+
+## Owner-directed announcements inbox filter/card stability — integrated (2026-12-30)
+
+- PR #191 merged `feature/announcements-filter-card-stability` into `development`.
+- Merge commit: `cf3951db9e5191c0a7125f04fc69f492ff5fd886`; merged source head: `ccf93f45737af6b5ca8ce6303e400ca50534de3b`.
+- The source branch is preserved as a historical audit/recovery ref and is no longer an active workstream.
+- Follow-up changes belong on `development` unless the project owner explicitly assigns another branch.
+- `main` remains untouched.

@@ -18,7 +18,7 @@ Only the following branches may receive new assistant development work:
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | Owner-directed Growth leads UI | Presentation-only refinement of `/admin/growth/leads` | `feature/growth-leads-layout` | No PR requested |
 | Owner-assigned Docs loading UX | Non-blocking public Docs navigation, catalog reuse and scoped validation | `feature/docs-nonblocking-loading` | Merged PR #187 (2026-12-30); source branch preserved |
-| Owner-directed announcements inbox UI | Stable announcement-card geometry across inbox filters and accessible request state | `feature/announcements-filter-card-stability` | No PR requested |
+| Owner-directed announcements inbox UI | Stable announcement-card geometry across inbox filters and accessible request state | `feature/announcements-filter-card-stability` | Merged PR #191 (2026-12-30); source branch preserved |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
 | FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |\n| Flame AI Assistant | Transparent glyph flame, global AI launcher and flame-aligned `/ai` presentation using existing AI contracts | `feature/flame-ai-assistant` | Owner-assigned 2026-12-16; no PR requested |
@@ -30,7 +30,7 @@ The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and
 
 ## 2. Frozen branches
 
-Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, `feature/lenya-ai-experience-faki`, and `feature/announcements-filter-card-stability` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, `feature/lenya-ai-experience-faki` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -357,3 +357,12 @@ unless the owner explicitly requests that next step. Keep `main` untouched.
 ## Owner-authorized announcement inbox integration completed (2026-12-30)
 
 The owner explicitly requested integration of `feature/announcements-filter-card-stability` after the isolated implementation was reviewed. PR #191 was merged into `development` using GitHub's normal merge operation; merge commit `cf3951db9e5191c0a7125f04fc69f492ff5fd886`. The source branch remains preserved at `ccf93f45737af6b5ca8ce6303e400ca50534de3b`. The earlier instruction to obtain a separate authorization was satisfied by this explicit owner request; no additional branches or PRs are authorized. Keep `main` untouched.
+
+
+## Owner-directed announcements inbox filter/card stability — integration verified (2026-12-30)
+
+- Pull request [#191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/191) is closed and merged into `development`.
+- Merge commit: `cf3951db9e5191c0a7125f04fc69f492ff5fd886`.
+- Merged source head: `ccf93f45737af6b5ca8ce6303e400ca50534de3b`; source branch remains preserved for audit/recovery.
+- The feature is no longer an active branch exception. Follow-up implementation belongs on `development` unless explicitly reassigned.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.

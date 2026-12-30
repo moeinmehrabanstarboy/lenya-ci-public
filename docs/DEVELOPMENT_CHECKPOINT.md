@@ -12704,3 +12704,20 @@ NaN
 - No complete suite/build/browser pass is claimed; no WAMP/manual browser validation performed.
 - `main` remained unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 - Owner explicitly requested the merge after this PR was reviewed. No other open PR or branch is authorized by this instruction.
+
+
+## Announcements post-merge verification refresh — 2026-12-30
+
+- PR #191 is confirmed closed and merged into `development` at `cf3951db9e5191c0a7125f04fc69f492ff5fd886`; merged feature source head `ccf93f45737af6b5ca8ce6303e400ca50534de3b` remains preserved.
+- The latest development head before this checkpoint-only update was `ee5c5a779753ab60b7953acda6162fcdf19a43c0`. A subsequent documentation-only commit had recorded the merge summary; no announcement application/test files changed after the merge commit.
+- Exact merge-commit CI status at refresh:
+  - Security Audit runs `52807686676` and `52807679851`: **success**.
+  - Tests run `52807679915`: **pending**; no successful completion reported.
+  - Operations MySQL run `52807679951`: **in progress**.
+  - UX 131-page browser acceptance run `52807679861`: **in progress**.
+  - Development Frontend Format run `52807679903`: workflow **failed safely** because the formatter job detected that `development` had advanced from `c52dc644bafd58ab0e8ae49b8da725daa941048b` to `ee5c5a779753ab60b7953acda6162fcdf19a43c0` while formatting. The log shows Oxfmt completed its formatting pass (23 files), then the workflow refused to push from the stale checkout. This is a concurrency guard, not a reported formatting mismatch; no formatter push was made.
+- At this refresh, the latest development head `ee5c5a779753ab60b7953acda6162fcdf19a43c0` had only a Security Audit workflow `52807871232` completed successfully. No latest-head full test/build/browser pass is claimed.
+- An earlier SQLite suite on feature implementation SHA `c46bc1abe4d8e99a288935f05b71feebbb37f4d9` failed in unrelated Financial/Operations and ChequeManagement tests; the frontend contract/build steps were skipped afterward. This is recorded separately and is not presented as a failure in the announcements files.
+- No manual WAMP acceptance was performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- The source branch is preserved, and PR #191 is fully merged. Remaining post-merge CI results are validation follow-up, not an outstanding merge.
