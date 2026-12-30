@@ -14,6 +14,7 @@ type BusinessTaskSectionProps = {
     description?: ReactNode;
     children: ReactNode;
     className?: string;
+    defaultOpen?: boolean;
     contentClassName?: string;
     headerClassName?: string;
 } & Omit<ComponentProps<'div'>, 'children' | 'className' | 'title'>;
@@ -23,12 +24,13 @@ export default function BusinessTaskSection({
     description,
     children,
     className,
+    defaultOpen = false,
     contentClassName,
     headerClassName,
     ...cardProps
 }: BusinessTaskSectionProps) {
     return (
-        <Card {...cardProps} className={cn('min-w-0', className)}>
+        <Card defaultOpen={defaultOpen} {...cardProps} className={cn('min-w-0', className)}>
             <CardHeader
                 className={cn('flex flex-col gap-1.5', headerClassName)}
             >

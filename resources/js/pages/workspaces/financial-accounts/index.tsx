@@ -462,6 +462,7 @@ export default function WorkspaceFinancialAccounts({
 
                 {canManage && (
                     <BusinessTaskSection
+                        defaultOpen
                         className="financial-account-create-card"
                         title="تعریف حساب جدید"
                         description="حساب مالی جدید را با نوع، ارز و اطلاعات بانکی ثبت کنید."

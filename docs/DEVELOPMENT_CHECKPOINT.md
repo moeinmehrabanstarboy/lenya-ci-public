@@ -12704,3 +12704,18 @@ NaN
 - No complete suite/build/browser pass is claimed; no WAMP/manual browser validation performed.
 - `main` remained unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 - Owner explicitly requested the merge after this PR was reviewed. No other open PR or branch is authorized by this instruction.
+
+
+## Shared task disclosure form-interaction fix — latest-base feature branch (2026-12-30)
+
+- Feature branch: `feature/task-disclosure-form-interaction-20261230`.
+- Synchronization base: current `development` HEAD `ee5c5a779753ab60b7953acda6162fcdf19a43c0`; previous isolated implementation branch: `fix/task-disclosure-form-interaction-20261230` at `93e670b63426a7e669f7fe65eb3b15bc6c3fb9bb`.
+- A normal two-parent commit on this feature branch preserves both histories; no development or main ref is changed.
+- Root cause path confirmed: financial accounts page `BusinessTaskSection` → shared `Card` → `BusinessTaskCard` → `TaskDisclosure`. Form-bearing cards across other workspace/vertical pages use the same disclosure component.
+- Shared fix: explicit button state toggle, explicit `aria-expanded` and `aria-controls`, persistent mounted content to retain field state, and native `hidden` while collapsed rather than `inert`.
+- Financial accounts improvement: `BusinessTaskSection` now accepts `defaultOpen`; the create-account section is expanded on initial page load, so fields are immediately available without an extra disclosure action. Other consumers retain the existing default-closed behavior.
+- Regression contract: test the controlled trigger, native visibility/focus boundary, shared component route and initial open state of the financial account form. Registered in `test:frontend:contracts`.
+- Files carried/changed: `resources/js/components/workspaces/core/TaskDisclosure.tsx`, `resources/js/components/workspaces/core/BusinessTaskSection.tsx`, `resources/js/pages/workspaces/financial-accounts/index.tsx`, `tests/Frontend/DesignSystem/task-disclosure.test.mjs`, `package.json`, and this checkpoint.
+- Validation: source contract checks authored; execution via GitHub Actions / local tooling remains pending. Browser/WAMP acceptance is not claimed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No PR and no merge into `development`.
+
