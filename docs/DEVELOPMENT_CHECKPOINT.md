@@ -11981,3 +11981,4 @@ These are route and request-context signals only. The 131 pages are **not accept
 - UX retest on ee993: run 52677870185 is active; setup succeeded through fixture props and Chromium and the page-mount stage has started. No final result yet.
 - Tests push run 52677870218 and MySQL push run 52677870219 on ee993 were cancelled before test jobs completed; do not treat as pass. Prior full Tests run 52675757527 and MySQL 8.4 run 52675761002 passed on earlier formatted harness 5d67809. A fresh complete Tests/MySQL run is still required on current code after the UX run is stable.
 - NEXT: inspect UX run 52677870185 artifact for all 131 mounts, 131 keyboard smoke, zero accessible-name/focus/route issues, zero Axe violations, zero execution/browser errors/overflow, and zero blocked mutation/external requests. Then trigger fresh Tests and MySQL validation on the final formatted harness commit. Leave main untouched; no merges.
+NaN
