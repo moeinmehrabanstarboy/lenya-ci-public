@@ -540,3 +540,15 @@ NaN
 
 - Added docs/UX_SCREEN_READER_MANUAL_ACCEPTANCE.md containing manual scenarios and evidence fields for NVDA on Windows, VoiceOver on Apple platforms, and TalkBack on Android, with coverage for SPA focus, dialogs/search, pins, dashboard/UAC, onboarding, server form errors, bulk action feedback and reduced motion.
 - This is a test procedure only, not a pass result. Human execution on real devices remains required before final acceptance.
+
+
+## UX131 artifact 18213676755 inspected — passed — 2026-12-30
+
+- Workflow 52684175326 succeeded on app/test SHA 56b6fc91e1e6f95f9b6082435b4175ca13e9751f. Downloaded and inspected artifact 18213676755 (1.1 MB JSON report plus runtime route and generated fixture inventories).
+- 131/131 page components mounted and reached ready state; 131/131 had keyboard smoke. It checked 768 Tab stops and all 768 had visible focus styles. Full DOM preflight checked 6,884 focusable interactive candidates: zero missing accessible names, zero keyboard-focus issue pages.
+- Responsive viewport evidence: all 131 pages passed 390px mobile LTR/dark and 768px tablet RTL/light with zero horizontal overflow; desktop mount ran at 1440px RTL/light and all pages were ready.
+- Axe: desktop RTL/light 3,614 passes / 250 incomplete / 0 violations; mobile LTR/dark 3,540 passes / 250 incomplete / 0 violations. Incomplete checks remain inconclusive and subject to manual review; they are not recorded as passes.
+- Runtime route inventory: 121 routes, 116 authenticated / 5 guest; zero routes missing web group, auth/guest guard, tenant context, or workspace context. Ten static workspace permission assertion signals; this is not exhaustive behavior-level authorization evidence.
+- Zero browser/execution errors, Error Boundary pages, horizontal overflow, blocked mutation requests, or blocked external requests. Artifact report records 114 directly mapped pages, 16 module-alias pages and one legacy unrouted module.
+- App/test code was subsequently processed by Oxfmt only in commit 414e9f4 (wrapping in AppContent TSX and the navigation contract test). CI full Tests/MySQL on this format-only descendant is still active; do not claim those gates are passed until their runs conclude.
+- Actual screen-reader acceptance on a physical supported device and triage of Axe incomplete checks remain open. See docs/UX_SCREEN_READER_MANUAL_ACCEPTANCE.md.
