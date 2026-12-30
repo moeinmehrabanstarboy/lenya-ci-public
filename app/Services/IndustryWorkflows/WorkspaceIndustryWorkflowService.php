@@ -91,6 +91,10 @@ final class WorkspaceIndustryWorkflowService
                 'operations.view',
                 (int) $lockedWorkspace->getKey(),
             );
+            if ($definition['key'] === 'auto_service') {
+                $resources = $this->autoServiceResources($tenant, $lockedWorkspace, $branch);
+                $this->applyAutoServiceResourceOptions($definition, $resources);
+            }
             if (! $canViewOperations && $definition['key'] === 'food_retail') {
                 unset(
                     $definition['record_types']['food_lot']['fields']['store_sku'],
@@ -150,6 +154,12 @@ final class WorkspaceIndustryWorkflowService
             && $this->canViewStoreOrderRecords($tenant, $lockedWorkspace, $actor);
         $canViewOperations = $this->permissions->allows($role, 'operations.view', (int) $lockedWorkspace->getKey());
         $canManageOperations = $this->permissions->allows($role, 'operations.manage', (int) $lockedWorkspace->getKey());
+        $autoServiceResources = $definition['key'] === 'auto_service'
+            ? $this->autoServiceResources($tenant, $lockedWorkspace, $lockedBranch)
+            : collect();
+        if ($definition['key'] === 'auto_service') {
+            $this->applyAutoServiceResourceOptions($definition, $autoServiceResources);
+        }
         $canViewDistributionCollections = $canViewStoreOrders
             && $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey());
         $canCollectDistributionPayments = $canViewDistributionCollections
@@ -1295,6 +1305,18 @@ final class WorkspaceIndustryWorkflowService
             ],
             'items' => $itemsPayload,
             'collectionAccounts' => $collectionAccounts->all(),
+            'autoServiceResources' => $autoServiceResources->map(fn ($resource): array => [
+                'id' => (int) $resource->id,
+                'resourceType' => (string) $resource->resource_type,
+                'code' => (string) $resource->code,
+                'name' => (string) $resource->name,
+                'capacityUnits' => (int) $resource->capacity_units,
+                'calendarConfigured' => $resource->calendar_configured_at !== null,
+                'weeklySchedule' => is_array($resource->weekly_schedule)
+                    ? $resource->weekly_schedule
+                    : (json_decode((string) $resource->weekly_schedule, true) ?: []),
+            ])->values()->all(),
+            'canManageOperations' => $canManageOperations,
             'events' => $events,
             'filters' => [
                 'q' => $search,
