@@ -540,6 +540,8 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             ],
         ]);
 
+        $lastFailedAt = now()->subHour()->startOfSecond();
+
         DB::table('failed_jobs')->insert([
             [
                 'uuid' => (string) Str::uuid(),
@@ -547,7 +549,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
                 'queue' => 'default',
                 'payload' => '{"secret":"failed-payload-secret"}',
                 'exception' => 'SensitiveException with customer data',
-                'failed_at' => now()->subHour(),
+                'failed_at' => $lastFailedAt,
             ],
             [
                 'uuid' => (string) Str::uuid(),
@@ -570,7 +572,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertTrue($queue['failed_jobs_available']);
         $this->assertSame(2, $queue['failed_jobs_total']);
         $this->assertSame(1, $queue['failed_last_24h']);
-        $this->assertSame(now()->subHour()->toDateTimeString(), $queue['last_failed_at']);
+        $this->assertSame($lastFailedAt->toDateTimeString(), $queue['last_failed_at']);
         $this->assertStringNotContainsString('must-not-be-returned', json_encode($queue));
         $this->assertStringNotContainsString('failed-payload-secret', json_encode($queue));
         $this->assertStringNotContainsString('SensitiveException', json_encode($queue));

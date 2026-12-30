@@ -280,6 +280,7 @@ class VandarRefundService
         // until a provider-confirmed final status is available.
         return $normalizedRefunds;
     }
+
     /**
      * Reconcile a Vandar refund notification against the exact refund item
      * submitted for this Payment. The callback is treated as a provider hint:

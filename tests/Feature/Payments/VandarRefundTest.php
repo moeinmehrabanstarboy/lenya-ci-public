@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Payments\VandarRefundService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -120,7 +121,7 @@ class VandarRefundTest extends TestCase
         try {
             app(VandarRefundService::class)->requestFullRefund($forgedReference);
             $this->fail('A Payment ID must not be sufficient when its Tenant reference does not match.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->assertDatabaseHas('payments', [
                 'id' => $payment->getKey(),
                 'tenant_id' => $tenant->getKey(),
