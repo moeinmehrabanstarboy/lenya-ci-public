@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { initializePlatformIntelligenceTracking } from '@/lib/platform-intelligence';
 import { Toaster } from '@/components/ui/sonner';
+import { RequiredFieldMotionIndicators } from '@/components/required-field-motion-indicators';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AssistantShell } from '@/components/ai/assistant-host';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -39,8 +40,11 @@ void createInertiaApp({
     withApp(app) {
         return (
             <TooltipProvider delayDuration={0}>
-                {app}
-                <Toaster />
+                <>
+                    {app}
+                    <RequiredFieldMotionIndicators />
+                    <Toaster />
+                </>
             </TooltipProvider>
         );
     },
