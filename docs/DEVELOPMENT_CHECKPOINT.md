@@ -12015,3 +12015,4 @@ NaN
   - Earlier Growth reminder contrast fix e5748c6f9d7ba9279bb6fdf84c515b78f0816ff0 and regression contract 78354f079dea706e33618ad69adcb98102b93aa5 remain green on the pre-keyboard UX131+tests+MySQL baseline; the all-page zero-Axe result on ee993 confirms no regression.
 - Remaining manual acceptance: screen-reader behavior; keyboard end-to-end beyond the first six Tab stops per page; focus-indicator visual review at representative breakpoints; authenticated user/role/workspace/branch isolation using safe fixture data. The automated route-stack contract is not full authorization behavior proof.
 - NEXT: finish and inspect Tests workflow 52677958011 (full SQLite PHPUnit, Assistant4 browser/API/action-form E2E, contracts/build/loyalty regression); update the checkpoint with its exact result. Do not merge PR #182 or any branch; keep main untouched.
+NaN
