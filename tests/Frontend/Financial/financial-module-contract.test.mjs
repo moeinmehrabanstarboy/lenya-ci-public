@@ -392,3 +392,15 @@ void test('wide finance tables expose named keyboard-scrollable regions', () => 
         /role="region"\s+aria-label="مقایسه سود و زیان با دوره قبل؛ پیمایش افقی"\s+tabIndex=\{0\}/,
     );
 });
+
+
+void test('receivables aging table is a named keyboard-scrollable region', () => {
+    const receivables = read(
+        'resources/js/pages/workspaces/financial-receivables/index.tsx',
+    );
+
+    assert.match(
+        receivables,
+        /role="region"\s+aria-label="جدول سنی مطالبات به تفکیک ارز؛ پیمایش افقی"\s+tabIndex=\{0\}\s+className="overflow-x-auto"/,
+    );
+});
