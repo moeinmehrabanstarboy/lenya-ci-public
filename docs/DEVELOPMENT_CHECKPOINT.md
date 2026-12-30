@@ -13548,3 +13548,31 @@ NaN
 - MySQL run `52857999558`: **in progress**; no suite result yet.
 - Do not interpret pending/in-progress steps as passes. Local Windows/WAMP visual acceptance, TypeScript and local production build remain unverified.
 - `development` remains `f353bee2454e95e9bff2381bdbcc7023b09aa4aa`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed; no PR or merge was performed.
+
+## Lenya Club Liquid Glass — merged into development (2026-12-30)
+
+- Feature branch: `feature/lenya-club-liquid-glass-entry`.
+- Pull request: [#208](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/208), merged successfully at `2026-12-30T23:11:05Z`.
+- Integration merge commit: `ec94856b2f80b55ec1a2b53f51f63a6a9a6db16b` (two-parent merge; base was the then-current development `f353bee2454e95e9bff2381bdbcc7023b09aa4aa)).
+- Post-merge repository formatter commit: `6251ad545400f60f453d6476506dd2d5e434aafa` (`style(frontend): apply repository Oxfmt`). The configured development formatter checked all 31 changed frontend files and reported: **All matched files use the correct format.** It committed formatting-only updates to:
+  - `resources/css/app-navigation.css`
+  - `resources/css/app-workspace-sidebar.css`
+  - `resources/css/lenya-club.css`
+- The latest `development` HEAD at checkpoint capture is `6251ad545400f60f453d6476506dd2d5e434aafa`; this checkpoint update will create the next documentation-only commit.
+- Delivered experience:
+  - Global `/club` shortcut in core navigation, independent of selected workspace.
+  - Direct mobile dock shortcut after Dashboard.
+  - Liquid Glass dashboard discovery card.
+  - Liquid Glass treatment across Club hero, XP/level summaries, statistics, level progression, missions, activities, QR/poster tools, badges and XP history.
+  - Five supported locales (fa/en/zh/fr/ru), responsive treatment, focus-visible support and reduced-motion behavior.
+  - SPA regression contracts for navigation and Club page design hooks.
+  - All displayed XP/progression remains sourced from server props; no synthetic reward values.
+- CI evidence:
+  - Dependency audit run `52857999702` on source revision `1dcfcbe96194679d648f8f6e93e221c1dce0f38c`: **success**.
+  - Full SQLite run `52857999727` on that source revision: **failure**, 2 existing cheque assertion mismatches in `Tests\\Feature\\Financial\\ChequeManagementTest` (expected `440.0000` / `550.0000`, actual `440` / `550`); 2,426 tests, 28,382 assertions, 37 skipped. These failures are outside the Club/navigation changes.
+  - Focused pinned-dashboard validation on the pre-formatter PR head failed at Oxfmt and did not reach focused contracts/build. The subsequent repository Oxfmt formatter on development succeeded for its 31-file scope.
+  - Post-format validation on exact development HEAD `6251ad545400f60f453d6476506dd2d5e434aafa`: tests run `52859658132` was pending; MySQL run `52859661522` and security audit run `52859664619` were in progress at last poll. Scanner browser run `52859570131` on integration commit `ec94856...` was also in progress. Do not treat these as passes until completed.
+  - No local WAMP browser acceptance or independent production build has been executed in this session.
+- The temporary formatter-workflow modification was removed from the PR before merge; it is not part of development.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- Next: refresh tests/MySQL/security/scanner runs for `development` HEAD, address only confirmed failures, then complete local WAMP visual acceptance for RTL/LTR, mobile dock, collapsed sidebar and light/dark themes.
