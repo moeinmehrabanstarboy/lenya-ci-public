@@ -12802,3 +12802,12 @@ NaN
 - Page tour anchors are now carried by the shared `PageContextHeader` contract and attached to the relocated page heading, preserving existing guided-tour selectors.
 - The desktop navigation now explicitly places workspace switching on the right, page heading/back action in the center, and page actions/ancestor breadcrumbs on the left; the responsive layout retains both action and workspace controls.
 - Validation for the expanded exact head is running in GitHub Actions; no final pass is claimed yet.
+
+
+## Compact page-context navigation — payables overview migration (2026-12-30)
+
+- Follow-up implementation commit: pending at this checkpoint update.
+- Migrated `resources/js/pages/workspaces/financial-payables/index.tsx` to the shared navbar context.
+- Moved its related finance navigation and refresh action into the left action zone; preserved the back destination, page title/description, and `financial-payables-overview` guided-tour anchor.
+- Reduced the page's top spacing to complement the compact shared navbar. No business or accounting behavior changed.
+- CI for the latest feature commit is pending; no pass is claimed for this follow-up yet.

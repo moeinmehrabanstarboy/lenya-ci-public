@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowRight, CheckCircle2, CreditCard, RefreshCw } from 'lucide-react';
+import { CheckCircle2, CreditCard, RefreshCw } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';

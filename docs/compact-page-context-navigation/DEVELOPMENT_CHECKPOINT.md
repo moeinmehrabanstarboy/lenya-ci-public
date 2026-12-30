@@ -27,8 +27,8 @@ Move authenticated page-level title, concise description, back navigation and pr
 
 ## Work log
 - 2026-12-30: created isolated branch and registered its scope in repository governance.
-- 2026-12-30: added the shared opt-in context header, responsive three-zone navigation row, RTL-aware back navigation, and migrated financial balances, fixed assets, financial accounts, financial analytics, financial receivables, and financial reports.
-- Focused contracts are at `tests/Frontend/DesignSystem/page-context-header.test.mjs` and included in `test:frontend:contracts`. Page tour anchor attributes are passed through the shared header.
+- 2026-12-30: added the shared opt-in context header, responsive three-zone navigation row, RTL-aware back navigation, and migrated financial balances, fixed assets, financial accounts, financial analytics, financial receivables, financial reports, and financial payables.
+- Focused contracts cover all seven migrated finance pages at `tests/Frontend/DesignSystem/page-context-header.test.mjs` and included in `test:frontend:contracts`. Page tour anchor attributes are passed through the shared header.
 - CI on implementation commit `4bd63e14f0f90c76e2d74e7339c15cc51d93e92a`: Security Audit passed (run 52813069390); Tests (52813069408), Operations MySQL (52813069376), and Scanner Browser (52813069462) were in progress at last check.
 - Local tests and manual WAMP/browser acceptance have not been performed because no repository checkout is available in this execution environment.
 - Development has advanced independently to `9cb331939f59e8d5744bb94bfe11b4cd28ae6265` since the feature base. The feature remains isolated and is not synchronized. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
