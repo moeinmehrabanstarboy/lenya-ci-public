@@ -730,7 +730,7 @@ class BranchOperationTransferTest extends TestCase
             );
             $data['idempotency_key'] = $idempotencyKey;
             $data['items'][0]['traceability'] = [[
-                'raw_value' => '(01)00036000291452(10)LOT-SELECTED-STALE(17)'.$earlyExpiry,,
+                'raw_value' => '(01)00036000291452(10)LOT-SELECTED-STALE(17)'.$earlyExpiry,
                 'quantity' => '2.0000',
                 'format' => 'GS1-128',
             ]];
