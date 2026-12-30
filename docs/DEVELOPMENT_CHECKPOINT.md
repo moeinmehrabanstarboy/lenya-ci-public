@@ -13600,3 +13600,15 @@ NaN
 - Latest exact-head Actions at check: tests `52861654574`, security audit `52861654512`, and MySQL `52861654496` pending; none is claimed as passed. TypeScript, Oxfmt, build and browser review remain unverified.
 - Main last observed as `0339f608ea3055254128e7008210a1311838a14d`, unchanged; development remains at mission base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`, unchanged. No PR or merge.
 - Next: Stage 3 application shell and navigation surfaces on the mission branch.
+
+
+## Liquid Glass Experience — Stage 3 authenticated shell — 2026-12-30
+
+- Working branch: `feature/lenya-liquid-glass-experience`; Stage 3 implementation HEAD before checkpoint refresh: `a18862efbea2b20f61ba5f972150fb1864b4da80`.
+- Added `resources/css/liquid-glass-shell.css` and imported it from `resources/css/app.css`. It applies depth-aware glass treatment to the top navigation, page context header, workspace rail/current nav states, command center, notification center and floating mobile Dock.
+- Mobile Dock retains its existing visibility/layout and touch targets, with additional specular layers, floating depth and safe-area-aware inline offsets. Sidebar collapse and workspace/notification/command behaviors were not changed.
+- Contract assertions added to `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`. They remain unexecuted locally.
+- Stage 3 commits: `66df93049cd21110be19dae9410a8db421e16737`, `9df5c23b7edaf4bc902400c62224d4c31e6f05f0`, `a18862efbea2b20f61ba5f972150fb1864b4da80`.
+- Exact-HEAD Actions at last poll: tests `52861867216` pending, MySQL `52861867215` pending, security audit `52861867267` queued. Earlier runs were auto-cancelled/superseded; do not claim them as passes. Stage 1 security audit succeeded; Stage 2 security audit succeeded. All full tests/typecheck/build/browser checks remain outstanding.
+- Main last observed as `0339f608ea3055254128e7008210a1311838a14d`, unchanged; development remains at the mission base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`, unchanged. No PR or merge.
+- Next: Stage 4 dashboard glass surfaces.
