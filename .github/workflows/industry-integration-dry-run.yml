@@ -58,7 +58,8 @@ jobs:
           grep -vFx '.github/workflows/industry-integration-dry-run.yml' /tmp/pr-files.txt > /tmp/pr-files-0.txt
           grep -vFx '.github/workflows/industry-contract-test-format.yml' /tmp/pr-files-0.txt > /tmp/pr-files-1.txt
           grep -vFx 'app/Services/Operations/InventoryTraceabilityService.php' /tmp/pr-files-1.txt > /tmp/pr-files-2.txt
-          grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-2.txt > /tmp/pr-files-3.txt
+          grep -vFx 'database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php' /tmp/pr-files-2.txt > /tmp/pr-files-2a.txt
+          grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-2a.txt > /tmp/pr-files-3.txt
           grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/index.tsx' /tmp/pr-files-3.txt > /tmp/pr-files-4.txt
           grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/show.tsx' /tmp/pr-files-4.txt > /tmp/pr-files-5.txt
           grep -vFx 'resources/js/pages/workspaces/rental/contract-print.tsx' /tmp/pr-files-5.txt > /tmp/pr-files-final.txt
@@ -165,14 +166,6 @@ jobs:
               encoding="utf-8",
           )
           PY
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php")
-          if path.exists():
-              lines = path.read_text(encoding="utf-8").splitlines()
-              path.write_text("\n".join(line.rstrip(" \\t") for line in lines) + "\n", encoding="utf-8")
-          PY
-          git add database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php
           git diff --cached --check -- . ':!docs/**'
 
       - name: Merge missing PHP methods and industry catalog/test additions
