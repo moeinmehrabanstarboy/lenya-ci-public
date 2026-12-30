@@ -12926,3 +12926,15 @@ NaN
 - Current `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
 - This checkpoint update accompanies the synchronization commit. The new synchronized commit must receive fresh CI checks before the PR is merged.
 
+
+
+
+### Development synchronization refresh — 2026-12-30
+
+- Latest development head included after the second synchronization: `1bdb5a39c103f70135acaf0d576c3a093610b615`.
+- Development advanced from `4b2bb3cabc07c18df118756c08ec1d92ac9939c8` with only two changes:
+  - `app/Services/Financial/FinancialDocumentService.php`
+  - `tests/Feature/Financial/ChequeManagementTest.php`
+- Both files were copied from the latest development head into the feature merge tree without modifying their contents; no overlap with Settings/Privacy/Intelligence work was found.
+- Feature branch CI was restarted after the formatting-only fix to `resources/js/lib/locale.ts` (the four automatic-tracking locale keys now follow Oxfmt line wrapping). The new current-head checks must be read before merge.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.

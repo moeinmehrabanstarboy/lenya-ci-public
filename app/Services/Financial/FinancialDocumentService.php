@@ -7815,6 +7815,7 @@ class FinancialDocumentService
                 $organization,
                 $bankIsCredit,
                 $absoluteBankAmount,
+                $settlementSnapshots,
             ): bool {
                 if ((int) $cheque->financial_account_id !== (int) $transaction->financial_account_id
                     || ($transaction->account_branch_id !== null
