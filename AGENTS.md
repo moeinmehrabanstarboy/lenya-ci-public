@@ -219,3 +219,8 @@ The owner authorized integration of `feature/dashboard-layout-experience` into `
 - The source branch is preserved as a historical audit/recovery ref and is no longer an active workstream.
 - Follow-up changes belong on `development` unless the project owner explicitly assigns another branch.
 - `main` remains untouched.
+
+
+## Shared Persian date-picker modal — integrated (2026-12-30)
+
+The owner-authorized `feature/global-date-picker-modal` change has been integrated into `development`. All follow-up implementation belongs on `development`; preserve the original feature branch for audit/recovery. Shared Persian date and datetime fields now default to the viewport-level calendar modal, while ISO form values, range validation, non-Persian native controls, keyboard/focus behavior and reduced-motion support remain intact. Keep `main` untouched; do not rewrite or delete source branch history.

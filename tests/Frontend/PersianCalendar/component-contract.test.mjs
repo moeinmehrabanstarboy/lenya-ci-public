@@ -231,9 +231,12 @@ await test('Persian date and time inputs keep canonical ISO form values', () => 
     assert.match(picker, /onValueChange\(normalized\)/);
 });
 
-await test('cheque issue and due dates use a centered, dimmed Persian calendar modal', () => {
+await test('shared Persian date fields open a centered, dimmed modal by default', () => {
     const picker = read('resources/js/components/ui/persian-date-picker.tsx');
     const cheques = read('resources/js/pages/workspaces/cheques/index.tsx');
+    const payrollTimeEntries = read(
+        'resources/js/pages/workspaces/payroll/time-entries/index.tsx',
+    );
 
     assert.ok(picker.includes('createPortal('));
     assert.ok(picker.includes('data-slot="persian-date-calendar-overlay"'));
@@ -245,6 +248,12 @@ await test('cheque issue and due dates use a centered, dimmed Persian calendar m
         ),
     );
     assert.ok(picker.includes('onTransitionEnd'));
+    assert.match(
+        payrollTimeEntries,
+        /import \{ PersianDateInput \} from '@\/components\/ui\/persian-date-picker'/,
+    );
+    assert.match(payrollTimeEntries, /<PersianDateInput\s+required\s+type="date"/);
+    assert.doesNotMatch(payrollTimeEntries, /calendarPresentation="popover"/);
     assert.ok(picker.includes("calendarPresentation?: 'popover' | 'modal'"));
     const timeField = picker.slice(
         picker.indexOf('function PersianTimeField('),
@@ -255,7 +264,13 @@ await test('cheque issue and due dates use a centered, dimmed Persian calendar m
         picker.indexOf('export function PersianDateInput('),
     );
     assert.doesNotMatch(timeField, /calendarPresentation/);
-    assert.match(dateField, /calendarPresentation = 'popover'/);
+    assert.match(dateField, /calendarPresentation = 'modal'/);
+    assert.match(picker, /calendarPresentation = 'modal',\s*onChange/);
+    assert.match(
+        picker,
+        /window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/,
+    );
+    assert.ok(picker.includes('motion-reduce:transition-none'));
     assert.match(
         picker,
         /event\.shiftKey &&\s*\(document\.activeElement === first \|\|\s*document\.activeElement === dialogRef\.current\)/,
