@@ -154,6 +154,19 @@ void test('feature discovery async pin and copy controls expose busy state', () 
     assert.ok(page.includes('aria-pressed={selectedGroup === group.id}'));
 });
 
+void test('feature discovery keeps the selected destination visibly busy until Inertia navigation finishes', () => {
+    const page = read('resources/js/pages/features/index.tsx');
+
+    assert.ok(page.includes('const [navigatingHref, setNavigatingHref]'));
+    assert.ok(page.includes('onStart={() => setNavigatingHref(item.href)}'));
+    assert.ok(page.includes('onFinish={() =>'));
+    assert.ok(page.includes('data-navigating={navigating ?'));
+    assert.ok(page.includes('aria-busy={navigating}'));
+    assert.ok(page.includes('LoaderCircle className="size-5 animate-spin"'));
+    assert.ok(page.includes("'featureDiscovery.navigating'"));
+    assert.ok(page.includes('ring-1 ring-primary/20'));
+});
+
 void test('featureDiscovery search normalizes Persian keyboard variants and diacritics', async () => {
     const module = ts.transpileModule(searchNormalization, {
         compilerOptions: {
