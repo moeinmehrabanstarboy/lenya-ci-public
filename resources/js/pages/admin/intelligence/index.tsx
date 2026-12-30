@@ -56,7 +56,7 @@ type PlanBreakdownMetric = { plan_code: string; tenants: number };
 type WorkspaceProfileBreakdownMetric = {
     profile_id: string;
     workspaces: number;
-    consenting_members: number;
+    tracked_members: number;
 };
 type CohortTrendPoint = {
     date: string;
@@ -210,9 +210,9 @@ type IntelligenceData = {
         all: number;
         new: number;
         active: number;
-        consented: number;
+        tracked: number;
     };
-    selected_cohort?: 'all' | 'new' | 'active' | 'consented';
+    selected_cohort?: 'all' | 'new' | 'active' | 'tracked';
     filtered_users?: number;
     customers?: Customer[];
     subscription_statuses?: StatusMetric[];
@@ -247,7 +247,7 @@ type Props = {
         from: string;
         to: string;
         search: string;
-        cohort: 'all' | 'new' | 'active' | 'consented';
+        cohort: 'all' | 'new' | 'active' | 'tracked';
     };
     data: IntelligenceData;
     navigation: NavigationItem[];
@@ -634,12 +634,12 @@ function WorkspaceProfileBreakdownPanel({
                                     )}
                                     {' · '}
                                     {formatNumber(
-                                        item.consenting_members,
+                                        item.tracked_members,
                                         locale,
                                     )}{' '}
                                     {translate(
                                         locale,
-                                        'adminIntelligence.index.customers.consentingMemberLabel',
+                                        'adminIntelligence.index.customers.trackedMemberLabel',
                                     )}
                                 </span>
                             </div>
@@ -1027,10 +1027,10 @@ export default function LenyaIntelligenceCenter({
                                                     'adminIntelligence.index.customers.cohort.active',
                                                 )}
                                             </option>
-                                            <option value="consented">
+                                            <option value="tracked">
                                                 {translate(
                                                     locale,
-                                                    'adminIntelligence.index.customers.cohort.consented',
+                                                    'adminIntelligence.index.customers.cohort.tracked',
                                                 )}
                                             </option>
                                         </select>
@@ -1326,14 +1326,14 @@ export default function LenyaIntelligenceCenter({
                                     <Metric
                                         title={translate(
                                             locale,
-                                            'adminIntelligence.index.customers.cohortCounts.consented',
+                                            'adminIntelligence.index.customers.cohortCounts.tracked',
                                         )}
                                         value={
                                             data.cohort_counts?.consented ?? 0
                                         }
                                         note={translate(
                                             locale,
-                                            'adminIntelligence.index.customers.cohortCounts.consentedNote',
+                                            'adminIntelligence.index.customers.cohortCounts.trackedNote',
                                         )}
                                         icon={<ShieldCheck />}
                                         tone="amber"

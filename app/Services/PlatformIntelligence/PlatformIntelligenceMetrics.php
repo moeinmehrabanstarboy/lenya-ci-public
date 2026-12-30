@@ -66,7 +66,13 @@ final class PlatformIntelligenceMetrics
         $to ??= CarbonImmutable::now()->endOfDay();
         $from ??= $to->subDays(29)->startOfDay();
 
-        if (! in_array($cohort, ['all', 'new', 'active', 'consented'], true)) {
+        // Accept the previous query value for saved links, but expose the
+        // updated "tracked" cohort to the current interface.
+        if ($cohort === 'consented') {
+            $cohort = 'tracked';
+        }
+
+        if (! in_array($cohort, ['all', 'new', 'active', 'tracked'], true)) {
             $cohort = 'all';
         }
 
@@ -96,7 +102,7 @@ final class PlatformIntelligenceMetrics
             ->whereBetween('created_at', [$from, $to])
             ->count();
         // Every enabled account participates in automatic product-usage collection.
-        $consentedUsers = $totalUsers;
+        $trackedUsers = $totalUsers;
 
         $activeUsers = $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
@@ -130,7 +136,7 @@ final class PlatformIntelligenceMetrics
             'new' => $query->whereBetween('users.created_at', [$from, $to]),
             'active' => $query->whereNotNull('activity.last_active_at'),
             // Legacy report key retained for saved URLs; collection applies to all enabled accounts.
-            'consented' => null,
+            'tracked' => null,
             default => null,
         };
 
@@ -167,12 +173,12 @@ final class PlatformIntelligenceMetrics
             ],
             'cohort_trend' => $this->dailyCohortTrend($from, $to),
             'plan_breakdown' => $this->activePlanBreakdown($to),
-            'workspace_profile_breakdown' => $this->consentedWorkspaceProfileBreakdown(),
+            'workspace_profile_breakdown' => $this->trackedWorkspaceProfileBreakdown(),
             'cohort_counts' => [
                 'all' => $totalUsers,
                 'new' => $newUsers,
                 'active' => $activeUsers,
-                'consented' => $consentedUsers,
+                'tracked' => $trackedUsers,
             ],
             'selected_cohort' => $cohort,
             'filtered_users' => $filteredUsers,
@@ -215,9 +221,9 @@ final class PlatformIntelligenceMetrics
      * Current business workspace profiles with active, enabled members.
      * Workspace identity and member identity are intentionally omitted.
      *
-     * @return list<array{profile_id: string, workspaces: int, consenting_members: int}>
+     * @return list<array{profile_id: string, workspaces: int, tracked_members: int}>
      */
-    private function consentedWorkspaceProfileBreakdown(): array
+    private function trackedWorkspaceProfileBreakdown(): array
     {
         return DB::table('workspaces')
             ->join('workspace_user as workspace_memberships', function ($join): void {
@@ -230,16 +236,16 @@ final class PlatformIntelligenceMetrics
                     ->on('tenant_memberships.user_id', '=', 'workspace_memberships.user_id')
                     ->where('tenant_memberships.status', 'active');
             })
-            ->join('users as consenting_users', function ($join): void {
-                $join->on('consenting_users.id', '=', 'workspace_memberships.user_id')
-                    ->whereNull('consenting_users.disabled_at');
+            ->join('users as tracked_users', function ($join): void {
+                $join->on('tracked_users.id', '=', 'workspace_memberships.user_id')
+                    ->whereNull('tracked_users.disabled_at');
             })
             ->where('workspaces.type', 'business')
             ->whereNull('workspaces.archived_at')
             ->whereNotNull('workspaces.workspace_profile')
             ->select('workspaces.workspace_profile as profile_id')
             ->selectRaw(
-                'COUNT(DISTINCT workspaces.id) as workspace_count, COUNT(DISTINCT consenting_users.id) as consenting_member_count'
+                'COUNT(DISTINCT workspaces.id) as workspace_count, COUNT(DISTINCT tracked_users.id) as tracked_member_count'
             )
             ->groupBy('workspaces.workspace_profile')
             ->orderByDesc('workspace_count')
@@ -248,7 +254,7 @@ final class PlatformIntelligenceMetrics
             ->map(fn (object $row): array => [
                 'profile_id' => (string) $row->profile_id,
                 'workspaces' => (int) $row->workspace_count,
-                'consenting_members' => (int) $row->consenting_member_count,
+                'tracked_members' => (int) $row->tracked_member_count,
             ])
             ->all();
     }
@@ -360,7 +366,7 @@ final class PlatformIntelligenceMetrics
             'status' => $summary['measured_users'] > 0 ? 'available' : 'insufficient_data',
             'summary' => $summary,
             'health_customers' => $customers,
-            'measurement_note' => 'امتیاز یک شاخص عملیاتی و شفاف از تازگی فعالیت، استفاده از قابلیت، اشتراک فعال و فضای کاری فعال است؛ پیش‌بینی قطعی ریزش یا ارزیابی فردی نیست. فقط حساب‌های دارای رضایت تحلیلی وارد محاسبه می‌شوند. فهرست حداکثر ۱۰۰ حساب آخر را نشان می‌دهد.',
+            'measurement_note' => 'امتیاز یک شاخص عملیاتی و شفاف از تازگی فعالیت، استفاده از قابلیت، اشتراک فعال و فضای کاری فعال است؛ پیش‌بینی قطعی ریزش یا ارزیابی فردی نیست. فقط حساب‌های فعال با داده‌های ساختاریافتهٔ مجاز وارد محاسبه می‌شوند. فهرست حداکثر ۱۰۰ حساب آخر را نشان می‌دهد.',
         ];
     }
 
@@ -407,7 +413,7 @@ final class PlatformIntelligenceMetrics
             'observed_modules' => $interestModules,
             'repeated_features' => $repeatedFeatures,
             'reported_needs' => $reportedNeeds,
-            'measurement_note' => 'الگوهای تکرارشونده استفاده فقط سیگنال احتمالی نیاز هستند؛ درخواست قابلیت در ستون جداگانه فقط پس از انتخاب صریح کاربر در فرم بازخورد گزارش می‌شود. داده رفتاری فقط از حساب‌های دارای رضایت تحلیل می‌آید.',
+            'measurement_note' => 'الگوهای تکرارشونده استفاده فقط سیگنال احتمالی نیاز هستند؛ درخواست قابلیت در ستون جداگانه فقط پس از انتخاب صریح کاربر در فرم بازخورد گزارش می‌شود. داده رفتاری از رویدادهای ساختاریافته و مجاز حساب‌های فعال می‌آید.',
         ];
     }
 
@@ -434,9 +440,9 @@ final class PlatformIntelligenceMetrics
                     ->on('tenant_memberships.user_id', '=', 'workspace_memberships.user_id')
                     ->where('tenant_memberships.status', '=', 'active');
             })
-            ->join('users as consenting_users', function ($join): void {
-                $join->on('consenting_users.id', '=', 'workspace_memberships.user_id')
-                    ->whereNull('consenting_users.disabled_at');
+            ->join('users as tracked_users', function ($join): void {
+                $join->on('tracked_users.id', '=', 'workspace_memberships.user_id')
+                    ->whereNull('tracked_users.disabled_at');
             })
             ->join('subscriptions as subscriptions', function ($join) use ($to): void {
                 $join->on('subscriptions.tenant_id', '=', 'workspaces.tenant_id')
@@ -463,7 +469,7 @@ final class PlatformIntelligenceMetrics
                 'workspaces.workspace_profile',
                 'organizations.business_type',
                 'entitlements.value as entitlement_value',
-                'consenting_users.id as consenting_user_id',
+                'tracked_users.id as tracked_user_id',
             ])
             ->get();
 
@@ -509,7 +515,7 @@ final class PlatformIntelligenceMetrics
                 'workspace_id' => (int) $workspaceId,
                 'workspace_name' => (string) $first->workspace_name,
                 'profile_name' => $profile['name'] ?? 'پروفایل ثبت‌نشده',
-                'eligible_members' => $memberships->pluck('consenting_user_id')->unique()->count(),
+                'eligible_members' => $memberships->pluck('tracked_user_id')->unique()->count(),
                 'unused_licensed_modules' => array_map(
                     static fn (string $key): string => (string) $moduleLabels->get($key, $key),
                     $unusedModules,
@@ -541,7 +547,7 @@ final class PlatformIntelligenceMetrics
             'status' => $modules === [] && $features === [] ? 'insufficient_data' : 'available',
             'module_interests' => $modules,
             'feature_interests' => $features,
-            'measurement_note' => 'این خروجی فقط گرایش‌های تجمیعی استفاده در میان حساب‌های دارای رضایت را نشان می‌دهد. هنوز برای هیچ کاربری محتوای خودکار، قیمت یا پیشنهاد تجاری تغییر نمی‌کند.',
+            'measurement_note' => 'این خروجی فقط گرایش‌های تجمیعی استفاده در میان حساب‌های فعال را نشان می‌دهد. هنوز برای هیچ کاربری محتوای خودکار، قیمت یا پیشنهاد تجاری تغییر نمی‌کند.',
         ];
     }
 
@@ -1265,7 +1271,7 @@ final class PlatformIntelligenceMetrics
 
     /**
      * Return daily sign-ups and distinct active users without exposing account-level data.
-     * Activity is sourced exclusively from users who granted analytics consent.
+     * Activity is sourced from allowlisted structured events for enabled accounts.
      *
      * @return list<array{date: string, new_users: int, active_users: int}>
      */
