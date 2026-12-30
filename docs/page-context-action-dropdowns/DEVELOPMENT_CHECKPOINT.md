@@ -117,3 +117,18 @@ Integrate simplified payroll onboarding, automatic employee and contract identif
 - Earlier workflow failures on SHA `0f15314dd89f1716d74254e028e1f7330021cdd6` were in unrelated Finance tests: settlement snapshot undefined variable / FX revision validation and bank reconciliation/cheque tests. No failures have yet been observed in the feature-specific frontend contract, but the final exact-head run is still pending.
 - Manual WAMP/browser validation is not available in this GitHub editing session.
 - No PR or merge. `main` remains untouched.
+
+
+## Follow-up: place the active workspace selector in the primary navbar — 2026-12-30
+
+- Starting feature head before this follow-up: `6ed8da81857676cf05de03d008f3e60673a874b9`.
+- Latest observed `development`: `d0454947999f2801133e11a286a5ca024f7c3325`; latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`. Feature-vs-development compare at checkpoint time: 32 ahead / 52 behind. No sync/rebase/merge; all implementation stays isolated on `feature/page-context-action-dropdowns`.
+- Moved the existing `WorkspaceSwitcher` into the primary sticky `.lenya-app-nav-main` row, beside notification/tenant/account controls. The same select and server POST switching flow remain in use.
+- Removed both duplicate `lenya-nav-active-workspace` / `lenya-nav-live-dot` labels from context rows and deleted their now-unused CSS.
+- Responsive behavior: capped the selector width in the header, hides the logo wordmark below 480px while retaining the icon, and tightens mobile spacing/padding. A guard prevents a blank fixed-width slot when there is no active selectable workspace.
+- Focused tests cover one selector in the main row, no selector in the context row, no duplicate badge, mobile layout limits, and conditional rendering.
+- Follow-up code/test commit chain: `3751b49b680c705faba283d357a7d3fd34921a69`, `6e57175f740306f29bff236e6fd43a45ef7b2f76`, `fff7338ea2fbf396cc2d57e9ebb66d3aa59316f2`, `b462a5c335b088cdd551ee6258f46bba03ce804d`, `51b9f44df48fc2c4e96a02c9359504f685e92af4`, `ae2ad5222e39fcf055449eb5c2525a48d64ac13c`, `ec789fa62351a03fefce67d9e54648fe993ff727`, `da0095a51d7daa05f02f6c74d0f48bb1eb6dfbd5`, `e83a66799e071a9be37365bee54d8d5134a7594b`, `921c484f5065b7c2f6b61e736fe6dc946e272408`.
+- Latest implementation/test source HEAD: `921c484f5065b7c2f6b61e736fe6dc946e272408`.
+- Exact current-head GitHub Actions: Tests run `52834200976` **pending**; Operations MySQL run `52834200921` **queued**; Security Audit run `52834201063` **queued**. The earlier Security Audit success was on SHA `ae2ad5222e39fcf055449eb5c2525a48d64ac13c`, not the current final HEAD. No current-head pass is claimed.
+- Previous exact-source full-suite workflow on `0f15314dd89f1716d74254e028e1f7330021cdd6` failed only in unrelated Finance tests; logs showed an undefined settlement snapshot variable, an FX-rate revision validation mismatch, and bank reconciliation/cheque failures. These paths are outside this follow-up.
+- No local WAMP/browser manual validation was performed. No PR/merge was opened. `main` is unchanged.

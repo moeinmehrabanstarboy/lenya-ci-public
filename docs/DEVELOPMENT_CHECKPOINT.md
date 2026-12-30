@@ -12925,3 +12925,17 @@ NaN
 - Exact current-head GitHub Actions at checkpoint preparation: Tests run `52833857275` **pending**; Security Audit run `52833857315` **queued**; Operations MySQL run `52833857222` **pending/queued**. No final CI pass claimed.
 - An earlier full-suite run at implementation SHA `0f15314dd89f1716d74254e028e1f7330021cdd6` failed in unrelated Financial settlement/FX and bank reconciliation/cheque tests, outside this feature's changed code. The latest exact-head runs must be used for final validation.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was made.
+
+
+## Workspace selector placement in main navigation — 2026-12-30
+
+- Follow-up remains on `feature/page-context-action-dropdowns`; implementation/test commit: `921c484f5065b7c2f6b61e736fe6dc946e272408`.
+- Moved the existing `WorkspaceSwitcher` from the page-context row into the sticky primary `.lenya-app-nav-main` control row. The existing `active-workspace` select ID, workspace options, localization, accessibility label/help text, switching endpoint and state are preserved.
+- Removed the duplicate active-workspace name/live-dot element from both page-header and breadcrumb-only context rows, along with now-unused CSS.
+- Added responsive width limits for the top-bar selector. On screens below 480px, the brand wordmark text hides while the icon remains, the selector narrows, and control gaps/padding reduce to prevent horizontal overflow.
+- Added a render guard so no empty fixed-width slot appears when the account has no selectable workspace.
+- Regression coverage verifies one selector in the primary nav only, absence from the context row and duplicate badge, phone-width sizing, and conditional rendering.
+- Changed files: `resources/js/components/app-top-navigation.tsx`, `resources/css/app-navigation.css`, `tests/Frontend/DesignSystem/page-context-header.test.mjs`.
+- - Exact current-head workflows for code/test commit `921c484f5065b7c2f6b61e736fe6dc946e272408`: Tests run `52834200976` **pending**; Operations MySQL run `52834200921` **queued**; Security Audit run `52834201063` **queued**. No pass is claimed at checkpoint time.
+- Earlier full-suite failures at old source SHA `0f15314dd89f1716d74254e028e1f7330021cdd6` were unrelated financial-domain regressions (settlement snapshot/FX validation; bank reconciliation and cheque tests), outside the files changed here. Manual WAMP/browser verification remains unavailable in this session.
+- Latest observed development: `d0454947999f2801133e11a286a5ca024f7c3325`; main: `0339f608ea3055254128e7008210a1311838a14d`. Feature-vs-development compare: 32 commits ahead / 52 behind. No synchronization, rebase, PR or merge performed; `main` remains untouched.
