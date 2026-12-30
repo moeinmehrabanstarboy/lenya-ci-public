@@ -1,3 +1,5 @@
+
+
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';

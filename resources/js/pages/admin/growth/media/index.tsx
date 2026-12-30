@@ -1,3 +1,5 @@
+
+
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import MediaDropzone from '@/components/media/media-dropzone';
