@@ -12905,3 +12905,22 @@ NaN
 - New clean integration branch tests and Actions are required; no local WAMP/browser acceptance is claimed.
 - No changes to main. The integration PR will target development only. No force update, rebase or branch deletion.
 - Next: complete branch checks, verify GitHub PR mergeability, merge with a normal merge commit, close superseded PR #199, and refresh this checkpoint with the final merge SHA and CI outcome.
+
+
+## Payroll onboarding simplification — merged into development (2026-12-30)
+
+- PR #200: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/200 — closed and merged into development.
+- Integration branch: `feature/payroll-simplified-compensation-integration`, source head: `b18910d5c28e4811892bd38be13a6e7fda4ea5e1`.
+- Target development immediately before merge: `1bdb5a39c103f70135acaf0d576c3a093610b615`.
+- Merge method: normal two-parent merge commit. Final development merge HEAD: `60bc4de3c9ac163b1fdc1874d4d9d6de6c8ea997`.
+- Original feature branch `feature/payroll-simplified-compensation-setup` is preserved at its own head; superseded PR #199 was closed without merging. Neither feature branch was deleted or force-updated.
+- Delivered: automatic employee-code generation (retaining compatibility for API clients that still provide a code); automatic contract numbers; contract defaults for title, start date and organization currency; part-time support in create/revise contract validation; concise contract setup with employee, employment type, pay basis and amount; monthly/weekly/daily/hourly options; period frequency choices; secondary identity/contact/contract details collapsed as optional; employee and contract forms positioned on the right with personnel roster on the left in RTL.
+- The workspace default-cost-center guide remains visible outside the collapsed employee details. Later development improvements to the payroll page were preserved by porting the UI changes onto the latest development version before PR creation.
+- Security and integrity safeguards preserved: workspace/tenant/branch authorization, encrypted employee data, audit events, duplicate checks, organization currency precision and existing cost-center flow.
+- Added regressions for auto-generated employee codes and audit metadata, minimal hourly/part-time contracts and generated numbers, part-time contract revisions, layout ordering, optional sections and always-visible cost-center guidance.
+- Pre-merge CI on PR #200: Security Audit run `52828181896` **success**. Tests run `52828181827` was in progress in the full SQLite PHPUnit suite at merge time. Operations MySQL run `52828181976` was in progress after container initialization. Do not claim full SQLite or MySQL suite passes from those runs.
+- Earlier post-fix SQLite suite on the original feature branch completed with 1 Financial/ChequeManagement error and 2 failures in ChequeManagement and IndustryWorkflows; no Payroll failures/errors were reported. The development base then received the cheque FX/snapshot fix in commit `1bdb5a39c103f70135acaf0d576c3a093610b615`, which is included in the PR merge.
+- Exact merge-commit CI runs started: Tests `52828711747`, Operations MySQL `52828712005`, Security Audit `52828711712`, development frontend formatting `52828711750` and `52828711895`, UX browser acceptance `52828712175`, ColorTown Android APK `52828711753`. Their statuses must be checked before claiming completion.
+- Local WAMP/browser visual acceptance was not available in this environment. Verify `/workspaces/11/payroll` locally after pulling development.
+- `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No rebase, force push, branch deletion, or direct changes to main.
+- Next: refresh merge-commit CI and verify the payroll page locally in WAMP; address only payroll-related regressions if any are found.
