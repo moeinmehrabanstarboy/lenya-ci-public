@@ -843,6 +843,7 @@ function QuickAccess({
                     className="space-y-4 rounded-3xl border border-primary/15 bg-primary/[0.025] p-4 sm:p-5"
                     aria-labelledby="dashboard-pinned-operations-title"
                     data-dashboard-reveal
+                    data-lenya-tour-target="dashboard-pinned-operations"
                 >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
