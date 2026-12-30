@@ -2058,7 +2058,11 @@ export function AppTopNavigation({
                             className="lenya-nav-page-heading min-w-0"
                             dir={direction}
                         >
-                            {pageContextHeader.backHref ? (
+                            {pageContextHeader.backAction ? (
+                                <div className="lenya-nav-page-back">
+                                    {pageContextHeader.backAction}
+                                </div>
+                            ) : pageContextHeader.backHref ? (
                                 <Link
                                     href={pageContextHeader.backHref}
                                     prefetch
@@ -2082,6 +2086,11 @@ export function AppTopNavigation({
                                 </Link>
                             ) : null}
                             <div className="lenya-nav-page-heading-copy min-w-0">
+                                {pageContextHeader.eyebrow ? (
+                                    <span className="lenya-nav-page-heading-eyebrow">
+                                        {pageContextHeader.eyebrow}
+                                    </span>
+                                ) : null}
                                 <h1
                                     data-lenya-tour-target={pageContextHeader.dataTourTarget}
                                     className="lenya-nav-page-heading-title"

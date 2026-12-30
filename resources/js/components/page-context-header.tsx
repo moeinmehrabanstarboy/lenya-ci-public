@@ -18,6 +18,8 @@ export type PageContextHeaderConfig = {
     description?: ReactNode;
     backHref?: string;
     backLabel?: string;
+    backAction?: ReactNode;
+    eyebrow?: ReactNode;
     dataTourTarget?: string;
     actions?: ReactNode;
 };
@@ -57,6 +59,8 @@ export function PageContextHeaderProvider({
                     current.header.description === header.description &&
                     current.header.backHref === header.backHref &&
                     current.header.backLabel === header.backLabel &&
+                    current.header.backAction === header.backAction &&
+                    current.header.eyebrow === header.eyebrow &&
                     current.header.dataTourTarget === header.dataTourTarget &&
                     current.header.actions === header.actions
                 ) {
@@ -94,9 +98,12 @@ export function PageContextHeader({
     description,
     backHref,
     backLabel,
+    backAction,
+    eyebrow,
     dataTourTarget,
     actions,
-}: PageContextHeaderConfig) {
+    children,
+}: PageContextHeaderConfig & { children?: ReactNode }) {
     const context = useContext(PageContextHeaderContext);
     const owner = useId();
     const register = context?.register;
@@ -117,18 +124,21 @@ export function PageContextHeader({
             description,
             backHref,
             backLabel,
+            backAction,
+            eyebrow,
             dataTourTarget,
             actions,
         });
-    }, [register, owner, title, description, backHref, backLabel, dataTourTarget, actions]);
-
-    if (register) return null;
+    }, [register, owner, title, description, backHref, backLabel, backAction, eyebrow, dataTourTarget, actions]);
 
     const BackIcon = direction === 'rtl' ? ArrowRight : ArrowLeft;
 
     return (
-        <header className="lenya-page-header-fallback space-y-3">
-            {backHref ? (
+        <>
+        {register ? null : <header className="lenya-page-header-fallback space-y-3">
+            {backAction ? (
+                <div className="lenya-nav-page-back">{backAction}</div>
+            ) : backHref ? (
                 <Link
                     href={backHref}
                     className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
@@ -139,6 +149,11 @@ export function PageContextHeader({
             ) : null}
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 space-y-1">
+                    {eyebrow ? (
+                        <span className="text-xs font-semibold text-muted-foreground">
+                            {eyebrow}
+                        </span>
+                    ) : null}
                     <h1
                         data-lenya-tour-target={dataTourTarget}
                         className="text-2xl font-bold tracking-tight"
@@ -157,6 +172,8 @@ export function PageContextHeader({
                     </div>
                 ) : null}
             </div>
-        </header>
+        </header>}
+        {children}
+        </>
     );
 }

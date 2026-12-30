@@ -86,3 +86,12 @@ void test('payables navigation and refresh action are relocated without losing t
     assert.match(financialPayables, /financial-balances/);
     assert.doesNotMatch(financialPayables, /data-lenya-tour-target="financial-payables-overview"/);
 });
+
+void test('shared header supports preserved back actions, eyebrow metadata and remaining page content', () => {
+    assert.match(pageContext, /backAction\?: ReactNode/);
+    assert.match(pageContext, /eyebrow\?: ReactNode/);
+    assert.match(pageContext, /children\?: ReactNode/);
+    assert.match(pageContext, /\{children\}/);
+    assert.match(topNavigation, /pageContextHeader\.backAction/);
+    assert.match(topNavigation, /pageContextHeader\.eyebrow/);
+});
