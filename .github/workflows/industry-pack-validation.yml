@@ -1,4 +1,5 @@
 name: industry-pack-validation
+# Trigger the exact-branch Industry Pack SQLite/MySQL and production-quality run.
 # Exact-head revalidation after Industry Pack frontend formatting.
 
 on:
