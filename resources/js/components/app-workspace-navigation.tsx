@@ -571,6 +571,16 @@ export function AppWorkspaceNavigation({
                                                 item,
                                             )
                                         }
+                                        aria-haspopup={
+                                            needsBranchSetup(item)
+                                                ? 'dialog'
+                                                : undefined
+                                        }
+                                        aria-expanded={
+                                            needsBranchSetup(item)
+                                                ? branchGuideOpen
+                                                : undefined
+                                        }
                                     >
                                         <Icon
                                             aria-hidden="true"
@@ -645,6 +655,16 @@ export function AppWorkspaceNavigation({
                                                 event,
                                                 item,
                                             )
+                                        }
+                                        aria-haspopup={
+                                            needsBranchSetup(item)
+                                                ? 'dialog'
+                                                : undefined
+                                        }
+                                        aria-expanded={
+                                            needsBranchSetup(item)
+                                                ? branchGuideOpen
+                                                : undefined
                                         }
                                     >
                                         <Icon
@@ -906,6 +926,8 @@ export function AppWorkspaceNavigation({
                                                         setBranchGuideOpen(true)
                                                     }
                                                     aria-label={item.title}
+                                                    aria-haspopup="dialog"
+                                                    aria-expanded={branchGuideOpen}
                                                     tabIndex={expanded ? 0 : -1}
                                                     title={item.title}
                                                 >
