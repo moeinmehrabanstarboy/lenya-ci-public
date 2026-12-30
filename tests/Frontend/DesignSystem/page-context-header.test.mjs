@@ -278,6 +278,19 @@ void test('the page-action panel keeps registered controls in one horizontal str
     assert.match(panelStyles, /position:\s*fixed/);
     assert.ok(panelStyles.includes('inset-inline-start: auto'));
     assert.ok(panelStyles.includes('inset-inline-end: auto'));
+    assert.match(
+        pageActionDropdown,
+        /const maxWidth = Math\.max\(0, window\.innerWidth - margin \* 2\)/,
+    );
+    assert.match(
+        pageActionDropdown,
+        /Math\.max\(preferredLeft, margin\)[\s\S]*?window\.innerWidth - width - margin/,
+    );
+    assert.match(
+        pageActionDropdown,
+        /window\.innerHeight - triggerRect\.bottom - margin/,
+    );
+
     assert.match(navigationCss, /\\n\\.lenya-page-actions-panel\\s*\\{\\s*position:\\s*fixed;/);
     assert.match(navigationCss, /\\.lenya-page-actions-panel\\[dir='rtl'\\]\\s*\\{\\s*transform-origin:\\s*top right;/);
     assert.match(panelStyles, /max-height:/);
