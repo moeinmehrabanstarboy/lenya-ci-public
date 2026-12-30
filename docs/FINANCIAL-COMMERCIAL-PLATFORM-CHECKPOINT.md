@@ -5413,3 +5413,11 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - PR **#180** remains open/unmerged and currently targets `main`. Feature vs `development` is **1,956 ahead / 2,475 behind**, diverged from merge base `abdd55484c8502d63508554e6a93f324cce50d04`. This is **not merge-ready**. Do not retarget, rebase, merge or cherry-pick without explicit owner approval.
 - At this checkpoint: `main` = `0339f608ea3055254128e7008210a1311838a14d`; `development` = `e6b70867d148b38d74e01a991060037eb10350fb`. Neither protected branch was modified. Only this feature branch's checkpoint documents are updated in the following commit.
 - Next: collect the named external approvals/evidence above, then produce an owner-approved integration plan for the diverged branch; rerun validation on the eventual integration candidate. No merge or release authorization is implied by these green CI results.
+
+
+## Ref reconciliation after checkpoint validation — 2026-12-30
+
+- Immediately before this documentation-only follow-up: feature HEAD `64e62ce995417fd48f7cc78ade2d6e671bc9af6e`; `development` HEAD `71474c5199dad18c916b2d58aeb24ba2025169f4`; `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`.
+- At that exact poll, feature vs `development` was **1,957 ahead / 2,477 behind**, status **diverged**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The earlier 1,956/2,475 snapshot predates parallel commits on `development`.
+- PR #180 remained open/unmerged, head `64e62ce995417fd48f7cc78ade2d6e671bc9af6e`, base `main`. No PR target, branch history or protected ref was changed.
+- This follow-up updates only the two checkpoint documents. Validated application code/test head remains `2063e531f8fe41009ebc138220190093392ad7f2`; no code behavior changed and no new test run is claimed for a documentation-only commit.
