@@ -482,7 +482,7 @@ class BranchOperationTransferTest extends TestCase
                 'order_item_id' => $purchaseItem,
                 'quantity' => '2.0000',
                 'traceability' => [[
-                    'raw_value' => '(01)00036000291452(10)LOT-IN-OTHER-WAREHOUSE(17)280229',
+                    'raw_value' => '(01)00036000291452(10)LOT-OTHER-WH(17)280229',
                     'quantity' => '2.0000',
                     'format' => 'GS1-128',
                 ]],
@@ -498,7 +498,7 @@ class BranchOperationTransferTest extends TestCase
         );
         $transferData['idempotency_key'] = 'branch-foreign-lot-transfer';
         $transferData['items'][0]['traceability'] = [[
-            'raw_value' => '(01)00036000291452(10)LOT-IN-OTHER-WAREHOUSE(17)280229',
+            'raw_value' => '(01)00036000291452(10)LOT-OTHER-WH(17)280229',
             'quantity' => '1.0000',
             'format' => 'GS1-128',
         ]];
@@ -572,12 +572,12 @@ class BranchOperationTransferTest extends TestCase
                 'quantity' => '3.0000',
                 'traceability' => [
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-SELECTED-THEN-SOLD(17)'.$earlyExpiry,
+                        'raw_value' => '(01)00036000291452(10)LOT-SELECTED-SOLD(17)'.$earlyExpiry,
                         'quantity' => '1.0000',
                         'format' => 'GS1-128',
                     ],
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-REMAINING-IN-STOCK(17)'.$lateExpiry,
+                        'raw_value' => '(01)00036000291452(10)LOT-REST-STOCK(17)'.$lateExpiry,
                         'quantity' => '2.0000',
                         'format' => 'GS1-128',
                     ],
@@ -594,7 +594,7 @@ class BranchOperationTransferTest extends TestCase
         );
         $transferData['idempotency_key'] = 'branch-stale-lot-transfer';
         $transferData['items'][0]['traceability'] = [[
-            'raw_value' => '(01)00036000291452(10)LOT-SELECTED-THEN-SOLD(17)'.$earlyExpiry,
+            'raw_value' => '(01)00036000291452(10)LOT-SELECTED-SOLD(17)'.$earlyExpiry,
             'quantity' => '1.0000',
             'format' => 'GS1-128',
         ]];
@@ -703,7 +703,7 @@ class BranchOperationTransferTest extends TestCase
                         'format' => 'GS1-128',
                     ],
                     [
-                        'raw_value' => '(01)00036000291452(10)LOT-REMAINING-AVAILABLE(17)'.$lateExpiry,
+                        'raw_value' => '(01)00036000291452(10)LOT-REST-AVAILABLE(17)'.$lateExpiry,
                         'quantity' => '2.0000',
                         'format' => 'GS1-128',
                     ],
