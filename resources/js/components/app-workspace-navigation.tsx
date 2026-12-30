@@ -27,7 +27,7 @@ import {
     Users,
     UserRound,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type MouseEvent } from 'react';
 
 import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
 import {
@@ -158,6 +158,7 @@ export function AppWorkspaceNavigation({
     }>().props;
     const locale = normalizeLocale(localePreference);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
+    const branchGuideDialogId = useId();
     const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<
         number | null
     >(null);
@@ -581,6 +582,11 @@ export function AppWorkspaceNavigation({
                                                 ? branchGuideOpen
                                                 : undefined
                                         }
+                                        aria-controls={
+                                            needsBranchSetup(item)
+                                                ? branchGuideDialogId
+                                                : undefined
+                                        }
                                     >
                                         <Icon
                                             aria-hidden="true"
@@ -928,6 +934,7 @@ export function AppWorkspaceNavigation({
                                                     aria-label={item.title}
                                                     aria-haspopup="dialog"
                                                     aria-expanded={branchGuideOpen}
+                                                    aria-controls={branchGuideDialogId}
                                                     tabIndex={expanded ? 0 : -1}
                                                     title={item.title}
                                                 >
@@ -1026,6 +1033,7 @@ export function AppWorkspaceNavigation({
             <WorkspaceBranchSetupDialog
                 open={branchGuideOpen}
                 onOpenChange={setBranchGuideOpen}
+                dialogId={branchGuideDialogId}
                 workspace={activeWorkspace}
             />
         </>
