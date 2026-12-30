@@ -648,13 +648,9 @@ await test('UX131 keyboard acceptance resolves associated labels and requires ac
         ),
     );
     assert.ok(
-        browserHarness.includes(
-            'keyboardInventory.accessible_name_issues',
-        ),
+        browserHarness.includes('keyboardInventory.accessible_name_issues'),
     );
-    assert.ok(
-        browserHarness.includes("element.querySelectorAll('svg title')"),
-    );
+    assert.ok(browserHarness.includes("element.querySelectorAll('svg title')"));
     assert.ok(
         browserHarness.includes(
             "requestUrl.hostname === 'fonts.googleapis.com'",

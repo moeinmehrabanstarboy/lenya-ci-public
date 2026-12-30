@@ -235,9 +235,7 @@ async function collectKeyboardEvidence() {
                 .join(' ')
                 .trim();
             const inputValue =
-                element instanceof HTMLInputElement
-                    ? element.value.trim()
-                    : '';
+                element instanceof HTMLInputElement ? element.value.trim() : '';
 
             return (
                 labelledBy ||
@@ -490,7 +488,8 @@ async function collectKeyboardEvidence() {
 
     return {
         focusable_candidates: focusableCount,
-        interactive_name_candidates: keyboardInventory.interactive_name_candidates,
+        interactive_name_candidates:
+            keyboardInventory.interactive_name_candidates,
         accessible_name_issues: keyboardInventory.accessible_name_issues,
         checked_tab_stops: targets.length,
         max_tab_stops: maxTabStops,
