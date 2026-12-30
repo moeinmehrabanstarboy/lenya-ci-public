@@ -7440,23 +7440,37 @@ final class WorkspaceIndustryWorkflowService
             ]);
         }
 
+        // Load and lock branch memberships once instead of issuing a full
+        // membership scan for every attendance entry in a high-capacity booking.
+        $membershipsByReference = [];
+        $membershipRows = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('domain_key', 'sports_facility')
+            ->where('record_type', 'membership')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['status', 'details']);
+
+        foreach ($membershipRows as $membershipRow) {
+            $reference = Str::lower(trim((string) ($membershipRow->details['member_reference'] ?? '')));
+
+            if ($reference !== '' && ! array_key_exists($reference, $membershipsByReference)) {
+                $membershipsByReference[$reference] = $membershipRow;
+            }
+        }
+
         foreach ($entries as $entry) {
             $entryDetails = is_array($entry->details) ? $entry->details : [];
             $memberReference = trim((string) ($entryDetails['member_reference'] ?? ''));
             $attendanceDate = isset($entryDetails['attendance_date'])
                 ? CarbonImmutable::parse((string) $entryDetails['attendance_date'])->toDateString()
                 : null;
-            $membership = IndustryWorkflowItem::query()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->getKey())
-                ->where('domain_key', 'sports_facility')
-                ->where('record_type', 'membership')
-                ->lockForUpdate()
-                ->get(['status', 'details'])
-                ->first(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
-                    === Str::lower($memberReference)
-                );
+            $membershipReference = Str::lower(trim($memberReference));
+            $membership = $membershipReference === ''
+                ? null
+                : ($membershipsByReference[$membershipReference] ?? null);
 
             $membershipDetails = is_array($membership?->details) ? $membership->details : [];
             $membershipStart = isset($membershipDetails['start_date'])

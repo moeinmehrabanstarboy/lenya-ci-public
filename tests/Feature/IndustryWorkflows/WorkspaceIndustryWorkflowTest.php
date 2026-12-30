@@ -4230,6 +4230,39 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNull($attendance->contact_phone);
         $this->assertSame('SPORT-ATTENDANCE-MEMBER-001', $attendance->details['member_reference']);
 
+        $secondMembership = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت دوم',
+            'idempotency_key' => 'industry.sports-attendance.member-second.0001',
+            'details' => [
+                'plan_name' => 'عضویت ورزشی',
+                'start_date' => '2027-01-01',
+                'end_date' => '2027-12-31',
+                'member_reference' => 'SPORT-ATTENDANCE-MEMBER-003',
+            ],
+        ]);
+        $secondActiveMembership = $service->transition(
+            $workspace,
+            $branch,
+            $secondMembership,
+            $owner,
+            'active',
+            1,
+            'industry.sports-attendance.member-second-active.0001',
+        );
+        $this->assertSame('active', $secondActiveMembership->status);
+
+        $secondAttendance = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'attendance_entry',
+            'idempotency_key' => 'industry.sports-attendance.entry-second.0001',
+            'details' => [
+                ...$attendanceData['details'],
+                'member_reference' => 'SPORT-ATTENDANCE-MEMBER-003',
+                'attendance_result' => 'late',
+            ],
+        ]);
+        $this->assertSame('recorded', $secondAttendance->status);
+
         try {
             $service->create($workspace, $branch, $owner, [
                 ...$attendanceData,
@@ -4358,7 +4391,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertStringContainsString('SPORT-ATTENDANCE-BOOKING-001', $csv);
         $this->assertStringContainsString('2027-01-20', $csv);
         $this->assertStringContainsString('present', $csv);
+        $this->assertStringContainsString('late', $csv);
         $this->assertStringNotContainsString('SPORT-ATTENDANCE-MEMBER-001', $csv);
+        $this->assertStringNotContainsString('SPORT-ATTENDANCE-MEMBER-003', $csv);
         $this->assertStringNotContainsString('+989120000000', $csv);
 
         $suspendedMembership = $service->transition(
@@ -4397,6 +4432,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $this->assertSame('active', $reactivatedMembership->status);
 
+        $membershipLookupCount = 0;
+        $observeMembershipLookups = true;
+        DB::listen(static function ($query) use (&$membershipLookupCount, &$observeMembershipLookups): void {
+            if (
+                ! $observeMembershipLookups
+                || ! str_contains($query->sql, 'industry_workflow_items')
+                || ! in_array('sports_facility', $query->bindings, true)
+                || ! in_array('membership', $query->bindings, true)
+            ) {
+                return;
+            }
+
+            $membershipLookupCount++;
+        });
+
         $completedBooking = $service->transition(
             $workspace,
             $branch,
@@ -4406,6 +4456,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             3,
             'industry.sports-attendance.booking-completed.0001',
         );
+        $observeMembershipLookups = false;
+        $this->assertSame(1, $membershipLookupCount, 'Membership records should be loaded once per booking completion.');
         $this->assertSame('completed', $completedBooking->status);
     }
 

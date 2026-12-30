@@ -601,3 +601,6 @@ Release acceptance remains open for owner WAMP/browser RTL and responsive review
 | Scenario | Required behavior | Regression |
 |---|---|---|
 | A recorded attendance entry's membership is suspended or cancelled before the booking is completed | Completion revalidates the same-branch membership status and validity dates; only active or date-valid expired memberships are accepted. Reactivation allows the checked-in booking to complete. | test_sports_member_attendance_is_branch_booking_and_membership_scoped_and_privacy_safe |
+
+
+| High-capacity sports booking completion | Resolve and lock same-branch memberships once per booking, then validate each attendance reference/status/date against that snapshot; do not rescan all memberships per attendance row. | test_sports_member_attendance_is_branch_booking_and_membership_scoped_and_privacy_safe |
