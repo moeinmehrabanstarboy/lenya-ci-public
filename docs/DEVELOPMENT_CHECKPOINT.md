@@ -12912,3 +12912,16 @@ NaN
 - Exact source-head Security Audit run `52828153455`: **success**.
 - Exact source-head Operations MySQL run `52828153377`: MySQL 8.4 migrations **success**; complete Laravel suite still **in progress**.
 - Exact source-head Tests run `52828153344`: **pending** with no job allocated at the latest poll. No completion or pass is claimed.
+
+
+## Workspace selector moved to the primary navigation — 2026-12-30
+
+- Follow-up branch: `feature/page-context-action-dropdowns`; latest code/test commit: `ae2ad5222e39fcf055449eb5c2525a48d64ac13c`.
+- Moved the existing `WorkspaceSwitcher` instance from the page-context row into the primary `.lenya-app-nav-main` controls, beside notifications and tenant/account controls. Its original `id="active-workspace"`, POST switch route, accessible label/help text and options remain unchanged.
+- Removed the duplicated `lenya-nav-active-workspace` name badge from both page-header and breadcrumb-only context rows. Removed the now-unused badge/dot CSS.
+- Added a compact responsive width for the selector; on very narrow phones the brand text is hidden and control spacing is tightened so the row remains within the viewport.
+- Regression coverage verifies the selector appears exactly once in the primary navbar, is absent from the context row, the duplicate label is removed, and small-screen styles are present.
+- Files changed in this follow-up: `resources/js/components/app-top-navigation.tsx`, `resources/css/app-navigation.css`, `tests/Frontend/DesignSystem/page-context-header.test.mjs`.
+- Exact current-head GitHub Actions at checkpoint preparation: Tests run `52833857275` **pending**; Security Audit run `52833857315` **queued**; Operations MySQL run `52833857222` **pending/queued**. No final CI pass claimed.
+- An earlier full-suite run at implementation SHA `0f15314dd89f1716d74254e028e1f7330021cdd6` failed in unrelated Financial settlement/FX and bank reconciliation/cheque tests, outside this feature's changed code. The latest exact-head runs must be used for final validation.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was made.

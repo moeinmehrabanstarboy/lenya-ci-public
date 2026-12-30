@@ -100,3 +100,20 @@ Integrate simplified payroll onboarding, automatic employee and contract identif
 - The latest development commit changes only `docs/DEVELOPMENT_CHECKPOINT.md`. Across both branch deltas, the only overlapping path is this shared root checkpoint file; the feature's implementation files do not overlap with the changes from development.
 - Treat the shared root checkpoint as a documentation-only reconciliation point in any future explicitly authorized integration. The scoped checkpoint in `docs/page-context-action-dropdowns/DEVELOPMENT_CHECKPOINT.md` is the authoritative recovery record for this branch.
 - No PR or merge was opened/performed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Follow-up: move workspace selection into the primary navbar — 2026-12-30
+
+- Starting branch head for this follow-up: `6ed8da81857676cf05de03d008f3e60673a874b9`; implementation base is the existing `feature/page-context-action-dropdowns` feature work.
+- Rechecked current repository refs and checkpoint before implementation. Latest observed `development`: `d0454947999f2801133e11a286a5ca024f7c3325`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. No sync/rebase/merge was performed.
+- Moved the single existing `WorkspaceSwitcher` instance to `.lenya-app-nav-main`, adjacent to notification, tenant and user controls. The existing select ID, options, labels, POST route and switching state remain preserved.
+- Removed both duplicate active-workspace name/live-dot badges from the page-context and breadcrumb-only context rows. Removed the now-unused CSS selectors.
+- Added responsive top-bar sizing, including a narrower selector and reduced control spacing on small phone widths; the brand name is hidden below 480px while its icon remains visible.
+- Added regression assertions for exactly one switcher in the primary navbar, no switcher/badge in the context row, and compact phone-width behavior.
+- Files changed in this follow-up: `resources/js/components/app-top-navigation.tsx`, `resources/css/app-navigation.css`, `tests/Frontend/DesignSystem/page-context-header.test.mjs`.
+- Implementation commits: `3751b49b680c705faba283d357a7d3fd34921a69` (relocate switcher/remove duplicate labels), `6e57175f740306f29bff236e6fd43a45ef7b2f76` (top-bar sizing), `fff7338ea2fbf396cc2d57e9ebb66d3aa59316f2` (primary-nav contract), `b462a5c335b088cdd551ee6258f46bba03ce804d` (small-screen sizing), `51b9f44df48fc2c4e96a02c9359504f685e92af4` and `ae2ad5222e39fcf055449eb5c2525a48d64ac13c` (responsive contract and regex correction).
+- Current branch head before checkpoint commit: `ae2ad5222e39fcf055449eb5c2525a48d64ac13c`.
+- Exact-head workflows: Tests run `52833857275` **pending**; Security Audit run `52833857315` **queued**; Operations MySQL run `52833857222` **pending/queued**. No final pass is claimed yet.
+- Earlier workflow failures on SHA `0f15314dd89f1716d74254e028e1f7330021cdd6` were in unrelated Finance tests: settlement snapshot undefined variable / FX revision validation and bank reconciliation/cheque tests. No failures have yet been observed in the feature-specific frontend contract, but the final exact-head run is still pending.
+- Manual WAMP/browser validation is not available in this GitHub editing session.
+- No PR or merge. `main` remains untouched.
