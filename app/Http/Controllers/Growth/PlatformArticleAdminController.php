@@ -142,7 +142,7 @@ final class PlatformArticleAdminController extends Controller
                         || $fileSize < 1
                         || ! in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)
                     ) {
-                        throw new \Illuminate\Validation\ValidationException::withMessages([
+                        throw \Illuminate\Validation\ValidationException::withMessages([
                             $errorKey => 'تصویر نامعتبر است یا قالب آن پشتیبانی نمی‌شود.',
                         ]);
                     }
