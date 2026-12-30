@@ -85,6 +85,8 @@ jobs:
                   tests/Frontend/DesignSystem/contextual-help.test.mjs
                   tests/Frontend/DesignSystem/lenya-design-system.test.mjs
                   tests/Frontend/DesignSystem/theme-palette.test.mjs
+                  tests/Frontend/DesignSystem/ui-page-inventory.test.mjs
+                  scripts/qa/export-ux131-page-fixtures.mjs
                   LENYA_UX_FORMAT_FILES
                       } | sort -u
                   )
