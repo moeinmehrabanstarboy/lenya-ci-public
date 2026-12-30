@@ -2100,7 +2100,7 @@ export function AppTopNavigation({
                             className="lenya-app-nav-context-start min-w-0"
                             dir={direction}
                         >
-                            <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
+                            <div className="flex min-w-0 flex-wrap items-center justify-start gap-3">
                                 {activeWorkspace && (
                                     <span
                                         className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
