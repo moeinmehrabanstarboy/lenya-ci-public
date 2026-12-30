@@ -15,6 +15,7 @@ on:
     branches:
       - feature/pinned-dashboard-navigation-loading
       - feature/settings-experience-polish
+      - feature/lenya-club-liquid-glass-entry
       - development
     paths:
       - 'resources/js/pages/dashboard.tsx'
@@ -69,7 +70,7 @@ jobs:
         run: npm ci
 
       - name: Format scoped frontend files on this feature branch
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/pinned-dashboard-navigation-loading' || github.ref == 'refs/heads/feature/settings-experience-polish')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/pinned-dashboard-navigation-loading' || github.ref == 'refs/heads/feature/settings-experience-polish' || github.ref == 'refs/heads/feature/lenya-club-liquid-glass-entry')
         run: |
           set -euo pipefail
 
@@ -77,8 +78,13 @@ jobs:
             resources/js/pages/dashboard.tsx
             resources/js/pages/features/index.tsx
             resources/js/lib/locale.ts
+            resources/js/components/app-top-navigation.tsx
+            resources/js/components/app-workspace-navigation.tsx
+            resources/js/components/app-mobile-navigation.tsx
+            resources/js/pages/club/index.tsx
             tests/Frontend/Dashboard/dashboard-localization.test.mjs
             tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
+            tests/Frontend/SPA/navigation-contract.test.mjs
           )
 
           # Only fast-forward past the checkpoint-only commits that may land
@@ -126,8 +132,13 @@ jobs:
             resources/js/pages/dashboard.tsx \
             resources/js/pages/features/index.tsx \
             resources/js/lib/locale.ts \
+            resources/js/components/app-top-navigation.tsx \
+            resources/js/components/app-workspace-navigation.tsx \
+            resources/js/components/app-mobile-navigation.tsx \
+            resources/js/pages/club/index.tsx \
             tests/Frontend/Dashboard/dashboard-localization.test.mjs \
-            tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
+            tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs \
+            tests/Frontend/SPA/navigation-contract.test.mjs
 
       - name: Run focused dashboard and feature discovery contracts
         run: node --test tests/Frontend/Dashboard/dashboard-localization.test.mjs tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
