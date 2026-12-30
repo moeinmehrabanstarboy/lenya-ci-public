@@ -12803,3 +12803,15 @@ NaN
 - Validation: pending; do not claim local tests/build/browser execution from this GitHub-only environment.
 - Integration boundary: feature branch only; no PR, merge, rebase, synchronization, or changes to `main` without a separate explicit owner instruction.
 - Next: switch the shared Persian date-field default to modal, strengthen the overlay's reduced-motion/focus behavior if needed, add targeted assertions, and update the dedicated checkpoint with exact results.
+
+
+## Implementation update — shared modal default (2026-12-30)
+
+- Branch: `feature/global-date-picker-modal`.
+- Updated `resources/js/components/ui/persian-date-picker.tsx`: both the internal Persian date field and the exported `PersianDateInput` now default to `calendarPresentation="modal"`. This automatically covers shared date and datetime fields, including payroll time entries, without adding route-specific overrides.
+- The existing portal stays mounted under `document.body` with a centered fixed backdrop, blur, modal role, Tab focus trap, Escape/outside-close handling, body scroll lock and trigger focus restoration.
+- Added reduced-motion transition handling; dismissal now closes immediately when the user requests reduced motion, avoiding reliance on a transition-end event that may not fire when transitions are disabled.
+- Updated `tests/Frontend/PersianCalendar/component-contract.test.mjs` to require modal defaults and reduced-motion handling while preserving the cheque fields' explicit modal assertions and the existing non-Persian native date input contract.
+- No payroll-specific date-picker override, form payload, ISO conversion, min/max validation, database behavior or route behavior was changed.
+- Validation: source-level edits complete; focused Node contract, formatter, TypeScript, production build and browser acceptance are not yet run in this GitHub-only environment.
+- Next: verify exact-branch Actions after this implementation commit and record actual results; perform WAMP browser acceptance for payroll time entries and another in-card date form.

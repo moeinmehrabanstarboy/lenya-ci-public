@@ -40,3 +40,11 @@
 - Only this task branch receives implementation commits.
 - Do not change, push to or merge into `main`.
 - Do not synchronize or merge into `development`; any later integration requires separate explicit authorization.
+
+## Implementation update (2026-12-30)
+
+- Implementation commit is being prepared on `feature/global-date-picker-modal` after the governance/checkpoint commit.
+- The shared date input now defaults to modal presentation; the popup is a fixed, body-level portal with a dimmed/blurred backdrop. The explicit presentation prop remains available for intentional future exceptions.
+- Reduced-motion users skip the close animation and the dialog closes immediately, while normal users retain the existing transition.
+- Focused contract assertions now verify both public and internal defaults and the reduced-motion close path.
+- Actual test/build/browser results remain pending; no pass is claimed.
