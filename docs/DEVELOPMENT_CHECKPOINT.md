@@ -12869,11 +12869,12 @@ NaN
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 
 
-## Financial reports table alignment — isolated fix (2026-12-30)
+## Financial reports table alignment — merged into development (2026-12-30)
 
-- Feature branch: `fix/financial-reports-table-centering`, created from development HEAD `7610524708cf1939cc6fa5001b429100ff51012e`.
-- Changed `resources/js/pages/workspaces/financial-reports/index.tsx`: the desktop category report table now uses centered text alignment for the complete table, including headers and body cells. RTL direction and column order remain unchanged; mobile cards are untouched.
-- Added a frontend regression assertion in `tests/Frontend/Financial/workspace-financial-report.test.mjs` for the centered table class and to reject the prior start-aligned class.
-- Commits: implementation `2aca25d8a06b4dc8e93265ea163ec417f76887d7`; regression test `46f13fd03aa1b311fbbef8775b105802ed680de8`.
-- Validation: not yet run in this environment; run the focused Node contract and Oxfmt check, then TypeScript/build if available. Manual WAMP/browser visual verification remains pending.
-- `development` remains at its starting HEAD; `main` remains untouched. No PR or merge was created.
+- Feature branch: `fix/financial-reports-table-centering`; PR #198: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/198 — merged.
+- Feature implementation commit: `2aca25d8a06b4dc8e93265ea163ec417f76887d7`; regression test commit: `46f13fd03aa1b311fbbef8775b105802ed680de8`; feature checkpoint commit: `604321dac2187867d455177a4c7f609328c7ebc1`.
+- Merge commit on `development`: `d97f76f8d2e5fcbe2a5ca3072463ebc625dad204` (normal merge commit; feature head verified as `604321dac2187867d455177a4c7f609328c7ebc1`).
+- Desktop financial report table headers and body cells are centered via `text-center`. RTL direction/column order and mobile cards are preserved.
+- Added a frontend regression assertion for the centered class and rejection of the previous `text-start` class.
+- Validation: no GitHub Actions check-runs were present for the feature head at merge time; focused Node test, Oxfmt, TypeScript/build and manual WAMP/browser verification remain unverified.
+- Verified after merge: `development` points to `d97f76f8d2e5fcbe2a5ca3072463ebc625dad204`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
