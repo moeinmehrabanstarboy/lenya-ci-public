@@ -316,7 +316,12 @@ export default function FinancialAnalyticsPage() {
                                 · {props.profitLoss.comparison.periodDays} روز
                             </p>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="مقایسه سود و زیان با دوره قبل؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[980px] text-sm">
                                 <thead>
                                     <tr className="border-b text-right">

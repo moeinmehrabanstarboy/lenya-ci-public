@@ -47,7 +47,15 @@ void test('activity graph renders accessible locale-aware five-level calendar co
     assert.match(component, /activityIntensityLabel/);
     assert.match(
         component,
-        /aria-label=\{translate\(locale, 'activity\.stats\.aria'\)\}/,
+        /className="uac-stats"\s+role="group"\s+aria-label=\{translate\(locale, 'activity\.stats\.aria'\)\}/,
+    );
+    assert.match(
+        css,
+        /\.uac-week-days\s*\{[\s\S]*?grid-template-rows:\s*repeat\(7, 24px\)/,
+    );
+    assert.match(
+        css,
+        /\.uac-day\s*\{[\s\S]*?width:\s*24px;[\s\S]*?height:\s*24px;/,
     );
     assert.match(
         component,

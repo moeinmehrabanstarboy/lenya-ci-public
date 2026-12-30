@@ -1160,7 +1160,12 @@ export default function DataExchangeIndex({
                                     exportForm.errors.columns ??
                                     exportValidation.errors.columns,
                                 )}
-                                aria-describedby="export-columns-error"
+                                aria-describedby={
+                                    exportForm.errors.columns ||
+                                    exportValidation.errors.columns
+                                        ? 'export-columns-error'
+                                        : undefined
+                                }
                                 className="space-y-2"
                             >
                                 <legend className="text-sm font-medium">

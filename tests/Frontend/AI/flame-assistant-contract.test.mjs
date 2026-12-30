@@ -130,6 +130,12 @@ void test('floating modal uses a persistent accessible portal and transitions wi
     assert.ok(panel.includes('if (!portalReady) return null;'));
     assert.ok(panel.includes("role={open ? 'dialog' : undefined}"));
     assert.ok(panel.includes('aria-modal={open ? true : undefined}'));
+    assert.ok(
+        panel.includes(
+            "aria-label={open ? 'پنل شناور Lenya AI' : undefined}",
+        ),
+    );
+    assert.doesNotMatch(panel, /aria-label="پنل شناور Lenya AI"/);
     assert.ok(panel.includes('aria-hidden={!open}'));
     assert.ok(panel.includes('inert={!open}'));
     assert.ok(panel.includes("data-open={open ? 'true' : 'false'}"));

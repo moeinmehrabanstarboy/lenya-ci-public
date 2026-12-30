@@ -37,6 +37,10 @@ const dashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/dashboard.tsx'),
     'utf8',
 );
+const dataExchangePage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/data-exchange/index.tsx'),
+    'utf8',
+);
 const growthPlans = readFileSync(
     fromRoot('../../../resources/js/pages/admin/growth/plans/index.tsx'),
     'utf8',
@@ -624,4 +628,13 @@ void test('authentication brand link accessible name contains its visible brand 
         accessibleName.includes('Lenya'),
         'The authentication brand link accessible name must include its visible Lenya text.',
     );
+});
+
+
+void test('optional export errors never describe a missing fieldset element', () => {
+    assert.match(
+        dataExchangePage,
+        /aria-describedby=\{[\s\S]*?exportForm\.errors\.columns[\s\S]*?exportValidation\.errors\.columns[\s\S]*?\?\s*'export-columns-error'\s*:\s*undefined[\s\S]*?\}/,
+    );
+    assert.ok(dataExchangePage.includes('id="export-columns-error"'));
 });

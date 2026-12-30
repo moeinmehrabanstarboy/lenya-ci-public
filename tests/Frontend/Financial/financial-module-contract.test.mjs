@@ -374,3 +374,21 @@ await test('purchase return offers a supplier credit note against a matching pos
     assert.ok(page.includes('purchase_return_credit_note_payable_'));
     assert.ok(page.includes('supplier_credit_note_payable_id'));
     assert.ok(page.includes('supplierPayables.some'));
+
+void test('wide finance tables expose named keyboard-scrollable regions', () => {
+    const bankReconciliation = read(
+        'resources/js/pages/workspaces/bank-reconciliation/index.tsx',
+    );
+    const financialAnalytics = read(
+        'resources/js/pages/workspaces/financial-analytics/index.tsx',
+    );
+
+    assert.match(
+        bankReconciliation,
+        /role="region"\s+aria-label="سوابق دوره‌های بسته‌شده؛ پیمایش افقی"\s+tabIndex=\{0\}/,
+    );
+    assert.match(
+        financialAnalytics,
+        /role="region"\s+aria-label="مقایسه سود و زیان با دوره قبل؛ پیمایش افقی"\s+tabIndex=\{0\}/,
+    );
+});

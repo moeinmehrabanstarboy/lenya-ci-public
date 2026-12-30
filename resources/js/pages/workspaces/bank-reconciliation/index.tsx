@@ -814,7 +814,12 @@ export default function BankReconciliationPage() {
                             هنوز دوره‌ای برای این حساب‌ها بسته نشده است.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="سوابق دوره‌های بسته‌شده؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[980px] text-sm">
                                 <thead>
                                     <tr className="border-b text-right">

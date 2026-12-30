@@ -164,3 +164,15 @@ void test('personal dashboard layout is persisted per account with keyboard alte
         'dashboard layout widget labels must exist in all supported locales',
     );
 });
+
+
+void test('achievement controls keep visible text in their accessible name', () => {
+    const start = dashboard.indexOf('className="dashboard-achievement"');
+    const end = dashboard.indexOf('</button>', start);
+    assert.ok(start >= 0 && end > start);
+
+    const control = dashboard.slice(start, end);
+    assert.match(control, /<strong>\{achievement\.title\}<\/strong>/);
+    assert.match(control, /aria-pressed=/);
+    assert.doesNotMatch(control, /aria-label=/);
+});

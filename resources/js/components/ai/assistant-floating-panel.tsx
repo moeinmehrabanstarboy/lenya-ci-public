@@ -105,7 +105,7 @@ export default function AssistantFloatingPanel({
             data-open={open ? 'true' : 'false'}
             role={open ? 'dialog' : undefined}
             aria-modal={open ? true : undefined}
-            aria-label="پنل شناور Lenya AI"
+            aria-label={open ? 'پنل شناور Lenya AI' : undefined}
             tabIndex={open ? -1 : undefined}
             onClick={(event) => {
                 if (event.target === event.currentTarget) onClose();

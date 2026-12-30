@@ -410,11 +410,6 @@ function PersonalProfileCard({
                                         achievement.description ||
                                         achievement.title
                                     }
-                                    aria-label={translate(
-                                        locale,
-                                        'dashboard.achievements.award',
-                                        { title: achievement.title },
-                                    )}
                                     aria-pressed={
                                         selectedAchievementId === achievement.id
                                     }

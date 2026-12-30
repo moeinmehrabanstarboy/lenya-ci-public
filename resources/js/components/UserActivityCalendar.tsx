@@ -527,6 +527,7 @@ export default function UserActivityCalendar({
 
             <div
                 className="uac-stats"
+                role="group"
                 aria-label={translate(locale, 'activity.stats.aria')}
             >
                 <div className="uac-stat">
