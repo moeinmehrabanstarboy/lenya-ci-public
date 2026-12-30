@@ -120,6 +120,19 @@ final class IndustryWorkflowCatalog
                             'attendance_reference' => ['label' => 'مرجع حضور ثبت‌شده', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                         ],
                     ],
+                    'attendance_entry' => [
+                        'label' => 'ثبت حضور عضو',
+                        'initial_status' => 'recorded',
+                        'statuses' => ['recorded' => 'ثبت شده'],
+                        'transitions' => ['recorded' => []],
+                        'fields' => [
+                            'booking_reference' => ['label' => 'مرجع رزرو یا برنامه', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'member_reference' => ['label' => 'شناسه عضویت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'attendance_date' => ['label' => 'تاریخ حضور', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
+                            'attendance_result' => ['label' => 'وضعیت حضور', 'type' => 'select', 'required' => true, 'option_labels' => ['present' => 'حاضر', 'late' => 'با تأخیر'], 'options' => ['present', 'late'], 'rules' => ['required', 'string', 'in:present,late']],
+                        ],
+                    ],
+
                 ],
             ],
             'medical_practice' => [
@@ -863,15 +876,21 @@ final class IndustryWorkflowCatalog
     {
         $record = self::forRecordType($domain, $recordType);
         $rules = [
-            'title' => $domain === 'medical_practice'
-                ? ['prohibited']
-                : ['required', 'string', 'max:180'],
-            'contact_name' => $domain === 'medical_practice'
-                ? ['prohibited']
-                : ['nullable', 'string', 'max:180'],
-            'contact_phone' => $domain === 'medical_practice'
-                ? ['prohibited']
-                : ['nullable', 'string', 'max:40'],
+            'title' => (
+                $domain === 'medical_practice'
+                || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
+                || ($domain === 'auto_service' && in_array($recordType, ['part_request', 'labor_entry'], true))
+            ) ? ['prohibited'] : ['required', 'string', 'max:180'],
+            'contact_name' => (
+                $domain === 'medical_practice'
+                || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
+                || ($domain === 'auto_service' && in_array($recordType, ['part_request', 'labor_entry'], true))
+            ) ? ['prohibited'] : ['nullable', 'string', 'max:180'],
+            'contact_phone' => (
+                $domain === 'medical_practice'
+                || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
+                || ($domain === 'auto_service' && in_array($recordType, ['part_request', 'labor_entry'], true))
+            ) ? ['prohibited'] : ['nullable', 'string', 'max:40'],
             'scheduled_at' => ['nullable', 'date'],
             'due_on' => ['nullable', 'date'],
             'quantity' => $domain === 'currency_exchange'

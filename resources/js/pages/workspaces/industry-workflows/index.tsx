@@ -557,6 +557,7 @@ export default function IndustryWorkflowsIndex({
             ) ?? firstRecordType,
         [definition.recordTypes, firstRecordType, recordType],
     );
+    const isSportsAttendanceEntry = definition.key === 'sports_facility' && selectedRecordType?.key === 'attendance_entry';
     const form = useForm<WorkflowForm>({
         record_type: recordType,
         title: '',
@@ -584,6 +585,11 @@ export default function IndustryWorkflowsIndex({
         setRecordType(value);
         form.setData('record_type', value);
         form.setData('details', {});
+        if (definition.key === 'sports_facility' && value === 'attendance_entry') {
+            form.setData('title', '');
+            form.setData('contact_name', '');
+            form.setData('contact_phone', '');
+        }
         form.clearErrors();
     }
 
@@ -880,16 +886,14 @@ export default function IndustryWorkflowsIndex({
                                         )}
                                     </select>
                                 </Field>
-                                {definition.privacyMode ===
-                                'administrative_only' ? (
+                                {definition.privacyMode === 'administrative_only' || isSportsAttendanceEntry ? (
                                     <div
                                         className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm leading-6 text-muted-foreground"
                                         role="note"
                                     >
-                                        عنوان این نوبت به‌صورت خودکار «نوبت
-                                        اداری» ثبت می‌شود. نام، شماره تماس، تشخیص
-                                        و یادداشت بالینی را در این گردش‌کار وارد
-                                        نکنید.
+                                        {isSportsAttendanceEntry
+                                            ? 'عنوان ثبت حضور به‌صورت خودکار ثبت می‌شود؛ نام و شماره تماس عضو در این گردش‌کار ذخیره نمی‌شود.'
+                                            : 'عنوان این نوبت به‌صورت خودکار «نوبت اداری» ثبت می‌شود. نام، شماره تماس، تشخیص و یادداشت بالینی را در این گردش‌کار وارد نکنید.'}
                                     </div>
                                 ) : (
                                     <Field
@@ -912,8 +916,7 @@ export default function IndustryWorkflowsIndex({
                                         />
                                     </Field>
                                 )}
-                                {definition.privacyMode !==
-                                    'administrative_only' && (
+                                {definition.privacyMode !== 'administrative_only' && !isSportsAttendanceEntry && (
                                     <>
                                         <Field
                                             id="workflow-contact-name"
