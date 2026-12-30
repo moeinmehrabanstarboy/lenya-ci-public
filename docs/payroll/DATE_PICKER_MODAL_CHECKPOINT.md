@@ -68,3 +68,14 @@
 - `main` remained `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - No PR was opened, and no merge/integration was performed.
 - Next: verify exact-head Tests and Operations MySQL results, then perform manual WAMP checks on payroll time entries and another card-contained date field.
+
+
+## Final branch comparison refresh (2026-12-30)
+
+- Latest feature source/test commit: `464119dfbd20e1dd830366a5a8c4afabbd90a120`; checkpoint-only updates follow it.
+- Latest `development` HEAD observed: `d392fdea56daa8bd104a84f2e6c0fdd006802cd5`.
+- GitHub compare is diverged: four feature-only commits ahead and four development commits behind at this snapshot.
+- Latest development commit contains ledger and payroll index changes, separate from the date-picker source/test changes.
+- Branch was deliberately not synchronized, rebased or merged. No merge/PR is authorized by this task request.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+- CI on the exact source/test commit: Security Audit success; Tests pending; Operations MySQL in progress at last poll. Local Node, formatter, TypeScript, production build and browser acceptance remain outstanding.
