@@ -143,7 +143,9 @@ class GrowthMediaController extends Controller
                 }
             }, 3);
         } catch (Throwable $exception) {
-            if ($storedPaths !== []) Storage::disk('local')->delete($storedPaths);
+            if ($storedPaths !== []) {
+                Storage::disk('local')->delete($storedPaths);
+            }
             throw $exception;
         }
 
