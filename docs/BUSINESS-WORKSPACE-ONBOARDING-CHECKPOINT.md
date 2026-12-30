@@ -34,3 +34,14 @@
 2. Verify first viewport, search results, keyboard operation and the optional pack disclosure.
 3. Verify sidebar stability at desktop widths and mobile navigation behavior.
 4. Keep the branch independent until explicitly instructed; do not merge into `development` or touch `main`.
+
+
+## Final source audit — 2026-12-30
+
+- Feature branch tip immediately before this checkpoint refresh: `b9463500a489f5b331d474d8c195a82fe2ff2fa6`; the preceding implementation/test commit is `5a026fb8ae9a021578a20f02384cc0820a50b3e6`.
+- Static source review: 19/19 targeted invariants confirmed, including 73 catalog definitions retained, all popular shortcut IDs resolving, four-step mapping, three optional panels, first-paint disclosure state, stable expanded/collapsed sidebar columns, scrollbar reservation, accessibility state, and test registration.
+- These are source-level checks only. The Node frontend suite, TypeScript, Oxfmt, production build, browser/Axe and local WAMP visual checks have not been executed here.
+- GitHub Actions workflow-runs and combined commit statuses queried for the pre-refresh branch tip returned no records; CI is therefore unverified, not passing.
+- Concurrent `development` has advanced by 30 commits since the base `6849ecd4b8138c518d2e2041ca75466e54de16c2`. Compare currently reports this feature as 13 commits ahead / 29 behind; the changed-path comparison has **zero overlapping files**. No merge, rebase or synchronization was attempted.
+- `main` remains identical to its starting SHA `0339f608ea3055254128e7008210a1311838a14d`.
+- No pull request was created. Keep this branch independent until explicit integration authorization.
