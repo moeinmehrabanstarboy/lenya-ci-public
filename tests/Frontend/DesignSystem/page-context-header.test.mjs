@@ -7,6 +7,8 @@ const root = process.cwd();
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
 const pageContext = read('resources/js/components/page-context-header.tsx');
+const appLogo = read('resources/js/components/app-logo.tsx');
+const userInfo = read('resources/js/components/user-info.tsx');
 const topNavigation = read('resources/js/components/app-top-navigation.tsx');
 const sidebarLayout = read('resources/js/layouts/app/app-sidebar-layout.tsx');
 const navigationCss = read('resources/css/app-navigation.css');
@@ -79,17 +81,29 @@ void test('the shared navbar reserves balanced start, centered title and end act
     assert.match(sidebarLayout, /<PageContextHeaderProvider>/);
     assert.match(topNavigation, /usePageContextHeader\(\)/);
     assert.match(topNavigation, /lenya-app-nav-context-inner--page/);
+    assert.match(topNavigation, /lenya-nav-page-actions-column/);
     assert.match(topNavigation, /lenya-nav-page-heading-title/);
-    assert.match(topNavigation, /lenya-nav-page-back/);
+    assert.match(topNavigation, /lenya-nav-page-back-column/);
     assert.match(topNavigation, /pageContextHeader\.actions/);
+    const actionsColumn = topNavigation.indexOf('lenya-nav-page-actions-column');
+    const headingColumn = topNavigation.indexOf('lenya-nav-page-heading min-w-0');
+    const backColumn = topNavigation.indexOf('lenya-nav-page-back-column');
+    assert.ok(actionsColumn >= 0 && actionsColumn < headingColumn && headingColumn < backColumn);
     assert.match(topNavigation, /breadcrumbs\.slice\(/);
     assert.match(topNavigation, /WorkspaceSwitcher/);
 });
 
 void test('compact context layout adapts to mobile and respects reduced-motion preferences', () => {
+    const contextLayout = navigationCss.slice(
+        navigationCss.lastIndexOf('/* Navigation shell polish:'),
+    );
     assert.match(
-        navigationCss,
-        /\.lenya-app-nav-context-inner--page\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*auto\)\s+minmax\(0,\s*1fr\)/,
+        contextLayout,
+        /grid-template-areas:\s*'actions heading back';[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
+    );
+    assert.match(
+        contextLayout,
+        /grid-template-areas:\s*'heading heading'\s+'actions back'/,
     );
     assert.match(navigationCss, /@media\s*\(max-width:\s*767px\)/);
     assert.match(
@@ -252,14 +266,26 @@ void test('the page-action panel keeps registered controls in one horizontal str
         navigationCss,
         /\.lenya-app-nav\s*\{[\s\S]*?position:\s*sticky;[\s\S]*?top:\s*0;/,
     );
+    const panelStyles = navigationCss.slice(
+        navigationCss.lastIndexOf('.lenya-page-actions-panel {'),
+    );
+    const panelInnerStyles = navigationCss.slice(
+        navigationCss.lastIndexOf('.lenya-page-actions-panel-inner {'),
+    );
+    assert.match(panelStyles, /position:\s*fixed/);
+    assert.match(panelStyles, /max-height:/);
+    assert.match(panelInnerStyles, /flex-flow:\s*row wrap/);
+    assert.match(panelInnerStyles, /overflow:\s*visible/);
     assert.match(
-        navigationCss,
-        /\.lenya-page-actions-panel-inner\s*\{[\s\S]*?flex-flow:\s*row nowrap;[\s\S]*?overflow-x:\s*auto;/,
+        pageActionDropdown,
+        /window\.addEventListener\('scroll', updatePanelPosition, true\)/,
     );
     assert.match(
-        navigationCss,
-        /\.lenya-page-actions-panel-inner\s*>\s*\.flex\s*\{[\s\S]*?flex-flow:\s*row nowrap !important;/,
+        pageActionDropdown,
+        /data-positioned=\{panelPosition \? 'true' : 'false'\}/,
     );
+    assert.match(pageActionDropdown, /aria-hidden=\{!isOpen \|\| !panelPosition\}/);
+    assert.match(pageActionDropdown, /triggerRect\.bottom - 1/);
     assert.match(
         navigationCss,
         /\.lenya-page-actions-panel\[data-open='true'\]\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?visibility:\s*visible;/,
@@ -332,4 +358,23 @@ void test('the main-navbar workspace selector is rendered only when a workspace 
     assert.ok(
         topNavigation.includes('lenya-app-nav-workspace-switcher min-w-0'),
     );
+});
+
+
+void test('top navbar brand and profile controls use the Lenya identity and avatar-only account menu', () => {
+    assert.match(appLogo, /className="lenya-app-logo-title">LENYA/);
+    assert.match(appLogo, /className="lenya-app-logo-subtitle">WORKSPACE OS/);
+    assert.doesNotMatch(appLogo, /usePage|\{name\}/);
+    assert.match(topNavigation, /href="\/dashboard"/);
+    assert.match(topNavigation, /aria-label=\{auth\.user\.name\}/);
+    const profileIndex = topNavigation.indexOf('className="lenya-nav-user');
+    const notificationIndex = topNavigation.indexOf('<NotificationCenter />');
+    assert.ok(profileIndex >= 0 && notificationIndex > profileIndex);
+    const profileTrigger = topNavigation.slice(
+        profileIndex,
+        topNavigation.indexOf('</DropdownMenuTrigger>', profileIndex),
+    );
+    assert.doesNotMatch(profileTrigger, /ChevronsUpDown/);
+    assert.match(userInfo, /AvatarFallback className="rounded-full/);
+    assert.match(navigationCss, /\.lenya-nav-user > \.grid\s*\{\s*display:\s*none/);
 });

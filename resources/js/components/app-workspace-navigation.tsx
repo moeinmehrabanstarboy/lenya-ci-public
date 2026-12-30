@@ -157,6 +157,14 @@ export function AppWorkspaceNavigation({
         } | null;
     }>().props;
     const locale = normalizeLocale(localePreference);
+    const sidebarToggleLabel =
+        locale === 'fa'
+            ? collapsed
+                ? 'بازکردن سایدبار'
+                : 'جمع‌کردن سایدبار'
+            : collapsed
+              ? 'Expand sidebar'
+              : 'Collapse sidebar';
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const branchGuideDialogId = useId();
     const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<
@@ -292,43 +300,23 @@ export function AppWorkspaceNavigation({
     return (
         <>
             <div className="lenya-workspace-sidebar-brand">
-                <div className="lenya-workspace-brand-lockup">
-                    <span
-                        className="lenya-workspace-brand-mark"
-                        aria-hidden="true"
-                    >
-                        <Layers3 />
-                    </span>
-                    {!collapsed && (
-                        <span className="lenya-workspace-brand-copy">
-                            <strong>LENYA</strong>
-                            <small>WORKSPACE OS</small>
-                        </span>
-                    )}
-                </div>
                 <button
                     type="button"
                     className="lenya-workspace-sidebar-toggle"
                     onClick={onToggleCollapsed}
-                    aria-label={translate(
-                        locale,
-                        collapsed
-                            ? 'navigation.openNavigation'
-                            : 'navigation.collapseNavigation',
-                    )}
+                    aria-label={sidebarToggleLabel}
                     aria-expanded={!collapsed}
-                    title={translate(
-                        locale,
-                        collapsed
-                            ? 'navigation.openNavigation'
-                            : 'navigation.collapseNavigation',
-                    )}
+                    data-collapsed={collapsed ? 'true' : 'false'}
+                    title={sidebarToggleLabel}
                 >
                     {collapsed ? (
                         <PanelRightOpen aria-hidden="true" />
                     ) : (
                         <PanelRightClose aria-hidden="true" />
                     )}
+                    <span className="lenya-workspace-sidebar-toggle-label">
+                        {sidebarToggleLabel}
+                    </span>
                 </button>
             </div>
 

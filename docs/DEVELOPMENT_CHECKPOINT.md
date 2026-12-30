@@ -13197,3 +13197,53 @@ NaN
 - Verified post-merge: PR #204 is closed and merged; `development` points to `58b6b4c626b5b18061f2498cde9777c09061073c`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - Next: refresh the MySQL workflow result and, once the known unrelated SQLite blockers are addressed separately, run frontend contracts, formatting, TypeScript and production build on the final development head.
 - No database reset, destructive action, force update, rebase, branch deletion or deployment occurred.
+
+
+## Navigation shell and page-context refinement — 2026-12-30
+
+- Work branch: `feature/lenya-navigation-shell-polish`.
+- Exact base: `a0209b2cfead161ba9cc145feda1906fb6666840` (latest `development` HEAD observed at branch creation).
+- Source baseline includes the dashboard workspace-filter merge and its documentation-only checkpoint refresh. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no changes or merges were made to it.
+- Rebuilt the shared page-context row into three equal physical columns: page actions and breadcrumbs at the left, centered page title/description in the middle, and back navigation at the right. Mobile uses a centered title row above the two balanced side columns.
+- Page actions now open as a viewport-clamped fixed panel. All action groups wrap instead of being clipped by the sticky header or overflowing the viewport; scroll/resize repositioning, Escape/outside-click handling, focus and hover behavior remain supported.
+- Moved contextual help to the physical right edge for both RTL and LTR.
+- Consolidated the app brand in the top navbar as `LENYA / WORKSPACE OS`; retained its dashboard link. Removed the duplicate sidebar logo lockup.
+- The account control now displays only a circular avatar while retaining its dropdown; notifications sit immediately beside it. The sidebar collapse/expand control now has an explicit label and stronger state feedback.
+- Added staggered sidebar item entrance and refined hover/active/toggle transitions, with reduced-motion support.
+- Regression coverage updated for the page-context columns, viewport-safe actions, contextual help placement, top-navbar identity/profile, and sidebar interaction.
+- Changed files:
+  - `resources/js/components/app-top-navigation.tsx`
+  - `resources/css/app-navigation.css`
+  - `resources/js/components/app-workspace-navigation.tsx`
+  - `resources/css/app-workspace-sidebar.css`
+  - `resources/js/components/contextual-help.tsx`
+  - `resources/js/components/app-logo.tsx`
+  - `resources/js/components/user-info.tsx`
+  - `resources/js/components/page-context-actions-dropdown.tsx`
+  - `tests/Frontend/DesignSystem/page-context-header.test.mjs`
+  - `tests/Frontend/DesignSystem/contextual-help.test.mjs`
+  - `tests/Frontend/SPA/navigation-contract.test.mjs`
+  - This checkpoint.
+- Validation at commit preparation: test/build/typecheck/browser validation has not yet been executed in this GitHub connector session; no passing result is claimed. Exact-head CI must be checked after the implementation commit.
+- Pending review: confirm all page-specific action groups wrap without hidden controls at desktop/mobile widths, inspect RTL/LTR alignment and the avatar/notification order, and verify collapse/expand keyboard and reduced-motion behavior.
+- Next: inspect exact-head CI and address only failures tied to this branch. Keep implementation isolated; no PR merge, deployment, database or destructive action.
+
+
+- Follow-up refinement on `099f4437c7b8a51d17678ab48943706915a863fd`: remove the pointer travel gap between the page-actions trigger and fixed panel, keep the unpositioned panel hidden from assistive technology, centralize the sidebar toggle label, and use valid flex alignment. Regression assertions cover the menu boundary and accessible visibility. Initial exact-head CI: dependency vulnerability audit passed; SQLite PHPUnit and MySQL 8.4 full suite were still running at this checkpoint refresh.
+
+
+## Latest branch pointer and CI verification snapshot — 2026-12-30
+
+- Latest implementation commit: `b9abe946bd7f97a92f03343f97ff38d964bc6903` (`fix(navigation): keep floating page actions reachable`).
+- Previous implementation commit: `099f4437c7b8a51d17678ab48943706915a863fd`.
+- Branch base remains `development` at `a0209b2cfead161ba9cc145feda1906fb6666840`; comparison reports this branch ahead by 2 commits and behind by 0.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no changes were made to it.
+- CI associated with implementation commit `099f4437c7b8a51d17678ab48943706915a863fd`:
+  - Dependency vulnerability audit: **success** (Composer and npm audit steps both passed).
+  - MySQL 8.4 migrations: **success**.
+  - MySQL migration rollback/reapply: **success**.
+  - MySQL full Laravel suite: **cancelled**; no full-suite pass is claimed.
+  - SQLite full PHPUnit suite: **in progress** at this checkpoint refresh; frontend contract, static-quality and production-build steps remained pending behind it.
+- The follow-up commit `b9abe946bd7f97a92f03343f97ff38d964bc6903` contains the pointer-gap/accessibility correction and sidebar label/alignment cleanup. No workflow run or combined status was returned for this exact head at the time of the snapshot, so CI does not yet validate the final branch head.
+- Next: refresh the SQLite job for `099f4437c7b8a51d17678ab48943706915a863fd`, then obtain validation for the final head `b9abe946bd7f97a92f03343f97ff38d964bc6903` (frontend contracts, formatting/type check and production build). Review RTL/LTR and narrow viewport behavior locally before any merge request.
+- No pull request or merge was created; the branch remains isolated.
