@@ -148,7 +148,9 @@ jobs:
                   if (! $started && $offset === $open && $value === '{') {
                       $started = true;
                   }
-                  if ($started && ! is_array($token)) {
+                  if ($started && is_array($token) && in_array($token[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
+                      $depth++;
+                  } elseif ($started && ! is_array($token)) {
                       if ($token === '{') {
                           $depth++;
                       } elseif ($token === '}') {
