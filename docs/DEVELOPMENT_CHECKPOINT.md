@@ -12252,3 +12252,17 @@ NaN
 - Tests workflow `52772882780`, Operations MySQL `52772882786`, UX 131-page browser acceptance `52772882727`, and Growth validation `52772882825` remain in progress/queued at the last observation. In the Tests workflow, live Qwen Persian and Assistant4 browser jobs were in progress; the full quality job was queued. In Operations MySQL, migrations and the Laravel test suite remain in progress. Growth validation's MySQL migrations/tests, backend tests and frontend build/types jobs remain in progress.
 - No complete test suite, type check, production build or browser acceptance result is claimed as passed yet.
 - NEXT: poll the exact-head runs above. If formatter changes are still required, apply them only on `development` after the formatter workflow's ref is reconciled; do not force-push or touch `main`.
+
+
+## Workspace sidebar scrollbar refinement — 2026-12-30
+
+- Work branch: `development`; base HEAD before this slice: `53c0d2baf30eca8ccf9fe99afc84fe90d7424ddd`.
+- Replaced the CSS that completely hid `.lenya-workspace-sidebar-nav` scrolling with a thin rounded native scrollbar, transparent track, semantic interactive-color gradient thumb, and restrained hover/focus/active feedback.
+- Scrollbar placement follows the locale-aware `dir={localeDirection(locale)}` on the workspace shell. In Persian RTL it appears on the left edge of the right-hand sidebar; LTR placement remains natural. No JavaScript scroll interception or reversed content direction was introduced.
+- Native scroll and contained overscroll remain unchanged; the existing `prefers-reduced-motion` override still disables smooth behavior and transitions.
+- Updated the SPA navigation contract to assert a visible thin scrollbar, WebKit thumb styling, and locale-aware direction instead of the old hidden-scrollbar behavior.
+- Implementation CSS commit: `00aa38e991f6d69d33400d5d7d9dc3ef222abc7d`; regression-test commit: `0bc5a7b83713272483d19a8f41b76777b739bfea`.
+- Files changed: `resources/css/app-workspace-sidebar.css`, `tests/Frontend/SPA/navigation-contract.test.mjs`, `docs/design-system/apple-hig/STATUS.md`, `docs/design-system/apple-hig/CHANGELOG.md`, and this checkpoint.
+- Validation: source-level changes and test assertions were checked against the exact current branch files. The Node frontend contract suite, TypeScript, build, and real-browser visual checks have not been executed in this environment; do not treat them as passing. Browser QA remains required for RTL/LTR, light/dark, expanded/collapsed desktop states and reduced-motion.
+- `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` before this work and remains outside the write target.
+- Next: inspect exact-HEAD CI after these commits, fix only evidence-backed failures, then verify the scrollbar on the owner's WAMP browser.
