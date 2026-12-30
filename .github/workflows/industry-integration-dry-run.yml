@@ -367,9 +367,32 @@ jobs:
               $source = '/tmp/feature-'.sha1($path).'.php';
               exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($path).' > '.escapeshellarg($source), $output, $code);
               if ($code !== 0 || !is_file($source)) throw new RuntimeException("Could not read feature source: ".$path);
-              mergeFile($path, $source);
+              if ($path === 'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php') {
+                  $developmentSource = '/tmp/development-'.sha1($path).'.php';
+                  exec('git show origin/development:'.escapeshellarg($path).' > '.escapeshellarg($developmentSource), $output, $code);
+                  if ($code !== 0 || !is_file($developmentSource)) throw new RuntimeException("Could not read development workflow tests.");
+                  $developmentMethods = methods(file_get_contents($developmentSource));
+                  $featureMethods = methods(file_get_contents($source));
+                  $missingDevelopmentMethods = array_diff_key($developmentMethods, $featureMethods);
+                  $expected = ['test_sports_attendance_entries_require_a_checked_in_booking_and_valid_same_branch_membership'];
+                  if (array_keys($missingDevelopmentMethods) !== $expected) {
+                      throw new RuntimeException("Unexpected development-only workflow tests: ".implode(', ', array_keys($missingDevelopmentMethods)));
+                  }
+                  $target = file_get_contents($source);
+                  $classClose = strrpos($target, chr(10)."}");
+                  if ($classClose === false) throw new RuntimeException("Feature test class closing brace not found.");
+                  $target = substr($target, 0, $classClose)."\\n\\n".$missingDevelopmentMethods[$expected[0]]."\\n".substr($target, $classClose);
+                  if (count(methods($target)) !== count($featureMethods) + 1) {
+                      throw new RuntimeException("Merged workflow test method count is inconsistent.");
+                  }
+                  file_put_contents($path, $target);
+              } else {
+                  mergeFile($path, $source);
+              }
               exec('git add '.escapeshellarg($path), $output, $code);
               if ($code !== 0) throw new RuntimeException("Could not stage merged source: ".$path);
+              exec('php -l '.escapeshellarg($path).' 2>&1', $lintOutput, $lintCode);
+              if ($lintCode !== 0) throw new RuntimeException("Merged PHP syntax failed for ".$path.": ".implode("\\n", $lintOutput));
           }
           $catalog = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
           exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($catalog).' > '.escapeshellarg($catalog), $output, $code);
