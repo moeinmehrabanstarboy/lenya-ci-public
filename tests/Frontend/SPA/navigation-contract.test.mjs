@@ -350,7 +350,7 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     );
     const workspaceScrollbarRule =
         workspaceSidebarStyles.match(
-            /\.lenya-workspace-sidebar-nav\s*\{([\s\S]*?)\n\}/,
+            /\/\* Refined native scrolling:[\s\S]*?\.lenya-workspace-sidebar-nav\s*\{([\s\S]*?)\n\}/,
         )?.[1] ?? '';
     assert.match(workspaceScrollbarRule, /scrollbar-width:\s*thin/);
     assert.match(workspaceScrollbarRule, /scrollbar-color:/);
