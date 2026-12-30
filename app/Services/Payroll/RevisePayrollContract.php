@@ -34,7 +34,7 @@ final class RevisePayrollContract
             'effective_on' => ['required', 'date_format:Y-m-d'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
             'contract_number' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9._\/-]+$/'],
-            'employment_type' => ['required', 'in:permanent,fixed_term,project,hourly,seasonal,internship'],
+            'employment_type' => ['required', 'in:permanent,part_time,fixed_term,project,hourly,seasonal,internship'],
             'job_title' => ['required', 'string', 'min:2', 'max:140'],
             'department_name' => ['nullable', 'string', 'max:140'],
             'ends_on' => ['nullable', 'date_format:Y-m-d', 'after:effective_on'],
