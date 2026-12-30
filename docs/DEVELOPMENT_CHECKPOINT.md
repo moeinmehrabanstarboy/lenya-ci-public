@@ -6227,3 +6227,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact `2c9c497` CI at checkpoint time: tests job `162908619859` and MySQL job `162908617243` in progress; one security audit succeeded and duplicate security audit remained in progress. Do not claim final suite success until exact-head workflows complete.
 - PR #180 remains open/unmerged and still targets `main`; feature vs `development` is diverged (1,855 ahead / 1,862 behind at capture). Neither protected branch was changed; no rebase, merge, cherry-pick, retarget or force-push occurred.
 - Detailed implementation, test run IDs and owner-gated external dependencies are in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
+
+
+## Financial-commercial continuation — 2026-12-30 (Stripe retry and CI repair)
+
+- Code/test HEAD: `cc08a41e155e5287beb52c7c1725d8f06b8a4177`. Stripe cancellation provider keys now use the latest immutable cancellation-cycle event ID, avoiding reuse of a prior cancel key after schedule → resume → schedule. A regression test asserts unique request keys across the three operations.
+- The previous exact-code-head SQLite run `52642831491` failed one test due to an undefined ledger baseline in `StoreVerticalRoutesTest.php`; the baseline is now captured before the final payment/reversal replay assertions. That previous MySQL run was cancelled; no pass is claimed.
+- Current exact code/test CI: tests run `52643551086` pending; MySQL run `52643550970` in progress at migrations; Security Audit `52643551034` succeeded (duplicate `52643559837` succeeded). Await final outcomes before calling validation complete.
+- Branch governance: feature vs `development` is diverged (1,860 ahead / 1,868 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`). PR #180 remains open/unmerged and still targets `main`. Observed `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; `development` HEAD `1386df6efdff3b1d33143aec1dee9ba3b4d8f514`. Neither protected branch was changed; no rebase, merge, cherry-pick, retarget or force-push was performed.
+- Detailed source/test paths and CI evidence are in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
