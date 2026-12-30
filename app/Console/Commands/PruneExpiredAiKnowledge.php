@@ -110,6 +110,7 @@ class PruneExpiredAiKnowledge extends Command
 
         return $failedCount > 0 ? self::FAILURE : self::SUCCESS;
     }
+
     private function hasSafeSourcePath(AiKnowledgeSource $source): bool
     {
         $path = (string) $source->storage_path;
@@ -128,5 +129,4 @@ class PruneExpiredAiKnowledge extends Command
             && ! str_contains($filename, '..')
             && ! str_contains($filename, '/');
     }
-
 }
