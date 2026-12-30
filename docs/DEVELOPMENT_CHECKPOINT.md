@@ -13474,3 +13474,27 @@ NaN
 - Prepared an integration merge commit with `development` as first parent and the feature head as second parent. All seven feature code/test/config paths are retained on top of the latest development tree.
 - The CI runs on source commit `d7ee33ac657bce376778f8fbc69f040303c7f676`: security audit success (`52849628878`); SQLite tests (`52849628913`) and MySQL tests (`52849628895`) in progress at the last poll. These runs precede the integration merge commit.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+
+### Required-field motion indicator — merged into development (2026-12-30)
+
+- Pull request [#207](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/207) was successfully merged at `2026-12-30T22:10:35Z`.
+- Merge commit: `8f5ebf46d866b2cc10162edbace7cea3a75feb87`.
+- Source branch: `feature/required-field-motion-indicator`; integration merge preserved the then-current `development` history and reconciled the shared Checkpoint file by retaining the latest development sections and appending the required-field records.
+- Delivered files:
+  - `resources/js/components/required-field-motion-indicators.tsx`
+  - `resources/css/required-field-motion.css`
+  - `resources/js/app.tsx`
+  - `resources/css/app.css`
+  - `resources/css/app-ui-system.css`
+  - `tests/Frontend/DesignSystem/required-field-motion.test.mjs`
+  - `package.json`
+  - This checkpoint.
+- CI snapshot immediately after merge:
+  - Tests on exact merge commit: run `52850298779`, **pending** at last poll.
+  - Development frontend formatter: run `52850298870`, **pending** at last poll.
+  - Security audit on pre-integration source refinement `d7ee33ac657bce376778f8fbc69f040303c7f676`: **success** (run `52849628878`); this is not the final merge-commit audit.
+  - Pre-merge MySQL run `52849628895` was **cancelled** after integration; no MySQL pass is claimed.
+  - The earlier full SQLite test run `52849628913` was still in progress at the last poll and targeted the pre-integration source commit `d7ee33...`.
+  - Local WAMP, frontend contract suite, TypeScript, production build and live browser acceptance have not been run in this connector session.
+- Latest development head at this checkpoint capture: `8f5ebf46d866b2cc10162edbace7cea3a75feb87`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
