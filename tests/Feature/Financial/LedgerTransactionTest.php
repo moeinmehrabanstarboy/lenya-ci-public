@@ -1234,6 +1234,23 @@ class LedgerTransactionTest extends TestCase
         }
     }
 
+    public function test_ledger_page_exposes_only_the_fixed_payroll_return_context(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.ledger.index', $workspace).'?return=payroll')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('returnToPayroll', true));
+
+        $this->get(route('workspaces.ledger.index', $workspace).'?return=https%3A%2F%2Fexample.com')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('returnToPayroll', false));
+    }
+
     public function test_ledger_page_exposes_tax_invoice_shortcut_permission_for_authorized_business_owner(): void
     {
         [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();

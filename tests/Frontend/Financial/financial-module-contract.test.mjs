@@ -472,3 +472,29 @@ void test('receivables aging table is a named keyboard-scrollable region', () =>
         /role="region"\s+aria-label="جدول سنی مطالبات به تفکیک ارز؛ پیمایش افقی"\s+tabIndex=\{0\}\s+className="overflow-x-auto"/,
     );
 });
+
+await test('payroll guides users to create a workspace-default cost center and return to personnel', () => {
+    const payroll = read('resources/js/pages/workspaces/payroll/index.tsx');
+    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/WorkspaceLedgerController.php',
+    );
+
+    assert.match(
+        payroll,
+        /!props\.costCenters\.some\(\s*\(item\)\s*=>\s*item\.branch_id\s*===\s*null\s*\)/,
+    );
+    assert.match(payroll, /ledger\?return=payroll#cost-centers/);
+    assert.match(ledger, /returnToPayroll: boolean/);
+    assert.match(ledger, /returnToPayroll \? '\?return=payroll'/);
+    assert.match(ledger, /payroll#payroll-section-people/);
+    assert.match(ledger, /بازگشت به ثبت پرسنل/);
+    assert.match(
+        controller,
+        /'returnToPayroll' => \$request->query\('return'\) === 'payroll'/,
+    );
+    assert.match(
+        controller,
+        /route\('workspaces\.ledger\.index', \$workspace\)\.\'?return=payroll#cost-centers'/,
+    );
+});

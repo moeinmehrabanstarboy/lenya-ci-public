@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\IndustryWorkflowEvent;
 use App\Models\IndustryWorkflowItem;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
@@ -13,6 +14,8 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
+use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -742,8 +745,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         foreach ($cases as [$profileId, $recordType, $key, $details]) {
             [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
-            $profile = \App\Support\Workspaces\WorkspaceProfileCatalog::find($profileId);
-            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+            $profile = WorkspaceProfileCatalog::find($profileId);
+            $definition = IndustryWorkflowCatalog::forProfile($profile);
 
             if ($profileId === 'commercial.insurance_agency' && $recordType === 'claim_case') {
                 $policy = $service->create($workspace, $branch, $owner, [
@@ -793,6 +796,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             }
 
             if ($profileId === 'commercial.distribution' && $recordType === 'delivery_stop') {
+                $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-REF-001');
                 $run = $service->create($workspace, $branch, $owner, [
                     'record_type' => 'delivery_run',
                     'title' => 'سری ارسال مرجع آزمون',
@@ -1274,6 +1278,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
         $service = app(WorkspaceIndustryWorkflowService::class);
+        $postedOrderId = $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-001');
+        $replacementOrderId = $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-002');
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
             'title' => 'سری ارسال محدود',
@@ -1309,6 +1315,45 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details.run_reference', $exception->errors());
         }
 
+        $missingOrder = $stop;
+        $missingOrder['idempotency_key'] = 'industry-workflow.delivery-stop-missing-order.0001';
+        $missingOrder['details']['order_reference'] = 'ORDER-DOES-NOT-EXIST';
+
+        try {
+            $service->create($workspace, $branch, $owner, $missingOrder);
+            $this->fail('A delivery stop must link to a real sales order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.order_reference', $exception->errors());
+        }
+
+        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-DRAFT-001', 'draft');
+        $draftOrder = $stop;
+        $draftOrder['idempotency_key'] = 'industry-workflow.delivery-stop-draft-order.0001';
+        $draftOrder['details']['order_reference'] = 'ORDER-DRAFT-001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $draftOrder);
+            $this->fail('A delivery stop cannot link to a draft sales order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.order_reference', $exception->errors());
+        }
+
+        $linkedOtherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه سفارش دیگر',
+            'code' => 'DISTORDERBR02',
+        ]);
+        $this->createDistributionSalesOrder($tenant, $workspace, $linkedOtherBranch, $owner, 'ORDER-OTHER-BRANCH-001');
+        $foreignOrder = $stop;
+        $foreignOrder['idempotency_key'] = 'industry-workflow.delivery-stop-other-branch-order.0001';
+        $foreignOrder['details']['order_reference'] = 'ORDER-OTHER-BRANCH-001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $foreignOrder);
+            $this->fail('A delivery stop cannot disclose or link to a sales order owned by another branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.order_reference', $exception->errors());
+        }
+
         $outOfRange = $stop;
         $outOfRange['idempotency_key'] = 'industry-workflow.delivery-stop-out-of-range.0001';
         $outOfRange['details']['stop_sequence'] = 2;
@@ -1322,6 +1367,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $createdStop = $service->create($workspace, $branch, $owner, $stop);
         $this->assertSame('pending', $createdStop->status);
+        $this->assertSame($postedOrderId, (int) $createdStop->linked_sales_order_id);
+
+        $relinkedStop = $service->updateDetails(
+            $workspace,
+            $branch,
+            $createdStop,
+            $owner,
+            ['order_reference' => 'ORDER-002'],
+            1,
+            'industry-workflow.delivery-stop-relink.0001',
+        );
+        $this->assertSame($replacementOrderId, (int) $relinkedStop->linked_sales_order_id);
 
         $duplicate = $stop;
         $duplicate['idempotency_key'] = 'industry-workflow.delivery-stop-duplicate.0001';
@@ -1348,13 +1405,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertDatabaseCount('industry_workflow_items', 2);
-        $this->assertDatabaseCount('industry_workflow_events', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
     }
 
     public function test_distribution_run_requires_complete_stop_set_before_dispatch_and_resolution_before_close(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
         $service = app(WorkspaceIndustryWorkflowService::class);
+        $salesOrderIds = [];
+        foreach ([1, 2, 3] as $sequence) {
+            $salesOrderIds[$sequence] = $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-'.$sequence);
+        }
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
             'title' => 'سری ارسال سه توقف',
@@ -1385,6 +1446,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $owner,
             $makeStop(1, 'industry-workflow.delivery-lifecycle.stop.0001'),
         );
+        $this->assertSame($salesOrderIds[1], (int) $firstStop->linked_sales_order_id);
         $plannedRun = $service->transition(
             $workspace,
             $branch,
@@ -1468,6 +1530,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.delivery-lifecycle.run-in-transit.0001',
         );
 
+        // Simulate an existing pre-link migration row. Its first successful
+        // transition re-establishes the same branch-scoped relationship.
+        DB::table('industry_workflow_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstStop->getKey())
+            ->update(['linked_sales_order_id' => null]);
+
         $arrivedStop = $service->transition(
             $workspace,
             $branch,
@@ -1530,6 +1600,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.delivery-lifecycle.run-delivered.0001',
         );
 
+        $this->assertSame($salesOrderIds[1], (int) $arrivedStop->linked_sales_order_id);
         $this->assertSame('delivered', $deliveredStop->status);
         $this->assertSame('returned', $returnedStop->status);
         $this->assertSame('cancelled', $cancelledStop->status);
@@ -1553,6 +1624,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
         $service = app(WorkspaceIndustryWorkflowService::class);
+        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-CANCEL-001');
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
             'title' => 'سری ارسال لغوشدنی',
@@ -2385,6 +2457,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             4,
             'industry-workflow.sport-evidence.booking-checked-in.0001',
         );
+        $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'attendance_entry',
+            'idempotency_key' => 'industry-workflow.sport-evidence.real-attendance.0001',
+            'details' => [
+                'booking_reference' => 'SPORT-BOOKING-001',
+                'member_reference' => 'SPORT-MEMBER-001',
+                'attendance_date' => '2027-01-20',
+                'attendance_result' => 'present',
+            ],
+        ]);
         $completedBooking = $service->transition(
             $sportWorkspace,
             $sportBranch,
@@ -2590,7 +2672,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.beauty-evidence.completed.0001',
         );
         $this->assertSame('completed', $completedBeauty->status);
-        $this->assertDatabaseCount('industry_workflow_items', 4);
+        $this->assertDatabaseCount('industry_workflow_items', 5);
         $this->assertDatabaseCount('industry_workflow_events', 22);
     }
 
@@ -3806,6 +3888,43 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
     }
 
+    private function createDistributionSalesOrder(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        User $owner,
+        string $number,
+        string $status = 'posted',
+    ): int {
+        $warehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'code' => 'DIST-'.strtoupper(substr(hash('sha256', $number), 0, 16)),
+            'name' => 'انبار سفارش '.$number,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return (int) DB::table('operations_sales_orders')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'number' => $number,
+            'status' => $status,
+            'total_amount' => '0.0000',
+            'currency' => 'EUR',
+            'created_by' => $owner->getKey(),
+            'posted_at' => $status === 'posted' ? now() : null,
+            'ledger_entry_id' => null,
+            'idempotency_key' => 'industry-distribution-sale:'.hash('sha256', $number),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();
@@ -3942,6 +4061,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'scheduled_at' => '2027-01-20 10:00:00',
                 'duration_minutes' => 60,
                 'booking_reference' => 'SPORT-BOOKING-001',
+                'attendance_reference' => 'SPORT-ATTENDANCE-001',
             ],
         ]);
         $booking = $service->transition($workspace, $branch, $booking, $owner, 'confirmed', 1, 'industry.sports.attendance.booking-confirmed.0001');

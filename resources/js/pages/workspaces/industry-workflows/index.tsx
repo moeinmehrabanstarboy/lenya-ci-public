@@ -698,32 +698,38 @@ export default function IndustryWorkflowsIndex({
                 className="workspace-command-page mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>{definition.title}</>}
-                                    description={<>{definition.description}</>}
-                                    backAction={<>
-                <Button variant="outline" asChild>
-                                        <Link href="/dashboard">
-                                            <ArrowRight
-                                                className="ml-2 size-4"
-                                                aria-hidden="true"
-                                            />
-                                            بازگشت به داشبورد
-                                        </Link>
-                                    </Button>
-                </>}
-                                    eyebrow={<>Lenya · {definition.workflowTitle}</>}
-                                >
-                                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-2">
-                                        
-                                        
-                                        
-                                        <p className="text-xs text-muted-foreground">
-                                            {workspace.name} · {branch.name}
-                                        </p>
-                                    </div>
-                                    </div>
-                                </PageContextHeader>
+                    title={<>
+{definition.title}
+</>}
+                    description={<>
+{definition.description}
+</>}
+                    eyebrow={<>
+Lenya · {definition.workflowTitle}
+</>}
+                    backAction={<>
+<Button variant="outline" asChild>
+                            <Link href="/dashboard">
+                            <ArrowRight
+                                className="ml-2 size-4"
+                                aria-hidden="true"
+                            />
+                            بازگشت به داشبورد
+                        </Link>
+                        </Button>
+</>}
+                    actions={<>
+<Button variant="outline" asChild>
+                            <Link href={`/workspaces/${workspace.id}/branches/${branch.id}/industry-workflows/reports`}>
+                                گزارش‌های عملیاتی
+                            </Link>
+                        </Button>
+</>}
+                >
+                    <p className="text-xs text-muted-foreground">
+                        {workspace.name} · {branch.name}
+                    </p>
+                </PageContextHeader>
 
                 {!canManage && (
                     <div

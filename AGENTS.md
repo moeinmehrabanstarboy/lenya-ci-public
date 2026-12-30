@@ -221,10 +221,11 @@ The owner authorized integration of `feature/dashboard-layout-experience` into `
 - `main` remains untouched.
 
 
-## Owner-assigned compact page-context navigation workstream (2026-12-30)
+## Shared Persian date-picker modal — integrated (2026-12-30)
 
-The project owner explicitly authorized a new isolated workstream on `feature/compact-page-context-navigation`, created from verified `development` HEAD `febcdbd3e09ba840578de3a531d7608b44b1cadd`.
+The owner-authorized `feature/global-date-picker-modal` change was integrated through PR #195 (merge commit `441056f82d6b9b69e902de0149cc7fff2cfdf39f`) into `development`. All follow-up implementation belongs on `development`; preserve the original feature branch `feature/global-date-picker-modal` at `e459f5d334270b3df94560ddb2ef99978480ae67` for audit/recovery. Shared Persian date and datetime fields now default to the viewport-level calendar modal, while ISO form values, range validation, non-Persian native controls, keyboard/focus behavior and reduced-motion support remain intact. Keep `main` untouched; do not rewrite or delete source branch history.
 
-Scope: consolidate authenticated page-level titles, concise descriptions, back navigation and primary page actions into the existing `lenya-app-nav-context` row; preserve the global app shell, tenant/workspace switchers, active workspace indicators, breadcrumbs, route semantics, authorization, page actions and responsive behavior; reclaim duplicated vertical space without removing page content. Introduce a shared opt-in page-context header contract and migrate representative workspace pages (starting with financial balances and fixed assets). Keep ordinary headers intact on pages not yet migrated and provide RTL/LTR, keyboard and reduced-motion support.
 
-Keep all implementation, focused tests and recovery records on `feature/compact-page-context-navigation`. Do not commit to `development` or `main`; do not merge, rebase, cherry-pick, synchronize, or open a PR unless the owner explicitly requests that next step. Preserve all existing branch histories and keep `main` untouched. Maintain `docs/compact-page-context-navigation/DEVELOPMENT_CHECKPOINT.md` and append accurate progress to the root checkpoint after each logical implementation slice.
+## Owner-directed compact page-context navigation — integrated (2026-12-30)
+
+The owner-authorized workstream on `feature/compact-page-context-navigation` has been integrated into `development` through PR #196. The work consolidates authenticated page-level titles, concise descriptions, back links and primary actions in the shared app navigation across 107 page files. Preserve the source branch at its final merge head for audit/recovery; all follow-up implementation belongs on `development`. Keep `main` unchanged.

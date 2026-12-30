@@ -8,6 +8,7 @@ import {
     useId,
     useMemo,
     useState,
+    isValidElement,
     type ReactNode,
 } from 'react';
 
@@ -37,6 +38,57 @@ type PageContextHeaderContextValue = {
 const PageContextHeaderContext =
     createContext<PageContextHeaderContextValue | null>(null);
 
+
+function areValuesEquivalent(left: unknown, right: unknown): boolean {
+    if (Object.is(left, right)) return true;
+
+    if (typeof left === 'function' && typeof right === 'function') {
+        return true;
+    }
+
+    if (Array.isArray(left) || Array.isArray(right)) {
+        return (
+            Array.isArray(left) &&
+            Array.isArray(right) &&
+            left.length === right.length &&
+            left.every((value, index) =>
+                areValuesEquivalent(value, right[index]),
+            )
+        );
+    }
+
+    if (isValidElement(left) && isValidElement(right)) {
+        return (
+            left.type === right.type &&
+            left.key === right.key &&
+            areValuesEquivalent(left.props, right.props)
+        );
+    }
+
+    if (
+        left !== null &&
+        right !== null &&
+        typeof left === 'object' &&
+        typeof right === 'object'
+    ) {
+        const leftRecord = left as Record<string, unknown>;
+        const rightRecord = right as Record<string, unknown>;
+        const leftKeys = Object.keys(leftRecord);
+        const rightKeys = Object.keys(rightRecord);
+
+        return (
+            leftKeys.length === rightKeys.length &&
+            leftKeys.every(
+                (key) =>
+                    Object.prototype.hasOwnProperty.call(rightRecord, key) &&
+                    areValuesEquivalent(leftRecord[key], rightRecord[key]),
+            )
+        );
+    }
+
+    return false;
+}
+
 export function PageContextHeaderProvider({
     children,
 }: {
@@ -55,14 +107,14 @@ export function PageContextHeaderProvider({
 
                 if (
                     current?.owner === owner &&
-                    current.header.title === header.title &&
-                    current.header.description === header.description &&
-                    current.header.backHref === header.backHref &&
-                    current.header.backLabel === header.backLabel &&
-                    current.header.backAction === header.backAction &&
-                    current.header.eyebrow === header.eyebrow &&
-                    current.header.dataTourTarget === header.dataTourTarget &&
-                    current.header.actions === header.actions
+                    areValuesEquivalent(current.header.title, header.title) &&
+                    areValuesEquivalent(current.header.description, header.description) &&
+                    areValuesEquivalent(current.header.backHref, header.backHref) &&
+                    areValuesEquivalent(current.header.backLabel, header.backLabel) &&
+                    areValuesEquivalent(current.header.backAction, header.backAction) &&
+                    areValuesEquivalent(current.header.eyebrow, header.eyebrow) &&
+                    areValuesEquivalent(current.header.dataTourTarget, header.dataTourTarget) &&
+                    areValuesEquivalent(current.header.actions, header.actions)
                 ) {
                     return current;
                 }

@@ -69,7 +69,24 @@ final class EnsureWorkspaceModuleAccess
             throw new AuthorizationException('A Workspace or Branch route parameter is required.');
         }
 
-        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+        $routeName = $request->route()?->getName();
+        $isPersonalFinanceAvailabilityRoute = $requiredModules === 'finance'
+            && $workspace->isPersonal()
+            && ! $workspace->isArchived()
+            && (
+                ($request->isMethod('GET') && in_array($routeName, [
+                    'workspaces.financial-receivables.index',
+                    'workspaces.financial-payables.index',
+                    'workspaces.bank-reconciliation.index',
+                    'workspaces.financial-balances.index',
+                    'workspaces.financial-analytics.index',
+                    'workspaces.tax-invoices.index',
+                ], true))
+                || ($request->isMethod('POST') && $routeName === 'workspaces.financial-balances.store')
+            );
+
+        if ((! $workspace->isBusiness() || $workspace->isArchived())
+            && ! $isPersonalFinanceAvailabilityRoute) {
             throw new AuthorizationException('This module requires an active business Workspace.');
         }
 
@@ -91,6 +108,13 @@ final class EnsureWorkspaceModuleAccess
 
         if ($modules === []) {
             throw new AuthorizationException('At least one Workspace module is required.');
+        }
+
+        if ($isPersonalFinanceAvailabilityRoute) {
+            // Fixed read-only availability pages intentionally render a safe
+            // unavailable explanation; the one allowed POST is rejected by
+            // the target controller before any financial mutation.
+            return $next($request);
         }
 
         if (count($modules) > 1) {

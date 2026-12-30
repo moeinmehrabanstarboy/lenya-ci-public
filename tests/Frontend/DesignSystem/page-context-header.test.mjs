@@ -31,6 +31,13 @@ const financialReceivables = read('resources/js/pages/workspaces/financial-recei
 const financialReports = read('resources/js/pages/workspaces/financial-reports/index.tsx');
 const financialPayables = read('resources/js/pages/workspaces/financial-payables/index.tsx');
 
+void test('page context registration compares JSX structure without rerender loops', () => {
+    assert.match(pageContext, /function areValuesEquivalent\(/);
+    assert.match(pageContext, /isValidElement\(left\) && isValidElement\(right\)/);
+    assert.match(pageContext, /areValuesEquivalent\(current\.header\.title, header\.title\)/);
+    assert.match(pageContext, /areValuesEquivalent\(current\.header\.actions, header\.actions\)/);
+});
+
 void test('page context header registration is scoped to its mounted page and cleans up safely', () => {
     assert.match(pageContext, /createContext<PageContextHeaderContextValue \| null>\(null\)/);
     assert.match(pageContext, /const owner = useId\(\)/);

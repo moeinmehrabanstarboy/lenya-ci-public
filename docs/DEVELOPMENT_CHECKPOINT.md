@@ -12782,61 +12782,88 @@ NaN
 
 
 
-## Compact page-context navigation — implementation and validation (2026-12-30)
+## Tailwind dashboard stylesheet syntax fix — 2026-12-30
 
-- Feature branch: `feature/compact-page-context-navigation`; initial base: `febcdbd3e09ba840578de3a531d7608b44b1cadd`.
-- Initial implementation commit: `4bd63e14f0f90c76e2d74e7339c15cc51d93e92a`.
-- Shared opt-in page-context component, responsive three-zone navigation row, RTL-aware back navigation, and focused frontend contract added.
-- Migrated `resources/js/pages/workspaces/financial-balances/index.tsx` and `resources/js/pages/workspaces/fixed-assets/index.tsx`; fixed-assets scanner action moved to the shared context row, while its accounting policy warning remains in page content.
-- Tests added: `tests/Frontend/DesignSystem/page-context-header.test.mjs`, included in `test:frontend:contracts`.
-- Exact-head CI at initial implementation SHA: Security Audit run `52813069390` passed; Tests run `52813069408`, Operations MySQL `52813069376`, and Scanner Browser `52813069462` were in progress at the last recorded check. No test pass is claimed until completed.
-- No local repository checkout or manual WAMP/browser run was available. Unconverted page headers remain unchanged.
-- `development` independently advanced to `9cb331939f59e8d5744bb94bfe11b4cd28ae6265`; this feature remains isolated and was not synchronized.
-- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR or merge created.
+- Reproduced the production-build parser failure in `resources/css/dashboard-experience.css`: one unmatched closing brace at line 1794, immediately after the completed `@media (prefers-reduced-motion: reduce)` block.
+- Removed only that stray closing brace; no declarations, selectors, media-query rules, or layout behavior were changed.
+- Static lexical brace validation after the edit reports balanced CSS blocks.
+- Starting `development` HEAD: `590ec240cfbac9b0471d3d7218a4147d978a2875`; fix committed directly to `development` (no feature branch or PR).
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
+- Full `npm run build` must still be verified by CI and the local WAMP checkout; no full build pass is claimed from this static check.
 
 
-## Compact page-context navigation — expanded financial migration (2026-12-30)
+## Payroll default cost-center onboarding — merged into development (2026-12-30)
 
-- Follow-up implementation commit: `6570d4d9e27a6b1a31797e42d4f8e591539f1b44`.
-- Migrated four additional finance screens to the shared navigation: `financial-accounts`, `financial-analytics`, `financial-receivables`, and `financial-reports`.
-- Page tour anchors are now carried by the shared `PageContextHeader` contract and attached to the relocated page heading, preserving existing guided-tour selectors.
-- The desktop navigation now explicitly places workspace switching on the right, page heading/back action in the center, and page actions/ancestor breadcrumbs on the left; the responsive layout retains both action and workspace controls.
-- Validation for the expanded exact head is running in GitHub Actions; no final pass is claimed yet.
+- Feature branch: `feature/payroll-cost-center-onboarding`; preserved source HEAD: `abf735b57a99f379c428a7391a10c742b88649e8`.
+- Implementation commit: `389ae05d754cfdde2ef8cab474210d3cae10d0bc`.
+- PR #194: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/194 — closed and merged into `development`.
+- Merge commit: `d392fdea56daa8bd104a84f2e6c0fdd006802cd5`; development before merge: `2ee2f8932873b9918c77e4f277f6c6e9f605f135`.
+- Added a missing-default cost-center guide to payroll employee registration; it links to the workspace ledger cost-center section. The ledger carries a fixed `return=payroll` context, redirects to the cost-center anchor after successful creation, and displays a return link to the payroll personnel section.
+- Added regression tests in `tests/Feature/Financial/LedgerTransactionTest.php`, `tests/Feature/Financial/AutomaticCostCenterCodeTest.php`, and `tests/Frontend/Financial/financial-module-contract.test.mjs`.
+- Exact implementation-head CI snapshot: Security Audit run `52819377031` **success**; Tests run `52819376705` **in progress** at this checkpoint (full SQLite PHPUnit suite running); Operations MySQL run `52819376677` **in progress** (MySQL migrations succeeded; full MySQL suite running). No complete-suite, frontend build, or browser pass is claimed.
+- No local WAMP/manual browser verification was performed in this environment.
+- `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, unchanged. Source branch remains preserved; no other branch was merged.
+- Next: refresh exact-head CI results, address only evidence-backed failures, then verify in local WAMP that the no-default guide, create-and-return flow, and back link work as expected.
 
+### Payroll cost-center integration — CI result refresh (2026-12-30)
 
-## Compact page-context navigation — payables overview migration (2026-12-30)
-
-- Follow-up implementation commit: pending at this checkpoint update.
-- Migrated `resources/js/pages/workspaces/financial-payables/index.tsx` to the shared navbar context.
-- Moved its related finance navigation and refresh action into the left action zone; preserved the back destination, page title/description, and `financial-payables-overview` guided-tour anchor.
-- Reduced the page's top spacing to complement the compact shared navbar. No business or accounting behavior changed.
-- CI for the latest feature commit is pending; no pass is claimed for this follow-up yet.
-
-
-## Compact page-context navigation — latest checkpoint (2026-12-30)
-
-- Latest source commit: `91931bcd58401df1cbf534180fed44bbaedb7aff` on `feature/compact-page-context-navigation`.
-- Seven business-finance pages use the shared page-context header: financial balances, fixed assets, financial accounts, financial analytics, financial receivables, financial reports, and financial payables.
-- Static source/contract verification: 20/20 checks passed against the branch files. This is not a substitute for running the Node contract suite or the full CI job.
-- Security Audit passed on source SHA `91931bcd58401df1cbf534180fed44bbaedb7aff` (run `52814484955`).
-- GitHub Tests workflow for the same SHA (run `52814484915`) was still pending with no runner job started at the last check. The full Node/frontend test suite is therefore not yet confirmed.
-- Local tests and visual acceptance on WAMP were not available in this environment. Remaining non-finance page headers have not yet been migrated.
-- Current observed `development` HEAD: `e98f0fe5c97c42ba8c8deb18fa56944110db9636`. The feature intentionally remains based on the verified development SHA from branch creation and has not been synchronized.
-- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR, merge, or changes to either protected branch were made.
+- Merge remains verified: PR #194, merge commit `d392fdea56daa8bd104a84f2e6c0fdd006802cd5`; current branch `development`.
+- Security Audit run `52819377031`: **success**.
+- Full SQLite PHPUnit run `52819376705`: **failure** — 2,423 tests, 28,205 assertions, 6 errors, 5 failures, 37 skipped.
+  - Errors: four delivery-workflow validations in `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`, and two bank-reconciliation currency validations in `tests/Feature/Operations/SharedOperationsServiceTest.php`.
+  - Failures: two personal-workspace access expectations in `tests/Feature/Financial/AdvancedFinancialWorkspaceAvailabilityTest.php`; two cheque currency expectations in `tests/Feature/Financial/ChequeManagementTest.php`; and one industry-workflow item-count expectation in `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`.
+  - None of the reported failing test files are among PR #194's changed files. The IndustryWorkflows test file is also where the independent development-only commit `2ee2f8932873b9918c77e4f277f6c6e9f605f135` changed the test fixture/behavior.
+  - The suite stopped at its PHPUnit gate; frontend contract tests, TypeScript and build steps were skipped. Do not claim they passed.
+- Operations MySQL run `52819376677`: **in progress** at this refresh; MySQL 8.4 migrations succeeded and the full MySQL Laravel suite was still running. No final pass is claimed.
+- Local WAMP/browser acceptance has not been performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 
 
-## Compact page-context navigation — all eligible account page headers (2026-12-30)
+## Shared Persian date-picker modal — integrated (2026-12-30)
 
-- Feature branch: `feature/compact-page-context-navigation`.
-- Latest code commit: `ccf4aa4a573621391e2c0b9fe1afaa29ba532c3e`; a checkpoint-only follow-up will record this state.
-- The shared `PageContextHeader` is now adopted by **107 page TSX files** across finance, administration/growth, announcements, missions, club, gaming, hospitality, restaurant, retail, workspace directory/branches, integrations, data exchange, cheques, payroll, manufacturing, procurement, projects, rentals, organization, tax invoices, webhooks, invitations and account settings.
-- Seven account-setting pages now publish their page-level title/description in the common context row; the duplicate settings-layout heading was removed. Settings navigation, forms, validation, security subsections and existing page content remain in their original layout.
-- The remaining announcement, Club and workspace invitation hero/detail sections were restored to the page body instead of being rendered as navbar actions. The admin announcement title was moved into the same context system while its statistics and form remain page content.
-- The shared context keeps workspace switching on the right, page title/back action in the center, and primary actions/ancestor breadcrumbs on the left; RTL/LTR, mobile wrapping and reduced-motion rules remain supported.
-- Additional files changed in this scope: `resources/js/components/page-context-header.tsx`, `resources/js/components/app-top-navigation.tsx`, `resources/js/layouts/app/app-sidebar-layout.tsx`, `resources/js/layouts/settings/layout.tsx`, `resources/css/app-navigation.css`, `tests/Frontend/DesignSystem/page-context-header.test.mjs`, and `package.json`. Page migrations are under `resources/js/pages/**` (107 TSX files).
-- Migration commits include: `4bd63e14f0f90c76e2d74e7339c15cc51d93e92a`, `6570d4d9e27a6b1a31797e42d4f8e591539f1b44`, `b69cabfe38ab5fc44f31b4cdc0651cbdf857c5b3`, `ae8a53e9cbc04672fa1e1ec3002810235f7def01`, `7ffac4e5c43a5df107b4ee02bb94efa852d79db5`, `b87aae22ff321a08772040702f15f2f2fa37b8f8`, `094a9f12075e1a957c3862c02e9b3b454b18251b`, `6ae4a39b16973f3252b371bad1cf8a2eb142ab81`, `0a911b65c630872809e4e4b4c6802bf16364d421`, `40a1c19f74d9baf2f58beb6786e23d1fc974f275`, `7e410cdfec5f8722bf07aac96005c864195fc552`, `5543acdb9ad9ae704353081a539326bd1df6df9f`, `d5d33c9f04dc8d17629349567ee23d36e40d065a`, `aca8807fb3186440e01dba368cbcb8d062336d02`, `e47efc1bd7cde94dd2e5a58b08b5d34117233bab`, `becaf3dc94638fb47a067a931ad4044666d80e8e`, `a432507dce2ba94163c3aae5c5f1d87715683d33`, `a1d60a8c67f9c68b382fdcde64efc2cad5d9dd84`, `52d84f0fbaeec297c1a1d6623c12ee95e69b2b5d`, `13355335f5dbeb77af9aefec330aff7295ec243d`, `ccf4aa4a573621391e2c0b9fe1afaa29ba532c3e`.
-- Security Audit on exact implementation HEAD `ccf4aa4a573621391e2c0b9fe1afaa29ba532c3e`: passed (workflow `52819350258`). Tests workflow `52819350249` was queued at the last check; no test-suite pass is claimed.
-- Static source inspection found and fixed a doubled JSX closing bracket in three section-based hero migrations in commit `ccf4aa4a573621391e2c0b9fe1afaa29ba532c3e`. Focused contracts were expanded for settings, admin announcements, and content-preserving hero migrations.
-- No local checkout is available here; local Node/TypeScript/build runs and WAMP visual acceptance remain unperformed.
-- Deliberately excluded from navbar migration: public marketing plans page `resources/js/pages/plans/public.tsx`, public authentication/articles/docs routes and print/document views such as payroll slips and cheque printouts. Their distinct navigation or print layout remains intact.
-- Latest observed `development`: `2f62e4e128ca0f21ceb910ed61ccaede5161e359`; this feature branch has not been synchronized/rebased. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR or merge was made.
+- Source branch: `feature/global-date-picker-modal`; source head before synchronization: `668443215e481d61fc69c3d1f9a0df811dbf5c40`.
+- Target branch: `development`, starting head `2104ac58cbc3b44cc92637fc5ccface4578bbc52`.
+- Both shared Persian date and datetime fields now default to the existing body-level calendar modal rather than an in-card popover. The overlay remains centered above page content with a dimmed/blurred backdrop, accessible modal semantics, focus trap, Escape/outside-close, body scroll lock and trigger-focus restoration. Reduced-motion users close without waiting for transition events.
+- Payroll time-entry date field is covered by the shared PersianCalendar contract; no route-specific override was added.
+- Canonical ISO date/time values, Persian calendar conversion, min/max validation, and non-Persian native controls are preserved.
+- Security Audit for implementation/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120`: **success**.
+- Full Tests on that commit failed with six PHPUnit errors and five failures. The same 11 failures were already present on the task base commit `2f62e4e128ca0f21ceb910ed61ccaede5161e359`; affected areas are IndustryWorkflows, Financial and SharedOperations, not the calendar files. The frontend contract step was not reached after the PHPUnit gate.
+- Operations MySQL run `52819891529` was still in progress at last poll; no pass is claimed. Local Node/formatter/TypeScript/build and manual WAMP browser checks were unavailable.
+- Development history is reconciled with a normal merge commit; no rebase or force push.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+## Shared Persian date-picker modal — final integration record (2026-12-30)
+
+- PR #195: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/195 — **closed and merged** into `development`.
+- Merge commit: `441056f82d6b9b69e902de0149cc7fff2cfdf39f`; first parent `2104ac58cbc3b44cc92637fc5ccface4578bbc52`; second parent `e459f5d334270b3df94560ddb2ef99978480ae67`.
+- Source branch `feature/global-date-picker-modal` remains preserved at `e459f5d334270b3df94560ddb2ef99978480ae67`.
+- Delivered: global Persian date/date-time default is now the body-level modal/portal with dimmed/blurred backdrop; reduced-motion close is immediate; payroll time-entry field is covered by the PersianCalendar contract.
+- Verified on merged development: both shared date-field default declarations are `modal`, no default remains `popover`, and the payroll time-entry assertion is present.
+- Security Audit on merge commit run `52821978041`: **success**.
+- Merge-head workflows at last poll: Frontend Format `52821978312` in progress; Tests `52821978178` pending; Operations MySQL `52821978538` in progress; UX 131-page browser acceptance `52821978183` in progress. No pass is claimed for outstanding checks.
+- Full SQLite suite on feature code/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120`: 6 errors and 5 failures; the exact same 11 failures were reproduced on the original base commit `2f62e4e128ca0f21ceb910ed61ccaede5161e359`. Failures are confined to IndustryWorkflows, Financial and SharedOperations; the frontend contract step did not run after the PHP gate failed.
+- After merge, development commit `c649166e85c429329cd7cba756ca434d4598fa1d` applied a formatting-only reflow to the new payroll contract assertion; it was preserved.
+- Local WAMP/browser acceptance was not performed. Verify `/workspaces/11/payroll/time-entries` and another date-containing form for modal layering, date selection, outside click, Escape, Tab/focus return and scroll restoration.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No rebase, force push, branch deletion or history rewrite.
+
+
+### Post-merge CI status refresh — 2026-12-30
+
+- Confirmed PR #195 is merged at `441056f82d6b9b69e902de0149cc7fff2cfdf39f`; this is the feature integration commit, while the current development branch subsequently received checkpoint commit `4e7580f1c18cbd5060e9adc533d3d232bb552f15`.
+- On the exact merge commit: Frontend Format run `52821978312` **success**; Security Audit run `52821978041` **success**; Tests run `52821978178` **cancelled**; Operations MySQL run `52821978538` **cancelled**; UX browser acceptance run `52821978183` remained **in progress** at last poll.
+- The feature branch's push runs on source head `e459f5d334270b3df94560ddb2ef99978480ae67` remained in progress at last poll for Tests (`52821725238`) and Operations MySQL (`52821725057`); its Security Audit (`52821725023`) succeeded.
+- The full SQLite suite did complete on implementation/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120` and returned 6 errors / 5 failures. The same 11 failures were independently present on the task's original base `2f62e4e128ca0f21ceb910ed61ccaede5161e359`; all affected tests are outside the calendar code/test paths. The frontend contract stage was skipped because PHPUnit failed first.
+- No passing result is claimed for the cancelled Tests/MySQL merge-head workflows or the still-running UX browser workflow.
+- Current task checkpoint refresh is documentation-only; it does not change the merged implementation.
+
+
+## Compact page-context navigation — merged implementation (2026-12-30)
+
+- Feature branch: `feature/compact-page-context-navigation`; PR #196 targets `development`.
+- Shared page-context navigation was migrated across 107 authenticated/page-level TSX files. Page title, concise description, return navigation and primary actions now use the global context row while preserving workspace switching, breadcrumbs, permissions, RTL/LTR and responsive behavior.
+- Reconciled against development HEAD `9a22ecd7def1cca84c677af5554146e0b462e00f`. Kept concurrent development-only additions on fixed assets, industry workflows, ledger and payroll; preserved the latest development versions of AGENTS and branch governance while recording this integration.
+- Added structural React-node equality to the page-context header registration contract to avoid repeated updates when JSX nodes are recreated on render.
+- Pre-sync feature validation: Security Audit succeeded. PHPUnit reported 5 errors and 2 failures in unrelated IndustryWorkflows, SharedOperations and ChequeManagement tests; Operations MySQL reported 8 failures. The frontend contract/build stages were skipped by the failed PHPUnit gate, so frontend CI remains unverified until the post-sync validation result is available.
+- PR #196 integration commit and post-sync CI results are recorded after reconciliation.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.

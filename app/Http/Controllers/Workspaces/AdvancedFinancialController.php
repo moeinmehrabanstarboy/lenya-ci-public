@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -486,6 +487,12 @@ class AdvancedFinancialController extends Controller
 
     public function storeBalance(Workspace $workspace, Request $request, FinancialDocumentService $documents): RedirectResponse
     {
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'ثبت دارایی و بدهی افتتاحیه فقط در فضای کاری کسب‌وکار مجاز است.',
+            ]);
+        }
+
         $data = $request->validate([
             'kind' => ['required', Rule::in(['asset', 'liability'])],
             'name' => ['required', 'string', 'max:180'],

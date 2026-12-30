@@ -8356,7 +8356,7 @@ class FinancialDocumentService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
-                    ->first(['currency', 'account_currency', 'amount', 'base_amount', 'paid_at'])
+                    ->first(['currency', 'account_currency', 'amount', 'account_amount', 'base_amount', 'paid_at'])
                 : null;
             $receivablePayment = Decimal::compare((string) $bank->amount, '0') > 0
                 ? DB::table('financial_receivable_payments')
@@ -8364,7 +8364,7 @@ class FinancialDocumentService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
-                    ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
+                    ->first(['currency', 'account_currency', 'amount', 'account_amount', 'base_amount', 'received_at'])
                 : null;
             $payablePaymentReversal = Decimal::compare((string) $bank->amount, '0') > 0
                 ? DB::table('financial_payable_payments')
@@ -8377,6 +8377,7 @@ class FinancialDocumentService
                         'currency',
                         'account_currency',
                         'amount',
+                        'account_amount',
                         'base_amount',
                         'reversed_at as paid_at',
                     ])
@@ -8392,6 +8393,7 @@ class FinancialDocumentService
                         'currency',
                         'account_currency',
                         'amount',
+                        'account_amount',
                         'base_amount',
                         'reversed_at as received_at',
                     ])
@@ -8527,7 +8529,11 @@ class FinancialDocumentService
 
                 $accountAmount = $paymentCurrency === $accountCurrency
                     ? (string) $payment->amount
-                    : (string) $payment->base_amount;
+                    : (
+                        isset($payment->account_amount) && $payment->account_amount !== null
+                            ? (string) $payment->account_amount
+                            : (string) $payment->base_amount
+                    );
                 $paymentTimestamp = $payment->paid_at ?? $payment->received_at;
 
                 if (Decimal::compare($accountAmount, $absoluteAmount) === 0
@@ -8843,7 +8849,7 @@ class FinancialDocumentService
                         ->where('workspace_id', $workspace->getKey())
                         ->where('journal_entry_id', $journalEntryId)
                         ->where('financial_account_id', $bank->financial_account_id)
-                        ->first(['currency', 'account_currency', 'amount', 'base_amount', 'paid_at'])
+                        ->first(['currency', 'account_currency', 'amount', 'account_amount', 'base_amount', 'paid_at'])
                     : null;
 
                 $receivablePayment = $accountLineSide === 'debit'
@@ -8856,6 +8862,7 @@ class FinancialDocumentService
                             'currency',
                             'account_currency',
                             'amount',
+                            'account_amount',
                             'base_amount',
                             'received_at as paid_at',
                         ])
@@ -8872,6 +8879,7 @@ class FinancialDocumentService
                             'currency',
                             'account_currency',
                             'amount',
+                            'account_amount',
                             'base_amount',
                             'reversed_at as paid_at',
                         ])
@@ -8888,6 +8896,7 @@ class FinancialDocumentService
                             'currency',
                             'account_currency',
                             'amount',
+                            'account_amount',
                             'base_amount',
                             'reversed_at as paid_at',
                         ])
@@ -9024,7 +9033,11 @@ class FinancialDocumentService
 
                     $accountAmount = $paymentCurrency === $accountCurrency
                         ? (string) $payment->amount
-                        : (string) $payment->base_amount;
+                        : (
+                            isset($payment->account_amount) && $payment->account_amount !== null
+                                ? (string) $payment->account_amount
+                                : (string) $payment->base_amount
+                        );
 
                     if (Decimal::compare($accountAmount, $amount) === 0
                         && CarbonImmutable::parse($payment->paid_at, 'UTC')
