@@ -300,6 +300,11 @@
 
 .dashboard-workspace-card {
     min-width: 0;
+    transform-origin: center;
+}
+
+.dashboard-workspace-grid {
+    align-items: stretch;
 }
 
 .dashboard-filter-button {
@@ -317,13 +322,18 @@
     transition:
         border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
         background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
-        color var(--lenya-duration-fast) var(--lenya-easing-standard);
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dashboard-filter-button:hover {
     border-color: var(--lenya-color-border);
     background-color: var(--lenya-color-surface-secondary);
     color: var(--lenya-color-content);
+}
+
+.dashboard-filter-button:active {
+    transform: scale(0.98);
 }
 
 .dashboard-filter-button:focus-visible {
@@ -347,6 +357,15 @@
     color: inherit;
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
+    transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dashboard-filter-button[aria-pressed='true'] span {
+    background-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 12%,
+        transparent
+    );
 }
 
 .dashboard-security-note {
@@ -549,6 +568,10 @@
     background: var(--lenya-color-canvas);
     padding-inline: 0.85rem;
     color: var(--lenya-color-content-secondary);
+    transition:
+        border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dashboard-search-field {
@@ -702,7 +725,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dashboard-workspace-item {
+    .dashboard-workspace-item,
+    .dashboard-workspace-card,
+    .dashboard-filter-button:active {
         transform: none !important;
         transition: none !important;
     }

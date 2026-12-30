@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     Activity,
     Archive,
@@ -106,6 +106,25 @@ type WorkspaceFilter =
     | 'contracting'
     | 'shared';
 
+function normalizeWorkspaceSearchText(value: string, locale: string): string {
+    return value
+        .normalize('NFKC')
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+        .replace(/[يى]/g, 'ی')
+        .replace(/ك/g, 'ک')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale);
+}
+
+function workspaceFamily(workspace: WorkspaceSummary) {
+    return (
+        workspace.workspaceProfileFamily ??
+        workspace.workspaceProfile?.family ??
+        'commercial'
+    );
+}
+
 function matchesWorkspaceSearch(
     workspace: WorkspaceSummary,
     search: string,
@@ -119,9 +138,7 @@ function matchesWorkspaceSearch(
         workspace.ownerName ?? '',
         workspace.workspaceProfile?.name ?? '',
     ].some((value) =>
-        value
-            .toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale)
-            .includes(search),
+        normalizeWorkspaceSearchText(value, locale).includes(search),
     );
 }
 
@@ -182,6 +199,87 @@ function WorkspaceGroup({
         | 'shared'
         | 'archived';
 }) {
+    const gridRef = useRef<HTMLDivElement | null>(null);
+    const previousCardPositions = useRef(
+        new Map<number, { left: number; top: number }>(),
+    );
+
+    useLayoutEffect(() => {
+        const grid = gridRef.current;
+
+        if (!grid) {
+            previousCardPositions.current.clear();
+            return;
+        }
+
+        const prefersReducedMotion = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+        ).matches;
+        const cards = Array.from(
+            grid.querySelectorAll<HTMLElement>('[data-workspace-card-id]'),
+        );
+        const nextPositions = new Map<number, { left: number; top: number }>();
+
+        cards.forEach((card, index) => {
+            const workspaceId = Number(card.dataset.workspaceCardId);
+            const bounds = card.getBoundingClientRect();
+            const previous = previousCardPositions.current.get(workspaceId);
+
+            nextPositions.set(workspaceId, {
+                left: bounds.left,
+                top: bounds.top,
+            });
+
+            if (
+                prefersReducedMotion ||
+                !Number.isFinite(workspaceId) ||
+                typeof card.animate !== 'function'
+            ) {
+                return;
+            }
+
+            card.getAnimations().forEach((animation) => animation.cancel());
+
+            const deltaX = previous ? previous.left - bounds.left : 0;
+            const deltaY = previous ? previous.top - bounds.top : 0;
+            const moved =
+                previous &&
+                (Math.abs(deltaX) > 0.5 || Math.abs(deltaY) > 0.5);
+            const keyframes: Keyframe[] = previous
+                ? moved
+                    ? [
+                          {
+                              transform: \`translate3d(\${deltaX}px, \${deltaY}px, 0)\`,
+                          },
+                          { transform: 'translate3d(0, 0, 0)' },
+                      ]
+                    : []
+                : [
+                      {
+                          opacity: 0,
+                          transform: 'translate3d(0, 10px, 0) scale(0.985)',
+                      },
+                      {
+                          opacity: 1,
+                          transform: 'translate3d(0, 0, 0) scale(1)',
+                      },
+                  ];
+
+            if (keyframes.length === 0) return;
+
+            const animation = card.animate(keyframes, {
+                duration: 380,
+                delay: Math.min(index * 22, 132),
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                fill: 'both',
+            });
+
+            animation.onfinish = () => animation.cancel();
+        });
+
+        previousCardPositions.current = nextPositions;
+    }, [workspaces]);
+
     return (
         <section
             className="dashboard-workspace-section space-y-4"
@@ -233,11 +331,10 @@ function WorkspaceGroup({
                     </p>
                 </div>
                 <span className="dashboard-count-pill">
-                    `$
                     {new Intl.NumberFormat(
                         locale === 'fa' ? 'fa-IR' : locale,
                     ).format(workspaces.length)}{' '}
-                    ${translate(locale, 'dashboard.workspace.unit')}`
+                    {translate(locale, 'dashboard.workspace.unit')}
                 </span>
             </div>
 
@@ -252,11 +349,15 @@ function WorkspaceGroup({
                     </p>
                 </div>
             ) : (
-                <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                <div
+                    ref={gridRef}
+                    className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3 dashboard-workspace-grid"
+                >
                     {workspaces.map((workspace) => (
                         <div
                             className="dashboard-workspace-card"
                             data-dashboard-reveal
+                            data-workspace-card-id={workspace.id}
                             key={workspace.id}
                         >
                             <WorkspaceCard workspace={workspace} />
@@ -267,7 +368,6 @@ function WorkspaceGroup({
         </section>
     );
 }
-
 function formatProfileDate(
     value: string | null | undefined,
     timezone: string,
@@ -950,9 +1050,10 @@ export default function Dashboard() {
         () => workspaces.filter((workspace) => workspace.type === 'business'),
         [workspaces],
     );
-    const normalizedWorkspaceSearch = workspaceSearch
-        .trim()
-        .toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale);
+    const normalizedWorkspaceSearch = normalizeWorkspaceSearchText(
+        workspaceSearch,
+        locale,
+    );
     const filteredPersonal = useMemo(
         () =>
             personal.filter((workspace) =>
@@ -997,9 +1098,8 @@ export default function Dashboard() {
                   ? collaborativeBusiness
                   : business.filter(
                         (workspace) =>
-                            (workspace.workspaceProfileFamily ??
-                                workspace.workspaceProfile?.family ??
-                                'commercial') === workspaceFilter,
+                            workspace.isCollaborative !== true &&
+                            workspaceFamily(workspace) === workspaceFilter,
                     );
 
         result = result.filter((workspace) =>
@@ -1026,23 +1126,36 @@ export default function Dashboard() {
     const familyWorkspaces = useMemo(
         () => ({
             commercial: filteredBusiness.filter(
-                (workspace) =>
-                    (workspace.workspaceProfileFamily ??
-                        workspace.workspaceProfile?.family ??
-                        'commercial') === 'commercial',
+                (workspace) => workspaceFamily(workspace) === 'commercial',
             ),
             industrial: filteredBusiness.filter(
-                (workspace) =>
-                    (workspace.workspaceProfileFamily ??
-                        workspace.workspaceProfile?.family) === 'industrial',
+                (workspace) => workspaceFamily(workspace) === 'industrial',
             ),
             contracting: filteredBusiness.filter(
-                (workspace) =>
-                    (workspace.workspaceProfileFamily ??
-                        workspace.workspaceProfile?.family) === 'contracting',
+                (workspace) => workspaceFamily(workspace) === 'contracting',
             ),
         }),
         [filteredBusiness],
+    );
+    const familyCounts = useMemo(
+        () => ({
+            commercial: business.filter(
+                (workspace) =>
+                    workspace.isCollaborative !== true &&
+                    workspaceFamily(workspace) === 'commercial',
+            ).length,
+            industrial: business.filter(
+                (workspace) =>
+                    workspace.isCollaborative !== true &&
+                    workspaceFamily(workspace) === 'industrial',
+            ).length,
+            contracting: business.filter(
+                (workspace) =>
+                    workspace.isCollaborative !== true &&
+                    workspaceFamily(workspace) === 'contracting',
+            ).length,
+        }),
+        [business],
     );
     const totalWorkspaceCount = personal.length + business.length;
     const hasActiveWorkspaceFilters =
@@ -1331,26 +1444,17 @@ export default function Dashboard() {
         {
             value: 'commercial',
             label: translate(locale, 'dashboard.workspace.filterCommercial'),
-            count: business.filter(
-                (workspace) =>
-                    (workspace.workspaceProfileFamily ??
-                        workspace.workspaceProfile?.family ??
-                        'commercial') === 'commercial',
-            ).length,
+            count: familyCounts.commercial,
         },
         {
             value: 'industrial',
             label: translate(locale, 'dashboard.workspace.filterIndustrial'),
-            count: familyWorkspaces.industrial.length,
+            count: familyCounts.industrial,
         },
         {
             value: 'contracting',
             label: translate(locale, 'dashboard.workspace.filterContracting'),
-            count: business.filter(
-                (workspace) =>
-                    (workspace.workspaceProfileFamily ??
-                        workspace.workspaceProfile?.family) === 'contracting',
-            ).length,
+            count: familyCounts.contracting,
         },
         {
             value: 'shared',
@@ -1709,6 +1813,7 @@ export default function Dashboard() {
                                 {visibleGroups.personal && (
                                     <WorkspaceGroup
                                         locale={locale}
+                                        key="personal"
                                         kind="personal"
                                         title={translate(
                                             locale,
@@ -1724,6 +1829,7 @@ export default function Dashboard() {
                                 {visibleGroups.commercial && (
                                     <WorkspaceGroup
                                         locale={locale}
+                                        key="commercial"
                                         kind="commercial"
                                         title={translate(
                                             locale,
@@ -1739,6 +1845,7 @@ export default function Dashboard() {
                                 {visibleGroups.industrial && (
                                     <WorkspaceGroup
                                         locale={locale}
+                                        key="industrial"
                                         kind="industrial"
                                         title={translate(
                                             locale,
@@ -1754,6 +1861,7 @@ export default function Dashboard() {
                                 {visibleGroups.contracting && (
                                     <WorkspaceGroup
                                         locale={locale}
+                                        key="contracting"
                                         kind="contracting"
                                         title={translate(
                                             locale,
@@ -1771,6 +1879,7 @@ export default function Dashboard() {
                                 {visibleGroups.shared && (
                                     <WorkspaceGroup
                                         locale={locale}
+                                        key="shared"
                                         kind="shared"
                                         title={translate(
                                             locale,
@@ -1791,6 +1900,7 @@ export default function Dashboard() {
                 {archivedWorkspaces.length > 0 && (
                     <WorkspaceGroup
                         locale={locale}
+                        key="archived"
                         kind="archived"
                         title={translate(
                             locale,

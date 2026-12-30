@@ -13142,3 +13142,22 @@ NaN
 - Feature branch remains preserved at its original head; no force update, rebase or deletion was performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - No database changes, destructive operations or deployment occurred.
+
+
+## Dashboard workspace directory filters and motion polish — implementation (2026-12-30)
+
+- Work branch: \`feature/dashboard-workspace-filter-polish\`, created from the exact current \`development\` head \`ddbe15eb7d4f7dde95c2a5899056ef60c893c3a7\`.
+- The latest development commit before this task was a checkpoint refresh following the workspace-profile merge PR #203.
+- \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\`; it was not modified.
+- Source review found the industrial filter count was derived from \`familyWorkspaces.industrial\`, which depends on the currently selected filter. The industrial count could therefore vary or become zero when another category was selected.
+- The family resolver and category-count calculation are now consistent and independent of the active category. Collaborative workspaces remain in their dedicated shared filter instead of leaking into family categories.
+- Search input and workspace fields now use the same Unicode/Persian-aware normalization (NFKC, Arabic yeh/kaf normalization, diacritic/tatweel removal and whitespace compaction).
+- Workspace groups now have stable React keys. Workspace cards use FLIP position/entry animations with restrained staggering and a reduced-motion fallback. Filter controls and count chips have smoother transitions and pressed feedback.
+- Changed files:
+  - \`resources/js/pages/dashboard.tsx\`
+  - \`resources/css/dashboard-experience.css\`
+  - \`tests/Frontend/Dashboard/dashboard-localization.test.mjs\`
+  - \`docs/DEVELOPMENT_CHECKPOINT.md\`
+- Regression contracts were added to the existing dashboard localization test file, which is already included in \`npm run test:frontend:contracts\`.
+- Validation status at commit time: pending; no local WAMP/browser, TypeScript or production-build validation is available in this GitHub-only session. Exact-head CI will be checked after the implementation commit.
+- No database, backend authorization, route, destructive operation, deployment, merge or PR merge is in scope. Implementation remains isolated on this feature branch.

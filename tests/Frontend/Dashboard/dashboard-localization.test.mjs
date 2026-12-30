@@ -12,6 +12,10 @@ const locale = readFileSync(
     fromRoot('../../../resources/js/lib/locale.ts'),
     'utf8',
 );
+const dashboardStyles = readFileSync(
+    fromRoot('../../../resources/css/dashboard-experience.css'),
+    'utf8',
+);
 const layoutBuilder = readFileSync(
     fromRoot(
         '../../../resources/js/components/dashboard/dashboard-layout-builder.tsx',
@@ -278,4 +282,33 @@ void test('dashboard layout controls announce reorder actions and identify widge
             `${language} is missing the show widget accessible label`,
         );
     }
+});
+
+
+void test('workspace directory filters use stable family counts and resilient Persian search', () => {
+    assert.match(dashboard, /function normalizeWorkspaceSearchText/);
+    assert.match(dashboard, /\.normalize\('NFKC'\)/);
+    assert.match(dashboard, /function workspaceFamily/);
+    assert.match(dashboard, /const familyCounts = useMemo/);
+    assert.match(dashboard, /industrial: business\.filter/);
+    assert.match(dashboard, /count: familyCounts\.industrial/);
+    assert.doesNotMatch(dashboard, /count: familyWorkspaces\.industrial\.length/);
+    assert.match(dashboard, /workspace\.isCollaborative !== true/);
+    assert.match(dashboard, /key="industrial"/);
+    assert.match(dashboard, /key="commercial"/);
+    assert.match(dashboard, /key="contracting"/);
+});
+
+void test('workspace cards use FLIP transitions while respecting reduced-motion preferences', () => {
+    assert.match(dashboard, /useLayoutEffect\(/);
+    assert.match(dashboard, /previousCardPositions/);
+    assert.match(dashboard, /getBoundingClientRect\(\)/);
+    assert.match(dashboard, /card\.animate\(keyframes/);
+    assert.match(dashboard, /duration: 380/);
+    assert.match(dashboard, /prefers-reduced-motion: reduce/);
+    assert.match(dashboard, /data-workspace-card-id=\{workspace\.id\}/);
+    assert.match(dashboard, /dashboard-workspace-grid/);
+    assert.match(dashboardStyles, /\.dashboard-filter-button:active/);
+    assert.match(dashboardStyles, /\.dashboard-filter-button\[aria-pressed='true'\] span/);
+    assert.match(dashboardStyles, /@media \(prefers-reduced-motion: reduce\)/);
 });
