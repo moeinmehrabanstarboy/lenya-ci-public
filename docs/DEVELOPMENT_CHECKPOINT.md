@@ -12817,3 +12817,17 @@ NaN
 - Operations MySQL run `52819376677`: **in progress** at this refresh; MySQL 8.4 migrations succeeded and the full MySQL Laravel suite was still running. No final pass is claimed.
 - Local WAMP/browser acceptance has not been performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+## Shared Persian date-picker modal — integrated (2026-12-30)
+
+- Source branch: `feature/global-date-picker-modal`; source head before synchronization: `668443215e481d61fc69c3d1f9a0df811dbf5c40`.
+- Target branch: `development`, starting head `2104ac58cbc3b44cc92637fc5ccface4578bbc52`.
+- Both shared Persian date and datetime fields now default to the existing body-level calendar modal rather than an in-card popover. The overlay remains centered above page content with a dimmed/blurred backdrop, accessible modal semantics, focus trap, Escape/outside-close, body scroll lock and trigger-focus restoration. Reduced-motion users close without waiting for transition events.
+- Payroll time-entry date field is covered by the shared PersianCalendar contract; no route-specific override was added.
+- Canonical ISO date/time values, Persian calendar conversion, min/max validation, and non-Persian native controls are preserved.
+- Security Audit for implementation/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120`: **success**.
+- Full Tests on that commit failed with six PHPUnit errors and five failures. The same 11 failures were already present on the task base commit `2f62e4e128ca0f21ceb910ed61ccaede5161e359`; affected areas are IndustryWorkflows, Financial and SharedOperations, not the calendar files. The frontend contract step was not reached after the PHPUnit gate.
+- Operations MySQL run `52819891529` was still in progress at last poll; no pass is claimed. Local Node/formatter/TypeScript/build and manual WAMP browser checks were unavailable.
+- Development history is reconciled with a normal merge commit; no rebase or force push.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.

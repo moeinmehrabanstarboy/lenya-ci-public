@@ -366,3 +366,8 @@ The owner explicitly requested integration of `feature/announcements-filter-card
 - Merged source head: `ccf93f45737af6b5ca8ce6303e400ca50534de3b`; source branch remains preserved for audit/recovery.
 - The feature is no longer an active branch exception. Follow-up implementation belongs on `development` unless explicitly reassigned.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+## Shared Persian date-picker modal — integrated (2026-12-30)
+
+The owner explicitly authorized integration of `feature/global-date-picker-modal` into `development`. Shared Persian date/date-time inputs now open the existing fixed, body-level modal by default instead of an in-card popover. The payroll time-entry date field is covered by a focused regression contract. The source branch remains preserved for audit/recovery, and follow-up work belongs on `development`. `main` remains untouched.
