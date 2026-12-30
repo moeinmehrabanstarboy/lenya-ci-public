@@ -221,6 +221,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
 
         await page.getByRole('heading', { name: 'اطلاعات پروفایل' }).waitFor();
         assert.equal(await page.locator('#name').getAttribute('dir'), 'rtl');
+        assert.equal(await page.locator('#last_name').getAttribute('dir'), 'rtl');
         assert.equal(await page.locator('#email').getAttribute('dir'), 'ltr');
         assert.equal(
             await page.locator('#current_password').getAttribute('dir'),

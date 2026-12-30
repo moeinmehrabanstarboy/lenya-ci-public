@@ -5,10 +5,11 @@ import test from 'node:test';
 const read = (path) =>
     readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 
-void test('browser product telemetry is consent-gated and sends only coarse allowlisted events', () => {
+void test('browser product telemetry is automatically collected for enabled accounts and sends only coarse allowlisted events', () => {
     const client = read('resources/js/lib/platform-intelligence.ts');
     const app = read('resources/js/app.tsx');
     const middleware = read('app/Http/Middleware/HandleInertiaRequests.php');
+    const recorder = read('app/Services/PlatformIntelligence/RecordPlatformIntelligenceEvent.php');
     const controller = read(
         'app/Http/Controllers/PlatformAdmin/PlatformIntelligenceEventController.php',
     );
@@ -22,6 +23,9 @@ void test('browser product telemetry is consent-gated and sends only coarse allo
     assert.ok(client.includes('crypto?.randomUUID?.()'));
     assert.ok(client.includes("fetch('/intelligence/events'"));
     assert.ok(middleware.includes("'intelligenceAnalyticsEnabled'"));
+    assert.ok(middleware.includes("$user->disabled_at === null"));
+    assert.ok(recorder.includes("whereNull('disabled_at')"));
+    assert.equal(recorder.includes('intelligence_analytics_consent_at'), false);
     assert.ok(controller.includes("'flame'"));
 
     for (const forbidden of [
@@ -58,7 +62,7 @@ void test('Customer 360 feature adoption table exposes first and last use with a
     assert.ok(customer.includes('feature.last_used_at'));
 });
 
-void test('Customer 360 feature adoption is consent-gated and exposes only structured usage metadata', () => {
+void test('Customer 360 feature adoption includes automatically tracked accounts and exposes only structured usage metadata', () => {
     const customer = read('resources/js/pages/admin/intelligence/customer.tsx');
     const metrics = read(
         'app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php',
@@ -67,7 +71,7 @@ void test('Customer 360 feature adoption is consent-gated and exposes only struc
         'app/Support/PlatformIntelligence/PlatformFeatureCatalog.php',
     );
 
-    assert.ok(customer.includes('data.analytics_consent'));
+    assert.ok(customer.includes('data.analytics_tracking_enabled'));
     assert.ok(customer.includes('data.feature_usage_summary'));
     assert.ok(customer.includes('data.feature_usage.map'));
     assert.ok(
@@ -81,7 +85,7 @@ void test('Customer 360 feature adoption is consent-gated and exposes only struc
     assert.ok(metrics.includes("->where('event_name', 'feature.used')"));
     assert.ok(
         metrics.includes(
-            "'feature_usage_status' => $analyticsConsentEnabled ? 'partial' : 'consent_required'",
+            "'feature_usage_status' => 'partial'",
         ),
     );
     assert.ok(metrics.includes('PlatformFeatureCatalog::keys()'));
