@@ -32,13 +32,14 @@
 
 ## Validation
 
-- Focused workflow run [52802453838](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802453838) on commit `ec0165b392ee4d3c8c45611b5c7a3fbace6ee89c`: 21 tests executed, **20 passed / 1 failed**. Failure was an outdated dashboard contract assertion that still expected the old moveUp/moveDown buttons.
-- Updated the stale assertion to verify ArrowUp/ArrowDown keyboard alternatives in commit `de19a1acaebc69a5ee36ba5d936885206f5e5755`. Exact-head rerun is pending / not yet observed.
+- Initial focused workflow [52802453838](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802453838): **20 passed / 1 failed**, due to a stale assertion for the previous moveUp/moveDown editor buttons.
+- Corrected exact code/test commit `de19a1acaebc69a5ee36ba5d936885206f5e5755` passed focused workflow [52802637850](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802637850): **21 passed / 0 failed**. Dependency security audit [52802637870](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802637870): **success**.
+- Full repository Tests [52802638079] and Operations MySQL [52802637935] were still running at the latest observation; no whole-suite pass is claimed.
 - WAMP/manual browser and mobile-device acceptance have not been performed in this session. No browser pass is claimed.
 
 ## Guardrails and next action
 
 - All work remains on `feature/dashboard-hover-layout-controls`, based on the verified development snapshot.
 - `development` and `main` were not modified. No PR, merge, rebase, cherry-pick or branch deletion was performed.
-- Current development verification: HEAD is now `068f2310a74acbc8da01f7727ea6c8f34b5496a2`, two commits beyond this branch's base; preserve those independent changes and do not synchronize or rebase this feature without owner instruction.
+- Current development verification: HEAD is `bed7a174e5e8e90fa0250237c92eca33542ba930`, 18 commits beyond this branch's base. The branch remains isolated at merge-base `9a8701728fbc5b0170bba6ebec8936a3c5999948`; do not synchronize or rebase it without owner instruction.
 - Next: verify the corrected focused workflow, address any remaining scope-specific failures, and hand off local pull/test instructions.
