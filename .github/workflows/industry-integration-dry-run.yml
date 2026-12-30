@@ -66,7 +66,13 @@ jobs:
           grep -vFx 'composer.lock' /tmp/pr-files-final.txt > /tmp/pr-files-6.txt
           grep -vFx 'package.json' /tmp/pr-files-6.txt > /tmp/pr-files-7.txt
           grep -vFx 'package-lock.json' /tmp/pr-files-7.txt > /tmp/pr-files-8.txt
-          grep -vFx 'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php' /tmp/pr-files-8.txt > /tmp/pr-files-final.txt
+          grep -vFx 'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php' /tmp/pr-files-8.txt > /tmp/pr-files-9.txt
+          grep -vFx 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php' /tmp/pr-files-9.txt > /tmp/pr-files-10.txt
+          grep -vFx 'app/Services/Operations/SharedOperationsService.php' /tmp/pr-files-10.txt > /tmp/pr-files-11.txt
+          grep -vFx 'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php' /tmp/pr-files-11.txt > /tmp/pr-files-12.txt
+          grep -vFx 'app/Services/Procurement/WorkspaceProcurementService.php' /tmp/pr-files-12.txt > /tmp/pr-files-13.txt
+          grep -vFx 'app/Services/Workspaces/ManageBranchMembers.php' /tmp/pr-files-13.txt > /tmp/pr-files-14.txt
+          grep -vFx 'app/Services/DataExchange/DataImportService.php' /tmp/pr-files-14.txt > /tmp/pr-files-final.txt
           mapfile -t paths < /tmp/pr-files-final.txt
           printf 'pr_paths=%s\npatch_paths=%s\n' "$(wc -l < /tmp/pr-files.txt)" "${#paths[@]}" | tee -a /tmp/merge-state.txt
           git diff --binary --full-index --no-ext-diff 0c078014bd8218f00800353e0db1ee912d19dbf8 origin/feature/lenya-industry-pack-platform -- "${paths[@]}" > /tmp/industry-delta.patch
@@ -182,8 +188,6 @@ jobs:
             'app/Services/Operations/SharedOperationsService.php',
             'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
             'app/Services/Procurement/WorkspaceProcurementService.php',
-            'app/Services/Workspaces/ManageBranchMembers.php',
-            'app/Services/DataExchange/DataImportService.php',
             'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php',
           ];
 
