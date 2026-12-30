@@ -1,29 +1,30 @@
-# Personal Dashboard Layout Experience — Checkpoint
+# Personal Dashboard Layout Experience — Final Checkpoint
 
-- Date: 2026-12-30
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
-- Work branch: `feature/dashboard-layout-experience`
-- Validated implementation commit: `81e05bc45d67efb4fdb031fbeb389c573ae3581c`
-- Base branch: `development`
-- Base HEAD: `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`
-- `main` observed unchanged at: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature branch retained: `feature/dashboard-layout-experience`
+- Final feature sync commit: `ca4a31f09f03989d893f88fbf67691aee05a77c2`
+- Pull request: [#188 — Improve personal dashboard drag-and-resize layout](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/188)
+- PR status: **merged** on 2026-12-30.
+- Development merge commit: `57c88a6521120663ffcd4c916bdf45dc71ea0029`
+- Merge parents: latest development `d92b5e84cb37ec1c1add51885fe45ddd4e351f79`, feature sync `ca4a31f09f03989d893f88fbf67691aee05a77c2`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 
-## Implemented
+## Delivered
 
-- Replaced the old one-piece grip with a dedicated four-dot top-corner card handle for reordering. Mouse drag/drop and touch-pointer reorder are supported, with selected/drop animation and live status feedback.
-- Added a two-dot side handle for half/full width. Horizontal drag switches width; click and keyboard activation remain available. The side target has a minimum 44px touch area.
-- Preserved existing per-account preference persistence through `/settings/preferences/dashboard-layout`, existing payload, profiles, hide/show, undo/redo and keyboard up/down controls.
-- Added container-query responsive behavior for profile details/achievements, activity-calendar stats and toolbar, onboarding steps, insight cards, active workspaces and quick access. Half-width dashboard cards become full-width at narrow viewport sizes.
-- Updated the editor hint in all five supported languages.
-- Kept changes presentation-focused: no database, route, permission, preference schema or backend behavior changes.
+- Four-dot card-top reorder handle with animated selected/drop feedback, mouse drag/drop and touch-pointer reorder.
+- Separate two-dot side handle for half/full width, supporting horizontal drag, click and keyboard activation; touch target minimum is 44px.
+- Container-query responsive behavior for profile details and achievements, activity calendar, onboarding steps, insights, active workspaces and quick access.
+- Half-width dashboard cards collapse to full width on narrow viewports.
+- Existing per-account preferences endpoint and payload, profiles, hide/show, undo/redo and keyboard ordering remain intact.
+- No backend, database, route, authorization or preference-schema change.
 
-## Changed files
+## Files integrated
 
 - `.github/workflows/dashboard-layout-experience.yml`
 - `AGENTS.md`
 - `docs/coordination/branch-governance.md`
 - `docs/DEVELOPMENT_CHECKPOINT.md`
-- `docs/DASHBOARD_LAYOUT_EXPERIENCE_CHECKPOINT.md`
+- This checkpoint.
 - `resources/js/components/dashboard/dashboard-layout-builder.tsx`
 - `resources/js/components/progressive-onboarding-checklist.tsx`
 - `resources/js/pages/dashboard.tsx`
@@ -36,22 +37,15 @@
 
 ## Validation
 
-- Focused GitHub Actions workflow: `Personal dashboard layout experience`, run [52795979127](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52795979127) — **success** on implementation commit `81e05bc`.
-- Command: `node --test tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs tests/Frontend/Dashboard/personal-profile-contract.test.mjs`.
-- Result: **18 passed, 0 failed**.
-- Repository-wide `tests` workflow on this exact commit: `pending` / `pending`.
-- Security audit on this exact commit: `completed` / `success`.
-- Operations MySQL on this exact commit: `in_progress` / `pending`.
-- No local WAMP/PowerShell browser session was available; no manual browser pass is claimed.
+- Focused dashboard workflow [52795979127](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52795979127): **18 passed, 0 failed** on functional commit `81e05bc45d67efb4fdb031fbeb389c573ae3581c`.
+- Security audit [52795979172](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52795979172): success on the same functional code commit.
+- Repository-wide Tests [52795979125] on that feature commit: failed before frontend contracts/build. PHPUnit ran 2,409 tests / 27,883 assertions; 4 unrelated Financial/Operations exchange-rate fixture errors (missing EUR/USD and JPY/USD rates) and 1 unrelated FEFO inventory traceability failure. No changed dashboard/backend file appears in these failures.
+- Post-merge Tests [52797589219], Operations MySQL [52797589106], Security Audit [52797598907 / 52797589113], and UX browser acceptance [52797589121] were queued/pending at checkpoint time. Do not mark them passed until their exact merge-commit runs complete.
+- WAMP/manual browser review is not available in this session and remains unverified.
 
-## Integration status
+## Integration
 
-- PR #188 targets `development` and the latest development history has been incorporated as a two-parent merge commit on the feature branch.
-- Focused test run 52795979127 passed: 18/18. Security audit run 52795979172 succeeded.
-- Repository Tests run 52795979125 and Operations MySQL run 52795979148 were in progress at sync time.
-
-## Guardrails and next step
-
-- The work remains available on `feature/dashboard-layout-experience` as the preserved source/audit branch; PR #188 is the authorized integration path.
-- `development` and `main` were not modified; no PR, merge, rebase or cherry-pick was performed.
-- Recheck the remaining repository-wide workflows when they complete; fix only confirmed regressions attributable to this branch.
+- PR #188 was merged to `development` with a normal two-parent merge commit.
+- The feature branch remains preserved as source/audit history at `ca4a31f09f03989d893f88fbf67691aee05a77c2`.
+- The concurrent Docs loading experience and its checkpoints/governance entries were retained during conflict resolution.
+- `development` is integrated at `57c88a6521120663ffcd4c916bdf45dc71ea0029`; `main` remains untouched.

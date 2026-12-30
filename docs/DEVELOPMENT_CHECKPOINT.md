@@ -12492,3 +12492,16 @@ NaN
 - Existing feature implementation, responsive styles and focused dashboard tests are applied onto the latest development tree. No backend, route, authorization or preference payload change is introduced.
 - The current feature source SHA before sync is `785d13a4480735c5054dc48203ffc2ee57d02487`; latest development base for the merge is `d92b5e84cb37ec1c1add51885fe45ddd4e351f79`.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Personal Dashboard Layout Experience — merged (2026-12-30)
+
+- PR #188, “Improve personal dashboard drag-and-resize layout”, was merged into `development` using a normal merge commit: `57c88a6521120663ffcd4c916bdf45dc71ea0029`.
+- Merge parents: `d92b5e84cb37ec1c1add51885fe45ddd4e351f79` (development) and `ca4a31f09f03989d893f88fbf67691aee05a77c2` (feature sync commit). Source branch is preserved at the second parent.
+- Delivered four-dot card reorder, touch/mouse dragging with motion feedback, 44px side width handle, half/full width switching, and card-container-responsive content for profile, activity calendar, onboarding, insights, active workspace and quick-access widgets.
+- Existing account-scoped preference storage, profiles, hide/show, undo/redo, keyboard controls and backend contracts are preserved. No backend or database changes.
+- Focused dashboard workflow [52795979127](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52795979127) passed **18/18**; security audit [52795979172](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52795979172) succeeded on the functional code commit.
+- Repository-wide feature Tests run 52795979125 failed before frontend contracts/build: 2,409 tests / 27,883 assertions, 4 unrelated Financial/Operations missing exchange-rate fixture errors (EUR/USD, JPY/USD) and 1 unrelated FEFO traceability failure. No dashboard feature file is implicated.
+- Exact merge-commit workflows at checkpoint time: Tests 52797589219 pending; Operations MySQL 52797589106 pending; Security Audit 52797598907 / 52797589113 queued; UX 131-page browser acceptance 52797589121 pending. Do not claim these as passing until completed.
+- Scoped checkpoint: `docs/DASHBOARD_LAYOUT_EXPERIENCE_CHECKPOINT.md`.
+- Concurrent Docs loading experience files/checkpoints remain intact. `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
