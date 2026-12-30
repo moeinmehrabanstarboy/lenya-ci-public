@@ -1,8 +1,63 @@
+import { Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { Link } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, Home, Sparkles } from 'lucide-react';
 
+const NAVIGATION_FEEDBACK_DELAY = 160;
+
 export default function DocsLayout({ children }: { children: ReactNode }) {
+    const { url } = usePage<{ url: string }>();
+    const [isNavigating, setIsNavigating] = useState(false);
+    const loadingTimer = useRef<number | null>(null);
+    const routeKey = url.split(/[?#]/, 1)[0];
+
+    useEffect(() => {
+        const clearLoadingTimer = () => {
+            if (loadingTimer.current !== null) {
+                window.clearTimeout(loadingTimer.current);
+                loadingTimer.current = null;
+            }
+        };
+
+        const removeStartListener = router.on('start', (event) => {
+            const { visit } = event.detail;
+
+            if (
+                visit.method !== 'get' ||
+                !visit.url.pathname.startsWith('/docs')
+            ) {
+                return;
+            }
+
+            clearLoadingTimer();
+            setIsNavigating(false);
+            loadingTimer.current = window.setTimeout(() => {
+                setIsNavigating(true);
+                loadingTimer.current = null;
+            }, NAVIGATION_FEEDBACK_DELAY);
+        });
+
+        const removeFinishListener = router.on('finish', (event) => {
+            const { visit } = event.detail;
+
+            if (
+                visit.method !== 'get' ||
+                !visit.url.pathname.startsWith('/docs')
+            ) {
+                return;
+            }
+
+            clearLoadingTimer();
+            setIsNavigating(false);
+        });
+
+        return () => {
+            removeStartListener();
+            removeFinishListener();
+            clearLoadingTimer();
+        };
+    }, []);
+
     return (
         <div className="lenya-docs" dir="rtl">
             <a className="lenya-docs-skip" href="#docs-main">
@@ -38,8 +93,31 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
                         </Link>
                     </nav>
                 </div>
+                <div
+                    className="lenya-docs-navigation-progress"
+                    data-active={isNavigating}
+                    aria-hidden="true"
+                >
+                    <span />
+                </div>
+                <div
+                    className="lenya-docs-navigation-status"
+                    data-active={isNavigating}
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                >
+                    {isNavigating ? (
+                        <>
+                            <span aria-hidden="true" />
+                            در حال آماده‌سازی راهنما…
+                        </>
+                    ) : null}
+                </div>
             </header>
-            {children}
+            <div className="lenya-docs-page-transition" key={routeKey}>
+                {children}
+            </div>
             <footer className="lenya-docs-footer">
                 <div>
                     <strong>Lenya Docs</strong>

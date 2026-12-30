@@ -39,7 +39,6 @@ export default function DocsShow({
     nextArticle,
 }: {
     categories: DocsCategory[];
-    articles: DocsArticleSummary[];
     article: Article;
     relatedArticles: DocsArticleSummary[];
     previousArticle: DocsArticleSummary | null;
@@ -257,6 +256,7 @@ export default function DocsShow({
                                 {previousArticle ? (
                                     <Link
                                         href={'/docs/' + previousArticle.slug}
+                                        prefetch
                                     >
                                         <small>
                                             <ArrowRight className="size-4" />{' '}
@@ -268,7 +268,7 @@ export default function DocsShow({
                                     <span />
                                 )}
                                 {nextArticle ? (
-                                    <Link href={'/docs/' + nextArticle.slug}>
+                                    <Link href={'/docs/' + nextArticle.slug} prefetch>
                                         <small>
                                             مقاله بعدی{' '}
                                             <ArrowLeft className="size-4" />
@@ -287,6 +287,7 @@ export default function DocsShow({
                                     {relatedArticles.map((item) => (
                                         <Link
                                             href={'/docs/' + item.slug}
+                                            prefetch
                                             key={item.slug}
                                         >
                                             <FileText className="size-4" />

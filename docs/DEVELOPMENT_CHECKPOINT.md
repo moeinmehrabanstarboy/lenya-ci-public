@@ -12432,3 +12432,39 @@ NaN
 - Post-merge exact-head workflows on `77cafce2d84f705438165a7dfdc1ff6f89d5236d` at checkpoint time: Growth frontend build/types, Growth backend tests, Growth dependency security audit, MySQL 8.4 Growth tests, repository Tests, Operations MySQL, Security Audit, Growth Agent waiting contract and UX 131-page browser acceptance were queued/pending. No post-merge CI pass is claimed here; inspect these exact-head runs before follow-up changes.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: review exact-head post-merge CI results. Fix only confirmed regressions in the media upload scope; leave unrelated pre-existing TypeScript errors with their respective owners.
+
+## Docs non-blocking loading experience — synchronized integration candidate — 2026-12-30
+
+- Source branch: feature/docs-nonblocking-loading; pre-sync feature HEAD: fd843d0374d5808d085c996682f1c06d7430a0ca.
+- Latest development base incorporated: 8d1926e4032d54fe68547ce5e6aa6b07a80e73ed.
+- Reconciled the two overlapping files without discarding either stream: retained current development `package.json` entries (including media upload contract) and added the Docs loading contract; retained the current development root checkpoint and appended this Docs workstream record.
+- No application Docs files changed on development since the feature branch base; Docs implementation files were carried forward intact.
+- Source branch was synchronized using a two-parent merge commit on the feature branch, not rebase or cherry-pick. The resulting exact merge commit SHA is recorded in Git history.
+- Exact-head Docs/backend/frontend/browser CI must pass before final PR merge. No result is inferred from the earlier cancelled run.
+- main remains untouched at 0339f608ea3055254128e7008210a1311838a14d.
+
+
+## Docs non-blocking loading experience — CI regression correction — 2026-12-30
+
+- After reconciling source branch with development, Docs browser workflow run 52794005666 found one backend contract failure: `DocsCatalog::articles()` no longer returned the existing `related` metadata expected by the Docs public catalog test.
+- Restored that field for full index article records only. Lightweight detail and related-navigation summaries remain compact; detail props still omit `articles`, `searchText`, `bodyText` and `related`.
+- 11/12 Docs feature tests passed on the failing pre-fix run; the catalog caching regression test itself passed. Frontend/browser stages were skipped by workflow short-circuit after the backend failure.
+- Fix is committed separately; exact-head rerun is required. No merge has been made into development.
+- main remains untouched at 0339f608ea3055254128e7008210a1311838a14d.
+
+
+## Docs browser workflow concurrency correction — 2026-12-30
+
+- PR #187 initially started the Docs browser workflow while the same feature-branch push workflow was still active.
+- Both events used the same concurrency group (`lenya-docs-browser-feature/docs-nonblocking-loading`), so GitHub cancelled the PR browser run before setup completed.
+- Added the event kind to the concurrency group so push and pull_request validations cannot cancel each other. Multiple runs of the same PR still share the PR-number group.
+- No application behavior changed. Exact-head Docs browser QA must be rerun after this workflow correction.
+
+
+## Docs non-blocking loading experience — PHP style correction — 2026-12-30
+
+- Exact-head checks identified one formatting defect in the new `tests/Feature/Docs/DocsPublicAccessTest.php`: `class_attributes_separation` (two blank lines between test methods).
+- Removed the redundant blank line in commit `121ad735c92b6b7a134310b4caab86d06a25b518`. No runtime behavior changed.
+- The focused Docs browser/accessibility workflow and dependency security audit had already passed on prior head `f162b13bbb3dccbed178b0fe7eaeb6b5e9c8cb42`; rerun exact-head checks on the formatting-fix commit before integration.
+- Separate aggregate checks also reported style issues in existing Payments files (`StripeWebhookController.php`, `VandarSubscriptionBillingService.php`, `routes/console.php`, `VandarSubscriptionBillingTest.php`), which are outside this Docs workstream and were not modified.
+- `development` remains at `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`; `main` remains at `0339f608ea3055254128e7008210a1311838a14d`. No merge has occurred.
