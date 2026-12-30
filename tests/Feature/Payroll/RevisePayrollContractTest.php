@@ -77,7 +77,7 @@ class RevisePayrollContractTest extends TestCase
                 'effective_on' => '2027-01-01',
                 'reason' => 'انتقال هزینه پرسنل به مرکز هزینه جدید',
                 'contract_number' => 'PAY-COST-REV-NEW',
-                'employment_type' => 'permanent',
+                'employment_type' => 'part_time',
                 'job_title' => 'کارشناس ارشد',
                 'department_name' => 'عملیات مالی',
                 'starts_on' => '2027-01-01',
@@ -100,6 +100,7 @@ class RevisePayrollContractTest extends TestCase
         $this->assertSame('2026-12-31', $previous->ends_on?->toDateString());
         $this->assertSame((int) $previousCenter->getKey(), (int) $previous->cost_center_id);
         $this->assertSame('active', $replacement->status);
+        $this->assertSame('part_time', $replacement->employment_type);
         $this->assertSame('2027-01-01', $replacement->starts_on->toDateString());
         $this->assertSame((int) $replacementCenter->getKey(), (int) $replacement->cost_center_id);
         $this->assertSame('عملیات مالی', $replacement->department_name);
