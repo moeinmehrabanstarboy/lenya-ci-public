@@ -1073,15 +1073,20 @@ class CalculatePayrollRunTest extends TestCase
             $this->createPostedLockedPayrollRunForCorrection('maker-checker');
 
         app(CurrentTenant::class)->set($tenant);
+        $originalLedgerEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $originalEntry->id)
+            ->firstOrFail();
 
         try {
             app(ReverseFinancialTransaction::class)->execute(
                 $workspace,
-                $originalEntry,
+                $originalLedgerEntry,
                 $owner,
                 'تلاش برای برگشت عمومی سند اجرای حقوق',
             );
-            $this->fail('A payroll-run journal must only be reversed through an independently reviewed correction.');
+            $this->fail('A payroll-run journal must not be reversed outside the reviewed correction workflow.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('entry', $exception->errors());
         }
@@ -1089,17 +1094,9 @@ class CalculatePayrollRunTest extends TestCase
         $this->assertDatabaseMissing('ledger_entries', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'reversal_of_id' => $originalEntry->getKey(),
+            'reversal_of_id' => (int) $originalEntry->id,
         ]);
 
-        $originalLedgerEntry = LedgerEntry::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereKey((int) $originalEntry->id)
-            ->firstOrFail();
-                $originalLedgerEntry,
-            $this->fail('A payroll-run journal must not be reversed outside the reviewed correction workflow.');
-            'reversal_of_id' => (int) $originalEntry->id,
         $service = app(PayrollRunCorrectionService::class);
         $correction = $service->create($workspace, $owner, [
             'run_id' => (int) $run->getKey(),
