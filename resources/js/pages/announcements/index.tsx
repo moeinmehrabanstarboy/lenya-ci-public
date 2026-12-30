@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useEffect, useState, type FormEvent } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { useEffect, useState, type FormEvent } from 'react';
 import {
     AlertTriangle,
     Archive,
@@ -385,33 +386,28 @@ export default function AnnouncementsIndex({
                 dir={direction}
                 lang={locale}
             >
-                <section data-lenya-tour-target="announcements-overview" className="relative overflow-hidden rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
-                    <div className="absolute -top-16 -left-12 size-48 rounded-full bg-primary/10 blur-3xl" />
+                <PageContextHeader
+                    title={<>{translate(
+                                        locale,
+                                        'announcements.page.heading',
+                                    )}</>}
+                    description={<>{translate(
+                                        locale,
+                                        'announcements.page.description',
+                                    )}</>}
+                    eyebrow={<>{translate(
+                                        locale,
+                                        'announcements.page.eyebrow',
+                                    )}</>}
+                    dataTourTarget="announcements-overview"
+                    actions={<>
+<div className="absolute -top-16 -left-12 size-48 rounded-full bg-primary/10 blur-3xl" />
                     <div className="relative flex flex-wrap items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                             <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                                 <Bell className="size-7" />
                             </span>
-                            <div>
-                                <p className="text-xs font-bold tracking-wide text-primary">
-                                    {translate(
-                                        locale,
-                                        'announcements.page.eyebrow',
-                                    )}
-                                </p>
-                                <h1 className="mt-1 text-2xl font-black">
-                                    {translate(
-                                        locale,
-                                        'announcements.page.heading',
-                                    )}
-                                </h1>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    {translate(
-                                        locale,
-                                        'announcements.page.description',
-                                    )}
-                                </p>
-                            </div>
+                            
                         </div>
                         {!setupRequired && unreadCount > 0 && (
                             <Button
@@ -488,7 +484,8 @@ export default function AnnouncementsIndex({
                             )}
                         </span>
                     </div>
-                </section>
+</>}
+                ></PageContextHeader>
 
                 <div
                     data-lenya-tour-target="announcements-inbox"

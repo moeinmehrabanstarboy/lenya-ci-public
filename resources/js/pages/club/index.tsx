@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import { formatPersianDateTime } from '@/lib/persian-calendar';
+
+import { PageContextHeader } from '@/components/page-context-header';import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     ArrowLeft,
     Award,
@@ -104,22 +105,21 @@ export default function LenyaClub({
                 dir="rtl"
                 className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <section className="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-sm sm:p-8">
-                    <div className="pointer-events-none absolute -top-20 -left-16 size-64 rounded-full bg-primary/10 blur-3xl" />
+                <PageContextHeader
+                    title={<>به Lenya Club خوش آمدی</>}
+                    description={<>هر تجربه معتبر، یک قدم به سطح بعدی نزدیک‌ترت
+                                می‌کند. پیشرفتت به حساب خودت متصل است و به اشتراک
+                                یا عضویت در Workspace وابسته نیست.</>}
+                    actions={<>
+<div className="pointer-events-none absolute -top-20 -left-16 size-64 rounded-full bg-primary/10 blur-3xl" />
                     <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
                         <div className="max-w-2xl">
                             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-background/70 px-3 py-1.5 text-xs font-bold text-primary">
                                 <Sparkles className="size-4" /> فضای شخصی رشد و
                                 تجربه
                             </div>
-                            <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-                                به Lenya Club خوش آمدی
-                            </h1>
-                            <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-                                هر تجربه معتبر، یک قدم به سطح بعدی نزدیک‌ترت
-                                می‌کند. پیشرفتت به حساب خودت متصل است و به اشتراک
-                                یا عضویت در Workspace وابسته نیست.
-                            </p>
+                            
+                            
                             <div className="mt-5 flex flex-wrap gap-3">
                                 <Link
                                     href="/missions"
@@ -157,7 +157,8 @@ export default function LenyaClub({
                             </div>
                         </div>
                     </div>
-                </section>
+</>}
+                ></PageContextHeader>
                 {!enabled && (
                     <div
                         role="status"

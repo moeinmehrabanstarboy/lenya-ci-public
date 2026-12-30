@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     ArrowDownLeft,
     ArrowUpLeft,
     Award,
@@ -635,21 +636,21 @@ export default function MissionsIndex({
                 className="mx-auto w-full max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8"
                 dir="rtl"
             >
-                <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 p-6 text-white shadow-xl sm:p-9">
-                    <div className="pointer-events-none absolute -top-20 -left-12 size-64 rounded-full bg-violet-500/20 blur-3xl" />
+                <PageContextHeader
+                    title={<>هر قدم، یک امتیاز تازه.</>}
+                    description={<>مأموریت‌ها را انجام بده، امتیاز جمع کن و آن را به
+                                امکانات واقعی Lenya تبدیل کن.</>}
+                >
+                    <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 p-6 text-white shadow-xl sm:p-9">
+<div className="pointer-events-none absolute -top-20 -left-12 size-64 rounded-full bg-violet-500/20 blur-3xl" />
                     <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
                         <div className="max-w-2xl">
                             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs text-violet-100">
                                 <Sparkles className="size-3.5" />
                                 باشگاه امتیاز لنیا
                             </span>
-                            <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
-                                هر قدم، یک امتیاز تازه.
-                            </h1>
-                            <p className="mt-3 max-w-xl text-sm leading-7 text-slate-300">
-                                مأموریت‌ها را انجام بده، امتیاز جمع کن و آن را به
-                                امکانات واقعی Lenya تبدیل کن.
-                            </p>
+                            
+                            
                         </div>
                         <div className="min-w-56 rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur">
                             <p className="text-sm text-violet-100">
@@ -663,7 +664,8 @@ export default function MissionsIndex({
                             </p>
                         </div>
                     </div>
-                </section>
+                    </div>
+                </PageContextHeader>
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {[
                         {
