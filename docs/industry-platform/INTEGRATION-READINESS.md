@@ -50,3 +50,26 @@ For source HEAD `cfc2caa85b4de24d5889d51875ff220b71e14d29`:
 ## Current disposition
 
 No merge, rebase, force-push, source-branch mutation or `main` mutation was performed during this review. This checkpoint is recorded on `development` so the integration can resume from verified facts rather than the stale summary in the Draft PR.
+
+
+## Resume verification — 2026-12-30
+
+The repository was rechecked before further work. No source or target code was changed during this verification.
+
+- Current `development`: `0431e87084deff496a6a0c5f3002c648a2e6e09c`.
+- Current `feature/lenya-industry-pack-platform`: `cfc2caa85b4de24d5889d51875ff220b71e14d29`.
+- Current `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- PR #174 remains open, Draft and unmerged; `mergeable=false`. Its recorded base SHA is `4abfec3d804688cd7e00721346ae2904976e0114`, head SHA is still `cfc2caa85b4de24d5889d51875ff220b71e14d29`.
+- Fresh compare remains diverged: 2,166 commits ahead, 6,968 behind, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`, 235 changed files.
+
+### Additional exact-head evidence
+
+- The profile catalogue remains identical between `development` and the feature branch (same blob `638740a2511dc015e061974ea67459db4362689f`). This confirms that the visible profile list alone is not evidence that the full Industry Pack was integrated.
+- `config/industry-packs.php` differs: `development` is at pack version `1.0.0`, while the feature branch is at `1.26.28`.
+- Shared integration files are not safe to replace wholesale. For example, `operations-live-page.tsx` has different blobs and substantially different sizes (738,703 characters on `development`, 406,867 on the feature branch); `routes/web.php` also has different blobs. A direct file copy could discard newer target-branch work.
+- On the exact feature HEAD, the static job reaches `vp check --no-fmt` successfully (341 files, no lint warnings), then fails `format:check:changed` for `resources/js/components/workspaces/operations/operations-live-page.tsx`. OpenAPI lint, frontend contracts, production build and dedicated Composer/npm audits are skipped after that failure. The `npm ci` output reports zero vulnerabilities for its install-time audit.
+- Industry-focused SQLite tests and the MySQL 8.4 migration-lifecycle job succeed. The general test workflow's quality job is cancelled, so full repository validation is still not established. Security audit succeeds.
+
+### Disposition after resume check
+
+Do not merge PR #174 or perform a synthetic direct integration commit from partial file snapshots. The required next technical step is a real three-way reconciliation of all 235 changed paths against the current `development` tree, preserving target-side changes, followed by exact-head CI. Owner-side WAMP/browser acceptance and outstanding official-source/domain gates remain open. No merge, rebase, force-push, source-branch mutation or `main` mutation was performed.
