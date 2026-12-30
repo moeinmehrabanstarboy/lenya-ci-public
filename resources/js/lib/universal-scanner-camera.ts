@@ -32,21 +32,27 @@ const formats = [
 
 let runtimePromise: Promise<typeof import('zxing-wasm/reader')> | null = null;
 
-async function loadReaderRuntime(): Promise<typeof import('zxing-wasm/reader')> {
+async function loadReaderRuntime(): Promise<
+    typeof import('zxing-wasm/reader')
+> {
     if (!runtimePromise) {
-        runtimePromise = import('zxing-wasm/reader').then(async (runtime) => {
-            await runtime.prepareZXingModule({
-                overrides: {
-                    locateFile: (path, prefix) =>
-                        path.endsWith('.wasm') ? readerWasmUrl : prefix + path,
-                },
-                fireImmediately: true,
+        runtimePromise = import('zxing-wasm/reader')
+            .then(async (runtime) => {
+                await runtime.prepareZXingModule({
+                    overrides: {
+                        locateFile: (path, prefix) =>
+                            path.endsWith('.wasm')
+                                ? readerWasmUrl
+                                : prefix + path,
+                    },
+                    fireImmediately: true,
+                });
+                return runtime;
+            })
+            .catch((error: unknown) => {
+                runtimePromise = null;
+                throw error;
             });
-            return runtime;
-        }).catch((error: unknown) => {
-            runtimePromise = null;
-            throw error;
-        });
     }
     return runtimePromise;
 }
@@ -59,19 +65,26 @@ export async function createCameraBarcodeDecoder(): Promise<CameraBarcodeDecoder
     const runtime = await loadReaderRuntime();
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) throw new Error('مرورگر امکان آماده‌سازی فریم دوربین را ندارد.');
+    if (!context)
+        throw new Error('مرورگر امکان آماده‌سازی فریم دوربین را ندارد.');
 
     let lastDecodeAt = 0;
     let disposed = false;
 
     return {
-        async detect(video: HTMLVideoElement): Promise<CameraBarcodeDetection[]> {
-            if (disposed || video.videoWidth < 1 || video.videoHeight < 1) return [];
+        async detect(
+            video: HTMLVideoElement,
+        ): Promise<CameraBarcodeDetection[]> {
+            if (disposed || video.videoWidth < 1 || video.videoHeight < 1)
+                return [];
             const now = performance.now();
             if (now - lastDecodeAt < 180) return [];
             lastDecodeAt = now;
 
-            const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+            const scale = Math.min(
+                1,
+                1280 / Math.max(video.videoWidth, video.videoHeight),
+            );
             const width = Math.max(1, Math.round(video.videoWidth * scale));
             const height = Math.max(1, Math.round(video.videoHeight * scale));
             if (canvas.width !== width || canvas.height !== height) {
@@ -92,7 +105,12 @@ export async function createCameraBarcodeDecoder(): Promise<CameraBarcodeDecoder
             });
 
             return decoded
-                .filter((result) => typeof result.text === 'string' && result.text.length > 0 && !result.error)
+                .filter(
+                    (result) =>
+                        typeof result.text === 'string' &&
+                        result.text.length > 0 &&
+                        !result.error,
+                )
                 .map((result) => ({
                     rawValue: result.text,
                     format: String(result.format),
