@@ -10,6 +10,7 @@ const styles = read('../../../resources/css/business-workspace-onboarding.css');
 const appCss = read('../../../resources/css/app.css');
 const card = read('../../../resources/js/components/ui/card.tsx');
 const organizationSection = read('../../../resources/js/components/workspaces/core/OrganizationSection.tsx');
+const quotaNotice = read('../../../resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx');
 
 test('business profile discovery uses search and visible family cards instead of long selects', () => {
     assert.match(picker, /type="search"/);
@@ -67,4 +68,37 @@ test('the active selection, identity and review sections are open on first paint
         assert.notEqual(index, -1);
         assert.match(page.slice(index, index + 120), /defaultOpen/);
     }
+});
+
+
+test('the onboarding hero is removed and the selected business replaces the long discovery picker in place', () => {
+    assert.doesNotMatch(page, /workspace-onboarding-hero|workspace-onboarding-eyebrow/);
+    assert.match(page, /selectedProfile \? \(/);
+    assert.match(page, /workspace-profile-selected__summary/);
+    assert.match(page, /<strong>\{selectedProfile\.name\}<\/strong>/);
+    assert.match(page, /onClick=\{clearProfileSelection\}/);
+    assert.match(page, /id="workspace-name"/);
+    const selectedPanel = page.indexOf('{selectedProfile ? (');
+    assert.notEqual(selectedPanel, -1);
+    assert.ok(page.indexOf('<BusinessProfilePicker', selectedPanel) > selectedPanel);
+});
+
+test('workspace quota is a compact icon trigger with a dismissing, keyboard-accessible detail card', () => {
+    assert.match(quotaNotice, /onMouseEnter=\{\(\) => setIsExpanded\(true\)\}/);
+    assert.match(quotaNotice, /onMouseLeave=\{\(\) => setIsExpanded\(false\)\}/);
+    assert.match(quotaNotice, /onFocusCapture/);
+    assert.match(quotaNotice, /aria-expanded=\{isExpanded\}/);
+    assert.match(quotaNotice, /aria-hidden=\{!isExpanded\}/);
+    assert.match(quotaNotice, /workspace-quota-details/);
+    assert.match(styles, /\.lenya-workspace-quota__panel\.is-open/);
+    assert.match(styles, /\.lenya-workspace-quota__trigger:focus-visible/);
+});
+
+test('profile search focus uses a quiet neutral treatment instead of the interactive blue border', () => {
+    assert.match(styles, /workspace-profile-picker__search-control:focus-within/);
+    assert.match(styles, /color-mix\(in srgb, var\(--lenya-color-content\)/);
+    assert.doesNotMatch(
+        styles,
+        /workspace-profile-picker__search-control:focus-within\s*\{[^}]*var\(--lenya-color-interactive\)/s,
+    );
 });

@@ -547,14 +547,7 @@ export default function CreateBusinessWorkspace() {
                             </Button>
                         </>
                     }
-                >
-                    <div className="workspace-onboarding-hero">
-                        <span className="workspace-onboarding-eyebrow">
-                            <Building2 aria-hidden="true" className="size-4" />{' '}
-                            راه‌اندازی مرحله‌به‌مرحله
-                        </span>
-                    </div>
-                </PageContextHeader>
+                />
 
                 <WorkspaceQuotaNotice
                     planName={subscription?.plan.name}
@@ -603,13 +596,63 @@ export default function CreateBusinessWorkspace() {
                                 defaultOpen
                                 description="با جست‌وجو یا انتخاب دسته، نزدیک‌ترین نوع فعالیت را پیدا کنید."
                             >
-                                <BusinessProfilePicker
-                                    families={workspaceFamilies}
-                                    profiles={workspaceProfiles}
-                                    selectedProfileId={data.workspace_profile}
-                                    onSelect={selectProfile}
-                                    onFamilyChange={clearProfileSelection}
-                                />
+                                {selectedProfile ? (
+                                    <div className="workspace-profile-selected">
+                                        <div className="workspace-profile-selected__summary">
+                                            <span className="workspace-profile-selected__icon">
+                                                <Building2
+                                                    aria-hidden="true"
+                                                    className="size-5"
+                                                />
+                                            </span>
+                                            <div className="workspace-profile-selected__copy">
+                                                <span>حوزه انتخاب‌شده</span>
+                                                <strong>{selectedProfile.name}</strong>
+                                                <p>{selectedProfile.description}</p>
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="workspace-profile-selected__change"
+                                                onClick={clearProfileSelection}
+                                            >
+                                                تغییر حوزه
+                                            </Button>
+                                        </div>
+                                        <Field
+                                            id="workspace-name"
+                                            label="نام فضای کاری"
+                                            required
+                                            maxLength={150}
+                                            value={data.name}
+                                            onChange={(value) => {
+                                                setData('name', value);
+                                                setLocalErrors((current) => ({
+                                                    ...current,
+                                                    name: '',
+                                                }));
+                                                validation.clearFieldError('name');
+                                            }}
+                                            onBlur={() =>
+                                                validation.validateField('name')
+                                            }
+                                            error={
+                                                errors.name ??
+                                                validation.errors.name ??
+                                                localErrors.name
+                                            }
+                                            placeholder="مثلاً فروشگاه مرکزی"
+                                        />
+                                    </div>
+                                ) : (
+                                    <BusinessProfilePicker
+                                        families={workspaceFamilies}
+                                        profiles={workspaceProfiles}
+                                        selectedProfileId={data.workspace_profile}
+                                        onSelect={selectProfile}
+                                        onFamilyChange={clearProfileSelection}
+                                    />
+                                )}
                                 <InputError
                                     id="workspace-profile-error"
                                     role="alert"
@@ -618,37 +661,6 @@ export default function CreateBusinessWorkspace() {
                                         localErrors.workspace_profile
                                     }
                                 />
-                                {selectedProfile && (
-                                    <Field
-                                        id="workspace-name"
-                                        label="نام فضای کاری"
-                                        required
-                                        maxLength={150}
-                                        value={data.name}
-                                        onChange={(value) => {
-                                            setData('name', value);
-                                            setLocalErrors((current) => ({
-                                                ...current,
-                                                name: '',
-                                            }));
-                                            validation.clearFieldError('name');
-                                        }}
-                                        onBlur={() =>
-                                            validation.validateField('name')
-                                        }
-                                        error={
-                                            errors.name ??
-                                            validation.errors.name ??
-                                            localErrors.name
-                                        }
-                                        placeholder="مثلاً فروشگاه مرکزی"
-                                    />
-                                )}
-                                {selectedProfile && (
-                                    <p className="workspace-onboarding-profile-note rounded-lg border border-dashed px-3 py-3 text-sm leading-7 text-muted-foreground">
-                                        {selectedProfile.description}
-                                    </p>
-                                )}
                                 {selectedPack && (
                                     <details
                                         aria-label="پیش‌نمایش بسته صنفی"
