@@ -314,7 +314,12 @@ export default function PersonalFinanceReports({
                                     <p className="text-sm font-medium">
                                         {group.currency}
                                     </p>
-                                    <div role="region" aria-label={t('trend.title')} tabIndex={0} className="overflow-x-auto">
+                                    <div
+                                        role="region"
+                                        aria-label={t('trend.title')}
+                                        tabIndex={0}
+                                        className="overflow-x-auto"
+                                    >
                                         <div
                                             className="flex h-40 min-w-full items-end gap-3 border-b px-2"
                                             style={{
