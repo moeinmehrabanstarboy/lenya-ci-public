@@ -216,7 +216,6 @@ void test('remaining account pages preserve hero and invitation content outside 
     assert.match(invitationPage, /پذیرش دعوت و عضویت/);
 });
 
-
 const pageActionDropdown = read(
     'resources/js/components/page-context-actions-dropdown.tsx',
 );
@@ -277,7 +276,6 @@ void test('the page-action panel keeps registered controls in one horizontal str
     assert.match(featureDiscoveryPage, /setSearch\(event\.target\.value\)/);
 });
 
-
 void test('workspace switching lives in the primary sticky navbar without a duplicate context label', () => {
     const mainNavStart = topNavigation.indexOf(
         '<div className="lenya-app-nav-main',
@@ -294,10 +292,7 @@ void test('workspace switching lives in the primary sticky navbar without a dupl
         mainNav,
         /lenya-app-nav-workspace-switcher[\s\S]*?<WorkspaceSwitcher/,
     );
-    assert.equal(
-        (topNavigation.match(/<WorkspaceSwitcher/g) ?? []).length,
-        1,
-    );
+    assert.equal((topNavigation.match(/<WorkspaceSwitcher/g) ?? []).length, 1);
     assert.doesNotMatch(pageContext, /<WorkspaceSwitcher/);
     assert.doesNotMatch(topNavigation, /lenya-nav-active-workspace/);
     assert.doesNotMatch(topNavigation, /lenya-nav-live-dot/);
@@ -310,7 +305,6 @@ void test('workspace switching lives in the primary sticky navbar without a dupl
         /@media \(max-width:\s*639px\)[\s\S]*?lenya-app-nav-workspace-switcher/,
     );
 });
-
 
 void test('workspace selector and primary controls remain compact on narrow phone widths', () => {
     assert.match(
@@ -335,5 +329,7 @@ void test('the main-navbar workspace selector is rendered only when a workspace 
         ),
     );
     assert.ok(topNavigation.includes('{hasWorkspaceSwitcher ? ('));
-    assert.ok(topNavigation.includes('lenya-app-nav-workspace-switcher min-w-0'));
+    assert.ok(
+        topNavigation.includes('lenya-app-nav-workspace-switcher min-w-0'),
+    );
 });

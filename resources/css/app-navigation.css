@@ -1254,8 +1254,6 @@
     margin: 0 !important;
 }
 
-
-
 /* Page-context actions: a compact horizontal disclosure attached to the sticky app nav. */
 .lenya-nav-page-actions {
     display: flex;
@@ -1380,8 +1378,10 @@
         var(--lenya-color-canvas)
     );
     box-shadow:
-        0 18px 48px color-mix(in srgb, var(--lenya-color-content) 14%, transparent),
-        0 3px 10px color-mix(in srgb, var(--lenya-color-content) 6%, transparent);
+        0 18px 48px
+            color-mix(in srgb, var(--lenya-color-content) 14%, transparent),
+        0 3px 10px
+            color-mix(in srgb, var(--lenya-color-content) 6%, transparent);
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -1411,8 +1411,7 @@
     gap: 0.8rem !important;
 }
 
-.lenya-page-actions-panel-inner
-    > [data-lenya-tour-target='general-search'] {
+.lenya-page-actions-panel-inner > [data-lenya-tour-target='general-search'] {
     width: max-content;
     min-width: 0;
     margin-block: 0 !important;
@@ -1480,7 +1479,6 @@
     }
 }
 
-
 /* Keep the active workspace selector in the primary navigation control row. */
 .lenya-app-nav-workspace-switcher {
     width: clamp(7rem, 22vw, 13rem);
@@ -1516,7 +1514,6 @@
         width: min(13rem, 22vw);
     }
 }
-
 
 @media (max-width: 479px) {
     .lenya-app-nav-main {

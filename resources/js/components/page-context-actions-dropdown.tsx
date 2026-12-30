@@ -66,10 +66,7 @@ export function PageContextActionsDropdown({
     function handlePointerLeave(event: PointerEvent<HTMLDivElement>) {
         if (event.pointerType !== 'mouse') return;
 
-        if (
-            panelRef.current?.contains(document.activeElement) &&
-            !pinned
-        ) {
+        if (panelRef.current?.contains(document.activeElement) && !pinned) {
             setPinned(true);
         }
 
@@ -132,7 +129,9 @@ export function PageContextActionsDropdown({
                     className="size-4 shrink-0"
                     aria-hidden="true"
                 />
-                <span>{direction === 'rtl' ? 'گزینه‌های صفحه' : 'Page actions'}</span>
+                <span>
+                    {direction === 'rtl' ? 'گزینه‌های صفحه' : 'Page actions'}
+                </span>
                 <ChevronDown
                     className="lenya-page-actions-trigger-chevron size-4 shrink-0"
                     aria-hidden="true"
@@ -145,13 +144,13 @@ export function PageContextActionsDropdown({
                 className="lenya-page-actions-panel"
                 role="group"
                 data-open={isOpen ? 'true' : 'false'}
-                aria-label={direction === 'rtl' ? 'گزینه‌های صفحه' : 'Page actions'}
+                aria-label={
+                    direction === 'rtl' ? 'گزینه‌های صفحه' : 'Page actions'
+                }
                 aria-hidden={!isOpen}
                 onClickCapture={handleActionClick}
             >
-                <div className="lenya-page-actions-panel-inner">
-                    {children}
-                </div>
+                <div className="lenya-page-actions-panel-inner">{children}</div>
             </div>
         </div>
     );

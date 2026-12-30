@@ -2125,7 +2125,6 @@ export function AppTopNavigation({
                                 ) : null}
                             </div>
                         </div>
-
                     </div>
                 ) : (
                     <div className="mx-auto flex min-h-12 w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-6 xl:px-8">
