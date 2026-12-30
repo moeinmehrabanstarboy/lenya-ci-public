@@ -313,6 +313,15 @@ jobs:
           PHP
           php /tmp/merge-php-methods.php
 
+      - name: Lint merged industry PHP and expose syntax context
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php || {
+            status=$?
+            nl -ba tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php | sed -n '2495,2525p'
+            exit "$status"
+          }
       - name: Install PHP and frontend dependencies
         run: |
           set -euo pipefail
