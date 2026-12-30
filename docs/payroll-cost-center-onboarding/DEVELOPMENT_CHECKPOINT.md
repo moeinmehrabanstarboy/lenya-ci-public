@@ -55,3 +55,11 @@
 - Local WAMP/browser acceptance remains outstanding.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - The branch's delivery is integrated; subsequent changes should be made on `development` unless explicitly reassigned.
+
+## CI result refresh — 2026-12-30
+
+- Security Audit on the implementation commit succeeded.
+- Full SQLite PHPUnit run failed: 2,423 tests, 28,205 assertions, 6 errors, 5 failures and 37 skipped. Reported errors/failures are confined to IndustryWorkflows, SharedOperationsService, AdvancedFinancialWorkspaceAvailability and ChequeManagement tests; none of the changed PR #194 test files appear in the failure list.
+- Frontend contracts, TypeScript and production build were skipped after the full PHPUnit gate failed.
+- Operations MySQL suite remains in progress; MySQL 8.4 migrations succeeded, but the complete suite has not yet reported a final result.
+- No local WAMP/browser acceptance is claimed. `main` remains unchanged.

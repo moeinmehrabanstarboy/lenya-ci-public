@@ -12804,3 +12804,16 @@ NaN
 - No local WAMP/manual browser verification was performed in this environment.
 - `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, unchanged. Source branch remains preserved; no other branch was merged.
 - Next: refresh exact-head CI results, address only evidence-backed failures, then verify in local WAMP that the no-default guide, create-and-return flow, and back link work as expected.
+
+### Payroll cost-center integration — CI result refresh (2026-12-30)
+
+- Merge remains verified: PR #194, merge commit `d392fdea56daa8bd104a84f2e6c0fdd006802cd5`; current branch `development`.
+- Security Audit run `52819377031`: **success**.
+- Full SQLite PHPUnit run `52819376705`: **failure** — 2,423 tests, 28,205 assertions, 6 errors, 5 failures, 37 skipped.
+  - Errors: four delivery-workflow validations in `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`, and two bank-reconciliation currency validations in `tests/Feature/Operations/SharedOperationsServiceTest.php`.
+  - Failures: two personal-workspace access expectations in `tests/Feature/Financial/AdvancedFinancialWorkspaceAvailabilityTest.php`; two cheque currency expectations in `tests/Feature/Financial/ChequeManagementTest.php`; and one industry-workflow item-count expectation in `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`.
+  - None of the reported failing test files are among PR #194's changed files. The IndustryWorkflows test file is also where the independent development-only commit `2ee2f8932873b9918c77e4f277f6c6e9f605f135` changed the test fixture/behavior.
+  - The suite stopped at its PHPUnit gate; frontend contract tests, TypeScript and build steps were skipped. Do not claim they passed.
+- Operations MySQL run `52819376677`: **in progress** at this refresh; MySQL 8.4 migrations succeeded and the full MySQL Laravel suite was still running. No final pass is claimed.
+- Local WAMP/browser acceptance has not been performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
