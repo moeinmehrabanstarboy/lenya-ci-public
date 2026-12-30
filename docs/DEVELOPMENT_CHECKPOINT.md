@@ -13313,3 +13313,21 @@ NaN
 - All four feature source/test files were applied onto the current development tree; all existing navigation-shell changes remain inherited from `development`.
 - PR #206 is open and awaiting its merge into `development`. No `main` update.
 - CI last observed on source commit `040011a74e4b9e4e8e16707cdef92cee79eef3ba`: dependency audit passed; tests pending; MySQL migration in progress. No complete test/build/browser pass is claimed.
+
+
+## Financial account layout and account-creation feedback — merged into development (2026-12-30)
+
+- PR [#206](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/206) was successfully merged into `development`.
+- Feature branch: `feature/financial-accounts-layout-feedback`.
+- Feature head integrated: `15ec5a6047d45a2fa1cb87a881d96cddac8efc96` (includes a two-parent integration commit bringing the then-current `development` history into the feature branch to resolve the shared Checkpoint append conflict).
+- Final merge commit on `development`: `0e9602497d91e0457208a5682a5477ab2243acf6`.
+- Preserved the independently developed navigation-shell updates already on `development`, the financial-account viewport/toast changes, and both appended Checkpoint records.
+- Delivered:
+  - Shared workspace shell/main-pane sizing constraints prevent over-wide content from pushing the sidebar off-screen.
+  - Shared viewport styles clip accidental document-level horizontal overflow while preserving vertical page scrolling.
+  - Financial-account creation shows a success toast with the account name; client validation/server validation, cancelled requests, and unhandled request failures receive distinct error feedback.
+  - Added frontend contract assertions for layout containment and account-creation outcome feedback.
+- No backend, database, migration, or financial account service behavior changed.
+- CI at the source implementation commit `040011a74e4b9e4e8e16707cdef92cee79eef3ba`: dependency vulnerability audit **success**; MySQL migrations and rollback/reapply **success**, but the full MySQL suite was cancelled before running. SQLite full suite was still in progress at the last check; frontend contracts/build and browser acceptance were not yet confirmed.
+- Exact development merge commit `0e9602497d91e0457208a5682a5477ab2243acf6` has fresh GitHub Actions runs queued/pending/in progress for tests, formatting, security audit, MySQL and browser acceptance; no post-merge test pass is claimed yet.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No direct commit, push, merge, or other mutation was made to `main`.
