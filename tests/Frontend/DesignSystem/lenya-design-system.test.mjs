@@ -9,6 +9,10 @@ const authSimpleLayout = readFileSync(
     'utf8',
 );
 const appCss = readFileSync(fromRoot('../../../resources/css/app.css'), 'utf8');
+const scrollbarCss = readFileSync(
+    fromRoot('../../../resources/css/lenya-scrollbar.css'),
+    'utf8',
+);
 const designSystem = readFileSync(
     fromRoot('../../../resources/css/lenya-design-system.css'),
     'utf8',
@@ -636,4 +640,16 @@ void test('optional export errors never describe a missing fieldset element', ()
         /aria-describedby=\{[\s\S]*?exportForm\.errors\.columns[\s\S]*?exportValidation\.errors\.columns[\s\S]*?\?\s*'export-columns-error'\s*:\s*undefined[\s\S]*?\}/,
     );
     assert.ok(dataExchangePage.includes('id="export-columns-error"'));
+});
+
+
+void test('the document scrollbar is theme-aware, direction-aware and reduced-motion safe', () => {
+    assert.match(appCss, /@import '\.\/lenya-scrollbar\.css';/);
+    assert.match(scrollbarCss, /html,\s*body\s*\{[\s\S]*?scrollbar-width:\s*thin/);
+    assert.match(scrollbarCss, /scrollbar-color:\s*color-mix/);
+    assert.match(scrollbarCss, /html\s*\{[\s\S]*?scrollbar-gutter:\s*stable;[\s\S]*?scroll-behavior:\s*smooth;/);
+    assert.match(scrollbarCss, /html::-webkit-scrollbar-thumb[\s\S]*?background-clip:\s*padding-box/);
+    assert.match(scrollbarCss, /::-webkit-scrollbar-thumb:hover/);
+    assert.match(scrollbarCss, /prefers-reduced-motion:\s*reduce/);
+    assert.match(scrollbarCss, /scroll-behavior:\s*auto\s*!important/);
 });
