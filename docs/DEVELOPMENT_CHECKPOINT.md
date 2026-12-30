@@ -6274,3 +6274,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - SQLite run `52646434034`: full suite passed (**2,184 tests / 25,918 assertions / 35 skipped / 0 failures**); final formatting check failed on one trailing blank line/EOF newline in `tests/Feature/Payments/StripeRefundTest.php`. A format-only correction is prepared.
 - MySQL 8.4 full suite `52646434106` still in progress. Security Audit `52646434097` succeeded for exact source/test HEAD `acb577e8d288429dd6be9ad5e19381b37d1ac778`.
 - Defensive Vandar refund tenant-scope patch and regression test are prepared but not yet committed, pending MySQL run completion.
+
+
+## Financial-commercial continuation — 2026-12-30 (Vandar tenant-isolated refund and CI)
+- Source/test HEAD: `41947d92c895bfa10a39c67539113dc195dfee47`.
+- Stripe refund retries reconcile pre-existing pending/legacy records with Stripe before another POST; the Pint-reported trailing blank line in `StripeRefundTest.php` has been removed.
+- Vandar refund request lock and all local persistence updates now require the exact `tenant_id` plus Payment ID. The submission response is persisted under a fresh row lock only while still pending, so a fast provider callback cannot be overwritten. Callback payment numbers must match exactly one Payment; duplicate references across tenants fail closed. Two regression tests were added.
+- Prior exact HEAD `acb577e...`: SQLite functional suite passed (2,184 tests, 25,918 assertions, 35 skipped, 0 failures) and SQLite rollback/reapply passed; only Pint failed due to the now-corrected Stripe test EOF spacing. MySQL 8.4 full suite and rollback/reapply passed on that exact prior HEAD. Security Audit passed.
+- Current exact HEAD CI: Tests `52648406583` in progress at SQLite PHPUnit; MySQL `52648406645` in progress; Security Audit `52648415374` and `52648406696` succeeded. No complete exact-`41947d9...` test or MySQL result is claimed yet.
+- Feature vs `development`: diverged (1,874 ahead / 1,877 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`). PR #180 remains open/unmerged and targets `main`. Observed `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; `development` HEAD `1d865f4e34109c3851dc54e4fdb8338f62495cbd`. Neither protected branch was changed.
+- Conservative mission progress carried forward: Financial 97%, Commercial 68%, Integrations 92%, Platform 42%, overall 75%; these are engineering estimates only. Provider sandbox/contracts, statutory tax approval, key custody, legal retention, production restore/RPO/RTO, local acceptance and support/SLA are still owner-gated.
