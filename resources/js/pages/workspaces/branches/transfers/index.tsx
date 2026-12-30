@@ -312,7 +312,8 @@ export default function BranchTransfersPage({
             let traceabilityScan: DraftTraceability | null = null;
 
             if (traceable) {
-                const serial = typeof gs1?.['21'] === 'string' ? gs1['21'] : null;
+                const serial =
+                    typeof gs1?.['21'] === 'string' ? gs1['21'] : null;
                 const lot = typeof gs1?.['10'] === 'string' ? gs1['10'] : null;
                 const hasGtin = ['01', '02', '03'].some(
                     (ai) => typeof gs1?.[ai] === 'string' && gs1[ai] !== '',
@@ -411,7 +412,8 @@ export default function BranchTransfersPage({
                 const existingTraceable = existing.traceability.length > 0;
 
                 if (
-                    (existingUnits > 0 && existingTraceable !== group.traceable) ||
+                    (existingUnits > 0 &&
+                        existingTraceable !== group.traceable) ||
                     (existingTraceable && !group.traceable)
                 ) {
                     incompatibleExisting = true;
@@ -1520,7 +1522,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                         inputMode="decimal"
-                                                        readOnly={item.traceability.length > 0}
+                                                        readOnly={
+                                                            item.traceability
+                                                                .length > 0
+                                                        }
                                                         value={item.quantity}
                                                         onChange={(event) =>
                                                             updateItem(index, {
@@ -1553,21 +1558,43 @@ export default function BranchTransfersPage({
                                                         role="alert"
                                                         message={quantityError}
                                                     />
-                                                    {item.traceability.length > 0 && (
+                                                    {item.traceability.length >
+                                                        0 && (
                                                         <div
                                                             className="space-y-1 rounded-md bg-muted/40 p-2 text-xs"
                                                             aria-live="polite"
                                                         >
-                                                            {item.traceability.map((entry) => (
-                                                                <p key={entry.kind + ':' + entry.identifier} className="break-all">
-                                                                    {translate(
-                                                                        locale,
-                                                                        entry.kind === 'serial'
-                                                                            ? 'branchTransferPage.scan.kind.serial'
-                                                                            : 'branchTransferPage.scan.kind.lot',
-                                                                    )}: {entry.identifier} · {formatNumber(quantityUnits(entry.quantity) / 10000)}
-                                                                </p>
-                                                            ))}
+                                                            {item.traceability.map(
+                                                                (entry) => (
+                                                                    <p
+                                                                        key={
+                                                                            entry.kind +
+                                                                            ':' +
+                                                                            entry.identifier
+                                                                        }
+                                                                        className="break-all"
+                                                                    >
+                                                                        {translate(
+                                                                            locale,
+                                                                            entry.kind ===
+                                                                                'serial'
+                                                                                ? 'branchTransferPage.scan.kind.serial'
+                                                                                : 'branchTransferPage.scan.kind.lot',
+                                                                        )}
+                                                                        :{' '}
+                                                                        {
+                                                                            entry.identifier
+                                                                        }{' '}
+                                                                        ·{' '}
+                                                                        {formatNumber(
+                                                                            quantityUnits(
+                                                                                entry.quantity,
+                                                                            ) /
+                                                                                10000,
+                                                                        )}
+                                                                    </p>
+                                                                ),
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>

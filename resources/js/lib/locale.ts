@@ -945,7 +945,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.scan.notice.traceabilitySelected':
             'شناسه‌های بچ/سریال به این قلم متصل شدند؛ جمع مقدار قفل شد تا با ردیابی ناسازگار نشود.',
         'branchTransferPage.scan.kind.lot': 'بچ',
-        'branchTransferPage.scan.kind.serial': 'سریال',        'branchTransferPage.scan.notice.empty':
+        'branchTransferPage.scan.kind.serial': 'سریال',
+        'branchTransferPage.scan.notice.empty':
             'هیچ کالای قابل انتقالی در فضای کاری شناسایی نشد.',
         'branchTransferPage.scan.notice.added':
             '{count} قلم به پیش‌نویس انتقال افزوده شد.',
@@ -4918,7 +4919,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.scan.notice.traceabilitySelected':
             'Scanned lot/serial identities are attached to this item. Its quantity is locked to keep traceability consistent.',
         'branchTransferPage.scan.kind.lot': 'Lot',
-        'branchTransferPage.scan.kind.serial': 'Serial',        'branchTransferPage.scan.notice.empty':
+        'branchTransferPage.scan.kind.serial': 'Serial',
+        'branchTransferPage.scan.notice.empty':
             'No transferable products were found in this workspace.',
         'branchTransferPage.scan.notice.added':
             '{count} item(s) added to the transfer draft.',
@@ -8964,7 +8966,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.scan.notice.traceabilitySelected':
             '已将扫描的批次/序列号绑定到此商品；数量已锁定以保持追溯一致。',
         'branchTransferPage.scan.kind.lot': '批次',
-        'branchTransferPage.scan.kind.serial': '序列号',        'branchTransferPage.scan.notice.empty': '未找到可调拨的商品。',
+        'branchTransferPage.scan.kind.serial': '序列号',
+        'branchTransferPage.scan.notice.empty': '未找到可调拨的商品。',
         'branchTransferPage.scan.notice.added':
             '已向调拨草稿添加 {count} 件商品。',
         'branchTransferPage.scan.notice.merged': '已合并 {count} 行。',
@@ -12749,7 +12752,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.scan.notice.traceabilitySelected':
             'Les identifiants de lot/série sont associés à cet article. La quantité est verrouillée pour préserver la traçabilité.',
         'branchTransferPage.scan.kind.lot': 'Lot',
-        'branchTransferPage.scan.kind.serial': 'Série',        'branchTransferPage.scan.notice.empty':
+        'branchTransferPage.scan.kind.serial': 'Série',
+        'branchTransferPage.scan.notice.empty':
             'Aucun produit transférable n’a été trouvé dans cet espace de travail.',
         'branchTransferPage.scan.notice.added':
             '{count} article(s) ajouté(s) au brouillon de transfert.',
@@ -17044,7 +17048,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.scan.notice.traceabilitySelected':
             'Идентификаторы партии/серийные номера добавлены к позиции. Количество заблокировано для сохранения прослеживаемости.',
         'branchTransferPage.scan.kind.lot': 'Партия',
-        'branchTransferPage.scan.kind.serial': 'Серийный номер',        'branchTransferPage.scan.notice.empty':
+        'branchTransferPage.scan.kind.serial': 'Серийный номер',
+        'branchTransferPage.scan.notice.empty':
             'В этом рабочем пространстве не найдено товаров для перемещения.',
         'branchTransferPage.scan.notice.added':
             'В черновик перемещения добавлено товаров: {count}.',

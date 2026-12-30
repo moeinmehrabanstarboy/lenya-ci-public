@@ -699,15 +699,15 @@ void test('branch transfer scans retain validated GS1 lot and serial identities 
         branchTransferPage,
         /const emptyItem = \(\): DraftItem => \(\{[\s\S]*?source_warehouse_id: '',[\s\S]*?destination_warehouse_id: ''[\s\S]*?traceability: \[\]/,
     );
-    assert.match(branchTransferPage, /readOnly=\{item\.traceability\.length > 0\}/);
+    assert.match(
+        branchTransferPage,
+        /readOnly=\{item\.traceability\.length > 0\}/,
+    );
     assert.match(
         branchTransferPage,
         /traceability: item\.traceability\.map\(\s*\(\{ raw_value, quantity, format \}\)/,
     );
-    assert.match(
-        branchTransferPage,
-        /branchTransferPage\.scan\.kind\.serial/,
-    );
+    assert.match(branchTransferPage, /branchTransferPage\.scan\.kind\.serial/);
     assert.doesNotMatch(applyBody, /form\.post\(|router\.post\(/);
 });
 
