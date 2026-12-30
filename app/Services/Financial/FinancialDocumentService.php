@@ -7668,6 +7668,7 @@ class FinancialDocumentService
                         ->where('events.event_key', 'settled');
                 })
                 ->get([
+                    'cheques.id',
                     'cheques.cheque_number',
                     'cheques.direction',
                     'cheques.amount',
@@ -7675,10 +7676,132 @@ class FinancialDocumentService
                     'cheques.exchange_rate',
                     'cheques.financial_account_id',
                     'cheques.branch_id',
+                    'cheques.settlement_revision',
                 ])
                 ->groupBy('cheque_number');
 
-        $transactions = $transactions->through(function ($transaction) use ($settledCheques, $organization): array {
+        // Third-currency bank accounts must be matched from the immutable
+        // account-side amount saved on the settlement payment.
+        $chequesOnPage = $settledCheques->flatten(1);
+        $chequeIdsOnPage = $chequesOnPage->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        $settlementAllocations = $chequeIdsOnPage === []
+            ? collect()
+            : DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('cheque_id', $chequeIdsOnPage)
+                ->orderBy('cheque_id')
+                ->orderBy('id')
+                ->get(['cheque_id', 'settlement_sequence', 'direction', 'payment_id', 'amount', 'currency']);
+        $incomingPaymentIds = $settlementAllocations
+            ->where('direction', 'incoming')->pluck('payment_id')
+            ->map(static fn ($id): int => (int) $id)->unique()->values()->all();
+        $outgoingPaymentIds = $settlementAllocations
+            ->where('direction', 'outgoing')->pluck('payment_id')
+            ->map(static fn ($id): int => (int) $id)->unique()->values()->all();
+        $incomingPayments = $incomingPaymentIds === []
+            ? collect()
+            : DB::table('financial_receivable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $incomingPaymentIds)
+                ->get(['id', 'financial_account_id', 'amount', 'currency', 'account_currency', 'account_amount', 'reversed_at'])
+                ->keyBy('id');
+        $outgoingPayments = $outgoingPaymentIds === []
+            ? collect()
+            : DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $outgoingPaymentIds)
+                ->get(['id', 'financial_account_id', 'amount', 'currency', 'account_currency', 'account_amount', 'reversed_at'])
+                ->keyBy('id');
+        $settlementSnapshots = collect();
+
+        foreach ($chequesOnPage as $chequeOnPage) {
+            $currentAllocations = $settlementAllocations
+                ->filter(static fn (object $allocation): bool => (int) $allocation->cheque_id === (int) $chequeOnPage->id
+                    && (int) $allocation->settlement_sequence === (int) ($chequeOnPage->settlement_revision ?? 0))
+                ->values();
+
+            if ($currentAllocations->isEmpty()) {
+                continue;
+            }
+
+            $snapshot = [
+                'valid' => true,
+                'financialAccountId' => null,
+                'accountCurrency' => null,
+                'currency' => null,
+                'documentAmount' => '0.0000',
+                'accountAmount' => '0.0000',
+            ];
+
+            foreach ($currentAllocations as $allocation) {
+                $direction = (string) $allocation->direction;
+                $payment = $direction === 'incoming'
+                    ? $incomingPayments->get((int) $allocation->payment_id)
+                    : ($direction === 'outgoing'
+                        ? $outgoingPayments->get((int) $allocation->payment_id)
+                        : null);
+
+                if (
+                    $direction !== (string) $chequeOnPage->direction
+                    || ! $payment
+                    || $payment->reversed_at !== null
+                    || (int) $payment->financial_account_id !== (int) $chequeOnPage->financial_account_id
+                    || strtoupper((string) $allocation->currency) !== strtoupper((string) $chequeOnPage->currency)
+                    || strtoupper((string) $payment->currency) !== strtoupper((string) $allocation->currency)
+                    || Decimal::compare((string) $payment->amount, (string) $allocation->amount) !== 0
+                    || Decimal::compare((string) $allocation->amount, '0') <= 0
+                ) {
+                    $snapshot['valid'] = false;
+                    continue;
+                }
+
+                $paymentCurrency = strtoupper((string) $payment->currency);
+                $accountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                $accountAmount = $payment->account_amount !== null
+                    ? (string) $payment->account_amount
+                    : ($accountCurrency === $paymentCurrency ? (string) $payment->amount : null);
+
+                if ($accountAmount === null || Decimal::compare($accountAmount, '0') <= 0) {
+                    $snapshot['valid'] = false;
+                    continue;
+                }
+
+                $accountId = (int) $payment->financial_account_id;
+                if (
+                    ($snapshot['financialAccountId'] !== null && $snapshot['financialAccountId'] !== $accountId)
+                    || ($snapshot['accountCurrency'] !== null && $snapshot['accountCurrency'] !== $accountCurrency)
+                    || ($snapshot['currency'] !== null && $snapshot['currency'] !== $paymentCurrency)
+                ) {
+                    $snapshot['valid'] = false;
+                    continue;
+                }
+
+                $snapshot['financialAccountId'] = $accountId;
+                $snapshot['accountCurrency'] = $accountCurrency;
+                $snapshot['currency'] = $paymentCurrency;
+                $snapshot['documentAmount'] = Decimal::add($snapshot['documentAmount'], (string) $payment->amount);
+                $snapshot['accountAmount'] = Decimal::add($snapshot['accountAmount'], $accountAmount);
+            }
+
+            if (
+                $snapshot['financialAccountId'] === null
+                || $snapshot['currency'] !== strtoupper((string) $chequeOnPage->currency)
+                || Decimal::compare($snapshot['documentAmount'], (string) $chequeOnPage->amount) !== 0
+            ) {
+                $snapshot['valid'] = false;
+            }
+
+            $settlementSnapshots->put((int) $chequeOnPage->id, $snapshot);
+        }
+
+        $transactions = $transactions->through(function ($transaction) use ($settledCheques, $organization, $settlementSnapshots): array {
             $candidates = filled($transaction->external_reference)
                 ? $settledCheques->get(trim((string) $transaction->external_reference), collect())
                 : collect();
@@ -7703,6 +7826,19 @@ class FinancialDocumentService
 
                 $chequeCurrency = strtoupper((string) $cheque->currency);
                 $bankCurrency = strtoupper((string) $transaction->currency);
+                $settlementSnapshot = $settlementSnapshots->get((int) $cheque->id);
+
+                if ($settlementSnapshot !== null) {
+                    return $settlementSnapshot['valid']
+                        && (int) $settlementSnapshot['financialAccountId'] === (int) $transaction->financial_account_id
+                        && $settlementSnapshot['accountCurrency'] === $bankCurrency
+                        && $settlementSnapshot['currency'] === $chequeCurrency
+                        && Decimal::compare($settlementSnapshot['documentAmount'], (string) $cheque->amount) === 0
+                        && Decimal::compare($settlementSnapshot['accountAmount'], $absoluteBankAmount) === 0;
+                }
+
+                // Legacy cheques without immutable settlement allocations retain
+                // the historical same-currency/base-currency matching behavior.
                 if ($chequeCurrency === $bankCurrency) {
                     $expectedBankAmount = (string) $cheque->amount;
                 } elseif ($bankCurrency === strtoupper((string) $organization->currency)) {
@@ -9189,6 +9325,7 @@ class FinancialDocumentService
                             'currency',
                             'base_amount',
                             'account_currency',
+                            'account_amount',
                             $paymentTimestampColumn,
                         ]);
 
@@ -9225,9 +9362,9 @@ class FinancialDocumentService
                             );
                             $paymentCurrency = strtoupper((string) $payment->currency);
                             $paymentAccountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
-                            $paymentBankAmount = $paymentCurrency === $paymentAccountCurrency
-                                ? (string) $payment->amount
-                                : (string) $payment->base_amount;
+                            $paymentBankAmount = $payment->account_amount !== null
+                                ? (string) $payment->account_amount
+                                : ($paymentCurrency === $paymentAccountCurrency ? (string) $payment->amount : null);
                             $paymentTimestamp = $payment->{$paymentTimestampColumn};
                             $entryBranchId = DB::table('ledger_entries')
                                 ->where('tenant_id', $tenant->getKey())
@@ -9235,7 +9372,8 @@ class FinancialDocumentService
                                 ->where('id', $bank->matched_ledger_entry_id)
                                 ->value('branch_id');
 
-                            $singleMatchEvidenceIsConsistent = $paymentAccountCurrency === strtoupper((string) $bank->currency)
+                            $singleMatchEvidenceIsConsistent = $paymentBankAmount !== null
+                                && $paymentAccountCurrency === strtoupper((string) $bank->currency)
                                 && $paymentCurrency === strtoupper((string) $cheque->currency)
                                 && Decimal::compare((string) $payment->amount, (string) $cheque->amount) === 0
                                 && Decimal::compare($paymentBankAmount, ltrim((string) $bank->amount, '-')) === 0
@@ -9364,6 +9502,7 @@ class FinancialDocumentService
                             'currency',
                             'base_amount',
                             'account_currency',
+                            'account_amount',
                             $paymentTimestampColumn,
                         ]);
 
@@ -9632,6 +9771,7 @@ class FinancialDocumentService
                             'currency',
                             'base_amount',
                             'account_currency',
+                            'account_amount',
                             'reversed_at',
                             $paymentTimestampColumn,
                         ]);
@@ -9654,11 +9794,11 @@ class FinancialDocumentService
                         ]);
                     }
 
-                    $bankAccountAmount = $paymentCurrency === $accountCurrency
-                        ? (string) $payment->amount
-                        : (string) $payment->base_amount;
+                    $bankAccountAmount = $payment->account_amount !== null
+                        ? (string) $payment->account_amount
+                        : ($accountCurrency === $paymentCurrency ? (string) $payment->amount : null);
 
-                    if (Decimal::compare($bankAccountAmount, '0') <= 0) {
+                    if ($bankAccountAmount === null || Decimal::compare($bankAccountAmount, '0') <= 0) {
                         throw ValidationException::withMessages([
                             'cheque' => 'مبلغ معادل یکی از تخصیص‌ها در ارز حساب بانکی معتبر نیست.',
                         ]);
