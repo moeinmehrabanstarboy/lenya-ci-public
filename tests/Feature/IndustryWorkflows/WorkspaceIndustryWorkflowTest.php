@@ -50,7 +50,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->component('workspaces/industry-workflows/index')
                 ->where('definition.key', 'auto_service')
                 ->where('canManage', true)
-                ->has('definition.recordTypes', 1)
+                ->has('definition.recordTypes', 2)
             );
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
