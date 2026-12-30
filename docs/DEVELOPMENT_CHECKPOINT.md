@@ -12581,3 +12581,11 @@ NaN
 - Scoped checkpoint: `docs/MISSIONS_EVIDENCE_FORM_CHECKPOINT.md`.
 - Exact-head Security Audit run `52804475088` and Operations MySQL run `52804475048` were in progress; repository Tests run `52804475111` was queued at checkpoint creation. No green result claimed.
 - TypeScript/build/browser/WAMP acceptance remain pending until exact-head validation is observed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR or merge.
+
+
+### Missions UX — test matcher follow-up (2026-12-30)
+
+- Test-only correction commit: `d91b0fe01f6a83c69b3c73324890c278f0feca5b`; source behavior from implementation commit `7452ebeb73a65d420a0028a0a0422c317795676a` is unchanged.
+- Fixed the contract test's JSX multiline matching and changed AppLayout absence checks to direct string assertions.
+- Exact-head CI for `d91b0fe01f6a83c69b3c73324890c278f0feca5b`: Tests run `52804705275` pending, Operations MySQL `52804705294` queued, Security Audit `52804705260` in progress at checkpoint update. No exact-head green result claimed.
+- Previous application-head Security Audit run `52804475088` succeeded; final exact-head audit and test/build conclusions remain pending.
