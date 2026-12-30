@@ -232,7 +232,6 @@ export default function DashboardLayoutBuilder({
     const [touchActiveWidgetId, setTouchActiveWidgetId] =
         useState<DashboardWidgetId | null>(null);
     const touchActivationRef = useRef<{
-        widgetId: DashboardWidgetId;
         pointerId: number;
         startX: number;
         startY: number;
@@ -712,7 +711,6 @@ export default function DashboardLayoutBuilder({
         setTouchActiveWidgetId(null);
 
         const activation = {
-            widgetId: id,
             pointerId: event.pointerId,
             startX: event.clientX,
             startY: event.clientY,
@@ -731,8 +729,6 @@ export default function DashboardLayoutBuilder({
                 translate(locale, 'dashboard.layout.touchControlsReady'),
             );
         }, 460);
-
-        event.currentTarget.setPointerCapture(event.pointerId);
     };
 
     const handleCardPointerMove = (
@@ -947,6 +943,7 @@ export default function DashboardLayoutBuilder({
                         }
                         onPointerMove={handleCardPointerMove}
                         onPointerUp={handleCardPointerUp}
+                        onPointerLeave={handleCardPointerUp}
                         onPointerCancel={handleCardPointerUp}
                         onContextMenu={(event) => {
                             if (touchActiveWidgetId === item.id) {
