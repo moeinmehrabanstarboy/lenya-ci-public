@@ -71,6 +71,8 @@ void test('Growth media library atomically stores a bounded multiple-file batch 
             'test_growth_admin_can_upload_multiple_private_media_files_atomically',
         ),
     );
-    assert.ok(articleEditor.includes('setPendingInlineFiles(supported.slice(index))'));
+    assert.ok(
+        articleEditor.includes('setPendingInlineFiles(supported.slice(index))'),
+    );
     assert.ok(articleEditor.includes('setInlineUploadProgress'));
 });

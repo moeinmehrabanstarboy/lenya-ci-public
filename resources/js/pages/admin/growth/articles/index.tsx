@@ -183,7 +183,7 @@ function Metric({
 
 function MarkdownPreview({ value }: { value: string }) {
     return (
-        <div className="min-h-64 min-w-0 w-full max-w-full space-y-3 overflow-hidden rounded-2xl bg-background p-4 text-sm leading-8 break-words [overflow-wrap:anywhere]">
+        <div className="min-h-64 w-full max-w-full min-w-0 space-y-3 overflow-hidden rounded-2xl bg-background p-4 text-sm leading-8 [overflow-wrap:anywhere] break-words">
             {value.trim() ? (
                 value.split('\n').map((line, index) => {
                     if (!line.trim())
@@ -201,7 +201,7 @@ function MarkdownPreview({ value }: { value: string }) {
                                 <img
                                     src={previewUrl}
                                     alt={image[1]}
-                                    className="max-h-72 max-w-full w-full rounded-xl object-contain"
+                                    className="max-h-72 w-full max-w-full rounded-xl object-contain"
                                 />
                                 {image[3] && (
                                     <figcaption className="text-center text-xs text-muted-foreground">
@@ -294,7 +294,9 @@ export default function AdminArticlesIndex({
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [pendingInlineFiles, setPendingInlineFiles] = useState<File[]>([]);
     const [pendingCoverFiles, setPendingCoverFiles] = useState<File[]>([]);
-    const [inlineUploadProgress, setInlineUploadProgress] = useState<number | null>(null);
+    const [inlineUploadProgress, setInlineUploadProgress] = useState<
+        number | null
+    >(null);
     const [historyArticle, setHistoryArticle] = useState<number | null>(null);
     const [historyItems, setHistoryItems] = useState<Revision[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
@@ -1261,8 +1263,15 @@ export default function AdminArticlesIndex({
                                         <Button
                                             type="button"
                                             variant="outline"
-                                            disabled={isUploading || pendingInlineFiles.length === 0}
-                                            onClick={() => void uploadInlineFiles(pendingInlineFiles)}
+                                            disabled={
+                                                isUploading ||
+                                                pendingInlineFiles.length === 0
+                                            }
+                                            onClick={() =>
+                                                void uploadInlineFiles(
+                                                    pendingInlineFiles,
+                                                )
+                                            }
                                         >
                                             <ImagePlus className="ml-2 size-4" />
                                             بارگذاری و درج تصاویر انتخاب‌شده
@@ -1504,7 +1513,9 @@ export default function AdminArticlesIndex({
                                                 description="تصویر شاخص را انتخاب کنید یا داخل این کادر رها کنید."
                                                 accept="image/jpeg,image/png,image/webp"
                                                 files={pendingCoverFiles}
-                                                onFilesChange={setPendingCoverFiles}
+                                                onFilesChange={
+                                                    setPendingCoverFiles
+                                                }
                                                 maxFiles={1}
                                                 maxFileSize={10 * 1024 * 1024}
                                                 disabled={isUploading}
@@ -1515,8 +1526,14 @@ export default function AdminArticlesIndex({
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    disabled={isUploading || pendingCoverFiles.length === 0}
-                                                    onClick={() => void uploadCoverFile()}
+                                                    disabled={
+                                                        isUploading ||
+                                                        pendingCoverFiles.length ===
+                                                            0
+                                                    }
+                                                    onClick={() =>
+                                                        void uploadCoverFile()
+                                                    }
                                                 >
                                                     <Upload className="ml-2 size-4" />
                                                     بارگذاری تصویر جلد
@@ -1885,7 +1902,7 @@ export default function AdminArticlesIndex({
                                             type="button"
                                             className="lenya-task-disclosure__trigger group flex min-h-20 w-full min-w-0 items-center gap-3 p-4 text-start transition-colors duration-300 ease-out hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none"
                                         >
-                                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 ring-inset transition-[transform,background-color] duration-300 ease-out group-hover:scale-[1.04] group-active:scale-[0.98] motion-reduce:transition-none">
+                                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 transition-[transform,background-color] duration-300 ease-out ring-inset group-hover:scale-[1.04] group-active:scale-[0.98] motion-reduce:transition-none">
                                                 <Eye className="size-5" />
                                             </span>
                                             <span className="min-w-0 flex-1">
@@ -1893,12 +1910,15 @@ export default function AdminArticlesIndex({
                                                     پیش‌نمایش زنده
                                                 </span>
                                                 <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                                                    تغییرات مقاله را هم‌زمان در این بخش ببینید.
+                                                    تغییرات مقاله را هم‌زمان در
+                                                    این بخش ببینید.
                                                 </span>
                                             </span>
                                             <span className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
                                                 <span className="hidden text-xs font-medium sm:inline">
-                                                    {previewOpen ? 'بستن' : 'نمایش'}
+                                                    {previewOpen
+                                                        ? 'بستن'
+                                                        : 'نمایش'}
                                                 </span>
                                                 <span className="flex size-8 items-center justify-center rounded-full bg-muted transition-colors">
                                                     <ChevronDown className="lenya-task-disclosure__chevron size-4" />
@@ -1930,15 +1950,17 @@ export default function AdminArticlesIndex({
                                         )}
                                         <div className="flex items-center gap-2 text-xs font-bold text-primary">
                                             <span>
-                                                {form.data.category || 'دسته‌بندی'}
+                                                {form.data.category ||
+                                                    'دسته‌بندی'}
                                             </span>
                                             <span>·</span>
                                             <span>پیش‌نمایش مقاله</span>
                                         </div>
-                                        <h2 className="min-w-0 max-w-full text-xl leading-9 font-black break-words [overflow-wrap:anywhere]">
-                                            {form.data.title || 'عنوان مقاله شما'}
+                                        <h2 className="max-w-full min-w-0 text-xl leading-9 font-black [overflow-wrap:anywhere] break-words">
+                                            {form.data.title ||
+                                                'عنوان مقاله شما'}
                                         </h2>
-                                        <p className="min-w-0 max-w-full text-sm leading-7 text-muted-foreground break-words [overflow-wrap:anywhere]">
+                                        <p className="max-w-full min-w-0 text-sm leading-7 [overflow-wrap:anywhere] break-words text-muted-foreground">
                                             {form.data.excerpt ||
                                                 'خلاصه مقاله در این قسمت نمایش داده می‌شود.'}
                                         </p>
