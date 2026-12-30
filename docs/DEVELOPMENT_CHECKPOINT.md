@@ -13331,3 +13331,15 @@ NaN
 - CI at the source implementation commit `040011a74e4b9e4e8e16707cdef92cee79eef3ba`: dependency vulnerability audit **success**; MySQL migrations and rollback/reapply **success**, but the full MySQL suite was cancelled before running. SQLite full suite was still in progress at the last check; frontend contracts/build and browser acceptance were not yet confirmed.
 - Exact development merge commit `0e9602497d91e0457208a5682a5477ab2243acf6` has fresh GitHub Actions runs queued/pending/in progress for tests, formatting, security audit, MySQL and browser acceptance; no post-merge test pass is claimed yet.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No direct commit, push, merge, or other mutation was made to `main`.
+
+
+## Dashboard production-build syntax correction (2026-12-30)
+
+- Reported local validation: `npm run build` failed in `resources/js/pages/dashboard.tsx:252` because the `transform` keyframe used an escaped template literal (`\\` and `\\${...}`) outside a string, which is invalid TypeScript/JavaScript syntax.
+- Confirmed the malformed expression was present on `development` before this fix; the issue was not caused by the financial-account layout/toast merge.
+- Corrected only the malformed transform expression to a normal template literal: `translate3d(${deltaX}px, ${deltaY}px, 0)`.
+- Source commit on `development`: `489c4d7d36d4cbfd61f75b2f24f7811ccd608bd5`.
+- Scope: one line in `resources/js/pages/dashboard.tsx`; no runtime behavior beyond restoring the intended FLIP card animation expression.
+- Verification: inspected the full dashboard source and confirmed this was the only escaped backtick/template interpolation occurrence. The local production build has not yet been rerun after the fix; do not record build success until a fresh `npm run build` completes successfully.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d` as last verified during this correction.
+- Next: pull `origin/development` with fast-forward only, rerun `npm run build`, then report the actual result and address any subsequent build errors.
