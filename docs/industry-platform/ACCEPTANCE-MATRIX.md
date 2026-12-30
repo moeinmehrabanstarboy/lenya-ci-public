@@ -584,3 +584,10 @@ Release acceptance remains open for owner WAMP/browser RTL and responsive review
 | Scenario | Required behavior | Regression |
 |---|---|---|
 | A delivery-line write committed, its response was lost, and the stop subsequently reached a terminal state | An exact payload/idempotency-key replay returns the current terminal item without mutating allocations or adding another event; changed payload under the same key remains rejected. | test_distribution_delivery_line_allocations_reconcile_posted_order_items_without_posting_stock_or_finance |
+
+
+### Workspace invitation disabled-recipient guard
+
+| Scenario | Required behavior | Regression |
+|---|---|---|
+| A stale authenticated User attempts to decline an invitation after the persisted account is disabled | Re-read and lock the persisted recipient after Workspace/invitation locks; deny before setting declined_at; leave the invitation pending and write no decline audit event. | test_disabled_account_cannot_decline_a_workspace_invitation |

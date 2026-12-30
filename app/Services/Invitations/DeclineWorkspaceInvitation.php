@@ -64,6 +64,18 @@ class DeclineWorkspaceInvitation
                 ]);
             }
 
+            // Match the accept/ownership-transfer security boundary: the
+            // authenticated User may be stale, so re-read the persisted account
+            // under a row lock before applying the invitation response.
+            $user = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($user->disabled_at !== null) {
+                throw new AuthorizationException('An active account is required to decline a Workspace invitation.');
+            }
+
             if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
                 throw new AuthorizationException(
                     'This invitation belongs to a different email address.'

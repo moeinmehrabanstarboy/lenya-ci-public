@@ -10,6 +10,7 @@ use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Services\Invitations\DeclineWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -50,6 +51,45 @@ class WorkspaceInvitationTest extends TestCase
         $this->expectException(AuthorizationException::class);
 
         app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+    }
+
+    public function test_disabled_account_cannot_decline_a_workspace_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'disabled.decline@example.test',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+        $invitee = User::factory()->create(['email' => 'disabled.decline@example.test']);
+
+        DB::table('users')
+            ->where('id', $invitee->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($invitee->disabled_at, 'The fixture intentionally retains a stale authenticated User instance.');
+
+        try {
+            app(DeclineWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('A disabled account must not decline a Workspace invitation.');
+        } catch (AuthorizationException) {
+            app(CurrentTenant::class)->set($tenant);
+
+            $this->assertNull($created['invitation']->fresh()->declined_at);
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'actor_user_id' => $invitee->getKey(),
+                'event_key' => 'workspace.invitation.declined',
+                'subject_id' => $created['invitation']->getKey(),
+            ]);
+        }
     }
 
     public function test_inactive_tenant_member_cannot_accept_workspace_invitation(): void
