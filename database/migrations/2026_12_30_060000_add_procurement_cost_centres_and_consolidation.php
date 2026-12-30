@@ -46,7 +46,6 @@ return new class extends Migration
         }
     }
 
-
     /**
      * SQLite rebuilds this table by renaming it temporarily. Receipt-item triggers
      * that query the purchase-order table must be paused during that rename.
