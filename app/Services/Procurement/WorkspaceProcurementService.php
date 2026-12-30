@@ -2155,9 +2155,6 @@ final class WorkspaceProcurementService
         });
     }
 
-    /** @param list<array<string, mixed>> $lines
-     * @return array{list<array<string, mixed>>, string}
-     */
     /**
      * Refresh the advisory stock snapshot immediately before each approval round.
      *
@@ -2281,6 +2278,10 @@ final class WorkspaceProcurementService
         );
     }
 
+    /**
+     * @param list<array<string, mixed>> $lines
+     * @return array{list<array<string, mixed>>, string}
+     */
     private function normalizeLines(
         Tenant $tenant,
         Workspace $workspace,

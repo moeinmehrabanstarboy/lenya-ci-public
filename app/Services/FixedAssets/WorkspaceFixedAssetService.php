@@ -642,12 +642,6 @@ final class WorkspaceFixedAssetService
      *
      * @param  array<string,mixed>  $data
      */
-    /**
-     * Resolve a counted discrepancy as an auditable management decision only.
-     * This never changes the underlying fixed-asset status or accounting balances.
-     *
-     * @param  array<string,mixed>  $data
-     */
     public function resolveStocktakeItem(
         Workspace $workspace,
         FixedAssetStocktake $stocktake,

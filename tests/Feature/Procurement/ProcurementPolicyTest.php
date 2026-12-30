@@ -367,13 +367,33 @@ class ProcurementPolicyTest extends TestCase
             'status' => 'held',
         ]);
 
-        $procurement->decide(
-            $workspace,
-            $requestId,
-            $manager,
-            'return',
-            'مبلغ تخمینی باید پس از بررسی کاهش یابد.',
+        $returnReason = 'مبلغ تخمینی باید پس از بررسی کاهش یابد.';
+        $procurement->decide($workspace, $requestId, $manager, 'return', $returnReason);
+        $releaseEventCount = DB::table('procurement_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', $requestId)
+            ->where('event_type', 'budget_commitment_released')
+            ->count();
+
+        $procurement->decide($workspace, $requestId, $manager, 'return', $returnReason);
+        $this->assertSame(
+            $releaseEventCount,
+            DB::table('procurement_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('procurement_request_id', $requestId)
+                ->where('event_type', 'budget_commitment_released')
+                ->count(),
+            'An exact return retry must not release the same commitment or append a second event.',
         );
+
+        try {
+            $procurement->decide($workspace, $requestId, $manager, 'return', 'دلیل متفاوت برای همان مرحله');
+            $this->fail('A decided return cannot be replayed with a conflicting reason.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('decision', $exception->errors());
+        }
 
         $this->assertDatabaseHas('procurement_budget_commitments', [
             'procurement_request_id' => $requestId,

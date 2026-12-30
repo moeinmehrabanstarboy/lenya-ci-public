@@ -4360,3 +4360,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI for `a08773bab794caa79148cee16e5a0005016c9e8d`: Industry Validation running (static, SQLite and MySQL jobs); the general test run and operations MySQL are associated with prior HEAD `64362ec38acb5366cae674d7f9d129f1ca6abd35` and do not yet establish current-head status. Security Audit on `64362ec38acb5366cae674d7f9d129f1ca6abd35` succeeded.
 - Next: push this formatting-only correction, then use its exact-head CI results to validate Procurement idempotency, sports renewal uniqueness, migration lifecycle and the remaining project regression suite.
 - Governance: feature branch only; `development` and `main` unchanged; PR #174 open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## Procurement return retry regression and service PHPDoc cleanup — 2026-12-30
+
+- Extended `test_budget_commitment_is_held_released_reheld_and_never_posts_a_ledger_entry` to prove an exact return decision retry does not release a held commitment twice or append another release event; a different reason for the same decided step is rejected.
+- The existing full requisition path also covers exact approval retry, conflicting approval replay, exact supplier-award retry before/after purchase-order conversion, and conflicting award reason.
+- Corrected the Procurement service PHPDoc so the line normalization shape annotation belongs to `normalizeLines()`, not `refreshStockSnapshots()`; removed a duplicate PHPDoc in Fixed Asset stocktake resolution. No runtime or schema behavior changed in these two cleanup edits.
+- Parent exact-head evidence: Security Audit succeeded on `fb70c012acb3af421409cec28e704faa21893454`; Industry Validation on `a08773bab794caa79148cee16e5a0005016c9e8d` had Static/Frontend/OpenAPI/Build SUCCESS and Industry SQLite SUCCESS, with its MySQL 8.4 job still running; Operations MySQL on `fb70c012acb3af421409cec28e704faa21893454` was running migrations. These are parent/interim results and do not validate this new commit.
+- New exact-head CI is required for the additional return-retry regression and the PHPDoc cleanup. No local PHP/PHPUnit/MySQL/WAMP/browser result is claimed.
+- Governance: `feature/lenya-industry-pack-platform` only; no changes to `development` or `main`; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
