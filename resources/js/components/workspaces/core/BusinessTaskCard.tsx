@@ -171,7 +171,10 @@ export default function BusinessTaskCard({
 }: BusinessTaskCardProps) {
     const nodes = Children.toArray(children);
 
-    if (disableAutoCollapse || (!forceCollapsible && !hasNativeForm(children))) {
+    if (
+        disableAutoCollapse ||
+        (!forceCollapsible && !hasNativeForm(children))
+    ) {
         return (
             <div
                 data-slot="card"
