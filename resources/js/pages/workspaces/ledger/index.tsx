@@ -77,6 +77,7 @@ type Props = {
     canManageWorkspaceWide: boolean;
     canViewReports: boolean;
     canViewTaxInvoices: boolean;
+    returnToPayroll: boolean;
     workspace: {
         id: number;
         name: string;
@@ -162,6 +163,7 @@ export default function WorkspaceLedger({
     canManageWorkspaceWide,
     canViewReports,
     canViewTaxInvoices,
+    returnToPayroll,
     workspace,
     accounts,
     categories,
@@ -549,7 +551,13 @@ export default function WorkspaceLedger({
             focusFirstInvalid('ledger-cost-center-form');
             return;
         }
-        costCenter.post('/workspaces/' + workspace.id + '/cost-centers', {
+        const costCenterEndpoint =
+            '/workspaces/' +
+            workspace.id +
+            '/cost-centers' +
+            (returnToPayroll ? '?return=payroll' : '');
+
+        costCenter.post(costCenterEndpoint, {
             preserveScroll: true,
             onSuccess: () => {
                 recordPlatformFeatureUse(
@@ -576,17 +584,31 @@ export default function WorkspaceLedger({
                 className="financial-command-page financial-command-page--ledger mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
                 <header>
-                    <Link
-                        href={
-                            '/workspaces/' +
-                            workspace.id +
-                            '/financial-accounts'
-                        }
-                        className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به حساب‌های مالی
-                    </Link>
+                    {returnToPayroll ? (
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/payroll#payroll-section-people'
+                            }
+                            className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"
+                        >
+                            <ArrowRight className="size-4" />
+                            بازگشت به ثبت پرسنل
+                        </Link>
+                    ) : (
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/financial-accounts'
+                            }
+                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                        >
+                            <ArrowRight className="size-4" />
+                            بازگشت به حساب‌های مالی
+                        </Link>
+                    )}
                     <h1 className="text-2xl font-bold">دفترکل و تراکنش‌ها</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
