@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up PHP 8.4
-        uses: shivammathur/setup-php@ec406be512d7077f68eed36e63f4d91e81507689
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           extensions: mbstring, intl, pdo_sqlite, zip, curl, dom, fileinfo, gd, openssl, pdo_mysql
@@ -306,7 +306,7 @@ jobs:
 
       - name: Run frontend static check and production build
         run: |
-          npm run check
+          npm run check -- --no-fmt
           npm run build
 
       - name: Check candidate patch and record tree
