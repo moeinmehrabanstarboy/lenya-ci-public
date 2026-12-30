@@ -802,7 +802,8 @@ function QuickAccess({
 
         return (
             <Link
-                className={`dashboard-quick-link ${pinned ? 'dashboard-pinned-operation' : ''} ${navigating ? 'is-navigating' : ''}`}
+                className={`dashboard-quick-link ${pinned ? 'dashboard-pinned-operation' : ''} ${navigating ? 'is-navigating border border-primary/50 bg-primary/[0.04] shadow-sm ring-1 ring-primary/20' : ''}`}
+                data-navigating={navigating ? 'true' : undefined}
                 href={item.href}
                 key={item.href}
                 onStart={() => {
@@ -845,18 +846,21 @@ function QuickAccess({
                 >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
-                            <span className="dashboard-section-kicker">
-                                <Pin aria-hidden="true" className="size-4" />
-                                {translate(locale, 'dashboard.pinned.title')}
-                            </span>
-                            <h3 id="dashboard-pinned-operations-title" className="mt-1 text-lg font-bold">
+                            <h3
+                                id="dashboard-pinned-operations-title"
+                                className="flex items-center gap-2 text-lg font-bold"
+                            >
+                                <Pin aria-hidden="true" className="size-4 text-primary" />
                                 {translate(locale, 'dashboard.pinned.title')}
                             </h3>
                             <p className="mt-1 text-xs leading-6 text-muted-foreground">
                                 {translate(locale, 'dashboard.pinned.description')}
                             </p>
                         </div>
-                        <Link href="/features" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                        <Link
+                            href="/features"
+                            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        >
                             {translate(locale, 'dashboard.pinned.manage')}
                         </Link>
                     </div>
@@ -866,25 +870,25 @@ function QuickAccess({
                 </section>
             ) : null}
             <section
-            className="dashboard-quick-access"
-            aria-labelledby="dashboard-quick-access-title"
-            data-dashboard-reveal
-        >
-            <div className="dashboard-section-heading">
-                <div>
-                    <span className="dashboard-section-kicker">
-                        <Workflow aria-hidden="true" className="size-4" />
-                        {translate(locale, 'dashboard.quick.kicker')}
-                    </span>
-                    <h2 id="dashboard-quick-access-title">
-                        {translate(locale, 'dashboard.quick.title')}
-                    </h2>
-                    <p>{translate(locale, 'dashboard.quick.description')}</p>
+                className="dashboard-quick-access"
+                aria-labelledby="dashboard-quick-access-title"
+                data-dashboard-reveal
+            >
+                <div className="dashboard-section-heading">
+                    <div>
+                        <span className="dashboard-section-kicker">
+                            <Workflow aria-hidden="true" className="size-4" />
+                            {translate(locale, 'dashboard.quick.kicker')}
+                        </span>
+                        <h2 id="dashboard-quick-access-title">
+                            {translate(locale, 'dashboard.quick.title')}
+                        </h2>
+                        <p>{translate(locale, 'dashboard.quick.description')}</p>
+                    </div>
                 </div>
-            </div>
-            <div className="dashboard-quick-link-grid">
-                {items.map((item) => renderShortcutLink(item))}
-            </div>
+                <div className="dashboard-quick-link-grid">
+                    {items.map((item) => renderShortcutLink(item))}
+                </div>
             </section>
         </>
     );
