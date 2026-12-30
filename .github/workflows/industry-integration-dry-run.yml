@@ -168,212 +168,148 @@ jobs:
           PY
           git diff --cached --check -- . ':!docs/**'
 
-      - name: Merge missing PHP methods and industry catalog/test additions
+      - name: Merge feature-only PHP methods and imports without replacing development code
         shell: bash
         run: |
           set -euo pipefail
-          cat > /tmp/merge-php-methods.php <<'PHP'
-          <?php
-          function bodyEnd(string $source, int $open, string $methodName): int {
-              $tokens = token_get_all($source);
-              $offset = 0;
-              $depth = 0;
-              $started = false;
-              foreach ($tokens as $token) {
-                  $value = is_array($token) ? $token[1] : $token;
-                  if (! $started && $offset === $open && $value === '{') {
-                      $started = true;
-                  }
-                  if ($started && is_array($token) && in_array($token[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
-                      $depth++;
-                  } elseif ($started && ! is_array($token)) {
-                      if ($token === '{') {
-                          $depth++;
-                      } elseif ($token === '}') {
-                          $depth--;
-                          if ($depth === 0) {
-                              return $offset + strlen($value);
-                          }
-                      }
-                  }
-                  $offset += strlen($value);
-              }
-              throw new RuntimeException("Could not find tokenized method closing brace: ".$methodName." (open=".$open.", depth=".$depth.")");
-          }
-          function methods(string $source): array {
-              $pattern = '~^\h*(?:public|protected|private)\h+(?:(?:static|final|abstract|readonly)\h+)*function\h*&?\h*([A-Za-z_][A-Za-z0-9_]*)\h*\(~m';
-              preg_match_all($pattern, $source, $matches, PREG_OFFSET_CAPTURE);
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
 
-              $tokens = [];
-              $offset = 0;
-              foreach (token_get_all($source) as $token) {
-                  $id = is_array($token) ? $token[0] : null;
-                  $value = is_array($token) ? $token[1] : $token;
-                  $tokens[] = ['id' => $id, 'value' => $value, 'offset' => $offset];
-                  $offset += strlen($value);
-              }
-
-              $result = [];
-              $count = count($tokens);
-              foreach ($matches[0] as $index => $match) {
-                  $name = $matches[1][$index][0];
-                  $startOffset = $match[1];
-                  $searchOffset = $startOffset + strlen($match[0]);
-                  $openIndex = null;
-
-                  for ($cursor = 0; $cursor < $count; $cursor++) {
-                      if ($tokens[$cursor]['offset'] < $searchOffset) {
-                          continue;
-                      }
-                      if ($tokens[$cursor]['id'] === null && $tokens[$cursor]['value'] === '{') {
-                          $openIndex = $cursor;
-                          break;
-                      }
-                  }
-                  if ($openIndex === null) {
-                      throw new RuntimeException("Missing body for PHP method: ".$name);
-                  }
-
-                  $depth = 0;
-                  $endOffset = null;
-                  for ($cursor = $openIndex; $cursor < $count; $cursor++) {
-                      $token = $tokens[$cursor];
-                      if (in_array($token['id'], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
-                          $depth++;
-                      } elseif ($token['id'] === null && $token['value'] === '{') {
-                          $depth++;
-                      } elseif ($token['id'] === null && $token['value'] === '}') {
-                          $depth--;
-                          if ($depth === 0) {
-                              $endOffset = $token['offset'] + strlen($token['value']);
-                              break;
-                          }
-                      }
-                  }
-                  if ($endOffset === null) {
-                      throw new RuntimeException("Unbalanced PHP method body: ".$name);
-                  }
-
-                  $lineStart = strrpos(substr($source, 0, $startOffset), chr(10));
-                  $lineStart = $lineStart === false ? 0 : $lineStart + 1;
-                  $result[$name] = trim(substr($source, $lineStart, $endOffset - $lineStart));
-              }
-
-              return $result;
-          }
-          function imports(string $source): array {
-              $class = preg_match('/\b(?:final\s+|abstract\s+)?class\s+[A-Za-z_]/', $source, $m, PREG_OFFSET_CAPTURE)
-                  ? $m[0][1] : strlen($source);
-              $header = substr($source, 0, $class);
-              preg_match_all('/^[ \t]*use\s+(?!function\b|const\b)[^;]+;/m', $header, $matches);
-              return $matches[0];
-          }
-          function aliasOf(string $import): string {
-              if (preg_match('/\bas\s+([A-Za-z_][A-Za-z0-9_]*)/i', $import, $m)) return $m[1];
-              $value = trim(substr(trim($import), 4));
-              $value = trim($value, " ;\\");
-              $parts = explode('\\', $value);
-              return end($parts);
-          }
-          function mergeFile(string $targetPath, string $sourcePath): void {
-              $target = file_get_contents($targetPath);
-              $source = file_get_contents($sourcePath);
-              $targetMethods = methods($target);
-              $sourceMethods = methods($source);
-              if (count($sourceMethods) < 1 || count($targetMethods) < 1) throw new RuntimeException("Method extraction returned no declarations: ".$targetPath);
-              $missing = array_diff_key($sourceMethods, $targetMethods);
-              foreach (array_keys($missing) as $methodName) {
-                  if (preg_match('/\\bfunction\\s*&?\\s*'.preg_quote($methodName, '/').'\\s*\\(/', $target) === 1) {
-                      unset($missing[$methodName]);
-                  }
-              }
-              foreach ($missing as $methodName => $methodSource) {
-                  printf("MISSING METHOD %s::%s bytes=%d\\n", $targetPath, $methodName, strlen($methodSource));
-                  if (str_contains($methodSource, "<?php") || str_contains($methodSource, "final class ")) {
-                      throw new RuntimeException("Invalid extracted method chunk: ".$targetPath."::".$methodName);
-                  }
-              }
-              $targetImports = imports($target);
-              $targetAliases = [];
-              foreach ($targetImports as $entry) $targetAliases[aliasOf($entry)] = trim($entry);
-              $newImports = [];
-              foreach (imports($source) as $entry) {
-                  $alias = aliasOf($entry);
-                  if (in_array(trim($entry), array_map('trim', $targetImports), true)) continue;
-                  if (isset($targetAliases[$alias])) continue;
-                  $newImports[] = trim($entry);
-                  $targetAliases[$alias] = trim($entry);
-              }
-              if ($newImports) {
-                  $classPos = preg_match('/\b(?:final\s+|abstract\s+)?class\s+[A-Za-z_]/', $target, $m, PREG_OFFSET_CAPTURE)
-                      ? $m[0][1] : false;
-                  if ($classPos === false) throw new RuntimeException("Class declaration not found: ".$targetPath);
-                  $insertPos = 0;
-                  foreach ($targetImports as $entry) {
-                      $pos = strpos($target, $entry, $insertPos);
-                      if ($pos !== false && $pos < $classPos) $insertPos = $pos + strlen($entry);
-                  }
-                  if ($insertPos === 0) {
-                      $ns = strpos($target, ';');
-                      $insertPos = $ns === false ? 0 : $ns + 1;
-                  }
-                  $target = substr($target, 0, $insertPos)."\n".implode("\n", $newImports)."\n".substr($target, $insertPos);
-              }
-              if ($missing) {
-                  $close = strrpos($target, '}');
-                  if ($close === false) throw new RuntimeException("Class closing brace not found: ".$targetPath);
-                  $target = substr($target, 0, $close)."\n\n".implode("\n\n", $missing)."\n".substr($target, $close);
-              }
-              file_put_contents($targetPath, $target);
-              printf("%s: source=%d target=%d added=%d imports=%d".PHP_EOL, $targetPath, count($sourceMethods), count($targetMethods), count($missing), count($newImports));
-          }
-          $targets = [
-              'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php',
-              'app/Services/Operations/SharedOperationsService.php',
-              'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
-              'app/Services/Procurement/WorkspaceProcurementService.php',
-              'app/Services/Workspaces/ManageBranchMembers.php',
-              'app/Services/DataExchange/DataImportService.php',
-              'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php',
+          const featureRef = 'origin/feature/lenya-industry-pack-platform';
+          const paths = [
+            'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php',
+            'app/Services/Operations/SharedOperationsService.php',
+            'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+            'app/Services/Procurement/WorkspaceProcurementService.php',
+            'app/Services/Workspaces/ManageBranchMembers.php',
+            'app/Services/DataExchange/DataImportService.php',
+            'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php',
           ];
-          foreach ($targets as $path) {
-              $source = '/tmp/feature-'.sha1($path).'.php';
-              exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($path).' > '.escapeshellarg($source), $output, $code);
-              if ($code !== 0 || !is_file($source)) throw new RuntimeException("Could not read feature source: ".$path);
-              if ($path === 'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php') {
-                  $developmentSource = '/tmp/development-'.sha1($path).'.php';
-                  exec('git show origin/development:'.escapeshellarg($path).' > '.escapeshellarg($developmentSource), $output, $code);
-                  if ($code !== 0 || !is_file($developmentSource)) throw new RuntimeException("Could not read development workflow tests.");
-                  $developmentMethods = methods(file_get_contents($developmentSource));
-                  $featureMethods = methods(file_get_contents($source));
-                  $missingDevelopmentMethods = array_diff_key($developmentMethods, $featureMethods);
-                  $expected = ['test_sports_attendance_entries_require_a_checked_in_booking_and_valid_same_branch_membership'];
-                  if (array_keys($missingDevelopmentMethods) !== $expected) {
-                      throw new RuntimeException("Unexpected development-only workflow tests: ".implode(', ', array_keys($missingDevelopmentMethods)));
-                  }
-                  $target = file_get_contents($source);
-                  $classClose = strrpos($target, chr(10)."}");
-                  if ($classClose === false) throw new RuntimeException("Feature test class closing brace not found.");
-                  $target = substr($target, 0, $classClose)."\\n\\n".$missingDevelopmentMethods[$expected[0]]."\\n".substr($target, $classClose);
-                  if (count(methods($target)) !== count($featureMethods) + 1) {
-                      throw new RuntimeException("Merged workflow test method count is inconsistent.");
-                  }
-                  file_put_contents($path, $target);
+
+          function declarationStart(source, offset) {
+            let start = source.lastIndexOf('\n', offset - 1) + 1;
+            let cursor = start;
+            while (cursor > 0) {
+              const previousEnd = cursor - 1;
+              const previousStart = source.lastIndexOf('\n', previousEnd - 1) + 1;
+              const line = source.slice(previousStart, previousEnd).trim();
+              if (
+                line === '' ||
+                line.startsWith('/**') ||
+                line.startsWith('*') ||
+                line.startsWith('*/') ||
+                line.startsWith('#[')
+              ) {
+                start = previousStart;
+                cursor = previousStart;
               } else {
-                  mergeFile($path, $source);
+                break;
               }
-              exec('git add '.escapeshellarg($path), $output, $code);
-              if ($code !== 0) throw new RuntimeException("Could not stage merged source: ".$path);
-              exec('php -l '.escapeshellarg($path).' 2>&1', $lintOutput, $lintCode);
-              if ($lintCode !== 0) throw new RuntimeException("Merged PHP syntax failed for ".$path.": ".implode("\\n", $lintOutput));
+            }
+            return start;
           }
-          $catalog = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
-          exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($catalog).' > '.escapeshellarg($catalog), $output, $code);
-          if ($code !== 0) throw new RuntimeException("Could not restore feature Industry workflow catalog.");
-          exec('git add '.escapeshellarg($catalog), $output, $code);
-          if ($code !== 0) throw new RuntimeException("Could not stage feature catalog.");
-          PHP
-          php /tmp/merge-php-methods.php
+
+          function methodBlocks(source, file) {
+            const pattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+            const matches = [...source.matchAll(pattern)];
+            const classClose = source.lastIndexOf('\n}');
+            if (classClose < 0) throw new Error('Class closing brace not found: ' + file);
+
+            const declarations = matches.map((match) => ({
+              name: match[1],
+              start: declarationStart(source, match.index),
+            }));
+
+            const result = new Map();
+            for (let index = 0; index < declarations.length; index += 1) {
+              const current = declarations[index];
+              const next = declarations[index + 1];
+              const end = next ? next.start : classClose + 1;
+              const block = source.slice(current.start, end).trim();
+              if (result.has(current.name)) throw new Error('Duplicate method in ' + file + ': ' + current.name);
+              result.set(current.name, block);
+            }
+            return result;
+          }
+
+          function headerEnd(source, file) {
+            const match = /\b(?:final\s+|abstract\s+)?class\s+[A-Za-z_]/.exec(source);
+            if (!match) throw new Error('Class declaration not found: ' + file);
+            return match.index;
+          }
+
+          function imports(source, file) {
+            const header = source.slice(0, headerEnd(source, file));
+            return header.match(/^[ \t]*use\s+(?!function\b|const\b)[^;]+;/gm) || [];
+          }
+
+          function importAlias(line) {
+            const value = line.trim().replace(/^use\s+/, '').replace(/;$/, '').trim();
+            const alias = /\s+as\s+([A-Za-z_][A-Za-z0-9_]*)$/i.exec(value);
+            return alias ? alias[1] : value.split('\\').pop();
+          }
+
+          function mergeFile(path) {
+            const target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const targetMethods = methodBlocks(target, path);
+            const featureMethods = methodBlocks(feature, path);
+            const missing = [...featureMethods.entries()].filter(([name]) => !targetMethods.has(name));
+
+            const targetImports = imports(target, path);
+            const featureImports = imports(feature, path);
+            const aliases = new Map(targetImports.map((line) => [importAlias(line), line.trim()]));
+            const missingImports = [];
+            for (const line of featureImports) {
+              const alias = importAlias(line);
+              const existing = aliases.get(alias);
+              if (existing && existing !== line.trim()) {
+                throw new Error('Conflicting PHP import alias "' + alias + '" in ' + path + ': ' + existing + ' vs ' + line.trim());
+              }
+              if (!existing) {
+                missingImports.push(line.trim());
+                aliases.set(alias, line.trim());
+              }
+            }
+
+            let merged = target;
+            if (missingImports.length > 0) {
+              const targetHeaderEnd = headerEnd(merged, path);
+              const header = merged.slice(0, targetHeaderEnd);
+              const matches = [...header.matchAll(/^[ \t]*use\s+(?!function\b|const\b)[^;]+;/gm)];
+              if (matches.length === 0) throw new Error('Cannot safely add imports without an existing import block: ' + path);
+              const last = matches[matches.length - 1];
+              const insertAt = last.index + last[0].length;
+              merged = merged.slice(0, insertAt) + '\n' + missingImports.join('\n') + merged.slice(insertAt);
+            }
+
+            if (missing.length > 0) {
+              const close = merged.lastIndexOf('\n}');
+              if (close < 0) throw new Error('Class closing brace not found after import merge: ' + path);
+              const methodText = missing.map(([, block]) => block).join('\n\n');
+              merged = merged.slice(0, close + 1) + methodText + '\n' + merged.slice(close + 1);
+            }
+
+            const mergedMethods = methodBlocks(merged, path);
+            for (const [name] of missing) {
+              if (!mergedMethods.has(name)) throw new Error('Method was not added: ' + path + '::' + name);
+            }
+
+            fs.writeFileSync(path, merged);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log(
+              path +
+                ': development=' + targetMethods.size +
+                ', feature=' + featureMethods.size +
+                ', added=' + missing.length +
+                ', imports=' + missingImports.length
+            );
+          }
+
+          for (const path of paths) mergeFile(path);
+          NODE
 
       - name: Lint merged industry PHP and expose syntax context
         shell: bash
