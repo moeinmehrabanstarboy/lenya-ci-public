@@ -20,6 +20,7 @@ import type { FlameAssistantStatus } from '@/components/ai/flame-avatar-state';
 import type { AiExperienceMode, AiFlameExpression } from '@/lib/ai/types';
 
 import './lenya-ai-experience.css';
+import './liquid-glass-ai.css';
 
 type NavigationSection =
     | 'assistant'
