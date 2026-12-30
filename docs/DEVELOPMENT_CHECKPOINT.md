@@ -12780,3 +12780,13 @@ NaN
 - Manual WAMP/browser acceptance has not been performed.
 - `main` before merge: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 
+
+
+## Tailwind dashboard stylesheet syntax fix — 2026-12-30
+
+- Reproduced the production-build parser failure in `resources/css/dashboard-experience.css`: one unmatched closing brace at line 1794, immediately after the completed `@media (prefers-reduced-motion: reduce)` block.
+- Removed only that stray closing brace; no declarations, selectors, media-query rules, or layout behavior were changed.
+- Static lexical brace validation after the edit reports balanced CSS blocks.
+- Starting `development` HEAD: `590ec240cfbac9b0471d3d7218a4147d978a2875`; fix committed directly to `development` (no feature branch or PR).
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
+- Full `npm run build` must still be verified by CI and the local WAMP checkout; no full build pass is claimed from this static check.
