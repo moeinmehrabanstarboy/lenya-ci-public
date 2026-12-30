@@ -3444,3 +3444,14 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Implementation parent: `7ff7f0af0058a9215e6edf0340cf7706e6ba3864`. Exact-head CI is restarted by this commit; no new test result is claimed.
 - Latest read-only observation of `development`: `84828bf3d65c6ddccf460348e4c6fddbaa7ec4ba`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
 - No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.
+
+ 
+## Full-suite test harness and worker failure-audit correction — 2026-12-30
+
+- Industry-focused CI on `e0a88a3b8402bc851ae09a3c4899473c378bf756` passed: SQLite specialist tests; MySQL 8.4 migrations, specialist tests and rollback/reapply; PHP/static checks; OpenAPI; frontend contracts; production build; Composer/npm audits.
+- The full MySQL suite reported 1,717 passed, 9 failed and 2 skipped. Stack traces isolated the failures to Tenant context being intentionally cleared by background workers/API authentication before subsequent test mutations, plus failure-audit writes from a worker with no current Tenant context. No migration or Industry workflow failure was reported.
+- Corrected Data Exchange import/export audit writes to establish and restore the target Tenant context for append-only audit records after worker rejection. Updated regression fixtures to restore CurrentTenant after background worker and API requests before subscription changes/confirmation. This keeps the production context-cleanup boundary intact.
+- Hardened `FinancialAccountAuthorization` to require an active `tenant_user` membership in addition to active Workspace membership, with a stale-membership regression in `FinancialReportTest`.
+- Exact-head full SQLite and MySQL suites will be rerun on the follow-up commit; no full-suite pass is claimed yet.
+- Latest observed `development`: `1386df6efdff3b1d33143aec1dee9ba3b4d8f514`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified. PR #174 remains open, Draft, unmerged; no merge or rebase.
+- No local PHP, Composer, Node, MySQL, WAMP or browser test execution is available. Owner WAMP/browser RTL, responsive, keyboard/focus and accessibility acceptance, official manual/edition/kit research and approved legal/accounting/integration contracts remain outstanding.

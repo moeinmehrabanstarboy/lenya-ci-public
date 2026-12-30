@@ -19,6 +19,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -26,6 +27,28 @@ use Tests\TestCase;
 class FinancialReportTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_financial_report_requires_active_tenant_membership_even_when_workspace_membership_is_stale(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'active',
+        ]);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BuildFinancialReport::class)->execute($workspace, $owner);
+    }
 
     public function test_report_applies_reversals_and_keeps_currencies_separate(): void
     {

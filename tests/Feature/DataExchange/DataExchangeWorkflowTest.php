@@ -291,6 +291,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'data-exchange-sales-module-entitlement-0001',
         );
         $exports->build($salesExportId);
+        app(CurrentTenant::class)->set($tenant);
         $salesExport = DB::table('data_exports')->where('id', $salesExportId)->firstOrFail();
         $this->assertSame('completed', $salesExport->status);
         Storage::disk('local')->assertExists($salesExport->file_path);
@@ -459,6 +460,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'reject',
         );
         $imports->prepare($importId);
+        app(CurrentTenant::class)->set($tenant);
         $imports->confirm($workspaceId, $importId, $owner);
 
         $this->assertDatabaseHas('data_imports', [
@@ -535,6 +537,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'reject',
         );
         $imports->prepare($importId);
+        app(CurrentTenant::class)->set($tenant);
         $imports->confirm($workspaceId, $importId, $owner);
 
         $financeOnlyPlan = Plan::query()->create([

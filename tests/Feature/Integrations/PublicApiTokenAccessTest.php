@@ -132,6 +132,7 @@ final class PublicApiTokenAccessTest extends TestCase
                 'value' => ['modules' => ['store', 'finance', 'inventory']],
             ],
         ]);
+        app(CurrentTenant::class)->set($tenant);
         $tenant->subscription()->firstOrFail()->update([
             'plan_id' => $restrictedPlan->getKey(),
         ]);
@@ -532,6 +533,7 @@ final class PublicApiTokenAccessTest extends TestCase
                 'value' => ['modules' => ['operations', 'finance']],
             ],
         ]);
+        app(CurrentTenant::class)->set($tenant);
         $tenant->subscription()->firstOrFail()->update([
             'plan_id' => $withoutStorePlan->getKey(),
         ]);
@@ -557,6 +559,7 @@ final class PublicApiTokenAccessTest extends TestCase
                 'value' => ['modules' => ['operations', 'store']],
             ],
         ]);
+        app(CurrentTenant::class)->set($tenant);
         $tenant->subscription()->firstOrFail()->update([
             'plan_id' => $withoutFinancePlan->getKey(),
         ]);
