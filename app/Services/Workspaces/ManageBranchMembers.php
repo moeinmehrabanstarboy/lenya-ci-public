@@ -527,6 +527,8 @@ class ManageBranchMembers
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $this->assertMemberAccountIsActive($member);
+
             $sourceAuthority = $this->assertCanManage($source, $tenant, $workspace, $organization, $actor);
             $destinationAuthority = $this->assertCanManage($destination, $tenant, $workspace, $organization, $actor);
 
@@ -549,8 +551,6 @@ class ManageBranchMembers
                     'member' => 'عضویت کاربر در Workspace فعال نیست و انتقال شعبه مجاز نیست.',
                 ]);
             }
-
-            $this->assertMemberAccountIsActive($member);
 
             $destinationMembership = BranchMembership::query()
                 ->where('tenant_id', $tenant->getKey())

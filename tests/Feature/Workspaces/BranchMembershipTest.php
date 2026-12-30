@@ -63,8 +63,11 @@ class BranchMembershipTest extends TestCase
         $member = $this->addWorkspaceMember($tenant, $workspace);
         $manager = app(ManageBranchMembers::class);
         $manager->add($branch, $owner, (int) $member->getKey(), 'employee');
-        $member->forceFill(['disabled_at' => now()])->save();
+        DB::table('users')
+            ->where('id', $member->getKey())
+            ->update(['disabled_at' => now()]);
 
+        $this->assertNull($member->disabled_at, 'The fixture intentionally retains a stale branch-member User instance.');
         $this->expectException(AuthorizationException::class);
 
         $manager->transfer($branch, $owner, $member, (int) $destination->getKey());
