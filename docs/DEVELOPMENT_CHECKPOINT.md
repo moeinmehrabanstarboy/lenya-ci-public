@@ -12016,3 +12016,22 @@ NaN
 - Remaining manual acceptance: screen-reader behavior; keyboard end-to-end beyond the first six Tab stops per page; focus-indicator visual review at representative breakpoints; authenticated user/role/workspace/branch isolation using safe fixture data. The automated route-stack contract is not full authorization behavior proof.
 - NEXT: finish and inspect Tests workflow 52677958011 (full SQLite PHPUnit, Assistant4 browser/API/action-form E2E, contracts/build/loyalty regression); update the checkpoint with its exact result. Do not merge PR #182 or any branch; keep main untouched.
 NaN
+
+## UX131 + SQLite Tests + MySQL 8.4 final automated gates passed — 2026-12-30
+
+- Working branch: development. Current branch tip before this documentation update: bc10e50597cd41fac5a002341e146f04d3a714bd. Protected main remains 0339f608ea3055254128e7008210a1311838a14d. Comparison from the validated application harness ee993632c1706322f735383548dce7e6892e807e to the current branch shows only checkpoint docs plus an Oxfmt-only frontend test formatting update; no additional application behavior changes after the validated harness.
+- UX browser acceptance run 52677870185 on code SHA ee993: success. Artifact 18210717315 verified:
+  - 131/131 inventory pages mounted at desktop RTL/light 1440px; 131/131 mobile LTR/dark 390px renders and 131/131 tablet RTL/light 768px renders ready, all with zero horizontal overflow.
+  - 131/131 keyboard smoke pages; 768 focus targets checked. Zero focus issue pages and zero missing accessible-name targets (768/768 interactive targets named). Login remember checkbox id=remember reports its native Persian label “مرا به خاطر بسپار”.
+  - Desktop Axe: 131 scans, 3,614 passes, zero violations. Mobile Axe: 131 scans, 3,540 passes, zero violations. There are 250 incomplete checks per profile; these are inconclusive items, not violations, and remain for human review.
+  - 121 concrete Laravel route records: 116 authenticated + 5 guest/auth routes; zero missing web group, auth/guest guard, tenant context, or workspace context. 10 source-level workspace permission signals; this is not exhaustive behavior-level authorization proof.
+  - Zero browser errors, execution errors, error-boundary pages, failed render states, overflow, blocked mutation requests, or blocked external requests.
+- Full Tests workflow_dispatch 52677958011 on source head 04f032aa1916072798bfb765282e0bad13ab4fcc: success. It includes the same application/harness code ee993 and the Oxfmt-only frontend contract formatting update. Both jobs succeeded:
+  - Quality: full SQLite PHPUnit, purchase receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contract tests, production build, and SQLite loyalty regression.
+  - Assistant4 browser: browser/Axe acceptance, AI load-test provisioning, unmocked browser-to-Laravel API validation, and real action/form lifecycle E2E.
+  - This workflow_dispatch skipped live Qwen3.5 and Piper/Faster-Whisper jobs. Prior live smoke jobs succeeded on earlier application/test baseline 78354f0; do not claim they reran in 52677958011.
+- MySQL 8.4 workflow_dispatch 52677960948 on the same source head 04f032: success, all 11/11 steps, including migrations, complete Laravel suite, and migration rollback/reapply.
+- Repository Oxfmt workflow 52677870163 on ee993: success. Security audit workflow_dispatch 52677963920 on 04f032: success; later security audit 52679724077 on current branch head bc10: success.
+- Implementation commits: e0055a3e8243678e24d6fcecc65b47b1e55154f7 (performance/network isolation/accessible-name scanner improvements), ee993632c1706322f735383548dce7e6892e807e (contract assertions), plus preceding Growth Leads contrast fix e5748c6f9d7ba9279bb6fdf84c515b78f0816ff0 and regression contract 78354f079dea706e33618ad69adcb98102b93aa5.
+- Detailed report and remaining human checks are in docs/UX_131_PAGE_ACCEPTANCE_CHECKPOINT.md. Manual items remain: actual screen-reader testing, end-to-end keyboard journeys beyond first six Tab stops per page, visual focus-indicator review on representative devices, and authenticated tenant/role/workspace/branch isolation. Automated route-stack checks do not replace these manual checks.
+- NEXT: continue manual assistive-technology and permission-boundary acceptance, or undertake any further UX feature work with its own scoped test evidence. Do not merge PR #182 or any branch without explicit authorization. Main remains untouched.
