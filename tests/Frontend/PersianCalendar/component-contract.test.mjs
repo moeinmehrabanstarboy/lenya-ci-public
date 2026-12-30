@@ -252,7 +252,10 @@ await test('shared Persian date fields open a centered, dimmed modal by default'
         payrollTimeEntries,
         /import \{ PersianDateInput \} from '@\/components\/ui\/persian-date-picker'/,
     );
-    assert.match(payrollTimeEntries, /<PersianDateInput\s+required\s+type="date"/);
+    assert.match(
+        payrollTimeEntries,
+        /<PersianDateInput\s+required\s+type="date"/,
+    );
     assert.doesNotMatch(payrollTimeEntries, /calendarPresentation="popover"/);
     assert.ok(picker.includes("calendarPresentation?: 'popover' | 'modal'"));
     const timeField = picker.slice(
