@@ -5100,6 +5100,287 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
+     * Create a branch-owned workshop resource. Its calendar remains disabled
+     * until seven explicit weekday entries have been saved.
+     *
+     * @param array<string,mixed> $data
+     */
+    public function createAutoServiceResource(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        array $data,
+    ): int {
+        return DB::transaction(function () use ($workspace, $branch, $actor, $data): int {
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile, $role] = $this->context(
+                $workspace,
+                $branch,
+                $actor,
+                true,
+            );
+            if (($profile['workflow_domain'] ?? null) !== 'auto_service') {
+                throw new AuthorizationException('منابع ظرفیت فقط برای پروفایل خدمات خودرو در دسترس است.');
+            }
+            $this->permissions->assert($role, 'operations.manage', (int) $lockedWorkspace->getKey());
+
+            $resourceType = (string) ($data['resource_type'] ?? '');
+            if (! in_array($resourceType, ['service_bay', 'technician'], true)) {
+                throw ValidationException::withMessages([
+                    'resource_type' => 'نوع منبع باید باکس سرویس یا تکنسین باشد.',
+                ]);
+            }
+
+            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            if (preg_match('/^[A-Z0-9][A-Z0-9._-]{1,63}$/D', $code) !== 1) {
+                throw ValidationException::withMessages([
+                    'code' => 'کد منبع باید ۲ تا ۶۴ نویسه از حروف لاتین، عدد، نقطه، خط تیره یا زیرخط باشد.',
+                ]);
+            }
+
+            $name = trim((string) ($data['name'] ?? ''));
+            if ($name === '' || mb_strlen($name) > 120) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام منبع باید بین ۱ تا ۱۲۰ نویسه باشد.',
+                ]);
+            }
+
+            $capacity = filter_var($data['capacity_units'] ?? 1, FILTER_VALIDATE_INT);
+            if ($capacity === false || $capacity < 1 || $capacity > 20) {
+                throw ValidationException::withMessages([
+                    'capacity_units' => 'ظرفیت هم‌زمان منبع باید بین ۱ تا ۲۰ باشد.',
+                ]);
+            }
+
+            $exists = DB::table('industry_auto_service_resources')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('resource_type', $resourceType)
+                ->where('code', $code)
+                ->exists();
+            if ($exists) {
+                throw ValidationException::withMessages([
+                    'code' => 'این کد برای همین نوع منبع در شعبه انتخاب‌شده قبلاً ثبت شده است.',
+                ]);
+            }
+
+            $id = (int) DB::table('industry_auto_service_resources')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $lockedBranch->getKey(),
+                'resource_type' => $resourceType,
+                'code' => $code,
+                'name' => $name,
+                'capacity_units' => $capacity,
+                'is_active' => true,
+                'weekly_schedule' => json_encode([], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'calendar_configured_at' => null,
+                'created_by' => $actor->getKey(),
+                'updated_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('audit_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'actor_user_id' => $actor->getKey(),
+                'event_key' => 'industry.auto_service.resource.created',
+                'subject_type' => 'industry_auto_service_resource',
+                'subject_id' => $id,
+                'metadata' => json_encode([
+                    'branch_id' => (int) $lockedBranch->getKey(),
+                    'resource_type' => $resourceType,
+                    'code' => $code,
+                    'capacity_units' => $capacity,
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return $id;
+        }, 3);
+    }
+
+    /**
+     * Configure seven explicit weekly operating days and preserve every future
+     * booking that already depends on the selected resource.
+     *
+     * @param array<string,mixed> $data
+     */
+    public function configureAutoServiceResourceCalendar(
+        Workspace $workspace,
+        Branch $branch,
+        int $resourceId,
+        User $actor,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspace, $branch, $resourceId, $actor, $data): void {
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile, $role] = $this->context(
+                $workspace,
+                $branch,
+                $actor,
+                true,
+            );
+            if (($profile['workflow_domain'] ?? null) !== 'auto_service') {
+                throw new AuthorizationException('تقویم منابع فقط برای پروفایل خدمات خودرو در دسترس است.');
+            }
+            $this->permissions->assert($role, 'operations.manage', (int) $lockedWorkspace->getKey());
+
+            $resource = DB::table('industry_auto_service_resources')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('id', $resourceId)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $resource) {
+                abort(404);
+            }
+
+            $days = $data['days'] ?? null;
+            if (! is_array($days) || count($days) !== 7) {
+                throw ValidationException::withMessages([
+                    'days' => 'تقویم هفتگی باید دقیقاً هفت روز داشته باشد.',
+                ]);
+            }
+
+            $normalized = [];
+            foreach ($days as $index => $day) {
+                if (! is_array($day)) {
+                    throw ValidationException::withMessages([
+                        'days.'.$index => 'ساختار روز تقویم معتبر نیست.',
+                    ]);
+                }
+
+                $weekday = filter_var($day['weekday'] ?? null, FILTER_VALIDATE_INT);
+                $working = filter_var($day['is_working_day'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                $capacity = filter_var($day['capacity_minutes'] ?? null, FILTER_VALIDATE_INT);
+
+                if ($weekday === false || $weekday < 1 || $weekday > 7 || isset($normalized[$weekday])) {
+                    throw ValidationException::withMessages([
+                        'days.'.$index.'.weekday' => 'روز هفته تکراری یا نامعتبر است.',
+                    ]);
+                }
+                if ($working === null || $capacity === false || $capacity < 0 || $capacity > 1440
+                    || ($working && $capacity < 1) || (! $working && $capacity !== 0)) {
+                    throw ValidationException::withMessages([
+                        'days.'.$index.'.capacity_minutes' => 'روز کاری باید ظرفیت مثبت و روز تعطیل باید ظرفیت صفر داشته باشد.',
+                    ]);
+                }
+
+                $windows = $this->normalizeAutoServiceShiftWindows(
+                    $day['shift_windows'] ?? [],
+                    $working,
+                    (int) $capacity,
+                    'days.'.$index.'.shift_windows',
+                );
+
+                $normalized[$weekday] = [
+                    'weekday' => $weekday,
+                    'is_working_day' => $working,
+                    'capacity_minutes' => $capacity,
+                    'shift_windows' => $windows,
+                ];
+            }
+
+            if (count($normalized) !== 7) {
+                throw ValidationException::withMessages([
+                    'days' => 'هر روز هفته باید دقیقاً یک‌بار در تقویم وجود داشته باشد.',
+                ]);
+            }
+            ksort($normalized);
+
+            $resourceField = (string) $resource->resource_type === 'service_bay'
+                ? 'service_bay_resource_id'
+                : 'technician_resource_id';
+            $bookings = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('domain_key', 'auto_service')
+                ->where('record_type', 'service_order')
+                ->whereNotNull('scheduled_at')
+                ->whereDate('scheduled_at', '>=', today()->toDateString())
+                ->whereNotIn('status', ['cancelled', 'delivered'])
+                ->orderBy('scheduled_at')
+                ->get(['id', 'scheduled_at', 'details']);
+
+            $dailyLoad = [];
+            foreach ($bookings as $booking) {
+                $details = is_array($booking->details) ? $booking->details : [];
+                if ((int) ($details[$resourceField] ?? 0) !== $resourceId) {
+                    continue;
+                }
+
+                $start = CarbonImmutable::parse($booking->scheduled_at);
+                $duration = (int) ($details['duration_minutes'] ?? 0);
+                if ($duration < 1) {
+                    throw ValidationException::withMessages([
+                        'days' => 'یکی از رزروهای آینده مدت معتبر ندارد؛ تا اصلاح رزرو، تقویم قابل تغییر نیست.',
+                    ]);
+                }
+                $end = $start->addMinutes($duration);
+                $day = $normalized[(int) $start->dayOfWeekIso] ?? null;
+
+                if ($end->toDateString() !== $start->toDateString()
+                    || ! is_array($day)
+                    || ! ($day['is_working_day'] ?? false)
+                    || ! $this->autoServiceWindowContains($day['shift_windows'], $start, $end)) {
+                    throw ValidationException::withMessages([
+                        'days' => 'تقویم جدید یکی از رزروهای آینده را خارج از ساعات کاری قرار می‌دهد؛ ابتدا سفارش را دوباره برنامه‌ریزی کنید.',
+                    ]);
+                }
+
+                $dateKey = $start->toDateString();
+                $dailyLoad[$dateKey] = ($dailyLoad[$dateKey] ?? 0) + $duration;
+            }
+
+            foreach ($dailyLoad as $date => $usedMinutes) {
+                $weekday = (int) CarbonImmutable::parse($date)->dayOfWeekIso;
+                $day = $normalized[$weekday];
+                $totalCapacity = (int) $day['capacity_minutes'] * (int) $resource->capacity_units;
+                if ($usedMinutes > $totalCapacity) {
+                    throw ValidationException::withMessages([
+                        'days' => 'ظرفیت روز '.$date.' از مجموع زمان رزروهای فعال این منبع کمتر است.',
+                    ]);
+                }
+            }
+
+            DB::table('industry_auto_service_resources')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('id', $resourceId)
+                ->update([
+                    'weekly_schedule' => json_encode(array_values($normalized), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'calendar_configured_at' => now(),
+                    'updated_by' => $actor->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('audit_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'actor_user_id' => $actor->getKey(),
+                'event_key' => 'industry.auto_service.resource.calendar_updated',
+                'subject_type' => 'industry_auto_service_resource',
+                'subject_id' => $resourceId,
+                'metadata' => json_encode([
+                    'branch_id' => (int) $lockedBranch->getKey(),
+                    'weekly_schedule' => array_values($normalized),
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }, 3);
+    }
+
+    /**
      * Prevents double-booking of shared time-bound resources.
      *
      * Workspace writes lock the parent Workspace row in context(), so two
@@ -5121,7 +5402,10 @@ final class WorkspaceIndustryWorkflowService
             ['medical_practice', 'appointment'] => ['practitioner'],
             ['beauty_clinic', 'appointment'] => ['room_name', 'specialist_name'],
             ['hair_salon', 'appointment'] => ['staff_name', 'staff_schedule_reference'],
-            ['auto_service', 'service_order'] => ['service_bay_name', 'technician'],
+            ['auto_service', 'service_order'] => [
+                'service_bay_resource_id', 'technician_resource_id',
+                'service_bay_name', 'technician',
+            ],
             ['car_wash', 'service_order'] => ['bay_name', 'wash_staff_reference'],
             default => [],
         };
@@ -5144,6 +5428,23 @@ final class WorkspaceIndustryWorkflowService
         }
 
         $durationMinutes = (int) ($rawDuration ?? 0);
+
+        if (
+            $isAutoServiceOrder
+            && $hasScheduledAt
+            && $durationMinutes > 0
+            && $this->assertAutoServiceResourceAvailability(
+                $tenant,
+                $workspace,
+                $branch,
+                $details,
+                (string) $scheduledAt,
+                $durationMinutes,
+                $excludeItemId,
+            )
+        ) {
+            return;
+        }
 
         if ($requiresScheduledResources && $hasScheduledAt && $hasDuration) {
             $hasAssignedResource = collect($resourceFields)

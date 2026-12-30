@@ -774,6 +774,52 @@ final class WorkspaceIndustryWorkflowController extends Controller
         return back()->with('success', 'دریافت وجه در مقصد و سند مالی سفارش ثبت شد.');
     }
 
+    public function storeAutoServiceResource(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'resource_type' => ['required', 'in:service_bay,technician'],
+            'code' => ['required', 'string', 'min:2', 'max:64', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]+$/'],
+            'name' => ['required', 'string', 'min:1', 'max:120'],
+            'capacity_units' => ['required', 'integer', 'min:1', 'max:20'],
+        ]);
+
+        $service->createAutoServiceResource($workspace, $branch, $request->user(), $validated);
+
+        return back()->with('success', 'منبع ظرفیت کارگاه ثبت شد؛ پیش از رزرو باید تقویم هفتگی آن را تنظیم کنید.');
+    }
+
+    public function updateAutoServiceResourceCalendar(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        int $resource,
+        WorkspaceIndustryWorkflowService $service,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'days' => ['required', 'array', 'size:7'],
+            'days.*.weekday' => ['required', 'integer', 'between:1,7', 'distinct'],
+            'days.*.is_working_day' => ['required', 'boolean'],
+            'days.*.capacity_minutes' => ['required', 'integer', 'between:0,1440'],
+            'days.*.shift_windows' => ['present', 'array', 'max:4'],
+            'days.*.shift_windows.*.start_time' => ['required', 'regex:/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/'],
+            'days.*.shift_windows.*.end_time' => ['required', 'regex:/^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/'],
+        ]);
+
+        $service->configureAutoServiceResourceCalendar(
+            $workspace,
+            $branch,
+            $resource,
+            $request->user(),
+            $validated,
+        );
+
+        return back()->with('success', 'تقویم هفتگی منبع ظرفیت به‌روزرسانی شد.');
+    }
+
     public function exportBakeryOperationalEvidence(
         Request $request,
         Workspace $workspace,
