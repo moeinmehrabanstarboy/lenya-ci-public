@@ -335,3 +335,26 @@
 - Assistant 4 browser/API lifecycle, Persian speech round-trip and Qwen/tool-call checks passed.
 - UX browser run `52654784710` remains active at the 131-page mount/Axe stage; no final artifact or acceptance result is available yet.
 - Security Audit `52655685905` and frontend format `52654784774` passed. Branch remains `development`; `main` was not changed.
+
+
+## Strict browser acceptance completed — exact 131-page report — 2026-12-30
+
+- Browser workflow: `52671553888`, application/test SHA `78354f079dea706e33618ad69adcb98102b93aa5`, conclusion **success**. Artifact `ux131-page-acceptance` (ID `18208656133`) was downloaded and inspected directly.
+- Exact report totals:
+  - 131 pages examined and 131/131 React components mounted successfully.
+  - 131/131 desktop scans: RTL, light mode, 1440px. Axe 2.2 AA-related tags produced 3,614 passes, **0 violations**.
+  - 131/131 mobile scans: LTR, dark mode, 390px. Axe produced 3,540 passes, **0 violations**.
+  - 131/131 tablet viewport renders: RTL, light mode, 768px; all render-ready with zero horizontal overflow.
+  - Zero browser errors, zero execution errors, zero error-boundary pages, zero failed render states, and zero horizontal overflow across desktop/mobile/tablet.
+  - Zero blocked mutation requests and zero blocked external requests.
+  - Axe also recorded 250 incomplete checks per desktop/mobile mode. These are not violations, but they are inconclusive automated checks and require human review where applicable; they are not represented as a manual screen-reader or keyboard sign-off.
+- Runtime route evidence across the 131-row scope:
+  - 105 `route_linked`
+  - 9 `route_linked_module_alias` (direct route mapping found through canonical module alias)
+  - 16 `module_alias_resolved` (alias-only inventory rows mapped to a canonical routed component)
+  - 1 `legacy_unrouted_module`: `resources/js/pages/welcome.tsx`. Current public `/` route uses `LandingController`, not this old Welcome component; the page was mounted and visually scanned from a fixture, but it is not claimed as a live route. No route or feature was invented to conceal this legacy state.
+- The previous Growth Leads contrast defect is cleared: removal of ancestor `opacity-70` was followed by the strict all-page run with zero Axe violations, including the read-reminder fixture state.
+- Test workflow `52671553838` on the same application/test SHA completed successfully, including full SQLite PHPUnit, purchase receipt integrity, workflow regressions, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, production build, SQLite loyalty regression, Assistant4 browser/API/action-form E2E, live Persian Piper/Faster-Whisper, and live Qwen3.5 inference/tool calls. Frontend formatter `52671553830` and security audits `52671554022` / `52671562633` also succeeded on that application/test SHA.
+- MySQL 8.4 run `52671553890` is still in the full Laravel suite step; migrations passed, but suite completion and rollback/reapply are not yet confirmed. Do not mark MySQL green until the workflow finishes.
+- Manual scope still open: real keyboard-only journeys, screen-reader acceptance, and tenant/workspace/branch authorization isolation on authenticated data. The automated UX131 fixture is read-only and blocks mutating/outbound requests, so it does not prove those behaviors end-to-end.
+- Working branch remains `development`. Current branch tip is a documentation-only descendant of the validated application/test SHA. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; PR #182 remains unmerged. Continue with evidence-led manual authorization and assistive-technology review, then close MySQL validation. Do not merge without explicit approval.
