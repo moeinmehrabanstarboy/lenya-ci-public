@@ -284,6 +284,8 @@ void test('the page-action panel keeps registered controls in one horizontal str
         pageActionDropdown,
         /data-positioned=\{panelPosition \? 'true' : 'false'\}/,
     );
+    assert.match(pageActionDropdown, /aria-hidden=\{!isOpen \|\| !panelPosition\}/);
+    assert.match(pageActionDropdown, /triggerRect\.bottom - 1/);
     assert.match(
         navigationCss,
         /\.lenya-page-actions-panel\[data-open='true'\]\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?visibility:\s*visible;/,

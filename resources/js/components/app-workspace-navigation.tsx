@@ -157,6 +157,14 @@ export function AppWorkspaceNavigation({
         } | null;
     }>().props;
     const locale = normalizeLocale(localePreference);
+    const sidebarToggleLabel =
+        locale === 'fa'
+            ? collapsed
+                ? 'بازکردن سایدبار'
+                : 'جمع‌کردن سایدبار'
+            : collapsed
+              ? 'Expand sidebar'
+              : 'Collapse sidebar';
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const branchGuideDialogId = useId();
     const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<
@@ -296,18 +304,10 @@ export function AppWorkspaceNavigation({
                     type="button"
                     className="lenya-workspace-sidebar-toggle"
                     onClick={onToggleCollapsed}
-                    aria-label={
-                        locale === 'fa'
-                            ? collapsed ? 'بازکردن سایدبار' : 'جمع‌کردن سایدبار'
-                            : collapsed ? 'Expand sidebar' : 'Collapse sidebar'
-                    }
+                    aria-label={sidebarToggleLabel}
                     aria-expanded={!collapsed}
                     data-collapsed={collapsed ? 'true' : 'false'}
-                    title={
-                        locale === 'fa'
-                            ? collapsed ? 'بازکردن سایدبار' : 'جمع‌کردن سایدبار'
-                            : collapsed ? 'Expand sidebar' : 'Collapse sidebar'
-                    }
+                    title={sidebarToggleLabel}
                 >
                     {collapsed ? (
                         <PanelRightOpen aria-hidden="true" />
@@ -315,9 +315,7 @@ export function AppWorkspaceNavigation({
                         <PanelRightClose aria-hidden="true" />
                     )}
                     <span className="lenya-workspace-sidebar-toggle-label">
-                        {locale === 'fa'
-                            ? collapsed ? 'بازکردن سایدبار' : 'جمع‌کردن سایدبار'
-                            : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                        {sidebarToggleLabel}
                     </span>
                 </button>
             </div>

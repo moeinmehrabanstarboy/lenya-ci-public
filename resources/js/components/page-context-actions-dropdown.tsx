@@ -90,22 +90,32 @@ export function PageContextActionsDropdown({
                 Math.max(0, window.innerHeight - margin * 2),
             );
             const triggerRect = trigger.getBoundingClientRect();
-            const preferredLeft = direction === 'rtl'
-                ? triggerRect.right - width
-                : triggerRect.left;
+            const preferredLeft =
+                direction === 'rtl'
+                    ? triggerRect.right - width
+                    : triggerRect.left;
             const left = Math.min(
                 Math.max(preferredLeft, margin),
                 Math.max(margin, window.innerWidth - width - margin),
             );
-            const availableBelow = window.innerHeight - triggerRect.bottom - margin;
+            const availableBelow =
+                window.innerHeight - triggerRect.bottom - margin;
             const availableAbove = triggerRect.top - margin;
-            const openBelow = availableBelow >= height || availableBelow >= availableAbove;
+            const openBelow =
+                availableBelow >= height || availableBelow >= availableAbove;
+            // A one-pixel overlap prevents a pointer gap between trigger and panel.
             const top = openBelow
-                ? Math.min(triggerRect.bottom + 8, window.innerHeight - height - margin)
-                : Math.max(margin, triggerRect.top - height - 8);
+                ? Math.min(
+                      triggerRect.bottom - 1,
+                      window.innerHeight - height - margin,
+                  )
+                : Math.max(margin, triggerRect.top - height + 1);
 
             setPanelPosition((current) =>
-                current && current.left === left && current.top === top && current.width === width
+                current &&
+                current.left === left &&
+                current.top === top &&
+                current.width === width
                     ? current
                     : { left, top, width },
             );
@@ -127,7 +137,10 @@ export function PageContextActionsDropdown({
     function handlePointerLeave(event: PointerEvent<HTMLDivElement>) {
         if (event.pointerType !== 'mouse') return;
 
-        if (event.relatedTarget instanceof Node && panelRef.current?.contains(event.relatedTarget)) {
+        if (
+            event.relatedTarget instanceof Node &&
+            panelRef.current?.contains(event.relatedTarget)
+        ) {
             return;
         }
 
@@ -222,7 +235,7 @@ export function PageContextActionsDropdown({
                 aria-label={
                     direction === 'rtl' ? 'گزینه‌های صفحه' : 'Page actions'
                 }
-                aria-hidden={!isOpen}
+                aria-hidden={!isOpen || !panelPosition}
                 onClickCapture={handleActionClick}
             >
                 <div className="lenya-page-actions-panel-inner">{children}</div>

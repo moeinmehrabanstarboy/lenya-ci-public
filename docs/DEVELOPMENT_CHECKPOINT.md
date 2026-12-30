@@ -13227,3 +13227,6 @@ NaN
 - Validation at commit preparation: test/build/typecheck/browser validation has not yet been executed in this GitHub connector session; no passing result is claimed. Exact-head CI must be checked after the implementation commit.
 - Pending review: confirm all page-specific action groups wrap without hidden controls at desktop/mobile widths, inspect RTL/LTR alignment and the avatar/notification order, and verify collapse/expand keyboard and reduced-motion behavior.
 - Next: inspect exact-head CI and address only failures tied to this branch. Keep implementation isolated; no PR merge, deployment, database or destructive action.
+
+
+- Follow-up refinement on `099f4437c7b8a51d17678ab48943706915a863fd`: remove the pointer travel gap between the page-actions trigger and fixed panel, keep the unpositioned panel hidden from assistive technology, centralize the sidebar toggle label, and use valid flex alignment. Regression assertions cover the menu boundary and accessible visibility. Initial exact-head CI: dependency vulnerability audit passed; SQLite PHPUnit and MySQL 8.4 full suite were still running at this checkpoint refresh.
