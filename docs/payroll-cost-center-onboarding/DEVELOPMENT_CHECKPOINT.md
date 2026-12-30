@@ -44,3 +44,14 @@
 2. Run `npm run test:frontend:contracts`, relevant PHP feature tests, `npm run types:check`, and `npm run build` in the local WAMP checkout.
 3. Verify the no-default and default-present states, branch-specific centers, creation, redirect to `#cost-centers`, and return to the personnel form in a browser.
 4. Keep this branch separate until the owner explicitly authorizes any integration. Do not modify `main`.
+
+
+## Integration completed — 2026-12-30
+
+- PR #194 was explicitly authorized and merged into `development`.
+- Merge commit: `d392fdea56daa8bd104a84f2e6c0fdd006802cd5`.
+- Source feature branch remains preserved at `abf735b57a99f379c428a7391a10c742b88649e8`; implementation commit remains `389ae05d754cfdde2ef8cab474210d3cae10d0bc`.
+- Security audit passed. The exact implementation commit's full SQLite and MySQL suites were still running at checkpoint refresh; no pass is claimed until they finish.
+- Local WAMP/browser acceptance remains outstanding.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- The branch's delivery is integrated; subsequent changes should be made on `development` unless explicitly reassigned.

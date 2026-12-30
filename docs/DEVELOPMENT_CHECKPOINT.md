@@ -12790,3 +12790,17 @@ NaN
 - Starting `development` HEAD: `590ec240cfbac9b0471d3d7218a4147d978a2875`; fix committed directly to `development` (no feature branch or PR).
 - `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
 - Full `npm run build` must still be verified by CI and the local WAMP checkout; no full build pass is claimed from this static check.
+
+
+## Payroll default cost-center onboarding — merged into development (2026-12-30)
+
+- Feature branch: `feature/payroll-cost-center-onboarding`; preserved source HEAD: `abf735b57a99f379c428a7391a10c742b88649e8`.
+- Implementation commit: `389ae05d754cfdde2ef8cab474210d3cae10d0bc`.
+- PR #194: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/194 — closed and merged into `development`.
+- Merge commit: `d392fdea56daa8bd104a84f2e6c0fdd006802cd5`; development before merge: `2ee2f8932873b9918c77e4f277f6c6e9f605f135`.
+- Added a missing-default cost-center guide to payroll employee registration; it links to the workspace ledger cost-center section. The ledger carries a fixed `return=payroll` context, redirects to the cost-center anchor after successful creation, and displays a return link to the payroll personnel section.
+- Added regression tests in `tests/Feature/Financial/LedgerTransactionTest.php`, `tests/Feature/Financial/AutomaticCostCenterCodeTest.php`, and `tests/Frontend/Financial/financial-module-contract.test.mjs`.
+- Exact implementation-head CI snapshot: Security Audit run `52819377031` **success**; Tests run `52819376705` **in progress** at this checkpoint (full SQLite PHPUnit suite running); Operations MySQL run `52819376677` **in progress** (MySQL migrations succeeded; full MySQL suite running). No complete-suite, frontend build, or browser pass is claimed.
+- No local WAMP/manual browser verification was performed in this environment.
+- `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, unchanged. Source branch remains preserved; no other branch was merged.
+- Next: refresh exact-head CI results, address only evidence-backed failures, then verify in local WAMP that the no-default guide, create-and-return flow, and back link work as expected.
