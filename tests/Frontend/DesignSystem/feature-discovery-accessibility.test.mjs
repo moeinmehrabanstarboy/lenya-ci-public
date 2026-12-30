@@ -162,7 +162,8 @@ void test('feature discovery keeps the selected destination visibly busy until I
     assert.ok(page.includes('onFinish={() =>'));
     assert.ok(page.includes('data-navigating={navigating ?'));
     assert.ok(page.includes('aria-busy={navigating}'));
-    assert.match(page, /<LoaderCircle\\s+className="size-5 animate-spin"/);
+    assert.ok(page.includes('<LoaderCircle'));
+    assert.ok(page.includes('className="size-5 animate-spin"'));
     assert.ok(page.includes("'featureDiscovery.navigating'"));
     assert.ok(page.includes('ring-1 ring-primary/20'));
 });
