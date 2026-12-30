@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { LayoutGrid, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, Plus, Trash2 } from 'lucide-react';
 import {
     useEffect,
     useMemo,
@@ -345,6 +345,9 @@ export default function DashboardLayoutBuilder({
                 : undefined;
         })
         .filter((item): item is DashboardLayoutItem => item !== undefined);
+    const hiddenItems = activeProfile.hidden
+        .map((id) => itemById.get(id))
+        .filter((item): item is DashboardLayoutItem => item !== undefined);
     const hasChanges = JSON.stringify(layout) !== JSON.stringify(savedLayout);
 
     useEffect(() => {
@@ -407,6 +410,26 @@ export default function DashboardLayoutBuilder({
                     : profile,
             ),
         });
+    };
+
+    const toggleHidden = (id: DashboardWidgetId) => {
+        if (!HIDEABLE_WIDGETS.includes(id)) return;
+
+        const willHide = !activeProfile.hidden.includes(id);
+        updateActiveProfile({
+            hidden: willHide
+                ? [...activeProfile.hidden, id]
+                : activeProfile.hidden.filter((item) => item !== id),
+        });
+        setStatusMessage(
+            translate(
+                locale,
+                willHide
+                    ? 'dashboard.layout.widgetHidden'
+                    : 'dashboard.layout.widgetShown',
+                { title: itemById.get(id)?.label ?? id },
+            ),
+        );
     };
 
     const moveItem = (
@@ -850,6 +873,31 @@ export default function DashboardLayoutBuilder({
                             <Trash2 aria-hidden="true" className="size-4" />
                         </Button>
                     ) : null}
+                    {hiddenItems.length > 0 ? (
+                        <details className="dashboard-layout-hidden-menu">
+                            <summary>
+                                <EyeOff aria-hidden="true" className="size-4" />
+                                {translate(locale, 'dashboard.layout.hiddenWidgets')}
+                                <span>{hiddenItems.length}</span>
+                            </summary>
+                            <div className="dashboard-layout-hidden-menu-list">
+                                {hiddenItems.map((item) => (
+                                    <Button
+                                        key={item.id}
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="dashboard-layout-hidden-item min-h-11"
+                                        disabled={saving}
+                                        onClick={() => toggleHidden(item.id)}
+                                    >
+                                        <Eye aria-hidden="true" className="size-4" />
+                                        {translate(locale, 'dashboard.layout.show')} {item.label}
+                                    </Button>
+                                ))}
+                            </div>
+                        </details>
+                    ) : null}
                 </div>
             </div>
 
@@ -1009,6 +1057,27 @@ export default function DashboardLayoutBuilder({
                                         <span />
                                     </span>
                                 </button>
+                                {item.canHide ? (
+                                    <button
+                                        type="button"
+                                        className="dashboard-layout-visibility-handle"
+                                        data-dashboard-layout-control=""
+                                        disabled={saving}
+                                        aria-label={translate(
+                                            locale,
+                                            'dashboard.layout.hide',
+                                            { title: item.label },
+                                        )}
+                                        title={translate(
+                                            locale,
+                                            'dashboard.layout.hide',
+                                            { title: item.label },
+                                        )}
+                                        onClick={() => toggleHidden(item.id)}
+                                    >
+                                        <EyeOff aria-hidden="true" className="size-4" />
+                                    </button>
+                                ) : null}
                         </>}
                         {item.content}
                     </div>
