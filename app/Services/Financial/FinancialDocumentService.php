@@ -2962,9 +2962,6 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'financial_account_id' => $accountId,
                 'rate' => $rate,
-                'account_currency' => $existingPayment->account_currency,
-                'account_amount' => $existingPayment->account_amount,
-                'account_exchange_rate' => $existingPayment->account_exchange_rate,
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $payloadHash = hash('sha256', json_encode([
@@ -5804,9 +5801,6 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'financial_account_id' => $accountId,
                 'rate' => $rate,
-                'account_currency' => $existingPayment->account_currency,
-                'account_amount' => $existingPayment->account_amount,
-                'account_exchange_rate' => $existingPayment->account_exchange_rate,
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $payloadHash = hash('sha256', json_encode([
