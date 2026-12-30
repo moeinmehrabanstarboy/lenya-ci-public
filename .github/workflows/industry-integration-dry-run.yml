@@ -593,21 +593,22 @@ jobs:
                   }
 
                   if (!developmentField.includes('decimal:0,4') && featureField.includes('decimal:0,4')) {
-                    const fieldSection = extractEntries(mergedRecord, fieldsStart, fieldsEnd, 28, 24).section;
-                    const mergedFields = replaceEntryBlock(
-                      fieldSection,
-                      developmentField,
-                      featureField,
-                      path,
-                      domainName + '.' + recordName + '.' + fieldName
-                    );
-                    mergedRecord = replaceEntryBlock(
-                      mergedRecord,
-                      fieldSection,
-                      mergedFields,
-                      path,
-                      domainName + '.' + recordName + '.fields'
-                    );
+                    const fieldMarker = "'" + fieldName + "' =>";
+                    const fieldOffset = mergedRecord.indexOf(fieldMarker);
+                    if (fieldOffset < 0 || mergedRecord.indexOf(fieldMarker, fieldOffset + fieldMarker.length) >= 0) {
+                      throw new Error('Cannot uniquely locate decimal field ' + domainName + '.' + recordName + '.' + fieldName);
+                    }
+                    const lineStart = mergedRecord.lastIndexOf('\n', fieldOffset) + 1;
+                    const lineEnd = mergedRecord.indexOf('\n', fieldOffset);
+                    const actualLineEnd = lineEnd < 0 ? mergedRecord.length : lineEnd;
+                    const featureFieldLine = featureField.trim();
+                    if (featureFieldLine.includes('\n')) {
+                      throw new Error('Expected a single-line decimal field definition: ' + domainName + '.' + recordName + '.' + fieldName);
+                    }
+                    const updatedLine = mergedRecord.slice(0, lineStart)
+                      + featureFieldLine
+                      + mergedRecord.slice(actualLineEnd);
+                    mergedRecord = updatedLine;
                     strengthenedDecimalRules += 1;
                   }
                   }
