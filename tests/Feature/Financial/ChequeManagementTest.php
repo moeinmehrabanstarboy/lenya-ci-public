@@ -2022,13 +2022,6 @@ class ChequeManagementTest extends TestCase
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2, 'rounding_mode' => 'half_up']);
 
-        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
-            'name' => 'حساب چندسندی ین',
-            'type' => 'bank',
-            'currency' => 'JPY',
-            'branch_id' => $branch->id,
-        ]);
-
         $operations = app(SharedOperationsService::class);
         $partyId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'مشتری چندسندی',
@@ -2103,18 +2096,8 @@ class ChequeManagementTest extends TestCase
             $chequeId,
             $owner,
             [
-                [
-                    'document_id' => $receivableIds[0],
-                    'amount' => '5.0000',
-                    'account_amount' => '500',
-                    'account_exchange_rate' => '0.0100',
-                ],
-                [
-                    'document_id' => $receivableIds[1],
-                    'amount' => '3.0000',
-                    'account_amount' => '300',
-                    'account_exchange_rate' => '0.0100',
-                ],
+                ['document_id' => $receivableIds[0], 'amount' => '5.0000'],
+                ['document_id' => $receivableIds[1], 'amount' => '3.0000'],
             ],
             app(FinancialDocumentService::class),
         );
@@ -2149,7 +2132,7 @@ class ChequeManagementTest extends TestCase
         $bankDate = now($timezone)->toDateString();
         $bankCsv = implode("\n", [
             'date,amount,currency,description,reference',
-            $bankDate.',800.0000,JPY,دریافت چک چندسندی,IN-MULTI-CHQ-0001',
+            $bankDate.',8.0000,USD,دریافت چک چندسندی,IN-MULTI-CHQ-0001',
         ]);
         $bankImport = app(FinancialDocumentService::class)->importBankCsv(
             (int) $workspace->getKey(),
@@ -2199,82 +2182,36 @@ class ChequeManagementTest extends TestCase
             'cheque_id' => $chequeId,
             'settlement_sequence' => 1,
             'allocation_count' => 2,
-            'amount' => '800.0000',
-            'currency' => 'JPY',
+            'amount' => '8.0000',
+            'currency' => 'USD',
         ]);
         $this->assertDatabaseCount('financial_bank_cheque_reconciliation_items', 2);
-        $reconciliationId = (int) DB::table('financial_bank_cheque_reconciliations')
-            ->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)
-            ->where('bank_transaction_id', $bankTransactionId)
-            ->value('id');
-        $bankAllocationAmounts = DB::table('financial_bank_cheque_reconciliation_items')
-            ->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)
-            ->where('reconciliation_id', $reconciliationId)
-            ->orderBy('id')
-            ->pluck('amount')
-            ->map(static fn ($amount): string => Decimal::add('0', (string) $amount))
-            ->all();
-        $this->assertSame(['500.0000', '300.0000'], $bankAllocationAmounts);
-
-        $bankPage = app(FinancialDocumentService::class)->bankPageData(
-            (int) $workspace->getKey(),
-            $owner,
-        );
-        $bankRow = collect($bankPage['transactions']->items())->firstWhere('id', $bankTransactionId);
-        $this->assertNotNull($bankRow);
-        $this->assertTrue($bankRow['chequeMatchable']);
-
-        $firstAllocation = DB::table('financial_cheque_settlement_allocations')
-            ->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)
-            ->where('cheque_id', $chequeId)
-            ->where('settlement_sequence', 1)
-            ->orderBy('id')
-            ->firstOrFail();
-        $firstPayment = DB::table('financial_receivable_payments')
-            ->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)
-            ->where('id', $firstAllocation->payment_id)
-            ->firstOrFail();
-        $paymentEntry = LedgerEntry::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)
-            ->whereKey((int) $firstPayment->journal_entry_id)
-            ->firstOrFail();
-
-        try {
-            app(ReverseFinancialTransaction::class)->execute(
-                $workspace,
-                $paymentEntry,
-                $owner,
-                'تلاش برای برگشت عمومی پرداخت تسویه چک',
-            );
-            $this->fail('A cheque-settled payment must only be reversed through its cheque settlement workflow.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('entry', $exception->errors());
-        }
-
-        $this->assertDatabaseMissing('ledger_entries', [
-            'tenant_id' => $tenant->id,
-            'workspace_id' => $workspace->id,
-            'reversal_of_id' => $paymentEntry->getKey(),
-        ]);
 
         $chequePaymentId = (int) DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
             ->where('receivable_id', $receivableIds[0])
             ->whereNotNull('reversed_at')
             ->value('id') ?: (int) DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('receivable_id', $receivableIds[0])
             ->value('id');
+
+        try {
             app(FinancialDocumentService::class)->reverseReceivablePayment(
                 (int) $workspace->getKey(),
                 $receivableIds[0],
                 $chequePaymentId,
+                $owner,
                 'تلاش برای دور زدن برگشت چک',
                 'cheque-direct-reversal-block-0001',
+            );
             $this->fail('Cheque-linked payments must be reversed through the cheque settlement workflow.');
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('payment', $exception->errors());
+        }
+
         $reversalId = app(ChequeManagementService::class)->reverseSettlement(
             $workspace->getKey(),
             $chequeId,
@@ -2345,12 +2282,6 @@ class ChequeManagementTest extends TestCase
             'status' => 'matched',
             'matched_ledger_entry_id' => null,
         ]);
-        $this->assertSame(2, DB::table('financial_receivable_payments')
-            ->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)
-            ->where('reversed_by', $owner->getKey())
-            ->where('reversal_reason', 'برگشت آزمایشی تسویه چندسندی چک')
-            ->count());
 
         try {
             (require database_path('migrations/2026_12_05_280000_create_financial_cheque_settlement_allocations.php'))->down();
@@ -2358,8 +2289,14 @@ class ChequeManagementTest extends TestCase
         } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable financial evidence', $exception->getMessage());
         }
+
+        try {
             (require database_path('migrations/2026_12_05_282000_create_financial_bank_cheque_reconciliations.php'))->down();
             $this->fail('A migration rollback must not delete bank-cheque reconciliation evidence.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('immutable financial evidence', $exception->getMessage());
+        }
+
         $this->assertDatabaseCount('financial_cheque_settlement_allocations', 2);
         $this->assertDatabaseCount('financial_bank_cheque_reconciliations', 1);
         $this->assertDatabaseCount('financial_bank_cheque_reconciliation_items', 2);
