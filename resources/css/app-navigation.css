@@ -1268,6 +1268,7 @@
 }
 
 
+
 /* Page-context actions: a compact horizontal disclosure attached to the sticky app nav. */
 .lenya-nav-page-actions {
     display: flex;
@@ -1340,26 +1341,16 @@
     transform: rotate(180deg);
 }
 
+/* The transparent top padding bridges the trigger-to-panel hover gap. */
 .lenya-page-actions-panel {
     position: absolute;
     z-index: 80;
-    top: calc(100% + 0.55rem);
+    top: 100%;
     inset-inline-start: 0;
     width: max-content;
     min-width: min(16rem, calc(100vw - 1.5rem));
     max-width: calc(100vw - 1.5rem);
-    overflow: hidden;
-    border: 1px solid
-        color-mix(in srgb, var(--lenya-color-border) 88%, transparent);
-    border-radius: 1.15rem;
-    background: color-mix(
-        in srgb,
-        var(--lenya-color-surface) 94%,
-        var(--lenya-color-canvas)
-    );
-    box-shadow:
-        0 18px 48px color-mix(in srgb, var(--lenya-color-content) 14%, transparent),
-        0 3px 10px color-mix(in srgb, var(--lenya-color-content) 6%, transparent);
+    padding-top: 0.55rem;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -1369,8 +1360,6 @@
         opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
         transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
         visibility 180ms;
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
 }
 
 [dir='ltr'] .lenya-page-actions-panel {
@@ -1393,22 +1382,36 @@
     align-items: center;
     gap: 0.8rem;
     overflow-x: auto;
-    overscroll-behavior-x: contain;
+    overflow-y: hidden;
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-border) 88%, transparent);
+    border-radius: 1.15rem;
     padding: 0.6rem 0.7rem;
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-surface) 94%,
+        var(--lenya-color-canvas)
+    );
+    box-shadow:
+        0 18px 48px color-mix(in srgb, var(--lenya-color-content) 14%, transparent),
+        0 3px 10px color-mix(in srgb, var(--lenya-color-content) 6%, transparent);
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
 }
 
 .lenya-page-actions-panel-inner::-webkit-scrollbar {
     display: none;
 }
 
+/* Keep actions on a single line; compact grouped toolbars stay horizontally composed. */
 .lenya-page-actions-panel-inner > * {
     min-width: 0;
     flex: 0 0 auto;
 }
 
-/* Flatten the common page-action toolbar wrappers into one horizontal strip. */
 .lenya-page-actions-panel-inner > .flex.flex-col {
     flex-direction: row !important;
     align-items: center !important;
