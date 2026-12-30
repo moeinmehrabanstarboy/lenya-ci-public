@@ -616,9 +616,8 @@ await test('UX131 typed browser fixtures preserve safe canonical data for all al
     assert.equal(dataImport.rows[0].errors, '{}');
 
     const growthLeads =
-        fixtureDocument.pages[
-            'resources/js/pages/admin/growth/leads/index.tsx'
-        ].props;
+        fixtureDocument.pages['resources/js/pages/admin/growth/leads/index.tsx']
+            .props;
     assert.equal(growthLeads.follow_up_reminders.length, 1);
     assert.equal(
         growthLeads.follow_up_reminders[0].follow_up_at,
