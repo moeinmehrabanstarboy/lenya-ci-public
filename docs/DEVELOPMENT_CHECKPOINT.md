@@ -6384,7 +6384,7 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 ## Financial branch mission-evidence purge safety — 2026-12-30
 
 - Added non-destructive `--dry-run` to `platform-missions:purge-expired-evidence`, plus safe storage-metadata counting and tests. Extended the compatibility alias `platform-missions:prune-evidence` to forward the flag; the test suite now explicitly asserts no file, progress row, quota row or Audit mutation on dry-run, and that unsafe paths are skipped. Code/test commits: `5185ac9`, `fc0c451`, `8fc90b0`, `5e478e6`.
-- Destructive mission evidence purge remains unscheduled pending approved data-retention policy and legal-hold/recovery sign-off. No deletion was executed.
+- Destructive mission evidence purge remains unscheduled pending approved data-retention policy and legal-hold/recovery sign-off; actual deletion now also requires explicit `--force`, while `--dry-run` remains non-destructive. No deletion was executed.
 - Exact-head Security Audit `52671838000` passed; SQLite Tests run `52671832679` is queued and Operations MySQL run `52671832694` is initializing. Results are pending.
 - PR #180 remains open/unmerged, still targets `main`; no merge, rebase or retarget. Protected branch SHA verification recorded in the financial checkpoint.
 
@@ -6393,3 +6393,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Mission-evidence purge now requires explicit `--force` for actual deletion; default invocation refuses before mutation. The `--dry-run` path remains non-destructive and needs no force. Compatibility alias forwards both flags; tests cover dry-run safety, unsafe paths, default refusal and explicit force forwarding. Commits: `776ad56`, `ba93468`, `0119f26`, `aa59f37`.
 - Exact code-head Security Audit on `0119f26` passed. Tests run `52672931502` is executing full SQLite; MySQL run `52672931388` passed initial migrations and is executing full Laravel suite. Results pending. Latest docs head is `aa59f37`.
 - Purge remains unscheduled pending approved retention policy and legal-hold/recovery sign-off; no deletion was executed. PR #180 remains open/unmerged targeting `main`; no main/development changes or integration operations.
+
+## Financial branch final destructive-purge confirmation guard — status
+
+- Both purge command entry points now require `--force` before permanent deletion. The default call exits unsuccessfully with no file/record/quota/Audit mutation; dry-run is always allowed without force. The force flag is forwarded by the legacy alias.
+- Regression tests cover default refusal/no mutation, eligible and unsafe dry-run outcomes, and explicit force through the alias. Existing deletion-path tests pass force explicitly. See the financial checkpoint for exact commits and CI job IDs.
+- Current code/test head under validation: `0119f26190c83734c87b8a05198f9ac39a65372b`; SQLite job `163008581347` is in the full suite; MySQL job `163008372365` passed migrations and is running the full Laravel suite. Security Audit on the code head passed. No final latest-head suite result is claimed yet.
+- Purge remains unscheduled; no production or user evidence was deleted.
