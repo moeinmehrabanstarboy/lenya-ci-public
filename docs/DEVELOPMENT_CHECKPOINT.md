@@ -13230,3 +13230,20 @@ NaN
 
 
 - Follow-up refinement on `099f4437c7b8a51d17678ab48943706915a863fd`: remove the pointer travel gap between the page-actions trigger and fixed panel, keep the unpositioned panel hidden from assistive technology, centralize the sidebar toggle label, and use valid flex alignment. Regression assertions cover the menu boundary and accessible visibility. Initial exact-head CI: dependency vulnerability audit passed; SQLite PHPUnit and MySQL 8.4 full suite were still running at this checkpoint refresh.
+
+
+## Latest branch pointer and CI verification snapshot — 2026-12-30
+
+- Latest implementation commit: `b9abe946bd7f97a92f03343f97ff38d964bc6903` (`fix(navigation): keep floating page actions reachable`).
+- Previous implementation commit: `099f4437c7b8a51d17678ab48943706915a863fd`.
+- Branch base remains `development` at `a0209b2cfead161ba9cc145feda1906fb6666840`; comparison reports this branch ahead by 2 commits and behind by 0.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; no changes were made to it.
+- CI associated with implementation commit `099f4437c7b8a51d17678ab48943706915a863fd`:
+  - Dependency vulnerability audit: **success** (Composer and npm audit steps both passed).
+  - MySQL 8.4 migrations: **success**.
+  - MySQL migration rollback/reapply: **success**.
+  - MySQL full Laravel suite: **cancelled**; no full-suite pass is claimed.
+  - SQLite full PHPUnit suite: **in progress** at this checkpoint refresh; frontend contract, static-quality and production-build steps remained pending behind it.
+- The follow-up commit `b9abe946bd7f97a92f03343f97ff38d964bc6903` contains the pointer-gap/accessibility correction and sidebar label/alignment cleanup. No workflow run or combined status was returned for this exact head at the time of the snapshot, so CI does not yet validate the final branch head.
+- Next: refresh the SQLite job for `099f4437c7b8a51d17678ab48943706915a863fd`, then obtain validation for the final head `b9abe946bd7f97a92f03343f97ff38d964bc6903` (frontend contracts, formatting/type check and production build). Review RTL/LTR and narrow viewport behavior locally before any merge request.
+- No pull request or merge was created; the branch remains isolated.
