@@ -203,10 +203,9 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.doesNotMatch(routeTransitionStyles, /nth-child\(/);
 });
 void test('SPA route changes move focus to the new page heading without stealing modal or form focus', () => {
-    assert.ok(
-        appContent.includes(
-            "mainContent.querySelector<HTMLElement>('h1, [data-page-heading]')",
-        ),
+    assert.match(
+        appContent,
+        /mainContent\.querySelector<HTMLElement>\(\s*'h1, \[data-page-heading\]'\s*,?\s*\)/,
     );
     assert.ok(appContent.includes('mainContent.contains(focusedElement)'));
     assert.ok(
