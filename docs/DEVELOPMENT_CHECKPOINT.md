@@ -12686,7 +12686,7 @@ NaN
 
 ## Development sync continuation — 2026-12-30
 
-- A further normal merge commit `created immediately below` reconciles development `c52dc644bafd58ab0e8ae49b8da725daa941048b` into this feature branch after the dashboard-layout checkpoint updates.
+- The final normal synchronization merge commit `ccf93f45737af6b5ca8ce6303e400ca50534de3b` reconciled development `c52dc644bafd58ab0e8ae49b8da725daa941048b` into this feature branch after the dashboard-layout checkpoint updates.
 - The only file overlapping the branch delta was `docs/DEVELOPMENT_CHECKPOINT.md`; the latest dashboard checkpoint content is preserved, followed by the two announcement checkpoint sections.
 - The changed application and test paths remain independent of this development update.
 - Pull request #191 remains the sole integration path. No merge is performed until current-head CI is complete.
@@ -12721,3 +12721,14 @@ NaN
 - No manual WAMP acceptance was performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - The source branch is preserved, and PR #191 is fully merged. Remaining post-merge CI results are validation follow-up, not an outstanding merge.
+
+
+## Final verification after documentation reconciliation — 2026-12-30
+
+- Current `development` HEAD: `294616ca2422787793a5db7f6c5c3dd3b61f61bb`.
+- PR #191 remains merged at `cf3951db9e5191c0a7125f04fc69f492ff5fd886`; source head `ccf93f45737af6b5ca8ce6303e400ca50534de3b`. This is complete; no open merge action remains.
+- Since `ee5c5a779753ab60b7953acda6162fcdf19a43c0`, the only additional changes are documentation/governance metadata (`AGENTS.md`, the root and scoped checkpoints, and branch governance). The announcement page and frontend contract are unchanged.
+- Exact merge-commit CI remains: Security Audit succeeded (`52807686676`, `52807679851`); Tests `52807679915` pending; Operations MySQL `52807679951` in progress; UX 131-page browser acceptance `52807679861` in progress.
+- Frontend formatter run `52807679903` completed Oxfmt formatting and `fmt --check` on 23 files, then safely refused to push because development advanced during the run. The failure is the stale-HEAD concurrency guard, not a reported formatting mismatch; no formatter commit was pushed.
+- Earlier unrelated SQLite failures on implementation SHA `c46bc1abe4d8e99a288935f05b71feebbb37f4d9` are recorded above; the frontend checks were skipped by that earlier suite failure. They are not represented as announcements regressions.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.

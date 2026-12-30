@@ -6,7 +6,7 @@
 - Pull request: [#191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/191) — **merged**
 - Merge commit: `cf3951db9e5191c0a7125f04fc69f492ff5fd886`
 - Merged source head: `ccf93f45737af6b5ca8ce6303e400ca50534de3b`
-- Development head at latest status refresh: `ee5c5a779753ab60b7953acda6162fcdf19a43c0`
+- Development head at latest status refresh: `294616ca2422787793a5db7f6c5c3dd3b61f61bb`
 - `main`: `0339f608ea3055254128e7008210a1311838a14d` (untouched)
 
 ## Delivered
@@ -40,7 +40,15 @@
 
 ## Final integration state
 
-- PR #191 is merged into `development` at `cf3951db9e5191c0a7125f04fc69f492ff5fd886`.
+- PR #191 is merged into `development` at `cf3951db9e5191c0a7125f04fc69f492ff5fd886`; current `development` HEAD after documentation-only reconciliations is `294616ca2422787793a5db7f6c5c3dd3b61f61bb`.
 - The source branch is retained, not deleted; it is no longer an active workstream.
 - Follow-up implementation belongs on `development` unless the owner explicitly reassigns another branch.
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+
+## Final CI refresh — 2026-12-30
+
+- Security Audit on the merge commit succeeded (`52807686676`, `52807679851`).
+- Tests (`52807679915`) remained pending; Operations MySQL (`52807679951`) and UX 131-page browser acceptance (`52807679861`) remained in progress at the latest status query. No full pass is claimed.
+- Development Frontend Format (`52807679903`) completed Oxfmt and `fmt --check` over 23 files, then stopped at its stale-HEAD guard when development advanced during formatting. This was not a formatting mismatch; no formatter push was made.
+- The current `development` commits after the merge affected only `AGENTS.md` and Checkpoint/governance documents; announcement source and contract test are unchanged.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14`.
