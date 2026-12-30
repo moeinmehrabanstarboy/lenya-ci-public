@@ -1908,11 +1908,17 @@ void test('every route-aware contextual Spotlight target has a real JSX anchor',
             );
             if (reportTarget) {
                 const reportsSource = sources.find((candidate) =>
-                    candidate.includes('function reportTourTarget'),
+                    candidate.includes('const reportTourTarget = ('),
+                );
+                const verticalWrapperExists = sources.some((candidate) =>
+                    candidate.includes(
+                        'contextualTour="' + reportTarget[1] + '"',
+                    ),
                 );
 
                 return Boolean(
                     reportsSource &&
+                    verticalWrapperExists &&
                     reportsSource.includes(
                         "data-lenya-tour-target={reportTourTarget('overview')}",
                     ) &&
@@ -1922,7 +1928,9 @@ void test('every route-aware contextual Spotlight target has a real JSX anchor',
                     reportsSource.includes(
                         "data-lenya-tour-target={reportTourTarget('results')}",
                     ) &&
-                    reportsSource.includes("'" + reportTarget[1] + "'"),
+                    reportsSource.includes(
+                        "props.contextualTour + '-reports-' + step",
+                    ),
                 );
             }
 
