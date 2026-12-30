@@ -302,10 +302,11 @@ void test('command-center keyboard shortcut does not hijack editing, IME or othe
     assert.match(topNavigation, /\}, \[setCommandOpen\]\);/);
 });
 
-
 void test('branch setup shortcuts identify their controlled dialog to assistive technology', () => {
     const branchSetupDialog = readFileSync(
-        fromRoot('../../../resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx'),
+        fromRoot(
+            '../../../resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx',
+        ),
         'utf8',
     );
 
@@ -313,13 +314,21 @@ void test('branch setup shortcuts identify their controlled dialog to assistive 
     assert.match(mobileNavigation, /aria-expanded=\{branchGuideOpen\}/);
     assert.match(workspaceNavigation, /aria-haspopup="dialog"/);
     assert.equal(
-        (workspaceNavigation.match(/aria-haspopup=\{\s*needsBranchSetup\(item\)\s*\?\s*'dialog'/g) ?? []).length,
+        (
+            workspaceNavigation.match(
+                /aria-haspopup=\{\s*needsBranchSetup\(item\)\s*\?\s*'dialog'/g,
+            ) ?? []
+        ).length,
         2,
         'Pinned and recent shortcuts must describe the branch setup dialog they open.',
     );
     assert.match(workspaceNavigation, /aria-expanded=\{branchGuideOpen\}/);
     assert.equal(
-        (workspaceNavigation.match(/aria-expanded=\{\s*needsBranchSetup\(item\)/g) ?? []).length,
+        (
+            workspaceNavigation.match(
+                /aria-expanded=\{\s*needsBranchSetup\(item\)/g,
+            ) ?? []
+        ).length,
         2,
         'Pinned and recent shortcut expanded states must follow the controlled dialog.',
     );
