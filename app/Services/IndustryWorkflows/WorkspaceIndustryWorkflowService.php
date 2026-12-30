@@ -637,7 +637,7 @@ final class WorkspaceIndustryWorkflowService
             $idempotencyKey,
             $reason,
         ): IndustryWorkflowItem {
-            [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile, $role] = $this->context($workspace, $branch, $actor, true);
             $definition = IndustryWorkflowCatalog::forProfile($profile);
 
             if ($definition['key'] === 'medical_practice') {
