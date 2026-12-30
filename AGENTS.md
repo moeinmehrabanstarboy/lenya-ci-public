@@ -10,6 +10,7 @@ The following exact branches are currently authorized for active assistant devel
 - Assistant 2 — manufacturing, costing, WIP and project accounting: `assistant-2-manufacturing-costing`
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 3 — Lenya Growth platform acquisition, CRM, campaigns, analytics, experiments and content: `feature/lenya-growth-platform` (owner-assigned 2026-12-11; exact branch and scope only)
+- Owner-directed shared page-context action dropdown and pinned authenticated navigation context: `feature/page-context-action-dropdowns` (2026-12-30; collapse automatically registered page actions into an accessible, animated single-row dropdown; retain the sticky shared navbar, route behavior, workspace switching, RTL/LTR and reduced-motion support only).
 - Owner-assigned Docs loading experience: `feature/docs-nonblocking-loading` (2026-12-30; public Docs navigation waiting feedback, request-scoped Markdown catalog caching, lighter article payloads and scoped tests only).
 - Owner-directed Growth leads UI refinement: `feature/growth-leads-layout` (owner-assigned 2026-12-30; exact presentation-only scope).
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
