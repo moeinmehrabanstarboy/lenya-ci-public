@@ -1,6 +1,5 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
-    ArrowRight,
     Building2,
     ClipboardList,
     Plus,
@@ -20,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { PageContextHeader } from '@/components/page-context-header';
 import UniversalScannerDialog, {
     type ScanQueueItem,
 } from '@/components/workspaces/operations/universal-scanner-dialog';
@@ -1280,30 +1280,21 @@ export default function WorkspaceFixedAssets({
             <Head title={'دارایی‌های ثابت ـ ' + workspace.name} />
             <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--finance financial-command-page mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance financial-command-page mx-auto w-full max-w-7xl space-y-5 px-4 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-6 lg:px-8 lg:pt-5 lg:pb-8"
             >
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
-                    <Link
-                        href={
-                            '/workspaces/' + workspace.id + '/financial-reports'
-                        }
-                        className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به گزارش مالی
-                    </Link>
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-                                مدیریت دارایی‌های ثابت
-                            </h1>
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                                دفتر ثبت تجهیزات و اموال، نگهداری تاریخچه
-                                جابه‌جایی، مسئول تحویل و تغییر وضعیت در فضای کاری{' '}
-                                {workspace.name}.
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                <PageContextHeader
+                    title="مدیریت دارایی‌های ثابت"
+                    description={
+                        'دفتر ثبت تجهیزات و اموال، نگهداری تاریخچه جابه‌جایی، مسئول تحویل و تغییر وضعیت در فضای کاری ' +
+                        workspace.name +
+                        '.'
+                    }
+                    backHref={
+                        '/workspaces/' + workspace.id + '/financial-reports'
+                    }
+                    backLabel="بازگشت به گزارش مالی"
+                    actions={
+                        <>
                             <Button
                                 type="button"
                                 variant="outline"
@@ -1318,14 +1309,14 @@ export default function WorkspaceFixedAssets({
                             >
                                 نسخه عملیاتی ۱
                             </Badge>
-                        </div>
-                    </div>
-                    <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs leading-6 text-muted-foreground">
-                        این نسخه دفتر ثبت و کنترل عملیاتی دارایی است. محاسبه
-                        استهلاک، ارزش‌گذاری مالیاتی و ثبت خودکار سند حسابداری تا
-                        زمان تأیید سیاست مالی و مقررات مربوط فعال نیست.
-                    </p>
-                </header>
+                        </>
+                    }
+                />
+                <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs leading-6 text-muted-foreground">
+                    این نسخه دفتر ثبت و کنترل عملیاتی دارایی است. محاسبه
+                    استهلاک، ارزش‌گذاری مالیاتی و ثبت خودکار سند حسابداری تا
+                    زمان تأیید سیاست مالی و مقررات مربوط فعال نیست.
+                </p>
 
                 {assetScanFeedback ? (
                     <p

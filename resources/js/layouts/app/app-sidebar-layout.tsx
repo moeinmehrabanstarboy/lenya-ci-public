@@ -6,6 +6,7 @@ import { AppMobileNavigation } from '@/components/app-mobile-navigation';
 import { AppShell } from '@/components/app-shell';
 import { AppTopNavigation } from '@/components/app-top-navigation';
 import { AppWorkspaceNavigation } from '@/components/app-workspace-navigation';
+import { PageContextHeaderProvider } from '@/components/page-context-header';
 import type { AppLayoutProps } from '@/types';
 import { localeDirection, translate } from '@/lib/locale';
 
@@ -19,6 +20,7 @@ export default function AppSidebarLayout({
 
     return (
         <AppShell variant="header">
+            <PageContextHeaderProvider>
             <div
                 className={
                     'lenya-workspace-shell' +
@@ -55,6 +57,7 @@ export default function AppSidebarLayout({
                     onOpenCommandCenter={() => setCommandOpen(true)}
                 />
             </div>
+            </PageContextHeaderProvider>
         </AppShell>
     );
 }

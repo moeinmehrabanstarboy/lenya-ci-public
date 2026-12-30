@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import test from 'node:test';
+
+const root = process.cwd();
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
+
+const pageContext = read('resources/js/components/page-context-header.tsx');
+const topNavigation = read('resources/js/components/app-top-navigation.tsx');
+const sidebarLayout = read('resources/js/layouts/app/app-sidebar-layout.tsx');
+const navigationCss = read('resources/css/app-navigation.css');
+const financialBalances = read(
+    'resources/js/pages/workspaces/financial-balances/index.tsx',
+);
+const fixedAssets = read('resources/js/pages/workspaces/fixed-assets/index.tsx');
+
+void test('page context header registration is scoped to its mounted page and cleans up safely', () => {
+    assert.match(pageContext, /createContext<PageContextHeaderContextValue \| null>\(null\)/);
+    assert.match(pageContext, /const owner = useId\(\)/);
+    assert.match(pageContext, /return \(\) => register\(owner, null\)/);
+    assert.match(pageContext, /current\?\.owner === owner \? null : current/);
+    assert.match(pageContext, /export function usePageContextHeader/);
+});
+
+void test('the shared navbar reserves balanced start, centered title and end action zones', () => {
+    assert.match(sidebarLayout, /<PageContextHeaderProvider>/);
+    assert.match(topNavigation, /usePageContextHeader\(\)/);
+    assert.match(topNavigation, /lenya-app-nav-context-inner--page/);
+    assert.match(topNavigation, /lenya-nav-page-heading-title/);
+    assert.match(topNavigation, /lenya-nav-page-back/);
+    assert.match(topNavigation, /pageContextHeader\.actions/);
+    assert.match(topNavigation, /breadcrumbs\.slice\(/);
+    assert.match(topNavigation, /WorkspaceSwitcher/);
+});
+
+void test('compact context layout adapts to mobile and respects reduced-motion preferences', () => {
+    assert.match(navigationCss, /\.lenya-app-nav-context-inner--page\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*auto\)\s+minmax\(0,\s*1fr\)/);
+    assert.match(navigationCss, /@media\s*\(max-width:\s*767px\)/);
+    assert.match(navigationCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.lenya-nav-page-back/);
+});
+
+void test('financial balance header moves to shared navigation without changing its back destination', () => {
+    assert.match(financialBalances, /<PageContextHeader/);
+    assert.match(financialBalances, /title="دارایی‌های غیرنقدی و بدهی‌ها"/);
+    assert.match(financialBalances, /backLabel="بازگشت به دفترکل"/);
+    assert.match(financialBalances, /'\/workspaces\/' \+ props\.workspace\.id \+ '\/ledger'/);
+    assert.doesNotMatch(financialBalances, /<header className="space-y-2">/);
+});
+
+void test('fixed asset actions move into the context row while the accounting policy notice stays in page content', () => {
+    assert.match(fixedAssets, /<PageContextHeader/);
+    assert.match(fixedAssets, /actions=\{/);
+    assert.match(fixedAssets, /openAssetScanner\('lookup'\)/);
+    assert.match(fixedAssets, /بازگشت به گزارش مالی/);
+    assert.match(fixedAssets, /این نسخه دفتر ثبت و کنترل عملیاتی دارایی است/);
+    assert.doesNotMatch(fixedAssets, /<header className="relative isolate overflow-hidden rounded-3xl/);
+});
