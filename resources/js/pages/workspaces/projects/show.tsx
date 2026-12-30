@@ -559,6 +559,20 @@ export default function ProjectShow() {
     const [guaranteeContract, setGuaranteeContract] = useState(
         props.contracts[0] ? String(props.contracts[0].id) : '',
     );
+    const guaranteeForm = useForm<GuaranteeForm>({
+        contract_revision_id: '',
+        contract_milestone_id: '',
+        guarantee_type: 'performance',
+        instrument_type: 'bank_guarantee',
+        reference_number: '',
+        issuer_name: '',
+        amount: '',
+        document_id: '',
+        issued_on: new Date().toISOString().slice(0, 10),
+        expires_on: '',
+        notes: '',
+        idempotency_key: key('project-guarantee'),
+    });
     const guaranteeRevisions = approvedRevisions.filter(
         (revision) => revision.contract_id === Number(guaranteeContract),
     );
@@ -579,20 +593,6 @@ export default function ProjectShow() {
         change_summary: '',
         milestones: [],
         idempotency_key: key('project-revision'),
-    });
-    const guaranteeForm = useForm<GuaranteeForm>({
-        contract_revision_id: '',
-        contract_milestone_id: '',
-        guarantee_type: 'performance',
-        instrument_type: 'bank_guarantee',
-        reference_number: '',
-        issuer_name: '',
-        amount: '',
-        document_id: '',
-        issued_on: new Date().toISOString().slice(0, 10),
-        expires_on: '',
-        notes: '',
-        idempotency_key: key('project-guarantee'),
     });
     const guaranteeReleaseForm = useForm<{ release_note: string }>({
         release_note: '',

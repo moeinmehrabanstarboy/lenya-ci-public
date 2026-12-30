@@ -430,7 +430,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             ([field, message]) => (
                                 <p
                                     key={field}
-                                    className="text-sm text-destructive"
+                                    className="text-sm text-destructive dark:text-destructive-foreground"
                                 >
                                     {field}: {message}
                                 </p>
@@ -532,12 +532,12 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     }
                                 </dd>
                             </div>
-                            <div className="text-xs text-muted-foreground sm:col-span-2">
-                                اتصال ثبت‌شده تغییرپذیر نیست. برای تغییر گواهی یا
-                                حافظه، Snapshot جدید باید طبق گردش داخلی جداگانه
-                                ساخته شود.
-                            </div>
                         </dl>
+                        <p className="mt-3 text-xs leading-6 text-muted-foreground">
+                            اتصال ثبت‌شده تغییرپذیر نیست. برای تغییر گواهی یا
+                            حافظه، Snapshot جدید باید طبق گردش داخلی جداگانه
+                            ساخته شود.
+                        </p>
                     ) : props.canAssignFiscalMemory ? (
                         props.credentialOptions.length > 0 ? (
                             <form
@@ -591,7 +591,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     </select>
                                 </label>
                                 {assignmentForm.errors.tax_fiscal_memory_id ? (
-                                    <p className="text-sm text-destructive">
+                                    <p className="text-sm text-destructive dark:text-destructive-foreground">
                                         {
                                             assignmentForm.errors
                                                 .tax_fiscal_memory_id
@@ -599,7 +599,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     </p>
                                 ) : null}
                                 {assignmentForm.errors.tax_credential_id ? (
-                                    <p className="text-sm text-destructive">
+                                    <p className="text-sm text-destructive dark:text-destructive-foreground">
                                         {
                                             assignmentForm.errors
                                                 .tax_credential_id
@@ -607,7 +607,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     </p>
                                 ) : null}
                                 {assignmentErrors.submission ? (
-                                    <p className="text-sm text-destructive">
+                                    <p className="text-sm text-destructive dark:text-destructive-foreground">
                                         {assignmentErrors.submission}
                                     </p>
                                 ) : null}
@@ -714,7 +714,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         </p>
                                     ) : null}
                                     {attempt.errorCode ? (
-                                        <p className="mt-1 text-destructive">
+                                        <p className="mt-1 text-destructive dark:text-destructive-foreground">
                                             خطا: {attempt.errorCode} —{' '}
                                             {attempt.errorMessage}
                                         </p>
@@ -890,7 +890,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 />
                             </label>
                             {lifecycleForm.errors.payload_json ? (
-                                <p className="text-sm text-destructive">
+                                <p className="text-sm text-destructive dark:text-destructive-foreground">
                                     {lifecycleForm.errors.payload_json}
                                 </p>
                             ) : null}
