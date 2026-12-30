@@ -294,6 +294,7 @@ export default function AdminArticlesIndex({
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [pendingInlineFiles, setPendingInlineFiles] = useState<File[]>([]);
     const [pendingCoverFiles, setPendingCoverFiles] = useState<File[]>([]);
+    const [inlineUploadProgress, setInlineUploadProgress] = useState<number | null>(null);
     const [historyArticle, setHistoryArticle] = useState<number | null>(null);
     const [historyItems, setHistoryItems] = useState<Revision[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
@@ -512,7 +513,7 @@ export default function AdminArticlesIndex({
                             'متن جایگزین تصویر برای دسترس‌پذیری:',
                             form.data.title || file.name,
                         ) ?? '')
-                      : form.data.title || file.name;
+                      : file.name;
             const caption =
                 target === 'cover'
                     ? form.data.cover_caption
@@ -604,15 +605,29 @@ export default function AdminArticlesIndex({
         }
 
         setPendingInlineFiles(supported);
+        setInlineUploadProgress(0);
         setIsUploading(true);
         try {
-            for (const file of supported) {
-                const uploaded = await uploadImage(file, 'inline', supported.length === 1, false);
-                if (!uploaded) return;
+            for (let index = 0; index < supported.length; index += 1) {
+                const file = supported[index];
+                const uploaded = await uploadImage(
+                    file,
+                    'inline',
+                    supported.length === 1,
+                    false,
+                );
+                if (!uploaded) {
+                    setPendingInlineFiles(supported.slice(index));
+                    return;
+                }
+                setPendingInlineFiles(supported.slice(index + 1));
+                setInlineUploadProgress(
+                    Math.round(((index + 1) / supported.length) * 100),
+                );
             }
-            setPendingInlineFiles([]);
         } finally {
             setIsUploading(false);
+            setInlineUploadProgress(null);
         }
     }
 
@@ -1239,6 +1254,7 @@ export default function AdminArticlesIndex({
                                         maxFileSize={10 * 1024 * 1024}
                                         disabled={isUploading}
                                         uploading={isUploading}
+                                        progress={inlineUploadProgress}
                                         error={uploadError}
                                     />
                                     <div className="flex justify-end">

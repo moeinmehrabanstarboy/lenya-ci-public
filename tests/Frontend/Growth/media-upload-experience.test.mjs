@@ -44,6 +44,9 @@ void test('Growth media library atomically stores a bounded multiple-file batch 
     const campaigns = read(
         'resources/js/pages/admin/growth/campaigns/index.tsx',
     );
+    const articleEditor = read(
+        'resources/js/pages/admin/growth/articles/index.tsx',
+    );
     assert.ok(page.includes('MediaDropzone'));
     assert.ok(campaigns.includes('MediaDropzone'));
     assert.ok(page.includes('files: [] as File[]'));
@@ -68,4 +71,6 @@ void test('Growth media library atomically stores a bounded multiple-file batch 
             'test_growth_admin_can_upload_multiple_private_media_files_atomically',
         ),
     );
+    assert.ok(articleEditor.includes('setPendingInlineFiles(supported.slice(index))'));
+    assert.ok(articleEditor.includes('setInlineUploadProgress'));
 });
