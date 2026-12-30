@@ -11982,3 +11982,12 @@ These are route and request-context signals only. The 131 pages are **not accept
 - Tests push run 52677870218 and MySQL push run 52677870219 on ee993 were cancelled before test jobs completed; do not treat as pass. Prior full Tests run 52675757527 and MySQL 8.4 run 52675761002 passed on earlier formatted harness 5d67809. A fresh complete Tests/MySQL run is still required on current code after the UX run is stable.
 - NEXT: inspect UX run 52677870185 artifact for all 131 mounts, 131 keyboard smoke, zero accessible-name/focus/route issues, zero Axe violations, zero execution/browser errors/overflow, and zero blocked mutation/external requests. Then trigger fresh Tests and MySQL validation on the final formatted harness commit. Leave main untouched; no merges.
 NaN
+
+## MySQL 8.4 exact-code validation green — 2026-12-30
+
+- MySQL workflow_dispatch run 52677960948 on SHA 04f032aa1916072798bfb765282e0bad13ab4fcc completed with success (11/11 steps).
+- Passed: MySQL 8.4 container initialization, application setup, all database migrations, complete Laravel test suite against MySQL 8.4, and latest migration rollback/reapply verification. Cleanup/containers stopped successfully.
+- Code equivalence: current development tip at this checkpoint is f99016635d4756acc4bb523ee68fe73f5f602025; compare from MySQL head 04f032 to current tip consists only of docs/DEVELOPMENT_CHECKPOINT.md and docs/UX_131_PAGE_ACCEPTANCE_CHECKPOINT.md updates. No application/test source changes after the validated 04f032 snapshot.
+- Tests workflow 52677958011 on the same code snapshot is still active: Assistant4 browser/Axe job 163027929136 and Quality job 163027930116 (full SQLite PHPUnit) are running, with no failures reported at latest check. The live Qwen/Piper smoke jobs were skipped by workflow_dispatch; their earlier live CI evidence remains separately recorded.
+- UX browser acceptance run 52677870185 on code SHA ee993 (same app/test code) succeeded with 131/131 mounts, 131/131 keyboard smoke, zero accessible-name/focus/route-context failures, zero Axe violations, zero browser/execution errors/overflow, and zero blocked mutation/external requests. Artifact 18210717315 contains exact detailed evidence.
+- NEXT: finish the active Tests workflow. Record final SQLite PHPUnit, Assistant4 browser/Axe and static quality outcomes. Do not merge or modify main.
