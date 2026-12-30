@@ -2432,8 +2432,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.title': 'تحلیل استفاده از محصول',
         'privacy.analytics.description':
             'رویدادهایی مانند مشاهده ماژول‌ها و استفاده از قابلیت‌ها به‌صورت خودکار ثبت می‌شوند. متن گفتگوها، ورودی‌های آزاد، رمزها و محتوای شخصی وارد این تحلیل نمی‌شوند.',
-        'privacy.analytics.enabled':
-            'جمع‌آوری خودکار داده‌های استفاده فعال است',
+        'privacy.analytics.enabled': 'جمع‌آوری خودکار داده‌های استفاده فعال است',
         'privacy.analytics.disabled':
             'ثبت خودکار داده‌های استفاده برای حساب‌های فعال انجام می‌شود.',
         'privacy.action.saving': 'در حال ذخیره…',
