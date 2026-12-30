@@ -94,9 +94,6 @@ const [
 const currentUrlHook = await readSource(
     '../../../resources/js/hooks/use-current-url.ts',
 );
-const dashboardExperienceStyles = await readSource(
-    '../../../resources/css/dashboard-experience.css',
-);
 
 const [workspaceProfilePage, assistantHost, viewportScrollbar] =
     await Promise.all([
@@ -726,19 +723,22 @@ void test('Lenya Club is a global liquid-glass destination across sidebar, mobil
         workspaceGateIndex > clubShortcutIndex,
         'The Club shortcut must be built before workspace-specific navigation is gated.',
     );
-    assert.match(appTopNavigation, /club\\.navigation\\.title/);
-    assert.match(appTopNavigation, /featured: featured \\|\\| undefined/);
-    assert.match(workspaceNavigation, /item\\.featured \\? ' is-featured'/);
-    assert.match(mobileNavigation, /item\\.href === '\\/club'/);
-    assert.match(mobileNavigation, /item\\.featured \\? ' is-featured'/);
-    assert.match(dashboard, /href="\\/club"/);
-    assert.match(dashboard, /club\\.dashboard\\.title/);
-    assert.match(dashboardExperienceStyles, /\\.dashboard-club-entry/);
-    assert.match(dashboardExperienceStyles, /backdrop-filter:\\s*blur\\(26px\\)/);
-    assert.match(dashboardExperienceStyles, /prefers-reduced-motion:\\s*reduce/);
-    assert.match(workspaceSidebarStyles, /\\.lenya-workspace-nav-item\\.is-featured/);
-    assert.match(workspaceNavigationStyles, /\\.lenya-mobile-dock-item\\.is-featured/);
-    assert.match(workspaceNavigationStyles, /\\.dashboard-club-entry/);
+    assert.ok(appTopNavigation.includes('club.navigation.title'));
+    assert.ok(appTopNavigation.includes('featured: featured || undefined'));
+    assert.match(workspaceNavigation, /item\.featured \? ' is-featured'/);
+    assert.ok(
+        mobileNavigation.includes(
+            "coreGroup?.items.find((item) => item.href === '/club')",
+        ),
+    );
+    assert.ok(mobileNavigation.includes("item.featured ? ' is-featured'"));
+    assert.ok(dashboard.includes('href="/club"'));
+    assert.ok(dashboard.includes('club.dashboard.title'));
+    assert.ok(workspaceNavigationStyles.includes('.dashboard-club-entry'));
+    assert.ok(workspaceNavigationStyles.includes('backdrop-filter: blur(26px)'));
+    assert.ok(workspaceNavigationStyles.includes('prefers-reduced-motion: reduce'));
+    assert.ok(workspaceSidebarStyles.includes('.lenya-workspace-nav-item.is-featured'));
+    assert.ok(workspaceNavigationStyles.includes('.lenya-mobile-dock-item.is-featured'));
 
     for (const key of [
         'club.navigation.title',
@@ -750,7 +750,7 @@ void test('Lenya Club is a global liquid-glass destination across sidebar, mobil
         'club.dashboard.action',
     ]) {
         assert.equal(
-            (localeDictionary.match(new RegExp("'" + key.replaceAll('.', "\\\\.") + "':", 'g')) ?? []).length,
+            localeDictionary.split("'" + key + "':").length - 1,
             5,
             key + ' must be translated in all five supported locales.',
         );
