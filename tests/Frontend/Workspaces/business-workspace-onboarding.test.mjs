@@ -8,6 +8,8 @@ const page = read('../../../resources/js/pages/workspaces/create.tsx');
 const stepper = read('../../../resources/js/components/workspaces/core/WorkspaceOnboardingStepper.tsx');
 const styles = read('../../../resources/css/business-workspace-onboarding.css');
 const appCss = read('../../../resources/css/app.css');
+const card = read('../../../resources/js/components/ui/card.tsx');
+const organizationSection = read('../../../resources/js/components/workspaces/core/OrganizationSection.tsx');
 
 test('business profile discovery uses search and visible family cards instead of long selects', () => {
     assert.match(picker, /type="search"/);
@@ -53,4 +55,16 @@ test('onboarding surfaces keep keyboard focus, reduced motion and sidebar column
     assert.match(styles, /grid-template-columns: 4\.75rem minmax\(0, 1fr\)/);
     assert.match(styles, /overflow-y: scroll/);
     assert.match(appCss, /business-workspace-onboarding\.css/);
+});
+
+test('the active selection, identity and review sections are open on first paint', () => {
+    assert.match(card, /defaultOpen\?: boolean/);
+    assert.match(card, /defaultOpen=\{defaultOpen\}/);
+    assert.match(organizationSection, /defaultOpen\?: boolean/);
+    assert.match(organizationSection, /defaultOpen=\{defaultOpen\}/);
+    for (const title of ['اطلاعات پایه فضای کاری', 'اطلاعات هویتی سازمان', 'بازبینی نهایی']) {
+        const index = page.indexOf('title="' + title + '"');
+        assert.notEqual(index, -1);
+        assert.match(page.slice(index, index + 120), /defaultOpen/);
+    }
 });
