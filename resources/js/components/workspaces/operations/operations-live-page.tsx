@@ -3996,8 +3996,8 @@ export default function OperationsLivePage({
                                         set('reorder_status', value)
                                     }
                                     options={[
-                                        { id: 'active', name: 'فعال' },
-                                        { id: 'inactive', name: 'غیرفعال' },
+                                        { value: 'active', label: 'فعال' },
+                                        { value: 'inactive', label: 'غیرفعال' },
                                     ]}
                                 />
                                 <div className="flex flex-wrap items-end gap-2 md:col-span-2 xl:col-span-5">

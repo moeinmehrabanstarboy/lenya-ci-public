@@ -4504,3 +4504,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Parent exact-head 701da97f1ff850cd9f9a89b4bedf841bb80dd927: Security Audit SUCCESS; Operations MySQL was running the full Laravel suite; Industry Validation and general tests were queued. The focused Industry and full-suite results for this head must still be collected. The new Operations Feature regression is not yet executed.
 - No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
 - Governance: feature/lenya-industry-pack-platform only; no modification to development or main; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## Inventory reorder SelectField TypeScript option shape correction — 2026-12-30
+
+- Exact-head Static/Pint on `007f39428b2187a93f515083d2c2c33a4dc1c7c0`: PHP lint/format and frontend changed-file formatting passed; TypeScript then rejected the two new status option objects in `operations-live-page.tsx` because `SelectField` expects `{ value, label }`, not `{ id, name }`.
+- Changed only those two option keys to the established `value/label` shape. No form state, payload, controller, endpoint or service behavior changed.
+- Exact-head SQLite Industry unit/feature workflow and Security Audit on `007f394` were successful; Industry MySQL 8.4 and Operations MySQL were still running at last observation; full tests workflow was in progress. This UI correction requires fresh exact-head CI.
+- The new Operations Feature test `test_inventory_reorder_policies_are_branch_scoped_revisioned_and_idempotent` has been authored but exact-head execution is still required.
+- No local TypeScript, Pint, PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
+- Governance: work remains on `feature/lenya-industry-pack-platform`; do not change `development` or `main`; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
