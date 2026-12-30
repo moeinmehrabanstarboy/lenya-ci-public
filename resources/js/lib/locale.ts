@@ -2468,7 +2468,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'محتوای آرگومان‌ها و نتایج خصوصی ابزارهای هوش مصنوعی.',
         'privacy.export.title': 'دریافت نسخه‌ای از داده‌های حساب',
         'privacy.export.description':
-            'یک فایل JSON از اطلاعات پایه حساب و تاریخچه عضویت‌های Tenant، فضای کاری و شعبه دریافت کنید. این خروجی شامل داده‌های مالی یا عملیاتی مشترک نیست.',
+            'یک فایل JSON از اطلاعات حساب، تاریخچه عضویت‌های Tenant، فضای کاری و شعبه و رویدادهای ساختاریافته استفاده از محصول برای حساب خود دریافت کنید. داده‌های مالی یا عملیاتی مشترک در این خروجی نیست.',
         'privacy.export.action': 'دریافت فایل داده‌های حساب',
         'privacy.export.scope':
             'برای محافظت از دیگر اعضا، محتوای مکالمات AI، سوابق مشترک مالی و عملیاتی، جزئیات رویدادهای ممیزی و اطلاعات ورود یا بازیابی امنیتی در این خروجی قرار نمی‌گیرند.',
@@ -6664,7 +6664,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Private arguments and results from AI tools.',
         'privacy.export.title': 'Download a copy of your account data',
         'privacy.export.description':
-            'Download a JSON file containing your account details and Tenant, Workspace, and Branch membership history. Shared operational and financial records are not included.',
+            'Download a JSON file containing your account details, Tenant, Workspace, and Branch membership history, and your structured product-usage events. Shared operational and financial records are excluded.',
         'privacy.export.action': 'Download account data',
         'privacy.export.scope':
             'To protect other members, this export excludes AI conversation content, shared financial and operational records, audit-event details, and sign-in or security recovery secrets.',
@@ -10642,7 +10642,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.notRecorded.ai': 'AI 工具的私人参数和结果。',
         'privacy.export.title': '下载账户数据副本',
         'privacy.export.description':
-            '下载包含账户基本信息以及 Tenant、工作区和分支成员历史记录的 JSON 文件。不包含共享运营和财务记录。',
+            '下载包含账户信息、Tenant、工作区和分支成员历史记录以及结构化产品使用事件的 JSON 文件。不包含共享运营和财务记录。',
         'privacy.export.action': '下载账户数据',
         'privacy.export.scope':
             '为保护其他成员，此导出不包含 AI 对话内容、共享财务和运营记录、审计事件详情以及登录或安全恢复机密。',
@@ -14856,7 +14856,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Les arguments et résultats privés des outils d’intelligence artificielle.',
         'privacy.export.title': 'Télécharger une copie des données du compte',
         'privacy.export.description':
-            'Téléchargez un fichier JSON contenant les informations du compte et l’historique des adhésions au Tenant, aux espaces de travail et aux succursales. Les données opérationnelles et financières partagées sont exclues.',
+            'Téléchargez un fichier JSON contenant les informations du compte, l’historique des adhésions au Tenant, aux espaces de travail et aux succursales, ainsi que vos événements structurés d’utilisation du produit. Les données opérationnelles et financières partagées sont exclues.',
         'privacy.export.action': 'Télécharger les données du compte',
         'privacy.export.scope':
             'Pour protéger les autres membres, cet export exclut le contenu des conversations IA, les données financières et opérationnelles partagées, les détails des événements d’audit et les secrets de connexion ou de récupération.',
@@ -19265,7 +19265,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Приватные аргументы и результаты инструментов ИИ.',
         'privacy.export.title': 'Скачать копию данных аккаунта',
         'privacy.export.description':
-            'Скачайте JSON-файл с основными данными аккаунта и историей членства в Tenant, рабочих пространствах и филиалах. Общие операционные и финансовые записи не включаются.',
+            'Скачайте JSON-файл с данными аккаунта, историей членства в Tenant, рабочих пространствах и филиалах, а также структурированными событиями использования продукта. Общие операционные и финансовые записи не включаются.',
         'privacy.export.action': 'Скачать данные аккаунта',
         'privacy.export.scope':
             'Для защиты других участников экспорт не включает содержимое AI-разговоров, общие финансовые и операционные записи, подробности аудита и секреты входа или восстановления доступа.',
