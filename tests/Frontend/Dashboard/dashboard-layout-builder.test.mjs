@@ -255,10 +255,10 @@ void test('layout changes are saved automatically through the existing preferenc
 
 void test('hideable dashboard cards remain recoverable without the editor panel', () => {
     assert.match(builder, /const toggleHidden =/);
-    assert.match(builder, /activeProfile\\.hidden\\.filter/);
+    assert.match(builder, /activeProfile\.hidden\.filter/);
     assert.match(builder, /dashboard-layout-visibility-handle/);
     assert.match(builder, /dashboard-layout-hidden-menu/);
-    assert.match(builder, /hiddenItems\\.map/);
+    assert.match(builder, /hiddenItems\.map/);
     assert.equal(
         locale.split("'dashboard.layout.hiddenWidgets':").length - 1,
         5,
