@@ -12433,6 +12433,78 @@ NaN
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: review exact-head post-merge CI results. Fix only confirmed regressions in the media upload scope; leave unrelated pre-existing TypeScript errors with their respective owners.
 
+## Docs non-blocking loading experience — synchronized integration candidate — 2026-12-30
+
+- Source branch: feature/docs-nonblocking-loading; pre-sync feature HEAD: fd843d0374d5808d085c996682f1c06d7430a0ca.
+- Latest development base incorporated: 8d1926e4032d54fe68547ce5e6aa6b07a80e73ed.
+- Reconciled the two overlapping files without discarding either stream: retained current development `package.json` entries (including media upload contract) and added the Docs loading contract; retained the current development root checkpoint and appended this Docs workstream record.
+- No application Docs files changed on development since the feature branch base; Docs implementation files were carried forward intact.
+- Source branch was synchronized using a two-parent merge commit on the feature branch, not rebase or cherry-pick. The resulting exact merge commit SHA is recorded in Git history.
+- Exact-head Docs/backend/frontend/browser CI must pass before final PR merge. No result is inferred from the earlier cancelled run.
+- main remains untouched at 0339f608ea3055254128e7008210a1311838a14d.
+
+
+## Docs non-blocking loading experience — CI regression correction — 2026-12-30
+
+- After reconciling source branch with development, Docs browser workflow run 52794005666 found one backend contract failure: `DocsCatalog::articles()` no longer returned the existing `related` metadata expected by the Docs public catalog test.
+- Restored that field for full index article records only. Lightweight detail and related-navigation summaries remain compact; detail props still omit `articles`, `searchText`, `bodyText` and `related`.
+- 11/12 Docs feature tests passed on the failing pre-fix run; the catalog caching regression test itself passed. Frontend/browser stages were skipped by workflow short-circuit after the backend failure.
+- Fix is committed separately; exact-head rerun is required. No merge has been made into development.
+- main remains untouched at 0339f608ea3055254128e7008210a1311838a14d.
+
+
+## Docs browser workflow concurrency correction — 2026-12-30
+
+- PR #187 initially started the Docs browser workflow while the same feature-branch push workflow was still active.
+- Both events used the same concurrency group (`lenya-docs-browser-feature/docs-nonblocking-loading`), so GitHub cancelled the PR browser run before setup completed.
+- Added the event kind to the concurrency group so push and pull_request validations cannot cancel each other. Multiple runs of the same PR still share the PR-number group.
+- No application behavior changed. Exact-head Docs browser QA must be rerun after this workflow correction.
+
+
+## Docs non-blocking loading experience — PHP style correction — 2026-12-30
+
+- Exact-head checks identified one formatting defect in the new `tests/Feature/Docs/DocsPublicAccessTest.php`: `class_attributes_separation` (two blank lines between test methods).
+- Removed the redundant blank line in commit `121ad735c92b6b7a134310b4caab86d06a25b518`. No runtime behavior changed.
+- The focused Docs browser/accessibility workflow and dependency security audit had already passed on prior head `f162b13bbb3dccbed178b0fe7eaeb6b5e9c8cb42`; rerun exact-head checks on the formatting-fix commit before integration.
+- Separate aggregate checks also reported style issues in existing Payments files (`StripeWebhookController.php`, `VandarSubscriptionBillingService.php`, `routes/console.php`, `VandarSubscriptionBillingTest.php`), which are outside this Docs workstream and were not modified.
+- `development` remains at `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`; `main` remains at `0339f608ea3055254128e7008210a1311838a14d`. No merge has occurred.
+
+
+## Public Docs non-blocking loading experience — integrated — 2026-12-30
+
+- Pull request: #187 — Improve non-blocking loading experience for public Docs.
+- Source branch: `feature/docs-nonblocking-loading`; final source HEAD: `e08ef5b16576e141e9fd5a084f95122127fe69d0` (preserved, not deleted or rewritten).
+- Target branch: `development`; pre-merge HEAD: `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`.
+- Merge commit: `68abf6b44039b71b506da94ab500e07fc2071fe4` (normal merge commit, parents: pre-merge development then feature HEAD).
+- Exact feature-head validations: Docs public feature tests 12 passed / 319 assertions; Docs frontend contracts 9 passed; Docs browser/responsive/accessibility tests 7 passed; Pint passed for all 3 changed Docs PHP files. Focused Docs browser workflow `52795979623`, dependency vulnerability audit `52795979681`, and security validation `52795979602` succeeded.
+- The synchronization preserved the existing Media Upload and Growth Agent history and frontend test registration. PR #187 contains only Docs implementation/tests, scoped workflow/governance and the related checkpoint/configuration changes.
+- Broader CI failures were isolated to existing, out-of-scope files: malformed regular expressions in `tests/Frontend/Dashboard/personal-profile-contract.test.mjs` and `tests/Frontend/Financial/money-input.test.mjs`; Pint findings in Payments controller/service, `routes/console.php` and Payments test files. Those files are not in PR #187 and were not modified.
+- The complete repository SQLite and MySQL suites were still running at merge time. Post-merge runs on `68abf6b44039b71b506da94ab500e07fc2071fe4` were launched/queued; inspect exact run conclusions before claiming repository-wide validation. No result is inferred from an in-progress run.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Personal Dashboard Layout Experience — merge preparation (2026-12-30)
+
+- PR #188: [Improve personal dashboard drag-and-resize layout](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/188), targeting `development`.
+- Feature implementation validated by focused workflow run 52795979127: **18 passed, 0 failed**; security audit run 52795979172 succeeded on the same functional code commit `81e05bc45d67efb4fdb031fbeb389c573ae3581c`.
+- Repository-wide Tests (run 52795979125) and Operations MySQL (run 52795979148) were still in progress at merge preparation. They are not marked green.
+- To preserve concurrent work, integration resolves the shared `AGENTS.md`, `docs/coordination/branch-governance.md`, and `docs/DEVELOPMENT_CHECKPOINT.md` by taking the latest `development` content and appending the dashboard entry. The Docs loading experience and its merged history remain intact.
+- Existing feature implementation, responsive styles and focused dashboard tests are applied onto the latest development tree. No backend, route, authorization or preference payload change is introduced.
+- The current feature source SHA before sync is `785d13a4480735c5054dc48203ffc2ee57d02487`; latest development base for the merge is `d92b5e84cb37ec1c1add51885fe45ddd4e351f79`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Personal Dashboard Layout Experience — merged (2026-12-30)
+
+- PR #188, “Improve personal dashboard drag-and-resize layout”, was merged into `development` using a normal merge commit: `57c88a6521120663ffcd4c916bdf45dc71ea0029`.
+- Merge parents: `d92b5e84cb37ec1c1add51885fe45ddd4e351f79` (development) and `ca4a31f09f03989d893f88fbf67691aee05a77c2` (feature sync commit). Source branch is preserved at the second parent.
+- Delivered four-dot card reorder, touch/mouse dragging with motion feedback, 44px side width handle, half/full width switching, and card-container-responsive content for profile, activity calendar, onboarding, insights, active workspace and quick-access widgets.
+- Existing account-scoped preference storage, profiles, hide/show, undo/redo, keyboard controls and backend contracts are preserved. No backend or database changes.
+- Focused dashboard workflow [52795979127](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52795979127) passed **18/18**; security audit [52795979172](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52795979172) succeeded on the functional code commit.
+- Repository-wide feature Tests run 52795979125 failed before frontend contracts/build: 2,409 tests / 27,883 assertions, 4 unrelated Financial/Operations missing exchange-rate fixture errors (EUR/USD, JPY/USD) and 1 unrelated FEFO traceability failure. No dashboard feature file is implicated.
+- Exact merge-commit workflows at checkpoint time: Tests 52797589219 pending; Operations MySQL 52797589106 pending; Security Audit 52797598907 / 52797589113 queued; UX 131-page browser acceptance 52797589121 pending. Do not claim these as passing until completed.
+- Scoped checkpoint: `docs/DASHBOARD_LAYOUT_EXPERIENCE_CHECKPOINT.md`.
+- Concurrent Docs loading experience files/checkpoints remain intact. `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 
 ## Pinned dashboard operations and navigation feedback — 2026-12-30
 

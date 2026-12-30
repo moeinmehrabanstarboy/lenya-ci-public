@@ -290,7 +290,7 @@ export default function ProgressiveOnboardingChecklist() {
                 </div>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="dashboard-onboarding-step-grid mt-5 grid gap-3 sm:grid-cols-2">
                 {STEPS.map((step) => {
                     const state = statuses[step.id];
                     const isPending = pendingStep === step.id;

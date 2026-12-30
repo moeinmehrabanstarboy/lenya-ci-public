@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/lenya-docs-platform
+      - feature/docs-nonblocking-loading
     paths:
       - 'app/Http/Controllers/DocsController.php'
       - 'app/Services/Docs/**'
@@ -16,6 +17,8 @@ on:
       - 'resources/css/lenya-docs.css'
       - 'routes/web.php'
       - 'tests/Browser/Docs/**'
+      - 'tests/Feature/Docs/**'
+      - 'tests/Frontend/Docs/**'
       - '.github/workflows/lenya-docs-browser.yml'
   pull_request:
     branches:
@@ -38,7 +41,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lenya-docs-browser-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: lenya-docs-browser-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -109,6 +112,11 @@ jobs:
           if [ -f /tmp/lenya-docs-laravel.log ]; then tail -n 120 /tmp/lenya-docs-laravel.log; fi
           if [ -f /tmp/lenya-docs-vite.log ]; then tail -n 160 /tmp/lenya-docs-vite.log; fi
           exit 1
+
+      - name: Run focused Docs backend and frontend contracts
+        run: |
+          php artisan test tests/Feature/Docs/DocsPublicAccessTest.php
+          node --test tests/Frontend/Docs/docs-search-contract.test.mjs tests/Frontend/Docs/docs-loading-experience.test.mjs
 
       - name: Run Docs browser, mobile and accessibility tests
         run: npm run test:browser:docs

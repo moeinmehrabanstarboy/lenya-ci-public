@@ -12,6 +12,12 @@ const dashboard = read('resources/js/pages/dashboard.tsx');
 const undoRedo = read('resources/js/hooks/use-undo-redo.ts');
 const undoRedoHistory = read('resources/js/lib/undo-redo-history.ts');
 const locale = read('resources/js/lib/locale.ts');
+const dashboardStyles = read('resources/css/dashboard-experience.css');
+const profileStyles = read('resources/css/dashboard-profile.css');
+const activityCalendarStyles = read('resources/css/user-activity-calendar.css');
+const onboardingChecklist = read(
+    'resources/js/components/progressive-onboarding-checklist.tsx',
+);
 
 void test('dashboard widgets can be reordered without drag and drop', () => {
     assert.match(
@@ -183,5 +189,59 @@ void test('dashboard layout controls meet minimum mobile touch target sizing', (
         builder.includes(
             'className="dashboard-layout-drag-handle min-h-11 min-w-11"',
         ),
+    );
+});
+
+void test('dashboard cards expose separate four-dot reorder and side width drag handles', () => {
+    assert.match(builder, /dashboard-layout-drag-dots/);
+    assert.match(builder, /dashboard-layout-width-handle/);
+    assert.match(builder, /data-dashboard-layout-resize-handle/);
+    assert.match(
+        builder,
+        /onPointerDown=\{\(event\) =>\s*handleWidthPointerDown\(event, item\.id\)\s*\}/,
+    );
+    assert.match(builder, /Math\.abs\(event\.clientX - drag\.startX\) >= 28/);
+    assert.match(builder, /toggleWidgetSpan\(drag\.widgetId\)/);
+    assert.match(
+        builder,
+        /onPointerDown=\{\(event\) =>\s*handleTouchDragStart\(event, item\.id\)\s*\}/,
+    );
+    assert.match(builder, /event\.pointerType !== 'touch'/);
+    assert.match(
+        builder,
+        /document\s*\.elementFromPoint\(event\.clientX, event\.clientY\)/,
+    );
+    assert.match(builder, /dashboard-layout-item--dragging/);
+    assert.match(builder, /dashboard-layout-item--drop-target/);
+});
+
+void test('dashboard widget internals adapt to actual card width and narrow screens', () => {
+    assert.match(dashboardStyles, /container-type:\s*inline-size/);
+    assert.match(
+        dashboardStyles,
+        /@container dashboard-widget \(max-width:\s*460px\)/,
+    );
+    assert.match(dashboardStyles, /@media \(max-width:\s*767px\)/);
+    assert.match(
+        profileStyles,
+        /@container dashboard-profile \(max-width:\s*460px\)/,
+    );
+    assert.match(
+        activityCalendarStyles,
+        /@container uac-card \(max-width:\s*460px\)/,
+    );
+    assert.match(dashboard, /dashboard-insights-grid/);
+    assert.match(onboardingChecklist, /dashboard-onboarding-step-grid/);
+    assert.match(dashboardStyles, /dashboard-onboarding-step-grid/);
+});
+
+void test('dashboard width drag handle keeps a 44px minimum touch target on desktop and mobile', () => {
+    assert.match(
+        dashboardStyles,
+        /\.dashboard-layout-width-handle\s*\{[\s\S]*?width:\s*2\.75rem;[\s\S]*?height:\s*2\.75rem;[\s\S]*?min-width:\s*2\.75rem;[\s\S]*?min-height:\s*2\.75rem;/,
+    );
+    assert.match(
+        dashboardStyles,
+        /@media \(max-width:\s*767px\)[\s\S]*?\.dashboard-layout-width-handle\s*\{[\s\S]*?width:\s*2\.75rem;[\s\S]*?height:\s*2\.75rem;/,
     );
 });

@@ -192,6 +192,54 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         await assertNoHorizontalOverflow();
     });
 
+
+    void it('shows delayed non-blocking feedback while the current Docs page stays usable', async () => {
+        await openDocs();
+
+        const search = page.getByRole('textbox', {
+            name: 'جست‌وجو در مستندات لنیا',
+        });
+        await search.fill('دستیار Flame');
+
+        const articleLink = page
+            .locator('.lenya-docs-result')
+            .filter({ hasText: 'آشنایی با دستیار Flame' })
+            .first();
+        await articleLink.waitFor({ state: 'visible' });
+
+        await page.route('**/docs/flame-assistant*', async (route) => {
+            await new Promise((resolve) => setTimeout(resolve, 700));
+            await route.continue();
+        });
+
+        await articleLink.focus();
+        const requestStarted = page.waitForRequest(
+            (request) =>
+                request.method() === 'GET' &&
+                new URL(request.url()).pathname === '/docs/flame-assistant',
+        );
+        await articleLink.press('Enter');
+        await requestStarted;
+
+        const status = page.locator(
+            '.lenya-docs-navigation-status[data-active="true"]',
+        );
+        await status.waitFor({ state: 'visible' });
+        assert.match(await status.innerText(), /در حال آماده‌سازی راهنما/);
+
+        await page
+            .getByRole('heading', { name: /هر چیزی که برای کار با لنیا/ })
+            .waitFor({ state: 'visible' });
+        assert.equal(await search.isEnabled(), true);
+
+        await page
+            .getByRole('heading', { name: 'آشنایی با دستیار Flame' })
+            .waitFor({ state: 'visible' });
+        await page
+            .locator('.lenya-docs-navigation-status[data-active="false"]')
+            .waitFor({ state: 'hidden' });
+    });
+
     void it('opens a public article with a generated table of contents and working section links', async () => {
         await openDocs('/docs/flame-assistant');
 

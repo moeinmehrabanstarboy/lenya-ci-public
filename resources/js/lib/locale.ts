@@ -462,7 +462,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.done': 'پایان ویرایش',
         'dashboard.layout.customize': 'شخصی‌سازی',
         'dashboard.layout.editorHint':
-            'برای جابه‌جایی از دستگیرهٔ کشیدن یا دکمه‌های بالا و پایین استفاده کنید.',
+            'برای جابه‌جایی، دستگیرهٔ چهار‌نقطه‌ای بالای کارت را بکشید؛ دستگیرهٔ کناری را بکشید یا انتخاب کنید تا عرض کارت تغییر کند.',
         'dashboard.layout.undo': 'واگرد',
         'forms.validation.required': '{field} نباید خالی باشد.',
         'forms.validation.email': 'لطفاً یک نشانی ایمیل معتبر وارد کنید.',
@@ -4450,8 +4450,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Availability follows your account, role and current plan',
         'featureDiscovery.availableCount': '{count} available features',
         'featureDiscovery.visibleCount': '{count} features found',
-        'featureDiscovery.navigating': 'Opening…',
         'featureDiscovery.searchPlaceholder':
+        'featureDiscovery.navigating': 'Opening…',
             'Search features, tools or sections…',
         'featureDiscovery.allGroups': 'All sections',
         'featureDiscovery.pinnedHeading': 'Pinned features',
@@ -4558,7 +4558,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.done': 'Finish editing',
         'dashboard.layout.customize': 'Customize',
         'dashboard.layout.editorHint':
-            'Use the drag handle or the up and down buttons to reorder cards.',
+            'Drag the four-dot handle to move a card; drag or select its side handle to switch its width.',
         'dashboard.layout.undo': 'Undo',
         'forms.validation.required': '{field} is required.',
         'forms.validation.email': 'Enter a valid email address.',
@@ -8787,7 +8787,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '重新排列或隐藏卡片。布局仅保存在您的账户中。',
         'dashboard.layout.done': '完成编辑',
         'dashboard.layout.customize': '自定义',
-        'dashboard.layout.editorHint': '使用拖动手柄或上下按钮重新排列卡片。',
+        'dashboard.layout.editorHint':
+            '拖动卡片顶部的四点手柄可移动卡片；拖动或选择侧边手柄可切换卡片宽度。',
         'dashboard.layout.undo': '撤销',
         'forms.validation.required': '{field}不能为空。',
         'forms.validation.email': '请输入有效的电子邮箱地址。',
@@ -12521,8 +12522,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.availableCount':
             '{count} fonctionnalités disponibles',
         'featureDiscovery.visibleCount': '{count} fonctionnalités trouvées',
-        'featureDiscovery.navigating': 'Ouverture…',
         'featureDiscovery.searchPlaceholder':
+        'featureDiscovery.navigating': 'Ouverture…',
             'Rechercher une fonctionnalité, un outil ou une section…',
         'featureDiscovery.allGroups': 'Toutes les sections',
         'featureDiscovery.pinnedHeading': 'Fonctionnalités épinglées',
@@ -12635,7 +12636,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.done': 'Terminer la modification',
         'dashboard.layout.customize': 'Personnaliser',
         'dashboard.layout.editorHint':
-            'Utilisez la poignée de déplacement ou les boutons haut et bas pour réorganiser les cartes.',
+            'Faites glisser la poignée à quatre points pour déplacer une carte ; faites glisser ou sélectionnez la poignée latérale pour changer sa largeur.',
         'dashboard.layout.undo': 'Annuler',
         'forms.validation.required': 'Le champ {field} est obligatoire.',
         'forms.validation.email': 'Saisissez une adresse e-mail valide.',
@@ -16976,8 +16977,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Доступность зависит от аккаунта, роли и текущего тарифа',
         'featureDiscovery.availableCount': 'Доступно функций: {count}',
         'featureDiscovery.visibleCount': 'Найдено функций: {count}',
-        'featureDiscovery.navigating': 'Открываем…',
         'featureDiscovery.searchPlaceholder':
+        'featureDiscovery.navigating': 'Открываем…',
             'Поиск функций, инструментов или разделов…',
         'featureDiscovery.allGroups': 'Все разделы',
         'featureDiscovery.pinnedHeading': 'Закреплённые функции',
@@ -17084,7 +17085,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.done': 'Завершить редактирование',
         'dashboard.layout.customize': 'Настроить',
         'dashboard.layout.editorHint':
-            'Перетаскивайте карточки за маркер или используйте кнопки вверх и вниз.',
+            'Перетаскивайте четырехточечный маркер, чтобы переместить карточку; перетащите или выберите боковой маркер, чтобы изменить ее ширину.',
         'dashboard.layout.undo': 'Отменить',
         'forms.validation.required': 'Поле «{field}» обязательно.',
         'forms.validation.email': 'Введите корректный адрес электронной почты.',

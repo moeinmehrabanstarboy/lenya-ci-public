@@ -79,6 +79,7 @@ export function DocsSidebar({
                                     <li key={item.slug}>
                                         <Link
                                             href={'/docs/' + item.slug}
+                                            prefetch
                                             aria-current={
                                                 activeSlug === item.slug
                                                     ? 'page'

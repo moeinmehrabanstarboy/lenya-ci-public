@@ -17,9 +17,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatCurrencyAmount, sumDecimalAmounts } from '@/lib/finance';
+import { formatCurrencyAmount } from '@/lib/finance';
 
-type PageMode = 'overview' | 'assets' | 'bookings' | 'contracts';
+type PageMode =
+    | 'overview'
+    | 'assets'
+    | 'bookings'
+    | 'calendar'
+    | 'contracts'
+    | 'maintenance';
 type AssetStatus = 'available' | 'rented' | 'maintenance' | 'retired';
 type BookingStatus = 'confirmed' | 'cancelled' | 'converted';
 type ContractStatus = 'active' | 'returned';
@@ -30,9 +36,9 @@ type RentalAsset = {
     name: string;
     category: string;
     serialNumber: string | null;
-    dailyRate: string;
-    lateFeePerDay: string;
-    securityDepositAmount: string;
+    dailyRate: string | null;
+    lateFeePerDay: string | null;
+    securityDepositAmount: string | null;
     currency: string;
     status: AssetStatus;
     condition: string;
@@ -50,8 +56,9 @@ type RentalBooking = {
     customerPhone: string | null;
     startDate: string;
     expectedReturnDate: string;
-    dailyRate: string;
-    deposit: string;
+    dailyRate: string | null;
+    deposit: string | null;
+    depositRequired: boolean | null;
     currency: string;
     status: BookingStatus;
     notes: string | null;
@@ -71,17 +78,42 @@ type RentalContract = {
     returnedAt: string | null;
     status: ContractStatus;
     currency: string;
-    depositReceived: string;
-    depositRefundable: string;
-    depositApplied: string;
-    rentAmount: string;
-    lateFeeAmount: string;
-    damageFeeAmount: string;
-    totalCharge: string;
-    receivedAmount: string;
-    outstandingAmount: string;
+    depositReceived: string | null;
+    depositRefundable: string | null;
+    depositApplied: string | null;
+    rentAmount: string | null;
+    lateFeeAmount: string | null;
+    damageFeeAmount: string | null;
+    totalCharge: string | null;
+    receivedAmount: string | null;
+    outstandingAmount: string | null;
     lateDays: number;
     rentalDays: number;
+    revision: number;
+};
+
+type MaintenanceStatus =
+    | 'scheduled'
+    | 'in_progress'
+    | 'completed'
+    | 'cancelled';
+type MaintenanceType = 'inspection' | 'preventive' | 'repair';
+type RentalMaintenanceRecord = {
+    id: number;
+    assetId: number;
+    assetCode: string | null;
+    assetName: string | null;
+    maintenanceType: MaintenanceType;
+    title: string;
+    status: MaintenanceStatus;
+    priority: 'low' | 'normal' | 'high';
+    startsOn: string;
+    endsOn: string;
+    conditionBefore: string;
+    conditionAfter: string | null;
+    externalReference: string | null;
+    notes: string | null;
+    completedOn: string | null;
     revision: number;
 };
 
@@ -93,24 +125,53 @@ type FinancialAccount = {
     branchId: number | null;
 };
 
+type BranchOption = { id: number; name: string };
+
 type Props = {
     workspace: { id: number; name: string };
     branch: { id: number; name: string };
     currency: string;
     pageMode: PageMode;
     canManage: boolean;
+    canViewFinance: boolean;
     canManageFinance: boolean;
     assets: RentalAsset[];
     bookings: RentalBooking[];
     contracts: RentalContract[];
+    maintenanceRecords: RentalMaintenanceRecord[];
     financialAccounts: FinancialAccount[];
+    transferBranches: BranchOption[];
+    rentalPreferences: {
+        defaultBookingDurationDays: number;
+        calendarStartDay: 'saturday' | 'sunday' | 'monday';
+    };
+    calendar?: {
+        month: string;
+        items: {
+            id: number;
+            type: 'booking' | 'contract' | 'maintenance';
+            title: string;
+            assetName: string | null;
+            assetCode: string | null;
+            startDate: string;
+            endDate: string;
+            status: string;
+            contractNumber: string | null;
+        }[];
+        truncated: boolean;
+    };
     summary: {
         assets: number;
         availableAssets: number;
         confirmedBookings: number;
         activeContracts: number;
         overdueContracts: number;
-        outstandingAmount: string;
+        upcomingReturns: number;
+        outstandingAmount: string | null;
+        scheduledMaintenance: number;
+        inProgressMaintenance: number;
+        dueMaintenance: number;
+        completedMaintenanceLast30Days: number;
     };
 };
 
@@ -162,16 +223,6 @@ function ErrorText({ message }: { message?: string }) {
     return message ? <InputError message={message} /> : null;
 }
 
-function formErrorMessage(errors: unknown, key: string): string | undefined {
-    if (typeof errors !== 'object' || errors === null) {
-        return undefined;
-    }
-
-    const value = (errors as Record<string, unknown>)[key];
-
-    return typeof value === 'string' ? value : undefined;
-}
-
 function Field({
     label,
     htmlFor,
@@ -196,12 +247,18 @@ function AssetCard({
     asset,
     branchBase,
     canManage,
+    canViewFinance,
+    canManageFinance,
     currency,
+    transferBranches,
 }: {
     asset: RentalAsset;
     branchBase: string;
     canManage: boolean;
+    canViewFinance: boolean;
+    canManageFinance: boolean;
     currency: string;
+    transferBranches: BranchOption[];
 }) {
     const [expanded, setExpanded] = useState(false);
     const edit = useForm({
@@ -209,9 +266,9 @@ function AssetCard({
         name: asset.name,
         category: asset.category,
         serial_number: asset.serialNumber ?? '',
-        daily_rate: asset.dailyRate,
-        late_fee_per_day: asset.lateFeePerDay,
-        security_deposit_amount: asset.securityDepositAmount,
+        daily_rate: asset.dailyRate ?? '',
+        late_fee_per_day: asset.lateFeePerDay ?? '',
+        security_deposit_amount: asset.securityDepositAmount ?? '',
         location: asset.location ?? '',
         notes: asset.notes ?? '',
     });
@@ -225,9 +282,29 @@ function AssetCard({
         reason: '',
         idempotency_key: makeIdempotencyKey('rental.asset.status'),
     });
+    const transfer = useForm({
+        revision: asset.revision,
+        destination_branch_id: transferBranches[0]
+            ? String(transferBranches[0].id)
+            : '',
+        reason: '',
+        idempotency_key: makeIdempotencyKey('rental.asset.transfer'),
+    });
 
     function submitEdit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        edit.transform((data) =>
+            canManageFinance
+                ? data
+                : {
+                      revision: data.revision,
+                      name: data.name,
+                      category: data.category,
+                      serial_number: data.serial_number,
+                      location: data.location,
+                      notes: data.notes,
+                  },
+        );
         edit.patch(`${branchBase}/assets/${asset.id}`, {
             preserveScroll: true,
             onSuccess: () => setExpanded(false),
@@ -243,6 +320,27 @@ function AssetCard({
                 transition.setData(
                     'idempotency_key',
                     makeIdempotencyKey('rental.asset.status'),
+                );
+            },
+        });
+    }
+
+    function submitTransfer(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (
+            !canManage ||
+            transfer.processing ||
+            !transfer.data.destination_branch_id
+        )
+            return;
+        transfer.post(`${branchBase}/assets/${asset.id}/transfer`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                transfer.setData('revision', asset.revision + 1);
+                transfer.setData('reason', '');
+                transfer.setData(
+                    'idempotency_key',
+                    makeIdempotencyKey('rental.asset.transfer'),
                 );
             },
         });
@@ -274,31 +372,53 @@ function AssetCard({
                         {asset.location ? ` · ${asset.location}` : ''}
                     </p>
                 </div>
-                <div className="text-left">
-                    <p className="text-xs text-muted-foreground">نرخ روزانه</p>
-                    <p className="font-bold tabular-nums" dir="ltr">
-                        {formatCurrencyAmount(asset.dailyRate, currency)}
-                    </p>
-                </div>
+                {canViewFinance && (
+                    <div className="text-left">
+                        <p className="text-xs text-muted-foreground">
+                            نرخ روزانه
+                        </p>
+                        <p className="font-bold tabular-nums" dir="ltr">
+                            {formatCurrencyAmount(
+                                asset.dailyRate ?? '0',
+                                currency,
+                            )}
+                        </p>
+                    </div>
+                )}
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3 text-sm sm:grid-cols-3">
-                <div>
-                    <p className="text-xs text-muted-foreground">سپرده تضمین</p>
-                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">
-                        {formatCurrencyAmount(
-                            asset.securityDepositAmount,
-                            currency,
-                        )}
-                    </p>
-                </div>
-                <div>
-                    <p className="text-xs text-muted-foreground">
-                        جریمه هر روز تأخیر
-                    </p>
-                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">
-                        {formatCurrencyAmount(asset.lateFeePerDay, currency)}
-                    </p>
-                </div>
+                {canViewFinance && (
+                    <>
+                        <div>
+                            <p className="text-xs text-muted-foreground">
+                                سپرده تضمین
+                            </p>
+                            <p
+                                className="mt-1 font-semibold tabular-nums"
+                                dir="ltr"
+                            >
+                                {formatCurrencyAmount(
+                                    asset.securityDepositAmount ?? '0',
+                                    currency,
+                                )}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground">
+                                جریمه هر روز تأخیر
+                            </p>
+                            <p
+                                className="mt-1 font-semibold tabular-nums"
+                                dir="ltr"
+                            >
+                                {formatCurrencyAmount(
+                                    asset.lateFeePerDay ?? '0',
+                                    currency,
+                                )}
+                            </p>
+                        </div>
+                    </>
+                )}
                 <div>
                     <p className="text-xs text-muted-foreground">وضعیت سلامت</p>
                     <p className="mt-1 font-semibold">
@@ -331,7 +451,9 @@ function AssetCard({
                         className="grid gap-3 sm:grid-cols-2"
                     >
                         <h4 className="font-semibold sm:col-span-2">
-                            ویرایش مشخصات و نرخ
+                            {canManageFinance
+                                ? 'ویرایش مشخصات و نرخ'
+                                : 'ویرایش مشخصات عملیاتی'}
                         </h4>
                         <Field
                             label="نام کالا"
@@ -359,60 +481,66 @@ function AssetCard({
                                 }
                             />
                         </Field>
-                        <Field
-                            label="نرخ روزانه"
-                            htmlFor={`rental-asset-rate-${asset.id}`}
-                            error={edit.errors.daily_rate}
-                        >
-                            <Input
-                                id={`rental-asset-rate-${asset.id}`}
-                                inputMode="decimal"
-                                dir="ltr"
-                                value={edit.data.daily_rate}
-                                onChange={(event) =>
-                                    edit.setData(
-                                        'daily_rate',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                        </Field>
-                        <Field
-                            label="سپرده"
-                            htmlFor={`rental-asset-deposit-${asset.id}`}
-                            error={edit.errors.security_deposit_amount}
-                        >
-                            <Input
-                                id={`rental-asset-deposit-${asset.id}`}
-                                inputMode="decimal"
-                                dir="ltr"
-                                value={edit.data.security_deposit_amount}
-                                onChange={(event) =>
-                                    edit.setData(
-                                        'security_deposit_amount',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                        </Field>
-                        <Field
-                            label="هزینه تأخیر روزانه"
-                            htmlFor={`rental-asset-late-${asset.id}`}
-                            error={edit.errors.late_fee_per_day}
-                        >
-                            <Input
-                                id={`rental-asset-late-${asset.id}`}
-                                inputMode="decimal"
-                                dir="ltr"
-                                value={edit.data.late_fee_per_day}
-                                onChange={(event) =>
-                                    edit.setData(
-                                        'late_fee_per_day',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                        </Field>
+                        {canManageFinance && (
+                            <>
+                                <Field
+                                    label="نرخ روزانه"
+                                    htmlFor={`rental-asset-rate-${asset.id}`}
+                                    error={edit.errors.daily_rate}
+                                >
+                                    <Input
+                                        id={`rental-asset-rate-${asset.id}`}
+                                        inputMode="decimal"
+                                        dir="ltr"
+                                        value={edit.data.daily_rate}
+                                        onChange={(event) =>
+                                            edit.setData(
+                                                'daily_rate',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+                                <Field
+                                    label="سپرده"
+                                    htmlFor={`rental-asset-deposit-${asset.id}`}
+                                    error={edit.errors.security_deposit_amount}
+                                >
+                                    <Input
+                                        id={`rental-asset-deposit-${asset.id}`}
+                                        inputMode="decimal"
+                                        dir="ltr"
+                                        value={
+                                            edit.data.security_deposit_amount
+                                        }
+                                        onChange={(event) =>
+                                            edit.setData(
+                                                'security_deposit_amount',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+                                <Field
+                                    label="هزینه تأخیر روزانه"
+                                    htmlFor={`rental-asset-late-${asset.id}`}
+                                    error={edit.errors.late_fee_per_day}
+                                >
+                                    <Input
+                                        id={`rental-asset-late-${asset.id}`}
+                                        inputMode="decimal"
+                                        dir="ltr"
+                                        value={edit.data.late_fee_per_day}
+                                        onChange={(event) =>
+                                            edit.setData(
+                                                'late_fee_per_day',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+                            </>
+                        )}
                         <Field
                             label="محل نگهداری"
                             htmlFor={`rental-asset-location-${asset.id}`}
@@ -520,6 +648,116 @@ function AssetCard({
                             ثبت وضعیت
                         </Button>
                     </form>
+                    {asset.status === 'available' &&
+                        transferBranches.length > 0 && (
+                            <form
+                                onSubmit={submitTransfer}
+                                className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-3 xl:col-span-2"
+                            >
+                                <div>
+                                    <h4 className="font-semibold">
+                                        انتقال دارایی به شعبه دیگر
+                                    </h4>
+                                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                        فقط دارایی سالم و آزاد قابل انتقال است.
+                                        رزرو، قرارداد یا تعمیر فعال مانع
+                                        جابه‌جایی خواهد بود.
+                                    </p>
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                                    <Field
+                                        label="شعبه مقصد"
+                                        htmlFor={`rental-asset-transfer-branch-${asset.id}`}
+                                        error={
+                                            transfer.errors
+                                                .destination_branch_id
+                                        }
+                                    >
+                                        <select
+                                            id={`rental-asset-transfer-branch-${asset.id}`}
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={
+                                                transfer.data
+                                                    .destination_branch_id
+                                            }
+                                            onChange={(event) =>
+                                                transfer.setData(
+                                                    'destination_branch_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            disabled={transfer.processing}
+                                        >
+                                            {transferBranches.map(
+                                                (candidate) => (
+                                                    <option
+                                                        key={candidate.id}
+                                                        value={candidate.id}
+                                                    >
+                                                        {candidate.name}
+                                                    </option>
+                                                ),
+                                            )}
+                                        </select>
+                                    </Field>
+                                    <Field
+                                        label="علت انتقال"
+                                        htmlFor={`rental-asset-transfer-reason-${asset.id}`}
+                                        error={transfer.errors.reason}
+                                    >
+                                        <Input
+                                            id={`rental-asset-transfer-reason-${asset.id}`}
+                                            value={transfer.data.reason}
+                                            onChange={(event) =>
+                                                transfer.setData(
+                                                    'reason',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            maxLength={500}
+                                            required
+                                        />
+                                    </Field>
+                                    <div className="flex items-end">
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={
+                                                transfer.processing ||
+                                                !transfer.data
+                                                    .destination_branch_id ||
+                                                !transfer.data.reason.trim()
+                                            }
+                                        >
+                                            {transfer.processing
+                                                ? 'در حال انتقال...'
+                                                : 'ثبت انتقال'}
+                                        </Button>
+                                    </div>
+                                </div>
+                                {(
+                                    transfer.errors as Record<
+                                        string,
+                                        string | undefined
+                                    >
+                                ).asset && (
+                                    <p
+                                        role="alert"
+                                        className="text-xs text-destructive"
+                                    >
+                                        {
+                                            (
+                                                transfer.errors as Record<
+                                                    string,
+                                                    string | undefined
+                                                >
+                                            ).asset
+                                        }
+                                    </p>
+                                )}
+                            </form>
+                        )}
                 </div>
             )}
         </article>
@@ -531,11 +769,15 @@ function BookingCard({
     branchBase,
     accounts,
     canManage,
+    canViewFinance,
+    canManageFinance,
 }: {
     booking: RentalBooking;
     branchBase: string;
     accounts: FinancialAccount[];
     canManage: boolean;
+    canViewFinance: boolean;
+    canManageFinance: boolean;
 }) {
     const cancel = useForm({
         reason: 'درخواست مشتری',
@@ -547,7 +789,7 @@ function BookingCard({
         deposit_financial_account_id: '',
         idempotency_key: makeIdempotencyKey('rental.booking.handover'),
     });
-    const depositRequired = Number(booking.deposit) > 0;
+    const depositRequired = booking.depositRequired === true;
     const accountAvailable = accounts.some(
         (account) => account.currency === booking.currency,
     );
@@ -613,124 +855,130 @@ function BookingCard({
                         {booking.expectedReturnDate}
                     </p>
                 </div>
-                <div>
-                    <p className="text-xs text-muted-foreground">نرخ روزانه</p>
-                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">
-                        {formatCurrencyAmount(
-                            booking.dailyRate,
-                            booking.currency,
-                        )}
-                    </p>
-                </div>
+                {canViewFinance && (
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            نرخ روزانه
+                        </p>
+                        <p
+                            className="mt-1 font-semibold tabular-nums"
+                            dir="ltr"
+                        >
+                            {formatCurrencyAmount(
+                                booking.dailyRate ?? '0',
+                                booking.currency,
+                            )}
+                        </p>
+                    </div>
+                )}
             </div>
             {canManage && booking.status === 'confirmed' && (
                 <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                    <form
-                        onSubmit={submitHandover}
-                        className="space-y-3 rounded-xl border p-3"
-                    >
-                        <h4 className="font-semibold">
-                            تحویل کالا و شروع قرارداد
-                        </h4>
-                        <Field
-                            label="وضعیت هنگام تحویل"
-                            htmlFor={`handover-condition-${booking.id}`}
+                    {canManageFinance && (
+                        <form
+                            onSubmit={submitHandover}
+                            className="space-y-3 rounded-xl border p-3"
                         >
-                            <select
-                                id={`handover-condition-${booking.id}`}
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                value={handover.data.handover_condition}
-                                onChange={(event) =>
-                                    handover.setData(
-                                        'handover_condition',
-                                        event.target.value,
-                                    )
-                                }
-                            >
-                                <option value="good">سالم</option>
-                                <option value="fair">کارکرده</option>
-                                <option value="damaged">آسیب‌دیده</option>
-                            </select>
-                        </Field>
-                        {depositRequired && (
+                            <h4 className="font-semibold">
+                                تحویل کالا و شروع قرارداد
+                            </h4>
                             <Field
-                                label="حساب دریافت سپرده"
-                                htmlFor={`handover-account-${booking.id}`}
-                                error={
-                                    handover.errors.deposit_financial_account_id
-                                }
+                                label="وضعیت هنگام تحویل"
+                                htmlFor={`handover-condition-${booking.id}`}
                             >
                                 <select
-                                    id={`handover-account-${booking.id}`}
+                                    id={`handover-condition-${booking.id}`}
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    value={
-                                        handover.data
-                                            .deposit_financial_account_id
-                                    }
+                                    value={handover.data.handover_condition}
                                     onChange={(event) =>
                                         handover.setData(
-                                            'deposit_financial_account_id',
+                                            'handover_condition',
                                             event.target.value,
                                         )
                                     }
-                                    required
                                 >
-                                    <option value="">انتخاب حساب مالی</option>
-                                    {accounts
-                                        .filter(
-                                            (account) =>
-                                                account.currency ===
-                                                booking.currency,
-                                        )
-                                        .map((account) => (
-                                            <option
-                                                key={account.id}
-                                                value={account.id}
-                                            >
-                                                {account.name}
-                                            </option>
-                                        ))}
+                                    <option value="good">سالم</option>
+                                    <option value="fair">کارکرده</option>
+                                    <option value="damaged">آسیب‌دیده</option>
                                 </select>
                             </Field>
-                        )}
-                        <Field
-                            label="یادداشت تحویل"
-                            htmlFor={`handover-notes-${booking.id}`}
-                        >
-                            <Input
-                                id={`handover-notes-${booking.id}`}
-                                value={handover.data.handover_notes}
-                                onChange={(event) =>
-                                    handover.setData(
-                                        'handover_notes',
-                                        event.target.value,
-                                    )
-                                }
-                                maxLength={2000}
-                            />
-                        </Field>
-                        <Button
-                            size="sm"
-                            type="submit"
-                            disabled={
-                                handover.processing ||
-                                (depositRequired && !accountAvailable)
-                            }
-                        >
-                            ثبت تحویل و قرارداد
-                        </Button>
-                        {depositRequired && !accountAvailable && (
-                            <p className="text-xs text-destructive">
-                                حساب مالی هم‌ارز در این شعبه در دسترس نیست.
-                            </p>
-                        )}
-                        <ErrorText
-                            message={formErrorMessage(
-                                handover.errors,
-                                'booking',
+                            {depositRequired && (
+                                <Field
+                                    label="حساب دریافت سپرده"
+                                    htmlFor={`handover-account-${booking.id}`}
+                                    error={
+                                        handover.errors
+                                            .deposit_financial_account_id
+                                    }
+                                >
+                                    <select
+                                        id={`handover-account-${booking.id}`}
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={
+                                            handover.data
+                                                .deposit_financial_account_id
+                                        }
+                                        onChange={(event) =>
+                                            handover.setData(
+                                                'deposit_financial_account_id',
+                                                event.target.value,
+                                            )
+                                        }
+                                        required
+                                    >
+                                        <option value="">
+                                            انتخاب حساب مالی
+                                        </option>
+                                        {accounts
+                                            .filter(
+                                                (account) =>
+                                                    account.currency ===
+                                                    booking.currency,
+                                            )
+                                            .map((account) => (
+                                                <option
+                                                    key={account.id}
+                                                    value={account.id}
+                                                >
+                                                    {account.name}
+                                                </option>
+                                            ))}
+                                    </select>
+                                </Field>
                             )}
-                        />
-                    </form>
+                            <Field
+                                label="یادداشت تحویل"
+                                htmlFor={`handover-notes-${booking.id}`}
+                            >
+                                <Input
+                                    id={`handover-notes-${booking.id}`}
+                                    value={handover.data.handover_notes}
+                                    onChange={(event) =>
+                                        handover.setData(
+                                            'handover_notes',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={2000}
+                                />
+                            </Field>
+                            <Button
+                                size="sm"
+                                type="submit"
+                                disabled={
+                                    handover.processing ||
+                                    (depositRequired && !accountAvailable)
+                                }
+                            >
+                                ثبت تحویل و قرارداد
+                            </Button>
+                            {depositRequired && !accountAvailable && (
+                                <p className="text-xs text-destructive">
+                                    حساب مالی هم‌ارز در این شعبه در دسترس نیست.
+                                </p>
+                            )}
+                        </form>
+                    )}
                     <form
                         onSubmit={submitCancel}
                         className="space-y-3 rounded-xl border p-3"
@@ -770,22 +1018,18 @@ function ContractCard({
     contract,
     branchBase,
     accounts,
-    canManage,
+    canViewFinance,
     canManageFinance,
 }: {
     contract: RentalContract;
     branchBase: string;
     accounts: FinancialAccount[];
-    canManage: boolean;
+    canViewFinance: boolean;
     canManageFinance: boolean;
 }) {
     const [expanded, setExpanded] = useState(false);
     const today = localDate();
     const returned = contract.status === 'returned';
-    const lateAndDamageAmount = sumDecimalAmounts([
-        contract.lateFeeAmount,
-        contract.damageFeeAmount,
-    ]);
     const returnForm = useForm({
         actual_return_date: today,
         return_condition: 'good',
@@ -795,13 +1039,13 @@ function ContractCard({
         idempotency_key: makeIdempotencyKey('rental.contract.return'),
     });
     const refundForm = useForm({
-        amount: contract.depositRefundable,
+        amount: contract.depositRefundable ?? '0',
         financial_account_id: '',
         note: '',
         idempotency_key: makeIdempotencyKey('rental.contract.refund'),
     });
     const paymentForm = useForm({
-        amount: contract.outstandingAmount,
+        amount: contract.outstandingAmount ?? '0',
         financial_account_id: '',
         note: '',
         idempotency_key: makeIdempotencyKey('rental.contract.payment'),
@@ -865,51 +1109,77 @@ function ContractCard({
                     {contractStatusLabel(contract.status)}
                 </StatusBadge>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3 text-sm md:grid-cols-4">
-                <div>
-                    <p className="text-xs text-muted-foreground">
-                        سپرده دریافتی
-                    </p>
-                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">
-                        {formatCurrencyAmount(
-                            contract.depositReceived,
-                            contract.currency,
-                        )}
-                    </p>
+            {canViewFinance && (
+                <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3 text-sm md:grid-cols-4">
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            سپرده دریافتی
+                        </p>
+                        <p
+                            className="mt-1 font-semibold tabular-nums"
+                            dir="ltr"
+                        >
+                            {formatCurrencyAmount(
+                                contract.depositReceived ?? '0',
+                                contract.currency,
+                            )}
+                        </p>
+                    </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            هزینه اجاره
+                        </p>
+                        <p
+                            className="mt-1 font-semibold tabular-nums"
+                            dir="ltr"
+                        >
+                            {formatCurrencyAmount(
+                                contract.rentAmount ?? '0',
+                                contract.currency,
+                            )}
+                        </p>
+                    </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            جریمه و خسارت
+                        </p>
+                        <p
+                            className="mt-1 font-semibold tabular-nums"
+                            dir="ltr"
+                        >
+                            {formatCurrencyAmount(
+                                contract.lateFeeAmount ?? '0',
+                                contract.currency,
+                            )}{' '}
+                            ·{' '}
+                            {formatCurrencyAmount(
+                                contract.damageFeeAmount ?? '0',
+                                contract.currency,
+                            )}
+                        </p>
+                    </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">مانده</p>
+                        <p className="mt-1 font-bold tabular-nums" dir="ltr">
+                            {formatCurrencyAmount(
+                                contract.outstandingAmount ?? '0',
+                                contract.currency,
+                            )}
+                        </p>
+                    </div>
                 </div>
-                <div>
-                    <p className="text-xs text-muted-foreground">هزینه اجاره</p>
-                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">
-                        {formatCurrencyAmount(
-                            contract.rentAmount,
-                            contract.currency,
-                        )}
-                    </p>
-                </div>
-                <div>
-                    <p className="text-xs text-muted-foreground">
-                        جریمه و خسارت
-                    </p>
-                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">
-                        {lateAndDamageAmount === null
-                            ? '—'
-                            : formatCurrencyAmount(
-                                  lateAndDamageAmount,
-                                  contract.currency,
-                              )}
-                    </p>
-                </div>
-                <div>
-                    <p className="text-xs text-muted-foreground">مانده</p>
-                    <p className="mt-1 font-bold tabular-nums" dir="ltr">
-                        {formatCurrencyAmount(
-                            contract.outstandingAmount,
-                            contract.currency,
-                        )}
-                    </p>
-                </div>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                    href={`${branchBase}/contracts/${contract.id}/print`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                >
+                    مشاهده و چاپ قرارداد
+                </Link>
             </div>
-            {canManage && (
+            {canManageFinance && (
                 <div className="mt-4 flex flex-wrap gap-2">
                     {!returned && (
                         <Button
@@ -943,7 +1213,7 @@ function ContractCard({
                     )}
                 </div>
             )}
-            {expanded && canManage && (
+            {expanded && canManageFinance && (
                 <div className="mt-4 grid gap-4 border-t pt-4 lg:grid-cols-2">
                     {!returned && (
                         <form
@@ -1062,12 +1332,6 @@ function ContractCard({
                                     است.
                                 </p>
                             )}
-                            <ErrorText
-                                message={formErrorMessage(
-                                    returnForm.errors,
-                                    'contract',
-                                )}
-                            />
                         </form>
                     )}
                     {returned && Number(contract.depositRefundable) > 0 && (
@@ -1081,7 +1345,7 @@ function ContractCard({
                             <p className="text-sm text-muted-foreground">
                                 مانده قابل استرداد:{' '}
                                 {formatCurrencyAmount(
-                                    contract.depositRefundable,
+                                    contract.depositRefundable ?? '0',
                                     contract.currency,
                                 )}
                             </p>
@@ -1154,7 +1418,7 @@ function ContractCard({
                             <p className="text-sm text-muted-foreground">
                                 مانده دریافتنی:{' '}
                                 {formatCurrencyAmount(
-                                    contract.outstandingAmount,
+                                    contract.outstandingAmount ?? '0',
                                     contract.currency,
                                 )}
                             </p>
@@ -1224,6 +1488,440 @@ function ContractCard({
     );
 }
 
+function maintenanceStatusLabel(status: MaintenanceStatus): string {
+    return {
+        scheduled: 'برنامه‌ریزی‌شده',
+        in_progress: 'در حال انجام',
+        completed: 'تکمیل‌شده',
+        cancelled: 'لغوشده',
+    }[status];
+}
+
+function maintenanceTypeLabel(type: MaintenanceType): string {
+    return {
+        inspection: 'بازرسی',
+        preventive: 'سرویس پیشگیرانه',
+        repair: 'تعمیر',
+    }[type];
+}
+
+function conditionLabel(condition: string | null): string {
+    if (condition === 'good') return 'سالم';
+    if (condition === 'fair') return 'کارکرده';
+    if (condition === 'damaged') return 'آسیب‌دیده';
+    if (condition === 'maintenance') return 'نیازمند تعمیر';
+    return 'ثبت نشده';
+}
+
+function MaintenanceCard({
+    record,
+    branchBase,
+    canManage,
+}: {
+    record: RentalMaintenanceRecord;
+    branchBase: string;
+    canManage: boolean;
+}) {
+    const [expanded, setExpanded] = useState(false);
+    const edit = useForm({
+        revision: record.revision,
+        title: record.title,
+        maintenance_type: record.maintenanceType,
+        priority: record.priority,
+        starts_on: record.startsOn,
+        ends_on: record.endsOn,
+        external_reference: record.externalReference ?? '',
+        notes: record.notes ?? '',
+        idempotency_key: makeIdempotencyKey('rental.maintenance.update'),
+    });
+    const transition = useForm({
+        revision: record.revision,
+        status: (record.status === 'scheduled'
+            ? 'in_progress'
+            : 'completed') as 'in_progress' | 'completed' | 'cancelled',
+        condition_after: record.conditionAfter ?? 'good',
+        reason: 'ثبت مرحله تعمیر یا بازرسی',
+        idempotency_key: makeIdempotencyKey('rental.maintenance.status'),
+    });
+    const terminal =
+        record.status === 'completed' || record.status === 'cancelled';
+
+    function submitEdit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        edit.patch(`${branchBase}/maintenance/${record.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                edit.setData('revision', record.revision + 1);
+                edit.setData(
+                    'idempotency_key',
+                    makeIdempotencyKey('rental.maintenance.update'),
+                );
+                setExpanded(false);
+            },
+        });
+    }
+    function submitTransition(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        transition.patch(`${branchBase}/maintenance/${record.id}/status`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                transition.setData('revision', record.revision + 1);
+                transition.setData('status', 'completed');
+                transition.setData('reason', '');
+                transition.setData(
+                    'idempotency_key',
+                    makeIdempotencyKey('rental.maintenance.status'),
+                );
+                setExpanded(false);
+            },
+        });
+    }
+
+    return (
+        <article className="rounded-2xl border bg-card p-4 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold">{record.title}</h3>
+                        <StatusBadge
+                            variant={
+                                record.status === 'completed'
+                                    ? 'default'
+                                    : record.status === 'cancelled'
+                                      ? 'destructive'
+                                      : 'secondary'
+                            }
+                        >
+                            {maintenanceStatusLabel(record.status)}
+                        </StatusBadge>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {maintenanceTypeLabel(record.maintenanceType)} ·{' '}
+                        <span dir="ltr">{record.assetCode}</span> ·{' '}
+                        {record.assetName}
+                    </p>
+                </div>
+                <StatusBadge
+                    variant={
+                        record.priority === 'high' ? 'destructive' : 'outline'
+                    }
+                >
+                    {record.priority === 'high'
+                        ? 'اولویت بالا'
+                        : record.priority === 'low'
+                          ? 'اولویت پایین'
+                          : 'اولویت عادی'}
+                </StatusBadge>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3 text-sm sm:grid-cols-4">
+                <div>
+                    <p className="text-xs text-muted-foreground">شروع</p>
+                    <p className="mt-1 font-semibold" dir="ltr">
+                        {record.startsOn}
+                    </p>
+                </div>
+                <div>
+                    <p className="text-xs text-muted-foreground">پایان</p>
+                    <p className="mt-1 font-semibold" dir="ltr">
+                        {record.endsOn}
+                    </p>
+                </div>
+                <div>
+                    <p className="text-xs text-muted-foreground">
+                        سلامت پیش از کار
+                    </p>
+                    <p className="mt-1 font-semibold">
+                        {conditionLabel(record.conditionBefore)}
+                    </p>
+                </div>
+                <div>
+                    <p className="text-xs text-muted-foreground">
+                        سلامت پس از کار
+                    </p>
+                    <p className="mt-1 font-semibold">
+                        {conditionLabel(record.conditionAfter)}
+                    </p>
+                </div>
+            </div>
+            {record.externalReference && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                    مرجع: <span dir="ltr">{record.externalReference}</span>
+                </p>
+            )}
+            {record.notes && (
+                <p className="mt-2 text-sm whitespace-pre-wrap text-muted-foreground">
+                    {record.notes}
+                </p>
+            )}
+            {canManage && !terminal && (
+                <Button
+                    className="mt-3"
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setExpanded((value) => !value)}
+                >
+                    {expanded ? 'بستن مدیریت' : 'مدیریت برنامه'}
+                </Button>
+            )}
+            {expanded && canManage && !terminal && (
+                <div className="mt-4 grid gap-4 border-t pt-4 xl:grid-cols-2">
+                    {record.status === 'scheduled' && (
+                        <form
+                            onSubmit={submitEdit}
+                            className="grid gap-3 sm:grid-cols-2"
+                        >
+                            <h4 className="font-semibold sm:col-span-2">
+                                ویرایش برنامه
+                            </h4>
+                            <Field
+                                label="عنوان"
+                                htmlFor={`rental-maintenance-title-${record.id}`}
+                                error={edit.errors.title}
+                            >
+                                <Input
+                                    id={`rental-maintenance-title-${record.id}`}
+                                    value={edit.data.title}
+                                    onChange={(event) =>
+                                        edit.setData(
+                                            'title',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={160}
+                                    required
+                                />
+                            </Field>
+                            <Field
+                                label="نوع کار"
+                                htmlFor={`rental-maintenance-type-${record.id}`}
+                                error={edit.errors.maintenance_type}
+                            >
+                                <select
+                                    id={`rental-maintenance-type-${record.id}`}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={edit.data.maintenance_type}
+                                    onChange={(event) =>
+                                        edit.setData(
+                                            'maintenance_type',
+                                            event.target
+                                                .value as MaintenanceType,
+                                        )
+                                    }
+                                >
+                                    <option value="inspection">بازرسی</option>
+                                    <option value="preventive">
+                                        سرویس پیشگیرانه
+                                    </option>
+                                    <option value="repair">تعمیر</option>
+                                </select>
+                            </Field>
+                            <Field
+                                label="اولویت"
+                                htmlFor={`rental-maintenance-priority-${record.id}`}
+                                error={edit.errors.priority}
+                            >
+                                <select
+                                    id={`rental-maintenance-priority-${record.id}`}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={edit.data.priority}
+                                    onChange={(event) =>
+                                        edit.setData(
+                                            'priority',
+                                            event.target.value as
+                                                | 'low'
+                                                | 'normal'
+                                                | 'high',
+                                        )
+                                    }
+                                >
+                                    <option value="low">پایین</option>
+                                    <option value="normal">عادی</option>
+                                    <option value="high">بالا</option>
+                                </select>
+                            </Field>
+                            <Field
+                                label="شروع"
+                                htmlFor={`rental-maintenance-start-${record.id}`}
+                                error={edit.errors.starts_on}
+                            >
+                                <Input
+                                    id={`rental-maintenance-start-${record.id}`}
+                                    type="date"
+                                    dir="ltr"
+                                    value={edit.data.starts_on}
+                                    onChange={(event) =>
+                                        edit.setData(
+                                            'starts_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                            </Field>
+                            <Field
+                                label="پایان"
+                                htmlFor={`rental-maintenance-end-${record.id}`}
+                                error={edit.errors.ends_on}
+                            >
+                                <Input
+                                    id={`rental-maintenance-end-${record.id}`}
+                                    type="date"
+                                    dir="ltr"
+                                    value={edit.data.ends_on}
+                                    onChange={(event) =>
+                                        edit.setData(
+                                            'ends_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                            </Field>
+                            <Field
+                                label="مرجع خارجی"
+                                htmlFor={`rental-maintenance-ref-${record.id}`}
+                            >
+                                <Input
+                                    id={`rental-maintenance-ref-${record.id}`}
+                                    value={edit.data.external_reference}
+                                    onChange={(event) =>
+                                        edit.setData(
+                                            'external_reference',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={120}
+                                />
+                            </Field>
+                            <Field
+                                label="یادداشت"
+                                htmlFor={`rental-maintenance-notes-${record.id}`}
+                            >
+                                <Input
+                                    id={`rental-maintenance-notes-${record.id}`}
+                                    value={edit.data.notes}
+                                    onChange={(event) =>
+                                        edit.setData(
+                                            'notes',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={2000}
+                                />
+                            </Field>
+                            <div className="sm:col-span-2">
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={edit.processing}
+                                >
+                                    ذخیره برنامه
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+                    <form
+                        onSubmit={submitTransition}
+                        className="space-y-3 rounded-xl bg-muted/30 p-3"
+                    >
+                        <h4 className="font-semibold">ثبت مرحله اجرا</h4>
+                        <Field
+                            label="وضعیت بعدی"
+                            htmlFor={`rental-maintenance-status-${record.id}`}
+                            error={transition.errors.status}
+                        >
+                            <select
+                                id={`rental-maintenance-status-${record.id}`}
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={transition.data.status}
+                                onChange={(event) =>
+                                    transition.setData(
+                                        'status',
+                                        event.target.value as
+                                            | 'in_progress'
+                                            | 'completed'
+                                            | 'cancelled',
+                                    )
+                                }
+                            >
+                                {record.status === 'scheduled' ? (
+                                    <>
+                                        <option value="in_progress">
+                                            شروع کار
+                                        </option>
+                                        <option value="cancelled">
+                                            لغو برنامه
+                                        </option>
+                                    </>
+                                ) : (
+                                    <>
+                                        <option value="completed">
+                                            تکمیل کار
+                                        </option>
+                                        <option value="cancelled">
+                                            لغو کار
+                                        </option>
+                                    </>
+                                )}
+                            </select>
+                        </Field>
+                        <Field
+                            label="سلامت پس از کار (برای تکمیل الزامی)"
+                            htmlFor={`rental-maintenance-after-${record.id}`}
+                            error={transition.errors.condition_after}
+                        >
+                            <select
+                                id={`rental-maintenance-after-${record.id}`}
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={transition.data.condition_after}
+                                onChange={(event) =>
+                                    transition.setData(
+                                        'condition_after',
+                                        event.target.value,
+                                    )
+                                }
+                            >
+                                <option value="good">سالم</option>
+                                <option value="fair">کارکرده</option>
+                                <option value="damaged">آسیب‌دیده</option>
+                                <option value="maintenance">
+                                    نیازمند تعمیر بیشتر
+                                </option>
+                            </select>
+                        </Field>
+                        <Field
+                            label="شرح اقدام"
+                            htmlFor={`rental-maintenance-reason-${record.id}`}
+                            error={transition.errors.reason}
+                        >
+                            <Input
+                                id={`rental-maintenance-reason-${record.id}`}
+                                value={transition.data.reason}
+                                onChange={(event) =>
+                                    transition.setData(
+                                        'reason',
+                                        event.target.value,
+                                    )
+                                }
+                                maxLength={500}
+                                required
+                            />
+                        </Field>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            disabled={transition.processing}
+                        >
+                            ثبت وضعیت
+                        </Button>
+                    </form>
+                </div>
+            )}
+        </article>
+    );
+}
+
 export default function RentalWorkspacePage(props: Props) {
     const {
         workspace,
@@ -1231,12 +1929,16 @@ export default function RentalWorkspacePage(props: Props) {
         currency,
         pageMode,
         canManage,
+        canViewFinance,
         canManageFinance,
         assets,
         bookings,
         contracts,
+        maintenanceRecords,
         financialAccounts,
         summary,
+        rentalPreferences,
+        transferBranches,
     } = props;
     const branchBase = `/workspaces/${workspace.id}/branches/${branch.id}/rental`;
     const assetForm = useForm({
@@ -1257,9 +1959,23 @@ export default function RentalWorkspacePage(props: Props) {
         customer_phone: '',
         customer_email: '',
         start_date: localDate(),
-        expected_return_date: localDate(1),
+        expected_return_date: localDate(
+            rentalPreferences.defaultBookingDurationDays,
+        ),
         notes: '',
         idempotency_key: makeIdempotencyKey('rental.booking'),
+    });
+    const maintenanceForm = useForm({
+        rental_asset_id: '',
+        maintenance_type: 'inspection',
+        title: '',
+        priority: 'normal',
+        starts_on: localDate(),
+        ends_on: localDate(),
+        condition_before: 'good',
+        external_reference: '',
+        notes: '',
+        idempotency_key: makeIdempotencyKey('rental.maintenance.create'),
     });
     const [showAssetForm, setShowAssetForm] = useState(false);
 
@@ -1288,10 +2004,22 @@ export default function RentalWorkspacePage(props: Props) {
             icon: <CalendarDays className="size-4" />,
         },
         {
+            key: 'calendar',
+            label: 'تقویم رزرو',
+            href: `${branchBase}/calendar`,
+            icon: <CalendarDays className="size-4" />,
+        },
+        {
             key: 'contracts',
             label: 'قراردادها',
             href: `${branchBase}/contracts`,
             icon: <ClipboardList className="size-4" />,
+        },
+        {
+            key: 'maintenance',
+            label: 'تعمیر و بازرسی',
+            href: `${branchBase}/maintenance`,
+            icon: <Wrench className="size-4" />,
         },
     ];
 
@@ -1306,6 +2034,13 @@ export default function RentalWorkspacePage(props: Props) {
     const visibleContracts = useMemo(
         () => (pageMode === 'contracts' ? contracts : contracts.slice(0, 4)),
         [contracts, pageMode],
+    );
+    const visibleMaintenanceRecords = useMemo(
+        () =>
+            pageMode === 'maintenance'
+                ? maintenanceRecords
+                : maintenanceRecords.slice(0, 4),
+        [maintenanceRecords, pageMode],
     );
 
     function submitAsset(event: FormEvent<HTMLFormElement>) {
@@ -1326,7 +2061,10 @@ export default function RentalWorkspacePage(props: Props) {
             onSuccess: () => {
                 bookingForm.reset();
                 bookingForm.setData('start_date', localDate());
-                bookingForm.setData('expected_return_date', localDate(1));
+                bookingForm.setData(
+                    'expected_return_date',
+                    localDate(rentalPreferences.defaultBookingDurationDays),
+                );
                 bookingForm.setData(
                     'idempotency_key',
                     makeIdempotencyKey('rental.booking'),
@@ -1345,7 +2083,7 @@ export default function RentalWorkspacePage(props: Props) {
                         از مشخصات زمان ثبت snapshot می‌گیرد.
                     </p>
                 </div>
-                {canManage && (
+                {canManage && canManageFinance && (
                     <Button
                         onClick={() => setShowAssetForm((value) => !value)}
                         size="sm"
@@ -1355,7 +2093,7 @@ export default function RentalWorkspacePage(props: Props) {
                     </Button>
                 )}
             </div>
-            {showAssetForm && canManage && (
+            {showAssetForm && canManage && canManageFinance && (
                 <form
                     onSubmit={submitAsset}
                     className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-3"
@@ -1541,7 +2279,10 @@ export default function RentalWorkspacePage(props: Props) {
                             asset={asset}
                             branchBase={branchBase}
                             canManage={canManage}
+                            canViewFinance={canViewFinance}
+                            canManageFinance={canManageFinance}
                             currency={currency}
+                            transferBranches={transferBranches}
                         />
                     ))}
                 </div>
@@ -1566,7 +2307,7 @@ export default function RentalWorkspacePage(props: Props) {
                     می‌شوند.
                 </p>
             </div>
-            {canManage && (
+            {canManage && canManageFinance && (
                 <form
                     onSubmit={submitBooking}
                     className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-3"
@@ -1734,6 +2475,8 @@ export default function RentalWorkspacePage(props: Props) {
                             branchBase={branchBase}
                             accounts={financialAccounts}
                             canManage={canManage}
+                            canViewFinance={canViewFinance}
+                            canManageFinance={canManageFinance}
                         />
                     ))}
                 </div>
@@ -1750,14 +2493,69 @@ export default function RentalWorkspacePage(props: Props) {
         </section>
     );
 
+    function submitMaintenance(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        maintenanceForm.post(`${branchBase}/maintenance`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                maintenanceForm.reset();
+                maintenanceForm.setData('starts_on', localDate());
+                maintenanceForm.setData('ends_on', localDate());
+                maintenanceForm.setData(
+                    'idempotency_key',
+                    makeIdempotencyKey('rental.maintenance.create'),
+                );
+            },
+        });
+    }
+
     const contractsSection = (
         <section className="space-y-4">
-            <div>
-                <h2 className="text-lg font-bold">قراردادهای اجاره</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                    سپرده مشتری بدهی است؛ درآمد اجاره، دیرکرد و خسارت هنگام ثبت
-                    بازگشت در دفترکل ثبت می‌شوند.
-                </p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h2 className="text-lg font-bold">قراردادهای اجاره</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        سپرده مشتری بدهی است؛ درآمد اجاره، دیرکرد و خسارت هنگام
+                        ثبت بازگشت در دفترکل ثبت می‌شوند.
+                    </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <a
+                        href={`${branchBase}/reports/overdue-contracts.csv`}
+                        download
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        گزارش قراردادهای معوق
+                    </a>
+                    <a
+                        href={`${branchBase}/reports/upcoming-returns.csv`}
+                        download
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        بازگشت‌های ۷ روز آینده
+                    </a>
+                    <a
+                        href={`${branchBase}/reports/contracts.csv?from=${localDate(-365)}&to=${localDate()}`}
+                        download
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        خروجی قراردادهای ۱۲ ماه اخیر
+                    </a>
+                    <a
+                        href={`${branchBase}/reports/utilization.csv?from=${localDate(-365)}&to=${localDate()}`}
+                        download
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        گزارش بهره‌برداری دارایی‌ها
+                    </a>
+                    <a
+                        href={`${branchBase}/reports/maintenance.csv?from=${localDate(-365)}&to=${localDate()}`}
+                        download
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        خروجی سرویس و بازرسی
+                    </a>
+                </div>
             </div>
             {visibleContracts.length === 0 ? (
                 <EmptyState
@@ -1772,8 +2570,8 @@ export default function RentalWorkspacePage(props: Props) {
                             contract={contract}
                             branchBase={branchBase}
                             accounts={financialAccounts}
-                            canManage={canManage}
-                            canManageFinance={canManageFinance}
+                            canViewFinance={canViewFinance}
+                            canManageFinance={canManage && canManageFinance}
                         />
                     ))}
                 </div>
@@ -1785,6 +2583,451 @@ export default function RentalWorkspacePage(props: Props) {
                         href={`${branchBase}/contracts`}
                     >
                         مشاهده همه قراردادها
+                    </Link>
+                )}
+        </section>
+    );
+
+    const calendarMonth = props.calendar?.month ?? localDate().slice(0, 7);
+    const calendarItems = props.calendar?.items ?? [];
+    const monthDate = new Date(`${calendarMonth}-01T12:00:00`);
+    const monthTitle = new Intl.DateTimeFormat('fa-IR', {
+        month: 'long',
+        year: 'numeric',
+    }).format(monthDate);
+    const calendarWeekdays: Record<'saturday' | 'sunday' | 'monday', string[]> =
+        {
+            saturday: [
+                'شنبه',
+                'یکشنبه',
+                'دوشنبه',
+                'سه‌شنبه',
+                'چهارشنبه',
+                'پنجشنبه',
+                'جمعه',
+            ],
+            sunday: [
+                'یکشنبه',
+                'دوشنبه',
+                'سه‌شنبه',
+                'چهارشنبه',
+                'پنجشنبه',
+                'جمعه',
+                'شنبه',
+            ],
+            monday: [
+                'دوشنبه',
+                'سه‌شنبه',
+                'چهارشنبه',
+                'پنجشنبه',
+                'جمعه',
+                'شنبه',
+                'یکشنبه',
+            ],
+        };
+    const startDayIndex =
+        rentalPreferences.calendarStartDay === 'saturday'
+            ? 6
+            : rentalPreferences.calendarStartDay === 'sunday'
+              ? 0
+              : 1;
+    const monthGrid = useMemo(() => {
+        const first = new Date(`${calendarMonth}-01T12:00:00`);
+        const firstOffset = (first.getDay() - startDayIndex + 7) % 7;
+        const gridStart = new Date(first);
+        gridStart.setDate(first.getDate() - firstOffset);
+
+        return Array.from({ length: 42 }, (_, index) => {
+            const date = new Date(gridStart);
+            date.setDate(gridStart.getDate() + index);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const key = `${year}-${month}-${day}`;
+
+            return {
+                key,
+                day: date.getDate(),
+                inMonth: key.startsWith(calendarMonth),
+            };
+        });
+    }, [calendarMonth, startDayIndex]);
+    function shiftCalendarMonth(offset: number): string {
+        const [year, month] = calendarMonth.split('-').map(Number);
+        const date = new Date(year, month - 1 + offset, 1);
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+    const calendarSection = (
+        <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 className="text-lg font-bold">تقویم رزرو و قرارداد</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        رزروهای تأییدشده و قراردادهای فعال که با این ماه
+                        هم‌پوشانی دارند.
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Link
+                        href={`${branchBase}/calendar?month=${shiftCalendarMonth(-1)}`}
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted"
+                    >
+                        ماه قبل
+                    </Link>
+                    <span className="min-w-28 text-center text-sm font-semibold">
+                        {monthTitle}
+                    </span>
+                    <Link
+                        href={`${branchBase}/calendar?month=${shiftCalendarMonth(1)}`}
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted"
+                    >
+                        ماه بعد
+                    </Link>
+                </div>
+            </div>
+            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border bg-border">
+                {calendarWeekdays[rentalPreferences.calendarStartDay].map(
+                    (day) => (
+                        <div
+                            key={day}
+                            className="bg-muted px-1 py-2 text-center text-[11px] font-semibold sm:text-xs"
+                        >
+                            {day}
+                        </div>
+                    ),
+                )}
+                {monthGrid.map((day) => {
+                    const dayItems = calendarItems.filter(
+                        (item) =>
+                            item.startDate <= day.key &&
+                            item.endDate >= day.key,
+                    );
+                    return (
+                        <div
+                            key={day.key}
+                            className={`min-h-24 bg-card p-1.5 sm:min-h-32 sm:p-2 ${day.inMonth ? '' : 'opacity-45'}`}
+                        >
+                            <p className="text-xs font-semibold tabular-nums">
+                                {day.day.toLocaleString('fa-IR')}
+                            </p>
+                            <div className="mt-1 space-y-1">
+                                {dayItems.slice(0, 3).map((item) => (
+                                    <div
+                                        key={`${item.type}-${item.id}`}
+                                        title={item.assetName ?? ''}
+                                        className={`rounded-md px-1.5 py-1 text-[10px] leading-4 sm:text-xs ${item.type === 'contract' ? 'bg-primary/10 text-primary' : item.type === 'maintenance' ? 'bg-destructive/10 text-destructive' : 'bg-muted text-foreground'}`}
+                                    >
+                                        <span className="block truncate font-medium">
+                                            {item.type === 'contract'
+                                                ? 'قرارداد'
+                                                : item.type === 'maintenance'
+                                                  ? 'تعمیر'
+                                                  : 'رزرو'}{' '}
+                                            · {item.title}
+                                        </span>
+                                        <span className="block truncate opacity-75">
+                                            {item.assetName ??
+                                                item.assetCode ??
+                                                'دارایی'}
+                                        </span>
+                                    </div>
+                                ))}
+                                {dayItems.length > 3 && (
+                                    <p className="text-[10px] text-muted-foreground">
+                                        +
+                                        {(dayItems.length - 3).toLocaleString(
+                                            'fa-IR',
+                                        )}{' '}
+                                        مورد دیگر
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+            {props.calendar?.truncated && (
+                <p
+                    role="status"
+                    className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground"
+                >
+                    بیش از ۵۰۰ مورد در این ماه وجود دارد؛ برای مشاهده کامل، بازه
+                    را به ماه‌های جداگانه محدود کنید.
+                </p>
+            )}
+            <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                <span>رزرو تأییدشده</span>
+                <span className="text-primary">قرارداد فعال</span>
+            </div>
+        </section>
+    );
+
+    const maintenanceSection = (
+        <section className="space-y-4">
+            <div>
+                <h2 className="text-lg font-bold">
+                    برنامه تعمیر و بازرسی دارایی‌ها
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    برنامه فعال، رزروهای هم‌پوشان را مسدود می‌کند. این بخش عملیاتی
+                    است و هزینه یا سند مالی ایجاد نمی‌کند.
+                </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <Metric
+                    title="برنامه‌ریزی‌شده"
+                    value={summary.scheduledMaintenance}
+                    icon={<CalendarDays className="size-4" />}
+                />
+                <Metric
+                    title="در حال انجام"
+                    value={summary.inProgressMaintenance}
+                    icon={<Wrench className="size-4" />}
+                />
+                <Metric
+                    title="در بازه جاری"
+                    value={summary.dueMaintenance}
+                    icon={<ClipboardList className="size-4" />}
+                    danger={summary.dueMaintenance > 0}
+                />
+                <Metric
+                    title="تکمیل‌شده در ۳۰ روز"
+                    value={summary.completedMaintenanceLast30Days}
+                    icon={<Package className="size-4" />}
+                />
+            </div>
+            {canManage && (
+                <form
+                    onSubmit={submitMaintenance}
+                    className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-3"
+                >
+                    <h3 className="font-semibold md:col-span-2 xl:col-span-3">
+                        ثبت برنامه بازرسی یا تعمیر
+                    </h3>
+                    <Field
+                        label="دارایی"
+                        htmlFor="rental-maintenance-asset"
+                        error={maintenanceForm.errors.rental_asset_id}
+                    >
+                        <select
+                            id="rental-maintenance-asset"
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            value={maintenanceForm.data.rental_asset_id}
+                            onChange={(event) =>
+                                maintenanceForm.setData(
+                                    'rental_asset_id',
+                                    event.target.value,
+                                )
+                            }
+                            required
+                        >
+                            <option value="">انتخاب دارایی</option>
+                            {assets
+                                .filter((asset) => asset.status !== 'retired')
+                                .map((asset) => (
+                                    <option key={asset.id} value={asset.id}>
+                                        {asset.assetCode} · {asset.name}
+                                    </option>
+                                ))}
+                        </select>
+                    </Field>
+                    <Field
+                        label="نوع کار"
+                        htmlFor="rental-maintenance-type-new"
+                        error={maintenanceForm.errors.maintenance_type}
+                    >
+                        <select
+                            id="rental-maintenance-type-new"
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            value={maintenanceForm.data.maintenance_type}
+                            onChange={(event) =>
+                                maintenanceForm.setData(
+                                    'maintenance_type',
+                                    event.target.value as MaintenanceType,
+                                )
+                            }
+                        >
+                            <option value="inspection">بازرسی</option>
+                            <option value="preventive">سرویس پیشگیرانه</option>
+                            <option value="repair">تعمیر</option>
+                        </select>
+                    </Field>
+                    <Field
+                        label="عنوان برنامه"
+                        htmlFor="rental-maintenance-title-new"
+                        error={maintenanceForm.errors.title}
+                    >
+                        <Input
+                            id="rental-maintenance-title-new"
+                            value={maintenanceForm.data.title}
+                            onChange={(event) =>
+                                maintenanceForm.setData(
+                                    'title',
+                                    event.target.value,
+                                )
+                            }
+                            maxLength={160}
+                            required
+                        />
+                    </Field>
+                    <Field
+                        label="اولویت"
+                        htmlFor="rental-maintenance-priority-new"
+                        error={maintenanceForm.errors.priority}
+                    >
+                        <select
+                            id="rental-maintenance-priority-new"
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            value={maintenanceForm.data.priority}
+                            onChange={(event) =>
+                                maintenanceForm.setData(
+                                    'priority',
+                                    event.target.value as
+                                        | 'low'
+                                        | 'normal'
+                                        | 'high',
+                                )
+                            }
+                        >
+                            <option value="low">پایین</option>
+                            <option value="normal">عادی</option>
+                            <option value="high">بالا</option>
+                        </select>
+                    </Field>
+                    <Field
+                        label="شروع بازه"
+                        htmlFor="rental-maintenance-start-new"
+                        error={maintenanceForm.errors.starts_on}
+                    >
+                        <Input
+                            id="rental-maintenance-start-new"
+                            type="date"
+                            dir="ltr"
+                            value={maintenanceForm.data.starts_on}
+                            onChange={(event) =>
+                                maintenanceForm.setData(
+                                    'starts_on',
+                                    event.target.value,
+                                )
+                            }
+                            required
+                        />
+                    </Field>
+                    <Field
+                        label="پایان بازه"
+                        htmlFor="rental-maintenance-end-new"
+                        error={maintenanceForm.errors.ends_on}
+                    >
+                        <Input
+                            id="rental-maintenance-end-new"
+                            type="date"
+                            dir="ltr"
+                            value={maintenanceForm.data.ends_on}
+                            onChange={(event) =>
+                                maintenanceForm.setData(
+                                    'ends_on',
+                                    event.target.value,
+                                )
+                            }
+                            required
+                        />
+                    </Field>
+                    <Field
+                        label="سلامت پیش از کار"
+                        htmlFor="rental-maintenance-condition-new"
+                        error={maintenanceForm.errors.condition_before}
+                    >
+                        <select
+                            id="rental-maintenance-condition-new"
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            value={maintenanceForm.data.condition_before}
+                            onChange={(event) =>
+                                maintenanceForm.setData(
+                                    'condition_before',
+                                    event.target.value,
+                                )
+                            }
+                        >
+                            <option value="good">سالم</option>
+                            <option value="fair">کارکرده</option>
+                            <option value="damaged">آسیب‌دیده</option>
+                            <option value="maintenance">نیازمند تعمیر</option>
+                        </select>
+                    </Field>
+                    <Field
+                        label="مرجع خارجی"
+                        htmlFor="rental-maintenance-reference-new"
+                        error={maintenanceForm.errors.external_reference}
+                    >
+                        <Input
+                            id="rental-maintenance-reference-new"
+                            value={maintenanceForm.data.external_reference}
+                            onChange={(event) =>
+                                maintenanceForm.setData(
+                                    'external_reference',
+                                    event.target.value,
+                                )
+                            }
+                            maxLength={120}
+                        />
+                    </Field>
+                    <Field
+                        label="یادداشت"
+                        htmlFor="rental-maintenance-notes-new"
+                        error={maintenanceForm.errors.notes}
+                    >
+                        <Input
+                            id="rental-maintenance-notes-new"
+                            value={maintenanceForm.data.notes}
+                            onChange={(event) =>
+                                maintenanceForm.setData(
+                                    'notes',
+                                    event.target.value,
+                                )
+                            }
+                            maxLength={2000}
+                        />
+                    </Field>
+                    <div className="flex items-end md:col-span-2 xl:col-span-3">
+                        <Button
+                            type="submit"
+                            disabled={
+                                maintenanceForm.processing ||
+                                assets.every(
+                                    (asset) => asset.status === 'retired',
+                                )
+                            }
+                        >
+                            ثبت برنامه
+                        </Button>
+                    </div>
+                </form>
+            )}
+            {visibleMaintenanceRecords.length === 0 ? (
+                <EmptyState
+                    title="برنامه تعمیر یا بازرسی ثبت نشده است."
+                    detail="برای کنترل دوره‌ای و سوابق خدمات، اولین برنامه را برای یک دارایی ثبت کنید."
+                />
+            ) : (
+                <div className="grid gap-3 xl:grid-cols-2">
+                    {visibleMaintenanceRecords.map((record) => (
+                        <MaintenanceCard
+                            key={record.id}
+                            record={record}
+                            branchBase={branchBase}
+                            canManage={canManage}
+                        />
+                    ))}
+                </div>
+            )}
+            {pageMode !== 'maintenance' &&
+                maintenanceRecords.length >
+                    visibleMaintenanceRecords.length && (
+                    <Link
+                        className="inline-flex text-sm font-semibold text-primary hover:underline"
+                        href={`${branchBase}/maintenance`}
+                    >
+                        مشاهده همه برنامه‌ها
                     </Link>
                 )}
         </section>
@@ -1837,7 +3080,7 @@ export default function RentalWorkspacePage(props: Props) {
             </nav>
 
             {(pageMode === 'overview' || pageMode === 'assets') && (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
                     <Metric
                         title="کل دارایی‌ها"
                         value={summary.assets}
@@ -1864,25 +3107,33 @@ export default function RentalWorkspacePage(props: Props) {
                         icon={<Wrench className="size-4" />}
                         danger={summary.overdueContracts > 0}
                     />
+                    <Metric
+                        title="موعد بازگشت تا ۷ روز"
+                        value={summary.upcomingReturns}
+                        icon={<CalendarDays className="size-4" />}
+                        danger={summary.upcomingReturns > 0}
+                    />
                 </div>
             )}
 
             {pageMode === 'overview' && (
                 <div className="grid gap-3 md:grid-cols-2">
-                    <div className="rounded-2xl border bg-card p-4">
-                        <p className="text-sm text-muted-foreground">
-                            مانده دریافتنی قراردادهای اجاره
-                        </p>
-                        <p
-                            className="mt-2 text-2xl font-bold tabular-nums"
-                            dir="ltr"
-                        >
-                            {formatCurrencyAmount(
-                                summary.outstandingAmount,
-                                currency,
-                            )}
-                        </p>
-                    </div>
+                    {canViewFinance && (
+                        <div className="rounded-2xl border bg-card p-4">
+                            <p className="text-sm text-muted-foreground">
+                                مانده دریافتنی قراردادهای اجاره
+                            </p>
+                            <p
+                                className="mt-2 text-2xl font-bold tabular-nums"
+                                dir="ltr"
+                            >
+                                {formatCurrencyAmount(
+                                    summary.outstandingAmount ?? '0',
+                                    currency,
+                                )}
+                            </p>
+                        </div>
+                    )}
                     <div className="rounded-2xl border bg-card p-4">
                         <div className="flex items-center gap-2 font-semibold">
                             <CreditCard className="size-4 text-muted-foreground" />
@@ -1891,7 +3142,7 @@ export default function RentalWorkspacePage(props: Props) {
                         <p className="mt-2 text-sm text-muted-foreground">
                             {canManageFinance
                                 ? 'دسترسی ثبت دریافت سپرده، سند درآمد، استرداد و دریافت مانده فعال است.'
-                                : 'برای ثبت اسناد سپرده و تسویه، مجوز مدیریت مالی لازم است.'}
+                                : 'برای مشاهده مبالغ و ثبت اسناد سپرده و تسویه، مجوز مالی لازم است.'}
                         </p>
                     </div>
                 </div>
@@ -1899,6 +3150,8 @@ export default function RentalWorkspacePage(props: Props) {
 
             {(pageMode === 'overview' || pageMode === 'assets') &&
                 assetsSection}
+            {pageMode === 'maintenance' && maintenanceSection}
+            {pageMode === 'calendar' && calendarSection}
             {(pageMode === 'overview' || pageMode === 'bookings') &&
                 bookingsSection}
             {(pageMode === 'overview' || pageMode === 'contracts') &&

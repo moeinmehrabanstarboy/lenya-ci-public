@@ -69,16 +69,14 @@ class DocsController extends Controller
             ->where('session_fingerprint', $this->sessionFingerprint($request))
             ->value('helpful');
         $article['feedback'] = $feedback === null ? null : ((bool) $feedback ? 'yes' : 'no');
-        $allArticles = $this->catalog->articles();
-        $position = array_search($slug, array_column($allArticles, 'slug'), true);
+        $navigation = $this->catalog->adjacent($slug);
 
         return Inertia::render('docs/show', [
             'categories' => $this->catalog->categories(),
-            'articles' => $allArticles,
             'article' => $article,
             'relatedArticles' => $this->catalog->related($slug),
-            'previousArticle' => $position !== false && $position > 0 ? $allArticles[$position - 1] : null,
-            'nextArticle' => $position !== false && isset($allArticles[$position + 1]) ? $allArticles[$position + 1] : null,
+            'previousArticle' => $navigation['previousArticle'],
+            'nextArticle' => $navigation['nextArticle'],
         ]);
     }
 }
