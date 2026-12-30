@@ -1256,7 +1256,7 @@ void test('purchase receipt preserves GS1 lot and serial metadata as immutable m
         /writeReceiptDraft\(\s*traceabilityKindKey,\s*nextTraceabilityKind,?\s*\)/,
     );
     assert.match(
-        scannerApply,
+        operationsPage,
         /\.\.\.\(traceability\.length >\s*0\s*\?\s*\{\s*traceability,\s*\}\s*:\s*\{\}\)/,
     );
     assert.match(
