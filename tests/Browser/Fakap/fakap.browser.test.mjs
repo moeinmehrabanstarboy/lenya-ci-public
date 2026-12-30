@@ -262,7 +262,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         const expandedWidth = await sidebar.evaluate(
             (element) => element.getBoundingClientRect().width,
         );
-        await page.getByRole('button', { name: 'جمع‌کردن ناوبری' }).click();
+        await page.getByRole('button', { name: 'جمع‌کردن سایدبار' }).click();
         await page
             .locator('.lenya-workspace-shell.is-sidebar-collapsed')
             .waitFor();
