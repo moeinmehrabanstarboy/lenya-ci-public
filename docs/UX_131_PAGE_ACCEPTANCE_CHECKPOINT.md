@@ -461,3 +461,20 @@ NaN
 - Full Tests workflow 52677958011 on the same app/test SHA is still running at this checkpoint, with SQLite PHPUnit and Assistant4 browser validation active; no failed steps reported yet.
 - Manual human work remains: screen-reader acceptance, full keyboard journeys after the first six Tab stops/page, visual focus indication, and real authenticated authorization isolation for user/role/workspace/branch combinations. Automated route middleware validation does not replace these manual checks.
 - NEXT: capture the final full Tests result, review any failure artifact if a job fails, and update the main Checkpoint. No branch merges; main remains untouched.
+
+
+## Cross-database validation update — MySQL 8.4 passed — 2026-12-30
+
+- MySQL 8.4 workflow_dispatch 52677960948 on validated application/test code snapshot 04f032aa1916072798bfb765282e0bad13ab4fcc completed success, all 11 steps:
+  - MySQL 8.4 initialized and application setup succeeded.
+  - All migrations succeeded.
+  - Complete Laravel test suite against MySQL 8.4 succeeded.
+  - Latest migration rollback/reapply succeeded.
+  - Containers and checkout cleanup succeeded.
+- Compared 04f032 test code snapshot to current branch at the time of this update: only the UX and general Checkpoint Markdown documents differ; application and test source are unchanged.
+- Tests workflow_dispatch 52677958011 on the same code snapshot is still active, with no job failures:
+  - Assistant4-browser job 163027929136 is running the real Assistant4 browser/Axe acceptance after Vite and Laravel API setup completed.
+  - Quality job 163027930116 is executing the full SQLite PHPUnit suite after all setup and route inventory generation steps passed.
+  - Qwen/Piper live smoke jobs were skipped because this was a workflow_dispatch run. Separate previously successful live smoke evidence remains in the general Checkpoint.
+- The strict 131-page run itself is green: UX131 run 52677870185 and artifact 18210717315 remain the acceptance source for mount, Axe, keyboard, accessible names, route context, responsive, error, and blocked-request totals.
+- NEXT: record completion of Tests run 52677958011, including SQLite PHPUnit, Assistant4 browser/Axe, static checks, frontend contracts, build, and any migration/loyalty regressions; leave manual screen-reader and real authenticated permission checks separate.
