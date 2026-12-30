@@ -8,6 +8,7 @@ on:
             - 'resources/js/**'
             - 'resources/css/**'
             - 'tests/Frontend/**'
+            - 'tests/Browser/UX131/**'
             - 'vite.config.ts'
             - 'package.json'
             - 'package-lock.json'
@@ -86,6 +87,7 @@ jobs:
                   tests/Frontend/DesignSystem/lenya-design-system.test.mjs
                   tests/Frontend/DesignSystem/theme-palette.test.mjs
                   tests/Frontend/DesignSystem/ui-page-inventory.test.mjs
+                  tests/Browser/UX131/ux131.browser.test.mjs
                   scripts/qa/export-ux131-page-fixtures.mjs
                   LENYA_UX_FORMAT_FILES
                       } | sort -u
