@@ -701,4 +701,14 @@ await test('Growth follow-up reminder metadata uses explicit accessible theme ut
         2,
     );
     assert.doesNotMatch(leadsPage, /lenya-growth-reminder-secondary/);
+    assert.doesNotMatch(
+        leadsPage,
+        /reminder\.read_at\s*\?\s*'opacity-70'/,
+        'Read-state styling must not dim reminder text below WCAG contrast.',
+    );
+    assert.match(
+        leadsPage,
+        /reminder\.read_at\s*\?\s*'border-slate-200 bg-slate-50 dark:border-neutral-700 dark:bg-neutral-900\/60'/,
+        'Read reminders should use a subtle surface rather than ancestor opacity.',
+    );
 });
