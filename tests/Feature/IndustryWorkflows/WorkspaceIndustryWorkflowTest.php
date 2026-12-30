@@ -16,6 +16,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
@@ -5252,6 +5253,119 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertDatabaseCount('industry_workflow_items', 1);
         $this->assertDatabaseCount('industry_workflow_events', 1);
+    }
+
+    public function test_custom_workspace_roles_authorize_industry_workflow_service_with_branch_scope(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        app(CurrentTenant::class)->set($tenant);
+
+        $roles = app(ManageWorkspaceRoles::class);
+        $roles->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'مدیر گردش‌کار شعبه',
+            ['industry_workflows.view', 'industry_workflows.manage'],
+        );
+        $roles->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'مشاهده‌گر گردش‌کار شعبه',
+            ['industry_workflows.view'],
+        );
+
+        $managerRole = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'مدیر گردش‌کار شعبه')
+            ->first();
+        $readerRole = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'مشاهده‌گر گردش‌کار شعبه')
+            ->first();
+
+        $this->assertNotNull($managerRole);
+        $this->assertNotNull($readerRole);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), [
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $managerRole->role_key,
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), [
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $readerRole->role_key,
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $reader->getKey(),
+            'employee',
+        );
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از دسترسی نقش سفارشی',
+            'code' => 'CUSTOM-ROLE-OTHER',
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $item = $service->create(
+            $workspace,
+            $branch,
+            $manager,
+            $this->autoServiceCaseData('industry-workflow.custom-role-manager.0001'),
+        );
+
+        $managerPage = $service->pageData($workspace, $branch, $manager);
+        $this->assertTrue($managerPage['canManage']);
+        $this->assertCount(1, $managerPage['items']);
+        $this->assertSame((int) $item->getKey(), (int) $managerPage['items'][0]['id']);
+
+        $readerPage = $service->pageData($workspace, $branch, $reader);
+        $this->assertFalse($readerPage['canManage']);
+        $this->assertCount(1, $readerPage['items']);
+
+        try {
+            $service->create(
+                $workspace,
+                $branch,
+                $reader,
+                $this->autoServiceCaseData('industry-workflow.custom-role-reader.denied.0001'),
+            );
+            $this->fail('A custom role with view-only grants must not create industry workflow records.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('industry_workflow_items', 1);
+            $this->assertDatabaseCount('industry_workflow_events', 1);
+        }
+
+        try {
+            $service->pageData($workspace, $otherBranch, $manager);
+            $this->fail('A custom role with branch membership must not read another branch.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('industry_workflow_items', 1);
+            $this->assertDatabaseCount('industry_workflow_events', 1);
+        }
     }
 
     public function test_workspace_member_without_active_branch_membership_cannot_read_workflow(): void

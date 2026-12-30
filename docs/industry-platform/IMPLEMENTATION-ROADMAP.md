@@ -131,7 +131,7 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Restrict customer phone/contact, notes and maintenance references to `rental.manage`.
 - [x] Enforce `finance.manage` at the service boundary for priced asset create/update, booking snapshots, handover, return/settlement, refund and balance receipt.
 - [x] Keep operational asset updates without price changes, booking cancellation and maintenance/inspection under `rental.manage`.
-- [ ] Verify custom-role regression tests, exact-head SQLite/MySQL/Pint/frontend/security CI and owner WAMP browser acceptance.
+- [x] Add an integration regression proving Workspace custom-role grants are enforced by the Industry Workflow domain service and remain branch scoped (`test_custom_workspace_roles_authorize_industry_workflow_service_with_branch_scope`). Exact-head CI and owner WAMP browser acceptance remain pending.
 
 
 ## Rental document and export increment — 2026-12-21

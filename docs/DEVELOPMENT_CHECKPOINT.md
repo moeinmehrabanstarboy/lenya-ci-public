@@ -4370,3 +4370,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Parent exact-head evidence: Security Audit succeeded on `fb70c012acb3af421409cec28e704faa21893454`; Industry Validation on `a08773bab794caa79148cee16e5a0005016c9e8d` had Static/Frontend/OpenAPI/Build SUCCESS and Industry SQLite SUCCESS, with its MySQL 8.4 job still running; Operations MySQL on `fb70c012acb3af421409cec28e704faa21893454` was running migrations. These are parent/interim results and do not validate this new commit.
 - New exact-head CI is required for the additional return-retry regression and the PHPDoc cleanup. No local PHP/PHPUnit/MySQL/WAMP/browser result is claimed.
 - Governance: `feature/lenya-industry-pack-platform` only; no changes to `development` or `main`; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## Industry Workflow custom-role integration regression — 2026-12-30
+
+- Added `test_custom_workspace_roles_authorize_industry_workflow_service_with_branch_scope` to exercise custom Workspace role grants through the real Industry Workflow service, not only through the generic permission resolver.
+- The test creates a branch-scoped custom manager with `industry_workflows.view/manage` and a custom reader with only `industry_workflows.view`; it verifies manager create/read, reader read-only denial, and denial when the manager tries to access a different branch without assignment.
+- Updated the Industry Acceptance Matrix and Implementation Roadmap. This closes the custom-role test-source gap identified in the roadmap; execution remains pending on the new exact HEAD.
+- No production behavior, schema, permission catalog or role assignment semantics changed.
+- Parent exact-head CI for `e2f26c170023ce8cbe015a2f09d890ecbb674d98` was still running when this test was added; the new commit requires its own Static/SQLite/MySQL/Full tests/Security checks. No unrun test is represented as passing.
+- Governance: `feature/lenya-industry-pack-platform` only; `development` and `main` unchanged; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
