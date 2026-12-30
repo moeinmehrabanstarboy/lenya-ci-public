@@ -140,6 +140,38 @@ void test('the complete dashboard chrome has translated messages for every suppo
     }
 });
 
+void test('dashboard exposes account-pinned operations and navigation progress', () => {
+    assert.match(dashboard, /navigation\?: NavigationShortcutPreferences/);
+    assert.match(dashboard, /pinnedHrefs=\{uxPreferences\?\.navigation\?\.pinned \?\? \[\]\}/);
+    assert.match(dashboard, /const pinnedItems = pinnedHrefs/);
+    assert.match(dashboard, /aria-labelledby="dashboard-pinned-operations-title"/);
+    assert.match(dashboard, /dashboard\.pinned\.title/);
+    assert.match(dashboard, /dashboard\.pinned\.description/);
+    assert.match(dashboard, /dashboard\.pinned\.manage/);
+    assert.match(dashboard, /onStart=\{\(\) => \{/);
+    assert.match(dashboard, /recordNavigationShortcutUse\(item\.href\)/);
+    assert.match(dashboard, /LoaderCircle[\s\S]{0,100}animate-spin/);
+    assert.match(dashboard, /aria-busy=\{navigating\}/);
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        for (const key of [
+            'dashboard.pinned.title',
+            'dashboard.pinned.description',
+            'dashboard.pinned.manage',
+        ]) {
+            assert.ok(dictionary.includes(`'${key}':`), `${language} is missing ${key}`);
+        }
+        assert.ok(dictionary.includes("'featureDiscovery.navigating':"));
+    }
+});
+
 void test('dashboard uses the selected locale for labels, direction, numbers, search and dates', () => {
     assert.match(dashboard, /locale: localePreference/);
     assert.match(
