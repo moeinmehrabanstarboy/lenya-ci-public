@@ -638,6 +638,145 @@ class BranchOperationTransferTest extends TestCase
             ->count());
     }
 
+
+
+    public function test_transfer_dispatch_rejects_a_lot_that_was_consumed_after_draft_and_rolls_back(): void
+    {
+        [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
+        $operations = app(SharedOperationsService::class);
+        $product = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'branch-stale-lot-product',
+            'sku' => 'BRANCH-STALE-LOT',
+            'name' => 'کالای دارای انتخاب بچ منقضی در پیش‌نویس',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => '036000291452',
+        ]);
+        $sourceWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-STALE-LOT-SOURCE',
+            'name' => 'انبار مبدأ انتخاب منقضی',
+            'branch_id' => $source->getKey(),
+        ]);
+        $destinationWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-STALE-LOT-DEST',
+            'name' => 'انبار مقصد انتخاب منقضی',
+            'branch_id' => $destination->getKey(),
+        ]);
+        $supplier = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده بچ‌های هم‌زمان',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrder = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplier,
+            'warehouse_id' => $sourceWarehouse,
+            'currency' => 'IRR',
+            'idempotency_key' => 'branch-stale-lot-po',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '4.0000',
+                'unit_price' => '1000.0000',
+            ]],
+        ]);
+        $purchaseItem = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrder)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrder, $owner, [
+            'idempotency_key' => 'branch-stale-lot-receipt',
+            'items' => [[
+                'order_item_id' => $purchaseItem,
+                'quantity' => '4.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-SELECTED-STALE(17)280229',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-REMAINING-AVAILABLE(17)290101',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $transferService = app(BranchOperationTransferService::class);
+        $createSelectedLotDraft = function (string $idempotencyKey) use (
+            $transferService,
+            $destination,
+            $product,
+            $sourceWarehouse,
+            $destinationWarehouse,
+            $source,
+            $owner,
+        ): int {
+            $data = $this->transferData(
+                $destination,
+                $product,
+                $sourceWarehouse,
+                $destinationWarehouse,
+                '2.0000',
+            );
+            $data['idempotency_key'] = $idempotencyKey;
+            $data['items'][0]['traceability'] = [[
+                'raw_value' => '(01)00036000291452(10)LOT-SELECTED-STALE(17)280229',
+                'quantity' => '2.0000',
+                'format' => 'GS1-128',
+            ]];
+
+            return $transferService->createDraft($source, $owner, $data);
+        };
+
+        $staleTransferId = $createSelectedLotDraft('branch-stale-lot-transfer-a');
+        $winningTransferId = $createSelectedLotDraft('branch-stale-lot-transfer-b');
+
+        foreach ([$staleTransferId, $winningTransferId] as $transferId) {
+            $transferService->request($source, $owner, $transferId);
+            $transferService->approve($destination, $admin, $transferId);
+        }
+
+        $transferService->ship($source, $owner, $winningTransferId);
+
+        $staleItemId = (int) DB::table('branch_operation_transfer_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('transfer_id', $staleTransferId)
+            ->value('id');
+        $staleMovementKey = 'branch-transfer-'.$staleTransferId.'-item-'.$staleItemId;
+
+        try {
+            $transferService->ship($source, $owner, $staleTransferId);
+            $this->fail('A draft must not ship a selected lot after that lot has moved out of its source warehouse.');
+        } catch (ValidationException) {
+            $this->assertDatabaseHas('branch_operation_transfers', [
+                'id' => $staleTransferId,
+                'status' => 'approved',
+            ]);
+        }
+
+        $winningTransitWarehouseId = (int) DB::table('branch_operation_transfers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $winningTransferId)
+            ->value('transit_warehouse_id');
+
+        $this->assertGreaterThan(0, $winningTransitWarehouseId);
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '2.0000');
+        $this->assertStock($tenant, $workspace, $product, $winningTransitWarehouseId, '2.0000');
+        $this->assertStock($tenant, $workspace, $product, $destinationWarehouse, '0.0000');
+        $this->assertDatabaseMissing('operations_inventory_movements', [
+            'idempotency_key' => $staleMovementKey.'-source-out',
+        ]);
+        $this->assertDatabaseMissing('operations_inventory_movements', [
+            'idempotency_key' => $staleMovementKey.'-transit-in',
+        ]);
+        $this->assertDatabaseCount('operations_warehouses', 3);
+    }
+
     public function test_branch_receipt_keeps_each_item_bound_to_its_own_shipped_lots(): void
     {
         [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
