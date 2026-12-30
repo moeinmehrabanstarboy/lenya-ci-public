@@ -2,6 +2,9 @@
 
 namespace App\Services\FixedAssets;
 
+use App\Models\FixedAssetStocktake;
+use App\Models\FixedAssetStocktakeEvent;
+use App\Models\FixedAssetStocktakeItem;
 use App\Models\Branch;
 use App\Models\FixedAsset;
 use App\Models\FixedAssetEvent;
@@ -449,4 +452,668 @@ final class WorkspaceFixedAssetService
 
         return DecimalAmount::format($amount);
     }
+
+    public function verify(Workspace $workspace, FixedAsset $asset, User $actor, array $data): FixedAsset
+    {
+        return DB::transaction(function () use ($workspace, $asset, $actor, $data): FixedAsset {
+            [$tenant, $lockedWorkspace] = $this->lockWorkspace($workspace, $actor);
+            $lockedAsset = $this->lockAsset($lockedWorkspace, $tenant, $asset);
+            $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, $this->intOrNull($lockedAsset->branch_id));
+
+            if ($lockedAsset->status === 'disposed') {
+                throw ValidationException::withMessages([
+                    'verification_status' => 'دارایی اسقاط‌شده در شمارش دارایی‌های فعال قابل تأیید نیست.',
+                ]);
+            }
+
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedAsset->revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'اطلاعات دارایی هم‌زمان تغییر کرده است؛ صفحه را تازه‌سازی و دوباره بررسی کنید.',
+                ]);
+            }
+
+            $result = (string) ($data['verification_status'] ?? '');
+            if (! in_array($result, ['found', 'missing'], true)) {
+                throw ValidationException::withMessages([
+                    'verification_status' => 'نتیجه شمارش معتبر نیست.',
+                ]);
+            }
+
+            $condition = $result === 'found' ? (string) ($data['observed_condition'] ?? '') : null;
+            if ($result === 'found' && ! in_array($condition, ['good', 'fair', 'damaged', 'maintenance'], true)) {
+                throw ValidationException::withMessages([
+                    'observed_condition' => 'وضعیت مشاهده‌شده دارایی معتبر نیست.',
+                ]);
+            }
+
+            $custodianId = $result === 'found'
+                ? $this->nullableId($data['observed_custodian_user_id'] ?? null)
+                : null;
+            $this->assertCustodianAllowed(
+                $lockedWorkspace,
+                $tenant,
+                $custodianId,
+                $this->intOrNull($lockedAsset->branch_id),
+                $actor,
+            );
+
+            $observedLocation = $result === 'found'
+                ? $this->nullableText($data['observed_location'] ?? null)
+                : null;
+            $note = $this->nullableText($data['note'] ?? null);
+            $verifiedAt = now();
+
+            $lockedAsset->forceFill([
+                'last_verified_at' => $verifiedAt,
+                'last_verified_by' => $actor->getKey(),
+                'last_verification_status' => $result,
+                'last_verification_condition' => $condition,
+                'last_verification_location' => $observedLocation,
+                'last_verification_custodian_user_id' => $custodianId,
+                'last_verification_note' => $note,
+                'revision' => (int) $lockedAsset->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $lockedAsset,
+                $actor,
+                'physical_verification',
+                $lockedAsset->status,
+                $lockedAsset->status,
+                [
+                    'verification_status' => $result,
+                    'observed_condition' => $condition,
+                    'observed_location' => $observedLocation,
+                    'observed_custodian_user_id' => $custodianId,
+                    'note' => $note,
+                    'verified_at' => $verifiedAt->toIso8601String(),
+                ],
+            );
+
+            return $lockedAsset->refresh();
+        });
+    }
+
+
+
+    public function createStocktake(Workspace $workspace, User $actor, array $data): FixedAssetStocktake
+    {
+        return DB::transaction(function () use ($workspace, $actor, $data): FixedAssetStocktake {
+            [$tenant, $lockedWorkspace] = $this->lockWorkspace($workspace, $actor);
+            $branchId = $this->nullableId($data['branch_id'] ?? null);
+
+            if ($branchId === null) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'انتخاب شعبه برای شروع شمارش الزامی است.',
+                ]);
+            }
+
+            $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, $branchId);
+            $branch = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'active')
+                ->whereKey($branchId)
+                ->firstOrFail();
+
+            $assets = FixedAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('status', '!=', 'disposed')
+                ->orderBy('id')
+                ->limit(5001)
+                ->lockForUpdate()
+                ->get(['id', 'asset_code', 'name', 'status']);
+
+            if ($assets->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'در این شعبه دارایی فعالی برای شمارش وجود ندارد.',
+                ]);
+            }
+
+            if ($assets->count() > 5000) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'تعداد دارایی‌های شعبه بیش از سقف ۵۰۰۰ قلم برای یک جلسه شمارش است.',
+                ]);
+            }
+
+            $title = trim((string) ($data['title'] ?? ''));
+            if ($title === '') {
+                throw ValidationException::withMessages(['title' => 'عنوان جلسه شمارش الزامی است.']);
+            }
+
+            $startedAt = now();
+            $stocktake = FixedAssetStocktake::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'created_by' => $actor->getKey(),
+                'title' => $title,
+                'status' => 'in_progress',
+                'asset_count' => $assets->count(),
+                'counted_count' => 0,
+                'found_count' => 0,
+                'missing_count' => 0,
+                'revision' => 1,
+                'started_at' => $startedAt,
+                'notes' => $this->nullableText($data['notes'] ?? null),
+            ]);
+
+            $rows = $assets->map(static fn (FixedAsset $asset): array => [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'stocktake_id' => $stocktake->getKey(),
+                'fixed_asset_id' => $asset->getKey(),
+                'asset_code_snapshot' => $asset->asset_code,
+                'asset_name_snapshot' => $asset->name,
+                'recorded_status_snapshot' => $asset->status,
+                'result' => 'pending',
+                'revision' => 1,
+                'created_at' => $startedAt,
+                'updated_at' => $startedAt,
+            ])->all();
+
+            foreach (array_chunk($rows, 500) as $chunk) {
+                DB::table('fixed_asset_stocktake_items')->insert($chunk);
+            }
+
+            $this->recordStocktakeEvent($stocktake, $actor, 'created', [
+                'branch_id' => (int) $branch->getKey(),
+                'asset_count' => $assets->count(),
+                'title' => $title,
+            ]);
+
+            return $stocktake->refresh();
+        });
+    }
+
+    /**
+     * Count or recount one item in an active stocktake. Same-key retries are
+     * idempotent; stale revisions and records moved out of the stocktake branch
+     * are rejected. The underlying asset's status and accounting value are untouched.
+     *
+     * @param  array<string, mixed>  $data
+     */
+
+
+    public function recordStocktakeItem(
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        FixedAssetStocktakeItem $item,
+        User $actor,
+        array $data,
+    ): FixedAssetStocktakeItem {
+        return DB::transaction(function () use ($workspace, $stocktake, $item, $actor, $data): FixedAssetStocktakeItem {
+            [$tenant, $lockedWorkspace] = $this->lockWorkspace($workspace, $actor);
+            $lockedSession = FixedAssetStocktake::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($stocktake->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedSession->status !== 'in_progress') {
+                throw ValidationException::withMessages([
+                    'stocktake' => 'فقط جلسه شمارش در حال انجام قابل ویرایش است.',
+                ]);
+            }
+
+            $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, (int) $lockedSession->branch_id);
+            $lockedItem = FixedAssetStocktakeItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('stocktake_id', $lockedSession->getKey())
+                ->whereKey($item->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $result = (string) ($data['result'] ?? '');
+            if (! in_array($result, ['found', 'missing'], true)) {
+                throw ValidationException::withMessages(['result' => 'نتیجه شمارش معتبر نیست.']);
+            }
+
+            $condition = $result === 'found' ? (string) ($data['observed_condition'] ?? '') : null;
+            if ($result === 'found' && ! in_array($condition, ['good', 'fair', 'damaged', 'maintenance'], true)) {
+                throw ValidationException::withMessages(['observed_condition' => 'وضعیت مشاهده‌شده معتبر نیست.']);
+            }
+
+            $custodianId = $result === 'found'
+                ? $this->nullableId($data['observed_custodian_user_id'] ?? null)
+                : null;
+            $location = $result === 'found' ? $this->nullableText($data['observed_location'] ?? null) : null;
+            $note = $this->nullableText($data['notes'] ?? null);
+            $requestPayload = [
+                'item_id' => (int) $lockedItem->getKey(),
+                'result' => $result,
+                'observed_condition' => $condition,
+                'observed_custodian_user_id' => $custodianId,
+                'observed_location' => $location,
+                'notes' => $note,
+            ];
+            $requestHash = hash('sha256', json_encode(
+                $requestPayload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            ));
+            $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'کلید تکرار درخواست معتبر نیست.']);
+            }
+            $eventKey = hash('sha256', implode('|', [
+                $tenant->getKey(),
+                $lockedWorkspace->getKey(),
+                $lockedSession->getKey(),
+                $lockedItem->getKey(),
+                $clientKey,
+            ]));
+
+            $existingEvent = FixedAssetStocktakeEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $eventKey)
+                ->first();
+
+            if ($existingEvent) {
+                $existingPayload = $existingEvent->payload ?? [];
+                if ((int) ($existingPayload['item_id'] ?? 0) !== (int) $lockedItem->getKey()
+                    || ! hash_equals((string) ($existingPayload['request_hash'] ?? ''), $requestHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای محتوای متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return $lockedItem->refresh();
+            }
+
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedItem->revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'این قلم هم‌زمان شمارش شده است؛ فهرست را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $asset = FixedAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($lockedItem->fixed_asset_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $asset->branch_id !== (int) $lockedSession->branch_id || $asset->status === 'disposed') {
+                throw ValidationException::withMessages([
+                    'item' => 'دارایی پس از شروع شمارش جابه‌جا یا اسقاط شده است؛ جلسه را برای بررسی مدیر موجودی متوقف کنید.',
+                ]);
+            }
+
+            $this->assertCustodianAllowed(
+                $lockedWorkspace,
+                $tenant,
+                $custodianId,
+                (int) $lockedSession->branch_id,
+                $actor,
+            );
+
+            $requiresReview = $result === 'missing' || in_array($condition, ['damaged', 'maintenance'], true);
+            $countedAt = now();
+            $lockedItem->forceFill([
+                'result' => $result,
+                'resolution_status' => $requiresReview ? 'open' : 'not_required',
+                'resolution_action' => null,
+                'resolution_reference' => null,
+                'resolution_note' => null,
+                'resolution_revision' => (int) $lockedItem->resolution_revision + 1,
+                'resolved_by' => null,
+                'resolved_at' => null,
+                'observed_condition' => $condition,
+                'observed_location' => $location,
+                'observed_custodian_user_id' => $custodianId,
+                'notes' => $note,
+                'revision' => (int) $lockedItem->revision + 1,
+                'counted_by' => $actor->getKey(),
+                'counted_at' => $countedAt,
+            ])->save();
+
+            $asset->forceFill([
+                'last_verified_at' => $countedAt,
+                'last_verified_by' => $actor->getKey(),
+                'last_verification_status' => $result,
+                'last_verification_condition' => $condition,
+                'last_verification_location' => $location,
+                'last_verification_custodian_user_id' => $custodianId,
+                'last_verification_note' => $note,
+                'revision' => (int) $asset->revision + 1,
+            ])->save();
+            $this->recordEvent($asset, $actor, 'physical_verification', $asset->status, $asset->status, [
+                ...$requestPayload,
+                'stocktake_id' => (int) $lockedSession->getKey(),
+                'verified_at' => $countedAt->toIso8601String(),
+            ]);
+
+            $countedCount = FixedAssetStocktakeItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('stocktake_id', $lockedSession->getKey())
+                ->where('result', '!=', 'pending')
+                ->count();
+            $foundCount = FixedAssetStocktakeItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('stocktake_id', $lockedSession->getKey())
+                ->where('result', 'found')
+                ->count();
+            $missingCount = FixedAssetStocktakeItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('stocktake_id', $lockedSession->getKey())
+                ->where('result', 'missing')
+                ->count();
+
+            $lockedSession->forceFill([
+                'counted_count' => $countedCount,
+                'found_count' => $foundCount,
+                'missing_count' => $missingCount,
+                'revision' => (int) $lockedSession->revision + 1,
+            ])->save();
+
+            $this->recordStocktakeEvent($lockedSession, $actor, 'item_counted', [
+                'item_id' => (int) $lockedItem->getKey(),
+                'asset_id' => (int) $asset->getKey(),
+                'result' => $result,
+                'request_hash' => $requestHash,
+                'counted_count' => $countedCount,
+                'found_count' => $foundCount,
+                'missing_count' => $missingCount,
+            ], $eventKey);
+
+            return $lockedItem->refresh();
+        });
+    }
+
+    /**
+     * Resolve a counted discrepancy as an auditable management decision only.
+     * This never changes the underlying fixed-asset status or accounting balances.
+     *
+     * @param  array<string,mixed>  $data
+     */
+
+
+    public function resolveStocktakeItem(
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        FixedAssetStocktakeItem $item,
+        User $actor,
+        array $data,
+    ): FixedAssetStocktakeItem {
+        return DB::transaction(function () use ($workspace, $stocktake, $item, $actor, $data): FixedAssetStocktakeItem {
+            [$tenant, $lockedWorkspace] = $this->lockWorkspace($workspace, $actor);
+            $lockedSession = FixedAssetStocktake::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($stocktake->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedSession->status !== 'in_progress') {
+                throw ValidationException::withMessages([
+                    'stocktake' => 'فقط جلسه شمارش در حال انجام قابل تعیین تکلیف است.',
+                ]);
+            }
+
+            $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, (int) $lockedSession->branch_id);
+            $lockedItem = FixedAssetStocktakeItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('stocktake_id', $lockedSession->getKey())
+                ->whereKey($item->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedItem->result === 'pending') {
+                throw ValidationException::withMessages([
+                    'item' => 'ابتدا باید نتیجه شمارش این قلم ثبت شود.',
+                ]);
+            }
+
+            $action = (string) ($data['resolution_action'] ?? '');
+            $allowedActions = [
+                'asset_located',
+                'transfer_reference_recorded',
+                'maintenance_reference_recorded',
+                'disposal_documentation_recorded',
+                'no_change_required',
+            ];
+            if (! in_array($action, $allowedActions, true)) {
+                throw ValidationException::withMessages([
+                    'resolution_action' => 'اقدام تعیین تکلیف معتبر نیست.',
+                ]);
+            }
+
+            $reference = $this->nullableText($data['resolution_reference'] ?? null);
+            $note = trim((string) ($data['resolution_note'] ?? ''));
+            if ($note === '') {
+                throw ValidationException::withMessages([
+                    'resolution_note' => 'شرح بررسی و تصمیم الزامی است.',
+                ]);
+            }
+            if (in_array($action, [
+                'transfer_reference_recorded',
+                'maintenance_reference_recorded',
+                'disposal_documentation_recorded',
+            ], true) && $reference === null) {
+                throw ValidationException::withMessages([
+                    'resolution_reference' => 'برای اقدام انتخاب‌شده، مرجع مستند الزامی است.',
+                ]);
+            }
+
+            $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'کلید تکرار درخواست معتبر نیست.',
+                ]);
+            }
+            $payload = [
+                'item_id' => (int) $lockedItem->getKey(),
+                'resolution_action' => $action,
+                'resolution_reference' => $reference,
+                'resolution_note' => $note,
+            ];
+            $requestHash = hash('sha256', json_encode(
+                $payload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            ));
+            $eventKey = hash('sha256', implode('|', [
+                $tenant->getKey(),
+                $lockedWorkspace->getKey(),
+                $lockedSession->getKey(),
+                $lockedItem->getKey(),
+                'resolution',
+                $clientKey,
+            ]));
+
+            // Check idempotency before checking the post-update state/revision.
+            // A retry after a successful response must return the original result.
+            $existingEvent = FixedAssetStocktakeEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $eventKey)
+                ->first();
+
+            if ($existingEvent) {
+                $existingPayload = $existingEvent->payload ?? [];
+                if (! hash_equals((string) ($existingPayload['request_hash'] ?? ''), $requestHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای محتوای متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return $lockedItem->refresh();
+            }
+
+            if ($lockedItem->resolution_status !== 'open') {
+                throw ValidationException::withMessages([
+                    'resolution' => 'این مغایرت در وضعیت قابل تعیین تکلیف نیست.',
+                ]);
+            }
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedItem->resolution_revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'اطلاعات تعیین تکلیف هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $resolvedAt = now();
+            $lockedItem->forceFill([
+                'resolution_status' => 'resolved',
+                'resolution_action' => $action,
+                'resolution_reference' => $reference,
+                'resolution_note' => $note,
+                'resolution_revision' => (int) $lockedItem->resolution_revision + 1,
+                'resolved_by' => $actor->getKey(),
+                'resolved_at' => $resolvedAt,
+            ])->save();
+
+            $lockedSession->forceFill([
+                'revision' => (int) $lockedSession->revision + 1,
+            ])->save();
+
+            $this->recordStocktakeEvent($lockedSession, $actor, 'item_discrepancy_resolved', [
+                ...$payload,
+                'request_hash' => $requestHash,
+                'resolved_at' => $resolvedAt->toIso8601String(),
+            ], $eventKey);
+
+            return $lockedItem->refresh();
+        });
+    }
+
+
+
+    public function completeStocktake(
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        User $actor,
+    ): FixedAssetStocktake {
+        return DB::transaction(function () use ($workspace, $stocktake, $actor): FixedAssetStocktake {
+            [$tenant, $lockedWorkspace] = $this->lockWorkspace($workspace, $actor);
+            $lockedSession = FixedAssetStocktake::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($stocktake->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, (int) $lockedSession->branch_id);
+            if ($lockedSession->status !== 'in_progress') {
+                throw ValidationException::withMessages(['stocktake' => 'این جلسه شمارش قابل بستن نیست.']);
+            }
+
+            $pendingCount = FixedAssetStocktakeItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('stocktake_id', $lockedSession->getKey())
+                ->where('result', 'pending')
+                ->count();
+
+            if ($pendingCount > 0) {
+                throw ValidationException::withMessages([
+                    'stocktake' => sprintf('هنوز %d قلم شمارش نشده است.', $pendingCount),
+                ]);
+            }
+
+            $openReviewCount = FixedAssetStocktakeItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('stocktake_id', $lockedSession->getKey())
+                ->where('resolution_status', 'open')
+                ->count();
+
+            if ($openReviewCount > 0) {
+                throw ValidationException::withMessages([
+                    'stocktake' => sprintf('هنوز %d مغایرت تعیین تکلیف نشده است.', $openReviewCount),
+                ]);
+            }
+
+            $lockedSession->forceFill([
+                'status' => 'completed',
+                'completed_at' => now(),
+                'revision' => (int) $lockedSession->revision + 1,
+            ])->save();
+
+            $this->recordStocktakeEvent($lockedSession, $actor, 'completed', [
+                'asset_count' => (int) $lockedSession->asset_count,
+                'found_count' => (int) $lockedSession->found_count,
+                'missing_count' => (int) $lockedSession->missing_count,
+            ]);
+
+            return $lockedSession->refresh();
+        });
+    }
+
+
+
+    public function cancelStocktake(
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        User $actor,
+        string $reason,
+    ): FixedAssetStocktake {
+        return DB::transaction(function () use ($workspace, $stocktake, $actor, $reason): FixedAssetStocktake {
+            [$tenant, $lockedWorkspace] = $this->lockWorkspace($workspace, $actor);
+            $lockedSession = FixedAssetStocktake::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($stocktake->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, (int) $lockedSession->branch_id);
+            if ($lockedSession->status !== 'in_progress') {
+                throw ValidationException::withMessages(['stocktake' => 'فقط جلسه در حال انجام قابل لغو است.']);
+            }
+
+            $reason = trim($reason);
+            if ($reason === '') {
+                throw ValidationException::withMessages(['reason' => 'دلیل لغو جلسه الزامی است.']);
+            }
+
+            $lockedSession->forceFill([
+                'status' => 'cancelled',
+                'completed_at' => now(),
+                'revision' => (int) $lockedSession->revision + 1,
+            ])->save();
+
+            $this->recordStocktakeEvent($lockedSession, $actor, 'cancelled', ['reason' => $reason]);
+
+            return $lockedSession->refresh();
+        });
+    }
+
+
+
+    private function recordStocktakeEvent(
+        FixedAssetStocktake $stocktake,
+        User $actor,
+        string $eventType,
+        array $payload,
+        ?string $idempotencyKey = null,
+    ): void {
+        FixedAssetStocktakeEvent::query()->create([
+            'tenant_id' => $stocktake->tenant_id,
+            'workspace_id' => $stocktake->workspace_id,
+            'stocktake_id' => $stocktake->getKey(),
+            'revision' => (int) $stocktake->revision,
+            'event_type' => $eventType,
+            'payload' => $payload,
+            'idempotency_key' => $idempotencyKey ?? hash('sha256', implode('|', [
+                $stocktake->tenant_id,
+                $stocktake->workspace_id,
+                $stocktake->getKey(),
+                $stocktake->revision,
+                $eventType,
+            ])),
+            'actor_id' => $actor->getKey(),
+            'created_at' => now(),
+        ]);
+    }
+
+    /** @return array{0: Tenant, 1: Workspace} */
+
 }
