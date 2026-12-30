@@ -4,7 +4,7 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Work branch: `feature/dashboard-hover-layout-controls`
 - Base branch: `development`
-- Base HEAD: `dc33ff98e439c89afdca32eb02f56f2ec8af5cba`
+- Base HEAD: `9a8701728fbc5b0170bba6ebec8936a3c5999948`
 - `main` observed unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 
 ## Scope and implementation
@@ -40,4 +40,5 @@
 
 - All work remains on `feature/dashboard-hover-layout-controls`, based on the verified development snapshot.
 - `development` and `main` were not modified. No PR, merge, rebase, cherry-pick or branch deletion was performed.
+- Current development verification: HEAD is now `068f2310a74acbc8da01f7727ea6c8f34b5496a2`, two commits beyond this branch's base; preserve those independent changes and do not synchronize or rebase this feature without owner instruction.
 - Next: verify the corrected focused workflow, address any remaining scope-specific failures, and hand off local pull/test instructions.
