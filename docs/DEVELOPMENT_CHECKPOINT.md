@@ -4303,3 +4303,17 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Parent 13a75dcb923b113f40f6757fffb80b1ac7ac55e3: Security Audit SUCCESS; Industry Validation SUCCESS (focused SQLite, focused MySQL 8.4 with migration rollback/reapply, PHP/static, frontend contracts, OpenAPI and production build). Operations MySQL full Laravel suite was still running; general tests workflow was pending. An older general-test rerun on 6597b4c remains in progress and is not evidence for the current HEAD. This follow-up requires new exact-head CI.
 - No local PHP/Pint/Composer/Node/MySQL/WAMP/browser tests are claimed. Governance: development was last observed as e6b70867d148b38d74e01a991060037eb10350fb; main remains 0339f608ea3055254128e7008210a1311838a14d. Neither was changed. PR #174 remains open, Draft, unmerged; branch history is diverged (2,128 ahead / 4,786 behind). No merge, rebase or force-push.
 - Remaining owner acceptance gates: WAMP RTL/responsive/keyboard/focus/accessibility walkthrough; authoritative manufacturer manuals and edition-to-kit eligibility; approved legal/accounting/privacy/provider contracts; and a separately authorized history reconciliation plan before integration.
+
+
+## Industry Pack membership renewal resolution — 2026-12-30
+
+- Working branch: `feature/lenya-industry-pack-platform`; implementation HEAD: `3c2433b925bdd730ceb3a151179465251655aaf7`.
+- Fixed sports attendance membership resolution for renewed memberships that retain the same member reference across non-overlapping validity periods. Attendance capture now selects by reference, allowed status and attendance date; ambiguous overlapping eligible memberships fail closed.
+- Booking completion keeps all matching rows in one tenant/Workspace/branch-scoped, row-locked and batched lookup, then requires exactly one membership valid for each attendance date.
+- Regression extends `test_sports_member_attendance_is_branch_booking_and_membership_scoped_and_privacy_safe` with an expired 2026 membership and a current 2027 renewal sharing one member reference.
+- Implementation commits: `1d4dac646a9dcd2922ce0daf643f45b7d287be4f`; PHP namespace/exception syntax correction: `3c2433b925bdd730ceb3a151179465251655aaf7`.
+- Updated `docs/industry-platform/ACCEPTANCE-MATRIX.md` and added `docs/industry-platform/SPORTS-MEMBERSHIP-RENEWAL-CHECKPOINT.md`.
+- Exact-head CI for `3c2433b925bdd730ceb3a151179465251655aaf7`: Security Audit SUCCESS; Operations MySQL IN_PROGRESS; Industry Validation PENDING; general tests PENDING at last observation. Earlier exact-head Industry Validation and Operations MySQL runs on parent `e37a476937c930816a5cd2d8243426131b5ba7ac` were SUCCESS; those parent results do not replace current-head checks.
+- No local PHP/PHPUnit/MySQL/WAMP/browser execution is claimed.
+- Latest observed `development`: `05d40648c93ed5558bb24d81ec896fc4e9372e10`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed. PR #174 remains open, Draft, unmerged; no merge, rebase or force-push.
+- Next: collect current-head Industry, MySQL and general-test results; fix only reproducible regressions; continue the remaining evidence and owner acceptance gates.
