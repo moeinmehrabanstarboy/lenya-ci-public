@@ -358,3 +358,22 @@
 - MySQL 8.4 run `52671553890` is still in the full Laravel suite step; migrations passed, but suite completion and rollback/reapply are not yet confirmed. Do not mark MySQL green until the workflow finishes.
 - Manual scope still open: real keyboard-only journeys, screen-reader acceptance, and tenant/workspace/branch authorization isolation on authenticated data. The automated UX131 fixture is read-only and blocks mutating/outbound requests, so it does not prove those behaviors end-to-end.
 - Working branch remains `development`. Current branch tip is a documentation-only descendant of the validated application/test SHA. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; PR #182 remains unmerged. Continue with evidence-led manual authorization and assistive-technology review, then close MySQL validation. Do not merge without explicit approval.
+
+
+## MySQL and route-context verification completed — 2026-12-30
+
+- MySQL 8.4 workflow `52671553890` on application/test SHA `78354f079dea706e33618ad69adcb98102b93aa5` completed with conclusion **success**. MySQL migrations, the complete Laravel test suite, and the final three-migration rollback/reapply step all succeeded.
+- Runtime route inventory from the same UX131 artifact was also reviewed at route-record level:
+  - 131 inventory entries and 121 concrete Laravel route records.
+  - 105 direct `route_linked`, 9 `route_linked_module_alias`, 16 `module_alias_resolved`, and 1 `legacy_unrouted_module`.
+  - Every one of the 121 route records includes the Laravel `web` middleware group. The effective web-group stack contains both `SetCurrentTenant` and `SetCurrentWorkspace` for all 121.
+  - 116 route records use an authenticated guard (`auth` or `auth:web`); the remaining five use `guest:web` for public authentication screens. 95 routes additionally use `verified`.
+  - Ten source-level `workspace_permission_assertion` signals were found by the static route exporter. These signals are evidence only, not a proof of every controller policy or branch-level authorization.
+- The one legacy row is `resources/js/pages/welcome.tsx`. Current route `/` is handled by `LandingController`, which returns the Blade view `landing.index`; the legacy Inertia Welcome module is not a live page route. It was mounted and scanned in the fixture like the other inventory rows, but it remains explicitly labeled legacy/unrouted. No replacement route was invented and no feature was removed.
+- Final automated acceptance gates now green on the validated application/test SHA:
+  - UX 131 browser/Axe run `52671553888`: success; artifact `18208656133` inspected; 131/131 mounts, 131/131 desktop Axe scans with 0 violations, 131/131 mobile Axe scans with 0 violations, 131/131 tablet responsive renders, and zero browser/execution errors, horizontal overflow, error boundaries, blocked mutation requests, or blocked external requests.
+  - Full Tests run `52671553838`: success.
+  - MySQL 8.4 run `52671553890`: success including rollback/reapply.
+  - Formatter `52671553830` and security audits `52671554022`, `52671562633`: success.
+- Axe reported 250 incomplete checks in each automated viewport profile. They are not violations, but remain inconclusive checks that need human review. Keyboard-only workflows, actual screen-reader testing, and user/role/workspace/branch isolation are also still manual acceptance items; this automated fixture blocks mutations and external requests and therefore does not certify those workflows.
+- Branch: `development`. Current branch tip is a documentation-only descendant of validated app/test SHA `78354f079dea706e33618ad69adcb98102b93aa5`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #182 remains unmerged. Continue manual authorization and assistive-technology validation on `development`; no merge without explicit approval.
