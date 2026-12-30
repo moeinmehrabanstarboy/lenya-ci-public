@@ -13111,3 +13111,34 @@ NaN
 - Formatting jobs were skipped by workflow conditions for the branch push; no formatting pass is claimed.
 - Feature branch remains separate and unmerged. `main` remains untouched.
 
+
+
+## Workspace profile management — merged into development (2026-12-30)
+
+- PR [#203](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/203) successfully merged into `development` using a normal two-parent merge commit.
+- Feature branch: `feature/profile-workspace-customization-hub`; feature HEAD: `d37b1bd44e163631ce2a0bd6f9c40b039637577c`.
+- Development base: `dcb53d40b666bd7bd89ed02a7970fed96aba6283`.
+- Merge commit: `fea3c7cb2a92d3e544f56e4bde9d97e2d695fc35`.
+- Delivered:
+  - Removed separate workspace sidebar links for branding and industry-pack.
+  - Added two responsive management cards on the workspace profile page; existing backend routes, settings forms, and authorization remain unchanged.
+  - Changed the workspace organization/profile heading to “پروفایل فضای کاری”.
+  - Moved the floating Flame launcher to the right-middle edge; legacy stored position key v1 is no longer used, so old coordinates do not override the new default.
+  - Preserved RTL document direction for the left-side viewport scrollbar.
+  - Added frontend navigation contract coverage.
+- Pre-merge validation on implementation commit `16d020ed4071bfc32128665e7020af420116c7fd`:
+  - Dependency vulnerability audit: **success**.
+  - SQLite suite: 2,426 tests / 28,382 assertions / 2 failures / 37 skipped. Both failures are in unrelated existing `ChequeManagementTest` decimal-string expectations (`440.0000` vs `440`, and `550.0000` vs `550`). No financial source or test files are in this PR.
+  - MySQL 8.4 suite: 2,422 passed / 1 failed / 3 skipped. The single failure is the existing `BankReconciliationTest` assertion expecting two row-lock queries; migrations and the latest three-migration rollback/reapply check succeeded. No banking, finance, migration or backend files are in this PR.
+  - General frontend contracts/build were not reached because the SQLite suite failed earlier in the quality job. Local WAMP/browser and typecheck were not performed.
+- Post-merge exact-head checks on `fea3c7cb2a92d3e544f56e4bde9d97e2d695fc35` were queued at checkpoint time: quality, MySQL, Dependency Vulnerability Audit, UX131 browser acceptance, Settings browser, and workspace browser. No post-merge pass is claimed yet.
+- Changed application/test files:
+  - `resources/js/components/app-workspace-navigation.tsx`
+  - `resources/js/pages/workspaces/organization/edit.tsx`
+  - `resources/js/components/ai/assistant-host.tsx`
+  - `resources/css/lenya-scrollbar.css`
+  - `tests/Frontend/SPA/navigation-contract.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Feature branch remains preserved at its original head; no force update, rebase or deletion was performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No database changes, destructive operations or deployment occurred.
