@@ -28,11 +28,17 @@ void test('shared media dropzone includes multiple selection, safe previews, ani
         '@keyframes media-upload-queue-in',
         '@keyframes media-upload-card-in',
         '@keyframes media-upload-image-in',
-        /\.media-dropzone\[data-dragging\s*=\s*['"]?true['"]?\]/,
-        /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/,
     ]) {
         assert.ok(styles.includes(token), token);
     }
+    assert.match(
+        styles,
+        /\.media-dropzone\[data-dragging\s*=\s*['"]?true['"]?\]/,
+    );
+    assert.match(
+        styles,
+        /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/,
+    );
 });
 
 void test('Growth media library atomically stores a bounded multiple-file batch in private storage and accounts for its total quota', () => {
