@@ -360,6 +360,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'نمایش بر اساس دسترسی حساب، نقش و پلن فعلی',
         'featureDiscovery.availableCount': '{count} قابلیت در دسترس',
         'featureDiscovery.visibleCount': '{count} قابلیت در نتایج',
+        'featureDiscovery.navigating': 'در حال انتقال…',
         'featureDiscovery.searchPlaceholder': 'جست‌وجوی قابلیت، ابزار یا بخش…',
         'featureDiscovery.allGroups': 'همه بخش‌ها',
         'featureDiscovery.pinnedHeading': 'قابلیت‌های سنجاق‌شده',
@@ -662,6 +663,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.title': 'دسترسی سریع',
         'dashboard.quick.description':
             'میانبرها بر اساس مجوزهای فضای کاری فعال انتخاب شده‌اند.',
+        'dashboard.pinned.title': 'عملیات‌های سنجاق‌شده',
+        'dashboard.pinned.description': 'میانبرهایی که در مرکز کشف قابلیت‌ها سنجاق کرده‌ای، اینجا در دسترس تو هستند.',
+        'dashboard.pinned.manage': 'مدیریت سنجاق‌ها',
         'dashboard.workspace.groupEmpty': 'هنوز {title} ثبت نشده است.',
         'dashboard.workspace.accountLabel': 'حساب انتخاب‌شده',
         'dashboard.workspace.subscriptionLabel': 'وضعیت اشتراک فعال',
@@ -4445,6 +4449,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Availability follows your account, role and current plan',
         'featureDiscovery.availableCount': '{count} available features',
         'featureDiscovery.visibleCount': '{count} features found',
+        'featureDiscovery.navigating': 'Opening…',
         'featureDiscovery.searchPlaceholder':
             'Search features, tools or sections…',
         'featureDiscovery.allGroups': 'All sections',
@@ -4754,6 +4759,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.title': 'Quick access',
         'dashboard.quick.description':
             'Shortcuts are selected using the permissions of your active workspace.',
+        'dashboard.pinned.title': 'Pinned operations',
+        'dashboard.pinned.description': 'Shortcuts you pin in Feature Discovery stay close at hand here.',
+        'dashboard.pinned.manage': 'Manage pins',
         'dashboard.workspace.groupEmpty': 'No {title} yet.',
         'dashboard.workspace.accountLabel': 'Selected account',
         'dashboard.workspace.subscriptionLabel': 'Active subscription',
@@ -8683,6 +8691,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.scopeLabel': '可用功能取决于账户、角色和当前套餐',
         'featureDiscovery.availableCount': '可使用 {count} 项功能',
         'featureDiscovery.visibleCount': '找到 {count} 项功能',
+        'featureDiscovery.navigating': '正在打开…',
         'featureDiscovery.searchPlaceholder': '搜索功能、工具或模块…',
         'featureDiscovery.allGroups': '所有模块',
         'featureDiscovery.pinnedHeading': '已固定功能',
@@ -8965,6 +8974,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.kicker': '可用工具',
         'dashboard.quick.title': '快速访问',
         'dashboard.quick.description': '快捷入口根据当前工作区的权限进行选择。',
+        'dashboard.pinned.title': '已固定的操作',
+        'dashboard.pinned.description': '在功能探索中心固定的快捷入口会显示在这里。',
+        'dashboard.pinned.manage': '管理固定项',
         'dashboard.workspace.groupEmpty': '尚未创建{title}。',
         'dashboard.workspace.accountLabel': '已选账户',
         'dashboard.workspace.subscriptionLabel': '当前订阅',
@@ -12506,6 +12518,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.availableCount':
             '{count} fonctionnalités disponibles',
         'featureDiscovery.visibleCount': '{count} fonctionnalités trouvées',
+        'featureDiscovery.navigating': 'Ouverture…',
         'featureDiscovery.searchPlaceholder':
             'Rechercher une fonctionnalité, un outil ou une section…',
         'featureDiscovery.allGroups': 'Toutes les sections',
@@ -12829,6 +12842,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.title': 'Accès rapide',
         'dashboard.quick.description':
             'Les raccourcis sont sélectionnés selon les autorisations de l’espace actif.',
+        'dashboard.pinned.title': 'Opérations épinglées',
+        'dashboard.pinned.description': 'Les raccourcis épinglés dans le centre de découverte restent accessibles ici.',
+        'dashboard.pinned.manage': 'Gérer les épingles',
         'dashboard.workspace.groupEmpty':
             'Aucun espace {title} pour le moment.',
         'dashboard.workspace.accountLabel': 'Compte sélectionné',
@@ -16956,6 +16972,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Доступность зависит от аккаунта, роли и текущего тарифа',
         'featureDiscovery.availableCount': 'Доступно функций: {count}',
         'featureDiscovery.visibleCount': 'Найдено функций: {count}',
+        'featureDiscovery.navigating': 'Открываем…',
         'featureDiscovery.searchPlaceholder':
             'Поиск функций, инструментов или разделов…',
         'featureDiscovery.allGroups': 'Все разделы',
@@ -17272,6 +17289,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.title': 'Быстрый доступ',
         'dashboard.quick.description':
             'Ярлыки выбраны с учётом разрешений активного рабочего пространства.',
+        'dashboard.pinned.title': 'Закреплённые операции',
+        'dashboard.pinned.description': 'Здесь собраны ярлыки, закреплённые в центре возможностей.',
+        'dashboard.pinned.manage': 'Управлять закреплениями',
         'dashboard.workspace.groupEmpty': 'Пока нет: {title}.',
         'dashboard.workspace.accountLabel': 'Выбранный аккаунт',
         'dashboard.workspace.subscriptionLabel': 'Текущая подписка',
