@@ -13343,3 +13343,24 @@ NaN
 - Verification: inspected the full dashboard source and confirmed this was the only escaped backtick/template interpolation occurrence. The local production build has not yet been rerun after the fix; do not record build success until a fresh `npm run build` completes successfully.
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d` as last verified during this correction.
 - Next: pull `origin/development` with fast-forward only, rerun `npm run build`, then report the actual result and address any subsequent build errors.
+
+
+
+## Page actions floating panel — viewport and RTL alignment correction (2026-12-30)
+
+- Active branch: `development`.
+- Starting HEAD: `5db0993d3ce914514fb859f0955ea0e7cc49e5a1`.
+- Implementation commit: `3daa3893e4ddfbfbdbe985adff616ea21dffe92c`.
+- Direction-style correction commit: `fcd1d424b642f20805d4d99a4a8d526b9bf9a7b8`.
+- Root cause: panel coordinates are calculated in viewport space, while the old logical `inset-inline-start: 0` remained active alongside an inline physical `left`. In RTL this resolved to a competing right inset, so the browser did not honor the computed left coordinate. A fixed-position panel nested under an ancestor with a transform could also inherit a non-viewport containing block.
+- The panel now renders through a React portal into `document.body`, with an explicit `dir` value and pointer handling across the trigger/panel boundary. Outside-click and focus dismissal include the portalled panel; Escape still returns focus to the trigger.
+- The final fixed panel rule resets both logical insets and the physical right inset; the RTL transform origin is scoped to the panel's own `dir` attribute.
+- Regression contract coverage now checks portal mounting, pointer-boundary behavior, positioned accessibility state, fixed viewport positioning and RTL inset resets.
+- Files changed:
+  - `resources/js/components/page-context-actions-dropdown.tsx`
+  - `resources/css/app-navigation.css`
+  - `tests/Frontend/DesignSystem/page-context-header.test.mjs`
+  - This checkpoint.
+- Validation: static patch/source assertions passed. GitHub Actions for final implementation head `fcd1d424b642f20805d4d99a4a8d526b9bf9a7b8` were queued/pending at the last refresh: tests, frontend formatting, security audit, MySQL operations, and browser acceptance. No passing CI result is claimed yet. Local Node tests, TypeScript/build and live WAMP browser verification have not been run in this environment.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR, merge, rebase, deployment or database operation was performed.
+- Next: refresh exact-head CI and verify the menu near viewport edges in RTL/LTR, plus hover-to-panel movement, click pinning, Escape, outside-click dismissal, keyboard focus and narrow/mobile viewport behavior.
