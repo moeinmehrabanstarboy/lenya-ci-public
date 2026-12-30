@@ -13389,3 +13389,32 @@ NaN
   - An earlier format run failed only after Oxfmt had passed its check and the workflow's bot push was rejected because `development` advanced during the run. The clean rerun above succeeded and pushed the formatter commit.
 - Main observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No PR was opened, no branch was merged, and no deployment, rebase, force push, database mutation or destructive action was performed.
 - Next: refresh tests, MySQL and browser workflows for the latest `development` head; verify RTL/LTR, trigger-to-panel hover travel, viewport corners, keyboard focus, Escape/outside-click dismissal and mobile widths in the live WAMP browser.
+
+## Required-field motion indicator — 2026-12-30
+
+- Work branch: `feature/required-field-motion-indicator`, created from the verified `development` HEAD `0cfd14f426c2562d9c7b6d49c9296e27d7b01a81`.
+- Implementation commit: `05890813ab6675cc135a52e124c72ef9d0ce9fa6`.
+- Scope:
+  - Added one persistent application-level indicator for native required inputs, textareas, selects, and ARIA-required controls.
+  - An empty field stays visually neutral on initial render. Its short red SVG dash is activated after the field is blurred while empty, or after an invalid/submit attempt on its form. It disappears when the value is supplied.
+  - The dash first draws in, then travels around the control more quickly; its length is approximately 14% of the outline. The SVG overlay ignores pointer input and follows resize, scroll, dynamic DOM changes, and mobile visual-viewport changes.
+  - Checkboxes, radio groups, and file inputs have dedicated empty-state checks. Custom comboboxes/select triggers are detected through their required/placeholder state.
+  - Removed the shared CSS rule that colored every native `:invalid` control red on first render. Explicit `aria-invalid` and `data-invalid` states continue to show the real validation error.
+  - Reduced-motion users receive a static short marker instead of continuous movement.
+- Files changed:
+  - `resources/js/components/required-field-motion-indicators.tsx` (new shared runtime observer).
+  - `resources/css/required-field-motion.css` (new animation and overlay styles).
+  - `resources/js/app.tsx` (mount once in the persistent Inertia app wrapper).
+  - `resources/css/app.css` (load the new stylesheet).
+  - `resources/css/app-ui-system.css` (remove first-render `:invalid` red border; preserve explicit invalid states).
+  - `tests/Frontend/DesignSystem/required-field-motion.test.mjs` (new contract tests).
+  - `package.json` (register the test in `test:frontend:contracts`).
+  - This checkpoint.
+- Validation:
+  - GitHub source diff inspected for implementation commit `05890813ab6675cc135a52e124c72ef9d0ce9fa6`.
+  - GitHub Actions started for that exact commit: tests run `52849179618`, security audit run `52849179655`, scanner browser run `52849179581`, and MySQL operations run `52849179572`. All were **in progress** at the last poll; no pass/failure is claimed yet.
+  - Local `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`, and live WAMP/browser review were not executable in this GitHub connector session.
+- Latest observed `development` remains `0cfd14f426c2562d9c7b6d49c9296e27d7b01a81`; no changes were made there.
+- Latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`; it is untouched.
+- No PR was opened, no merge/rebase/cherry-pick was performed, and no deployment or database mutation occurred.
+- Next: poll the exact-head CI runs, resolve any evidence-backed failures, run frontend contracts/typecheck/build and browser acceptance on the local WAMP setup, and update this checkpoint with final results before any integration request.
