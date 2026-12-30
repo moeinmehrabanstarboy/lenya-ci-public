@@ -623,6 +623,73 @@ class WorkspaceOwnershipTransferTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_expired_ownership_transfer_is_system_audited_after_recipient_membership_is_revoked(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->travel(4)->days();
+
+        try {
+            app(RespondToWorkspaceOwnershipTransfer::class)->execute(
+                $transfer,
+                $tenant,
+                $recipient,
+                true,
+            );
+            $this->fail('An expired transfer must not be accepted.');
+        } catch (ValidationException) {
+            app(CurrentTenant::class)->set($tenant);
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'expired',
+            ]);
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'actor_user_id' => null,
+                'event_key' => 'workspace.ownership_transfer.expired',
+                'subject_id' => $transfer->getKey(),
+            ]);
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $recipient->getKey(),
+                'role' => 'manager',
+                'status' => 'active',
+            ]);
+        } finally {
+            $this->travelBack();
+        }
+    }
+
     public function test_recipient_can_decline_without_changing_workspace_ownership(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();

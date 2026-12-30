@@ -74,10 +74,13 @@ class RespondToWorkspaceOwnershipTransfer
                     'expired_at' => now(),
                 ])->save();
 
+                // Expiry is a system state transition, not an action by the
+                // recipient. Keep it independent of the recipient's current
+                // Tenant membership so revoked users cannot strand stale requests.
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    $recipient,
+                    null,
                     'workspace.ownership_transfer.expired',
                     (int) $lockedTransfer->getKey(),
                 );
