@@ -24,6 +24,7 @@ class DocsCatalog
 
         $this->articlesCache = array_map(
             fn (array $article, array $definition): array => $article + [
+                'related' => $definition['related'] ?? [],
                 'searchText' => $this->searchableText($this->readMarkdown($definition['file'])),
             ],
             $this->summaries(),

@@ -12443,3 +12443,12 @@ NaN
 - Exact-head Docs/backend/frontend/browser CI must pass before final PR merge. No result is inferred from the earlier cancelled run.
 - main remains untouched at 0339f608ea3055254128e7008210a1311838a14d.
 
+
+## Docs non-blocking loading experience — CI regression correction — 2026-12-30
+
+- After reconciling source branch with development, Docs browser workflow run 52794005666 found one backend contract failure: `DocsCatalog::articles()` no longer returned the existing `related` metadata expected by the Docs public catalog test.
+- Restored that field for full index article records only. Lightweight detail and related-navigation summaries remain compact; detail props still omit `articles`, `searchText`, `bodyText` and `related`.
+- 11/12 Docs feature tests passed on the failing pre-fix run; the catalog caching regression test itself passed. Frontend/browser stages were skipped by workflow short-circuit after the backend failure.
+- Fix is committed separately; exact-head rerun is required. No merge has been made into development.
+- main remains untouched at 0339f608ea3055254128e7008210a1311838a14d.
+

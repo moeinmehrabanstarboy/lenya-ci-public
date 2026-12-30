@@ -35,3 +35,12 @@
 3. Record the actual merge SHA and post-merge CI in this and the root checkpoint.
 
 No merge into development or main is performed by this synchronization commit. No PR is created until exact-head validation is complete.
+
+## Docs non-blocking loading experience — CI contract fix — 2026-12-30
+
+- Synchronized integration candidate commit: 67b8c4724a9606bda8f5f7ed91d5554e922cfc75 (two-parent merge of the source branch and latest development).
+- Exact-head Docs CI run 52794005666 exposed a regression in `DocsCatalog::articles()`: the existing public catalog contract and tests expect each article summary to retain its `related` slug list.
+- Restored `related` metadata to the full article-index records while keeping it out of the lightweight article detail payload. This preserves the pre-existing index contract and does not expand the new article-detail response.
+- All other 11 Docs Feature tests, including the new one-read request-cache regression test, passed in that run; one existing metadata test failed because of the missing key. Frontend and browser steps were skipped after the backend failure.
+- Security Audit succeeded on pre-sync exact head fd843d0374d5808d085c996682f1c06d7430a0ca. The synchronized head requires fresh exact-head validation.
+- Next: run focused Docs backend/frontend/browser checks against the fix commit before opening/merging the PR.
