@@ -17,7 +17,7 @@ Only the following branches may receive new assistant development work:
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | No open PR (PR #68 closed) |
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | Owner-directed Growth leads UI | Presentation-only refinement of `/admin/growth/leads` | `feature/growth-leads-layout` | No PR requested |
-| Owner-assigned Docs loading UX | Non-blocking public Docs navigation, catalog reuse and scoped validation | `feature/docs-nonblocking-loading` | No PR requested |
+| Owner-assigned Docs loading UX | Non-blocking public Docs navigation, catalog reuse and scoped validation | `feature/docs-nonblocking-loading` | Merged PR #187 (2026-12-30); source branch preserved |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
 | FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |\n| Flame AI Assistant | Transparent glyph flame, global AI launcher and flame-aligned `/ai` presentation using existing AI contracts | `feature/flame-ai-assistant` | Owner-assigned 2026-12-16; no PR requested |
@@ -323,3 +323,14 @@ The project owner requested the isolated `/docs` loading experience on `feature/
 - Preserve public read access, routes, session-fingerprinted feedback, Markdown HTML/link sanitization, RTL, keyboard behavior, responsiveness, and reduced-motion.
 - Keep implementation, focused tests and recovery records only on this branch. Do not modify `development` or `main`; do not open a PR or merge/rebase/cherry-pick/synchronize without separate explicit authorization. Preserve all other branch histories.
 - Maintain `docs/docs-loading-experience/DEVELOPMENT_CHECKPOINT.md` and append accurate progress to the root checkpoint after each logical slice.
+
+
+## Public Docs loading experience integration — 2026-12-30
+
+- PR #187, `feature/docs-nonblocking-loading` → `development`, was explicitly authorized by the project owner and merged using a normal merge commit.
+- Merge commit: `68abf6b44039b71b506da94ab500e07fc2071fe4`; first parent (development before merge): `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`; second parent (final feature head): `e08ef5b16576e141e9fd5a084f95122127fe69d0`.
+- Keep `feature/docs-nonblocking-loading` at `e08ef5b16576e141e9fd5a084f95122127fe69d0` as preserved source/audit history. Do not delete or rewrite it.
+- `main` remained unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact feature-head validation: Docs Feature tests 12 passed / 319 assertions; Docs frontend contracts 9 passed; Docs browser/responsive/accessibility tests 7 passed; Pint passed all 3 changed Docs PHP files; Docs browser workflow, dependency audit and security check succeeded.
+- Broader CI also reported unrelated baseline issues: malformed regex in `tests/Frontend/Dashboard/personal-profile-contract.test.mjs` and `tests/Frontend/Financial/money-input.test.mjs`; Pint findings in `app/Http/Controllers/Payments/StripeWebhookController.php`, `app/Services/Payments/VandarSubscriptionBillingService.php`, `routes/console.php` and `tests/Feature/Payments/VandarSubscriptionBillingTest.php`. None of these files is part of PR #187.
+- Full repository SQLite and MySQL suites were still running at merge time. Their post-merge development workflows were queued/in progress at the latest observation; no result is claimed until their exact commit run completes.
