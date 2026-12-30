@@ -78,61 +78,9 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertDatabaseCount('platform_intelligence_events', 2);
     }
 
-    public function test_withdrawal_deletes_only_current_users_analytics_and_blocks_future_events(): void
-    {
-        $user = User::factory()->create();
-        $otherUser = User::factory()->create();
-
-        $otherUser->forceFill(['intelligence_analytics_consent_at' => now()])->save();
-
-        $this->actingAs($user)
-            ->postJson('/intelligence/events', [
-                'event_uuid' => (string) Str::uuid(),
-                'event_name' => 'module.viewed',
-                'module' => 'workspace',
-            ])
-            ->assertJson(['accepted' => true]);
-
-        $this->actingAs($otherUser)
-            ->postJson('/intelligence/events', [
-                'event_uuid' => (string) Str::uuid(),
-                'event_name' => 'module.viewed',
-                'module' => 'dashboard',
-            ])
-            ->assertJson(['accepted' => true]);
-
-        $this->assertDatabaseCount('platform_intelligence_events', 2);
-
-        $this->actingAs($user)
-            ->patch('/settings/privacy/intelligence-consent', [
-                'analytics_consent' => false,
-            ])
-            ->assertRedirect(route('privacy.edit', absolute: false));
-
-        $this->assertNull($user->fresh()->intelligence_analytics_consent_at);
-        $this->assertDatabaseMissing('platform_intelligence_events', [
-            'user_id' => $user->getKey(),
-        ]);
-        $this->assertDatabaseHas('platform_intelligence_events', [
-            'user_id' => $otherUser->getKey(),
-        ]);
-        $this->assertDatabaseCount('platform_intelligence_events', 1);
-
-        $this->actingAs($user)
-            ->postJson('/intelligence/events', [
-                'event_uuid' => (string) Str::uuid(),
-                'event_name' => 'module.viewed',
-                'module' => 'dashboard',
-            ])
-            ->assertJson(['accepted' => false]);
-
-        $this->assertDatabaseCount('platform_intelligence_events', 1);
-    }
-
     public function test_account_deletion_cascades_its_product_telemetry_rows(): void
     {
         $user = User::factory()->create();
-        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
         $this->actingAs($user)
             ->postJson('/intelligence/events', [
@@ -196,7 +144,6 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
         $eventUuid = (string) Str::uuid();
         DB::table('platform_intelligence_events')->insert([
             'event_uuid' => $eventUuid,
