@@ -749,7 +749,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                         </CardHeader>
                         <CardContent>
                             {props.details.length ? (
-                                <div className="overflow-x-auto rounded-xl border">
+                                <div role="region" aria-label="جدول جزئیات گزارش؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-xl border">
                                     <table className="w-full min-w-[420px] text-right text-sm">
                                         <thead className="bg-muted/60 text-muted-foreground">
                                             <tr>

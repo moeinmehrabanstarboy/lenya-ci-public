@@ -526,7 +526,7 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                             یادآوری‌ای ثبت نشده است.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div role="region" aria-label="جدول یادآورهای چک؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-xl border">
                             <table className="w-full min-w-[56rem] text-sm">
                                 <thead className="bg-muted/50 text-right">
                                     <tr>

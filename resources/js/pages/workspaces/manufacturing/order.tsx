@@ -913,7 +913,7 @@ export default function ManufacturingOrderPage() {
                                 برای این سفارش هنوز برنامه ظرفیت ثبت نشده است.
                             </Empty>
                         ) : (
-                            <div className="overflow-x-auto">
+                            <div role="region" aria-label="جدول‌های برنامه و مواد سفارش تولید؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto">
                                 <table className="w-full min-w-[560px] text-sm">
                                     <thead className="bg-muted/50 text-right">
                                         <tr>
@@ -1225,7 +1225,7 @@ export default function ManufacturingOrderPage() {
                         {props.materials.length === 0 ? (
                             <Empty>مواد این سفارش ثبت نشده‌اند.</Empty>
                         ) : (
-                            <div className="overflow-x-auto rounded-lg border">
+                            <div role="region" aria-label="جدول‌های برنامه و مواد سفارش تولید 2؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-lg border">
                                 <table className="w-full min-w-[800px] text-right text-sm">
                                     <thead className="bg-muted/50">
                                         <tr>
