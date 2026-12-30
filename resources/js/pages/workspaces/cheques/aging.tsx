@@ -824,7 +824,12 @@ export default function ChequeAgingPage() {
                             چک بازِ واجد شرایطی برای راس‌گیری وجود ندارد.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="جدول راس‌گیری سررسید چک‌های باز"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[42rem] text-sm">
                                 <thead>
                                     <tr className="border-b text-right">
@@ -907,7 +912,12 @@ export default function ChequeAgingPage() {
                             چک باز واجد شرایطی برای پیش‌بینی سررسید وجود ندارد.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="جدول پیش‌بینی سررسید کاری چک‌ها"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[46rem] text-sm">
                                 <thead>
                                     <tr className="border-b text-right">
@@ -996,7 +1006,12 @@ export default function ChequeAgingPage() {
                                 · {rows[0].currency} ·{' '}
                                 {statusLabels[rows[0].status]}
                             </h2>
-                            <div className="overflow-x-auto">
+                            <div
+                            role="region"
+                            aria-label="جدول بازه‌های سررسید چک‌ها"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                                 <table className="w-full min-w-[32rem] text-sm">
                                     <thead>
                                         <tr className="border-b text-right">

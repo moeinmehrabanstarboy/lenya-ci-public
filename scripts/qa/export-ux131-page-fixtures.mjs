@@ -320,7 +320,7 @@ function sampleStringValue(propertyName) {
     if (/(?:url|href|website|avatar|image)/u.test(key))
         return '/__ux131_fixture/sample';
     if (
-        /(?:created_at|updated_at|deleted_at|verified_at|starts_at|ends_at|scheduled_at|published_at|expires_at|_timestamp|date_time)/u.test(
+        /(?:created_at|updated_at|deleted_at|verified_at|starts_at|ends_at|scheduled_at|published_at|expires_at|follow_up_at|last_follow_up_at|reminded_at|due_at|_timestamp|date_time)/u.test(
             key,
         )
     ) {

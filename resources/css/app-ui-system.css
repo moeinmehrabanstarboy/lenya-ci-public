@@ -2279,3 +2279,12 @@ input[type='range'] {
     outline: 2px solid var(--lenya-color-interactive);
     outline-offset: 3px;
 }
+
+/* Growth helper copy keeps readable contrast across both palettes. */
+.admin-growth-page .text-muted-foreground {
+    color: #5f6368;
+}
+
+.dark .admin-growth-page .text-muted-foreground {
+    color: #a3a3a3;
+}

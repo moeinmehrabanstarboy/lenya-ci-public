@@ -470,3 +470,11 @@
     background: var(--lenya-color-surface);
     color: var(--lenya-color-content);
 }
+
+/* Neutral surface badge contrast for the current command-page shell. */
+.workspace-command-page > header [data-slot='badge'],
+.workspace-command-page > div:first-child [data-slot='badge'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}

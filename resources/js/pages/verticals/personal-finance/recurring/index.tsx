@@ -1195,7 +1195,12 @@ export default function PersonalFinanceRecurring(props: Props) {
                 description="تاریخچه فقط تأیید یا رد یادآوری را ثبت می‌کند؛ هیچ ردیف آن تراکنش مالی نیست."
             >
                 {props.occurrences.length ? (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div
+                        role="region"
+                        aria-label="سوابق بازبینی موعدها"
+                        tabIndex={0}
+                        className="overflow-x-auto rounded-xl border"
+                    >
                         <table className="w-full min-w-[680px] text-right text-sm">
                             <thead className="bg-muted/60 text-muted-foreground">
                                 <tr>

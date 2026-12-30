@@ -673,7 +673,11 @@ export default function WorkspaceBranches({
                         <span
                             className={`font-medium ${quotaToneClasses
                                 .split(' ')
-                                .filter((name) => name.startsWith('text-'))
+                                .filter(
+                                (name) =>
+                                    name.startsWith('text-') ||
+                                    name.startsWith('dark:text-'),
+                            )
                                 .join(' ')}`}
                         >
                             {capacityNotice}

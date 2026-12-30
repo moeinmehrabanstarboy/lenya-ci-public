@@ -615,3 +615,48 @@ await test('UX131 typed browser fixtures preserve safe canonical data for all al
     assert.equal(dataImport.rows[0].source_data, '{}');
     assert.equal(dataImport.rows[0].errors, '{}');
 });
+
+await test('UX131 contrast and keyboard-scroll fixes remain in the shared page sources', () => {
+    const source = (path) => readFileSync(resolve(root, path), 'utf8');
+    const workspaceCss = source('resources/css/workspace-command-page.css');
+    const financeCss = source('resources/css/financial-command-page.css');
+    const appUiCss = source('resources/css/app-ui-system.css');
+    const fixtureGenerator = source('scripts/qa/export-ux131-page-fixtures.mjs');
+    const branchPage = source('resources/js/pages/workspaces/branches/index.tsx');
+    const recurringPage = source(
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+    );
+    const chequePage = source('resources/js/pages/workspaces/cheques/aging.tsx');
+
+    assert.ok(
+        workspaceCss.includes(
+            'Neutral surface badge contrast for the current command-page shell',
+        ),
+    );
+    assert.ok(workspaceCss.includes('color: var(--lenya-color-content);'));
+    assert.ok(
+        financeCss.includes('Badge colors follow the neutral finance header surface'),
+    );
+    assert.ok(financeCss.includes('color: var(--lenya-color-content);'));
+    assert.ok(
+        appUiCss.includes('.admin-growth-page .text-muted-foreground') &&
+            appUiCss.includes('color: #5f6368;') &&
+            appUiCss.includes('color: #a3a3a3;'),
+    );
+    assert.ok(fixtureGenerator.includes('follow_up_at'));
+    assert.ok(branchPage.includes("name.startsWith('dark:text-')"));
+
+    assert.ok(recurringPage.includes('role="region"'));
+    assert.ok(recurringPage.includes('aria-label="سوابق بازبینی موعدها"'));
+    assert.ok(recurringPage.includes('tabIndex={0}'));
+
+    assert.equal((chequePage.match(/role="region"/g) ?? []).length, 3);
+    assert.equal((chequePage.match(/tabIndex=\{0\}/g) ?? []).length, 3);
+    for (const label of [
+        'جدول راس‌گیری سررسید چک‌های باز',
+        'جدول پیش‌بینی سررسید کاری چک‌ها',
+        'جدول بازه‌های سررسید چک‌ها',
+    ]) {
+        assert.ok(chequePage.includes('aria-label="' + label + '"'));
+    }
+});
