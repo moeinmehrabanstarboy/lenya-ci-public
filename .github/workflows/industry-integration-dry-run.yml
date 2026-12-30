@@ -72,7 +72,8 @@ jobs:
           grep -vFx 'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php' /tmp/pr-files-11.txt > /tmp/pr-files-12.txt
           grep -vFx 'app/Services/Procurement/WorkspaceProcurementService.php' /tmp/pr-files-12.txt > /tmp/pr-files-13.txt
           grep -vFx 'app/Services/Workspaces/ManageBranchMembers.php' /tmp/pr-files-13.txt > /tmp/pr-files-14.txt
-          grep -vFx 'app/Services/DataExchange/DataImportService.php' /tmp/pr-files-14.txt > /tmp/pr-files-final.txt
+          grep -vFx 'app/Services/DataExchange/DataImportService.php' /tmp/pr-files-14.txt > /tmp/pr-files-15.txt
+          grep -vFx 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php' /tmp/pr-files-15.txt > /tmp/pr-files-final.txt
           mapfile -t paths < /tmp/pr-files-final.txt
           printf 'pr_paths=%s\npatch_paths=%s\n' "$(wc -l < /tmp/pr-files.txt)" "${#paths[@]}" | tee -a /tmp/merge-state.txt
           git diff --binary --full-index --no-ext-diff 0c078014bd8218f00800353e0db1ee912d19dbf8 origin/feature/lenya-industry-pack-platform -- "${paths[@]}" > /tmp/industry-delta.patch
@@ -341,6 +342,225 @@ jobs:
           }
 
           for (const path of paths) mergeFile(path);
+
+          function extractEntries(source, sectionStart, sectionEnd, indent, parentCloseIndent) {
+            const startIndex = source.indexOf(sectionStart);
+            if (startIndex < 0) throw new Error('Array section not found: ' + sectionStart);
+            const endIndex = source.indexOf(sectionEnd, startIndex + sectionStart.length);
+            if (endIndex < 0) throw new Error('Array section close not found: ' + sectionEnd);
+            const section = source.slice(startIndex, endIndex);
+            const lines = section.split('\n');
+            const entryPattern = new RegExp('^ {' + indent + '}\\'([^\\']+)\\'\\\\s*=>\\\\s*\\\\[');
+            const starts = [];
+            for (let index = 0; index < lines.length; index += 1) {
+              const match = entryPattern.exec(lines[index]);
+              if (match) starts.push({ key: match[1], line: index });
+            }
+
+            const entries = new Map();
+            for (let index = 0; index < starts.length; index += 1) {
+              const current = starts[index];
+              let stop = lines.length;
+              for (let cursor = current.line + 1; cursor < lines.length; cursor += 1) {
+                if (entryPattern.test(lines[cursor])) {
+                  stop = cursor;
+                  break;
+                }
+                const leading = (lines[cursor].match(/^ */) || [''])[0].length;
+                if (leading === parentCloseIndent && /^(?:\\],|\\];)$/.test(lines[cursor].trim())) {
+                  stop = cursor;
+                  break;
+                }
+              }
+              entries.set(current.key, lines.slice(current.line, stop).join('\n'));
+            }
+
+            return { startIndex, endIndex, section, entries };
+          }
+
+          function insertBeforeArrayClose(source, arrayStartMarker, closeIndent, block, file) {
+            const lines = source.split('\n');
+            const start = lines.findIndex((line) => line.includes(arrayStartMarker));
+            if (start < 0) throw new Error('Array insertion start not found in ' + file + ': ' + arrayStartMarker);
+            let close = -1;
+            for (let index = start + 1; index < lines.length; index += 1) {
+              const leading = (lines[index].match(/^ */) || [''])[0].length;
+              if (leading === closeIndent && /^(?:\\],|\\];)$/.test(lines[index].trim())) {
+                close = index;
+                break;
+              }
+            }
+            if (close < 0) throw new Error('Array insertion close not found in ' + file + ': ' + arrayStartMarker);
+            lines.splice(close, 0, ...block.split('\n'));
+            return lines.join('\n');
+          }
+
+          function replaceEntryBlock(section, oldBlock, newBlock, file, entryName) {
+            const index = section.indexOf(oldBlock);
+            if (index < 0 || section.indexOf(oldBlock, index + oldBlock.length) >= 0) {
+              throw new Error('Cannot uniquely replace ' + entryName + ' in ' + file);
+            }
+            return section.slice(0, index) + newBlock + section.slice(index + oldBlock.length);
+          }
+
+          function mergeFeatureWorkflowCatalog() {
+            const path = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+
+            for (const [name, start, end] of [
+              ['PROFILE_RECORD_TYPE_ALLOWLISTS', 'private const PROFILE_RECORD_TYPE_ALLOWLISTS = [', 'private const REPORT_EXPORT_FIELD_ALLOWLISTS'],
+              ['REPORT_EXPORT_FIELD_ALLOWLISTS', 'private const REPORT_EXPORT_FIELD_ALLOWLISTS = [', 'public static function domains(): array'],
+            ]) {
+              const developmentEntries = extractEntries(target, start, end, 8, 4).entries;
+              const featureEntries = extractEntries(feature, start, end, 8, 4).entries;
+              for (const [key, block] of featureEntries) {
+                const existing = developmentEntries.get(key);
+                if (existing !== undefined && existing !== block) {
+                  throw new Error('Conflicting ' + name + ' entry requires review: ' + key);
+                }
+                if (existing === undefined) {
+                  throw new Error('Missing ' + name + ' entry requires review: ' + key);
+                }
+              }
+            }
+
+            const domainStart = 'public static function domains(): array';
+            const domainEnd = 'public static function forProfile';
+            const developmentDomains = extractEntries(target, domainStart, domainEnd, 12, 8);
+            const featureDomains = extractEntries(feature, domainStart, domainEnd, 12, 8);
+            let mergedDomainSection = developmentDomains.section;
+            let addedRecords = 0;
+            let addedFields = 0;
+            let strengthenedDecimalRules = 0;
+
+            for (const [domainName, featureDomain] of featureDomains.entries) {
+              const developmentDomain = developmentDomains.entries.get(domainName);
+              if (!developmentDomain) {
+                mergedDomainSection = insertBeforeArrayClose(
+                  mergedDomainSection,
+                  'return [',
+                  8,
+                  featureDomain,
+                  path
+                );
+                addedRecords += 1;
+                continue;
+              }
+
+              const recordStart = "                'record_types' => [";
+              const recordEnd = "                ],";
+              const developmentRecords = extractEntries(developmentDomain, recordStart, recordEnd, 20, 16);
+              const featureRecords = extractEntries(featureDomain, recordStart, recordEnd, 20, 16);
+              let mergedDomain = developmentDomain;
+
+              for (const [recordName, featureRecord] of featureRecords.entries) {
+                const developmentRecord = developmentRecords.entries.get(recordName);
+                if (!developmentRecord) {
+                  const mergedRecords = insertBeforeArrayClose(
+                    extractEntries(mergedDomain, recordStart, recordEnd, 20, 16).section,
+                    recordStart,
+                    16,
+                    featureRecord,
+                    path + ':' + domainName
+                  );
+                  mergedDomain = replaceEntryBlock(
+                    mergedDomain,
+                    extractEntries(mergedDomain, recordStart, recordEnd, 20, 16).section,
+                    mergedRecords,
+                    path,
+                    domainName + '.record_types'
+                  );
+                  addedRecords += 1;
+                  continue;
+                }
+
+                const fieldsStart = "                        'fields' => [";
+                const fieldsEnd = "                        ],";
+                const developmentFields = extractEntries(developmentRecord, fieldsStart, fieldsEnd, 28, 24);
+                const featureFields = extractEntries(featureRecord, fieldsStart, fieldsEnd, 28, 24);
+                let mergedRecord = developmentRecord;
+
+                for (const [fieldName, featureField] of featureFields.entries) {
+                  const developmentField = developmentFields.entries.get(fieldName);
+                  if (!developmentField) {
+                    const fieldSection = extractEntries(mergedRecord, fieldsStart, fieldsEnd, 28, 24).section;
+                    const mergedFields = insertBeforeArrayClose(
+                      fieldSection,
+                      fieldsStart,
+                      24,
+                      featureField,
+                      path + ':' + domainName + '.' + recordName
+                    );
+                    mergedRecord = replaceEntryBlock(
+                      mergedRecord,
+                      fieldSection,
+                      mergedFields,
+                      path,
+                      domainName + '.' + recordName + '.fields'
+                    );
+                    addedFields += 1;
+                    continue;
+                  }
+
+                  if (!developmentField.includes('decimal:0,4') && featureField.includes('decimal:0,4')) {
+                    const fieldSection = extractEntries(mergedRecord, fieldsStart, fieldsEnd, 28, 24).section;
+                    const mergedFields = replaceEntryBlock(
+                      fieldSection,
+                      developmentField,
+                      featureField,
+                      path,
+                      domainName + '.' + recordName + '.' + fieldName
+                    );
+                    mergedRecord = replaceEntryBlock(
+                      mergedRecord,
+                      fieldSection,
+                      mergedFields,
+                      path,
+                      domainName + '.' + recordName + '.fields'
+                    );
+                    strengthenedDecimalRules += 1;
+                  }
+                }
+
+                const recordSection = extractEntries(mergedDomain, recordStart, recordEnd, 20, 16).section;
+                mergedDomain = replaceEntryBlock(
+                  mergedDomain,
+                  recordSection,
+                  replaceEntryBlock(recordSection, developmentRecord, mergedRecord, path, domainName + '.' + recordName),
+                  path,
+                  domainName + '.record_types'
+                );
+              }
+
+              mergedDomainSection = replaceEntryBlock(
+                mergedDomainSection,
+                developmentDomain,
+                mergedDomain,
+                path,
+                domainName
+              );
+            }
+
+            target = target.slice(0, developmentDomains.startIndex)
+              + mergedDomainSection
+              + target.slice(developmentDomains.endIndex);
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+
+            const constants = [...target.matchAll(/\\bconst\\s+(PROFILE_RECORD_TYPE_ALLOWLISTS|REPORT_EXPORT_FIELD_ALLOWLISTS)\\s*=/g)];
+            if (constants.length !== 2) {
+              throw new Error('Industry workflow catalog constants are duplicated or missing.');
+            }
+
+            console.log(
+              'Industry workflow catalog: added=' + addedRecords + ' record types, fields=' + addedFields +
+              ', strengthened decimal rules=' + strengthenedDecimalRules
+            );
+          }
+
+          mergeFeatureWorkflowCatalog();
 
           function namedRouteBlocks(source, file) {
             const pattern = /^[ \t]*Route::(?:get|post|patch|put|delete)\([\s\S]*?->name\(\s*['"]([^'"]+)['"]\s*\);/gm;
