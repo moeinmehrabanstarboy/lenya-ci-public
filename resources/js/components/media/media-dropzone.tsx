@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { FileImage, FileText, FileVideo, File as FileIcon, ImagePlus, UploadCloud, X } from 'lucide-react';
 
 type Props = {
@@ -46,7 +46,8 @@ export default function MediaDropzone({
     maxFiles = 10, maxFileSize = 10 * 1024 * 1024, disabled = false,
     uploading = false, progress = null, error = null, className = '',
 }: Props) {
-    const controlId = providedId ?? ('media-dropzone-' + useId().replace(/[^a-zA-Z0-9_-]/g, ''));
+    const generatedId = useId();
+    const controlId = providedId ?? ('media-dropzone-' + generatedId.replace(/[^a-zA-Z0-9_-]/g, ''));
     const inputRef = useRef<HTMLInputElement>(null);
     const zoneRef = useRef<HTMLDivElement>(null);
     const [dragging, setDragging] = useState(false);
@@ -83,7 +84,7 @@ export default function MediaDropzone({
         if (inputRef.current) inputRef.current.value = '';
     }
 
-    function drop(event: React.DragEvent<HTMLDivElement>) {
+    function drop(event: DragEvent<HTMLDivElement>) {
         event.preventDefault();
         setDragging(false);
         if (event.dataTransfer.files.length) addFiles(event.dataTransfer.files);
