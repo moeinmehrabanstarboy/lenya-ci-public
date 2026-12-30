@@ -540,6 +540,7 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             ],
         ]);
 
+        // Reuse the exact stored timestamp; avoid a wall-clock race in the assertion.
         $lastFailedAt = now()->subHour()->startOfSecond();
 
         DB::table('failed_jobs')->insert([
