@@ -63,6 +63,7 @@ import {
 import AppLogo from '@/components/app-logo';
 import { NotificationCenter } from '@/components/notification-center';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { PageContextActionsDropdown } from '@/components/page-context-actions-dropdown';
 import { usePageContextHeader } from '@/components/page-context-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -1551,6 +1552,8 @@ export function AppTopNavigation({
     const [globalSearchStatus, setGlobalSearchStatus] =
         useState<GlobalSearchState>('idle');
     const currentTenant = tenancy.currentTenant;
+    const hasWorkspaceSwitcher =
+        tenancy.currentWorkspaceId !== null && tenancy.workspaces.length > 0;
     const activeWorkspace =
         tenancy.workspaces.find(
             (workspace) => workspace.id === tenancy.currentWorkspaceId,
@@ -1957,6 +1960,15 @@ export function AppTopNavigation({
 
                     <NotificationCenter />
 
+                    {hasWorkspaceSwitcher ? (
+                        <div className="lenya-app-nav-workspace-switcher min-w-0">
+                            <WorkspaceSwitcher
+                                currentWorkspaceId={tenancy.currentWorkspaceId}
+                                workspaces={tenancy.workspaces ?? []}
+                            />
+                        </div>
+                    ) : null}
+
                     {currentTenant && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -2042,8 +2054,13 @@ export function AppTopNavigation({
                             dir={direction}
                         >
                             {pageContextHeader.actions ? (
-                                <div className="lenya-nav-page-actions flex min-w-0 flex-wrap items-center gap-2">
-                                    {pageContextHeader.actions}
+                                <div className="lenya-nav-page-actions min-w-0">
+                                    <PageContextActionsDropdown
+                                        key={currentUrl}
+                                        direction={direction}
+                                    >
+                                        {pageContextHeader.actions}
+                                    </PageContextActionsDropdown>
                                 </div>
                             ) : null}
                             <Breadcrumbs
@@ -2109,52 +2126,11 @@ export function AppTopNavigation({
                             </div>
                         </div>
 
-                        <div
-                            className="lenya-app-nav-context-start min-w-0"
-                            dir={direction}
-                        >
-                            <div className="flex min-w-0 flex-wrap items-center justify-start gap-3">
-                                {activeWorkspace && (
-                                    <span
-                                        className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
-                                        title={activeWorkspace.name}
-                                    >
-                                        <span className="lenya-nav-live-dot" />
-                                        <span className="max-w-44 truncate text-xs font-semibold">
-                                            {activeWorkspace.name}
-                                        </span>
-                                    </span>
-                                )}
-                                <WorkspaceSwitcher
-                                    currentWorkspaceId={
-                                        tenancy.currentWorkspaceId
-                                    }
-                                    workspaces={tenancy.workspaces ?? []}
-                                />
-                            </div>
-                        </div>
                     </div>
                 ) : (
                     <div className="mx-auto flex min-h-12 w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-6 xl:px-8">
                         <div className="min-w-0">
                             <Breadcrumbs breadcrumbs={breadcrumbs} />
-                        </div>
-                        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
-                            {activeWorkspace && (
-                                <span
-                                    className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
-                                    title={activeWorkspace.name}
-                                >
-                                    <span className="lenya-nav-live-dot" />
-                                    <span className="max-w-44 truncate text-xs font-semibold">
-                                        {activeWorkspace.name}
-                                    </span>
-                                </span>
-                            )}
-                            <WorkspaceSwitcher
-                                currentWorkspaceId={tenancy.currentWorkspaceId}
-                                workspaces={tenancy.workspaces ?? []}
-                            />
                         </div>
                     </div>
                 )}
