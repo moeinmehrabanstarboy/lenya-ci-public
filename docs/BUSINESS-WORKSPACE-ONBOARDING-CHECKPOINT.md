@@ -45,3 +45,18 @@
 - Concurrent `development` has advanced by 30 commits since the base `6849ecd4b8138c518d2e2041ca75466e54de16c2`. Compare currently reports this feature as 13 commits ahead / 29 behind; the changed-path comparison has **zero overlapping files**. No merge, rebase or synchronization was attempted.
 - `main` remains identical to its starting SHA `0339f608ea3055254128e7008210a1311838a14d`.
 - No pull request was created. Keep this branch independent until explicit integration authorization.
+
+
+## Integration completed — 2026-12-30
+
+- Explicit integration authorization was received from the user.
+- Pull request [#190](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/190) was merged into `development` using a merge commit, preserving the feature branch history.
+- Feature head: `ccc12ba3dc63981c3494146c8f1439042e63fdcb`.
+- Development base immediately before merge: `27571283c722c3f772bd6a4264f29f52534d015d`.
+- Merge commit and new `development` HEAD: `068f2310a74acbc8da01f7727ea6c8f34b5496a2`.
+- GitHub reported the PR as mergeable/clean, then confirmed it merged successfully.
+- `main` was rechecked after merge and remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- The merged commit triggered development workflows. At checkpoint refresh, tests, security-audit, frontend formatting and multiple browser/operations workflows were queued or pending; no results are claimed as passing yet.
+- Local Node tests, TypeScript, Oxfmt, production build, browser/Axe and WAMP visual checks were not run in this environment.
+- The earlier statements above saying no PR/merge had occurred describe the pre-authorization state and are superseded by this integration section.
+- The main `docs/DEVELOPMENT_CHECKPOINT.md` was not rewritten because it is a large historical checkpoint; this task-specific checkpoint carries the complete integration record.
