@@ -316,4 +316,4 @@ void test('missions page uses the single persistent application shell instead of
     assert.ok(!page.includes("import AppLayout from '@/layouts/app-layout'"));
     assert.ok(!page.includes('<AppLayout'));
     assert.ok(app.includes('return [AppLayout, AssistantShell];'));
-});  
+});

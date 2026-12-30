@@ -921,4 +921,4 @@ export default function MissionsIndex({
             </main>
         </>
     );
-}  
+}
