@@ -53,13 +53,16 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
         app(CurrentTenant::class)->set($tenant);
 
-        $member->forceFill(['disabled_at' => now()])->save();
+        DB::table('users')
+            ->where('id', $member->getKey())
+            ->update(['disabled_at' => now()]);
         DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $member->getKey())
             ->update(['status' => 'inactive']);
 
+        $this->assertNull($member->disabled_at, 'The fixture intentionally retains a stale route-model User instance.');
         $this->expectException(AuthorizationException::class);
 
         app(ManageWorkspaceMembers::class)->update(

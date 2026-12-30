@@ -37,6 +37,7 @@ class ManageWorkspaceMembers
             $normalizedEmail = Str::lower(trim($email));
             $member = $tenant->users()
                 ->whereRaw('LOWER(users.email) = ?', [$normalizedEmail])
+                ->lockForUpdate()
                 ->first();
 
             if (! $member) {
@@ -135,6 +136,10 @@ class ManageWorkspaceMembers
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
+            $member = User::query()
+                ->whereKey($member->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);

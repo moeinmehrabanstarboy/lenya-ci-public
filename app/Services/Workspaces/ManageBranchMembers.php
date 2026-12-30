@@ -192,7 +192,10 @@ class ManageBranchMembers
             $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
             $this->assertCanAssignRole($role, $actorAuthority);
 
-            $member = User::query()->whereKey($userId)->firstOrFail();
+            $member = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $tenantMembershipExists = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -293,6 +296,10 @@ class ManageBranchMembers
 
         DB::transaction(function () use ($branch, $actor, $member, $role, $status): void {
             [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch, true);
+            $member = User::query()
+                ->whereKey($member->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
             $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
 
             if ((int) $actor->getKey() === (int) $member->getKey()) {
@@ -514,6 +521,11 @@ class ManageBranchMembers
                     'destination_branch_id' => 'شعبه مقصد باید فعال و متعلق به همین سازمان باشد.',
                 ]);
             }
+
+            $member = User::query()
+                ->whereKey($member->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $sourceAuthority = $this->assertCanManage($source, $tenant, $workspace, $organization, $actor);
             $destinationAuthority = $this->assertCanManage($destination, $tenant, $workspace, $organization, $actor);

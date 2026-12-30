@@ -304,6 +304,31 @@ class BranchOperationTransferTest extends TestCase
         app(BranchOperationTransferService::class)->pageData($source, $member);
     }
 
+    public function test_stale_disabled_member_cannot_be_reactivated_in_a_branch(): void
+    {
+        [$owner, , $tenant, $workspace, $source] = $this->scenario();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $members = app(ManageBranchMembers::class);
+        $members->add($source, $owner, (int) $member->getKey(), 'employee');
+        $members->update($source, $owner, $member, 'employee', 'inactive');
+
+        DB::table('users')
+            ->where('id', $member->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($member->disabled_at, 'The fixture intentionally retains a stale route-model User instance.');
+        $this->expectException(AuthorizationException::class);
+
+        $members->update($source, $owner, $member, 'employee', 'active');
+    }
+
     public function test_workspace_member_without_branch_membership_cannot_view_transfer_history(): void
     {
         [$owner, , $tenant, $workspace, $source] = $this->scenario();
