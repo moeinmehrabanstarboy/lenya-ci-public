@@ -12831,3 +12831,18 @@ NaN
 - Operations MySQL run `52819891529` was still in progress at last poll; no pass is claimed. Local Node/formatter/TypeScript/build and manual WAMP browser checks were unavailable.
 - Development history is reconciled with a normal merge commit; no rebase or force push.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+## Shared Persian date-picker modal — final integration record (2026-12-30)
+
+- PR #195: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/195 — **closed and merged** into `development`.
+- Merge commit: `441056f82d6b9b69e902de0149cc7fff2cfdf39f`; first parent `2104ac58cbc3b44cc92637fc5ccface4578bbc52`; second parent `e459f5d334270b3df94560ddb2ef99978480ae67`.
+- Source branch `feature/global-date-picker-modal` remains preserved at `e459f5d334270b3df94560ddb2ef99978480ae67`.
+- Delivered: global Persian date/date-time default is now the body-level modal/portal with dimmed/blurred backdrop; reduced-motion close is immediate; payroll time-entry field is covered by the PersianCalendar contract.
+- Verified on merged development: both shared date-field default declarations are `modal`, no default remains `popover`, and the payroll time-entry assertion is present.
+- Security Audit on merge commit run `52821978041`: **success**.
+- Merge-head workflows at last poll: Frontend Format `52821978312` in progress; Tests `52821978178` pending; Operations MySQL `52821978538` in progress; UX 131-page browser acceptance `52821978183` in progress. No pass is claimed for outstanding checks.
+- Full SQLite suite on feature code/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120`: 6 errors and 5 failures; the exact same 11 failures were reproduced on the original base commit `2f62e4e128ca0f21ceb910ed61ccaede5161e359`. Failures are confined to IndustryWorkflows, Financial and SharedOperations; the frontend contract step did not run after the PHP gate failed.
+- After merge, development commit `c649166e85c429329cd7cba756ca434d4598fa1d` applied a formatting-only reflow to the new payroll contract assertion; it was preserved.
+- Local WAMP/browser acceptance was not performed. Verify `/workspaces/11/payroll/time-entries` and another date-containing form for modal layering, date selection, outside click, Escape, Tab/focus return and scroll restoration.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No rebase, force push, branch deletion or history rewrite.

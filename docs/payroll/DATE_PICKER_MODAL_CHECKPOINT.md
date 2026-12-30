@@ -2,9 +2,9 @@
 
 - Date: 2026-12-30
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
-- Active branch: `feature/global-date-picker-modal`
+- Integrated into: `development` through PR #195
 - Base branch: `development`
-- Base commit: `2f62e4e128ca0f21ceb910ed61ccaede5161e359`
+- Initial development base: `2f62e4e128ca0f21ceb910ed61ccaede5161e359`
 - Main observed: `0339f608ea3055254128e7008210a1311838a14d` (untouched)
 - Current task: make the global Persian date/date-time field calendar open as a viewport-level modal above all page content, with a blurred/dimmed background, then restore the previous page state after selection or dismissal.
 
@@ -96,3 +96,17 @@
 - Operations MySQL remained in progress at last poll. Local Node/formatter/TypeScript/build and WAMP browser acceptance are not available here.
 - Merge uses normal two-parent commit with latest development as first parent and the source branch as second parent; no rebase or history rewrite.
 - `main` remains unchanged.
+
+
+## Final merge record (2026-12-30)
+
+- **Merged:** PR #195 into `development`.
+- **Merge commit:** `441056f82d6b9b69e902de0149cc7fff2cfdf39f`.
+- **Development HEAD at this checkpoint:** `c649166e85c429329cd7cba756ca434d4598fa1d`; latest post-merge change `c649166e85c429329cd7cba756ca434d4598fa1d` only reformatted the new regression assertion.
+- **Preserved source:** `feature/global-date-picker-modal` at `e459f5d334270b3df94560ddb2ef99978480ae67`.
+- **main:** `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- **Security Audit:** run `52821978041` succeeded on the merge commit.
+- **Outstanding merge-head checks at last poll:** Frontend Format `52821978312` in progress; Tests `52821978178` pending; Operations MySQL `52821978538` in progress; UX browser acceptance `52821978183` in progress.
+- **Known baseline test issue:** full SQLite suite on the feature code/test commit had 6 errors / 5 failures; exactly the same failures appeared on the original task base. Failures are outside the calendar source and test files. The frontend contract stage was not reached after the PHPUnit gate.
+- **Local verification:** no local Node/TypeScript/build or WAMP browser run was available. Manual acceptance remains open.
+- **Next:** poll outstanding merge-head checks, then verify modal behavior in WAMP. No further merge is needed for this task.
