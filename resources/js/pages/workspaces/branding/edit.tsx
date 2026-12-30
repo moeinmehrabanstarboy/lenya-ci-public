@@ -1,6 +1,8 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
 import { useState } from 'react';
+
+import MediaUploadZone from '@/components/media/media-upload-zone';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -512,57 +514,25 @@ export default function EditWorkspaceBrand({
                                     تصویر لوگو (JPEG، PNG یا WebP · حداکثر ۵
                                     مگابایت)
                                 </Label>
-                                <Input
+                                <MediaUploadZone
                                     key={logoInputKey}
                                     id="logo-file"
-                                    type="file"
+                                    title="لوگوی این نسخه را انتخاب کنید"
+                                    description="فایل لوگو را انتخاب کنید یا اینجا رها کنید."
                                     accept="image/jpeg,image/png,image/webp"
-                                    required
-                                    onChange={(event) => {
-                                        const selectedFile =
-                                            event.target.files?.[0] ?? null;
-                                        logoForm.setData('file', selectedFile);
+                                    files={logoForm.data.file ? [logoForm.data.file] : []}
+                                    onFilesChange={(files) => {
+                                        logoForm.setData('file', files[0] ?? null);
                                         logoForm.clearErrors('file');
-
-                                        if (!selectedFile) return;
-
-                                        if (selectedFile.size > 5_242_880) {
-                                            logoForm.setError(
-                                                'file',
-                                                translate(
-                                                    locale,
-                                                    'brand.upload.tooLarge',
-                                                ),
-                                            );
-                                        } else if (
-                                            selectedFile.type &&
-                                            ![
-                                                'image/jpeg',
-                                                'image/png',
-                                                'image/webp',
-                                            ].includes(selectedFile.type)
-                                        ) {
-                                            logoForm.setError(
-                                                'file',
-                                                translate(
-                                                    locale,
-                                                    'brand.upload.invalidType',
-                                                ),
-                                            );
-                                        }
                                     }}
-                                    aria-invalid={Boolean(logoForm.errors.file)}
-                                    aria-describedby={
-                                        logoForm.errors.file
-                                            ? 'logo-file-error'
-                                            : undefined
-                                    }
+                                    maxFiles={1}
+                                    maxSizeBytes={5 * 1024 * 1024}
+                                    required
+                                    disabled={!canManage || logoForm.processing}
+                                    error={logoForm.errors.file ?? null}
+                                    compact
                                 />
-                                <InputError
-                                    id="logo-file-error"
-                                    role="alert"
-                                    message={logoForm.errors.file}
-                                />
+                                
                             </div>
                             <Button
                                 type="submit"

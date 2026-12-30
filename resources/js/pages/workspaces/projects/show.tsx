@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import MediaUploadZone from '@/components/media/media-upload-zone';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -3926,61 +3927,24 @@ export default function ProjectShow() {
                                     onSubmit={submitDocument}
                                     className="space-y-3"
                                 >
-                                    <label className="grid gap-1.5 text-sm">
-                                        <span className="font-medium">
-                                            انتخاب فایل (PDF، JPG، PNG، DOCX،
-                                            XLSX)
-                                        </span>
-                                        <Input
-                                            type="file"
-                                            required
-                                            accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
-                                            onChange={(event) =>
-                                                documentForm.setData(
-                                                    'file',
-                                                    event.target.files?.[0] ??
-                                                        null,
-                                                )
-                                            }
-                                        />
-                                    </label>
-                                    {documentForm.errors.file && (
-                                        <p
-                                            className="text-sm text-destructive"
-                                            role="alert"
-                                        >
-                                            {documentForm.errors.file}
-                                        </p>
-                                    )}
-                                    {documentForm.progress && (
-                                        <div
-                                            className="space-y-1"
-                                            aria-live="polite"
-                                        >
-                                            <div className="flex justify-between text-xs text-muted-foreground">
-                                                <span>بارگذاری فایل</span>
-                                                <span>
-                                                    {
-                                                        documentForm.progress
-                                                            .percentage
-                                                    }
-                                                    %
-                                                </span>
-                                            </div>
-                                            <div className="h-2 overflow-hidden rounded-full bg-muted">
-                                                <div
-                                                    className="h-full rounded-full bg-primary transition-[width]"
-                                                    style={{
-                                                        width:
-                                                            documentForm
-                                                                .progress
-                                                                .percentage +
-                                                            '%',
-                                                    }}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
+                                    <MediaUploadZone
+                                    id="project-document-upload"
+                                    title="افزودن مدرک به پرونده پروژه"
+                                    description="PDF، JPG، PNG، DOCX یا XLSX · حداکثر ۲۰ مگابایت"
+                                    accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                                    files={documentForm.data.file ? [documentForm.data.file] : []}
+                                    onFilesChange={(files) => {
+                                        documentForm.setData('file', files[0] ?? null);
+                                        documentForm.clearErrors('file');
+                                    }}
+                                    maxFiles={1}
+                                    maxSizeBytes={20 * 1024 * 1024}
+                                    required
+                                    disabled={documentForm.processing}
+                                    uploading={documentForm.processing}
+                                    progress={documentForm.progress?.percentage ?? null}
+                                    error={documentForm.errors.file ?? null}
+                                />
                                     <Button
                                         disabled={
                                             documentForm.processing ||
