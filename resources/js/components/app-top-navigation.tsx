@@ -1958,6 +1958,13 @@ export function AppTopNavigation({
 
                     <NotificationCenter />
 
+                    <div className="lenya-app-nav-workspace-switcher min-w-0">
+                        <WorkspaceSwitcher
+                            currentWorkspaceId={tenancy.currentWorkspaceId}
+                            workspaces={tenancy.workspaces ?? []}
+                        />
+                    </div>
+
                     {currentTenant && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -2115,52 +2122,11 @@ export function AppTopNavigation({
                             </div>
                         </div>
 
-                        <div
-                            className="lenya-app-nav-context-start min-w-0"
-                            dir={direction}
-                        >
-                            <div className="flex min-w-0 flex-wrap items-center justify-start gap-3">
-                                {activeWorkspace && (
-                                    <span
-                                        className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
-                                        title={activeWorkspace.name}
-                                    >
-                                        <span className="lenya-nav-live-dot" />
-                                        <span className="max-w-44 truncate text-xs font-semibold">
-                                            {activeWorkspace.name}
-                                        </span>
-                                    </span>
-                                )}
-                                <WorkspaceSwitcher
-                                    currentWorkspaceId={
-                                        tenancy.currentWorkspaceId
-                                    }
-                                    workspaces={tenancy.workspaces ?? []}
-                                />
-                            </div>
-                        </div>
                     </div>
                 ) : (
                     <div className="mx-auto flex min-h-12 w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-6 xl:px-8">
                         <div className="min-w-0">
                             <Breadcrumbs breadcrumbs={breadcrumbs} />
-                        </div>
-                        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
-                            {activeWorkspace && (
-                                <span
-                                    className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
-                                    title={activeWorkspace.name}
-                                >
-                                    <span className="lenya-nav-live-dot" />
-                                    <span className="max-w-44 truncate text-xs font-semibold">
-                                        {activeWorkspace.name}
-                                    </span>
-                                </span>
-                            )}
-                            <WorkspaceSwitcher
-                                currentWorkspaceId={tenancy.currentWorkspaceId}
-                                workspaces={tenancy.workspaces ?? []}
-                            />
                         </div>
                     </div>
                 )}
