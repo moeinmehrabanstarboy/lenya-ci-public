@@ -269,6 +269,11 @@ void test('shared page actions are rendered through the accessible hover and cli
         pageActionDropdown,
         /aria-hidden=\{!isOpen \|\| !panelPosition\}/,
     );
+
+    assert.ok(pageActionDropdown.includes('useLayoutEffect(() => {'));
+    assert.ok(!pageActionDropdown.includes('setPanelPosition(null)'));
+    assert.ok(pageActionDropdown.includes('inert={!isOpen}'));
+    assert.ok(pageActionDropdown.includes("data-state={isOpen ? 'open' : 'closed'}"));
     assert.match(
         pageActionDropdown,
         /target\.closest\('a, button, \[role="button"\]'\)/,
@@ -287,6 +292,11 @@ void test('the page-action panel keeps registered controls in one horizontal str
         navigationCss.lastIndexOf('.lenya-page-actions-panel-inner {'),
     );
     assert.match(panelStyles, /position:\s*fixed/);
+    assert.ok(panelStyles.includes('border-radius: 1.4rem'));
+    assert.ok(panelStyles.includes('box-shadow:'));
+    assert.ok(panelStyles.includes('opacity 180ms'));
+    assert.ok(panelStyles.includes('transform 240ms'));
+    assert.ok(panelStyles.includes('visibility 240ms'));
     assert.ok(panelStyles.includes('inset-inline-start: auto'));
     assert.ok(panelStyles.includes('inset-inline-end: auto'));
     assert.match(

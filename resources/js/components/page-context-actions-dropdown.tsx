@@ -1,5 +1,6 @@
 import {
     useEffect,
+    useLayoutEffect,
     useId,
     useRef,
     useState,
@@ -74,11 +75,8 @@ export function PageContextActionsDropdown({
         };
     }, [isOpen]);
 
-    useEffect(() => {
-        if (!isOpen) {
-            setPanelPosition(null);
-            return;
-        }
+    useLayoutEffect(() => {
+        if (!isOpen) return;
 
         const updatePanelPosition = () => {
             const trigger = triggerRef.current;
@@ -144,27 +142,11 @@ export function PageContextActionsDropdown({
     function handlePointerLeave(event: PointerEvent<HTMLDivElement>) {
         if (event.pointerType !== 'mouse') return;
 
+        const nextTarget = event.relatedTarget;
         if (
-            event.relatedTarget instanceof Node &&
-            panelRef.current?.contains(event.relatedTarget)
-        ) {
-            return;
-        }
-
-        if (panelRef.current?.contains(document.activeElement) && !pinned) {
-            setPinned(true);
-        }
-
-        setHovered(false);
-    }
-
-    function handlePanelPointerLeave(event: PointerEvent<HTMLDivElement>) {
-        if (event.pointerType !== 'mouse') return;
-
-        if (
-            event.relatedTarget instanceof Node &&
-            (rootRef.current?.contains(event.relatedTarget) ||
-                panelRef.current?.contains(event.relatedTarget))
+            nextTarget instanceof Node &&
+            (rootRef.current?.contains(nextTarget) ||
+                panelRef.current?.contains(nextTarget))
         ) {
             return;
         }
@@ -251,6 +233,7 @@ export function PageContextActionsDropdown({
                           role="group"
                           dir={direction}
                           data-open={isOpen ? 'true' : 'false'}
+                          data-state={isOpen ? 'open' : 'closed'}
                           data-positioned={panelPosition ? 'true' : 'false'}
                           style={
                               panelPosition
@@ -267,8 +250,9 @@ export function PageContextActionsDropdown({
                                   : 'Page actions'
                           }
                           aria-hidden={!isOpen || !panelPosition}
+                          inert={!isOpen}
                           onPointerEnter={handlePointerEnter}
-                          onPointerLeave={handlePanelPointerLeave}
+                          onPointerLeave={handlePointerLeave}
                           onClickCapture={handleActionClick}
                       >
                           <div className="lenya-page-actions-panel-inner">{children}</div>
