@@ -100,6 +100,16 @@ class AcceptWorkspaceInvitation
             $this->currentTenant->set($tenant);
 
             try {
+                $existingTenantMembership = DB::table('tenant_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('user_id', $user->getKey())
+                    ->lockForUpdate()
+                    ->first(['status']);
+
+                if ($existingTenantMembership && $existingTenantMembership->status !== 'active') {
+                    throw new AuthorizationException('An inactive Tenant member cannot accept a Workspace invitation.');
+                }
+
                 // A pending invitation cannot increase membership in a read-only workspace.
                 // The invitation remains pending until the workspace becomes writable again.
                 if (
@@ -120,6 +130,7 @@ class AcceptWorkspaceInvitation
                     'tenant_id' => $invitation->tenant_id,
                     'user_id' => $user->getKey(),
                     'role' => 'member',
+                    'status' => 'active',
                     'created_at' => $timestamp,
                     'updated_at' => $timestamp,
                 ]);

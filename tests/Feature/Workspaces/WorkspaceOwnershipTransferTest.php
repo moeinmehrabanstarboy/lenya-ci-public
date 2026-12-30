@@ -14,6 +14,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -51,6 +52,64 @@ class WorkspaceOwnershipTransferTest extends TestCase
             $newOwner,
             true,
         );
+    }
+
+    public function test_inactive_tenant_member_cannot_accept_workspace_ownership_transfer(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $newOwner = User::factory()->create();
+
+        app(ProvisionPersonalTenant::class)->execute($newOwner);
+        $tenant->users()->attach($newOwner->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($newOwner->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $newOwner,
+        );
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $newOwner->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(RespondToWorkspaceOwnershipTransfer::class)->execute(
+                $transfer,
+                $tenant,
+                $newOwner,
+                true,
+            );
+            $this->fail('An inactive Tenant member must not accept Workspace ownership.');
+        } catch (ValidationException) {
+            app(CurrentTenant::class)->set($tenant);
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'status' => 'cancelled',
+            ]);
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $newOwner->getKey(),
+                'role' => 'manager',
+                'status' => 'active',
+            ]);
+        }
     }
 
     public function test_owner_requests_transfer_and_new_owner_must_accept_before_roles_change(): void

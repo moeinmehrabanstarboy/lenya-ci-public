@@ -16,6 +16,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -45,6 +46,51 @@ class WorkspaceInvitationTest extends TestCase
         $this->expectException(AuthorizationException::class);
 
         app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+    }
+
+    public function test_inactive_tenant_member_cannot_accept_workspace_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'inactive.tenant.member@example.test',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+        $invitee = User::factory()->create(['email' => 'inactive.tenant.member@example.test']);
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $invitee->getKey(),
+            'role' => 'member',
+            'status' => 'inactive',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('An inactive Tenant member must not be reactivated by accepting a Workspace invitation.');
+        } catch (AuthorizationException) {
+            app(CurrentTenant::class)->set($tenant);
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $invitee->getKey(),
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $invitee->getKey(),
+                'status' => 'inactive',
+            ]);
+            $this->assertNull($created['invitation']->fresh()->accepted_at);
+        }
     }
 
     public function test_invitation_stores_only_a_hash_and_can_be_accepted_by_matching_email(): void
