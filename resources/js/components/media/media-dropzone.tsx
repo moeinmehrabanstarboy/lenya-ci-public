@@ -97,6 +97,7 @@ export default function MediaDropzone({
             <div
                 ref={zoneRef}
                 className="media-dropzone"
+                role="group"
                 data-dragging={dragging}
                 data-disabled={disabled || uploading}
                 aria-label={title}
