@@ -1,4 +1,5 @@
 name: UX 131-page browser acceptance
+# The per-page harness also verifies keyboard focus smoke and route tenant/workspace context.
 
 on:
   push:
