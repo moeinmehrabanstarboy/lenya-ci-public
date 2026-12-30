@@ -98,6 +98,7 @@ export type ShortcutItem = {
     icon: LucideIcon;
     keywords?: string;
     requiresActiveBranch?: boolean;
+    featured?: boolean;
 };
 
 export type ShortcutGroup = {
@@ -153,6 +154,7 @@ function shortcut(
     icon: LucideIcon,
     keywords = '',
     descriptionKey?: string,
+    featured = false,
 ): ShortcutItem {
     return {
         title: translate(locale, titleKey),
@@ -164,6 +166,7 @@ function shortcut(
         href,
         icon,
         keywords,
+        featured: featured || undefined,
     };
 }
 
@@ -253,6 +256,16 @@ export function buildShortcutGroups(
                     Target,
                     'ماموریت جایزه امتیاز',
                     'workspace.item.007.description',
+                ),
+                shortcut(
+                    locale,
+                    'club.navigation.title',
+                    'باشگاه شخصی لنیا برای سطح‌ها، مأموریت‌ها و نشان‌ها',
+                    '/club',
+                    Sparkles,
+                    'باشگاه تجربه امتیاز سطح دستاورد نشان',
+                    'club.navigation.description',
+                    true,
                 ),
             ],
         },

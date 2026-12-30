@@ -94,6 +94,9 @@ const [
 const currentUrlHook = await readSource(
     '../../../resources/js/hooks/use-current-url.ts',
 );
+const dashboardExperienceStyles = await readSource(
+    '../../../resources/css/dashboard-experience.css',
+);
 
 const [workspaceProfilePage, assistantHost, viewportScrollbar] =
     await Promise.all([
@@ -709,4 +712,47 @@ void test('sidebar identity is consolidated in the top navbar and the collapse c
     assert.match(workspaceSidebarStyles, /@keyframes lenya-sidebar-item-enter/);
     assert.match(workspaceSidebarStyles, /lenya-workspace-sidebar-toggle-label/);
     assert.match(workspaceSidebarStyles, /prefers-reduced-motion:\s*reduce/);
+});
+
+
+void test('Lenya Club is a global liquid-glass destination across sidebar, mobile and dashboard entry points', () => {
+    const clubShortcutIndex = appTopNavigation.indexOf("'/club'");
+    const workspaceGateIndex = appTopNavigation.indexOf(
+        'if (!workspace || workspace.isArchived)',
+    );
+
+    assert.ok(clubShortcutIndex >= 0);
+    assert.ok(
+        workspaceGateIndex > clubShortcutIndex,
+        'The Club shortcut must be built before workspace-specific navigation is gated.',
+    );
+    assert.match(appTopNavigation, /club\\.navigation\\.title/);
+    assert.match(appTopNavigation, /featured: featured \\|\\| undefined/);
+    assert.match(workspaceNavigation, /item\\.featured \\? ' is-featured'/);
+    assert.match(mobileNavigation, /item\\.href === '\\/club'/);
+    assert.match(mobileNavigation, /item\\.featured \\? ' is-featured'/);
+    assert.match(dashboard, /href="\\/club"/);
+    assert.match(dashboard, /club\\.dashboard\\.title/);
+    assert.match(dashboardExperienceStyles, /\\.dashboard-club-entry/);
+    assert.match(dashboardExperienceStyles, /backdrop-filter:\\s*blur\\(26px\\)/);
+    assert.match(dashboardExperienceStyles, /prefers-reduced-motion:\\s*reduce/);
+    assert.match(workspaceSidebarStyles, /\\.lenya-workspace-nav-item\\.is-featured/);
+    assert.match(workspaceNavigationStyles, /\\.lenya-mobile-dock-item\\.is-featured/);
+    assert.match(workspaceNavigationStyles, /\\.dashboard-club-entry/);
+
+    for (const key of [
+        'club.navigation.title',
+        'club.navigation.description',
+        'club.dashboard.eyebrow',
+        'club.dashboard.title',
+        'club.dashboard.description',
+        'club.dashboard.access',
+        'club.dashboard.action',
+    ]) {
+        assert.equal(
+            (localeDictionary.match(new RegExp("'" + key.replaceAll('.', "\\\\.") + "':", 'g')) ?? []).length,
+            5,
+            key + ' must be translated in all five supported locales.',
+        );
+    }
 });

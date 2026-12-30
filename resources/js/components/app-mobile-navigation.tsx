@@ -89,6 +89,7 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
 
     const candidates = [
         coreGroup?.items.find((item) => item.href === '/dashboard'),
+        coreGroup?.items.find((item) => item.href === '/club'),
         ...pinnedShortcuts,
         activeShortcut,
         ...recentShortcuts,
@@ -154,6 +155,7 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
                             aria-current={active ? 'page' : undefined}
                             className={
                                 'lenya-mobile-dock-item' +
+                                (item.featured ? ' is-featured' : '') +
                                 (active ? ' is-active' : '')
                             }
                         >
