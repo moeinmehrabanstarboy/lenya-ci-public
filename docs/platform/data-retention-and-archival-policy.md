@@ -156,3 +156,20 @@ php artisan platform-missions:purge-expired-evidence --limit=500 --force
 - سیاست آینده باید برای هر Provider، نوع عملیات و بازار هدف، پنجره idempotency، مدت اختلاف/chargeback، Hold قانونی، امکان export امن، و حذف یا ناشناس‌سازی payload را جداگانه تعیین کند.
 - تا زمان تصویب این سیاست و تست بازیابی آرشیو، payloadها و cursorها به‌صورت خودکار حذف یا بازنویسی نمی‌شوند؛ فقط داده‌های عمومی و غیرحساس در Audit ثبت می‌شوند.
 - بازیابی عملیات معوق با retry محدود و fencing انجام می‌شود و به معنی حذف یا بستن تاریخچه نیست.
+
+## پیش‌نمایش پاک‌سازی داده‌های زمان‌بندی‌شده
+
+برای مشاهده تعداد رکوردها و مسیرهای ذخیره‌سازی پیش از پاک‌سازی، این گزینه‌های غیرتخریبی در فرمان‌های زمان‌بندی‌شده اضافه شده‌اند:
+
+```bash
+php artisan ai:knowledge-prune-expired --dry-run
+php artisan data-exchange:prune-expired-exports --dry-run
+php artisan data-exchange:prune-expired-imports --days=90 --batch=100 --dry-run
+php artisan sms:prune-delivery-reports --days=90 --dry-run
+php artisan api:prune-expired-idempotency-keys --batch=1000 --dry-run
+```
+
+- AI Knowledge تعداد حافظه‌های خصوصی و Workspace منقضی را جداگانه گزارش می‌کند؛ برای منابع دانش نیز مسیرهای داخل پوشه همان Tenant/Workspace را از مسیرهای ناامن جدا می‌شمارد. پاک‌سازی واقعی، منبعی را که مسیرش خارج از پوشهٔ اختصاصی باشد رد می‌کند و آن را برای بررسی/تلاش بعدی باقی می‌گذارد.
+- Import/Export فقط رکوردهای انتخاب‌شده در batch فعلی را می‌شمارند و Disk/Path را با الگوی خصوصی همان Tenant/Workspace تطبیق می‌دهند. preview نه فایل را باز یا حذف می‌کند و نه رکورد، quota یا Audit را تغییر می‌دهد.
+- SMS و API Idempotency فقط تعداد رکوردهای عبورکرده از شرط انقضای فعلی را گزارش می‌کنند؛ هیچ تغییری در پنجره replay، مدت نگهداری یا اندازه batch فرمان واقعی ایجاد نشده است.
+- اجرای معمولی فرمان‌ها و Scheduleهای روزانه قبلی حفظ شده‌اند. `--dry-run` فقط برای بررسی دستی است و جایگزین سیاست مصوب حقوقی، بررسی Hold یا تأیید مالک داده نیست.
