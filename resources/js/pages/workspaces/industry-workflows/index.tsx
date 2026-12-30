@@ -136,6 +136,29 @@ type WorkflowItem = {
 };
 
 type CollectionAccount = { id: number; name: string; currency: string };
+type AutoServiceShiftWindow = { start_time: string; end_time: string };
+type AutoServiceCalendarDay = {
+    weekday: number;
+    is_working_day: boolean;
+    capacity_minutes: number;
+    shift_windows: AutoServiceShiftWindow[];
+};
+type AutoServiceResource = {
+    id: number;
+    resourceType: 'service_bay' | 'technician';
+    code: string;
+    name: string;
+    capacityUnits: number;
+    calendarConfigured: boolean;
+    weeklySchedule: AutoServiceCalendarDay[];
+};
+type AutoServiceCalendarDayForm = {
+    weekday: number;
+    is_working_day: boolean;
+    capacity_minutes: string;
+    shift_windows: AutoServiceShiftWindow[];
+};
+type AutoServiceCalendarForm = { days: AutoServiceCalendarDayForm[] };
 
 type CollectionPaymentForm = {
     amount: string;
@@ -185,6 +208,8 @@ type Props = {
     workspace: { id: number; name: string; profileId: string };
     branch: { id: number; name: string };
     collectionAccounts: CollectionAccount[];
+    autoServiceResources: AutoServiceResource[];
+    canManageOperations: boolean;
     definition: {
         key: string;
         title: string;
@@ -993,10 +1018,226 @@ function ItemCard({
     );
 }
 
+function AutoServiceCapacityPanel({
+    branchBase,
+    resources,
+    canManageOperations,
+}: {
+    branchBase: string;
+    resources: AutoServiceResource[];
+    canManageOperations: boolean;
+}) {
+    const [showCreate, setShowCreate] = useState(false);
+    const [calendarResourceId, setCalendarResourceId] = useState<number | null>(null);
+    const createForm = useForm({ resource_type: 'service_bay', code: '', name: '', capacity_units: '1' });
+    const calendarForm = useForm<AutoServiceCalendarForm>({
+        days: Array.from({ length: 7 }, (_, index) => ({
+            weekday: index + 1,
+            is_working_day: false,
+            capacity_minutes: '0',
+            shift_windows: [],
+        })),
+    });
+    const weekdayLabels = ['دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه'];
+
+    function startCalendar(resource: AutoServiceResource) {
+        const saved = new Map(resource.weeklySchedule.map((day) => [day.weekday, day]));
+        calendarForm.setData({
+            days: Array.from({ length: 7 }, (_, index) => {
+                const weekday = index + 1;
+                const current = saved.get(weekday);
+                return {
+                    weekday,
+                    is_working_day: current?.is_working_day ?? false,
+                    capacity_minutes: String(current?.capacity_minutes ?? 0),
+                    shift_windows: current?.shift_windows ?? [],
+                };
+            }),
+        });
+        calendarForm.clearErrors();
+        setCalendarResourceId(resource.id);
+    }
+
+    function updateDay(index: number, patch: Partial<AutoServiceCalendarDayForm>) {
+        calendarForm.setData('days', calendarForm.data.days.map((day, dayIndex) => (
+            dayIndex === index ? { ...day, ...patch } : day
+        )));
+    }
+
+    function submitCreate(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        createForm.post(branchBase + '/auto-service/resources', {
+            preserveScroll: true,
+            onSuccess: () => {
+                createForm.reset();
+                setShowCreate(false);
+            },
+        });
+    }
+
+    function submitCalendar(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (calendarResourceId === null) return;
+        calendarForm.put(branchBase + '/auto-service/resources/' + calendarResourceId + '/calendar', {
+            preserveScroll: true,
+            onSuccess: () => setCalendarResourceId(null),
+        });
+    }
+
+    if (!canManageOperations && resources.length === 0) return null;
+
+    return (
+        <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 className="font-semibold">ظرفیت کارگاه و تقویم شیفت</h2>
+                    <p className="mt-1 max-w-3xl text-xs leading-6 text-muted-foreground">
+                        باکس سرویس و تکنسین را برای همین شعبه تعریف کنید. رزرو فقط در تقویم صریح منبع انجام می‌شود.
+                    </p>
+                </div>
+                {canManageOperations && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => setShowCreate((value) => !value)}>
+                        <Plus className="ml-2 size-4" aria-hidden="true" />
+                        {showCreate ? 'بستن فرم منبع' : 'افزودن منبع ظرفیت'}
+                    </Button>
+                )}
+            </div>
+
+            {showCreate && canManageOperations && (
+                <form onSubmit={submitCreate} className="grid gap-3 rounded-xl border bg-muted/20 p-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <Field id="auto-resource-type" label="نوع منبع" required error={createForm.errors.resource_type}>
+                        <select id="auto-resource-type" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={createForm.data.resource_type} onChange={(event) => createForm.setData('resource_type', event.target.value)}>
+                            <option value="service_bay">باکس سرویس</option>
+                            <option value="technician">تکنسین</option>
+                        </select>
+                    </Field>
+                    <Field id="auto-resource-code" label="کد منبع" required error={createForm.errors.code}>
+                        <Input id="auto-resource-code" value={createForm.data.code} onChange={(event) => createForm.setData('code', event.target.value.toUpperCase())} maxLength={64} dir="ltr" required />
+                    </Field>
+                    <Field id="auto-resource-name" label="نام نمایشی" required error={createForm.errors.name}>
+                        <Input id="auto-resource-name" value={createForm.data.name} onChange={(event) => createForm.setData('name', event.target.value)} maxLength={120} required />
+                    </Field>
+                    <Field id="auto-resource-capacity" label="ظرفیت هم‌زمان" required error={createForm.errors.capacity_units}>
+                        <Input id="auto-resource-capacity" type="number" min="1" max="20" step="1" value={createForm.data.capacity_units} onChange={(event) => createForm.setData('capacity_units', event.target.value)} required />
+                    </Field>
+                    <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2 lg:col-span-4">
+                        <p className="text-xs text-muted-foreground">منبع جدید تا زمان ثبت تقویم هفتگی قابل رزرو نیست.</p>
+                        <Button type="submit" size="sm" disabled={createForm.processing}>ثبت منبع</Button>
+                    </div>
+                </form>
+            )}
+
+            {resources.length === 0 ? (
+                <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                    هنوز منبعی برای این شعبه ثبت نشده است؛ سازگاری با برنامه‌ریزی قدیمی حفظ می‌شود.
+                </p>
+            ) : (
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {resources.map((resource) => (
+                        <article key={resource.id} className="space-y-3 rounded-xl border p-3">
+                            <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                    <p className="font-medium">{resource.name}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
+                                        {resource.code} · {resource.resourceType === 'service_bay' ? 'باکس سرویس' : 'تکنسین'}
+                                    </p>
+                                </div>
+                                <Badge variant={resource.calendarConfigured ? 'default' : 'outline'}>
+                                    {resource.calendarConfigured ? 'تقویم تنظیم‌شده' : 'بدون تقویم'}
+                                </Badge>
+                            </div>
+                            <p className="text-xs text-muted-foreground">ظرفیت هم‌زمان: {resource.capacityUnits}</p>
+                            {canManageOperations && (
+                                <Button type="button" size="sm" variant="outline" className="w-full" onClick={() => startCalendar(resource)}>
+                                    تنظیم تقویم هفتگی
+                                </Button>
+                            )}
+                        </article>
+                    ))}
+                </div>
+            )}
+
+            {calendarResourceId !== null && canManageOperations && (
+                <form onSubmit={submitCalendar} className="space-y-4 rounded-xl border bg-muted/10 p-3 sm:p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-semibold">تقویم شیفت: {resources.find((resource) => resource.id === calendarResourceId)?.name}</h3>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setCalendarResourceId(null)}>بستن</Button>
+                    </div>
+                    <p className="text-xs leading-6 text-muted-foreground">
+                        هر روز کاری می‌تواند تا چهار بازهٔ غیرهم‌پوشان داشته باشد. رزروهای آینده بیرون از ساعات جدید یا بالاتر از ظرفیت روزانه باشند، ذخیرهٔ تقویم رد می‌شود.
+                    </p>
+                    <div className="space-y-3">
+                        {calendarForm.data.days.map((day, index) => (
+                            <div key={day.weekday} className="space-y-3 rounded-lg border bg-background p-3">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <label className="inline-flex items-center gap-2 text-sm font-medium">
+                                        <input
+                                            type="checkbox"
+                                            className="size-4 rounded border"
+                                            checked={day.is_working_day}
+                                            onChange={(event) => updateDay(index, {
+                                                is_working_day: event.target.checked,
+                                                capacity_minutes: event.target.checked ? (day.capacity_minutes === '0' ? '480' : day.capacity_minutes) : '0',
+                                                shift_windows: event.target.checked ? day.shift_windows : [],
+                                            })}
+                                        />
+                                        {weekdayLabels[index]}
+                                    </label>
+                                    <div className="flex items-center gap-2">
+                                        <Label htmlFor={'auto-day-capacity-' + day.weekday}>ظرفیت روز (دقیقه)</Label>
+                                        <Input id={'auto-day-capacity-' + day.weekday} className="w-24" type="number" min="0" max="1440" step="1" disabled={!day.is_working_day} value={day.capacity_minutes} onChange={(event) => updateDay(index, { capacity_minutes: event.target.value })} />
+                                    </div>
+                                </div>
+                                {day.is_working_day && (
+                                    <div className="space-y-2">
+                                        {day.shift_windows.map((window, windowIndex) => (
+                                            <div key={windowIndex} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                                                <Field id={'auto-day-' + day.weekday + '-start-' + windowIndex} label="شروع شیفت">
+                                                    <Input id={'auto-day-' + day.weekday + '-start-' + windowIndex} type="time" value={window.start_time} onChange={(event) => updateDay(index, {
+                                                        shift_windows: day.shift_windows.map((current, position) => position === windowIndex ? { ...current, start_time: event.target.value } : current),
+                                                    })} />
+                                                </Field>
+                                                <Field id={'auto-day-' + day.weekday + '-end-' + windowIndex} label="پایان شیفت">
+                                                    <Input id={'auto-day-' + day.weekday + '-end-' + windowIndex} type="time" value={window.end_time} onChange={(event) => updateDay(index, {
+                                                        shift_windows: day.shift_windows.map((current, position) => position === windowIndex ? { ...current, end_time: event.target.value } : current),
+                                                    })} />
+                                                </Field>
+                                                <Button type="button" size="sm" variant="ghost" disabled={day.shift_windows.length <= 1} onClick={() => updateDay(index, {
+                                                    shift_windows: day.shift_windows.filter((_, position) => position !== windowIndex),
+                                                })}>حذف بازه</Button>
+                                            </div>
+                                        ))}
+                                        <Button type="button" size="sm" variant="outline" disabled={day.shift_windows.length >= 4} onClick={() => updateDay(index, {
+                                            shift_windows: [...day.shift_windows, { start_time: '13:00', end_time: '17:00' }],
+                                        })}>
+                                            <Plus className="ml-1 size-3" aria-hidden="true" />
+                                            افزودن بازه شیفت
+                                        </Button>
+                                        {day.shift_windows.length === 0 && (
+                                            <p className="text-xs text-amber-700 dark:text-amber-300">برای روز کاری دست‌کم یک بازه شیفت اضافه کنید.</p>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                    <InputError message={calendarForm.errors.days as string | undefined} />
+                    <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+                        <Button type="button" size="sm" variant="outline" onClick={() => setCalendarResourceId(null)}>انصراف</Button>
+                        <Button type="submit" size="sm" disabled={calendarForm.processing}>ذخیره تقویم</Button>
+                    </div>
+                </form>
+            )}
+        </section>
+    );
+}
+
 export default function IndustryWorkflowsIndex({
     workspace,
     branch,
     collectionAccounts,
+    autoServiceResources,
+    canManageOperations,
     definition,
     items,
     events,
@@ -1167,6 +1408,14 @@ export default function IndustryWorkflowsIndex({
                         </Button>
                     </div>
                 </header>
+
+                {definition.key === 'auto_service' && (
+                    <AutoServiceCapacityPanel
+                        branchBase={branchBase}
+                        resources={autoServiceResources}
+                        canManageOperations={canManageOperations}
+                    />
+                )}
 
                 {!canManage && (
                     <div className="rounded-xl border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground" role="status">
