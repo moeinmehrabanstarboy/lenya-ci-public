@@ -146,7 +146,7 @@ void test('camera duplicate suppression retains only a bounded recent-value hist
     );
     assert.match(
         scannerDialog,
-        /recentCameraRef\.current\.keys\(\)\.next\(\)\.value/,
+        /recentCameraRef\.current\s*\.keys\(\)\s*\.next\(\)\.value/,
     );
 });
 
@@ -318,7 +318,7 @@ void test('backgrounding the page stops only an active camera stream', () => {
 });
 
 void test('camera disconnect and stale async startup release the active stream safely', () => {
-    assert.match(scannerDialog, /activeTrack\?\.addEventListener\('ended'/);
+    assert.match(scannerDialog, /activeTrack\?\.addEventListener\(\s*'ended'/);
     assert.match(scannerDialog, /اتصال دوربین قطع شد/);
     assert.match(
         scannerDialog,
@@ -345,7 +345,7 @@ void test('stale camera startup failures cannot stop a newer active camera sessi
     );
     assert.match(
         scannerDialog,
-        /catch \{\s*if \(generation !== cameraGenerationRef\.current\) return;\s*setMessage\('خواندن تصویر دوربین ناموفق بود/,
+        /catch\s*\{\s*if \(generation !== cameraGenerationRef\.current\) return;\s*setMessage\(\s*'خواندن تصویر دوربین ناموفق بود/,
     );
 });
 
@@ -389,7 +389,7 @@ void test('closed scanner sessions ignore stale resolver responses and isolate p
     assert.match(scannerDialog, /signal: requestController\.signal/);
     assert.match(
         scannerDialog,
-        /resolverControllersRef\.current\.forEach\(\(controller\) => controller\.abort\(\)\)/,
+        /resolverControllersRef\.current\.forEach\(\(controller\) =>\s*controller\.abort\(\),?\s*\)/,
     );
     assert.match(scannerDialog, /abortPendingResolvers\(\)/);
     assert.match(scannerDialog, /sessionGenerationRef\.current \+= 1/);
@@ -439,7 +439,7 @@ void test('GS1 internal AIs remain local and are excluded from resolver network 
     assert.match(scannerDialog, /isGs1InternalAi\(ai\)/);
     assert.match(
         scannerDialog,
-        /فیلدهای اختصاصی ۹۰ تا ۹۹ فقط در صف محلی نگه داشته می‌شوند/,
+        /فیلدهای داخلی GS1 در صف محلی نگه داشته شدند و برای شناسایی سرور ارسال نشدند/,
     );
     assert.match(scannerDialog, /فیلدهای داخلی GS1 ارسال نشدند/);
 });
@@ -486,7 +486,7 @@ void test('resolver requests have a bounded timeout and clear the timer after co
     );
     assert.match(
         scannerDialog,
-        /if \(timedOut\) throw new Error\('پاسخ سرویس شناسایی بارکد بیش از حد طول کشید/,
+        /if \(timedOut\)\s*throw new Error\(\s*'پاسخ سرویس شناسایی بارکد بیش از حد طول کشید/,
     );
     assert.match(scannerDialog, /window\.clearTimeout\(timeoutId\)/);
 });
@@ -495,7 +495,7 @@ void test('camera WASM decoding is rate-limited independently of display refresh
     assert.match(scannerDialog, /CAMERA_DECODE_INTERVAL_MS = 120/);
     assert.match(
         scannerDialog,
-        /timestamp - lastDecodeAtRef\.current >= CAMERA_DECODE_INTERVAL_MS/,
+        /timestamp - lastDecodeAtRef\.current\s*>=\s*CAMERA_DECODE_INTERVAL_MS/,
     );
     assert.match(scannerDialog, /lastDecodeAtRef\.current = timestamp/);
     assert.match(scannerDialog, /requestAnimationFrame\(scanFrame\)/);
@@ -609,7 +609,7 @@ void test('manufacturing scanner resolves reserved stock materials from the curr
     assert.match(manufacturingPage, /setMaterialScannerOpen\(true\)/);
     assert.match(
         manufacturingPage,
-        /resolveEndpoint=\{orderUrl \+ \(scannerMode === 'output' \? '\/output-scanner\/resolve' : '\/scanner\/resolve'\)\}/,
+        /resolveEndpoint=\{\s*orderUrl \+\s*\(scannerMode === 'output'\s*\?\s*'\/output-scanner\/resolve'\s*:\s*'\/scanner\/resolve'\s*\)\s*\}/,
     );
     assert.match(manufacturingPage, /materialForm\.setData\('material_id'/);
     assert.match(manufacturingPage, /materialForm\.setData\('quantity'/);
@@ -647,7 +647,7 @@ void test('manufacturing scan queues carry the live reserved material limit into
     assert.match(manufacturingPage, /scanned\.remainingQuantity/);
     assert.match(
         manufacturingPage,
-        /Math\.min\(remainingAllowance, remainingReserved, latestRemaining\)/,
+        /Math\.min\(\s*remainingAllowance,\s*remainingReserved,\s*latestRemaining\s*\)/,
     );
 });
 
@@ -818,7 +818,7 @@ void test('GS1 traceability fields are displayed and serial line quantity remain
     assert.match(scannerDialog, /item\.serialized/);
     assert.match(
         scannerDialog,
-        /item\.status !== 'matched' \|\| item\.serialized/,
+        /item\.status !== 'matched'\s*\|\|\s*item\.serialized/,
     );
     for (const ai of [
         '8001',
@@ -859,7 +859,7 @@ void test('camera capture stops when the document is hidden and requires an expl
     assert.match(scannerDialog, /document\.visibilityState !== 'hidden'/);
     assert.match(
         scannerDialog,
-        /stopCamera\(\);\s*setMessage\('برای حفظ حریم خصوصی/,
+        /stopCamera\(\);\s*setMessage\(\s*'برای حفظ حریم خصوصی/,
     );
     assert.match(
         scannerDialog,
@@ -954,7 +954,7 @@ void test('multi-scan barcode registration reports partial failures and refreshe
     assert.match(batch, /await request\(endpoint, 'POST'/);
     assert.match(
         batch,
-        /prepareProductBarcode\(scanned\.value, scanned\.format\)/,
+        /prepareProductBarcode\(\s*scanned\.value,\s*scanned\.format,?\s*\)/,
     );
     assert.match(batch, /const payload = await request\(endpoint, 'GET'\)/);
     assert.match(batch, /distinctFailures\.slice\(0, 3\)/);
@@ -962,7 +962,7 @@ void test('multi-scan barcode registration reports partial failures and refreshe
     assert.doesNotMatch(batch, /await addBarcode\(/);
 });
 void test('scanner mode controls and scan queue expose assistive technology semantics', () => {
-    assert.match(scannerDialog, /role="group" aria-label="روش اسکن"/);
+    assert.match(scannerDialog, /role="group"\s+aria-label="روش اسکن"/);
     assert.match(scannerDialog, /aria-pressed=\{source === 'camera'\}/);
     assert.match(scannerDialog, /aria-pressed=\{source === 'hid'\}/);
     assert.match(scannerDialog, /role="list"\s+aria-label="صف اسکن"/);
@@ -1019,7 +1019,18 @@ void test('domain draft adapters reject unmapped GS1 metadata instead of silentl
     );
     const transferApply = branchTransferPage.slice(transferStart, transferEnd);
     assert.ok(transferStart >= 0 && transferEnd > transferStart);
-    assert.match(transferApply, /hasGs1SupplementalMetadata\(item\.gs1\)/);
+    assert.match(
+        transferApply,
+        /const gs1 = item\.gs1;\s*const traceable = hasGs1SupplementalMetadata\(gs1\);/,
+    );
+    assert.match(
+        transferApply,
+        /if \(\(!serial && !lot\) \|\| !hasGtin \|\| !code\.value\.trim\(\)\) \{\s*invalidTraceability = true;\s*break;/,
+    );
+    assert.match(
+        transferApply,
+        /traceabilityScan = \{\s*raw_value: code\.value,[\s\S]*?identifier: serial \?\? lot \?\? ''/,
+    );
     assert.ok(
         transferApply.indexOf('hasGs1SupplementalMetadata') <
             transferApply.indexOf('grouped.set('),
@@ -1039,7 +1050,7 @@ void test('domain draft adapters reject unmapped GS1 metadata instead of silentl
 void test('product barcode aliases reject GS1 metadata that belongs to a lot or individual unit', () => {
     assert.match(
         productBarcodeManager,
-        /hasGs1SupplementalMetadata\(parseGs1ElementString\(prepared\.resolverValue\)\)/,
+        /hasGs1SupplementalMetadata\(\s*parseGs1ElementString\(\s*prepared\.resolverValue,?\s*\)\s*\)/,
     );
     assert.match(productBarcodeManager, /فقط GTIN خالص را ثبت کنید/);
     assert.match(operationsService, /BarcodeValue::assertProductIdentifier\(/);
@@ -1184,7 +1195,7 @@ void test('camera capture loop does not wait for server barcode resolution', () 
 
     assert.match(
         scanFrame,
-        /void handleValue\(detection\.rawValue, detectedFormat, 'camera'\)\.catch/,
+        /void handleValue\(\s*detection\.rawValue,\s*detectedFormat,\s*'camera',?\s*\)\.catch/,
     );
     assert.doesNotMatch(scanFrame, /await handleValue\(/);
     assert.match(scannerDialog, /MAX_PENDING_RESOLVER_REQUESTS = 16/);
@@ -1492,7 +1503,7 @@ void test('manufacturing output scans persist finished-good lot and serial metad
     assert.match(manufacturingOrderPage, /اسکن بچ و سریال محصول نهایی/);
     assert.match(
         manufacturingOrderPage,
-        /onApply=\{scannerMode === 'output' \? applyScannedOutputTraceability : applyScannedMaterials\}/,
+        /onApply=\{\s*scannerMode === 'output'\s*\?\s*applyScannedOutputTraceability\s*:\s*applyScannedMaterials\s*\}/,
     );
     assert.match(
         manufacturingOrderPage,
