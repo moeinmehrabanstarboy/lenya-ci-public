@@ -101,3 +101,20 @@ Implement Stage 2 in the shared primitive style layer: refine Button press/hover
 - CI: exact current HEAD `a18862ef...` has tests run `52861867216` pending, MySQL run `52861867215` pending and security audit `52861867267` queued. Stage 1 tests/MySQL runs were cancelled while subsequent commits superseded them; Stage 1 security audit succeeded. Stage 2 security audit succeeded, tests run was cancelled, and MySQL run remained in progress at the last poll. These outcomes do not establish full validation.
 - Local frontend contract execution, PHP suite, TypeScript, Oxfmt, production build and visual/browser review remain unverified.
 - Next: Stage 4 dashboard surfaces (hero, workspace cards, statistics, activity/profile, filters, tables, empty/loading states) using layered card roles and existing real data.
+
+
+## Stage 4 — dashboard surfaces (2026-12-30)
+
+- Implementation HEAD before this checkpoint refresh: `70ea6af43a13e555505df842f1248ab93e9d091e`.
+- Added `resources/css/liquid-glass-dashboard.css` and imported it from `resources/css/app.css`.
+- Applied distinct dashboard materials to the hero and its actions, account/plan strip, statistic cards, workspace directory toolbar/search/sort/filters/cards, empty/security surfaces, personal profile, achievement controls, active workspace summaries, quick access and activity calendar.
+- Kept dashboard information hierarchy and actual server-owned data intact. Activity calendar intensity levels, selected-day outline, selected achievements and current filter state are styled via existing semantic attributes rather than recalculated or fabricated.
+- Mobile adjustments retain the existing dashboard grid and container queries while tuning ambient lighting/material strength for small screens. Focus-visible, reduced-motion and unsupported-backdrop-filter fallback are included.
+- No dashboard TSX, data contract, filter/search/sort behavior, layout-builder state, Inertia prop, route or server logic was changed.
+- Files changed in Stage 4: `resources/css/liquid-glass-dashboard.css` (new), `resources/css/app.css`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`.
+- Stage 4 commits: `7af86bb2fdfa4085e04e8fdf75c4763ba60c6d3b`, `8ec010d58d5c087eda959d3b7f4f048e3f3dd322`, `70ea6af43a13e555505df842f1248ab93e9d091e`.
+- Repository-level source inspection check: dashboard CSS has balanced braces (0 net), the four Liquid Glass stylesheets are imported, and the dashboard contract now contains the Stage 4 assertions. This is a static source check, not an executed frontend test.
+- Exact-HEAD Actions for `70ea6af43a13e555505df842f1248ab93e9d091e`: tests run `52862129128` pending, MySQL run `52862129034` pending, security audit run `52862129106` queued. No test/build/security pass is claimed from those in-progress states. Earlier Stage 3 runs were pending at last poll.
+- Current observed development remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; main remains `0339f608ea3055254128e7008210a1311838a14d`. Compare before checkpoint refresh: 19 commits ahead, 0 behind. Neither base branch was modified.
+- Local Node/PHP tests, TypeScript, Oxfmt, production build and visual/browser review remain unverified.
+- Next: Stage 5 mobile-first refinement across responsive shell/panels/forms/tables/drawers and safe-area handling without reducing glass fidelity or changing desktop behavior.
