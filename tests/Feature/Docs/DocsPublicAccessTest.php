@@ -75,7 +75,6 @@ class DocsPublicAccessTest extends TestCase
         }
     }
 
-
     public function test_catalog_reuses_markdown_reads_and_keeps_navigation_summaries_lightweight(): void
     {
         $filename = 'docs-catalog-cache-test.md';
