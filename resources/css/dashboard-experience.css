@@ -1574,6 +1574,36 @@
     background: currentColor;
 }
 
+.dashboard-layout-visibility-handle {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: 0.55rem;
+    inset-inline-start: 0.55rem;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    place-items: center;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 0.8rem;
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content-secondary);
+    box-shadow: 0 3px 12px rgb(15 23 42 / 9%);
+    cursor: pointer;
+    transition:
+        border-color 180ms var(--lenya-easing-standard),
+        background-color 180ms var(--lenya-easing-standard),
+        color 180ms var(--lenya-easing-standard),
+        box-shadow 180ms var(--lenya-easing-standard);
+}
+
+.dashboard-layout-visibility-handle:hover {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
 .dashboard-layout-width-handle {
     position: absolute;
     z-index: 3;
@@ -1616,9 +1646,73 @@
     gap: 4px;
 }
 
+.dashboard-layout-hidden-menu {
+    position: relative;
+    min-width: 0;
+}
+
+.dashboard-layout-hidden-menu > summary {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content-secondary);
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 650;
+    list-style: none;
+}
+
+.dashboard-layout-hidden-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard-layout-hidden-menu > summary span {
+    display: inline-grid;
+    min-width: 1.35rem;
+    min-height: 1.35rem;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-layout-hidden-menu[open] > .dashboard-layout-hidden-menu-list {
+    position: absolute;
+    z-index: 12;
+    inset-block-start: calc(100% + 0.4rem);
+    inset-inline-end: 0;
+    display: grid;
+    min-width: 13rem;
+    max-width: min(24rem, 88vw);
+    gap: 0.25rem;
+    padding: 0.5rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 0.9rem;
+    background: var(--lenya-color-surface);
+    box-shadow: 0 12px 32px rgb(15 23 42 / 16%);
+}
+
+.dashboard-layout-hidden-item {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: start;
+}
+
+.dashboard-layout-hidden-menu > summary:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 2px;
+}
+
 /* Reveal layout affordances only when a card is intentionally targeted. */
 .dashboard-layout-drag-handle,
-.dashboard-layout-width-handle {
+.dashboard-layout-width-handle,
+.dashboard-layout-visibility-handle {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -1630,8 +1724,10 @@
 
 .dashboard-layout-item:focus-within .dashboard-layout-drag-handle,
 .dashboard-layout-item:focus-within .dashboard-layout-width-handle,
+.dashboard-layout-item:focus-within .dashboard-layout-visibility-handle,
 .dashboard-layout-item[data-dashboard-layout-touch-active='true'] .dashboard-layout-drag-handle,
-.dashboard-layout-item[data-dashboard-layout-touch-active='true'] .dashboard-layout-width-handle {
+.dashboard-layout-item[data-dashboard-layout-touch-active='true'] .dashboard-layout-width-handle,
+.dashboard-layout-item[data-dashboard-layout-touch-active='true'] .dashboard-layout-visibility-handle {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -1644,7 +1740,8 @@
 
 @media (hover: hover) and (pointer: fine) {
     .dashboard-layout-item:hover .dashboard-layout-drag-handle,
-    .dashboard-layout-item:hover .dashboard-layout-width-handle {
+    .dashboard-layout-item:hover .dashboard-layout-width-handle,
+    .dashboard-layout-item:hover .dashboard-layout-visibility-handle {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
@@ -1662,7 +1759,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .dashboard-layout-drag-handle,
-    .dashboard-layout-width-handle {
+    .dashboard-layout-width-handle,
+    .dashboard-layout-visibility-handle {
         transition: none;
     }
 }
