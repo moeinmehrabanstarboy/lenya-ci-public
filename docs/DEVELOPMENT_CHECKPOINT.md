@@ -13172,3 +13172,28 @@ NaN
 - Exact-head Operations MySQL workflow run [52839932548](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932548): **in progress**. Container initialization, checkout, PHP setup and application dependency installation completed; MySQL 8.4 migration step is in progress. No MySQL suite or rollback/reapply pass is claimed.
 - Next: refresh these exact-head workflow results; in particular confirm full SQLite, frontend contract tests, production build, MySQL suite and migration rollback/reapply before claiming completion.
 - Source implementation changes remain isolated to this feature branch. No PR was created or merged. `development` remains `ddbe15eb7d4f7dde95c2a5899056ef60c893c3a7`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No database, deployment or destructive operation was performed.
+
+
+## Dashboard workspace filters and smooth card motion — merged into development (2026-12-30)
+
+- Pull request [#204](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/204) was successfully merged into `development` with a normal two-parent merge.
+- Source branch: `feature/dashboard-workspace-filter-polish`; final source head at merge: `9634cbf35d0de2e961ee93f547cb40e9e6d48db7`. The branch is preserved.
+- Development base before merge: `ddbe15eb7d4f7dde95c2a5899056ef60c893c3a7`.
+- Final development merge commit: `58b6b4c626b5b18061f2498cde9777c09061073c`.
+- Delivered:
+  - Stable commercial/industrial/contracting family predicates and category counts calculated from the unfiltered, non-collaborative business list.
+  - Collaborative workspaces remain in their dedicated filter rather than being double-counted in family categories.
+  - Persian/Arabic-compatible search normalization (NFKC, Arabic yeh/kaf, diacritic/tatweel removal and whitespace normalization).
+  - Stable React keys and FLIP-based workspace-card entry/reposition animation, respecting `prefers-reduced-motion`.
+  - Smoother filter control and count-chip feedback.
+  - Dashboard frontend regression assertions.
+- Exact implementation-head Dependency Vulnerability Audit run [52839932599](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932599): **success**; Composer and npm dependency audits passed.
+- Exact implementation-head Tests run [52839932552](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932552): **failure** in the pre-existing full SQLite PHPUnit suite, 2,426 tests / 28,382 assertions / 2 failures / 37 skipped. Both failures are unrelated existing cheque decimal-string expectations in `tests/Feature/Financial/ChequeManagementTest.php`:
+  - `test_single_incoming_cheque_supports_a_third_bank_currency_and_reconciliation`: expected `440.0000`, received `440`.
+  - `test_outgoing_cheque_supports_a_third_bank_currency_and_reconciliation`: expected `550.0000`, received `550`.
+  No financial source or test files were changed by PR #204. The failed SQLite step stopped the quality job before frontend contracts and production build, so those outcomes are **not verified** by this run. Conditional format and optional browser/AI jobs were skipped, not passed.
+- Exact implementation-head Operations MySQL run [52839932548](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932548): migrations against MySQL 8.4 **success**; the complete Laravel suite was still **in progress** at this refresh. No MySQL suite or rollback/reapply result is claimed yet.
+- No local WAMP/browser acceptance, TypeScript check or production build was performed in this GitHub-only session.
+- Verified post-merge: PR #204 is closed and merged; `development` points to `58b6b4c626b5b18061f2498cde9777c09061073c`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Next: refresh the MySQL workflow result and, once the known unrelated SQLite blockers are addressed separately, run frontend contracts, formatting, TypeScript and production build on the final development head.
+- No database reset, destructive action, force update, rebase, branch deletion or deployment occurred.
