@@ -2955,14 +2955,16 @@ class FinancialDocumentService
                     $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
                 );
 
-            $legacyPayloadHash = hash('sha256', json_encode([
+            $legacyPayloadHash = $existingPayment === null
+                ? null
+                : hash('sha256', json_encode([
                 'payable_id' => $payableId,
                 'amount' => $amount,
                 'financial_account_id' => $accountId,
                 'rate' => $rate,
-                'account_currency' => $accountAmounts['currency'],
-                'account_amount' => $accountAmounts['amount'],
-                'account_exchange_rate' => $accountAmounts['exchange_rate'],
+                'account_currency' => $existingPayment->account_currency,
+                'account_amount' => $existingPayment->account_amount,
+                'account_exchange_rate' => $existingPayment->account_exchange_rate,
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $payloadHash = hash('sha256', json_encode([
@@ -5795,14 +5797,16 @@ class FinancialDocumentService
                     $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
                 );
 
-            $legacyPayloadHash = hash('sha256', json_encode([
+            $legacyPayloadHash = $existingPayment === null
+                ? null
+                : hash('sha256', json_encode([
                 'receivable_id' => $receivableId,
                 'amount' => $amount,
                 'financial_account_id' => $accountId,
                 'rate' => $rate,
-                'account_currency' => $accountAmounts['currency'],
-                'account_amount' => $accountAmounts['amount'],
-                'account_exchange_rate' => $accountAmounts['exchange_rate'],
+                'account_currency' => $existingPayment->account_currency,
+                'account_amount' => $existingPayment->account_amount,
+                'account_exchange_rate' => $existingPayment->account_exchange_rate,
                 'note' => (string) ($data['note'] ?? ''),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $payloadHash = hash('sha256', json_encode([
