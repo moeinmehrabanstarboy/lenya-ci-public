@@ -23,6 +23,7 @@
 @import './liquid-glass-responsive.css';
 @import './liquid-glass-page-coverage.css';
 @import './liquid-glass-specialist.css';
+@import './liquid-glass-marketing.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
