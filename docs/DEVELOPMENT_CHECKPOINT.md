@@ -12201,3 +12201,71 @@ NaN
 - RTL/LTR source contracts cover locale direction, logical spacing, mobile labels and skip links. Earlier UX131 data showed no horizontal page overflow and no missing names, but current 131-page Axe results are pending for the corrected code.
 - PR #182 remains open and unmerged, target `main`. No branch or PR was merged.
 - NEXT: retrieve final results/artifacts for `52715885615`, `52715885650` and `52715885577`; fix only verified UX/access-control regressions and append precise counts. Keep real-device Screen Reader sign-off pending until performed.
+
+
+## Lenya Media Upload Experience — dedicated workstream checkpoint (2026-12-30)
+
+- Active branch: `feature/lenya-media-upload-experience`. Current code head before this checkpoint commit: `964573228e148aa7823102d4b3077e77e49224a1`.
+- Branch origin/base: created from `development` at `562fb266cafbcb5f0030560cf11c60b2f7a615da`. Owner explicitly authorized this new branch and this scoped workstream.
+- Current comparison snapshot: `development` was observed at `c7fd5b59ebac9e8bdcaf0244ff097be2da062822`; workstream branch is 6 commits ahead and 30 commits behind (`diverged`). Do not merge, rebase, cherry-pick, sync, or create a PR without a separate explicit owner request. This branch is intentionally kept isolated pending owner review.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no commit, ref update, merge, or PR target change was made to main.
+
+### Commits on this branch
+
+1. `278d623f77c3a62aa76815d87722bb3f9b50e0b1` — `docs: authorize media upload experience workstream`.
+2. `838694f14a2b3f891ad25c4fcaa3666185b18342` — `docs: register media upload workstream governance`.
+3. `b421e84df4afb00b75bb45c641e6046cafdd932e` — `feat(media): introduce unified animated multi-file upload experience`.
+4. `1780ad6e4323c1dc4783cea14aa263baa4122b98` — `feat(media): secure atomic batch upload and quota enforcement`.
+5. `487b181ecc589d92c6cf3dcafb97a087cbc3954b` — `fix(media): correct article upload validation exception`.
+6. `964573228e148aa7823102d4b3077e77e49224a1` — `fix(media): avoid orphaned batch files on transaction retry`.
+
+### Implemented
+
+- New shared uploader: `resources/js/components/media/media-upload-zone.tsx`. Controlled single/multiple selection, batch cap, drag-and-drop, file validation, live previews, queue cards, removal, retry affordance, progress/status, and object-URL cleanup.
+- New interaction stylesheet: `resources/css/media-upload.css`, imported from `resources/css/app.css`. It includes drag-active glow/shimmer, staggered queue/preview motion, hover lift, loading/progress motion, responsive layout, focus visibility, and `prefers-reduced-motion` overrides. No animation dependency was added.
+- Growth Media Library supports up to 20 JPG/JPEG/PNG/WebP/PDF files per batch, 10 MB per file, preserving private storage, retention metadata, audit records, per-file MIME/extension/size validation and shared quota enforcement.
+- Article inline media supports one batch of up to 20 JPG/PNG/WebP files; the editor receives all returned assets and inserts their Markdown together. Article cover remains a single file with the same shared upload surface.
+- Workspace branding logo remains a single file per selected logo variant, with the original 5 MB cap, JPEG/PNG/WebP allowlist and permission/processing guards.
+- Both Growth and article batch endpoints validate per-file constraints, apply the shared server quota inside the DB transaction, write private asset rows and audit records, and remove stored paths on transaction failure. Media-upload transactions use a single DB attempt so deadlock retries cannot leave duplicate orphaned local files; a failed transaction is safely surfaced for user retry.
+- Article inline Alt text defaults to the filename (bounded to 180 characters) rather than reusing the article title for every image.
+- Branch policy registration exists in `AGENTS.md` and section 19 of `docs/coordination/branch-governance.md`.
+
+### Files changed
+
+- `AGENTS.md`
+- `docs/coordination/branch-governance.md`
+- `resources/js/components/media/media-upload-zone.tsx`
+- `resources/css/media-upload.css`
+- `resources/css/app.css`
+- `resources/js/pages/admin/growth/media/index.tsx`
+- `resources/js/pages/admin/growth/articles/index.tsx`
+- `resources/js/pages/workspaces/branding/edit.tsx`
+- `app/Http/Controllers/Growth/GrowthMediaController.php`
+- `app/Http/Controllers/Growth/PlatformArticleAdminController.php`
+- `app/Services/Storage/ServerUploadQuota.php`
+- `tests/Feature/Growth/GrowthMediaLibraryTest.php`
+- `tests/Feature/Growth/PlatformArticlesTest.php`
+- `tests/Frontend/Growth/media-upload-experience.test.mjs`
+- `package.json`
+- This root checkpoint and `docs/lenya-media-upload/DEVELOPMENT_CHECKPOINT.md`.
+
+### Tests and verification
+
+- Added Laravel feature tests:
+  - `test_growth_admin_can_upload_multiple_private_media_files_in_one_batch`
+  - `test_growth_media_batch_rolls_back_all_files_when_shared_quota_is_exceeded`
+  - `test_article_inline_media_upload_accepts_a_batch_and_keeps_each_asset_private`
+  - `test_article_inline_media_batch_uses_shared_quota_and_rolls_back_partial_storage`
+- Added three Node frontend contract tests in `tests/Frontend/Growth/media-upload-experience.test.mjs`, and registered the file in `npm run test:frontend:contracts`.
+- CI exact-head snapshot for `964573228e148aa7823102d4b3077e77e49224a1`: Security Audit run `52775738704` **success**; Tests run `52775738620` **pending**; MySQL 8.4 run `52775738568` **queued**. Neither PHP feature tests, frontend contracts, production build nor MySQL completion is claimed as passed yet.
+- Historical defect: first backend-batch CI run `52775021908` found a PHP parse error in the article upload validation exception. It was corrected in `487b181ecc589d92c6cf3dcafb97a087cbc3954b`. Subsequent exact-head Laravel environment preparation and route inventory succeeded on `487b181`; later exact-head checks were restarted after the transaction/idempotency hardening commit. The failed historical run is not described as passing evidence.
+- No local PHP, Node, browser, NVDA, VoiceOver or TalkBack execution was performed in this remote-only session. Manual real-device screen-reader acceptance remains pending.
+- No branch or PR was merged or created. `main` remained untouched.
+
+### Remaining work / next action
+
+1. Inspect completion and logs for exact-head CI runs `52775738620`, `52775738568`, and `52775738704`; fix only confirmed regressions and keep the checkpoint current.
+2. Review exact browser rendering at desktop/mobile sizes, RTL and LTR, file errors, batch progress, retry and drag/drop; confirm no focus or horizontal-overflow regressions.
+3. Run real screen-reader acceptance (NVDA/VoiceOver/TalkBack) with a human tester; do not infer manual acceptance from automated Axe or DOM tests.
+4. Continue checking for other real media upload entry points before declaring the unified rollout complete.
+5. Present the branch for owner review. Wait for explicit permission before any sync/rebase/PR/merge action.
