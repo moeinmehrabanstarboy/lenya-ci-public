@@ -13364,3 +13364,28 @@ NaN
 - Validation: static patch/source assertions passed. GitHub Actions for final implementation head `fcd1d424b642f20805d4d99a4a8d526b9bf9a7b8` were queued/pending at the last refresh: tests, frontend formatting, security audit, MySQL operations, and browser acceptance. No passing CI result is claimed yet. Local Node tests, TypeScript/build and live WAMP browser verification have not been run in this environment.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR, merge, rebase, deployment or database operation was performed.
 - Next: refresh exact-head CI and verify the menu near viewport edges in RTL/LTR, plus hover-to-panel movement, click pinning, Escape, outside-click dismissal, keyboard focus and narrow/mobile viewport behavior.
+
+
+## Page actions floating panel — viewport and RTL correction (2026-12-30, final handoff)
+
+- Work remained on `development`; starting HEAD was `5db0993d3ce914514fb859f0955ea0e7cc49e5a1`.
+- Implementation commits:
+  - `3daa3893e4ddfbfbdbe985adff616ea21dffe92c`: portal the floating panel to `document.body`; preserve hover, click-pinning, focus, Escape and outside-click dismissal across the portal boundary.
+  - `fcd1d424b642f20805d4d99a4a8d526b9bf9a7b8`: normalize fixed viewport panel styles and remove competing logical RTL insets.
+  - `ec4521c433ccbbe25ae209de87f6de109a2cef36`: extend the page-context contract test for horizontal/vertical viewport clamping.
+  - `1f8c911c9c94489de8667c4eb93a32f9fc2b6797`: repository Oxfmt auto-format commit; format workflow completed successfully.
+- Root cause: the measured coordinates were viewport-relative, but a logical `inset-inline-start: 0` could override the physical `left` value in RTL. Keeping the panel nested in the header also left it exposed to transformed-ancestor containing blocks. The portal and final fixed rule now use one viewport coordinate system; both logical insets and `right` are reset, and RTL transform origin is set on the portalled panel's own `dir`.
+- Pointer movement between trigger and portalled panel is treated as one disclosure. Outside-click and blur detection account for both DOM regions. The panel remains hidden until it has a calculated position, and its available height/width remain clamped to the viewport.
+- Files changed:
+  - `resources/js/components/page-context-actions-dropdown.tsx`
+  - `resources/css/app-navigation.css`
+  - `tests/Frontend/DesignSystem/page-context-header.test.mjs`
+  - Oxfmt-only changes: `resources/js/components/contextual-help.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- Validation snapshot:
+  - Static implementation/source assertions passed during patch preparation.
+  - Frontend Oxfmt workflow run [52848256666](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52848256666): **success**; formatter committed `1f8c911c9c94489de8667c4eb93a32f9fc2b6797`.
+  - Security audit on the immediately preceding source/test commit `ec4521c433ccbbe25ae209de87f6de109a2cef36`: **success** (runs 52848263169 and 52848256521). A fresh audit for `1f8c911c9c94489de8667c4eb93a32f9fc2b6797` was still in progress at the last refresh; a duplicate run reported `action_required` without a job, so it is not counted as a pass.
+  - The tests workflow for `1f8c911c9c94489de8667c4eb93a32f9fc2b6797` was **pending** at the last refresh. MySQL operations were **in progress**. Earlier settings-browser QA on `3daa3893e4ddfbfbdbe985adff616ea21dffe92c` passed, but it does not validate the final CSS refinement. No full test-suite, final browser acceptance, local WAMP verification, TypeScript or production-build pass is claimed.
+  - An earlier format run failed only after Oxfmt had passed its check and the workflow's bot push was rejected because `development` advanced during the run. The clean rerun above succeeded and pushed the formatter commit.
+- Main observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No PR was opened, no branch was merged, and no deployment, rebase, force push, database mutation or destructive action was performed.
+- Next: refresh tests, MySQL and browser workflows for the latest `development` head; verify RTL/LTR, trigger-to-panel hover travel, viewport corners, keyboard focus, Escape/outside-click dismissal and mobile widths in the live WAMP browser.
