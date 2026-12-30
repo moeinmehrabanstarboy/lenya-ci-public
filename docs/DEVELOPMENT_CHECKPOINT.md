@@ -13224,3 +13224,16 @@ NaN
 - `development` remains at `a0209b2cfead161ba9cc145feda1906fb6666840`; feature work is isolated. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
 - No PR was opened, no merge/rebase/cherry-pick was performed, and no deployment or destructive operation occurred.
 - Next: wait for exact-head checks to appear, then inspect CI outcomes; pull this feature branch locally and run frontend contracts, formatting, TypeScript, production build, and browser checks at desktop/tablet/mobile widths. Verify that intentionally scrollable inner tables remain usable and the sidebar stays fully visible.
+
+
+### Financial account UX — final source pass (2026-12-30)
+
+- Final source implementation commit: `040011a74e4b9e4e8e16707cdef92cee79eef3ba` (following layout/toast implementation `30db23c72a5f6e4f567c02a171dc8ad206bd23ec` and regression-contract corrections `3232e1b3b0c6666946d10365b6543cc80e285831`, `a7211f917081d58e5c00d0dc1f31f9610385037d`).
+- Cancelled form submissions now show an explicit cancellation toast; they are not presented as a successful save or silently ignored. The regression contract asserts the cancel and finish handlers.
+- Exact-source CI snapshot at `040011a74e4b9e4e8e16707cdef92cee79eef3ba`:
+  - Dependency Vulnerability Audit run [52844552756](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52844552756): **success**.
+  - Tests run [52844552982](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52844552982): pending at this refresh; no test result claimed.
+  - Operations MySQL run [52844552750](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52844552750): in progress; no full suite or migration rollback result claimed.
+- A local clone/runtime test could not be run because this execution environment could not resolve github.com. Browser/WAMP visual validation, frontend contract execution, TypeScript and production build remain unverified here.
+- Branch was created from `development` at `a0209b2cfead161ba9cc145feda1906fb6666840`. During this work, `development` advanced independently to `6a249a68e76ac35c707880ebb4903bb0dd245d12` (five commits ahead of the branch base, with no behind commits relative to the original base). No rebase or merge of those concurrent changes was performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR was opened and no branch was merged.
