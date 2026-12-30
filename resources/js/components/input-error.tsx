@@ -7,7 +7,13 @@ export default function InputError({
     ...props
 }: HTMLAttributes<HTMLParagraphElement> & { message?: string }) {
     return message ? (
-        <p {...props} className={cn('lenya-input-error text-sm', className)}>
+        <p
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            {...props}
+            className={cn('lenya-input-error text-sm', className)}
+        >
             {message}
         </p>
     ) : null;
