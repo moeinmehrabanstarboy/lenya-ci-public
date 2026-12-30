@@ -87,6 +87,36 @@ class GrowthMediaLibraryTest extends TestCase
         ]);
     }
 
+    public function test_growth_admin_can_upload_multiple_private_media_files_atomically(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/media', [
+                'files' => [
+                    UploadedFile::fake()->image('first.png'),
+                    UploadedFile::fake()->image('second.webp'),
+                ],
+                'alt_text' => 'تصویر مشترک',
+                'caption' => 'توضیح مشترک',
+                'retention_days' => 180,
+            ])
+            ->assertRedirect();
+
+        $assets = GrowthMediaAsset::query()->orderBy('id')->get();
+        $this->assertCount(2, $assets);
+        foreach ($assets as $asset) {
+            $this->assertSame('local', $asset->disk);
+            $this->assertStringStartsWith('growth/media/', $asset->path);
+            $this->assertSame('تصویر مشترک', $asset->alt_text);
+            $this->assertSame('توضیح مشترک', $asset->caption);
+            Storage::disk('local')->assertExists($asset->path);
+        }
+        $this->assertSame(2, \App\Models\Growth\GrowthAuditLog::query()->where('action', 'media.asset_uploaded')->count());
+    }
+
     public function test_server_upload_quota_rejects_growth_media_before_writing_a_file(): void
     {
         Storage::fake('local');
