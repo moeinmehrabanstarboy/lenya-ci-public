@@ -14,6 +14,7 @@ use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -601,7 +602,7 @@ final class WorkspaceProcurementService
      * Free-text justification, line notes, supplier quote values, requester identity
      * and every monetary amount are deliberately omitted.
      *
-     * @return array{count:int,query:\Illuminate\Database\Query\Builder}
+     * @return array{count:int,query:Builder}
      */
     public function reportExportData(Workspace $workspace, User $actor): array
     {
@@ -695,7 +696,7 @@ final class WorkspaceProcurementService
      * Export only classified receipt-inspection facts, never free-text reasons,
      * resolution notes, identities or commercial amounts.
      *
-     * @return array{count:int,query:\Illuminate\Database\Query\Builder}
+     * @return array{count:int,query:Builder}
      */
     public function receiptInspectionExportData(Workspace $workspace, User $actor, array $filters = []): array
     {
@@ -1346,6 +1347,7 @@ final class WorkspaceProcurementService
                     'sequence' => (int) $step->sequence,
                     'reason' => trim($reason),
                 ]);
+
                 return;
             }
 
@@ -1355,6 +1357,7 @@ final class WorkspaceProcurementService
                     'sequence' => (int) $step->sequence,
                     'reason' => trim($reason),
                 ]);
+
                 return;
             }
 
@@ -2153,7 +2156,7 @@ final class WorkspaceProcurementService
     }
 
     /** @param list<array<string, mixed>> $lines
-     *  @return array{list<array<string, mixed>>, string}
+     * @return array{list<array<string, mixed>>, string}
      */
     /**
      * Refresh the advisory stock snapshot immediately before each approval round.

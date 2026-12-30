@@ -4350,3 +4350,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - The observed parent MySQL failure was 1 failed / 186 passed in `WorkspaceIndustryWorkflowTest`, with the exception at the deliberate duplicate-reference validation. No product schema or service uniqueness rule was weakened.
 - New exact-head CI is required; no local PHPUnit/MySQL/WAMP/browser run is claimed.
 - Governance: keep work on `feature/lenya-industry-pack-platform`; do not modify `development` or `main`; no merge, rebase or force-push. PR #174 remains open and Draft.
+
+
+## Procurement formatting gate correction — 2026-12-30
+
+- Exact MySQL run on parent `270506af60e5ebe7eb09a78a08c966bd21d2ca12` passed the Procurement focused feature path; the Industry MySQL job failed separately on the sports membership test fixture (1 failed / 186 passed).
+- Static validation on that parent reported one Pint style issue in `WorkspaceProcurementService.php`: missing Query Builder import/type alias, spacing before two early returns, and PHPDoc indentation. No test logic or runtime assertion was implicated by that static failure.
+- Corrected the service formatting to match the existing Pint rules. This change is formatting-only and preserves the exact retry/authorization behavior.
+- Exact-head CI for `a08773bab794caa79148cee16e5a0005016c9e8d`: Industry Validation running (static, SQLite and MySQL jobs); the general test run and operations MySQL are associated with prior HEAD `64362ec38acb5366cae674d7f9d129f1ca6abd35` and do not yet establish current-head status. Security Audit on `64362ec38acb5366cae674d7f9d129f1ca6abd35` succeeded.
+- Next: push this formatting-only correction, then use its exact-head CI results to validate Procurement idempotency, sports renewal uniqueness, migration lifecycle and the remaining project regression suite.
+- Governance: feature branch only; `development` and `main` unchanged; PR #174 open/Draft/unmerged. No merge, rebase or force-push.
