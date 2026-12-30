@@ -28,8 +28,8 @@ void test('shared media dropzone includes multiple selection, safe previews, ani
         '@keyframes media-upload-queue-in',
         '@keyframes media-upload-card-in',
         '@keyframes media-upload-image-in',
-        '.media-dropzone[data-dragging=true]',
-        '@media(prefers-reduced-motion:reduce)',
+        /\.media-dropzone\[data-dragging\s*=\s*['"]?true['"]?\]/,
+        /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/,
     ]) {
         assert.ok(styles.includes(token), token);
     }
