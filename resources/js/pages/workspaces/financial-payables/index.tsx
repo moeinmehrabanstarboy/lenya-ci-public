@@ -63,7 +63,6 @@ type Payment = {
     reversedAt: string | null;
     reversalJournalEntryId: number | null;
     reversalReason: string | null;
-    chequeLinked: boolean;
     accountAmount: string | null;
     accountCurrency: string | null;
     accountExchangeRate: string | null;
@@ -833,54 +832,6 @@ export default function FinancialPayablesPage() {
                 onError: () =>
                     setNotice(
                         'برگشت اعتبار انجام نشد؛ وضعیت سند، دوره حسابداری و مجوز مالی را بررسی کنید.',
-                    ),
-                onFinish: () => setBusy(null),
-            },
-        );
-    }
-
-    function reversePayment(item: Payable, payment: Payment) {
-        const reason = (reversalReasons[payment.id] ?? '').trim();
-        if (reason.length < 5 || reason.length > 500) {
-            setNotice(
-                'برای برگشت پرداخت، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.',
-            );
-            return;
-        }
-        if (busy !== null) return;
-
-        const previous = reversalAttempts.current[payment.id];
-        const idempotencyKey =
-            previous?.reason === reason
-                ? previous.idempotencyKey
-                : requestKey();
-        reversalAttempts.current[payment.id] = { reason, idempotencyKey };
-        setBusy(item.id);
-
-        router.post(
-            '/workspaces/' +
-                props.workspace.id +
-                '/financial-payables/' +
-                item.id +
-                '/payments/' +
-                payment.id +
-                '/reverse',
-            { reason, idempotency_key: idempotencyKey },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    delete reversalAttempts.current[payment.id];
-                    setReversalReasons((current) => ({
-                        ...current,
-                        [payment.id]: '',
-                    }));
-                    setNotice(
-                        'برگشت پرداخت ' + item.number + ' در دفترکل ثبت شد.',
-                    );
-                },
-                onError: () =>
-                    setNotice(
-                        'برگشت پرداخت انجام نشد؛ وضعیت سند و مجوز مالی را بررسی کنید.',
                     ),
                 onFinish: () => setBusy(null),
             },
