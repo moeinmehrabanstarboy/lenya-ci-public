@@ -84,6 +84,42 @@ final class IndustryWorkflowCatalog
                             'parts_summary' => ['label' => 'اقلام و قطعات موردنیاز', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1200']],
                         ],
                     ],
+
+                    'labor_entry' => [
+                        'label' => 'ثبت زمان نیروی کار',
+                        'initial_status' => 'draft',
+                        'statuses' => [
+                            'draft' => 'پیش‌نویس',
+                            'submitted' => 'ارسال برای تأیید',
+                            'approved' => 'تأیید مدیر',
+                            'rejected' => 'نیازمند اصلاح',
+                            'cancelled' => 'لغوشده',
+                        ],
+                        'transitions' => [
+                            'draft' => ['submitted', 'cancelled'],
+                            'submitted' => ['approved', 'rejected'],
+                            'approved' => [],
+                            'rejected' => ['draft', 'cancelled'],
+                            'cancelled' => [],
+                        ],
+                        'fields' => [
+                            'service_order_reference' => ['label' => 'مرجع سفارش سرویس', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:40']],
+                            'technician' => ['label' => 'نام تکنسین', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'work_type' => [
+                                'label' => 'نوع فعالیت',
+                                'type' => 'select',
+                                'required' => true,
+                                'options' => ['inspection', 'diagnosis', 'repair', 'testing'],
+                                'option_labels' => ['inspection' => 'بازرسی', 'diagnosis' => 'عیب‌یابی', 'repair' => 'تعمیر', 'testing' => 'آزمایش و کنترل'],
+                                'rules' => ['required', 'string', 'in:inspection,diagnosis,repair,testing'],
+                            ],
+                            'started_at' => ['label' => 'زمان شروع کار', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
+                            'ended_at' => ['label' => 'زمان پایان کار', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
+                            'break_minutes' => ['label' => 'وقفه (دقیقه)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:0', 'max:1440']],
+                            'work_summary' => ['label' => 'خلاصه کار انجام‌شده', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1200']],
+                        ],
+                    ],
+
                 ],
             ],
             'sports_facility' => [
@@ -120,6 +156,19 @@ final class IndustryWorkflowCatalog
                             'attendance_reference' => ['label' => 'مرجع حضور ثبت‌شده', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                         ],
                     ],
+                    'attendance_entry' => [
+                        'label' => 'ثبت حضور عضو',
+                        'initial_status' => 'recorded',
+                        'statuses' => ['recorded' => 'ثبت شده'],
+                        'transitions' => ['recorded' => []],
+                        'fields' => [
+                            'booking_reference' => ['label' => 'مرجع رزرو یا برنامه', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'member_reference' => ['label' => 'شناسه عضویت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'attendance_date' => ['label' => 'تاریخ حضور', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
+                            'attendance_result' => ['label' => 'وضعیت حضور', 'type' => 'select', 'required' => true, 'option_labels' => ['present' => 'حاضر', 'late' => 'با تأخیر'], 'options' => ['present', 'late'], 'rules' => ['required', 'string', 'in:present,late']],
+                        ],
+                    ],
+
                 ],
             ],
             'medical_practice' => [
@@ -863,15 +912,21 @@ final class IndustryWorkflowCatalog
     {
         $record = self::forRecordType($domain, $recordType);
         $rules = [
-            'title' => $domain === 'medical_practice'
-                ? ['prohibited']
-                : ['required', 'string', 'max:180'],
-            'contact_name' => $domain === 'medical_practice'
-                ? ['prohibited']
-                : ['nullable', 'string', 'max:180'],
-            'contact_phone' => $domain === 'medical_practice'
-                ? ['prohibited']
-                : ['nullable', 'string', 'max:40'],
+            'title' => (
+                $domain === 'medical_practice'
+                || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
+                || ($domain === 'auto_service' && in_array($recordType, ['part_request', 'labor_entry'], true))
+            ) ? ['prohibited'] : ['required', 'string', 'max:180'],
+            'contact_name' => (
+                $domain === 'medical_practice'
+                || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
+                || ($domain === 'auto_service' && in_array($recordType, ['part_request', 'labor_entry'], true))
+            ) ? ['prohibited'] : ['nullable', 'string', 'max:180'],
+            'contact_phone' => (
+                $domain === 'medical_practice'
+                || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
+                || ($domain === 'auto_service' && in_array($recordType, ['part_request', 'labor_entry'], true))
+            ) ? ['prohibited'] : ['nullable', 'string', 'max:40'],
             'scheduled_at' => ['nullable', 'date'],
             'due_on' => ['nullable', 'date'],
             'quantity' => $domain === 'currency_exchange'

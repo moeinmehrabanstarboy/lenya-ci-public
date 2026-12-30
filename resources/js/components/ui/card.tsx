@@ -4,13 +4,15 @@ import BusinessTaskCard from '@/components/workspaces/core/BusinessTaskCard';
 import { cn } from '@/lib/utils';
 
 type CardProps = React.ComponentProps<'div'> & {
+    defaultOpen?: boolean;
     forceCollapsible?: boolean;
 };
 
-function Card({ className, forceCollapsible, ...props }: CardProps) {
+function Card({ className, defaultOpen, forceCollapsible, ...props }: CardProps) {
     return (
         <BusinessTaskCard
             {...props}
+            defaultOpen={defaultOpen}
             forceCollapsible={forceCollapsible}
             className={className}
             normalClassName={cn(

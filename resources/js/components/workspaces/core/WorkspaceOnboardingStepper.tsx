@@ -24,7 +24,7 @@ export default function WorkspaceOnboardingStepper({
             className="workspace-onboarding-stepper"
             aria-label={translate(locale, 'workspace.onboardingStepper.aria')}
         >
-            <ol className="workspace-onboarding-step-list grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            <ol className={steps.length <= 4 ? 'workspace-onboarding-step-list grid grid-cols-2 gap-2 sm:grid-cols-4' : 'workspace-onboarding-step-list grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6'}>
                 {steps.map((step, index) => {
                     const active = index === activeStep;
                     const complete = index < activeStep;

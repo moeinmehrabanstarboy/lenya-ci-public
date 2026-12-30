@@ -1820,7 +1820,6 @@
     }
 }
 
-
 @container dashboard-widget (max-width: 460px) {
     .dashboard-profile-card,
     .dashboard-most-active,
