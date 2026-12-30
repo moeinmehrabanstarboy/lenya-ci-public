@@ -327,3 +327,11 @@
 - Current exact-code gates: Security Audit `52654789591` passed; frontend formatter `52654784774` passed; Tests `52654784709` is running (SQLite full suite, Assistant 4 browser, Qwen and speech jobs). At last poll all active test jobs remained in progress without reported failure.
 - Growth fixture regressions assert valid ISO timestamps for both reminder `follow_up_at` and lead `next_follow_up_at`. Vite+ was updated from vulnerable 1.5.1 to audited 1.12.0 with aligned core override; npm and Composer audits passed on exact-code SHA.
 - Acceptance status remains PARTIAL. Next: inspect the latest browser artifact, fix precise page-level results, rerun on a stable SHA, then complete manual keyboard/screen-reader and tenant/branch authorization review.
+
+## Exact-head quality outcome — code SHA `ec2890a6` — 2026-12-30
+
+- Tests run `52654784709`: full SQLite PHPUnit, SQLite purchase receipt integrity, SQLite workflow regressions, migrations rollback/reapply, static quality and OpenAPI lint all passed.
+- Frontend contract tests: 875/892 passed; 17 failed only in Scanner integration tests at `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`. Build was skipped after that failure. Scanner-owned code/tests were left untouched in this UX task.
+- Assistant 4 browser/API lifecycle, Persian speech round-trip and Qwen/tool-call checks passed.
+- UX browser run `52654784710` remains active at the 131-page mount/Axe stage; no final artifact or acceptance result is available yet.
+- Security Audit `52655685905` and frontend format `52654784774` passed. Branch remains `development`; `main` was not changed.

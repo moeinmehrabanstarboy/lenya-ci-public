@@ -246,3 +246,19 @@
 - Dependency security issue found during this continuation: `vite-plus` 1.5.1 was flagged High by npm audit (GHSA-w3fr-4c3g-xhw3, GHSA-9hp4-wvx6-pwcw, GHSA-h9gv-f842-2hfx). The development dependency was refreshed to `vite-plus` 1.12.0 with the matching `@voidzero-dev/vite-plus-core` override (`8.4.5000`). npm and Composer audits are green on exact-code SHA `ec2890a6`.
 - Acceptance remains **PARTIAL / IN PROGRESS**. Still required: inspect the current 131-page artifact, fix remaining exact-path findings, rerun strict acceptance on a stable SHA, complete the exact-head full tests and database migration validation, and perform manual keyboard/screen-reader review plus route/service/tenant/branch authorization checks. Automated Axe does not replace manual assistive-technology testing.
 - Next action: inspect run `52654784710` and its artifact when complete; apply only evidence-backed fixes. Keep development as the only work branch; do not merge PRs, rebase or change `main` without explicit authorization.
+
+
+## UX 131 continuation — exact-head test outcome — 2026-12-30
+
+- Current tip when this note was prepared: `d711ffcede48888bf4bb6b6aa3204bcb470bcaec` (docs-only commits after validated code SHA `ec2890a60e9020a645a18478747b9d1d1976017f)); `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- General Tests run `52654784709` completed its quality job on `ec2890a6`:
+  - Full SQLite PHPUnit suite: passed.
+  - SQLite purchase-receipt integrity tests: passed.
+  - SQLite workflow regression tests: passed.
+  - SQLite migration rollback/reapply: passed.
+  - Static quality and public OpenAPI lint: passed.
+  - Frontend contract tests: 875 passed / 892 total; 17 failed. All 17 failures are in `tests/Frontend/Scanner/universal-scanner-integration.test.mjs` (camera lifecycle, resolver, GS1/traceability and related scanner assertions). These are Scanner-owned tests and were not changed during the UX continuation. Frontend build was skipped because the frontend contract step failed.
+  - Assistant 4 browser, unmocked browser-to-Laravel API lifecycle, live Persian Piper/Whisper round-trip and live Qwen/tool-call checks: passed.
+- Current UX browser run `52654784710` is still running its per-page 131-component mount/Axe stage and has not uploaded a final artifact. Its result is still pending; no 131-page acceptance pass is claimed.
+- Security Audit `52655685905` and frontend formatter/validation `52654784774` passed. npm audit is clean with `vite-plus` 1.12.0 and aligned core override. Manual screen-reader acceptance remains outstanding.
+- Next: inspect the final browser artifact from `52654784710`; fix only UX-scoped findings, then rerun the strict acceptance gate. Do not edit Scanner-owned files as part of this UX task; do not merge or modify `main`.
