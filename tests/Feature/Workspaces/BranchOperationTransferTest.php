@@ -420,6 +420,97 @@ class BranchOperationTransferTest extends TestCase
         $this->assertStock($tenant, $workspace, $product, $destinationWarehouse, '1.0000');
     }
 
+    public function test_transfer_draft_rejects_a_lot_that_only_exists_in_another_source_branch_warehouse(): void
+    {
+        [$owner, , $tenant, $workspace, $source, $destination] = $this->scenario();
+        $operations = app(SharedOperationsService::class);
+        $product = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'branch-foreign-lot-product',
+            'sku' => 'BRANCH-FOREIGN-LOT',
+            'name' => 'کالای دارای بچ در انبار دیگر',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => '036000291452',
+        ]);
+        $sourceWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-FOREIGN-LOT-SOURCE',
+            'name' => 'انبار مبدأ بدون بچ',
+            'branch_id' => $source->getKey(),
+        ]);
+        $otherSourceWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-FOREIGN-LOT-OTHER',
+            'name' => 'انبار دیگر همان شعبه',
+            'branch_id' => $source->getKey(),
+        ]);
+        $destinationWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-FOREIGN-LOT-DEST',
+            'name' => 'انبار مقصد',
+            'branch_id' => $destination->getKey(),
+        ]);
+        $supplier = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده بچ انبار دیگر',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrder = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplier,
+            'warehouse_id' => $otherSourceWarehouse,
+            'currency' => 'IRR',
+            'idempotency_key' => 'branch-foreign-lot-po',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '2.0000',
+                'unit_price' => '1000.0000',
+            ]],
+        ]);
+        $purchaseItem = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrder)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrder, $owner, [
+            'idempotency_key' => 'branch-foreign-lot-receipt',
+            'items' => [[
+                'order_item_id' => $purchaseItem,
+                'quantity' => '2.0000',
+                'traceability' => [[
+                    'raw_value' => '(01)00036000291452(10)LOT-IN-OTHER-WAREHOUSE(17)280229',
+                    'quantity' => '2.0000',
+                    'format' => 'GS1-128',
+                ]],
+            ]],
+        ]);
+
+        $transferData = $this->transferData(
+            $destination,
+            $product,
+            $sourceWarehouse,
+            $destinationWarehouse,
+            '1.0000',
+        );
+        $transferData['idempotency_key'] = 'branch-foreign-lot-transfer';
+        $transferData['items'][0]['traceability'] = [[
+            'raw_value' => '(01)00036000291452(10)LOT-IN-OTHER-WAREHOUSE(17)280229',
+            'quantity' => '1.0000',
+            'format' => 'GS1-128',
+        ]];
+
+        try {
+            app(BranchOperationTransferService::class)->createDraft(
+                $source,
+                $owner,
+                $transferData,
+            );
+            $this->fail('A lot held only in another warehouse must not be selectable for this source warehouse.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('branch_operation_transfers', 0);
+        }
+
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '0.0000');
+        $this->assertStock($tenant, $workspace, $product, $otherSourceWarehouse, '2.0000');
+    }
+
     public function test_branch_receipt_keeps_each_item_bound_to_its_own_shipped_lots(): void
     {
         [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
