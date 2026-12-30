@@ -59,6 +59,9 @@ Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows
         Route::post('/items/{item}/delivery-lines', [WorkspaceIndustryWorkflowController::class, 'updateDeliveryLines'])
             ->middleware('throttle:hospitality-write')
             ->name('workspaces.industry-workflows.items.update-delivery-lines');
+        Route::post('/items/{item}/collect-payment', [WorkspaceIndustryWorkflowController::class, 'collectDeliveryStopPayment'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.items.collect-payment');
         Route::post('/items/{item}/transition', [WorkspaceIndustryWorkflowController::class, 'transition'])
             ->middleware('throttle:hospitality-critical')
             ->name('workspaces.industry-workflows.items.transition');

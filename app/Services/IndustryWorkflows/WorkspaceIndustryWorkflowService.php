@@ -9,6 +9,7 @@ use App\Models\IndustryWorkflowItem;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Operations\SharedOperationsService;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\IndustryPacks\IndustryPackRegistry;
@@ -37,6 +38,7 @@ final class WorkspaceIndustryWorkflowService
         private readonly WorkspaceProfileAccess $profileAccess,
         private readonly WorkspacePermission $permissions,
         private readonly FinancialAccountAuthorization $financialAuthorization,
+        private readonly FinancialDocumentService $financialDocuments,
     ) {}
 
     public function workspaceEntryBranchId(int $workspaceId, User $actor): ?int
@@ -148,6 +150,31 @@ final class WorkspaceIndustryWorkflowService
         $canManageOperations = $this->permissions->allows($role, 'operations.manage', (int) $lockedWorkspace->getKey());
         $canViewDistributionCollections = $canViewStoreOrders
             && $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey());
+        $canCollectDistributionPayments = $canViewDistributionCollections
+            && $canManage
+            && $this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+        $collectionAccounts = $canCollectDistributionPayments
+            ? DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('is_active', true)
+                ->where(function ($query) use ($role, $lockedBranch): void {
+                    if (in_array($role, ['owner', 'admin'], true)) {
+                        $query->whereNull('branch_id')
+                            ->orWhere('branch_id', $lockedBranch->getKey());
+                    } else {
+                        $query->where('branch_id', $lockedBranch->getKey());
+                    }
+                })
+                ->orderBy('name')
+                ->get(['id', 'name', 'currency'])
+                ->map(static fn ($account): array => [
+                    'id' => (int) $account->id,
+                    'name' => (string) $account->name,
+                    'currency' => strtoupper((string) $account->currency),
+                ])
+                ->values()
+            : collect();
         if ($definition['key'] === 'distribution' && ! $canViewStoreOrders) {
             unset($definition['record_types']['delivery_stop']['fields']['order_reference']);
             unset($definition['record_types']['delivery_run']['fields']['order_references']);
@@ -953,6 +980,7 @@ final class WorkspaceIndustryWorkflowService
             $collectionSummariesByOrder,
             $sportsAttendanceSummaries,
             $sportsAttendanceSummaryLimited,
+            $canCollectDistributionPayments,
             $canViewOperations,
             $canManageOperations,
             $linkedProductsById,
@@ -1078,6 +1106,15 @@ final class WorkspaceIndustryWorkflowService
                     && $item->linked_sales_order_id !== null
                     ? ($collectionSummariesByOrder[(int) $item->linked_sales_order_id] ?? null)
                     : null,
+                'canCollectPayment' => $canCollectDistributionPayments
+                    && $item->record_type === 'delivery_stop'
+                    && $item->linked_sales_order_id !== null
+                    && in_array($item->status, ['partially_delivered', 'delivered'], true)
+                    && in_array(
+                        (string) ($collectionSummariesByOrder[(int) $item->linked_sales_order_id]['status'] ?? ''),
+                        ['open', 'partially_paid'],
+                        true,
+                    ),
                 'attendanceSummary' => $definition['key'] === 'sports_facility'
                     && $item->record_type === 'facility_booking'
                     ? (function () use ($details, $sportsAttendanceSummaries, $sportsAttendanceSummaryLimited): array {
@@ -1255,6 +1292,7 @@ final class WorkspaceIndustryWorkflowService
                 'total' => (clone $baseQuery)->count(),
             ],
             'items' => $itemsPayload,
+            'collectionAccounts' => $collectionAccounts->all(),
             'events' => $events,
             'filters' => [
                 'q' => $search,
@@ -1577,6 +1615,186 @@ final class WorkspaceIndustryWorkflowService
             );
 
             return $lockedItem->refresh();
+        }, 3);
+    }
+
+    /**
+     * Collect cash at an arrived delivery stop against its canonical sales receivable.
+     * The finance service owns receipt, journal and receivable balance posting.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function collectDistributionStopPayment(
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        User $actor,
+        array $data,
+    ): int {
+        return DB::transaction(function () use ($workspace, $branch, $item, $actor, $data): int {
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile, $role] = $this->context(
+                $workspace,
+                $branch,
+                $actor,
+                true,
+            );
+
+            if (($profile['workflow_domain'] ?? null) !== 'distribution') {
+                throw new AuthorizationException('ثبت دریافت وجه در محل فقط در گردش‌کار توزیع مجاز است.');
+            }
+
+            $this->assertStoreOrderReadPermission($tenant, $lockedWorkspace, $actor);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+
+            $lockedStop = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('domain_key', 'distribution')
+                ->where('record_type', 'delivery_stop')
+                ->whereKey($item->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! in_array($lockedStop->status, ['partially_delivered', 'delivered'], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'دریافت در محل فقط پس از ثبت تحویل جزئی یا کامل مجاز است.',
+                ]);
+            }
+
+            if ($lockedStop->linked_sales_order_id === null) {
+                throw ValidationException::withMessages([
+                    'order' => 'توقف تحویل به سفارش فروش نهایی‌شده متصل نیست.',
+                ]);
+            }
+
+            $deliveredLinesExist = DB::table('industry_delivery_stop_lines')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('delivery_stop_id', $lockedStop->getKey())
+                ->where('sales_order_id', (int) $lockedStop->linked_sales_order_id)
+                ->where('quantity_delivered', '>', 0)
+                ->exists();
+
+            if (! $deliveredLinesExist) {
+                throw ValidationException::withMessages([
+                    'items' => 'پیش از دریافت وجه، مقدار واقعی اقلام تحویل را ثبت کنید.',
+                ]);
+            }
+
+            $order = DB::table('operations_sales_orders as orders')
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'orders.workspace_id')
+                        ->on('warehouses.id', '=', 'orders.warehouse_id');
+                })
+                ->where('orders.tenant_id', $tenant->getKey())
+                ->where('orders.workspace_id', $lockedWorkspace->getKey())
+                ->where('orders.id', (int) $lockedStop->linked_sales_order_id)
+                ->where('orders.status', 'posted')
+                ->whereNotNull('orders.posted_at')
+                ->where('warehouses.branch_id', $lockedBranch->getKey())
+                ->lockForUpdate()
+                ->first(['orders.id', 'orders.number']);
+
+            if (! $order) {
+                throw ValidationException::withMessages([
+                    'order' => 'سفارش فروش مرتبط دیگر در این شعبه نهایی و معتبر نیست.',
+                ]);
+            }
+
+            $receivable = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('sale_order_id', (int) $order->id)
+                ->whereIn('status', ['open', 'partially_paid'])
+                ->lockForUpdate()
+                ->first(['id', 'total_amount', 'received_amount', 'currency', 'status']);
+
+            if (! $receivable) {
+                throw ValidationException::withMessages([
+                    'receivable' => 'برای این سفارش سند دریافتنی با مانده قابل وصول پیدا نشد؛ فاکتور یا وصول قبلی را بررسی کنید.',
+                ]);
+            }
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای دریافت در محل معتبر نیست.',
+                ]);
+            }
+
+            $amount = Decimal::add((string) ($data['amount'] ?? ''), '0');
+            $accountId = (int) ($data['financial_account_id'] ?? 0);
+            $exchangeRate = filled($data['exchange_rate'] ?? null)
+                ? Decimal::add((string) $data['exchange_rate'], '0')
+                : null;
+            $note = trim((string) ($data['note'] ?? ''));
+            $eventKey = 'distribution-stop-collection-'.hash('sha256', $idempotencyKey);
+            $payloadHash = $this->canonicalPayloadHash([
+                'stop_id' => (int) $lockedStop->getKey(),
+                'sales_order_id' => (int) $order->id,
+                'receivable_id' => (int) $receivable->id,
+                'amount' => $amount,
+                'financial_account_id' => $accountId,
+                'exchange_rate' => $exchangeRate,
+                'note' => $note,
+            ]);
+
+            $existingEvent = IndustryWorkflowEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $eventKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return (int) ($existingEvent->payload['payment_id'] ?? 0);
+            }
+
+            // FinancialDocumentService performs an authoritative branch,
+            // account, currency, balance and idempotency check before posting.
+            $paymentId = $this->financialDocuments->receiveReceivable(
+                (int) $lockedWorkspace->getKey(),
+                (int) $receivable->id,
+                $actor,
+                [
+                    'amount' => $amount,
+                    'financial_account_id' => $accountId,
+                    'exchange_rate' => $exchangeRate,
+                    'note' => $note,
+                    'idempotency_key' => 'distribution.receivable.'.hash('sha256', $idempotencyKey),
+                ],
+            );
+
+            $this->appendEvent(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $lockedStop,
+                $actor,
+                'payment_collected',
+                $lockedStop->status,
+                $lockedStop->status,
+                $eventKey,
+                $payloadHash,
+                [
+                    'payment_id' => $paymentId,
+                    'receivable_id' => (int) $receivable->id,
+                    'sales_order_id' => (int) $order->id,
+                    'payment_recorded' => true,
+                ],
+            );
+
+            return $paymentId;
         }, 3);
     }
 

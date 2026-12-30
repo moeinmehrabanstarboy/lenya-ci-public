@@ -115,6 +115,7 @@ type WorkflowItem = {
         currency: string;
         status: string;
     } | null;
+    canCollectPayment: boolean;
     attendanceSummary:
         | {
               limited: true;
@@ -132,6 +133,16 @@ type WorkflowItem = {
     revision: number;
     updatedAt: string | null;
     transitions: WorkflowTransition[];
+};
+
+type CollectionAccount = { id: number; name: string; currency: string };
+
+type CollectionPaymentForm = {
+    amount: string;
+    financial_account_id: string;
+    exchange_rate: string;
+    note: string;
+    idempotency_key: string;
 };
 
 type WorkflowDetailsForm = {
@@ -173,6 +184,7 @@ type WorkflowPagination = {
 type Props = {
     workspace: { id: number; name: string; profileId: string };
     branch: { id: number; name: string };
+    collectionAccounts: CollectionAccount[];
     definition: {
         key: string;
         title: string;
@@ -245,12 +257,14 @@ function ItemCard({
     canManage,
     privacyMode,
     fields,
+    collectionAccounts,
 }: {
     item: WorkflowItem;
     branchBase: string;
     canManage: boolean;
     privacyMode: string | null;
     fields: WorkflowField[];
+    collectionAccounts: CollectionAccount[];
 }) {
     const [reason, setReason] = useState('');
     const [processing, setProcessing] = useState(false);
@@ -276,6 +290,13 @@ function ItemCard({
             order_item_id: line.orderItemId,
             quantity_delivered: line.deliveredQuantity,
         })),
+    });
+    const collectionPaymentForm = useForm<CollectionPaymentForm>({
+        amount: '',
+        financial_account_id: collectionAccounts[0] ? String(collectionAccounts[0].id) : '',
+        exchange_rate: '',
+        note: '',
+        idempotency_key: makeIdempotencyKey('distribution-stop-payment.' + item.id),
     });
 
     useEffect(() => {
@@ -345,6 +366,22 @@ function ItemCard({
         }));
         deliveryLinesForm.post(branchBase + '/items/' + item.id + '/delivery-lines', {
             preserveScroll: true,
+        });
+    }
+
+    function submitCollectionPayment(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!item.canCollectPayment || collectionPaymentForm.processing || !item.collectionSummary) return;
+        collectionPaymentForm.transform((data) => ({
+            ...data,
+            idempotency_key: makeIdempotencyKey('distribution-stop-payment.' + item.id),
+        }));
+        collectionPaymentForm.post(branchBase + '/items/' + item.id + '/collect-payment', {
+            preserveScroll: true,
+            onSuccess: () => {
+                collectionPaymentForm.reset('amount', 'exchange_rate', 'note');
+                collectionPaymentForm.setData('idempotency_key', makeIdempotencyKey('distribution-stop-payment.' + item.id));
+            },
         });
     }
 
@@ -702,6 +739,78 @@ function ItemCard({
                             </div>
                         </div>
                     )}
+                    {item.canCollectPayment && item.collectionSummary && collectionAccounts.length > 0 && (
+                        <form onSubmit={submitCollectionPayment} className="space-y-3 rounded-lg border bg-background p-3">
+                            <div>
+                                <h5 className="text-sm font-semibold">دریافت واقعی وجه در مقصد</h5>
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                    پرداخت به سند دریافتنی کل سفارش متصل و از مسیر دفترکل مالی ثبت می‌شود؛ این فرم وجه را بین توقف‌ها سرشکن یا موجودی را تغییر نمی‌دهد.
+                                </p>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                                <div className="space-y-1.5">
+                                    <Label>مبلغ دریافتی ({item.collectionSummary.currency})</Label>
+                                    <Input
+                                        type="number"
+                                        min="0.0001"
+                                        max={item.collectionSummary.remainingAmount}
+                                        step="0.0001"
+                                        value={collectionPaymentForm.data.amount}
+                                        onChange={(event) => collectionPaymentForm.setData('amount', event.target.value)}
+                                        required
+                                    />
+                                    <InputError message={collectionPaymentForm.errors.amount} />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label>حساب دریافت</Label>
+                                    <select
+                                        className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={collectionPaymentForm.data.financial_account_id}
+                                        onChange={(event) => collectionPaymentForm.setData('financial_account_id', event.target.value)}
+                                        required
+                                    >
+                                        <option value="">انتخاب حساب</option>
+                                        {collectionAccounts.map((account) => (
+                                            <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>
+                                        ))}
+                                    </select>
+                                    <InputError message={collectionPaymentForm.errors.financial_account_id} />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label>نرخ تبدیل (در صورت نیاز)</Label>
+                                    <Input
+                                        type="number"
+                                        min="0.0001"
+                                        step="0.0001"
+                                        value={collectionPaymentForm.data.exchange_rate}
+                                        onChange={(event) => collectionPaymentForm.setData('exchange_rate', event.target.value)}
+                                    />
+                                    <InputError message={collectionPaymentForm.errors.exchange_rate} />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label>توضیح دریافت</Label>
+                                    <Input
+                                        value={collectionPaymentForm.data.note}
+                                        onChange={(event) => collectionPaymentForm.setData('note', event.target.value)}
+                                        maxLength={255}
+                                    />
+                                    <InputError message={collectionPaymentForm.errors.note} />
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <p className="text-xs text-muted-foreground">مانده فعلی سفارش: {item.collectionSummary.remainingAmount} {item.collectionSummary.currency}</p>
+                                <Button type="submit" disabled={collectionPaymentForm.processing || !collectionPaymentForm.data.financial_account_id || !collectionPaymentForm.data.amount}>
+                                    ثبت دریافت و سند مالی
+                                </Button>
+                            </div>
+                            <InputError message={collectionPaymentForm.errors.idempotency_key} />
+                        </form>
+                    )}
+                    {item.canCollectPayment && collectionAccounts.length === 0 && (
+                        <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground" role="status">
+                            برای دریافت در این شعبه، حساب مالی فعال و مجاز تعریف نشده است.
+                        </p>
+                    )}
                     <div className="space-y-3">
                         {item.deliveryLines!.map((line) => {
                             const current = deliveryLinesForm.data.items.find((entry) => entry.order_item_id === line.orderItemId);
@@ -887,6 +996,7 @@ function ItemCard({
 export default function IndustryWorkflowsIndex({
     workspace,
     branch,
+    collectionAccounts,
     definition,
     items,
     events,
@@ -1261,6 +1371,7 @@ export default function IndustryWorkflowsIndex({
                                 canManage={canManage}
                                 privacyMode={definition.privacyMode}
                                 fields={definition.recordTypes.find((option) => option.key === item.recordType)?.fields ?? []}
+                                collectionAccounts={collectionAccounts}
                             />
                         )) : (
                             <div className="rounded-xl border border-dashed p-8 text-center">

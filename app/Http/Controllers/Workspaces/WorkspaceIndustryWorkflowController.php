@@ -748,6 +748,32 @@ final class WorkspaceIndustryWorkflowController extends Controller
         return back()->with('status', 'distribution-delivery-lines-updated');
     }
 
+    public function collectDeliveryStopPayment(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        WorkspaceIndustryWorkflowService $service,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'note' => ['nullable', 'string', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $service->collectDistributionStopPayment(
+            $workspace,
+            $branch,
+            $item,
+            $request->user(),
+            $validated,
+        );
+
+        return back()->with('success', 'دریافت وجه در مقصد و سند مالی سفارش ثبت شد.');
+    }
+
     public function exportBakeryOperationalEvidence(
         Request $request,
         Workspace $workspace,
