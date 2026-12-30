@@ -40,6 +40,7 @@ export default function GrowthAgent({
         }
 
         form.post('/admin/growth/agent', {
+            preserveState: true,
             preserveScroll: true,
             onStart: () => setElapsedSeconds(0),
         });
@@ -188,7 +189,7 @@ export default function GrowthAgent({
                                     </div>
                                     <div className="growth-agent-elapsed">
                                         <span>زمان سپری‌شده</span>
-                                        <output aria-live="off">
+                                        <output aria-label="زمان سپری‌شده" aria-live="off">
                                             {elapsedLabel}
                                         </output>
                                     </div>
