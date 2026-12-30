@@ -49,6 +49,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
     public function test_disabled_workspace_member_cannot_be_reactivated_or_promoted(): void
     {
         [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        app(CurrentTenant::class)->set($tenant);
 
         $member->forceFill(['disabled_at' => now()])->save();
         DB::table('workspace_user')
