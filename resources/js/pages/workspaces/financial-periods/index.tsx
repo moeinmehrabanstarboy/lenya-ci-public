@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowRight, LockKeyhole, ShieldCheck } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, LockKeyhole, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -69,31 +70,31 @@ export default function WorkspaceFinancialPeriods({
         <>
             <Head title={'بستن دوره حسابداری ـ ' + workspace.name} />
             <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
-                <header className="space-y-3">
-                    <Link
-                        href={
-                            '/workspaces/' + workspace.id + '/financial-reports'
-                        }
-                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به گزارش مالی
-                    </Link>
-                    <div className="flex items-start gap-3">
-                        <div className="rounded-xl border bg-muted/40 p-3">
-                            <LockKeyhole className="size-5" />
-                        </div>
-                        <div>
-                            <h1 className="text-2xl font-bold">
-                                بستن دوره حسابداری
-                            </h1>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {workspace.name} · ارز مبنا {workspace.currency}{' '}
-                                · منطقه زمانی {workspace.timezone}
-                            </p>
-                        </div>
-                    </div>
-                </header>
+                <PageContextHeader
+                                    title={<>بستن دوره حسابداری</>}
+                                    description={<>{workspace.name} · ارز مبنا {workspace.currency}{' '}
+                                                · منطقه زمانی {workspace.timezone}</>}
+                                    backAction={<>
+                <Link
+                                        href={
+                                            '/workspaces/' + workspace.id + '/financial-reports'
+                                        }
+                                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                                    >
+                                        <ArrowRight className="size-4" />
+                                        بازگشت به گزارش مالی
+                                    </Link>
+                </>}
+                                >
+                                    <div className="space-y-3">
+                <div className="flex items-start gap-3">
+                                        <div className="rounded-xl border bg-muted/40 p-3">
+                                            <LockKeyhole className="size-5" />
+                                        </div>
+                                        
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
 
                 <section className="rounded-xl border bg-card p-4 md:p-6">
                     <div className="mb-4 flex items-start gap-3">

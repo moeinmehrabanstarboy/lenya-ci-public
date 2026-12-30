@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     formatLocaleDate,
     formatLocaleDateTime,
     localeDirection,
@@ -215,53 +216,56 @@ export default function IntelligenceCustomerProfile({
         <>
             <Head title={data.user.name + ' · ' + translate(locale, 'adminIntelligence.customer.pageTitle')} />
             <main className="lenya-intelligence" dir={localeDirection(locale)} lang={locale}>
-                <header className="intelligence-hero">
-                    <div className="intelligence-hero-copy">
-                        <span className="intelligence-eyebrow">
-                            <ShieldCheck aria-hidden="true" />
-                            {translate(locale, 'adminIntelligence.customer.eyebrow')}
-                        </span>
-                        <h1>{data.user.name}</h1>
-                        <p>
-                            {translate(locale, 'adminIntelligence.customer.description')}
-                        </p>
-                        <div className="intelligence-hero-meta">
-                            <span>
-                                <ShieldCheck aria-hidden="true" />
-                                {data.user.is_platform_admin
-                                    ? translate(locale, 'adminIntelligence.customer.platformAdmin')
-                                    : translate(locale, 'adminIntelligence.customer.account')}
-                            </span>
-                            <span>
-                                <CalendarDays aria-hidden="true" />
-                                {translate(locale, 'adminIntelligence.customer.memberSince', { date: date(data.user.created_at) })}
-                            </span>
-                            <span>
-                                <Clock3 aria-hidden="true" />
-                                {translate(locale, 'adminIntelligence.customer.reportDate', { date: date(generatedAt) })}
-                            </span>
-                        </div>
-                        <div className="intelligence-profile-actions">
-                            <Link
-                                href="/admin/intelligence/customers"
-                                className="intelligence-profile-back"
-                            >
-                                <ArrowRight aria-hidden="true" />
-                                {translate(locale, 'adminIntelligence.customer.backToCustomers')}
-                            </Link>
-                            <span className="intelligence-profile-email">
-                                {data.user.email_hint ?? translate(locale, 'adminIntelligence.customer.emailNotSet')}
-                            </span>
-                        </div>
-                    </div>
-                    <div className="intelligence-hero-art" aria-hidden="true">
-                        <div className="intelligence-orbit intelligence-orbit--one" />
-                        <div className="intelligence-orbit intelligence-orbit--two" />
-                        <span className="intelligence-orbit-core">
-                            <ShieldCheck />
-                        </span>
-                    </div>
-                </header>
+                <PageContextHeader
+                                    title={<>{data.user.name}</>}
+                                    description={<>{translate(locale, 'adminIntelligence.customer.description')}</>}
+                                >
+                                    <div className="intelligence-hero">
+                <div className="intelligence-hero-copy">
+                                        <span className="intelligence-eyebrow">
+                                            <ShieldCheck aria-hidden="true" />
+                                            {translate(locale, 'adminIntelligence.customer.eyebrow')}
+                                        </span>
+                                        
+                                        
+                                        <div className="intelligence-hero-meta">
+                                            <span>
+                                                <ShieldCheck aria-hidden="true" />
+                                                {data.user.is_platform_admin
+                                                    ? translate(locale, 'adminIntelligence.customer.platformAdmin')
+                                                    : translate(locale, 'adminIntelligence.customer.account')}
+                                            </span>
+                                            <span>
+                                                <CalendarDays aria-hidden="true" />
+                                                {translate(locale, 'adminIntelligence.customer.memberSince', { date: date(data.user.created_at) })}
+                                            </span>
+                                            <span>
+                                                <Clock3 aria-hidden="true" />
+                                                {translate(locale, 'adminIntelligence.customer.reportDate', { date: date(generatedAt) })}
+                                            </span>
+                                        </div>
+                                        <div className="intelligence-profile-actions">
+                                            <Link
+                                                href="/admin/intelligence/customers"
+                                                className="intelligence-profile-back"
+                                            >
+                                                <ArrowRight aria-hidden="true" />
+                                                {translate(locale, 'adminIntelligence.customer.backToCustomers')}
+                                            </Link>
+                                            <span className="intelligence-profile-email">
+                                                {data.user.email_hint ?? translate(locale, 'adminIntelligence.customer.emailNotSet')}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="intelligence-hero-art" aria-hidden="true">
+                                        <div className="intelligence-orbit intelligence-orbit--one" />
+                                        <div className="intelligence-orbit intelligence-orbit--two" />
+                                        <span className="intelligence-orbit-core">
+                                            <ShieldCheck />
+                                        </span>
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
 
                 <div className="intelligence-metrics-grid">
                     <Metric

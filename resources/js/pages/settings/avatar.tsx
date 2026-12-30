@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { Head, router, usePage } from '@inertiajs/react';
 import { Check, Lock, Sparkles } from 'lucide-react';
 
 import FlameLivingAvatar from '@/components/ai/flame-living-avatar';
 import type { FlameAvatarFigure } from '@/components/ai/flame-avatar-catalog';
-import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 
 import '../../../css/settings-avatar.css';
@@ -94,19 +94,13 @@ export default function AvatarSettings() {
     return (
         <>
             <Head title={translate(locale, 'avatar.page.title')} />
-            <h1 className="sr-only">
-                {translate(locale, 'avatar.page.title')}
-            </h1>
+            <PageContextHeader
+                eyebrow={translate(locale, 'settings.layout.title')}
+                title={translate(locale, 'avatar.page.title')}
+                description={translate(locale, 'avatar.heading.description')}
+            />
 
             <div className="lenya-avatar-settings" dir={direction}>
-                <Heading
-                    variant="small"
-                    title={translate(locale, 'avatar.page.title')}
-                    description={translate(
-                        locale,
-                        'avatar.heading.description',
-                    )}
-                />
 
                 <section
                     className="lenya-avatar-preview"

@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
     ArrowRight,
@@ -335,25 +336,24 @@ export default function WorkspacePayrollIndex(props: Props) {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                    <div>
-                        <Link
+                <PageContextHeader
+                    title={<>
+حقوق و دستمزد
+</>}
+                    description={<>
+{workspace.name} · پرسنل، قرارداد، قواعد و فیش حقوقی
+</>}
+                    backAction={<>
+<Link
                             href={'/workspaces/' + workspace.id + '/ledger'}
                             className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                         >
                             <ArrowRight className="size-4" /> بازگشت به دفترکل
                         </Link>
-                        <h1
-                            data-lenya-tour-target="payroll-overview"
-                            className="text-2xl font-bold md:text-3xl"
-                        >
-                            حقوق و دستمزد
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {workspace.name} · پرسنل، قرارداد، قواعد و فیش حقوقی
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
+</>}
+                    dataTourTarget="payroll-overview"
+                    actions={<>
+<div className="flex flex-wrap items-center gap-2">
                         <Link
                             href={
                                 '/workspaces/' +
@@ -399,7 +399,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                             <strong>{workspace.currency ?? 'تنظیم‌نشده'}</strong>
                         </div>
                     </div>
-                </header>
+</>}
+                />
 
                 {message ? (
                     <p role="status" className="rounded-lg border p-3 text-sm">

@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';import type { FormEvent } from 'react';
 
 type AvailableModule = { key: string; label: string };
 type PlanConfiguration = {
@@ -772,30 +773,22 @@ export default function GrowthPlans({
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--plans space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    className="flex flex-wrap items-end justify-between gap-4"
-                    data-lenya-tour-target="admin-growth-plans-overview"
-                >
-                    <div>
-                        <p className="text-sm font-bold tracking-widest text-[var(--lenya-color-success)]">
-                            LENYA BILLING / PLAN CONTROL
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            مدیریت پلن‌ها و ظرفیت‌ها
-                        </h1>
-                        <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
-                            ظرفیت مشترک فضاهای کسب‌وکاری و دسترسی ماژول‌ها را از
-                            یک مرجع مرکزی مدیریت کنید. هر پلن برای فضاهای تجاری،
-                            صنعتی و پیمانکاری از همین سهمیه استفاده می‌کند.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-lg border px-4 py-2 text-sm"
-                    >
-                        بازگشت به مرکز رشد
-                    </Link>
-                </header>
+                <PageContextHeader
+                                    title={<>مدیریت پلن‌ها و ظرفیت‌ها</>}
+                                    description={<>ظرفیت مشترک فضاهای کسب‌وکاری و دسترسی ماژول‌ها را از
+                                            یک مرجع مرکزی مدیریت کنید. هر پلن برای فضاهای تجاری،
+                                            صنعتی و پیمانکاری از همین سهمیه استفاده می‌کند.</>}
+                                    backAction={<>
+                <Link
+                                        href="/admin/growth"
+                                        className="rounded-lg border px-4 py-2 text-sm"
+                                    >
+                                        بازگشت به مرکز رشد
+                                    </Link>
+                </>}
+                                    eyebrow={<>LENYA BILLING / PLAN CONTROL</>}
+                                    dataTourTarget="admin-growth-plans-overview"
+                                ></PageContextHeader>
 
                 <section className="rounded-2xl border bg-muted/30 p-4 text-sm leading-7">
                     قیمت و شناسه‌های درگاه را فقط مطابق توافق تجاری ثبت کنید.

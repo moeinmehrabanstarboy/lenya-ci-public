@@ -1,6 +1,8 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
+    ArrowLeft,
+    ArrowRight,
     ArrowUpLeft,
     ArrowUpRight,
     BarChart3,
@@ -61,6 +63,7 @@ import {
 import AppLogo from '@/components/app-logo';
 import { NotificationCenter } from '@/components/notification-center';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { usePageContextHeader } from '@/components/page-context-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -1535,6 +1538,7 @@ export function AppTopNavigation({
     }>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
+    const pageContextHeader = usePageContextHeader();
     const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const [localCommandOpen, setLocalCommandOpen] = useState(false);
     const commandOpen = controlledCommandOpen ?? localCommandOpen;
@@ -2020,29 +2024,134 @@ export function AppTopNavigation({
                 </div>
             </div>
 
-            <div className="lenya-app-nav-context border-t border-border/50">
-                <div className="mx-auto flex min-h-12 w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-6 xl:px-8">
-                    <div className="min-w-0">
-                        <Breadcrumbs breadcrumbs={breadcrumbs} />
+            <div
+                className={
+                    'lenya-app-nav-context border-t border-border/50' +
+                    (pageContextHeader
+                        ? ' lenya-app-nav-context--has-page-header'
+                        : '')
+                }
+            >
+                {pageContextHeader ? (
+                    <div
+                        className="lenya-app-nav-context-inner lenya-app-nav-context-inner--page mx-auto w-full max-w-[1680px] px-3 py-2 sm:px-6 xl:px-8"
+                        dir="ltr"
+                    >
+                        <div
+                            className="lenya-app-nav-context-end min-w-0"
+                            dir={direction}
+                        >
+                            {pageContextHeader.actions ? (
+                                <div className="lenya-nav-page-actions flex min-w-0 flex-wrap items-center gap-2">
+                                    {pageContextHeader.actions}
+                                </div>
+                            ) : null}
+                            <Breadcrumbs
+                                breadcrumbs={breadcrumbs.slice(
+                                    0,
+                                    Math.max(0, breadcrumbs.length - 1),
+                                )}
+                            />
+                        </div>
+
+                        <div
+                            className="lenya-nav-page-heading min-w-0"
+                            dir={direction}
+                        >
+                            {pageContextHeader.backAction ? (
+                                <div className="lenya-nav-page-back">
+                                    {pageContextHeader.backAction}
+                                </div>
+                            ) : pageContextHeader.backHref ? (
+                                <Link
+                                    href={pageContextHeader.backHref}
+                                    prefetch
+                                    className="lenya-nav-page-back inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3 sm:text-sm"
+                                >
+                                    {direction === 'rtl' ? (
+                                        <ArrowRight
+                                            className="size-4 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                    ) : (
+                                        <ArrowLeft
+                                            className="size-4 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                    <span>
+                                        {pageContextHeader.backLabel ??
+                                            (direction === 'rtl' ? 'بازگشت' : 'Back')}
+                                    </span>
+                                </Link>
+                            ) : null}
+                            <div className="lenya-nav-page-heading-copy min-w-0">
+                                {pageContextHeader.eyebrow ? (
+                                    <span className="lenya-nav-page-heading-eyebrow">
+                                        {pageContextHeader.eyebrow}
+                                    </span>
+                                ) : null}
+                                <h1
+                                    data-lenya-tour-target={pageContextHeader.dataTourTarget}
+                                    className="lenya-nav-page-heading-title"
+                                >
+                                    {pageContextHeader.title}
+                                </h1>
+                                {pageContextHeader.description ? (
+                                    <p className="lenya-nav-page-heading-description">
+                                        {pageContextHeader.description}
+                                    </p>
+                                ) : null}
+                            </div>
+                        </div>
+
+                        <div
+                            className="lenya-app-nav-context-start min-w-0"
+                            dir={direction}
+                        >
+                            <div className="flex min-w-0 flex-wrap items-center justify-start gap-3">
+                                {activeWorkspace && (
+                                    <span
+                                        className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
+                                        title={activeWorkspace.name}
+                                    >
+                                        <span className="lenya-nav-live-dot" />
+                                        <span className="max-w-44 truncate text-xs font-semibold">
+                                            {activeWorkspace.name}
+                                        </span>
+                                    </span>
+                                )}
+                                <WorkspaceSwitcher
+                                    currentWorkspaceId={tenancy.currentWorkspaceId}
+                                    workspaces={tenancy.workspaces ?? []}
+                                />
+                            </div>
+                        </div>
                     </div>
-                    <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
-                        {activeWorkspace && (
-                            <span
-                                className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
-                                title={activeWorkspace.name}
-                            >
-                                <span className="lenya-nav-live-dot" />
-                                <span className="max-w-44 truncate text-xs font-semibold">
-                                    {activeWorkspace.name}
+                ) : (
+                    <div className="mx-auto flex min-h-12 w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-6 xl:px-8">
+                        <div className="min-w-0">
+                            <Breadcrumbs breadcrumbs={breadcrumbs} />
+                        </div>
+                        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
+                            {activeWorkspace && (
+                                <span
+                                    className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
+                                    title={activeWorkspace.name}
+                                >
+                                    <span className="lenya-nav-live-dot" />
+                                    <span className="max-w-44 truncate text-xs font-semibold">
+                                        {activeWorkspace.name}
+                                    </span>
                                 </span>
-                            </span>
-                        )}
-                        <WorkspaceSwitcher
-                            currentWorkspaceId={tenancy.currentWorkspaceId}
-                            workspaces={tenancy.workspaces ?? []}
-                        />
+                            )}
+                            <WorkspaceSwitcher
+                                currentWorkspaceId={tenancy.currentWorkspaceId}
+                                workspaces={tenancy.workspaces ?? []}
+                            />
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
 
             <Sheet

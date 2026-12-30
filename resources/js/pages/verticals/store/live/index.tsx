@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     Boxes,
     Barcode,
     ChartNoAxesCombined,
@@ -111,27 +112,25 @@ export default function StoreOperationsOverview() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--store mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header
-                    className="flex flex-wrap items-center justify-between gap-3"
-                    data-lenya-tour-target="store-overview"
-                >
-                    <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                عملیات فروشگاه
-                            </h1>
-                            <Badge variant="outline">
-                                داده واقعی فضای کاری
-                            </Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            {workspace.name} · متصل به عملیات و حسابداری مشترک
-                        </p>
-                    </div>
-                    <Button type="button" variant="outline" asChild>
-                        <Link href="/dashboard">خانه Lenya</Link>
-                    </Button>
-                </header>
+                <PageContextHeader
+                                    title={<>عملیات فروشگاه</>}
+                                    description={<>{workspace.name} · متصل به عملیات و حسابداری مشترک</>}
+                                    dataTourTarget="store-overview"
+                                    actions={<>
+                <div>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            
+                                            <Badge variant="outline">
+                                                داده واقعی فضای کاری
+                                            </Badge>
+                                        </div>
+                                        
+                                    </div>
+                                    <Button type="button" variant="outline" asChild>
+                                        <Link href="/dashboard">خانه Lenya</Link>
+                                    </Button>
+                </>}
+                                ></PageContextHeader>
 
                 <section
                     className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"

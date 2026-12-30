@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowRight, MailCheck } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, MailCheck } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 
@@ -52,21 +53,29 @@ export default function ShowWorkspaceInvitation({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--invitation mx-auto flex min-h-screen max-w-xl items-center p-4"
             >
+                <PageContextHeader
+                    title={<>دعوت به فضای کاری لنیا</>}
+                    description={<>{invitation.inviterName} شما را به فضای کاری «
+                            {invitation.workspaceName}» در فضای حساب «
+                            {invitation.tenantName}» دعوت کرده است.</>}
+                    backAction={<>
+<Link
+                        href="/dashboard"
+                        className="flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                    >
+                        <ArrowRight className="size-4" />
+                        بازگشت به داشبورد
+                    </Link>
+</>}
+                    
+                >
                 <section className="w-full space-y-6 rounded-xl border bg-card p-6 shadow-sm">
-                    <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    {<>
+<div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <MailCheck className="size-6" />
                     </div>
 
-                    <div className="space-y-2">
-                        <h1 className="text-2xl font-bold">
-                            دعوت به فضای کاری لنیا
-                        </h1>
-                        <p className="text-sm leading-7 text-muted-foreground">
-                            {invitation.inviterName} شما را به فضای کاری «
-                            {invitation.workspaceName}» در فضای حساب «
-                            {invitation.tenantName}» دعوت کرده است.
-                        </p>
-                    </div>
+                    
 
                     <dl className="space-y-3 rounded-lg bg-muted/40 p-4 text-sm">
                         <div className="flex justify-between gap-4">
@@ -131,15 +140,9 @@ export default function ShowWorkspaceInvitation({
                             {form.errors.invitation}
                         </p>
                     )}
-
-                    <Link
-                        href="/dashboard"
-                        className="flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به داشبورد
-                    </Link>
+</>}
                 </section>
+            </PageContextHeader>
             </div>
         </>
     );

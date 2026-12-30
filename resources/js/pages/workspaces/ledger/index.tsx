@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Plus, ReceiptText } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, Plus, ReceiptText } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useRef, useState } from 'react';
 
@@ -583,8 +584,15 @@ export default function WorkspaceLedger({
                 dir={direction}
                 className="financial-command-page financial-command-page--ledger mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
-                <header>
-                    {returnToPayroll ? (
+                <PageContextHeader
+                    title={<>
+دفترکل و تراکنش‌ها
+</>}
+                    description={<>
+{workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
+</>}
+                    backAction={<>
+{returnToPayroll ? (
                         <Link
                             href={
                                 '/workspaces/' +
@@ -609,11 +617,9 @@ export default function WorkspaceLedger({
                             بازگشت به حساب‌های مالی
                         </Link>
                     )}
-                    <h1 className="text-2xl font-bold">دفترکل و تراکنش‌ها</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
-                    </p>
-                    {canViewReports && workspace.type === 'business' && (
+</>}
+                    actions={<>
+{canViewReports && workspace.type === 'business' && (
                         <Link
                             href={
                                 '/workspaces/' +
@@ -696,7 +702,8 @@ export default function WorkspaceLedger({
                             )}
                         </nav>
                     )}
-                </header>
+</>}
+                />
                 {!canManage && (
                     <p className="finance-permission-notice" role="status">
                         دفترکل در حالت فقط‌خواندنی است. برای ثبت، برگشت یا مدیریت

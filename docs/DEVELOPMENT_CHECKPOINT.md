@@ -12856,3 +12856,14 @@ NaN
 - The full SQLite suite did complete on implementation/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120` and returned 6 errors / 5 failures. The same 11 failures were independently present on the task's original base `2f62e4e128ca0f21ceb910ed61ccaede5161e359`; all affected tests are outside the calendar code/test paths. The frontend contract stage was skipped because PHPUnit failed first.
 - No passing result is claimed for the cancelled Tests/MySQL merge-head workflows or the still-running UX browser workflow.
 - Current task checkpoint refresh is documentation-only; it does not change the merged implementation.
+
+
+## Compact page-context navigation — merged implementation (2026-12-30)
+
+- Feature branch: `feature/compact-page-context-navigation`; PR #196 targets `development`.
+- Shared page-context navigation was migrated across 107 authenticated/page-level TSX files. Page title, concise description, return navigation and primary actions now use the global context row while preserving workspace switching, breadcrumbs, permissions, RTL/LTR and responsive behavior.
+- Reconciled against development HEAD `9a22ecd7def1cca84c677af5554146e0b462e00f`. Kept concurrent development-only additions on fixed assets, industry workflows, ledger and payroll; preserved the latest development versions of AGENTS and branch governance while recording this integration.
+- Added structural React-node equality to the page-context header registration contract to avoid repeated updates when JSX nodes are recreated on render.
+- Pre-sync feature validation: Security Audit succeeded. PHPUnit reported 5 errors and 2 failures in unrelated IndustryWorkflows, SharedOperations and ChequeManagement tests; Operations MySQL reported 8 failures. The frontend contract/build stages were skipped by the failed PHPUnit gate, so frontend CI remains unverified until the post-sync validation result is available.
+- PR #196 integration commit and post-sync CI results are recorded after reconciliation.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.

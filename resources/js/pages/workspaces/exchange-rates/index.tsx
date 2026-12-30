@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowRight, History, Plus } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, History, Plus } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -82,19 +83,19 @@ export default function WorkspaceExchangeRates({
                 dir="rtl"
                 className="mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + workspace.id + '/financial-analytics'}
-                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به تحلیل مالی
-                    </Link>
-                    <h1 className="text-2xl font-bold">سیاست نرخ تبدیل ارز</h1>
-                    <p className="text-sm text-muted-foreground">
-                        {workspace.name} · ارز مبنای سازمان: {baseCurrency}
-                    </p>
-                </header>
+                <PageContextHeader
+                                    title={<>سیاست نرخ تبدیل ارز</>}
+                                    description={<>{workspace.name} · ارز مبنای سازمان: {baseCurrency}</>}
+                                    backAction={<>
+                <Link
+                                        href={'/workspaces/' + workspace.id + '/financial-analytics'}
+                                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                                    >
+                                        <ArrowRight className="size-4" />
+                                        بازگشت به تحلیل مالی
+                                    </Link>
+                </>}
+                                ></PageContextHeader>
 
                 <section className="rounded-xl border p-4 text-sm leading-7">
                     هر نرخ به این معناست که یک واحد از ارز مقابل، برابر با مقدار

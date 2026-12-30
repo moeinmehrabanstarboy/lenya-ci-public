@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     Clock3,
     Check,
     Compass,
@@ -418,130 +419,128 @@ export default function FeatureDiscoveryPage() {
         <>
             <Head title={translate(locale, 'featureDiscovery.title')} />
             <main className="space-y-6" dir={direction}>
-                <header
-                    className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7"
-                    data-lenya-tour-target="general-overview"
-                >
-                    <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                        <div className="min-w-0">
-                            <div className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-                                <Sparkles
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                                {translate(locale, 'featureDiscovery.title')}
-                            </div>
-                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                {translate(locale, 'featureDiscovery.title')}
-                            </h1>
-                            <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
-                                {translate(
-                                    locale,
-                                    'featureDiscovery.description',
-                                )}
-                            </p>
-                            <p className="mt-3 text-xs text-muted-foreground">
-                                {translate(
-                                    locale,
-                                    'featureDiscovery.scopeLabel',
-                                )}
-                                {activeWorkspace ? (
-                                    <span className="ms-2 font-semibold text-foreground">
-                                        {activeWorkspace.name}
-                                    </span>
-                                ) : null}
-                            </p>
-                        </div>
-                        <div className="flex items-center gap-2 rounded-2xl bg-muted/70 px-4 py-3">
-                            <Grid3X3
-                                className="size-5 text-primary"
-                                aria-hidden="true"
-                            />
-                            <div>
-                                <p className="text-xl font-black tabular-nums">
-                                    {new Intl.NumberFormat(
-                                        locale === 'fa' ? 'fa-IR' : locale,
-                                    ).format(availableItems.length)}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {translate(
-                                        locale,
-                                        'featureDiscovery.availableCount',
-                                        {
-                                            count: new Intl.NumberFormat(
-                                                locale === 'fa'
-                                                    ? 'fa-IR'
-                                                    : locale,
-                                            ).format(availableItems.length),
-                                        },
-                                    )}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                    <div
-                        className="mt-6 flex flex-col gap-3 md:flex-row"
-                        data-lenya-tour-target="general-search"
-                    >
-                        <div className="relative min-w-0 flex-1">
-                            <Search
-                                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                                aria-hidden="true"
-                            />
-                            <Input
-                                value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
-                                placeholder={translate(
-                                    locale,
-                                    'featureDiscovery.searchPlaceholder',
-                                )}
-                                aria-label={translate(
-                                    locale,
-                                    'featureDiscovery.searchPlaceholder',
-                                )}
-                                className="h-11 ps-10"
-                            />
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                variant={
-                                    selectedGroup === 'all'
-                                        ? 'default'
-                                        : 'outline'
-                                }
-                                size="sm"
-                                className="min-h-11"
-                                aria-pressed={selectedGroup === 'all'}
-                                onClick={() => setSelectedGroup('all')}
-                            >
-                                {translate(
-                                    locale,
-                                    'featureDiscovery.allGroups',
-                                )}
-                            </Button>
-                            {groups.map((group) => (
-                                <Button
-                                    key={group.id}
-                                    type="button"
-                                    variant={
-                                        selectedGroup === group.id
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                    size="sm"
-                                    className="min-h-11"
-                                    aria-pressed={selectedGroup === group.id}
-                                    onClick={() => setSelectedGroup(group.id)}
-                                >
-                                    {group.title}
-                                </Button>
-                            ))}
-                        </div>
-                    </div>
-                </header>
+                <PageContextHeader
+                                    title={<>{translate(locale, 'featureDiscovery.title')}</>}
+                                    description={<>{translate(
+                                                    locale,
+                                                    'featureDiscovery.description',
+                                                )}</>}
+                                    dataTourTarget="general-overview"
+                                    actions={<>
+                <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                                        <div className="min-w-0">
+                                            <div className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                                                <Sparkles
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                                {translate(locale, 'featureDiscovery.title')}
+                                            </div>
+                                            
+                                            
+                                            <p className="mt-3 text-xs text-muted-foreground">
+                                                {translate(
+                                                    locale,
+                                                    'featureDiscovery.scopeLabel',
+                                                )}
+                                                {activeWorkspace ? (
+                                                    <span className="ms-2 font-semibold text-foreground">
+                                                        {activeWorkspace.name}
+                                                    </span>
+                                                ) : null}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2 rounded-2xl bg-muted/70 px-4 py-3">
+                                            <Grid3X3
+                                                className="size-5 text-primary"
+                                                aria-hidden="true"
+                                            />
+                                            <div>
+                                                <p className="text-xl font-black tabular-nums">
+                                                    {new Intl.NumberFormat(
+                                                        locale === 'fa' ? 'fa-IR' : locale,
+                                                    ).format(availableItems.length)}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {translate(
+                                                        locale,
+                                                        'featureDiscovery.availableCount',
+                                                        {
+                                                            count: new Intl.NumberFormat(
+                                                                locale === 'fa'
+                                                                    ? 'fa-IR'
+                                                                    : locale,
+                                                            ).format(availableItems.length),
+                                                        },
+                                                    )}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div
+                                        className="mt-6 flex flex-col gap-3 md:flex-row"
+                                        data-lenya-tour-target="general-search"
+                                    >
+                                        <div className="relative min-w-0 flex-1">
+                                            <Search
+                                                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                                                aria-hidden="true"
+                                            />
+                                            <Input
+                                                value={search}
+                                                onChange={(event) =>
+                                                    setSearch(event.target.value)
+                                                }
+                                                placeholder={translate(
+                                                    locale,
+                                                    'featureDiscovery.searchPlaceholder',
+                                                )}
+                                                aria-label={translate(
+                                                    locale,
+                                                    'featureDiscovery.searchPlaceholder',
+                                                )}
+                                                className="h-11 ps-10"
+                                            />
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                type="button"
+                                                variant={
+                                                    selectedGroup === 'all'
+                                                        ? 'default'
+                                                        : 'outline'
+                                                }
+                                                size="sm"
+                                                className="min-h-11"
+                                                aria-pressed={selectedGroup === 'all'}
+                                                onClick={() => setSelectedGroup('all')}
+                                            >
+                                                {translate(
+                                                    locale,
+                                                    'featureDiscovery.allGroups',
+                                                )}
+                                            </Button>
+                                            {groups.map((group) => (
+                                                <Button
+                                                    key={group.id}
+                                                    type="button"
+                                                    variant={
+                                                        selectedGroup === group.id
+                                                            ? 'default'
+                                                            : 'outline'
+                                                    }
+                                                    size="sm"
+                                                    className="min-h-11"
+                                                    aria-pressed={selectedGroup === group.id}
+                                                    onClick={() => setSelectedGroup(group.id)}
+                                                >
+                                                    {group.title}
+                                                </Button>
+                                            ))}
+                                        </div>
+                                    </div>
+                </>}
+                                ></PageContextHeader>
 
                 <p
                     className="sr-only"

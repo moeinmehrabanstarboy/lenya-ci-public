@@ -1,5 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ArrowRight, Building2, Check, ChevronLeft, Save } from 'lucide-react';
 
@@ -525,32 +526,33 @@ export default function CreateBusinessWorkspace() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance workspace-onboarding-page mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 overflow-x-clip p-4 sm:p-6 lg:p-8"
             >
-                <header className="workspace-onboarding-hero">
-                    <Button
-                        variant="ghost"
-                        asChild
-                        className="workspace-onboarding-back mb-3"
-                    >
-                        <Link href={dashboard()}>
-                            <ArrowRight
-                                aria-hidden="true"
-                                className="ml-2 size-4"
-                            />
-                            بازگشت به داشبورد
-                        </Link>
-                    </Button>
-                    <span className="workspace-onboarding-eyebrow">
-                        <Building2 aria-hidden="true" className="size-4" />{' '}
-                        راه‌اندازی مرحله‌به‌مرحله
-                    </span>
-                    <h1 className="workspace-onboarding-title">
-                        راه‌اندازی فضای کسب‌وکار
-                    </h1>
-                    <p className="workspace-onboarding-description mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
-                        ابتدا نوع فعالیت را پیدا کنید؛ اطلاعات تکمیلی را می‌توانید در مرحله بعد
-                        وارد کنید و هر زمان لازم بود تغییر دهید.
-                    </p>
-                </header>
+                <PageContextHeader
+                                    title={<>راه‌اندازی فضای کسب‌وکار</>}
+                                    description={<>ابتدا نوع فعالیت را پیدا کنید؛ اطلاعات تکمیلی را می‌توانید در مرحله بعد
+                                        وارد کنید و هر زمان لازم بود تغییر دهید.</>}
+                                    backAction={<>
+                <Button
+                                        variant="ghost"
+                                        asChild
+                                        className="workspace-onboarding-back mb-3"
+                                    >
+                                        <Link href={dashboard()}>
+                                            <ArrowRight
+                                                aria-hidden="true"
+                                                className="ml-2 size-4"
+                                            />
+                                            بازگشت به داشبورد
+                                        </Link>
+                                    </Button>
+                </>}
+                                >
+                                    <div className="workspace-onboarding-hero">
+                <span className="workspace-onboarding-eyebrow">
+                                        <Building2 aria-hidden="true" className="size-4" />{' '}
+                                        راه‌اندازی مرحله‌به‌مرحله
+                                    </span>
+                                    </div>
+                                </PageContextHeader>
 
                 <WorkspaceQuotaNotice
                     planName={subscription?.plan.name}

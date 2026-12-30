@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';import type { FormEvent } from 'react';
 import {
     ArrowRight,
     CheckCircle2,
@@ -195,31 +196,23 @@ export default function WorkspaceIndustryPackIndex({
                 dir="rtl"
                 className="workspace-command-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    data-lenya-tour-target="industry-pack-overview"
-                    className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                    <div className="space-y-2">
-                        <p className="text-sm text-muted-foreground">
-                            Lenya · Workspace OS
-                        </p>
-                        <h1 className="text-2xl font-bold">
-                            بسته صنفی فضای کاری
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            {workspace.name}
-                        </p>
-                    </div>
-                    <Button variant="outline" asChild>
-                        <Link href="/dashboard">
-                            <ArrowRight
-                                className="ml-2 size-4"
-                                aria-hidden="true"
-                            />
-                            بازگشت
-                        </Link>
-                    </Button>
-                </header>
+                <PageContextHeader
+                                    title={<>بسته صنفی فضای کاری</>}
+                                    description={<>{workspace.name}</>}
+                                    backAction={<>
+                <Button variant="outline" asChild>
+                                        <Link href="/dashboard">
+                                            <ArrowRight
+                                                className="ml-2 size-4"
+                                                aria-hidden="true"
+                                            />
+                                            بازگشت
+                                        </Link>
+                                    </Button>
+                </>}
+                                    eyebrow={<>Lenya · Workspace OS</>}
+                                    dataTourTarget="industry-pack-overview"
+                                ></PageContextHeader>
 
                 <OrganizationSection
                     tourTarget="industry-pack-status"

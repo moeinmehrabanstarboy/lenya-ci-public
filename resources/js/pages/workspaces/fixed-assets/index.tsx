@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     ArrowRight,
     Building2,
     ClipboardList,
@@ -1571,8 +1572,17 @@ export default function WorkspaceFixedAssets({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--finance financial-command-page mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
-                    <Link
+                <PageContextHeader
+                    title={<>
+مدیریت دارایی‌های ثابت
+</>}
+                    description={<>
+دفتر ثبت تجهیزات و اموال، نگهداری تاریخچه
+                                جابه‌جایی، مسئول تحویل و تغییر وضعیت در فضای کاری{' '}
+                                {workspace.name}.
+</>}
+                    backAction={<>
+<Link
                         href={
                             '/workspaces/' + workspace.id + '/financial-reports'
                         }
@@ -1581,19 +1591,9 @@ export default function WorkspaceFixedAssets({
                         <ArrowRight className="size-4" />
                         بازگشت به گزارش مالی
                     </Link>
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-                                مدیریت دارایی‌های ثابت
-                            </h1>
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                                دفتر ثبت تجهیزات و اموال، نگهداری تاریخچه
-                                جابه‌جایی، مسئول تحویل و تغییر وضعیت در فضای کاری{' '}
-                                {workspace.name}.
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Button
+</>}
+                    actions={<>
+<Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => openAssetScanner('lookup')}
@@ -1601,20 +1601,20 @@ export default function WorkspaceFixedAssets({
                                 <ScanLine aria-hidden="true" />
                                 یافتن دارایی با اسکن
                             </Button>
-                            <Badge
+<Badge
                                 variant="outline"
                                 className="rounded-full px-3 py-1"
                             >
                                 نسخه عملیاتی ۱
                             </Badge>
-                        </div>
-                    </div>
+</>}
+                >
                     <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs leading-6 text-muted-foreground">
                         این نسخه دفتر ثبت و کنترل عملیاتی دارایی است. محاسبه
                         استهلاک، ارزش‌گذاری مالیاتی و ثبت خودکار سند حسابداری تا
                         زمان تأیید سیاست مالی و مقررات مربوط فعال نیست.
                     </p>
-                </header>
+                </PageContextHeader>
 
                 {assetScanFeedback ? (
                     <p

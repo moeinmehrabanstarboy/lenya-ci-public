@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import type { FormDataConvertible } from '@inertiajs/core';
+
+import { PageContextHeader } from '@/components/page-context-header';import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import { CalendarClock, RefreshCw, Search, Users } from 'lucide-react';
 
@@ -313,29 +314,29 @@ export default function GamingReservations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header
-                    className="flex flex-wrap items-start justify-between gap-3"
-                    data-lenya-tour-target="gaming-reservations-overview"
-                >
-                    <div>
-                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold">رزرو ایستگاه</h1>
-                            <Badge variant="outline">متصل به سرور</Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            {workspace.name} · {branch.name} · منطقه زمانی{' '}
-                            {timezone}
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => router.reload()}
-                    >
-                        <RefreshCw className="size-4" /> تازه‌سازی
-                    </Button>
-                </header>
+                <PageContextHeader
+                                    title={<>رزرو ایستگاه</>}
+                                    description={<>{workspace.name} · {branch.name} · منطقه زمانی{' '}
+                                            {timezone}</>}
+                                    dataTourTarget="gaming-reservations-overview"
+                                    actions={<>
+                <div>
+                                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            
+                                            <Badge variant="outline">متصل به سرور</Badge>
+                                        </div>
+                                        
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => router.reload()}
+                                    >
+                                        <RefreshCw className="size-4" /> تازه‌سازی
+                                    </Button>
+                </>}
+                                ></PageContextHeader>
 
                 {notice && (
                     <p

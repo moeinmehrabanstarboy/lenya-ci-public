@@ -1,5 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, BellRing, Megaphone, Send, Users } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { AlertTriangle, BellRing, Megaphone, Send, Users } from 'lucide-react';
 import { type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -73,54 +74,50 @@ export default function AdminAnnouncementsIndex({
                         </div>
                     </div>
                 )}
-                <section className="rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
-                    <div className="flex items-center gap-3">
-                        <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                            <Megaphone className="size-6" />
-                        </span>
-                        <div>
-                            <p className="text-xs font-bold text-primary">
-                                PLATFORM COMMUNICATION
-                            </p>
-                            <h1 className="mt-1 text-2xl font-black">
-                                مدیریت اعلانات
-                            </h1>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                ارسال اطلاعیه متنی به صندوق اعلانات همه کاربران.
-                            </p>
-                        </div>
-                    </div>
-                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                        <Card>
-                            <CardContent className="flex items-center gap-3 p-4">
-                                <Users className="size-5 text-primary" />
-                                <div>
-                                    <p className="text-xs text-muted-foreground">
-                                        دریافت‌کنندگان هر اعلان
-                                    </p>
-                                    <p className="text-xl font-black">
-                                        {stats.users.toLocaleString('fa-IR')}
-                                    </p>
-                                </div>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardContent className="flex items-center gap-3 p-4">
-                                <BellRing className="size-5 text-primary" />
-                                <div>
-                                    <p className="text-xs text-muted-foreground">
-                                        اعلان‌های ارسال‌شده
-                                    </p>
-                                    <p className="text-xl font-black">
-                                        {stats.announcements.toLocaleString(
-                                            'fa-IR',
-                                        )}
-                                    </p>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                </section>
+                <PageContextHeader
+                                    title={<>مدیریت اعلانات</>}
+                                    description={<>ارسال اطلاعیه متنی به صندوق اعلانات همه کاربران.</>}
+                                    eyebrow={<>PLATFORM COMMUNICATION</>}
+                                >
+                                    <div className="rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
+                                        <div className="flex items-center gap-3">
+                                        <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                            <Megaphone className="size-6" />
+                                        </span>
+                                        
+                                    </div>
+                                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                                        <Card>
+                                            <CardContent className="flex items-center gap-3 p-4">
+                                                <Users className="size-5 text-primary" />
+                                                <div>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        دریافت‌کنندگان هر اعلان
+                                                    </p>
+                                                    <p className="text-xl font-black">
+                                                        {stats.users.toLocaleString('fa-IR')}
+                                                    </p>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                        <Card>
+                                            <CardContent className="flex items-center gap-3 p-4">
+                                                <BellRing className="size-5 text-primary" />
+                                                <div>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        اعلان‌های ارسال‌شده
+                                                    </p>
+                                                    <p className="text-xl font-black">
+                                                        {stats.announcements.toLocaleString(
+                                                            'fa-IR',
+                                                        )}
+                                                    </p>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
                 <Card>
                     <CardHeader>
                         <CardTitle>ارسال اعلان جدید</CardTitle>

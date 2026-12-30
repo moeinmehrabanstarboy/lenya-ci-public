@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
-import { Button } from '@/components/ui/button';
+
+import { PageContextHeader } from '@/components/page-context-header';import { Button } from '@/components/ui/button';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Member = {
@@ -68,29 +69,30 @@ export default function LoyaltyMember({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--loyalty-member mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header
-                    className="flex flex-wrap items-start justify-between gap-3"
-                    data-lenya-tour-target="loyalty-member-overview"
-                >
-                    <div>
-                        <h1 className="text-2xl font-bold">
-                            پروفایل باشگاه مشتری
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {member.name} · {member.member_number} ·{' '}
-                            {workspace.name}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {member.phone ?? 'بدون تلفن'} ·{' '}
-                            {member.email ?? 'بدون ایمیل'}
-                        </p>
-                    </div>
-                    <Button asChild type="button" variant="outline">
-                        <Link href={'/workspaces/' + workspace.id + '/loyalty'}>
-                            بازگشت به باشگاه
-                        </Link>
-                    </Button>
-                </header>
+                <PageContextHeader
+                                    title={<>پروفایل باشگاه مشتری</>}
+                                    description={<>{member.name} · {member.member_number} ·{' '}
+                                            {workspace.name}</>}
+                                    backAction={<>
+                <Button asChild type="button" variant="outline">
+                                        <Link href={'/workspaces/' + workspace.id + '/loyalty'}>
+                                            بازگشت به باشگاه
+                                        </Link>
+                                    </Button>
+                </>}
+                                    dataTourTarget="loyalty-member-overview"
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                                        
+                                        
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {member.phone ?? 'بدون تلفن'} ·{' '}
+                                            {member.email ?? 'بدون ایمیل'}
+                                        </p>
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
 
                 <section
                     className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"

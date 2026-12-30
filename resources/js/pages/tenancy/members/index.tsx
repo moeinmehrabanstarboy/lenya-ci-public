@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { ShieldCheck, Users } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ShieldCheck, Users } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -80,18 +81,17 @@ export default function TenantMembersPage() {
             <Head title={translate(locale, 'tenant.members.title')} />
 
             <main className="space-y-6" dir={direction}>
-                <header className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Users className="size-4" aria-hidden="true" />
-                        {translate(locale, 'tenant.members.title')}
-                    </div>
-                    <h1 className="text-2xl font-bold tracking-tight">
-                        {translate(locale, 'tenant.members.title')}
-                    </h1>
-                    <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
-                        {translate(locale, 'tenant.members.description')}
-                    </p>
-                </header>
+                <PageContextHeader
+                                    title={<>{translate(locale, 'tenant.members.title')}</>}
+                                    description={<>{translate(locale, 'tenant.members.description')}</>}
+                                >
+                                    <div className="space-y-3">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <Users className="size-4" aria-hidden="true" />
+                                        {translate(locale, 'tenant.members.title')}
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
 
                 {feedback ? (
                     <p

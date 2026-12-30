@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
 
 type Industry = {
     id: number;
@@ -71,29 +72,21 @@ export default function GrowthIndustries({ industries }: Props) {
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--industries space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4"
-                    data-lenya-tour-target="admin-growth-industries-overview"
-                >
-                    <div>
-                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                            LENYA GROWTH / INDUSTRIES
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            بازارها و صنایع هدف
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            برای هر صنعت، مخاطب، چالش‌ها، ارزش پیشنهادی و
-                            سناریوهای Agent را مستقل مدیریت کنید.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-lg border px-4 py-2 text-sm"
-                    >
-                        بازگشت به داشبورد
-                    </Link>
-                </header>
+                <PageContextHeader
+                                    title={<>بازارها و صنایع هدف</>}
+                                    description={<>برای هر صنعت، مخاطب، چالش‌ها، ارزش پیشنهادی و
+                                            سناریوهای Agent را مستقل مدیریت کنید.</>}
+                                    backAction={<>
+                <Link
+                                        href="/admin/growth"
+                                        className="rounded-lg border px-4 py-2 text-sm"
+                                    >
+                                        بازگشت به داشبورد
+                                    </Link>
+                </>}
+                                    eyebrow={<>LENYA GROWTH / INDUSTRIES</>}
+                                    dataTourTarget="admin-growth-industries-overview"
+                                ></PageContextHeader>
                 <section
                     className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
                     data-lenya-tour-target="admin-growth-industries-list"

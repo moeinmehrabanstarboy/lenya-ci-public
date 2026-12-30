@@ -224,3 +224,8 @@ The owner authorized integration of `feature/dashboard-layout-experience` into `
 ## Shared Persian date-picker modal — integrated (2026-12-30)
 
 The owner-authorized `feature/global-date-picker-modal` change was integrated through PR #195 (merge commit `441056f82d6b9b69e902de0149cc7fff2cfdf39f`) into `development`. All follow-up implementation belongs on `development`; preserve the original feature branch `feature/global-date-picker-modal` at `e459f5d334270b3df94560ddb2ef99978480ae67` for audit/recovery. Shared Persian date and datetime fields now default to the viewport-level calendar modal, while ISO form values, range validation, non-Persian native controls, keyboard/focus behavior and reduced-motion support remain intact. Keep `main` untouched; do not rewrite or delete source branch history.
+
+
+## Owner-directed compact page-context navigation — integrated (2026-12-30)
+
+The owner-authorized workstream on `feature/compact-page-context-navigation` has been integrated into `development` through PR #196. The work consolidates authenticated page-level titles, concise descriptions, back links and primary actions in the shared app navigation across 107 page files. Preserve the source branch at its final merge head for audit/recovery; all follow-up implementation belongs on `development`. Keep `main` unchanged.

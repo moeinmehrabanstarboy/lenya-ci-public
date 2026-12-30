@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     ArrowLeftRight,
     Building2,
     Check,
@@ -75,48 +76,46 @@ export default function WorkspaceDirectory() {
             <Head title={translate(locale, 'workspace.directory.pageTitle')} />
 
             <main className="space-y-6" dir={direction}>
-                <header
-                    className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
-                    data-lenya-tour-target="workspace-overview"
-                >
-                    <div className="min-w-0">
-                        <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
-                            <Layers3 className="size-4" aria-hidden="true" />
-                            {translate(locale, 'workspace.directory.brand')}
-                        </div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            {translate(locale, 'workspace.directory.heading')}
-                        </h1>
-                        <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
-                            {translate(locale, 'workspace.directory.description')}
-                        </p>
-                    </div>
-                    <div
-                        className="flex flex-wrap items-center gap-2"
-                        data-lenya-tour-target="workspace-actions"
-                    >
-                        <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
-                            <span>
-                                {workspaces.length.toLocaleString(
-                                    locale === 'fa' ? 'fa-IR' : locale,
-                                )}
-                            </span>
-                            <span>{translate(locale, 'workspace.directory.available')}</span>
-                        </div>
-                        {props.tenancy?.isTenantOwner && (
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                className="min-h-11"
-                                onClick={() => router.visit('/tenant/members')}
-                            >
-                                <Users className="size-4" aria-hidden="true" />
-                                {translate(locale, 'tenant.members.title')}
-                            </Button>
-                        )}
-                    </div>
-                </header>
+                <PageContextHeader
+                                    title={<>{translate(locale, 'workspace.directory.heading')}</>}
+                                    description={<>{translate(locale, 'workspace.directory.description')}</>}
+                                    dataTourTarget="workspace-overview"
+                                    actions={<>
+                <div className="min-w-0">
+                                        <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+                                            <Layers3 className="size-4" aria-hidden="true" />
+                                            {translate(locale, 'workspace.directory.brand')}
+                                        </div>
+                                        
+                                        
+                                    </div>
+                                    <div
+                                        className="flex flex-wrap items-center gap-2"
+                                        data-lenya-tour-target="workspace-actions"
+                                    >
+                                        <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
+                                            <span>
+                                                {workspaces.length.toLocaleString(
+                                                    locale === 'fa' ? 'fa-IR' : locale,
+                                                )}
+                                            </span>
+                                            <span>{translate(locale, 'workspace.directory.available')}</span>
+                                        </div>
+                                        {props.tenancy?.isTenantOwner && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                className="min-h-11"
+                                                onClick={() => router.visit('/tenant/members')}
+                                            >
+                                                <Users className="size-4" aria-hidden="true" />
+                                                {translate(locale, 'tenant.members.title')}
+                                            </Button>
+                                        )}
+                                    </div>
+                </>}
+                                ></PageContextHeader>
 
                 {workspaces.length > 0 ? (
                     <section

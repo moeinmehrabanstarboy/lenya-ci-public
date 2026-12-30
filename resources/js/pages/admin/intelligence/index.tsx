@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     formatLocaleDate,
     formatLocaleDateTime,
     localeDirection,
@@ -830,50 +831,51 @@ export default function LenyaIntelligenceCenter({
                 dir={localeDirection(locale)}
                 lang={locale}
             >
-                <header className="intelligence-hero">
-                    <div className="intelligence-hero-copy">
-                        <span className="intelligence-eyebrow">
-                            <Sparkles aria-hidden="true" /> LENYA INTELLIGENCE
-                            CENTER
-                        </span>
-                        <h1>
-                            {translate(locale, 'adminIntelligence.index.title')}
-                        </h1>
-                        <p>
-                            {translate(
-                                locale,
-                                'adminIntelligence.index.description',
-                            )}
-                        </p>
-                        <div className="intelligence-hero-meta">
-                            <span>
-                                <ShieldCheck aria-hidden="true" />{' '}
-                                {translate(
-                                    locale,
-                                    'adminIntelligence.index.platformAccess',
-                                )}
-                            </span>
-                            <span>
-                                <Clock3 aria-hidden="true" />{' '}
-                                {translate(
-                                    locale,
-                                    'adminIntelligence.index.updatedAt',
-                                    { date: formatDate(generatedAt, locale) },
-                                )}
-                            </span>
-                        </div>
-                    </div>
-                    <div className="intelligence-hero-art" aria-hidden="true">
-                        <div className="intelligence-orbit intelligence-orbit--one" />
-                        <div className="intelligence-orbit intelligence-orbit--two" />
-                        <span className="intelligence-orbit-core">
-                            <BrainCircuit />
-                        </span>
-                        <span className="intelligence-orbit-node intelligence-orbit-node--one" />
-                        <span className="intelligence-orbit-node intelligence-orbit-node--two" />
-                        <span className="intelligence-orbit-node intelligence-orbit-node--three" />
-                    </div>
-                </header>
+                <PageContextHeader
+                                    title={<>{translate(locale, 'adminIntelligence.index.title')}</>}
+                                    description={<>{translate(
+                                                locale,
+                                                'adminIntelligence.index.description',
+                                            )}</>}
+                                >
+                                    <div className="intelligence-hero">
+                <div className="intelligence-hero-copy">
+                                        <span className="intelligence-eyebrow">
+                                            <Sparkles aria-hidden="true" /> LENYA INTELLIGENCE
+                                            CENTER
+                                        </span>
+                                        
+                                        
+                                        <div className="intelligence-hero-meta">
+                                            <span>
+                                                <ShieldCheck aria-hidden="true" />{' '}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.platformAccess',
+                                                )}
+                                            </span>
+                                            <span>
+                                                <Clock3 aria-hidden="true" />{' '}
+                                                {translate(
+                                                    locale,
+                                                    'adminIntelligence.index.updatedAt',
+                                                    { date: formatDate(generatedAt, locale) },
+                                                )}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="intelligence-hero-art" aria-hidden="true">
+                                        <div className="intelligence-orbit intelligence-orbit--one" />
+                                        <div className="intelligence-orbit intelligence-orbit--two" />
+                                        <span className="intelligence-orbit-core">
+                                            <BrainCircuit />
+                                        </span>
+                                        <span className="intelligence-orbit-node intelligence-orbit-node--one" />
+                                        <span className="intelligence-orbit-node intelligence-orbit-node--two" />
+                                        <span className="intelligence-orbit-node intelligence-orbit-node--three" />
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
 
                 <div className="intelligence-layout">
                     <aside

@@ -1,5 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -184,40 +185,37 @@ export default function EditWorkspaceBrand({
                 dir="rtl"
                 className="workspace-command-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    data-lenya-tour-target="workspace-branding-overview"
-                    className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                    <div className="space-y-2">
-                        <p className="text-sm text-muted-foreground">
-                            Lenya · Powered by Lenya
-                        </p>
-                        <h1 className="text-2xl font-bold">
-                            هویت برند کسب‌وکار
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            فضای کاری: {workspace.name}
-                        </p>
-                        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-                            نام نمایشی، شعار و لوگو را مدیریت کنید. اطلاعات حقوقی
-                            و تماس از پرونده رسمی سازمان خوانده می‌شود و نشان
-                            Lenya در محیط پلتفرم باقی می‌ماند.
-                        </p>
-                    </div>
-                    {canManage && (
-                        <Button variant="outline" asChild>
-                            <Link
-                                href={`/workspaces/${workspace.id}/organization`}
-                            >
-                                <ArrowRight
-                                    className="ml-2 size-4"
-                                    aria-hidden="true"
-                                />
-                                تنظیمات سازمان
-                            </Link>
-                        </Button>
-                    )}
-                </header>
+                <PageContextHeader
+                                    title={<>هویت برند کسب‌وکار</>}
+                                    description={<>فضای کاری: {workspace.name}</>}
+                                    eyebrow={<>Lenya · Powered by Lenya</>}
+                                    dataTourTarget="workspace-branding-overview"
+                                    actions={<>
+                <div className="space-y-2">
+                                        
+                                        
+                                        
+                                        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+                                            نام نمایشی، شعار و لوگو را مدیریت کنید. اطلاعات حقوقی
+                                            و تماس از پرونده رسمی سازمان خوانده می‌شود و نشان
+                                            Lenya در محیط پلتفرم باقی می‌ماند.
+                                        </p>
+                                    </div>
+                                    {canManage && (
+                                        <Button variant="outline" asChild>
+                                            <Link
+                                                href={`/workspaces/${workspace.id}/organization`}
+                                            >
+                                                <ArrowRight
+                                                    className="ml-2 size-4"
+                                                    aria-hidden="true"
+                                                />
+                                                تنظیمات سازمان
+                                            </Link>
+                                        </Button>
+                                    )}
+                </>}
+                                ></PageContextHeader>
 
                 {!canManage && (
                     <p

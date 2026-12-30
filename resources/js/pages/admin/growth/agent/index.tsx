@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { Head, Link, useForm } from '@inertiajs/react';
 
 type Props = {
     prompt: string;
@@ -53,29 +54,21 @@ export default function GrowthAgent({
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--agent mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4"
-                    data-lenya-tour-target="admin-growth-agent-overview"
-                >
-                    <div>
-                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                            LENYA GROWTH / AI STUDIO
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            دستیار هوشمند بازاریابی
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            تحلیل داده‌های تجمیعی Growth و تولید پیش‌نویس؛ بدون
-                            اجرای عملیات خارجی.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-lg border px-4 py-2 text-sm"
-                    >
-                        بازگشت به داشبورد
-                    </Link>
-                </header>
+                <PageContextHeader
+                                    title={<>دستیار هوشمند بازاریابی</>}
+                                    description={<>تحلیل داده‌های تجمیعی Growth و تولید پیش‌نویس؛ بدون
+                                            اجرای عملیات خارجی.</>}
+                                    backAction={<>
+                                        <Link
+                                        href="/admin/growth"
+                                        className="rounded-lg border px-4 py-2 text-sm"
+                                    >
+                                        بازگشت به داشبورد
+                                    </Link>
+                                    </>}
+                                    eyebrow={<>LENYA GROWTH / AI STUDIO</>}
+                                    dataTourTarget="admin-growth-agent-overview"
+                                ></PageContextHeader>
                 <section
                     className="rounded-2xl border bg-card p-5 sm:p-7"
                     data-lenya-tour-target="admin-growth-agent-data"

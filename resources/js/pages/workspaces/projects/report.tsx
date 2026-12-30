@@ -1,5 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, BarChart3, CalendarRange } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, BarChart3, CalendarRange } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -52,25 +53,27 @@ export default function ProjectPeriodReport() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={base}
-                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به پروژه‌ها
-                    </Link>
-                    <div className="flex items-center gap-2">
-                        <BarChart3 className="size-6 text-primary" />
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            گزارش دوره‌ای پروژه‌ها
-                        </h1>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        درآمد، هزینه و سود یا زیان پروژه‌ها بر اساس تخصیص اسناد
-                        دفترکل مشترک در بازه انتخابی
-                    </p>
-                </header>
+                <PageContextHeader
+                                    title={<>گزارش دوره‌ای پروژه‌ها</>}
+                                    description={<>درآمد، هزینه و سود یا زیان پروژه‌ها بر اساس تخصیص اسناد
+                                        دفترکل مشترک در بازه انتخابی</>}
+                                    backAction={<>
+                <Link
+                                        href={base}
+                                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                                    >
+                                        <ArrowRight className="size-4" />
+                                        بازگشت به پروژه‌ها
+                                    </Link>
+                </>}
+                                >
+                                    <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                                        <BarChart3 className="size-6 text-primary" />
+                                        
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
 
                 <Card>
                     <CardHeader>

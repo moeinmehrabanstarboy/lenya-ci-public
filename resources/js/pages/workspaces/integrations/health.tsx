@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     Activity,
     AlertTriangle,
     ArrowLeft,
@@ -279,38 +280,36 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, dat
         <>
             <Head title={'سلامت یکپارچگی‌ها ـ ' + workspace.name} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
-                <header className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                        <p className="text-sm text-muted-foreground">{workspace.name}</p>
-                        <h1 className="mt-1 text-2xl font-bold">سلامت یکپارچگی‌ها</h1>
-                        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-                            وضعیت پیکربندی و سلامت صف‌های Webhook، پیامک، ایمیل و تبادل فایل/داده. این گزارش هیچ کلید، Secret، نام فایل یا محتوای ردیف‌ها را نمایش نمی‌دهد.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/integrations/credentials'}
-                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
-                        >
-                            مدیریت کلیدهای اتصال
-                            <ArrowLeft className="size-4" />
-                        </Link>
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/integrations/commerce-settlements'}
-                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
-                        >
-                            سوابق تسویه کانال فروش
-                            <ArrowLeft className="size-4" />
-                        </Link>
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/webhooks'}
-                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
-                        >
-                            مدیریت Webhookها
-                            <ArrowLeft className="size-4" />
-                        </Link>
-                    </div>
-                </header>
+                <PageContextHeader
+                                    title={<>سلامت یکپارچگی‌ها</>}
+                                    description={<>وضعیت پیکربندی و سلامت صف‌های Webhook، پیامک، ایمیل و تبادل فایل/داده. این گزارش هیچ کلید، Secret، نام فایل یا محتوای ردیف‌ها را نمایش نمی‌دهد.</>}
+                                    eyebrow={<>{workspace.name}</>}
+                                    actions={<>
+                <div className="flex flex-wrap gap-2">
+                                        <Link
+                                            href={'/workspaces/' + workspace.id + '/integrations/credentials'}
+                                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                                        >
+                                            مدیریت کلیدهای اتصال
+                                            <ArrowLeft className="size-4" />
+                                        </Link>
+                                        <Link
+                                            href={'/workspaces/' + workspace.id + '/integrations/commerce-settlements'}
+                                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                                        >
+                                            سوابق تسویه کانال فروش
+                                            <ArrowLeft className="size-4" />
+                                        </Link>
+                                        <Link
+                                            href={'/workspaces/' + workspace.id + '/webhooks'}
+                                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                                        >
+                                            مدیریت Webhookها
+                                            <ArrowLeft className="size-4" />
+                                        </Link>
+                                    </div>
+                </>}
+                                ></PageContextHeader>
 
                 <section className="grid gap-3 md:grid-cols-3">
                     <article className="rounded-xl border p-4">

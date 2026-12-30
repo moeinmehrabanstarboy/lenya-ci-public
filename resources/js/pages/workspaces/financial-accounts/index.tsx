@@ -6,6 +6,7 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { PageContextHeader } from '@/components/page-context-header';
 import { Input } from '@/components/ui/input';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { Label } from '@/components/ui/label';
@@ -385,32 +386,26 @@ export default function WorkspaceFinancialAccounts({
 
             <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--accounts mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--accounts mx-auto w-full max-w-7xl space-y-5 px-4 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-6 lg:px-8 lg:pt-5 lg:pb-8"
             >
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
-                    <Link
-                        href="/dashboard"
-                        className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به داشبورد
-                    </Link>
-                    <h1
-                        data-lenya-tour-target="financial-accounts-overview"
-                        className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white"
-                    >
-                        حساب‌های مالی
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} ـ مدیریت صندوق‌ها، حساب‌ها و کیف پول‌ها
-                    </p>
-                    <Link
-                        href={'/workspaces/' + workspace.id + '/ledger'}
-                        className="mt-3 inline-flex items-center gap-2 text-sm text-primary hover:underline"
-                    >
-                        مشاهده دفترکل و ثبت تراکنش‌ها
-                    </Link>
-                </header>
+                <PageContextHeader
+                    title="حساب‌های مالی"
+                    description={
+                        workspace.name +
+                        ' ـ مدیریت صندوق‌ها، حساب‌ها و کیف پول‌ها'
+                    }
+                    backHref="/dashboard"
+                    backLabel="بازگشت به داشبورد"
+                    dataTourTarget="financial-accounts-overview"
+                    actions={
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/ledger'}
+                            className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-semibold text-primary transition hover:bg-muted"
+                        >
+                            مشاهده دفترکل و ثبت تراکنش‌ها
+                        </Link>
+                    }
+                />
                 {statusFeedback && (
                     <p
                         role={statusFeedback.type}

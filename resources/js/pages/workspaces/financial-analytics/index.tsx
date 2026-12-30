@@ -4,6 +4,7 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { PageContextHeader } from '@/components/page-context-header';
 
 type AccountRow = {
     id: number;
@@ -154,32 +155,32 @@ export default function FinancialAnalyticsPage() {
             <Head title={'تحلیل مالی ـ ' + props.workspace.name} />
             <div
                 dir="rtl"
-                className="financial-command-page financial-command-page--analytics mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+                className="financial-command-page financial-command-page--analytics mx-auto max-w-7xl space-y-5 px-4 pt-3 pb-4 md:px-8 md:pt-5 md:pb-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به دفترکل
-                    </Link>
-                    <h1 className="text-2xl font-bold">گزارش‌های تحلیلی مالی</h1>
-                    <p className="text-sm text-muted-foreground">
-                        {props.workspace.name} · منطقه زمانی{' '}
-                        {props.policy.timezone} · ارز مبنا{' '}
-                        {props.policy.currency}
-                    </p>
-                    <Link
-                        href={
-                            '/workspaces/' +
-                            props.workspace.id +
-                            '/exchange-rates'
-                        }
-                        className="inline-flex text-sm text-primary hover:underline"
-                    >
-                        مدیریت نرخ‌های تبدیل ارز
-                    </Link>
-                </header>
+                <PageContextHeader
+                    title="گزارش‌های تحلیلی مالی"
+                    description={
+                        props.workspace.name +
+                        ' · منطقه زمانی ' +
+                        props.policy.timezone +
+                        ' · ارز مبنا ' +
+                        props.policy.currency
+                    }
+                    backHref={'/workspaces/' + props.workspace.id + '/ledger'}
+                    backLabel="بازگشت به دفترکل"
+                    actions={
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/exchange-rates'
+                            }
+                            className="inline-flex min-h-10 items-center rounded-xl border px-3 text-sm font-semibold text-primary transition hover:bg-muted"
+                        >
+                            مدیریت نرخ‌های تبدیل ارز
+                        </Link>
+                    }
+                />
                 <BusinessTaskSection
                     className="financial-analytics-filter-card"
                     title="فیلتر گزارش‌های تحلیلی"

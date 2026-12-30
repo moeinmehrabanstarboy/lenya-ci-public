@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     ArrowDownLeft,
     ArrowUpRight,
     BookOpen,
@@ -810,44 +811,45 @@ export default function AdminArticlesIndex({
                 dir="rtl"
                 className="mx-auto w-full max-w-7xl space-y-7 p-4 sm:p-6 lg:p-8"
             >
-                <header className="relative overflow-hidden rounded-[2rem] border bg-card p-6 shadow-sm sm:p-8">
-                    <div className="pointer-events-none absolute -top-20 -left-10 size-64 rounded-full bg-primary/10 blur-3xl" />
-                    <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-                        <div className="max-w-2xl">
-                            <div className="mb-3 inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1 text-xs font-bold text-primary">
-                                <Sparkles className="size-4" /> LENYA EDITORIAL
-                                STUDIO
-                            </div>
-                            <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-                                استودیو انتشار مقاله
-                            </h1>
-                            <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-base">
-                                یک فضای یکپارچه برای نوشتن، مدیریت رسانه،
-                                بهینه‌سازی جست‌وجو، بازبینی نسخه‌ها و انتشار دقیق
-                                مقاله‌ها.
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={resetEditor}
-                            >
-                                <Plus className="ml-2 size-4" /> مقاله تازه
-                            </Button>
-                            <Button asChild variant="secondary">
-                                <Link
-                                    href="/articles"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                <PageContextHeader
+                                    title={<>استودیو انتشار مقاله</>}
+                                    description={<>یک فضای یکپارچه برای نوشتن، مدیریت رسانه،
+                                                بهینه‌سازی جست‌وجو، بازبینی نسخه‌ها و انتشار دقیق
+                                                مقاله‌ها.</>}
                                 >
-                                    <ArrowUpRight className="ml-2 size-4" />{' '}
-                                    مشاهده مجله
-                                </Link>
-                            </Button>
-                        </div>
-                    </div>
-                </header>
+                                    <div className="relative overflow-hidden rounded-[2rem] border bg-card p-6 shadow-sm sm:p-8">
+                <div className="pointer-events-none absolute -top-20 -left-10 size-64 rounded-full bg-primary/10 blur-3xl" />
+                                    <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+                                        <div className="max-w-2xl">
+                                            <div className="mb-3 inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1 text-xs font-bold text-primary">
+                                                <Sparkles className="size-4" /> LENYA EDITORIAL
+                                                STUDIO
+                                            </div>
+                                            
+                                            
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={resetEditor}
+                                            >
+                                                <Plus className="ml-2 size-4" /> مقاله تازه
+                                            </Button>
+                                            <Button asChild variant="secondary">
+                                                <Link
+                                                    href="/articles"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    <ArrowUpRight className="ml-2 size-4" />{' '}
+                                                    مشاهده مجله
+                                                </Link>
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
 
                 {setupRequired && (
                     <div
