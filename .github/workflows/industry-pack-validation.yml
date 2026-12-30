@@ -1,4 +1,5 @@
 name: industry-pack-validation
+# Exact-head revalidation after Industry Pack frontend formatting.
 
 on:
   push:
