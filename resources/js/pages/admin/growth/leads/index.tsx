@@ -496,10 +496,10 @@ export default function GrowthLeads({
                                         <p className="text-sm font-bold">
                                             {reminder.title}
                                         </p>
-                                        <p className="mt-1 text-xs text-slate-600 dark:text-neutral-300">
+                                        <p className="mt-1 text-xs text-muted-foreground">
                                             {reminder.message}
                                         </p>
-                                        <p className="mt-1 text-xs text-slate-600 dark:text-neutral-300">
+                                        <p className="mt-1 text-xs text-muted-foreground">
                                             {reminder.follow_up_at
                                                 ? new Date(
                                                       reminder.follow_up_at,
