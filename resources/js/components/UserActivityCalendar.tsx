@@ -477,6 +477,8 @@ export default function UserActivityCalendar({
         event: ReactKeyboardEvent<HTMLButtonElement>,
         dayDate: string,
     ) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+
         const targetDate = getActivityCalendarKeyboardTarget(
             dayDate,
             event.key,

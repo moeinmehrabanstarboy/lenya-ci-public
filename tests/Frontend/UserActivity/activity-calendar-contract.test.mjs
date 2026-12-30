@@ -76,7 +76,7 @@ void test('activity graph renders accessible locale-aware five-level calendar co
     );
     assert.match(
         component,
-        /onClick=\{\(\)\s*=>\s*setSelectedDate\(\s*day\.date,?\s*\)\s*\}/,
+        /onClick=\{\(\)\s*=>\s*\{\s*setFocusedDate\(day\.date\);\s*setSelectedDate\(day\.date\);\s*\}\}/,
     );
     assert.match(css, /overflow-x: auto/);
     assert.match(css, /prefers-reduced-motion: reduce/);
@@ -267,12 +267,31 @@ void test('activity calendar uses a single tab stop and announces its keyboard c
     assert.match(component, /role="group"/);
     assert.match(component, /aria-describedby="uac-calendar-keyboard-help"/);
     assert.match(component, /activity\.calendar\.keyboardInstructions/);
+    const dayButtonStart = component.indexOf('className="uac-day"');
+    const dayButtonEnd = component.indexOf(
+        'data-level={day.level}',
+        dayButtonStart,
+    );
+    const dayButton = component.slice(dayButtonStart, dayButtonEnd);
+
+    assert.notEqual(dayButtonStart, -1);
+    assert.notEqual(dayButtonEnd, -1);
+    assert.match(
+        dayButton,
+        /tabIndex=\{[\s\S]*calendarTabStopDate\s*===\s*day\.date[\s\S]*\?\s*0[\s\S]*:\s*-1/,
+    );
+    assert.match(
+        dayButton,
+        /onFocus=\{\(\)\s*=>\s*setFocusedDate\(day\.date\)\s*\}/,
+    );
+    assert.match(
+        dayButton,
+        /handleCalendarDayKeyDown\([\s\S]*event,[\s\S]*day\.date[\s\S]*\)/,
+    );
     assert.match(
         component,
-        /tabIndex=\{[\s\S]*calendarTabStopDate === day\.date[\s\S]*\? 0[\s\S]*:\s*-1/,
+        /if \(event\.altKey \|\| event\.ctrlKey \|\| event\.metaKey\) return;/,
     );
-    assert.match(component, /onFocus=\{\(\) => setFocusedDate\(day\.date\)\}/);
-    assert.match(component, /handleCalendarDayKeyDown\(event, day\.date\)/);
     assert.match(
         component,
         /aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"/,

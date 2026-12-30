@@ -77,6 +77,64 @@ before(async () => {
 
         const requestUrl = new URL(request.url());
 
+        if (
+            requestUrl.origin === fixtureOrigin &&
+            request.method() === 'GET' &&
+            requestUrl.pathname === '/dashboard/activity'
+        ) {
+            const from = requestUrl.searchParams.get('from') ?? '2026-01-01';
+            const to = requestUrl.searchParams.get('to') ?? from;
+            const rangeDays = Math.max(
+                1,
+                Math.round(
+                    (Date.parse(to + 'T12:00:00Z') -
+                        Date.parse(from + 'T12:00:00Z')) /
+                        86400000,
+                ) + 1,
+            );
+
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                headers: { 'Cache-Control': 'private, no-store' },
+                body: JSON.stringify({
+                    setupRequired: false,
+                    timezone: 'Asia/Tehran',
+                    from,
+                    to,
+                    days: [],
+                    summary: {
+                        activeDays: 0,
+                        totalActivities: 0,
+                        currentStreak: 0,
+                        longestStreak: 0,
+                        currentMonthActivities: 0,
+                        activeDayPercentage: 0,
+                        rangeDays,
+                    },
+                }),
+            });
+            return;
+        }
+
+        if (
+            requestUrl.origin === fixtureOrigin &&
+            request.method() === 'GET' &&
+            requestUrl.pathname === '/dashboard/activity/day'
+        ) {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                headers: { 'Cache-Control': 'private, no-store' },
+                body: JSON.stringify({
+                    date: requestUrl.searchParams.get('date') ?? '',
+                    timezone: 'Asia/Tehran',
+                    events: [],
+                }),
+            });
+            return;
+        }
+
         if (requestUrl.origin !== fixtureOrigin) {
             if (
                 requestUrl.hostname === 'fonts.googleapis.com' &&
@@ -141,6 +199,14 @@ function axeSummary(results) {
     return {
         passes: results.passes.length,
         incomplete: results.incomplete.length,
+        incomplete_checks: results.incomplete.map((check) => ({
+            id: check.id,
+            impact: check.impact,
+            description: check.description,
+            help: check.help,
+            node_count: check.nodes.length,
+            targets: check.nodes.slice(0, 5).map((node) => node.target),
+        })),
         violations: results.violations.map((violation) => ({
             id: violation.id,
             impact: violation.impact,
@@ -498,6 +564,119 @@ async function collectKeyboardEvidence() {
     };
 }
 
+function shiftCalendarIsoDate(date, offset) {
+    const [year, month, day] = date.split('-').map(Number);
+    const shifted = new Date(
+        Date.UTC(year, month - 1, day + offset, 12, 0, 0),
+    );
+
+    return [
+        shifted.getUTCFullYear(),
+        String(shifted.getUTCMonth() + 1).padStart(2, '0'),
+        String(shifted.getUTCDate()).padStart(2, '0'),
+    ].join('-');
+}
+
+async function collectActivityCalendarKeyboardEvidence() {
+    const calendar = page.locator('.uac-calendar-scroll');
+    await calendar.waitFor({ state: 'visible', timeout: 10000 });
+
+    const days = page.locator('.uac-day:not(:disabled)');
+    const dayCount = await days.count();
+    assert.equal(dayCount, 365, 'The fixture should render all dates in the 365-day range.');
+
+    const initialTabStops = await calendar.locator('.uac-day[tabindex="0"]').count();
+    assert.equal(initialTabStops, 1, 'Only one UAC day should be in the Tab order.');
+
+    const chosenButton = days.nth(Math.floor(dayCount / 2));
+    const chosenId = await chosenButton.getAttribute('id');
+    assert.ok(chosenId?.startsWith('uac-day-'));
+    const chosenDate = chosenId.slice('uac-day-'.length);
+
+    const waitForFocusedDate = async (date) => {
+        const expectedId = 'uac-day-' + date;
+        await page.waitForFunction((id) => {
+            const active = document.activeElement;
+            const tabStop = document.querySelector('.uac-day[tabindex="0"]');
+
+            return (
+                active instanceof HTMLElement &&
+                active.id === id &&
+                document.querySelectorAll('.uac-day[tabindex="0"]').length ===
+                    1 &&
+                tabStop === active
+            );
+        }, expectedId);
+        assert.equal(
+            await calendar.locator('.uac-day[tabindex="0"]').getAttribute('id'),
+            expectedId,
+        );
+    };
+
+    await chosenButton.evaluate((element) => element.focus());
+    await waitForFocusedDate(chosenDate);
+
+    const movementChecks = [];
+    const pressAndCheck = async (key, expectedDate) => {
+        await page.keyboard.press(key);
+        await waitForFocusedDate(expectedDate);
+        movementChecks.push({ key, date: expectedDate });
+    };
+
+    await pressAndCheck(
+        'ArrowDown',
+        shiftCalendarIsoDate(chosenDate, 1),
+    );
+    await pressAndCheck('ArrowUp', chosenDate);
+    await pressAndCheck(
+        'ArrowRight',
+        shiftCalendarIsoDate(chosenDate, 7),
+    );
+    await pressAndCheck('ArrowLeft', chosenDate);
+
+    const weekday = new Date(chosenDate + 'T12:00:00Z').getUTCDay();
+    const saturdayOffset = (weekday + 1) % 7;
+    const weekStart = shiftCalendarIsoDate(chosenDate, -saturdayOffset);
+    await pressAndCheck('Home', weekStart);
+    await pressAndCheck(
+        'End',
+        shiftCalendarIsoDate(weekStart, 6),
+    );
+
+    await chosenButton.evaluate((element) => element.focus());
+    await waitForFocusedDate(chosenDate);
+    await page.keyboard.press('Control+ArrowRight');
+    await waitForFocusedDate(chosenDate);
+
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((id) => {
+        const button = document.getElementById(id);
+        return button?.getAttribute('aria-pressed') === 'true';
+    }, chosenId);
+    await page.locator('.uac-detail').waitFor({ state: 'visible' });
+
+    const keyboardHelp = (
+        (await page.locator('#uac-calendar-keyboard-help').textContent()) ?? ''
+    ).trim();
+    assert.ok(keyboardHelp.length > 0);
+    assert.equal(
+        await calendar.locator('.uac-day[tabindex="0"]').count(),
+        1,
+        'Selecting a day must retain a single Tab stop.',
+    );
+
+    return {
+        passed: true,
+        rendered_days: dayCount,
+        tab_stops: 1,
+        selected_date: chosenDate,
+        keyboard_help_present: true,
+        detail_panel_visible: true,
+        modifier_shortcut_preserved: true,
+        movement_checks: movementChecks,
+    };
+}
+
 async function collectViewportState() {
     return page.evaluate(() => {
         const app = document.getElementById('app');
@@ -676,6 +855,7 @@ void it(
                     viewports: [],
                     axe: {},
                     keyboard: null,
+                    activity_calendar_keyboard: null,
                     browser_errors: [],
                 };
 
@@ -824,6 +1004,12 @@ void it(
                         name: 'tablet-rtl-light',
                         ...(await collectViewportState()),
                     });
+
+                    if (pagePath === 'resources/js/pages/dashboard.tsx') {
+                        pageRecord.activity_calendar_keyboard =
+                            await collectActivityCalendarKeyboardEvidence();
+                    }
+
                     pageRecord.browser_errors = [...activePageErrors];
                 } catch (error) {
                     const message =
@@ -904,6 +1090,31 @@ void it(
                         ),
                     0,
                 ),
+                axe_incomplete_check_instances: report.pages.reduce(
+                    (total, item) =>
+                        total +
+                        Object.values(item.axe).reduce(
+                            (subtotal, result) =>
+                                subtotal + result.incomplete_checks.length,
+                            0,
+                        ),
+                    0,
+                ),
+                axe_incomplete_rule_ids: Array.from(
+                    new Set(
+                        report.pages.flatMap((item) =>
+                            Object.values(item.axe).flatMap((result) =>
+                                result.incomplete_checks.map(
+                                    (check) => check.id,
+                                ),
+                            ),
+                        ),
+                    ),
+                ).sort(),
+                activity_calendar_keyboard_passed: report.pages.filter(
+                    ({ activity_calendar_keyboard }) =>
+                        activity_calendar_keyboard?.passed === true,
+                ).length,
                 blocked_mutation_requests: blockedMutationRequests.length,
                 blocked_external_requests: blockedExternalRequests.length,
             };
@@ -956,6 +1167,15 @@ void it(
             assert.equal(report.summary.pages_with_horizontal_overflow, 0);
             assert.equal(report.summary.axe_violations, 0);
             assert.equal(
+                report.summary.activity_calendar_keyboard_passed,
+                1,
+                'The dashboard UAC must pass real keyboard interaction checks.',
+            );
+            assert.ok(
+                report.summary.axe_incomplete_check_instances >= 0,
+                'Axe incomplete-check evidence must be present in the report.',
+            );
+            assert.equal(
                 report.pages.filter(
                     (item) => Object.keys(item.axe).length === 2,
                 ).length,
@@ -979,6 +1199,10 @@ void it(
                 'UX131_OVERFLOW_PAGES=' +
                     report.summary.pages_with_horizontal_overflow,
                 'UX131_AXE_VIOLATIONS=' + report.summary.axe_violations,
+                'UX131_AXE_INCOMPLETE_INSTANCES=' +
+                    report.summary.axe_incomplete_check_instances,
+                'UX131_UAC_KEYBOARD_PASSED=' +
+                    report.summary.activity_calendar_keyboard_passed,
             ].join('; '),
         );
     },
