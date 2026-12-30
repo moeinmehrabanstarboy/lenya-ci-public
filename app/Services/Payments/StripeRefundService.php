@@ -36,6 +36,7 @@ class StripeRefundService
             }
 
             $snapshot = $locked->tax_snapshot ?? [];
+            $wasAlreadyPending = $locked->status === 'refund_pending';
             $idempotencyKey = (string) ($snapshot['stripe_refund_idempotency_key'] ?? '');
 
             if ($idempotencyKey === '') {
@@ -53,9 +54,12 @@ class StripeRefundService
                 ])->save();
             }
 
-            $shouldReconcile = $locked->status === 'refund_pending'
-                && (filled($snapshot['stripe_refund_id'] ?? null)
-                    || ($snapshot['stripe_refund_reconcile_required'] ?? false) === true);
+            // Any row that was already pending predates this invocation and
+            // may represent a provider request whose response was lost. Always
+            // reconcile it before creating another remote refund.
+            $shouldReconcile = $wasAlreadyPending
+                || filled($snapshot['stripe_refund_id'] ?? null)
+                || ($snapshot['stripe_refund_reconcile_required'] ?? false) === true;
 
             return [$locked, $shouldReconcile];
         }, attempts: 1);

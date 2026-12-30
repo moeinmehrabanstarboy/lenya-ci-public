@@ -133,6 +133,56 @@ class StripeRefundTest extends TestCase
         $this->assertStringContainsString('payment_intent=pi_refund_retry', $requests[1]['url']);
     }
 
+    public function test_legacy_pending_refund_is_reconciled_before_any_new_post(): void
+    {
+        config(['services.stripe.secret' => 'sk_test_fake']);
+
+        $user = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'Legacy pending refund tenant',
+            'created_by' => $user->getKey(),
+        ]);
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => Plan::query()->where('code', 'business')->value('id'),
+            'provider' => 'stripe',
+            'provider_payment_id' => 'pi_refund_legacy_pending',
+            'status' => 'refund_pending',
+            'amount' => 3200,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'stripe_refund_idempotency_key' => 'lenya-refund-legacy-'.$tenant->getKey(),
+                'stripe_refund_requested_at' => now()->subMinutes(5)->toIso8601String(),
+            ],
+        ]);
+
+        $methods = [];
+        Http::fake(function ($request) use (&$methods, $payment) {
+            $methods[] = $request->method();
+
+            return Http::response([
+                'object' => 'list',
+                'has_more' => false,
+                'data' => [[
+                    'id' => 're_legacy_pending',
+                    'object' => 'refund',
+                    'status' => 'succeeded',
+                    'payment_intent' => 'pi_refund_legacy_pending',
+                    'amount' => 3200,
+                    'currency' => 'eur',
+                    'metadata' => ['payment_id' => (string) $payment->getKey()],
+                ]],
+            ], 200);
+        });
+
+        $refunded = app(StripeRefundService::class)->requestFullRefund($payment);
+
+        $this->assertSame('refunded', $refunded->status);
+        $this->assertSame('re_legacy_pending', $refunded->tax_snapshot['stripe_refund_id']);
+        $this->assertSame(['GET'], $methods);
+    }
+
     public function test_ambiguous_stripe_refund_without_provider_evidence_is_not_resubmitted(): void
     {
         config(['services.stripe.secret' => 'sk_test_fake']);
