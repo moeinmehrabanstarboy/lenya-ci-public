@@ -152,25 +152,25 @@ async function collectKeyboardEvidence() {
     });
 
     const focusableCount = await page.evaluate((focusableSelector) => {
-        return Array.from(
-            document.querySelectorAll(focusableSelector),
-        ).filter((element) => {
-            if (!(element instanceof HTMLElement)) {
-                return false;
-            }
+        return Array.from(document.querySelectorAll(focusableSelector)).filter(
+            (element) => {
+                if (!(element instanceof HTMLElement)) {
+                    return false;
+                }
 
-            const style = window.getComputedStyle(element);
-            const rect = element.getBoundingClientRect();
+                const style = window.getComputedStyle(element);
+                const rect = element.getBoundingClientRect();
 
-            return (
-                element.tabIndex >= 0 &&
-                !element.matches(':disabled') &&
-                style.display !== 'none' &&
-                style.visibility !== 'hidden' &&
-                rect.width > 0 &&
-                rect.height > 0
-            );
-        }).length;
+                return (
+                    element.tabIndex >= 0 &&
+                    !element.matches(':disabled') &&
+                    style.display !== 'none' &&
+                    style.visibility !== 'hidden' &&
+                    rect.width > 0 &&
+                    rect.height > 0
+                );
+            },
+        ).length;
     }, selector);
 
     const targets = [];
@@ -455,16 +455,15 @@ void it(
             routes_missing_workspace_context: routeAccessIssues.filter(
                 ({ issue }) => issue === 'missing-workspace-context',
             ).length,
-            workspace_permission_assertion_signals:
-                pageRouteRecords.reduce(
-                    (total, { route }) =>
-                        total +
-                        (route.authorization_signals ?? []).filter(
-                            ({ signal }) =>
-                                signal === 'workspace_permission_assertion',
-                        ).length,
-                    0,
-                ),
+            workspace_permission_assertion_signals: pageRouteRecords.reduce(
+                (total, { route }) =>
+                    total +
+                    (route.authorization_signals ?? []).filter(
+                        ({ signal }) =>
+                            signal === 'workspace_permission_assertion',
+                    ).length,
+                0,
+            ),
             issues: routeAccessIssues,
         };
         const routePageByPath = new Map(
