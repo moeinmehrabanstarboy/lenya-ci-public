@@ -12450,3 +12450,20 @@ NaN
 - Oxfmt then reported formatting changes in four scoped frontend files on commit `357cde6e86178881deddb707f5fde624798d9ab3`. The focused workflow was extended to format and re-check only the scoped files on pushes to this feature branch, then commit/push the formatter result only when the remote branch still equals the checked-out SHA. PR runs remain check-only. Exact-head formatter/tests/build run `52797082573` for commit `63665a3477861a380acf07722c90d5ea685481f5` was queued at checkpoint time; inspect before claiming final validation.
 - No PR opened and no merge performed. `development` was `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed` when this feature branch was created; it subsequently advanced to `d92b5e84cb37ec1c1add51885fe45ddd4e351f79` through the separate Docs loading workstream (13 commits). The compare shows those commits touched Docs-specific files, the checkpoint/governance docs and `package.json`; this feature branch was intentionally not merged/rebased onto them. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Remaining: verify the exact-head formatter / 12 focused tests / production build and current-head security audit; perform WAMP browser acceptance for the pinned dashboard section and navigation animation. Do not merge without explicit authorization.
+
+
+### Continuation — de-duplication and validation follow-up (2026-12-30)
+
+- Latest feature branch HEAD at this checkpoint: `9e537f9978f9d05a95db9c45bd9e42755e8a8ba9`.
+- Application refinement: pinned shortcuts are now removed from the general Quick Access set, so a shortcut appears only once — in the dedicated pinned-operations section. The dedicated section also exposes `data-lenya-tour-target="dashboard-pinned-operations"`.
+- Corrected the focused navigation spinner contract to remain independent of Oxfmt's JSX line wrapping. The earlier two failures were assertion-format issues; product behavior was unchanged.
+- Exact-head validation on `9e537f9978f9d05a95db9c45bd9e42755e8a8ba9`:
+  - Scoped Oxfmt check: succeeded.
+  - Focused dashboard / Feature Discovery contracts: succeeded (12 tests).
+  - Security Audit: succeeded (run `52798212652`).
+  - Pinned dashboard navigation workflow `52798212541`: focused checks succeeded; production build was still in progress at this checkpoint, so no build pass is claimed.
+  - Repository Tests run `52798212447` and Operations MySQL run `52798212462` were still in progress; no final result is claimed for either.
+- The first attempt's 11/12 failure was an exact-string spinner assertion invalidated by Oxfmt JSX wrapping; the next attempt's failure was a double-escaped whitespace regex. Both assertions were repaired; the latest focused test run is green.
+- Concurrent development movement: `development` is now `0431e87084deff496a6a0c5f3002c648a2e6e09c`, while this feature remains based on `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`. The new development history includes the Docs loading and Dashboard layout integrations, which overlap `resources/js/pages/dashboard.tsx`, `resources/js/lib/locale.ts`, and Dashboard tests. The feature branch has deliberately not been rebased, merged, or cherry-picked; do not integrate it without explicit authorization and a conflict-aware plan.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched. No PR opened; no merge performed.
+- Remaining: observe the exact-head build and broader Tests / MySQL workflows to completion; then arrange browser acceptance against the current development dashboard layout before proposing any integration.
