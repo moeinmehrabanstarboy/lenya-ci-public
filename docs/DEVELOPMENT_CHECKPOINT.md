@@ -12201,3 +12201,32 @@ NaN
 - RTL/LTR source contracts cover locale direction, logical spacing, mobile labels and skip links. Earlier UX131 data showed no horizontal page overflow and no missing names, but current 131-page Axe results are pending for the corrected code.
 - PR #182 remains open and unmerged, target `main`. No branch or PR was merged.
 - NEXT: retrieve final results/artifacts for `52715885615`, `52715885650` and `52715885577`; fix only verified UX/access-control regressions and append precise counts. Keep real-device Screen Reader sign-off pending until performed.
+
+
+## Growth article disclosure motion and live preview wrapping — 2026-12-30
+
+- Work branch: `feature/growth-article-page-motion`.
+- Base branch: `development`, exact starting HEAD `562fb266cafbcb5f0030560cf11c60b2f7a615da`. The development branch remained at that SHA during this work.
+- Latest implementation commit before this checkpoint: `097987456b7eb52f738376a4810359a36d34023b`.
+- `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d`; it was not modified. No merge or PR was created.
+
+### Delivered
+- Updated the shared `resources/js/components/workspaces/core/TaskDisclosure.tsx` used by auto-collapsible form cards throughout the application.
+- Removed the immediate `hidden={!isOpen}` toggle that prevented animation. The content now remains mounted for its transition and uses `aria-hidden` plus `inert` while closed to keep hidden controls out of accessibility and keyboard interaction.
+- Added shared height-aware open/close motion using Radix's measured `--radix-collapsible-content-height`, opacity and subtle vertical movement. Added a consistent trigger highlight, icon feedback and chevron rotation. `prefers-reduced-motion` reduces animation and transition duration.
+- Converted the article page's live preview toggle to the same Radix disclosure motion, preserving its initially-open behavior.
+- Prevented long unbroken words, URLs, headings and preview text from overflowing the article preview card with `min-w-0`, `max-w-full`, and `overflow-wrap:anywhere`; preview images are width-constrained.
+- Extended `tests/Frontend/Growth/platform-articles.test.mjs` with contracts for shared disclosure motion, closed-state inert behavior, reduced motion and long-text wrapping. This file is already included by `test:frontend:contracts` in `package.json`.
+
+### Files changed
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx`
+- `resources/css/app.css`
+- `resources/js/pages/admin/growth/articles/index.tsx`
+- `tests/Frontend/Growth/platform-articles.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation
+- Source files and final branch refs were re-read from GitHub after the edits.
+- GitHub Actions for implementation HEAD `097987456b7eb52f738376a4810359a36d34023b`: Tests run `52772331115` was pending and Security Audit run `52772330889` was queued at the last observation. No passing result is claimed.
+- Local Node tests, TypeScript check, production build and real-browser interaction review were not run in this environment.
+- NEXT: inspect final CI for this branch/HEAD, fix any confirmed failures, and record exact results. Keep this branch separate until the user explicitly authorizes integration.
