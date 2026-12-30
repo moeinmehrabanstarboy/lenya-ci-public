@@ -78,7 +78,7 @@ function mergeFixtureValue(baseValue: unknown, override: unknown): unknown {
         baseValue !== null &&
         typeof baseValue !== typeof override
     ) {
-        return baseValue;
+        return override;
     }
 
     return override;

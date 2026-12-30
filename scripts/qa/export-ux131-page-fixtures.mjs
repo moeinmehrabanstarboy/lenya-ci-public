@@ -83,8 +83,13 @@ function resolveDefaultExportType(sourceFile) {
         defaultExport.flags & ts.SymbolFlags.Alias
             ? checker.getAliasedSymbol(defaultExport)
             : defaultExport;
+    const declaration =
+        resolvedExport.valueDeclaration ?? resolvedExport.declarations?.[0];
 
-    return checker.getTypeOfSymbolAtLocation(resolvedExport, sourceFile);
+    return checker.getTypeOfSymbolAtLocation(
+        resolvedExport,
+        declaration ?? sourceFile,
+    );
 }
 
 function resolveReferencedType(typeNode, sourceFile) {
@@ -191,7 +196,64 @@ function findPagePropsType(sourceFile) {
     return null;
 }
 
-function propsTypeForPage(sourceFile) {
+function resolveDefaultExportReexport(sourceFile) {
+    for (const statement of sourceFile.statements) {
+        if (
+            !ts.isExportDeclaration(statement) ||
+            !statement.moduleSpecifier ||
+            !ts.isStringLiteral(statement.moduleSpecifier) ||
+            !statement.exportClause ||
+            !ts.isNamedExports(statement.exportClause)
+        ) {
+            continue;
+        }
+
+        const reexportsDefault = statement.exportClause.elements.some(
+            (element) =>
+                element.name.text === 'default' ||
+                element.propertyName?.text === 'default',
+        );
+
+        if (!reexportsDefault) continue;
+
+        const resolved = ts.resolveModuleName(
+            statement.moduleSpecifier.text,
+            sourceFile.fileName,
+            parsedConfig.options,
+            ts.sys,
+        ).resolvedModule;
+
+        if (!resolved) continue;
+
+        const resolvedPath = resolve(resolved.resolvedFileName);
+        const target =
+            program.getSourceFile(resolved.resolvedFileName) ??
+            program.getSourceFiles().find(
+                (candidate) => resolve(candidate.fileName) === resolvedPath,
+            );
+
+        if (target && target !== sourceFile) return target;
+    }
+
+    return null;
+}
+
+function propsTypeForPage(sourceFile, visited = new Set()) {
+    if (visited.has(sourceFile.fileName)) {
+        return {
+            type: null,
+            inference: 'cyclic-default-export',
+        };
+    }
+
+    visited.add(sourceFile.fileName);
+
+    const reexportedSource = resolveDefaultExportReexport(sourceFile);
+
+    if (reexportedSource) {
+        return propsTypeForPage(reexportedSource, visited);
+    }
+
     const exportedType = resolveDefaultExportType(sourceFile);
 
     if (exportedType) {
@@ -244,7 +306,7 @@ function sampleStringValue(propertyName) {
         .toLowerCase();
 
     if (/(?:email|e_mail)/u.test(key)) return 'ux131@example.test';
-    if (/(?:time_?zone|timezone)$/u.test(key)) return 'Asia/Tehran';
+    if (/(?:time_?zone|timezone)/u.test(key)) return 'Asia/Tehran';
     if (/(?:phone|mobile|telephone|tel)/u.test(key)) return '+989120000000';
     if (/(?:url|href|website|avatar|image)/u.test(key))
         return '/__ux131_fixture/sample';
@@ -271,6 +333,56 @@ function sampleStringValue(propertyName) {
     return 'نمونه آزمایشی';
 }
 
+function sampleUnknownValue(propertyName) {
+    const key = propertyName
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .toLowerCase();
+
+    if (key === 'working_days' || key === 'workingdays') {
+        return [0, 1, 2, 3, 4, 5];
+    }
+
+    if (key === 'before' || key === 'after') {
+        return {
+            working_days: [0, 1, 2, 3, 4, 5],
+            calendar_date: '2026-12-29',
+            is_working_day: true,
+            label: 'روز کاری آزمایشی',
+            is_active: true,
+        };
+    }
+
+    if (
+        /^(?:errors|source_data|raw_data|payload_json|invoice_json|metadata_json)$/u.test(
+            key,
+        )
+    ) {
+        return '{}';
+    }
+
+    if (/(?:^|_)(?:items|events|payments|records|rows)$/u.test(key)) {
+        return [];
+    }
+
+    if (/(?:^|_)(?:metadata|settings|mapping|previous_values|new_values)$/u.test(key)) {
+        return {};
+    }
+
+    if (/(?:^|_)(?:id|revision|count|minutes|seconds|quantity|capacity)$/u.test(key)) {
+        return 1;
+    }
+
+    if (
+        /(?:name|title|label|description|sku|code|currency|method|reason|note|reference|status|state|email|phone|date|time|timezone|amount|price|rate|balance|total|subtotal|tax)/u.test(
+            key,
+        )
+    ) {
+        return sampleStringValue(propertyName);
+    }
+
+    return null;
+}
+
 function sampleType(
     type,
     sourceFile,
@@ -283,7 +395,7 @@ function sampleType(
     }
 
     if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) {
-        return {};
+        return sampleUnknownValue(propertyName);
     }
 
     if (
@@ -472,6 +584,14 @@ function sampleType(
         checker.getIndexTypeOfType(type, ts.IndexKind.String) ||
         checker.getIndexTypeOfType(type, ts.IndexKind.Number)
     ) {
+        const key = propertyName
+            .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+            .toLowerCase();
+
+        if (key === 'before' || key === 'after') {
+            return sampleUnknownValue(propertyName);
+        }
+
         return {};
     }
 

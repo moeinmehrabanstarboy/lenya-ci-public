@@ -98,7 +98,6 @@ export default function AppearancePalette() {
                             type="button"
                             className="lenya-palette-option"
                             data-palette={option.value}
-                            aria-label={`${translate(locale, 'palette.select')}: ${option.label}`}
                             aria-pressed={selected}
                             disabled={isSaving}
                             onClick={() => void selectPalette(option.value)}

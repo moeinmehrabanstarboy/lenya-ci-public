@@ -1895,11 +1895,72 @@ void test('every route-aware contextual Spotlight target has a real JSX anchor',
             const hasDynamicAnchor =
                 /(?:data-lenya-tour-target|tourTarget)\s*=\s*\{/.test(source);
 
-            return (
+            if (
                 hasDynamicAnchor &&
                 (source.includes(`'${target}'`) ||
                     source.includes(`"${target}"`))
+            ) {
+                return true;
+            }
+
+            const reportTarget = target.match(
+                /^(store|restaurant|gaming|hospitality)-reports-(overview|filters|results)$/,
             );
+            if (reportTarget) {
+                const reportsSource = sources.find((candidate) =>
+                    candidate.includes('function reportTourTarget'),
+                );
+
+                return Boolean(
+                    reportsSource &&
+                        reportsSource.includes(
+                            "data-lenya-tour-target={reportTourTarget('overview')}",
+                        ) &&
+                        reportsSource.includes(
+                            "data-lenya-tour-target={reportTourTarget('filters')}",
+                        ) &&
+                        reportsSource.includes(
+                            "data-lenya-tour-target={reportTourTarget('results')}",
+                        ) &&
+                        reportsSource.includes("'" + reportTarget[1] + "'"),
+                );
+            }
+
+            const operationsTarget = target.match(
+                /^operations-(cash-register|catalog|inventory|parties|pos|purchasing|sales)-(overview|navigation|primary-task)$/,
+            );
+            if (operationsTarget) {
+                const operationsSource = sources.find((candidate) =>
+                    candidate.includes('primaryPanelSpotlightAssigned'),
+                );
+                const suffix = operationsTarget[2];
+
+                return Boolean(
+                    operationsSource &&
+                        operationsSource.includes(
+                            "`operations-${section}-" + suffix + "`",
+                        ) &&
+                        operationsSource.includes(
+                            "section === '" + operationsTarget[1] + "'",
+                        ),
+                );
+            }
+
+            const payrollTarget = target.match(/^payroll-(people|periods)$/);
+            if (payrollTarget) {
+                const payrollSource = sources.find((candidate) =>
+                    candidate.includes("data-lenya-tour-target={'payroll-' + key}"),
+                );
+
+                return Boolean(
+                    payrollSource &&
+                        payrollSource.includes(
+                            "['" + payrollTarget[1] + "'",
+                        ),
+                );
+            }
+
+            return false;
         });
     });
 

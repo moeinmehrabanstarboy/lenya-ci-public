@@ -718,7 +718,6 @@ export function AppWorkspaceNavigation({
                                             selected ? 'page' : undefined
                                         }
                                         aria-pressed={selected}
-                                        aria-label={accessibleName}
                                         title={
                                             collapsed
                                                 ? accessibleName
@@ -746,6 +745,11 @@ export function AppWorkspaceNavigation({
                                                         : ''}
                                                     {workspaceTypeLabel}
                                                 </small>
+                                            </span>
+                                        )}
+                                        {collapsed && (
+                                            <span className="sr-only">
+                                                {accessibleName}
                                             </span>
                                         )}
                                         {!collapsed && selected && (
