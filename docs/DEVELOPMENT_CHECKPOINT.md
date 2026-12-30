@@ -12647,3 +12647,15 @@ NaN
 - Full SQLite run [52806704810] and MySQL run [52806720123] on the synchronized feature head were still in progress at the last observation. Earlier pre-sync full SQLite run [52803809589] reported 4 Financial/Operations exchange-rate fixture errors and 2 failures in IndustryPack/Inventory tests; these were outside the changed dashboard files. Do not mark the broad suites passed until the latest runs complete.
 - Post-merge development runs on merge commit `032e57bfbc83d038ca212aab65fc22e5197ade2b` were queued/pending at checkpoint time, including repository Tests and Operations MySQL. Manual WAMP/mobile browser acceptance remains unverified.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`. Feature branch `feature/dashboard-hover-layout-controls` is preserved at `69b716631ff538825714b3caf700f3bda15b4aaf`.
+
+
+## Shared task disclosure form-interaction fix — synchronized feature branch (2026-12-30)
+
+- Feature branch: `fix/task-disclosure-form-interaction-20261230`; implementation commit: `b33fe0fe0a2900269a6e54a07dca77f1d9e03834`; checkpoint snapshot commit: `1de7dcf499037a5575d8ee3030f183ebebcbff3e`.
+- Diagnosis: `BusinessTaskSection` renders the shared `Card`, which delegates to `BusinessTaskCard`; cards containing native forms are wrapped in `TaskDisclosure`. The current financial-accounts page uses this shared path.
+- Fix: disclosure button now toggles the controlled state directly and exposes `aria-expanded` / `aria-controls`. Form content remains mounted to preserve values but is natively hidden while closed; the `inert` attribute is removed so the open form is editable and keyboard-accessible.
+- Regression contract: `tests/Frontend/DesignSystem/task-disclosure.test.mjs`, registered in `test:frontend:contracts`, checks state control, trigger semantics, visibility and shared component usage.
+- The feature branch is synchronized with current development by a two-parent merge on the feature branch only. The latest development snapshot is the first parent; no rebase or cherry-pick is used.
+- Test execution, Oxfmt, TypeScript, production build and WAMP/browser acceptance remain pending; no passing result is claimed.
+- `main` is unchanged. No PR or merge into `development`.
+
