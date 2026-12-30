@@ -1,7 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Bell, Sparkles } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -54,13 +53,6 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
     return (
         <div lang={locale} dir={direction} className="lenya-settings-shell px-4 py-6">
-            <div className="lenya-settings-heading">
-                <Heading
-                    title={translate(locale, 'settings.layout.title')}
-                    description={translate(locale, 'settings.layout.description')}
-                />
-            </div>
-
             <div className="lenya-settings-layout flex flex-col lg:flex-row lg:gap-12">
                 <aside className="lenya-settings-sidebar w-full max-w-xl lg:w-48">
                     <nav

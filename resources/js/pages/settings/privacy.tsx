@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import Heading from '@/components/heading';
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     formatLocaleDateTime,
     localeDirection,
@@ -78,14 +78,12 @@ export default function PrivacySettings({
     return (
         <>
             <Head title={translate(locale, 'privacy.page.title')} />
+            <PageContextHeader
+                eyebrow={translate(locale, 'settings.layout.title')}
+                title={translate(locale, 'privacy.page.title')}
+                description={translate(locale, 'privacy.heading.description')}
+            />
             <div className="space-y-7" dir={direction}>
-                <Heading
-                    title={translate(locale, 'privacy.page.title')}
-                    description={translate(
-                        locale,
-                        'privacy.heading.description',
-                    )}
-                />
 
                 <section
                     className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6"
