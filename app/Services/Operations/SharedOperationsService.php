@@ -5433,6 +5433,7 @@ class SharedOperationsService
                         $transitMovementId,
                         $actor,
                         'ship',
+                        $item['traceability_units'] ?? [],
                     );
                 } else {
                     $transitBalance = DB::table('operations_stock_balances')

@@ -446,6 +446,191 @@ class InventoryTraceabilityService
         );
     }
 
+
+    /**
+     * Resolve user-scanned GS1 lot/serial identifiers to immutable inventory units
+     * for a branch-transfer draft. No stock movement is written here.
+     *
+     * @param  array<int, array{raw_value:string, quantity:string, format?:string|null}>  $scans
+     * @return array<int, array{traceability_unit_id:int, quantity:string}>
+     */
+    public function resolveBranchTransferAllocations(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $sourceWarehouseId,
+        string $expectedQuantity,
+        array $scans,
+    ): array {
+        if ($scans === []) {
+            return [];
+        }
+
+        if (count($scans) > 100) {
+            $this->invalid('برای هر قلم انتقال حداکثر ۱۰۰ شناسه ردیابی مجاز است.');
+        }
+
+        $allocations = [];
+        $totalQuantity = '0.0000';
+        $seenKinds = [];
+
+        foreach ($scans as $scan) {
+            if (! is_array($scan)
+                || ! is_string($scan['raw_value'] ?? null)
+                || ! is_scalar($scan['quantity'] ?? null)
+                || (isset($scan['format']) && ! is_string($scan['format']))) {
+                $this->invalid('ساختار شناسه ردیابی انتقال معتبر نیست.');
+            }
+
+            try {
+                $rawValue = BarcodeValue::assertValid(
+                    trim($scan['raw_value']),
+                    isset($scan['format']) ? trim((string) $scan['format']) : null,
+                );
+                $attributes = BarcodeValue::parseGs1($rawValue);
+            } catch (ValidationException) {
+                $this->invalid('ساختار شناسه GS1 برای انتقال معتبر نیست.');
+            }
+
+            try {
+                $quantity = Decimal::add(trim((string) $scan['quantity']), '0');
+            } catch (\InvalidArgumentException) {
+                $this->invalid('مقدار ردیابی انتقال باید عددی با حداکثر چهار رقم اعشار باشد.');
+            }
+
+            if (Decimal::compare($quantity, '0') <= 0) {
+                $this->invalid('مقدار شناسه ردیابی انتقال باید بیشتر از صفر باشد.');
+            }
+
+            $unsupported = array_diff(
+                array_keys($attributes),
+                self::SUPPORTED_TRACEABILITY_AIS,
+            );
+            if ($unsupported !== []) {
+                $this->invalid('این بارکد دارای داده GS1 پشتیبانی‌نشده برای انتقال است؛ هیچ داده‌ای حذف نشد.');
+            }
+
+            $gtin = $attributes['01'] ?? $attributes['02'] ?? $attributes['03'] ?? null;
+            if (! is_string($gtin) || $gtin === '') {
+                $this->invalid('شناسه بچ یا سریال باید همراه GTIN کالا اسکن شود.');
+            }
+
+            $this->assertProductOwnsGtin($tenantId, $workspaceId, $productId, $gtin);
+
+            $serial = $attributes['21'] ?? null;
+            $lot = $attributes['10'] ?? null;
+            if (! is_string($serial) && ! is_string($lot)) {
+                $this->invalid('برای انتقال ردیابی‌شده، AI 10 بچ یا AI 21 سریال لازم است.');
+            }
+
+            $kind = is_string($serial) ? 'serial' : 'lot';
+            $identifier = is_string($serial) ? $serial : $lot;
+            if ($kind === 'serial' && Decimal::compare($quantity, '1.0000') !== 0) {
+                $this->invalid('هر سریال فقط یک واحد کالا را شناسایی می‌کند.');
+            }
+
+            $seenKinds[$kind] = true;
+            $identityHash = hash('sha256', $identifier);
+            $metadata = [
+                'kind' => $kind,
+                'identifier' => $identifier,
+                'identifier_hash' => $identityHash,
+                'lot_code' => is_string($lot) ? $lot : null,
+                'expiry_ai' => $attributes['17'] ?? null,
+                'production_ai' => $attributes['11'] ?? null,
+                'packaging_ai' => $attributes['13'] ?? null,
+                'best_before_ai' => $attributes['15'] ?? null,
+                'sell_by_ai' => $attributes['16'] ?? null,
+            ];
+            $identityKey = $kind.':'.$identityHash;
+
+            if (isset($allocations[$identityKey])) {
+                if ($kind === 'serial') {
+                    $this->invalid('یک شماره سریال در اسکن‌های یک انتقال بیش از یک بار تکرار شده است.');
+                }
+                foreach ($metadata as $key => $value) {
+                    if ($allocations[$identityKey][$key] !== $value) {
+                        $this->invalid('اطلاعات یک بچ در اسکن‌های انتقال با هم سازگار نیست.');
+                    }
+                }
+                $allocations[$identityKey]['quantity'] = Decimal::add(
+                    $allocations[$identityKey]['quantity'],
+                    $quantity,
+                );
+            } else {
+                $allocations[$identityKey] = [
+                    ...$metadata,
+                    'quantity' => $quantity,
+                ];
+            }
+
+            $totalQuantity = Decimal::add($totalQuantity, $quantity);
+        }
+
+        if (count($seenKinds) !== 1) {
+            $this->invalid('در یک قلم انتقال، ترکیب بچ و سریال مستقل مجاز نیست.');
+        }
+
+        if (count($this->traceabilityHistoryKinds($tenantId, $workspaceId, $productId) + $seenKinds) > 1) {
+            $this->invalid('نوع ردیابی این کالا با تاریخچه موجودی آن سازگار نیست.');
+        }
+
+        if (Decimal::compare($totalQuantity, $expectedQuantity) !== 0) {
+            $this->invalid('جمع مقدار بچ‌ها یا سریال‌های اسکن‌شده باید دقیقاً با مقدار قلم انتقال برابر باشد.');
+        }
+
+        $availableUnits = collect($this->traceabilityBalances(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $sourceWarehouseId,
+        ))->keyBy(static fn (object $unit): string => $unit->kind.':'.$unit->identifier_hash);
+
+        $resolved = [];
+        foreach ($allocations as $allocation) {
+            $unit = $availableUnits->get($allocation['kind'].':'.$allocation['identifier_hash']);
+            if (! $unit || (string) $unit->identifier !== $allocation['identifier']) {
+                $this->invalid('بچ یا سریال اسکن‌شده در انبار مبدأ موجودی قابل انتقال ندارد.');
+            }
+
+            foreach ([
+                'lot_code',
+                'expiry_ai',
+                'production_ai',
+                'packaging_ai',
+                'best_before_ai',
+                'sell_by_ai',
+            ] as $field) {
+                $actual = $unit->{$field} === null ? null : (string) $unit->{$field};
+                if ($actual !== $allocation[$field]) {
+                    $this->invalid('اطلاعات بچ یا سریال اسکن‌شده با سابقه تغییرناپذیر موجودی یکسان نیست.');
+                }
+            }
+
+            $availableQuantity = Decimal::add((string) $unit->system_quantity, '0');
+            if (Decimal::compare($allocation['quantity'], $availableQuantity) > 0) {
+                $this->invalid('مقدار بچ یا سریال انتخاب‌شده از موجودی آزاد انبار مبدأ بیشتر است.');
+            }
+
+            if ($allocation['kind'] === 'serial'
+                && Decimal::compare($availableQuantity, '1.0000') !== 0) {
+                $this->invalid('مانده سریال در انبار مبدأ با یک واحد کامل سازگار نیست.');
+            }
+
+            $resolved[] = [
+                'traceability_unit_id' => (int) $unit->id,
+                'quantity' => $allocation['quantity'],
+            ];
+        }
+
+        usort(
+            $resolved,
+            static fn (array $left, array $right): int => $left['traceability_unit_id'] <=> $right['traceability_unit_id'],
+        );
+
+        return $resolved;
+    }
+
     /**
      * Mirror the shipped-to-transit or transit-to-destination pair of an
      * approved branch transfer. The service caller controls the phase.
@@ -460,6 +645,7 @@ class InventoryTraceabilityService
         int $inMovementId,
         User $actor,
         string $phase,
+        array $selectedAllocations = [],
     ): void {
         [$sourceType, $destinationType] = match ($phase) {
             'ship' => ['branch_transfer_out', 'branch_transfer_in_transit'],
@@ -483,6 +669,7 @@ class InventoryTraceabilityService
             $sourceType,
             $destinationType,
             'branch_operation_transfer',
+            $phase === 'ship' ? $selectedAllocations : [],
         );
     }
 
@@ -498,6 +685,7 @@ class InventoryTraceabilityService
         string $sourceMovementType,
         string $destinationMovementType,
         string $referenceType,
+        array $selectedAllocations = [],
     ): void {
         if ($fromWarehouseId === $toWarehouseId) {
             $this->invalid('انبارهای مبدأ و مقصد ردیابی باید متفاوت باشند.');
@@ -707,37 +895,94 @@ class InventoryTraceabilityService
         $remaining = (string) $destinationMovement->quantity;
         $allocations = [];
 
-        foreach ($availableUnits as $unit) {
-            if (Decimal::compare($remaining, '0') <= 0) {
-                break;
-            }
-
-            $available = Decimal::add((string) $unit->available_quantity, '0');
-            if (Decimal::compare($available, '0') <= 0) {
-                continue;
-            }
-
-            if ($unit->kind === 'serial') {
-                if (Decimal::compare($available, '1.0000') !== 0
-                    || Decimal::compare($remaining, '1.0000') < 0) {
-                    if (Decimal::compare($remaining, '1.0000') < 0) {
-                        $this->invalid('انتقال بخشی از یک واحد دارای شماره سریال مجاز نیست.');
-                    }
-
-                    $this->invalid('مانده شماره سریال با گردش‌های قبلی سازگار نیست.');
+        if ($selectedAllocations !== []) {
+            $availableById = $availableUnits->keyBy('traceability_unit_id');
+            $seenUnitIds = [];
+            foreach ($selectedAllocations as $selected) {
+                if (! is_array($selected)
+                    || ! is_numeric($selected['traceability_unit_id'] ?? null)
+                    || ! is_scalar($selected['quantity'] ?? null)) {
+                    $this->invalid('ساختار تخصیص بچ یا سریال ذخیره‌شده برای انتقال معتبر نیست.');
                 }
-                $allocationQuantity = '1.0000';
-            } else {
-                $allocationQuantity = Decimal::compare($available, $remaining) <= 0
-                    ? $available
-                    : $remaining;
+
+                $unitId = (int) $selected['traceability_unit_id'];
+                if ($unitId < 1 || isset($seenUnitIds[$unitId])) {
+                    $this->invalid('یک شناسه ردیابی در یک قلم انتقال تکرار شده است.');
+                }
+                $seenUnitIds[$unitId] = true;
+
+                try {
+                    $allocationQuantity = Decimal::add(trim((string) $selected['quantity']), '0');
+                } catch (\InvalidArgumentException) {
+                    $this->invalid('مقدار تخصیص بچ یا سریال برای انتقال معتبر نیست.');
+                }
+
+                if (Decimal::compare($allocationQuantity, '0') <= 0) {
+                    $this->invalid('مقدار تخصیص بچ یا سریال باید بیشتر از صفر باشد.');
+                }
+
+                $unit = $availableById->get($unitId);
+                if (! $unit) {
+                    $this->invalid('بچ یا سریال انتخاب‌شده دیگر در انبار مبدأ موجودی آزاد ندارد.');
+                }
+
+                $available = Decimal::add((string) $unit->available_quantity, '0');
+                if (Decimal::compare($allocationQuantity, $available) > 0) {
+                    $this->invalid('مقدار تخصیص از موجودی آزاد بچ انتخاب‌شده بیشتر است.');
+                }
+
+                if ($unit->kind === 'serial'
+                    && (Decimal::compare($available, '1.0000') !== 0
+                        || Decimal::compare($allocationQuantity, '1.0000') !== 0)) {
+                    $this->invalid('انتقال سریال فقط به‌صورت یک واحد کامل مجاز است.');
+                }
+
+                $allocations[] = [
+                    'traceability_unit_id' => $unitId,
+                    'quantity' => $allocationQuantity,
+                ];
+                $remaining = Decimal::subtract($remaining, $allocationQuantity);
+                if (Decimal::compare($remaining, '0') < 0) {
+                    $this->invalid('جمع تخصیص‌های انتخاب‌شده از مقدار قلم انتقال بیشتر است.');
+                }
             }
 
-            $allocations[] = [
-                'traceability_unit_id' => (int) $unit->traceability_unit_id,
-                'quantity' => $allocationQuantity,
-            ];
-            $remaining = Decimal::subtract($remaining, $allocationQuantity);
+            if (Decimal::compare($remaining, '0') !== 0) {
+                $this->invalid('جمع تخصیص‌های انتخاب‌شده باید دقیقاً با مقدار قلم انتقال برابر باشد.');
+            }
+        } else {
+            foreach ($availableUnits as $unit) {
+                if (Decimal::compare($remaining, '0') <= 0) {
+                    break;
+                }
+
+                $available = Decimal::add((string) $unit->available_quantity, '0');
+                if (Decimal::compare($available, '0') <= 0) {
+                    continue;
+                }
+
+                if ($unit->kind === 'serial') {
+                    if (Decimal::compare($available, '1.0000') !== 0
+                        || Decimal::compare($remaining, '1.0000') < 0) {
+                        if (Decimal::compare($remaining, '1.0000') < 0) {
+                            $this->invalid('انتقال بخشی از یک واحد دارای شماره سریال مجاز نیست.');
+                        }
+
+                        $this->invalid('مانده شماره سریال با گردش‌های قبلی سازگار نیست.');
+                    }
+                    $allocationQuantity = '1.0000';
+                } else {
+                    $allocationQuantity = Decimal::compare($available, $remaining) <= 0
+                        ? $available
+                        : $remaining;
+                }
+
+                $allocations[] = [
+                    'traceability_unit_id' => (int) $unit->traceability_unit_id,
+                    'quantity' => $allocationQuantity,
+                ];
+                $remaining = Decimal::subtract($remaining, $allocationQuantity);
+            }
         }
 
         $hasTraceabilityHistory = $this->hasProductTraceabilityHistory(
