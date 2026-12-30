@@ -1,5 +1,3 @@
-
-
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
@@ -512,19 +510,39 @@ export default function EditWorkspaceBrand({
                                     title="انتخاب تصویر لوگو"
                                     description="JPEG، PNG یا WebP · حداکثر ۵ مگابایت"
                                     accept="image/jpeg,image/png,image/webp"
-                                    files={logoForm.data.file ? [logoForm.data.file] : []}
+                                    files={
+                                        logoForm.data.file
+                                            ? [logoForm.data.file]
+                                            : []
+                                    }
                                     onFilesChange={(files) => {
                                         const selectedFile = files[0] ?? null;
                                         logoForm.setData('file', selectedFile);
                                         logoForm.clearErrors('file');
                                         if (!selectedFile) return;
                                         if (selectedFile.size > 5_242_880) {
-                                            logoForm.setError('file', translate(locale, 'brand.upload.tooLarge'));
+                                            logoForm.setError(
+                                                'file',
+                                                translate(
+                                                    locale,
+                                                    'brand.upload.tooLarge',
+                                                ),
+                                            );
                                         } else if (
                                             selectedFile.type &&
-                                            !['image/jpeg', 'image/png', 'image/webp'].includes(selectedFile.type)
+                                            ![
+                                                'image/jpeg',
+                                                'image/png',
+                                                'image/webp',
+                                            ].includes(selectedFile.type)
                                         ) {
-                                            logoForm.setError('file', translate(locale, 'brand.upload.invalidType'));
+                                            logoForm.setError(
+                                                'file',
+                                                translate(
+                                                    locale,
+                                                    'brand.upload.invalidType',
+                                                ),
+                                            );
                                         }
                                     }}
                                     maxFiles={1}

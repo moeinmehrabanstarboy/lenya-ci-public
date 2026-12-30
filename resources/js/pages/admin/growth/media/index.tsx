@@ -1,5 +1,3 @@
-
-
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import MediaDropzone from '@/components/media/media-dropzone';
@@ -186,8 +184,9 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                     <div className="md:col-span-2">
                         <h2 className="font-black">افزودن رسانه</h2>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            JPG، PNG، WebP یا PDF تا ۱۰ مگابایت برای هر فایل؛ حداکثر ۱۰ فایل در هر نوبت،
-                            با ذخیره‌سازی خصوصی و بدون URL عمومی.
+                            JPG، PNG، WebP یا PDF تا ۱۰ مگابایت برای هر فایل؛
+                            حداکثر ۱۰ فایل در هر نوبت، با ذخیره‌سازی خصوصی و بدون
+                            URL عمومی.
                         </p>
                     </div>
                     <div className="md:col-span-2">
@@ -196,7 +195,9 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                             description="تصاویر و PDF را یک‌جا انتخاب کنید یا مستقیم داخل این کادر بکشید."
                             accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                             files={form.data.files}
-                            onFilesChange={(files) => form.setData('files', files)}
+                            onFilesChange={(files) =>
+                                form.setData('files', files)
+                            }
                             multiple
                             maxFiles={10}
                             maxFileSize={10 * 1024 * 1024}
@@ -205,7 +206,11 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                             progress={form.progress?.percentage ?? null}
                             error={
                                 Object.entries(form.errors)
-                                    .filter(([field]) => field === 'files' || field.startsWith('files.'))
+                                    .filter(
+                                        ([field]) =>
+                                            field === 'files' ||
+                                            field.startsWith('files.'),
+                                    )
                                     .map(([, message]) => message)[0] ?? null
                             }
                         />
@@ -252,7 +257,9 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                     </label>
                     <div className="md:col-span-2">
                         <button
-                            disabled={form.processing || form.data.files.length === 0}
+                            disabled={
+                                form.processing || form.data.files.length === 0
+                            }
                             className="rounded-lg bg-primary px-6 py-3 font-bold text-primary-foreground disabled:opacity-40"
                         >
                             ذخیره خصوصی رسانه‌های انتخاب‌شده

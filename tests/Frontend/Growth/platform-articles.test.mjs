@@ -1,5 +1,3 @@
-
-
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -297,7 +295,6 @@ void test('admin article navigation remains admin-only and sidebar hover does no
     assert.doesNotMatch(userPage, /AppLayout/);
 });
 
-
 void test('article editor disclosure cards use smooth shared motion and stay inaccessible while closed', () => {
     const disclosure = read(
         'resources/js/components/workspaces/core/TaskDisclosure.tsx',
@@ -324,14 +321,19 @@ void test('live article preview wraps long unbroken content and animates its dis
     assert.ok(editor.includes('lenya-task-disclosure__trigger'));
 });
 
-
 void test('the shared animated uploader replaces all established media and document selection surfaces', () => {
-    const mediaComponent = read('resources/js/components/media/media-dropzone.tsx');
+    const mediaComponent = read(
+        'resources/js/components/media/media-dropzone.tsx',
+    );
     const mediaStyles = read('resources/css/media-upload.css');
-    const mediaLibrary = read('resources/js/pages/admin/growth/media/index.tsx');
+    const mediaLibrary = read(
+        'resources/js/pages/admin/growth/media/index.tsx',
+    );
     const branding = read('resources/js/pages/workspaces/branding/edit.tsx');
     const project = read('resources/js/pages/workspaces/projects/show.tsx');
-    const campaigns = read('resources/js/pages/admin/growth/campaigns/index.tsx');
+    const campaigns = read(
+        'resources/js/pages/admin/growth/campaigns/index.tsx',
+    );
     const editor = read('resources/js/pages/admin/growth/articles/index.tsx');
 
     for (const [source, marker] of [
@@ -340,7 +342,8 @@ void test('the shared animated uploader replaces all established media and docum
         [project, 'MediaDropzone'],
         [campaigns, 'MediaDropzone'],
         [editor, 'MediaDropzone'],
-    ]) assert.ok(source.includes(marker));
+    ])
+        assert.ok(source.includes(marker));
 
     assert.ok(mediaComponent.includes('URL.createObjectURL'));
     assert.ok(mediaComponent.includes('URL.revokeObjectURL'));
