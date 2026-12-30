@@ -72,3 +72,12 @@
 - main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d.
 - Pre-merge validation details and pending exact-head CI are recorded in the root DEVELOPMENT_CHECKPOINT.md merge addendum. Specifically, the aggregate quality step failed on three untouched pre-existing malformed frontend test files, so the frontend-contract and build steps were skipped. The focused waiting UX workflow was queued and has not been observed passing.
 - Post-merge Growth validation, main tests, MySQL, security and browser acceptance were queued at handoff. Do not claim completion until exact results are inspected.
+
+
+## Post-merge focused test correction — 2026-12-30
+
+- Focused workflow run 52791585345: 4/5 contract tests passed. The only failure was an overly strict contiguous-text assertion over a Persian sentence broken across source lines.
+- Updated the assertion to permit source whitespace/newlines and enabled the dedicated workflow on development pushes.
+- Assertion correction commit: bcece4351cda16b579a3a95183db88a8c11821a1. Workflow trigger update commit: e289c30a34c720e70c2be4382135fe8e73dbae48.
+- The corrected test is expected to rerun on the current development head; no pass is claimed until its Actions result is checked.
+- UI code and backend behavior were not changed by this test-only correction.

@@ -12369,3 +12369,14 @@ NaN
 - Post-merge development workflows at observation: Tests, Operations MySQL, Growth backend/frontend/security validation, Security Audit, and frontend/browser acceptance were queued; no post-merge pass is claimed.
 - main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d.
 - Next: inspect post-merge focused Growth Agent contract, Growth frontend build/types, Growth backend/MySQL and Security Audit runs. Fix only confirmed failures within this Growth Agent scope; leave the three unrelated historical test files to their owners.
+
+
+## Growth Agent focused test correction after merge — 2026-12-30
+
+- Post-merge focused workflow run 52791585345 executed all five Growth Agent waiting contract tests: 4 passed, 1 failed.
+- The sole failure was the copy assertion requiring "درصد پیشرفت غیرواقعی نمایش نمی‌دهد" to appear contiguously. The rendered TSX source intentionally wraps the Persian sentence across a newline between "پیشرفت" and "غیرواقعی"; product UI and accessible state assertions passed.
+- Corrected the assertion to accept source whitespace/newline between those words: /درصد پیشرفت\s+غیرواقعی نمایش نمی‌دهد/.
+- Updated .github/workflows/growth-agent-waiting.yml so its focused job runs on pushes to development as well as the feature branch and development-targeting PRs.
+- Test correction commit: bcece4351cda16b579a3a95183db88a8c11821a1. Workflow branch-trigger update commit: e289c30a34c720e70c2be4382135fe8e73dbae48. The workflow was committed before the corrected assertion; the test correction commit is the current development code HEAD before this checkpoint entry.
+- A rerun on development is expected from the corrected test/workflow paths; its result must be inspected before calling the focused test green.
+- No application runtime or backend code changed in this follow-up.
