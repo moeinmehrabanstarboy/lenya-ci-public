@@ -566,9 +566,7 @@ async function collectKeyboardEvidence() {
 
 function shiftCalendarIsoDate(date, offset) {
     const [year, month, day] = date.split('-').map(Number);
-    const shifted = new Date(
-        Date.UTC(year, month - 1, day + offset, 12, 0, 0),
-    );
+    const shifted = new Date(Date.UTC(year, month - 1, day + offset, 12, 0, 0));
 
     return [
         shifted.getUTCFullYear(),
@@ -583,10 +581,20 @@ async function collectActivityCalendarKeyboardEvidence() {
 
     const days = page.locator('.uac-day:not(:disabled)');
     const dayCount = await days.count();
-    assert.equal(dayCount, 365, 'The fixture should render all dates in the 365-day range.');
+    assert.equal(
+        dayCount,
+        365,
+        'The fixture should render all dates in the 365-day range.',
+    );
 
-    const initialTabStops = await calendar.locator('.uac-day[tabindex="0"]').count();
-    assert.equal(initialTabStops, 1, 'Only one UAC day should be in the Tab order.');
+    const initialTabStops = await calendar
+        .locator('.uac-day[tabindex="0"]')
+        .count();
+    assert.equal(
+        initialTabStops,
+        1,
+        'Only one UAC day should be in the Tab order.',
+    );
 
     const chosenButton = days.nth(Math.floor(dayCount / 2));
     const chosenId = await chosenButton.getAttribute('id');
@@ -623,25 +631,16 @@ async function collectActivityCalendarKeyboardEvidence() {
         movementChecks.push({ key, date: expectedDate });
     };
 
-    await pressAndCheck(
-        'ArrowDown',
-        shiftCalendarIsoDate(chosenDate, 1),
-    );
+    await pressAndCheck('ArrowDown', shiftCalendarIsoDate(chosenDate, 1));
     await pressAndCheck('ArrowUp', chosenDate);
-    await pressAndCheck(
-        'ArrowRight',
-        shiftCalendarIsoDate(chosenDate, 7),
-    );
+    await pressAndCheck('ArrowRight', shiftCalendarIsoDate(chosenDate, 7));
     await pressAndCheck('ArrowLeft', chosenDate);
 
     const weekday = new Date(chosenDate + 'T12:00:00Z').getUTCDay();
     const saturdayOffset = (weekday + 1) % 7;
     const weekStart = shiftCalendarIsoDate(chosenDate, -saturdayOffset);
     await pressAndCheck('Home', weekStart);
-    await pressAndCheck(
-        'End',
-        shiftCalendarIsoDate(weekStart, 6),
-    );
+    await pressAndCheck('End', shiftCalendarIsoDate(weekStart, 6));
 
     await chosenButton.evaluate((element) => element.focus());
     await waitForFocusedDate(chosenDate);
