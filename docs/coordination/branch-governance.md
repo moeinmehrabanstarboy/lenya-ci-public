@@ -388,3 +388,16 @@ The owner explicitly authorized integration of `feature/global-date-picker-modal
 - PR #196: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/196 — merged into `development`.
 - Source branch: `feature/compact-page-context-navigation`; preserve at its final merge head for audit/recovery.
 - Follow-up work belongs on `development`; `main` remains untouched.
+
+
+## Owner-directed page-context action dropdowns (2026-12-30)
+
+The project owner assigned the shared authenticated page-context action presentation to `feature/page-context-action-dropdowns`, created from the verified `development` HEAD `4b2bb3cabc07c18df118756c08ec1d92ac9939c8`.
+
+Scope:
+- Keep the existing shared app navigation/context row sticky during page scroll; retain its three-zone title, back action, workspace switcher and breadcrumb layout.
+- Move page-provided `PageContextHeader.actions` into one compact trigger with an accessible dropdown panel. The panel presents available controls on a single horizontal row with responsive horizontal scrolling, hover/click reveal, graceful fade/slide dismissal, outside-click and Escape handling.
+- Preserve all child action handlers, forms, search/filter state, links, permissions, current routes, RTL/LTR, keyboard access, reduced-motion and existing page-level fallback behavior.
+- Limit code and tests to shared page-context navigation, the new disclosure component, its focused contracts and this workstream's records. No backend, route, schema or business-logic changes.
+
+Keep all implementation on this exact branch. Do not modify `development` or `main`; do not open a PR, merge, rebase, cherry-pick or synchronize without a separate explicit owner instruction. Preserve every existing branch and PR. Maintain `docs/page-context-action-dropdowns/DEVELOPMENT_CHECKPOINT.md` with exact commits, changed files and test outcomes.
