@@ -6,14 +6,22 @@ import { cn } from '@/lib/utils';
 type CardProps = React.ComponentProps<'div'> & {
     defaultOpen?: boolean;
     forceCollapsible?: boolean;
+    disableAutoCollapse?: boolean;
 };
 
-function Card({ className, defaultOpen, forceCollapsible, ...props }: CardProps) {
+function Card({
+    className,
+    defaultOpen,
+    forceCollapsible,
+    disableAutoCollapse,
+    ...props
+}: CardProps) {
     return (
         <BusinessTaskCard
             {...props}
             defaultOpen={defaultOpen}
             forceCollapsible={forceCollapsible}
+            disableAutoCollapse={disableAutoCollapse}
             className={className}
             normalClassName={cn(
                 'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm',

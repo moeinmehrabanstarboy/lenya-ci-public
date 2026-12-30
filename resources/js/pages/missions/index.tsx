@@ -6,12 +6,16 @@ import {
     Clock3,
     Gift,
     Sparkles,
+    CheckCircle2,
+    FileText,
+    LoaderCircle,
+    UploadCloud,
+    X,
     Trophy,
     Wallet,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import AppLayout from '@/layouts/app-layout';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -94,6 +98,8 @@ const date = (value: string | null) =>
 
 function MissionCard({ mission }: { mission: Mission }) {
     const [expanded, setExpanded] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const evidenceTypes = mission.requirements?.evidence_types?.length
         ? mission.requirements.evidence_types
         : ['image', 'video', 'document', 'text'];
@@ -120,18 +126,53 @@ function MissionCard({ mission }: { mission: Mission }) {
     const canSubmit =
         mission.mission_type !== 'event' &&
         ['available', 'rejected'].includes(mission.status);
+    const formId = 'mission-form-' + mission.id;
+    const textFieldId = 'mission-evidence-text-' + mission.id;
+    const fileFieldId = 'mission-evidence-file-' + mission.id;
+    const consentFieldId = 'mission-evidence-consent-' + mission.id;
+    const hasEvidence =
+        form.data.evidence_file !== null ||
+        form.data.evidence_text.trim().length > 0;
+    const requiresConsent = mission.evidence_required || hasEvidence;
+    const submitDisabled =
+        form.processing ||
+        (mission.evidence_required && !hasEvidence) ||
+        (requiresConsent && !form.data.evidence_consent);
+    const selectedFile = form.data.evidence_file;
+    const selectedFileSize = selectedFile
+        ? selectedFile.size >= 1024 * 1024
+            ? (selectedFile.size / (1024 * 1024)).toLocaleString('fa-IR', {
+                  maximumFractionDigits: 1,
+              }) + ' مگابایت'
+            : Math.max(1, Math.round(selectedFile.size / 1024)).toLocaleString(
+                  'fa-IR',
+              ) + ' کیلوبایت'
+        : '';
+
+    const removeSelectedFile = () => {
+        form.setData('evidence_file', null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+    };
 
     return (
-        <Card className="overflow-hidden border-border/70 transition-shadow hover:shadow-md">
-            <CardContent className="p-5">
-                <div className="flex items-start justify-between gap-4">
+        <Card
+            disableAutoCollapse
+            className={
+                'w-full min-w-0 overflow-hidden border-border/70 transition-[border-color,box-shadow] duration-300 hover:shadow-md ' +
+                (expanded
+                    ? 'lg:col-span-2 border-primary/40 shadow-lg'
+                    : '')
+            }
+        >
+            <CardContent className="p-5 sm:p-6">
+                <div className="flex min-w-0 items-start justify-between gap-4">
                     <div className="flex min-w-0 items-start gap-3">
                         <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                             <Trophy className="size-5" />
                         </span>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                             <h3 className="font-bold">{mission.title}</h3>
-                            <p className="mt-1 text-sm text-muted-foreground">
+                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
                                 {mission.description ||
                                     'جزئیات این مأموریت توسط مدیر اعلام می‌شود.'}
                             </p>
@@ -212,20 +253,23 @@ function MissionCard({ mission }: { mission: Mission }) {
                         <Button
                             size="sm"
                             variant="outline"
+                            aria-expanded={expanded}
+                            aria-controls={formId}
                             onClick={() => setExpanded(!expanded)}
                         >
-                            {expanded ? 'بستن' : 'انجام مأموریت'}
+                            {expanded ? 'بستن فرم' : 'انجام مأموریت'}
                         </Button>
                     )}
                 </div>
                 {mission.review_note && (
-                    <p className="mt-3 rounded-xl bg-rose-500/5 p-3 text-sm text-rose-700">
+                    <p className="mt-3 rounded-xl bg-rose-500/5 p-3 text-sm leading-6 text-rose-700">
                         {mission.review_note}
                     </p>
                 )}
                 {expanded && canSubmit && (
                     <form
-                        className="mt-4 space-y-3 rounded-2xl bg-muted/40 p-4"
+                        id={formId}
+                        className="mt-5 min-w-0 space-y-5 rounded-2xl border border-primary/15 bg-muted/20 p-4 sm:p-6"
                         onSubmit={(event) => {
                             event.preventDefault();
                             form.post(
@@ -237,8 +281,24 @@ function MissionCard({ mission }: { mission: Mission }) {
                             );
                         }}
                     >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <div className="flex items-center gap-2 text-sm font-bold">
+                                    <CheckCircle2 className="size-5 text-primary" />
+                                    ثبت نتیجه مأموریت
+                                </div>
+                                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                                    اطلاعات انجام کار را وارد کنید و مدرک لازم را
+                                    برای بررسی بفرستید.
+                                </p>
+                            </div>
+                            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                                +{number(mission.points_reward)} امتیاز پس از تأیید
+                            </span>
+                        </div>
+
                         {mission.evidence_required && (
-                            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
+                            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
                                 <p className="text-sm font-semibold">
                                     {mission.requirements?.evidence_title ||
                                         'مدرک موردنیاز مأموریت'}
@@ -248,31 +308,36 @@ function MissionCard({ mission }: { mission: Mission }) {
                                         'مدرکی ارسال کنید که انجام این مأموریت را به‌روشنی نشان دهد.'}
                                 </p>
                                 <p className="mt-2 text-xs text-muted-foreground">
-                                    برای اثبات انجام، دست‌کم یکی از روش‌های مجاز
-                                    زیر را ارسال کنید.
-                                </p>
-                                <p className="mt-2 text-xs text-muted-foreground">
                                     روش‌های پذیرفته‌شده:{' '}
                                     {evidenceTypes
                                         .map(
                                             (type) =>
-                                                evidenceTypeLabels[type] ||
-                                                type,
+                                                evidenceTypeLabels[type] || type,
                                         )
                                         .join('، ')}
                                 </p>
                             </div>
                         )}
+
                         {acceptsText && (
-                            <label className="block space-y-1 text-sm">
-                                <span>
-                                    شرح انجام یا نتیجه کار{' '}
-                                    {mission.evidence_required
-                                        ? '(در صورت انتخاب توضیح متنی)'
-                                        : '(اختیاری)'}
-                                </span>
+                            <section className="min-w-0 space-y-2">
+                                <div className="flex flex-wrap items-end justify-between gap-2">
+                                    <label
+                                        htmlFor={textFieldId}
+                                        className="text-sm font-semibold"
+                                    >
+                                        توضیحات انجام مأموریت
+                                        {mission.evidence_required && !acceptsFile
+                                            ? ' (الزامی)'
+                                            : ' (اختیاری)'}
+                                    </label>
+                                    <span className="text-xs tabular-nums text-muted-foreground">
+                                        {number(form.data.evidence_text.length)} / ۵۰۰۰
+                                    </span>
+                                </div>
                                 <textarea
-                                    className="min-h-24 w-full rounded-xl border bg-background p-3"
+                                    id={textFieldId}
+                                    className="min-h-36 w-full resize-y rounded-2xl border border-input bg-background px-4 py-3 text-sm leading-7 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10"
                                     value={form.data.evidence_text}
                                     onChange={(event) =>
                                         form.setData(
@@ -285,55 +350,148 @@ function MissionCard({ mission }: { mission: Mission }) {
                                         mission.evidence_required &&
                                         !acceptsFile
                                     }
-                                    placeholder="بنویسید چه کاری انجام دادید و چه نتیجه‌ای گرفتید."
+                                    placeholder="شرح دهید چه کاری انجام دادید، چه مراحلی طی شد و نتیجه چه بود…"
+                                    aria-describedby={
+                                        form.errors.evidence_text
+                                            ? textFieldId + '-error'
+                                            : undefined
+                                    }
                                 />
-                            </label>
+                                {form.errors.evidence_text && (
+                                    <p
+                                        id={textFieldId + '-error'}
+                                        className="text-sm text-destructive"
+                                    >
+                                        {form.errors.evidence_text}
+                                    </p>
+                                )}
+                            </section>
                         )}
+
                         {acceptsFile && (
-                            <label className="block space-y-1 text-sm">
-                                <span>
-                                    {mission.requirements?.evidence_title ||
-                                        'بارگذاری مدرک'}
-                                    {mission.evidence_required && !acceptsText
-                                        ? ' (الزامی)'
-                                        : ' (اختیاری)'}
-                                </span>
+                            <section className="space-y-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <p className="text-sm font-semibold">
+                                        بارگذاری مدرک
+                                        {mission.evidence_required && !acceptsText
+                                            ? ' (الزامی)'
+                                            : ' (اختیاری)'}
+                                    </p>
+                                    <span className="text-xs text-muted-foreground">
+                                        تصویر، ویدئو یا PDF
+                                    </span>
+                                </div>
                                 <input
+                                    ref={fileInputRef}
+                                    id={fileFieldId}
                                     type="file"
                                     accept={fileAccept}
-                                    required={
-                                        mission.evidence_required &&
-                                        !acceptsText
-                                    }
+                                    className="sr-only"
+                                    tabIndex={-1}
                                     onChange={(event) =>
                                         form.setData(
                                             'evidence_file',
                                             event.target.files?.[0] ?? null,
                                         )
                                     }
+                                    aria-label="انتخاب فایل مدرک"
                                 />
-                                <span className="block text-xs leading-6 text-muted-foreground">
-                                    تصویر و PDF تا ۵ مگابایت؛ ویدئو تا ۲۰
-                                    مگابایت. اطلاعات محرمانه مثل رمز عبور یا
-                                    کدهای یک‌بارمصرف را در تصویر قرار ندهید.
-                                </span>
-                            </label>
+                                {selectedFile ? (
+                                    <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+                                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                            <FileText className="size-6" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-semibold">
+                                                {selectedFile.name}
+                                            </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {selectedFileSize}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={removeSelectedFile}
+                                            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            aria-label="حذف فایل انتخاب‌شده"
+                                        >
+                                            <X className="size-4" />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div
+                                        onDragOver={(event) => {
+                                            event.preventDefault();
+                                            setIsDragging(true);
+                                        }}
+                                        onDragLeave={() => setIsDragging(false)}
+                                        onDrop={(event) => {
+                                            event.preventDefault();
+                                            setIsDragging(false);
+                                            const file = event.dataTransfer.files?.[0];
+                                            if (file) form.setData('evidence_file', file);
+                                        }}
+                                        className={
+                                            'rounded-2xl border-2 border-dashed p-4 transition-colors sm:p-6 ' +
+                                            (isDragging
+                                                ? 'border-primary bg-primary/10'
+                                                : 'border-border bg-background/70 hover:border-primary/50 hover:bg-primary/[0.03]')
+                                        }
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="flex min-h-32 w-full flex-col items-center justify-center gap-3 rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
+                                        >
+                                            <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                                <UploadCloud className="size-7" />
+                                            </span>
+                                            <span className="text-sm font-semibold">
+                                                برای انتخاب فایل کلیک کنید یا آن را اینجا رها کنید
+                                            </span>
+                                            <span className="text-xs leading-6 text-muted-foreground">
+                                                {evidenceTypes
+                                                    .filter((type) => type !== 'text')
+                                                    .map(
+                                                        (type) =>
+                                                            evidenceTypeLabels[type] ||
+                                                            type,
+                                                    )
+                                                    .join('، ')}
+                                                {' · '}
+                                                تصویر و PDF تا ۵ مگابایت، ویدئو تا ۲۰ مگابایت
+                                            </span>
+                                        </button>
+                                    </div>
+                                )}
+                                {form.errors.evidence_file && (
+                                    <p className="text-sm text-destructive">
+                                        {form.errors.evidence_file}
+                                    </p>
+                                )}
+                                <p className="text-xs leading-6 text-muted-foreground">
+                                    اطلاعات محرمانه مثل رمز عبور یا کدهای یک‌بارمصرف را در فایل قرار ندهید.
+                                </p>
+                            </section>
                         )}
+
                         {mission.evidence_required && (
-                            <p className="text-xs leading-6 text-muted-foreground">
-                                مدرک ارسالی فقط برای بررسی همین مأموریت در فضای
-                                خصوصی نگهداری می‌شود و پس از{' '}
-                                {number(mission.evidence_retention_days)} روز از
-                                زمان بررسی طبق سیاست نگهداری حذف خواهد شد.
+                            <p className="rounded-xl bg-muted/60 p-3 text-xs leading-6 text-muted-foreground">
+                                مدرک ارسالی فقط برای بررسی همین مأموریت در فضای خصوصی نگهداری می‌شود و پس از{' '}
+                                {number(mission.evidence_retention_days)} روز از زمان بررسی، طبق سیاست نگهداری حذف خواهد شد.
                             </p>
                         )}
-                        {(mission.evidence_required ||
-                            form.data.evidence_file !== null ||
-                            form.data.evidence_text.trim().length > 0) && (
-                            <label className="flex items-start gap-2 text-xs leading-6 text-muted-foreground">
+
+                        {requiresConsent && (
+                            <label
+                                htmlFor={consentFieldId}
+                                className="flex cursor-pointer items-start gap-3 rounded-xl border border-border/70 bg-background/70 p-3 text-xs leading-6 text-muted-foreground transition-colors hover:border-primary/30"
+                            >
                                 <input
+                                    id={consentFieldId}
                                     type="checkbox"
                                     required
+                                    className="mt-1 size-4 shrink-0 accent-primary"
                                     checked={form.data.evidence_consent}
                                     onChange={(event) =>
                                         form.setData(
@@ -342,27 +500,53 @@ function MissionCard({ mission }: { mission: Mission }) {
                                         )
                                     }
                                 />
-                                با نگهداری امن توضیح یا فایل ارسالی برای بررسی
-                                این مأموریت و حذف آن طبق دوره اعلام‌شده موافقم.
+                                <span>
+                                    با نگهداری امن توضیح یا فایل ارسالی برای بررسی این مأموریت و حذف آن طبق دوره اعلام‌شده موافقم.
+                                </span>
                             </label>
                         )}
-                        {Object.entries(form.errors).map(([key, error]) => (
-                            <p key={key} className="text-sm text-destructive">
-                                {error}
+
+                        {Object.entries(form.errors)
+                            .filter(
+                                ([key]) =>
+                                    !['evidence_text', 'evidence_file'].includes(key),
+                            )
+                            .map(([key, error]) => (
+                                <p key={key} className="text-sm text-destructive">
+                                    {error}
+                                </p>
+                            ))}
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+                            <p className="text-xs text-muted-foreground">
+                                {mission.evidence_required
+                                    ? 'برای ارسال، توضیح یا فایل مدرک و تأیید سیاست نگهداری لازم است.'
+                                    : 'ثبت توضیح یا فایل اختیاری است.'}
                             </p>
-                        ))}
-                        <Button type="submit" disabled={form.processing}>
-                            {form.processing
-                                ? 'در حال ارسال…'
-                                : 'ارسال برای بررسی'}
-                        </Button>
+                            <Button
+                                type="submit"
+                                className="min-w-40"
+                                disabled={submitDisabled}
+                            >
+                                {form.processing ? (
+                                    <>
+                                        <LoaderCircle className="size-4 animate-spin" />
+                                        در حال ارسال…
+                                    </>
+                                ) : (
+                                    <>
+                                        <CheckCircle2 className="size-4" />
+                                        ارسال برای بررسی
+                                    </>
+                                )}
+                            </Button>
+                        </div>
                     </form>
                 )}
             </CardContent>
         </Card>
     );
 }
-
 function RewardCard({ reward, balance }: { reward: Reward; balance: number }) {
     const [confirm, setConfirm] = useState(false);
     const form = useForm({ idempotency_key: reward.idempotency_key });
@@ -445,9 +629,7 @@ export default function MissionsIndex({
     missionHistory,
 }: Props) {
     return (
-        <AppLayout
-            breadcrumbs={[{ title: 'مأموریت‌ها و پاداش‌ها', href: '/missions' }]}
-        >
+        <>
             <Head title="مأموریت‌ها و پاداش‌ها" />
             <main
                 className="mx-auto w-full max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8"
@@ -737,6 +919,6 @@ export default function MissionsIndex({
                     </Card>
                 </section>
             </main>
-        </AppLayout>
+        </>
     );
 }

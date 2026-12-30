@@ -278,3 +278,42 @@ void test('admin campaign search state follows navigation and a one-time mission
     );
     assert.ok(page.includes("per_user_limit: '1'"));
 });
+
+
+void test('mission submission cards do not create a second disclosure around their interactive form', () => {
+    const card = read('resources/js/components/ui/card.tsx');
+    const businessCard = read(
+        'resources/js/components/workspaces/core/BusinessTaskCard.tsx',
+    );
+    const page = read('resources/js/pages/missions/index.tsx');
+
+    assert.ok(card.includes('disableAutoCollapse?: boolean'));
+    assert.ok(businessCard.includes('if (disableAutoCollapse || (!forceCollapsible && !hasNativeForm(children)))'));
+    assert.match(page, /<Card\s+disableAutoCollapse/);
+    assert.ok(page.includes('aria-controls={formId}'));
+    assert.ok(page.includes('id={formId}'));
+    assert.ok(page.includes('form.post('));
+});
+
+void test('mission evidence form provides a usable text editor and accessible file dropzone', () => {
+    const page = read('resources/js/pages/missions/index.tsx');
+
+    assert.ok(page.includes('min-h-36 w-full resize-y'));
+    assert.ok(page.includes('form.data.evidence_text.length'));
+    assert.ok(page.includes('useRef<HTMLInputElement>(null)'));
+    assert.ok(page.includes('UploadCloud'));
+    assert.ok(page.includes('onDragOver={(event) =>'));
+    assert.ok(page.includes('onDrop={(event) =>'));
+    assert.ok(page.includes('حذف فایل انتخاب‌شده'));
+    assert.ok(page.includes('selectedFile.name'));
+    assert.ok(page.includes('submitDisabled'));
+});
+
+void test('missions page uses the single persistent application shell instead of nesting a second sidebar', () => {
+    const page = read('resources/js/pages/missions/index.tsx');
+    const app = read('resources/js/app.tsx');
+
+    assert.ok(!page.includes("import AppLayout from '@/layouts/app-layout'"));
+    assert.ok(!page.includes('<AppLayout'));
+    assert.ok(app.includes('return [AppLayout, AssistantShell];'));
+});

@@ -12569,6 +12569,57 @@ NaN
 - Next: inspect post-merge workflow results; perform local WAMP browser acceptance for pinned operations, permission/workspace filtering, de-duplication and navigation loading feedback; classify and route unrelated finance/inventory test failures to their owners.
 
 
+## Missions evidence form and single-sidebar UX — 2026-12-30
+
+- Feature branch: `feature/missions-evidence-form-ux-2026-12-30`.
+- Branch base at creation: `23909dc0819917e3171b2b41f6a1f9ba4126468b` (`development` at the time). `development` later advanced independently to `fb65ca39eddf754dffad4951d70f19973e8f3b9a`; no integration/rebase was performed.
+- Implementation commit: `7452ebeb73a65d420a0028a0a0422c317795676a`.
+- Fixed the nested Card/BusinessTaskCard auto-disclosure which had wrapped the conditionally rendered mission form in a second closed disclosure, leaving inputs inaccessible.
+- Mission form now uses an expanded, full-width card, an accessible drag/drop file picker with a selected-file summary/removal affordance, and a taller resizable text area with character count and clear validation/consent states.
+- Removed the missions page's redundant nested `AppLayout`; the global persistent application layout remains responsible for the single primary sidebar.
+- Changed: `resources/js/components/ui/card.tsx`, `resources/js/components/workspaces/core/BusinessTaskCard.tsx`, `resources/js/pages/missions/index.tsx`, `tests/Frontend/PlatformMissions/contract.test.mjs`.
+- Scoped checkpoint: `docs/MISSIONS_EVIDENCE_FORM_CHECKPOINT.md`.
+- Exact-head Security Audit run `52804475088` and Operations MySQL run `52804475048` were in progress; repository Tests run `52804475111` was queued at checkpoint creation. No green result claimed.
+- TypeScript/build/browser/WAMP acceptance remain pending until exact-head validation is observed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR or merge.
+
+
+### Missions UX — test matcher follow-up (2026-12-30)
+
+- Test-only correction commit: `d91b0fe01f6a83c69b3c73324890c278f0feca5b`; source behavior from implementation commit `7452ebeb73a65d420a0028a0a0422c317795676a` is unchanged.
+- Fixed the contract test's JSX multiline matching and changed AppLayout absence checks to direct string assertions.
+- Exact-head CI for `d91b0fe01f6a83c69b3c73324890c278f0feca5b`: Tests run `52804705275` pending, Operations MySQL `52804705294` queued, Security Audit `52804705260` in progress at checkpoint update. No exact-head green result claimed.
+- Previous application-head Security Audit run `52804475088` succeeded; final exact-head audit and test/build conclusions remain pending.
+
+
+
+### Missions UX — latest validation snapshot
+
+- Feature branch documentation HEAD before this snapshot: `a8be946054818ec4acd629182be55c2083462b09`.
+- Latest application change: `7452ebeb73a65d420a0028a0a0422c317795676a`; latest contract-test correction: `d91b0fe01f6a83c69b3c73324890c278f0feca5b`.
+- Exact-head Security Audit for `d91b0fe01f6a83c69b3c73324890c278f0feca5b`: **success**, run `52804705260`.
+- Exact-head repository Tests run `52804705275`: pending (no test/build result available yet).
+- Exact-head Operations MySQL run `52804705294`: in progress (migrations/test/rollback stages not yet completed).
+- Browser/WAMP verification remains outstanding.
+- Current `development` observed: `fb65ca39eddf754dffad4951d70f19973e8f3b9a`; its only commit after feature-base creation was outside the changed files in this workstream. No branch synchronization or integration was attempted.
+- Current `main` observed: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- No PR opened and no merge performed.
+
+
+## Missions evidence form UX — merged into development (2026-12-30)
+
+- PR #192: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/192 — merged successfully.
+- Source branch: `feature/missions-evidence-form-ux-2026-12-30`; synchronized feature head before merge: `d506a4c95ccb9863908304d649763b1ed1d24af4`.
+- Destination pre-merge HEAD: `7a9866ce1782c1b87c95cca8a73228bb20432853`.
+- Merge commit: `04cc3316829d38599b82ed43fdda6935c2aa720e`; development HEAD verified at this merge commit.
+- Before PR merge, latest unrelated development commits were preserved using a normal two-parent sync merge on the feature branch; no rebase or force update was used. PR diff remained scoped to six mission/checkpoint files.
+- Integrated: prevent nested auto-disclosure from blocking mission form inputs; full-width expanded mission card; accessible file-picker/drag-drop, selected-file summary/removal, expanded resizable text entry and character count; remove nested AppLayout so the global shell renders one sidebar; add frontend contracts.
+- Integrated files: `resources/js/components/ui/card.tsx`, `resources/js/components/workspaces/core/BusinessTaskCard.tsx`, `resources/js/pages/missions/index.tsx`, `tests/Frontend/PlatformMissions/contract.test.mjs`, `docs/MISSIONS_EVIDENCE_FORM_CHECKPOINT.md`, and this root checkpoint.
+- Exact application/test commit `d91b0fe01f6a83c69b3c73324890c278f0feca5b` Security Audit succeeded (run `52804705260`). Full Tests and Operations MySQL runs for that revision did not complete before branch synchronization; no full-suite pass is claimed.
+- Exact merge-commit CI runs at recording time: Tests `52806170939` pending; Operations MySQL `52806170960` pending; Development Frontend Format `52806170878` in progress and `52806170909` pending; Security Audit `52806170876` queued; UX 131-page browser acceptance `52806170899` pending. No result is inferred from queued/in-progress runs.
+- Manual WAMP/browser acceptance remains outstanding.
+- `main` verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- No subsequent merge or change to `main` was made.
+
 ## Announcements inbox card stability — 2026-12-30
 
 - Feature branch: `feature/announcements-filter-card-stability`, created from `development` HEAD `27571283c722c3f772bd6a4264f29f52534d015d`; no merge or PR.

@@ -15,6 +15,7 @@ const baseCardClassName =
 type BusinessTaskCardProps = ComponentProps<'div'> & {
     defaultOpen?: boolean;
     forceCollapsible?: boolean;
+    disableAutoCollapse?: boolean;
     forceOpen?: boolean;
     icon?: ReactNode;
     meta?: ReactNode;
@@ -159,6 +160,7 @@ export default function BusinessTaskCard({
     className,
     defaultOpen = false,
     forceCollapsible = false,
+    disableAutoCollapse = false,
     forceOpen = false,
     icon,
     meta,
@@ -169,7 +171,7 @@ export default function BusinessTaskCard({
 }: BusinessTaskCardProps) {
     const nodes = Children.toArray(children);
 
-    if (!forceCollapsible && !hasNativeForm(children)) {
+    if (disableAutoCollapse || (!forceCollapsible && !hasNativeForm(children))) {
         return (
             <div
                 data-slot="card"
