@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, BriefcaseBusiness, ShieldCheck } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, BriefcaseBusiness, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -1159,36 +1160,37 @@ export default function ProjectShow() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header
-                    data-lenya-tour-target="project-overview"
-                    className="space-y-2"
-                >
-                    <Link
-                        href={base}
-                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به فهرست پروژه‌ها
-                    </Link>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <BriefcaseBusiness className="size-6 text-primary" />
-                        <h1 className="text-2xl font-bold">{project.title}</h1>
-                        <Badge variant="outline">{project.code}</Badge>
-                        {props.schedule.is_delayed && (
-                            <Badge variant="destructive">دارای تأخیر</Badge>
-                        )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        {project.location ?? 'محل پروژه ثبت نشده'} ·{' '}
-                        {project.starts_on
-                            ? formatPersianDate(project.starts_on)
-                            : 'شروع نامشخص'}{' '}
-                        تا{' '}
-                        {project.ends_on
-                            ? formatPersianDate(project.ends_on)
-                            : 'پایان نامشخص'}
-                    </p>
-                </header>
+                <PageContextHeader
+                                    title={<>{project.title}</>}
+                                    description={<>{project.location ?? 'محل پروژه ثبت نشده'} ·{' '}
+                                        {project.starts_on
+                                            ? formatPersianDate(project.starts_on)
+                                            : 'شروع نامشخص'}{' '}
+                                        تا{' '}
+                                        {project.ends_on
+                                            ? formatPersianDate(project.ends_on)
+                                            : 'پایان نامشخص'}</>}
+                                    backAction={<>
+                <Link
+                                        href={base}
+                                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                                    >
+                                        <ArrowRight className="size-4" />
+                                        بازگشت به فهرست پروژه‌ها
+                                    </Link>
+                </>}
+                                    dataTourTarget="project-overview"
+                                    actions={<>
+                <div className="flex flex-wrap items-center gap-2">
+                                        <BriefcaseBusiness className="size-6 text-primary" />
+                                        
+                                        <Badge variant="outline">{project.code}</Badge>
+                                        {props.schedule.is_delayed && (
+                                            <Badge variant="destructive">دارای تأخیر</Badge>
+                                        )}
+                                    </div>
+                </>}
+                                ></PageContextHeader>
                 {props.flash?.success && (
                     <p
                         role="status"
