@@ -1,6 +1,7 @@
 import {
     useEffect,
     useId,
+    useMemo,
     useState,
     type ChangeEvent,
     type DragEvent,
@@ -85,9 +86,11 @@ export default function MediaUploadZone({
     const [dragging, setDragging] = useState(false);
     const [localError, setLocalError] = useState<string | null>(null);
     const [previews, setPreviews] = useState<PreviewItem[]>([]);
+    const fileSelectionKey = files.map(fileSignature).join('|');
+    const stableFiles = useMemo(() => files, [fileSelectionKey]);
 
     useEffect(() => {
-        const nextPreviews = files
+        const nextPreviews = stableFiles
             .filter((file) => file.type.startsWith('image/'))
             .map((file) => ({ file, url: URL.createObjectURL(file) }));
 
@@ -96,7 +99,7 @@ export default function MediaUploadZone({
         return () => {
             nextPreviews.forEach(({ url }) => URL.revokeObjectURL(url));
         };
-    }, [files]);
+    }, [stableFiles]);
 
     function addFiles(incoming: File[]) {
         if (disabled || uploading || incoming.length === 0) return;
