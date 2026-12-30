@@ -1680,30 +1680,9 @@ final class WorkspaceIndustryWorkflowService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! in_array($lockedStop->status, ['partially_delivered', 'delivered'], true)) {
-                throw ValidationException::withMessages([
-                    'status' => 'دریافت در محل فقط پس از ثبت تحویل جزئی یا کامل مجاز است.',
-                ]);
-            }
-
             if ($lockedStop->linked_sales_order_id === null) {
                 throw ValidationException::withMessages([
                     'order' => 'توقف تحویل به سفارش فروش نهایی‌شده متصل نیست.',
-                ]);
-            }
-
-            $deliveredLinesExist = DB::table('industry_delivery_stop_lines')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('branch_id', $lockedBranch->getKey())
-                ->where('delivery_stop_id', $lockedStop->getKey())
-                ->where('sales_order_id', (int) $lockedStop->linked_sales_order_id)
-                ->where('quantity_delivered', '>', 0)
-                ->exists();
-
-            if (! $deliveredLinesExist) {
-                throw ValidationException::withMessages([
-                    'items' => 'پیش از دریافت وجه، مقدار واقعی اقلام تحویل را ثبت کنید.',
                 ]);
             }
 
@@ -1728,6 +1707,107 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای دریافت در محل معتبر نیست.',
+                ]);
+            }
+
+            $amount = Decimal::add((string) ($data['amount'] ?? ''), '0');
+            $accountId = (int) ($data['financial_account_id'] ?? 0);
+            $exchangeRate = filled($data['exchange_rate'] ?? null)
+                ? Decimal::add((string) $data['exchange_rate'], '0')
+                : null;
+            $note = trim((string) ($data['note'] ?? ''));
+            $eventKey = 'distribution-stop-collection-'.hash('sha256', $idempotencyKey);
+
+            // Replay before checking the live receivable status: a successful
+            // first payment may have changed the receivable to "paid".
+            $existingEvent = IndustryWorkflowEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $eventKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingEvent) {
+                $eventPayload = is_array($existingEvent->payload) ? $existingEvent->payload : [];
+                $existingReceivableId = filter_var(
+                    $eventPayload['receivable_id'] ?? null,
+                    FILTER_VALIDATE_INT,
+                );
+                $existingPaymentId = filter_var(
+                    $eventPayload['payment_id'] ?? null,
+                    FILTER_VALIDATE_INT,
+                );
+
+                if (
+                    $existingReceivableId === false
+                    || $existingReceivableId < 1
+                    || $existingPaymentId === false
+                    || $existingPaymentId < 1
+                    || (int) ($eventPayload['sales_order_id'] ?? 0) !== (int) $order->id
+                ) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'سابقه دریافت با شناسه درخواستی معتبر نیست؛ برای جلوگیری از ثبت تکراری عملیات متوقف شد.',
+                    ]);
+                }
+
+                $existingReceivableExists = DB::table('financial_receivables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('sale_order_id', (int) $order->id)
+                    ->where('id', $existingReceivableId)
+                    ->exists();
+
+                if (! $existingReceivableExists) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'سند دریافتنی ثبت‌شده دیگر به همان سفارش و شعبه تعلق ندارد.',
+                    ]);
+                }
+
+                $replayPayloadHash = $this->canonicalPayloadHash([
+                    'stop_id' => (int) $lockedStop->getKey(),
+                    'sales_order_id' => (int) $order->id,
+                    'receivable_id' => $existingReceivableId,
+                    'amount' => $amount,
+                    'financial_account_id' => $accountId,
+                    'exchange_rate' => $exchangeRate,
+                    'note' => $note,
+                ]);
+
+                if (! hash_equals((string) $existingEvent->payload_hash, $replayPayloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return $existingPaymentId;
+            }
+
+            if (! in_array($lockedStop->status, ['partially_delivered', 'delivered'], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'دریافت در محل فقط پس از ثبت تحویل جزئی یا کامل مجاز است.',
+                ]);
+            }
+
+            $deliveredLinesExist = DB::table('industry_delivery_stop_lines')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('delivery_stop_id', $lockedStop->getKey())
+                ->where('sales_order_id', (int) $order->id)
+                ->where('quantity_delivered', '>', 0)
+                ->exists();
+
+            if (! $deliveredLinesExist) {
+                throw ValidationException::withMessages([
+                    'items' => 'پیش از دریافت وجه، مقدار واقعی اقلام تحویل را ثبت کنید.',
+                ]);
+            }
+
             $receivable = DB::table('financial_receivables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -1743,20 +1823,6 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
-            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
-            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $idempotencyKey) !== 1) {
-                throw ValidationException::withMessages([
-                    'idempotency_key' => 'شناسه یکتای دریافت در محل معتبر نیست.',
-                ]);
-            }
-
-            $amount = Decimal::add((string) ($data['amount'] ?? ''), '0');
-            $accountId = (int) ($data['financial_account_id'] ?? 0);
-            $exchangeRate = filled($data['exchange_rate'] ?? null)
-                ? Decimal::add((string) $data['exchange_rate'], '0')
-                : null;
-            $note = trim((string) ($data['note'] ?? ''));
-            $eventKey = 'distribution-stop-collection-'.hash('sha256', $idempotencyKey);
             $payloadHash = $this->canonicalPayloadHash([
                 'stop_id' => (int) $lockedStop->getKey(),
                 'sales_order_id' => (int) $order->id,
@@ -1766,23 +1832,6 @@ final class WorkspaceIndustryWorkflowService
                 'exchange_rate' => $exchangeRate,
                 'note' => $note,
             ]);
-
-            $existingEvent = IndustryWorkflowEvent::query()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('idempotency_key', $eventKey)
-                ->lockForUpdate()
-                ->first();
-
-            if ($existingEvent) {
-                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
-                    throw ValidationException::withMessages([
-                        'idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.',
-                    ]);
-                }
-
-                return (int) ($existingEvent->payload['payment_id'] ?? 0);
-            }
 
             // FinancialDocumentService performs an authoritative branch,
             // account, currency, balance and idempotency check before posting.

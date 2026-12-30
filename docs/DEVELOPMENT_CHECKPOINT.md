@@ -4430,3 +4430,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - This is test and acceptance documentation only; production query behavior is unchanged from `64ea29951f9ad880a8cccfe6c73c4bb1e0931280`.
 - Exact-head CI for parent `4d6031af907d405956b8902300584663ab0035af` is being re-run after the prior fixture-count correction; new assertions require another exact-head run. No test result is claimed here.
 - Governance: `feature/lenya-industry-pack-platform` only; no protected branch changes; no merge, rebase or force-push. PR #174 remains open/Draft/unmerged.
+
+
+## Distribution delivered-stop collection idempotency and SMS template support — 2026-12-30
+
+- Hardened `collectDistributionStopPayment()`: a successful collection replay is now resolved after tenant/Workspace/branch, Store visibility, finance permission, stop and posted-order validation, but before checking the receivable's current open/partially-paid status. This allows an exact retry after the first payment has changed the receivable to `paid`.
+- Replay integrity checks the immutable Industry Workflow event payload, payment/receivable/order identifiers, same-branch/same-order receivable relation and canonical payload hash. Conflicting payloads fail closed; the service returns the original payment ID and does not issue another payment or journal.
+- Added Feature regression `test_distribution_stop_payment_replay_is_idempotent_after_receivable_is_fully_paid` for full settlement, exact retry, conflicting retry, single payment/event/journal and SMS/Webhook event allowlists. This test is authored but intentionally not executed in the development-first stage.
+- Added `distribution.delivery_stop.updated` to `SmsService::EVENT_KEYS`, aligning transactional SMS template management with the existing Webhook event allowlist. SMS still requires enabled Workspace transactional settings, active consent and an active matching template; Webhooks require an active configured endpoint.
+- Distribution V1 now records delivered-stop collections through canonical `FinancialDocumentService::receiveReceivable`. It does not create an alternate ledger path, cash-shift session or printed receipt-number allocation. Those latter integrations remain open pending approved operational/device contracts.
+- Updated the Distribution roadmap task, Feature Gap Matrix and Acceptance Matrix.
+- No tests, Static checks, CI workflows or security audits were run in this development-first stage. No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
+- Governance: `feature/lenya-industry-pack-platform` only; no protected branch changes; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.

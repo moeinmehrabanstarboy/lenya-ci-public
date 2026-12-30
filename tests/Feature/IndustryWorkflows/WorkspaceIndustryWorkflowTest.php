@@ -10,6 +10,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
+use App\Services\Integrations\WebhookService;
+use App\Services\Integrations\SmsService;
 use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -1998,6 +2000,246 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertFalse(collect($financeOnlyStopRow['details'])->contains(
             static fn (array $detail): bool => $detail['key'] === 'order_reference',
         ));
+    }
+
+    public function test_distribution_stop_payment_replay_is_idempotent_after_receivable_is_fully_paid(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $orderNumber = 'ORDER-DISTRIBUTION-COLLECTION-REPLAY-001';
+        $orderId = $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, $orderNumber);
+        DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderId)
+            ->update(['total_amount' => '1000.0000']);
+
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => null,
+            'sku' => 'DIST-COLLECTION-REPLAY-001',
+            'name' => 'کالای قابل وصول در مقصد',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'unit_id' => null,
+            'track_inventory' => true,
+            'tracking_mode' => 'none',
+            'requires_expiry_date' => false,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $orderItemId = (int) DB::table('operations_sales_order_items')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_order_id' => $orderId,
+            'product_id' => $productId,
+            'quantity' => '1.0000',
+            'unit_price' => '1000.0000',
+            'returned_quantity' => '0.0000',
+            'entered_quantity' => '1.0000',
+            'entered_unit_id' => null,
+            'unit_conversion_factor' => '1.0000000000',
+            'entered_unit_price' => '1000.0000',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $receivableJournalId = (int) DB::table('ledger_entries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'journal',
+            'amount' => '1000.0000',
+            'currency' => 'EUR',
+            'description' => 'سند دریافتنی سفارش تحویل در مقصد',
+            'occurred_at' => now(),
+            'created_by' => $owner->getKey(),
+            'reversal_of_id' => null,
+            'idempotency_key' => 'distribution-collection-replay-opening-0001',
+            'idempotency_hash' => hash('sha256', 'distribution-collection-replay-opening'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $receivableId = (int) DB::table('financial_receivables')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'customer_party_id' => null,
+            'sale_order_id' => $orderId,
+            'journal_entry_id' => $receivableJournalId,
+            'document_number' => 'AR-DIST-REPLAY-001',
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(30)->toDateString(),
+            'currency' => 'EUR',
+            'exchange_rate' => '1.0000',
+            'total_amount' => '1000.0000',
+            'base_total' => '1000.0000',
+            'received_amount' => '0.0000',
+            'status' => 'open',
+            'idempotency_key' => 'distribution-collection-replay-receivable-0001',
+            'payload_hash' => hash('sha256', 'distribution-collection-replay-receivable'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $financialAccountId = (int) DB::table('financial_accounts')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'name' => 'صندوق تحویل شعبه',
+            'type' => 'cash',
+            'currency' => 'EUR',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال وصول در مقصد',
+            'idempotency_key' => 'industry-distribution-collection-replay-run-0001',
+            'details' => [
+                'route_name' => 'مسیر وصول',
+                'driver_name' => 'راننده شعبه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 1,
+            ],
+        ]);
+        $stop = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف سفارش قابل وصول',
+            'idempotency_key' => 'industry-distribution-collection-replay-stop-0001',
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'CUSTOMER-DIST-COLLECTION-001',
+                'order_reference' => $orderNumber,
+            ],
+        ]);
+        $plannedRun = $service->transition(
+            $workspace,
+            $branch,
+            $run,
+            $owner,
+            'planned',
+            1,
+            'industry-distribution-collection-replay-planned-0001',
+        );
+        $service->transition(
+            $workspace,
+            $branch,
+            $plannedRun,
+            $owner,
+            'dispatched',
+            2,
+            'industry-distribution-collection-replay-dispatched-0001',
+        );
+        $arrivedStop = $service->transition(
+            $workspace,
+            $branch,
+            $stop,
+            $owner,
+            'arrived',
+            1,
+            'industry-distribution-collection-replay-arrived-0001',
+        );
+        $service->updateDistributionDeliveryLines($workspace, $branch, $arrivedStop, $owner, [
+            'revision' => 2,
+            'idempotency_key' => 'industry-distribution-collection-replay-lines-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity_delivered' => '1.0000',
+            ]],
+        ]);
+        $partiallyDeliveredStop = $service->transition(
+            $workspace,
+            $branch,
+            $arrivedStop,
+            $owner,
+            'partially_delivered',
+            3,
+            'industry-distribution-collection-replay-partial-0001',
+        );
+
+        $beforeReceipts = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivableId)
+            ->count();
+        $paymentPayload = [
+            'amount' => '1000.0000',
+            'financial_account_id' => $financialAccountId,
+            'exchange_rate' => '1.0000',
+            'note' => 'وصول کامل در مقصد',
+            'idempotency_key' => 'distribution-stop-payment-replay-fully-paid-0001',
+        ];
+
+        $paymentId = $service->collectDistributionStopPayment(
+            $workspace,
+            $branch,
+            $partiallyDeliveredStop,
+            $owner,
+            $paymentPayload,
+        );
+        $this->assertGreaterThan(0, $paymentId);
+        $this->assertDatabaseHas('financial_receivables', [
+            'id' => $receivableId,
+            'received_amount' => '1000.0000',
+            'status' => 'paid',
+        ]);
+
+        $eventCount = IndustryWorkflowEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('item_id', $partiallyDeliveredStop->getKey())
+            ->where('event_type', 'payment_collected')
+            ->count();
+        $ledgerCount = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $replayedPaymentId = $service->collectDistributionStopPayment(
+            $workspace,
+            $branch,
+            $partiallyDeliveredStop,
+            $owner,
+            $paymentPayload,
+        );
+        $this->assertSame($paymentId, $replayedPaymentId);
+
+        try {
+            $service->collectDistributionStopPayment(
+                $workspace,
+                $branch,
+                $partiallyDeliveredStop,
+                $owner,
+                [...$paymentPayload, 'amount' => '999.0000'],
+            );
+            $this->fail('A conflicting payment payload must not reuse a completed collection idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame($beforeReceipts + 1, DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivableId)
+            ->count());
+        $this->assertSame($eventCount, IndustryWorkflowEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('item_id', $partiallyDeliveredStop->getKey())
+            ->where('event_type', 'payment_collected')
+            ->count());
+        $this->assertSame($ledgerCount, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertContains('distribution.delivery_stop.updated', SmsService::EVENT_KEYS);
+        $this->assertContains('distribution.delivery_stop.updated', WebhookService::EVENTS);
     }
 
     public function test_distribution_run_manifest_accepts_only_its_posted_branch_orders_before_dispatch(): void
