@@ -25,6 +25,10 @@ const liquidGlassComponents = readFileSync(
     fromRoot('../../../resources/css/liquid-glass-components.css'),
     'utf8',
 );
+const liquidGlassShell = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-shell.css'),
+    'utf8',
+);
 const appUiSystem = readFileSync(
     fromRoot('../../../resources/css/app-ui-system.css'),
     'utf8',
@@ -719,4 +723,28 @@ void test('shared controls, overlays and portal surfaces use role-specific Liqui
     assert.match(liquidGlassComponents, /safe-area-inset-bottom/);
     assert.match(liquidGlassComponents, /prefers-reduced-motion:\s*reduce/);
     assert.match(liquidGlassComponents, /backdrop-filter:\s*blur\(var\(--lenya-glass-blur-floating\)\)/);
+});
+
+
+void test('authenticated navigation, workspace rail and mobile dock use spatial glass layers', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-shell\.css';/);
+    for (const selector of [
+        '.lenya-app-nav',
+        '.lenya-app-nav-context-inner--page',
+        '.lenya-workspace-sidebar',
+        '.lenya-workspace-context',
+        '.lenya-workspace-nav-item.is-active',
+        '.lenya-command-sheet',
+        '.lenya-command-hero',
+        '.lenya-command-card',
+        '.lenya-notification-menu',
+        '.lenya-mobile-dock',
+        '.lenya-mobile-dock-item.is-active',
+    ]) {
+        assert.ok(liquidGlassShell.includes(selector), `Missing shell glass selector: ${selector}`);
+    }
+    assert.match(liquidGlassShell, /safe-area-inset-left/);
+    assert.match(liquidGlassShell, /safe-area-inset-right/);
+    assert.match(liquidGlassShell, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassShell, /@supports not/);
 });
