@@ -17,8 +17,7 @@ class DeclineWorkspaceInvitation
     public function __construct(
         private readonly RecordAuditEvent $auditEvents,
         private readonly CurrentTenant $currentTenant,
-    ) {
-    }
+    ) {}
 
     public function execute(string $token, User $user): WorkspaceInvitation
     {

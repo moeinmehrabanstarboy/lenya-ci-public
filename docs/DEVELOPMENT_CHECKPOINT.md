@@ -4264,3 +4264,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - The paired positive/negative tests now cover the explicit persisted-account guard and the narrow workspace.invitation.declined audit exception.
 - This test-only follow-up is on top of 00019355237dfd077f849fbf15aedce0bff8067c; exact-head CI must be checked on the new commit. No local PHP/Composer/Node/MySQL/WAMP/browser tests are available in this session.
 - Governance: work remains on feature/lenya-industry-pack-platform; main remains untouched; PR #174 remains open, Draft, unmerged. No merge, rebase or force-push.
+
+
+## Invitation service Pint format correction — 2026-12-30
+
+- Inspected the failed exact-parent static job for commit 00019355237dfd077f849fbf15aedce0bff8067c. It reported one unary-operator/constructor-style issue in app/Services/Invitations/DeclineWorkspaceInvitation.php: the empty constructor body needed the repository's compact closing form.
+- Corrected the constructor formatting on this commit so the changed-file formatter checks the service file itself. The later ad68fa1 static pass did not re-check this service file because that commit changed only the test and checkpoint files.
+- Security audit and full Industry Validation, including Industry-focused SQLite, MySQL 8.4, migration rollback/reapply, static/frontend contracts, OpenAPI and production build, passed on parent ad68fa17956fe7b65f4de4ed00ac71fc66bfbdcd. The complete Operations MySQL suite remains in progress; the general tests workflow is pending. This correction requires new exact-head CI.
+- Local PHP/Pint/Composer/Node/MySQL/WAMP/browser tests are not available in this session.
+- Governance: latest observed development=0e88c3ab723682bbe15e811815aea1868052836a; main=0339f608ea3055254128e7008210a1311838a14d. Neither branch was changed. PR #174 remains open, Draft, unmerged; branch comparison remains diverged (2,125 ahead / 4,761 behind). No merge, rebase or force-push.
