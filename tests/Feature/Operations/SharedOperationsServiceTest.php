@@ -8020,12 +8020,18 @@ class SharedOperationsServiceTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business('اعتبار تأمین‌کننده مرجوعی خرید');
         DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
         $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-NOTE-01');
         $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-NOTE-WH');
         $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'تأمین‌کننده اعتبار مرجوعی',
             'type' => 'supplier',
+        ]);
+
         // A prior receipt at 6.00 plus this receipt at 4.00 creates a 5.00 WAC.
         $this->receiveValuedStock(
             $owner,
@@ -8035,6 +8041,8 @@ class SharedOperationsServiceTest extends TestCase
             '2.0000',
             '6.0000',
             'supplier-credit-note-wac-seed',
+        );
+
         $purchaseId = $operations->createPurchase($workspace->getKey(), $owner, [
             'party_id' => $supplierId,
             'warehouse_id' => $warehouseId,
@@ -8045,19 +8053,33 @@ class SharedOperationsServiceTest extends TestCase
                 'quantity' => '2.0000',
                 'unit_price' => '4.0000',
             ]],
+        ]);
         $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('purchase_order_id', $purchaseId)
             ->value('id');
+
         $operations->receivePurchase($workspace->getKey(), $purchaseId, $owner, [
             'idempotency_key' => 'supplier-credit-note-receipt-0001',
             'items' => [['order_item_id' => $itemId, 'quantity' => '2.0000']],
+        ]);
+
         $documents = app(FinancialDocumentService::class);
         $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
+            ->value('id');
         $this->assertGreaterThan(0, $payableId);
         $payableJournalId = $documents->postPayable($workspace->getKey(), $payableId, $owner, []);
         $payableEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->whereKey($payableJournalId)
             ->firstOrFail();
+
+        try {
             app(ReverseFinancialTransaction::class)->execute(
                 $workspace,
                 $payableEntry,
@@ -8065,24 +8087,47 @@ class SharedOperationsServiceTest extends TestCase
                 'تلاش برای برگشت عمومی سند اصلی پرداختنی',
             );
             $this->fail('A payable invoice journal must not be reversed without its subledger workflow.');
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
         $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'reversal_of_id' => $payableJournalId,
+        ]);
+
         $eligiblePayables = $operations->pageData($workspace->getKey(), $owner, 'purchasing')['records']['supplierPayables'];
         $this->assertCount(1, $eligiblePayables);
         $this->assertSame($payableId, (int) $eligiblePayables->first()['id']);
+
         $payload = [
             'idempotency_key' => 'supplier-credit-note-return-0001',
             'reason' => 'بازگشت یک قلم به تأمین‌کننده',
             'supplier_credit_note_payable_id' => $payableId,
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ];
+
         $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
+        $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $payload);
+
         $return = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
             ->where('idempotency_key', $payload['idempotency_key'])
+            ->firstOrFail();
         $creditNote = DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('purchase_return_id', $return->id)
+            ->firstOrFail();
         $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('id', $payableId)
+            ->firstOrFail();
+
         $payablesPage = $documents->payablePageData($workspace->getKey(), $owner);
         $payableCard = collect($payablesPage['payables'])->firstWhere('id', $payableId);
         $this->assertNotNull($payableCard);
@@ -8096,6 +8141,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('4.0000', $payableCard['creditNotes'][0]['payableBalanceAfter']);
         $this->assertSame($payload['reason'], $payableCard['creditNotes'][0]['reason']);
         $this->assertSame((int) $creditNote->journal_entry_id, $payableCard['creditNotes'][0]['journalEntryId']);
+
         $this->assertSame($payableJournalId, (int) $payable->journal_entry_id);
         $this->assertSame('4.0000', Decimal::add('0.0000', (string) $creditNote->amount));
         $this->assertSame('4.0000', Decimal::add('0.0000', (string) $creditNote->base_amount));
@@ -8108,12 +8154,19 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $payable->paid_amount));
         $this->assertSame('open', $payable->status);
         $this->assertSame((int) $creditNote->journal_entry_id, (int) $return->ledger_entry_id);
+
         $accountIds = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->whereIn('code', ['1200', '2000', '5200'])
             ->pluck('id', 'code');
         $journalLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('ledger_entry_id', $creditNote->journal_entry_id)
+            ->get()
             ->keyBy('chart_account_id');
+
         $payableLine = $journalLines->get((int) $accountIds['2000']);
         $inventoryLine = $journalLines->get((int) $accountIds['1200']);
         $varianceLine = $journalLines->get((int) $accountIds['5200']);
@@ -8123,20 +8176,40 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('5.0000', Decimal::add('0.0000', (string) $inventoryLine->amount));
         $this->assertSame('debit', $varianceLine->side);
         $this->assertSame('1.0000', Decimal::add('0.0000', (string) $varianceLine->amount));
+
         $this->assertSame(1, DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_return_id', $return->id)
             ->count());
         $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('id', $creditNote->journal_entry_id)
+            ->count());
         $this->assertSame(1, AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'financial.payable.credit_note.issued')
+            ->count());
+
+        try {
             $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, [
                 ...$payload,
                 'supplier_credit_note_payable_id' => $payableId + 999,
+            ]);
             $this->fail('A changed payable selection must not replay an existing return.');
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
         $this->assertSame('4.0000', Decimal::add('0.0000', (string) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
             ->value('total_amount')));
+
         if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
+            try {
                 DB::table('financial_payable_credit_notes')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -8145,29 +8218,69 @@ class SharedOperationsServiceTest extends TestCase
                 $this->fail('A supplier credit note must reject direct database updates.');
             } catch (QueryException) {
                 // Database-level immutability is the expected result.
+            }
+
+            try {
+                DB::table('financial_payable_credit_notes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $creditNote->id)
                     ->delete();
                 $this->fail('A supplier credit note must reject direct database deletes.');
+            } catch (QueryException) {
+                // Database-level immutability is the expected result.
+            }
+        }
+
         $this->assertDatabaseHas('financial_payable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'id' => $creditNote->id,
             'reason' => $payload['reason'],
+        ]);
+
         $creditNoteEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->whereKey((int) $creditNote->journal_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
                 $creditNoteEntry,
+                $owner,
                 'تلاش برای برگشت عمومی سند اعتبار تأمین‌کننده',
+            );
             $this->fail('A supplier credit-note journal must not be reversed outside its specialized payable workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'reversal_of_id' => $creditNote->journal_entry_id,
+        ]);
         $this->assertDatabaseHas('financial_payables', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'id' => $payableId,
             'total_amount' => '4.0000',
             'status' => 'open',
+        ]);
+
         $supplierCreditReversalPayload = [
             'reason' => 'برگشت اعتبار به دلیل اصلاح اشتباه مرجوعی',
             'idempotency_key' => 'supplier-credit-note-reversal-0001',
+        ];
         $supplierCreditReversalId = $documents->reverseSupplierCreditNote(
             (int) $workspace->getKey(),
             $payableId,
             (int) $creditNote->id,
+            $owner,
             $supplierCreditReversalPayload,
+        );
         $this->assertGreaterThan(0, $supplierCreditReversalId);
         $this->assertSame(
             $supplierCreditReversalId,
@@ -8175,19 +8288,43 @@ class SharedOperationsServiceTest extends TestCase
                 (int) $workspace->getKey(),
                 $payableId,
                 (int) $creditNote->id,
+                $owner,
                 $supplierCreditReversalPayload,
             ),
+        );
+        try {
+            $documents->reverseSupplierCreditNote(
+                (int) $workspace->getKey(),
+                $payableId,
+                (int) $creditNote->id,
+                $owner,
                 [...$supplierCreditReversalPayload, 'reason' => 'دلیل متفاوت برای همان کلید'],
+            );
             $this->fail('A supplier credit note reversal idempotency key cannot be reused with changed content.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
         $this->assertDatabaseHas('financial_payable_credit_note_reversals', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'credit_note_id' => $creditNote->id,
             'original_journal_entry_id' => $creditNote->journal_entry_id,
             'reversal_journal_entry_id' => $supplierCreditReversalId,
+        ]);
+
         $originalCreditLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $creditNote->journal_entry_id)
             ->orderBy('line_number')
             ->get();
         $reversedCreditLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('ledger_entry_id', $supplierCreditReversalId)
+            ->orderBy('line_number')
+            ->get()
             ->keyBy('line_number');
         $this->assertCount($originalCreditLines->count(), $reversedCreditLines);
         foreach ($originalCreditLines as $originalLine) {
@@ -8196,14 +8333,24 @@ class SharedOperationsServiceTest extends TestCase
             $this->assertSame(
                 $originalLine->side === 'debit' ? 'credit' : 'debit',
                 $reversalLine->side,
+            );
+            $this->assertSame(
                 Decimal::add('0.0000', (string) $originalLine->amount),
                 Decimal::add('0.0000', (string) $reversalLine->amount),
+            );
             $this->assertSame((int) $originalLine->chart_account_id, (int) $reversalLine->chart_account_id);
+        }
+
         $payableAfterReversal = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->firstOrFail();
         $this->assertSame('8.0000', Decimal::add('0.0000', (string) $payableAfterReversal->total_amount));
         $this->assertSame('8.0000', Decimal::add('0.0000', (string) $payableAfterReversal->base_total));
         $this->assertSame('0.0000', Decimal::add('0.0000', (string) $payableAfterReversal->paid_amount));
         $this->assertSame('open', $payableAfterReversal->status);
+
         $payablesPageAfterReversal = $documents->payablePageData($workspace->getKey(), $owner);
         $payableCardAfterReversal = collect($payablesPageAfterReversal['payables'])->firstWhere('id', $payableId);
         $this->assertNotNull($payableCardAfterReversal);
@@ -8211,26 +8358,49 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame($supplierCreditReversalId, $payableCardAfterReversal['creditNotes'][0]['reversalJournalEntryId']);
         $this->assertNotNull($payableCardAfterReversal['creditNotes'][0]['reversedAt']);
         $this->assertSame($supplierCreditReversalPayload['reason'], $payableCardAfterReversal['creditNotes'][0]['reversalReason']);
+
         $this->assertTrue(AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'financial.payable.credit_note.reversed')
             ->where('subject_type', 'financial_payable_credit_note_reversal')
             ->exists());
+
+        try {
+            $documents->reverseSupplierCreditNote(
+                (int) $workspace->getKey(),
+                $payableId,
+                (int) $creditNote->id,
+                $owner,
                 [
                     'reason' => $supplierCreditReversalPayload['reason'],
                     'idempotency_key' => 'supplier-credit-note-reversal-key-mismatch-0001',
                 ],
+            );
             $this->fail('A supplier credit-note replay must use the original idempotency key even when the payload is identical.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
         // The evidence row may be structurally valid but must never claim
         // that the original journal is the compensating reversal journal.
         $secondReturnPayload = [
             'idempotency_key' => 'supplier-credit-note-second-return-0001',
             'reason' => 'مرجوعی دوم برای آزمون شواهد اعتبار تأمین‌کننده',
+            'supplier_credit_note_payable_id' => $payableId,
             'items' => [['order_item_id' => $itemId, 'quantity' => '0.5000']],
+        ];
         $operations->returnPurchase($workspace->getKey(), $purchaseId, $owner, $secondReturnPayload);
         $secondReturn = DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseId)
             ->where('idempotency_key', $secondReturnPayload['idempotency_key'])
+            ->firstOrFail();
         $secondCreditNote = DB::table('financial_payable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('purchase_return_id', $secondReturn->id)
+            ->firstOrFail();
         $secondReason = 'آزمون رد سند اصلی به‌جای سند برگشت اعتبار';
         $secondReversalKey = 'supplier-credit-corrupt-reversal-0001';
         $secondPayloadHash = hash('sha256', json_encode([
@@ -8241,44 +8411,106 @@ class SharedOperationsServiceTest extends TestCase
             'actor_id' => (int) $owner->getKey(),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
         $secondBranchId = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('id', $warehouseId)
             ->value('branch_id');
         DB::table('financial_payable_credit_note_reversals')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'branch_id' => $secondBranchId,
             'credit_note_id' => $secondCreditNote->id,
             'original_journal_entry_id' => $secondCreditNote->journal_entry_id,
             'reversal_journal_entry_id' => $secondCreditNote->journal_entry_id,
             'idempotency_key' => $secondReversalKey,
             'payload_hash' => $secondPayloadHash,
+            'reason' => $secondReason,
             'created_by' => $owner->getKey(),
             'created_at' => now(),
             'updated_at' => now(),
+        ]);
         $payableTotalBeforeCorruptReplay = (string) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
             ->value('total_amount');
         $ledgerCountBeforeCorruptReplay = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->count();
+        try {
+            $documents->reverseSupplierCreditNote(
+                (int) $workspace->getKey(),
+                $payableId,
                 (int) $secondCreditNote->id,
+                $owner,
                 ['reason' => $secondReason, 'idempotency_key' => $secondReversalKey],
+            );
             $this->fail('A valid FK to the original journal must not pass as supplier credit-note reversal proof.');
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('credit_note_id', $exception->errors());
+        }
         $this->assertSame($ledgerCountBeforeCorruptReplay, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
         $this->assertSame($payableTotalBeforeCorruptReplay, (string) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
             ->value('total_amount'));
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $creditNoteEntry,
+                $owner,
                 'تلاش دوباره برای برگشت عمومی اعتبار تأمین‌کننده',
+            );
             $this->fail('Generic reversal must remain blocked after the specialized supplier credit note reversal.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
         $this->assertDatabaseHas('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'id' => $supplierCreditReversalId,
+            'reversal_of_id' => $creditNote->journal_entry_id,
             'type' => 'reversal',
+        ]);
+
+        if (in_array(DB::getDriverName(), ['sqlite', 'mysql'], true)) {
+            try {
                 DB::table('financial_payable_credit_note_reversals')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
                     ->where('credit_note_id', $creditNote->id)
                     ->update(['reason' => 'تغییر غیرمجاز برگشت اعتبار']);
                 $this->fail('Supplier credit note reversal evidence must reject updates.');
+            } catch (QueryException) {
                 // Reversal evidence is protected by database immutability triggers.
+            }
+
+            try {
+                DB::table('financial_payable_credit_note_reversals')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('credit_note_id', $creditNote->id)
+                    ->delete();
                 $this->fail('Supplier credit note reversal evidence must reject deletes.');
+            } catch (QueryException) {
+                // Reversal evidence is protected by database immutability triggers.
+            }
+        }
+
+        try {
             (require database_path('migrations/2026_12_24_000200_create_financial_payable_credit_note_reversals.php'))->down();
             $this->fail('A migration rollback must retain supplier credit note reversal evidence.');
         } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable accounting history', $exception->getMessage());
+        }
+    }
+
     public function test_purchase_return_supplier_credit_note_allocates_to_the_selected_receipt(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تخصیص اعتبار تأمین‌کننده به رسید منتخب');
