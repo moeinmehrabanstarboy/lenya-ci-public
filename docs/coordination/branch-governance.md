@@ -410,3 +410,11 @@ Keep all implementation on this exact branch. Do not modify `development` or `ma
 - Preserve `feature/page-context-action-dropdowns` as an audit/recovery branch; follow-up work belongs on `development`.
 - The final merge commit SHA and exact CI observations are recorded in `docs/DEVELOPMENT_CHECKPOINT.md` and the workstream checkpoint after the ref update.
 - `main` remains untouched.
+
+
+## Owner-directed page-context action dropdowns — integration completed (2026-12-30)
+
+- PR #202 merged into `development` at merge commit `46602424ef349c7cbbe8d113a126cb8660e1a23c`.
+- Source branch `feature/page-context-action-dropdowns` is preserved at `76267d103ab3c4dae8b19d706f9ee9bf827a71d5` for audit/recovery; it is no longer an active workstream. Follow-up work belongs on `development`.
+- A documentation-only reconciliation was recorded after the merge. Current development HEAD at that checkpoint: `843a3b94bc6545c179e40cda92f4f847b737da37`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.

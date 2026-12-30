@@ -132,3 +132,16 @@ Integrate simplified payroll onboarding, automatic employee and contract identif
 - Exact current-head GitHub Actions: Tests run `52834200976` **pending**; Operations MySQL run `52834200921` **queued**; Security Audit run `52834201063` **queued**. The earlier Security Audit success was on SHA `ae2ad5222e39fcf055449eb5c2525a48d64ac13c`, not the current final HEAD. No current-head pass is claimed.
 - Previous exact-source full-suite workflow on `0f15314dd89f1716d74254e028e1f7330021cdd6` failed only in unrelated Finance tests; logs showed an undefined settlement snapshot variable, an FX-rate revision validation mismatch, and bank reconciliation/cheque failures. These paths are outside this follow-up.
 - No local WAMP/browser manual validation was performed. No PR/merge was opened. `main` is unchanged.
+
+
+## Integration completed — PR #202 (2026-12-30)
+
+- PR https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/202: **closed and merged** into `development`.
+- Source branch remains preserved: `feature/page-context-action-dropdowns` at `76267d103ab3c4dae8b19d706f9ee9bf827a71d5`.
+- Development base before merge: `d0454947999f2801133e11a286a5ca024f7c3325`.
+- Two-parent merge commit: `46602424ef349c7cbbe8d113a126cb8660e1a23c`; first parent was the development base and second parent was the exact feature source HEAD.
+- The PR's only append-conflict was the shared root checkpoint. The merge tree preserved the complete development tree and applied the non-overlapping feature implementation/test files; root and scoped checkpoints were reconciled after the merge.
+- Follow-up formatting commit `843a3b94bc6545c179e40cda92f4f847b737da37` (child of the merge commit) contains Oxfmt-only normalization in the action/navigation source, CSS and focused contract. No behavior change is intended.
+- Latest observed exact-head checks on `843a3b94bc6545c179e40cda92f4f847b737da37`: MySQL and Dependency Vulnerability Audit **in progress**. Do not claim a complete test/security/build pass until final conclusions are available.
+- Local Node/PHP/TypeScript/build and WAMP/browser verification were not run in this GitHub session.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. Preserve the feature source branch as audit/recovery history; follow-up belongs on `development`.

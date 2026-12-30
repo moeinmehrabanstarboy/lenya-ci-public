@@ -13040,3 +13040,18 @@ NaN
 - PR #197 is closed/merged; source feature branch remains preserved. Its remaining one-commit difference from development is a locale-format-only delta; all feature implementation files are present in the merged development history.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - No destructive database reset, force update, rebase, branch deletion or deployment was performed.
+
+
+## Page-context action dropdowns — merged into development (2026-12-30)
+
+- PR [#202](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/202) is **closed and merged** into `development`.
+- Source branch `feature/page-context-action-dropdowns` is preserved at `76267d103ab3c4dae8b19d706f9ee9bf827a71d5`; original task base was `4b2bb3cabc07c18df118756c08ec1d92ac9939c8`.
+- Development base before merge: `d0454947999f2801133e11a286a5ca024f7c3325`.
+- Two-parent merge commit: `46602424ef349c7cbbe8d113a126cb8660e1a23c` (parents: development base and exact feature HEAD).
+- Delivered: accessible hover/click disclosure for shared page-context actions; animated open/close and outside-click/Escape/focus dismissal; ARIA and reduced-motion support; single-row horizontally scrollable controls; sticky navigation preserved; workspace selector moved into primary navbar; duplicate workspace label removed; compact mobile sizing and conditional selector rendering.
+- Changed implementation/test paths: `resources/js/components/page-context-actions-dropdown.tsx`, `resources/js/components/app-top-navigation.tsx`, `resources/css/app-navigation.css`, `tests/Frontend/DesignSystem/page-context-header.test.mjs`. Coordination and scoped checkpoints were also updated. The feature-only active-branch entry in `AGENTS.md` was intentionally not retained because this workstream is now integrated.
+- Post-merge formatting commit `843a3b94bc6545c179e40cda92f4f847b737da37` (parent: merge commit) applies Oxfmt-only changes to the four implementation/test files; it does not alter behavior.
+- Latest checks observed on development HEAD `843a3b94bc6545c179e40cda92f4f847b737da37`: MySQL and Dependency Vulnerability Audit were **in progress**. No passing test/security/build result is claimed from that snapshot. The merge commit's earlier checks also had queued/in-progress items.
+- Local Node/PHP/TypeScript/build or WAMP/manual browser validation was not performed in this GitHub session.
+- Current development HEAD at this checkpoint: `843a3b94bc6545c179e40cda92f4f847b737da37`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No force update, rebase, cherry-pick, branch deletion or deployment was performed.
+- Follow-up implementation belongs on `development`.
