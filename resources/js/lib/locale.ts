@@ -932,6 +932,31 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.pagination': 'صفحه {current} از {last}',
         'branchTransferPage.previous': 'صفحه قبل',
         'branchTransferPage.next': 'صفحه بعد',
+        'branchTransferPage.scan.title': 'افزودن اقلام به انتقال بین شعبه‌ای',
+        'branchTransferPage.scan.entityLabel': 'کالا',
+        'branchTransferPage.scan.addItems': 'افزودن اقلام با اسکن',
+        'branchTransferPage.scan.notice.traceability':
+            'این بارکد داده تکمیلی بچ، سریال یا تاریخ GS1 دارد؛ پیش‌نویس انتقال فعلی آن را ذخیره نمی‌کند و هیچ مقداری اعمال نشد.',
+
+        'branchTransferPage.scan.notice.invalidTraceability':
+            'اسکن GS1 باید شامل GTIN و شناسه بچ یا سریال معتبر باشد؛ هیچ مقداری اعمال نشد.',
+        'branchTransferPage.scan.notice.mixedTraceability':
+            'اسکن عادی و اسکن بچ/سریال برای یک کالا را در یک مرحله ترکیب نکنید؛ ردیف موجود را جداگانه تکمیل کنید.',
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            'یک شماره سریال را دوبار اسکن کرده‌اید؛ هر سریال فقط یک‌بار در انتقال ثبت می‌شود.',
+        'branchTransferPage.scan.notice.traceabilitySelected':
+            'شناسه‌های بچ/سریال به این قلم متصل شدند؛ جمع مقدار قفل شد تا با ردیابی ناسازگار نشود.',
+        'branchTransferPage.scan.kind.lot': 'بچ',
+        'branchTransferPage.scan.kind.serial': 'سریال',
+        'branchTransferPage.scan.notice.empty':
+            'هیچ کالای قابل انتقالی در فضای کاری شناسایی نشد.',
+        'branchTransferPage.scan.notice.added':
+            '{count} قلم به پیش‌نویس انتقال افزوده شد.',
+        'branchTransferPage.scan.notice.merged': '{count} ردیف تجمیع شد.',
+        'branchTransferPage.scan.notice.skipped': '{count} مورد منتقل نشد.',
+        'branchTransferPage.scan.notice.warehouseReminder':
+            'انبار مبدأ و مقصد را برای هر ردیف انتخاب و درخواست را جداگانه ثبت کنید.',
         'branchMembers.pageTitle': 'کارکنان {branch}',
         'branchMembers.backDashboard': 'بازگشت به داشبورد',
         'branchMembers.branchCode': 'شعبه {code}',
@@ -4938,6 +4963,32 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.pagination': 'Page {current} of {last}',
         'branchTransferPage.previous': 'Previous page',
         'branchTransferPage.next': 'Next page',
+        'branchTransferPage.scan.title': 'Add items to inter-branch transfer',
+        'branchTransferPage.scan.entityLabel': 'Product',
+        'branchTransferPage.scan.addItems': 'Add items by scanning',
+        'branchTransferPage.scan.notice.traceability':
+            'This barcode contains supplemental GS1 lot, serial or date data. The current transfer draft cannot store it, so no values were applied.',
+
+        'branchTransferPage.scan.notice.invalidTraceability':
+            'A GS1 scan must include the product GTIN and a valid lot or serial identity. Nothing was applied.',
+        'branchTransferPage.scan.notice.mixedTraceability':
+            'Do not mix ordinary and lot/serial scans for the same product in one batch. Complete the existing row separately.',
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            'The same serial was scanned more than once. Each serial can appear only once in a transfer.',
+        'branchTransferPage.scan.notice.traceabilitySelected':
+            'Scanned lot/serial identities are attached to this item. Its quantity is locked to keep traceability consistent.',
+        'branchTransferPage.scan.kind.lot': 'Lot',
+        'branchTransferPage.scan.kind.serial': 'Serial',
+        'branchTransferPage.scan.notice.empty':
+            'No transferable products were found in this workspace.',
+        'branchTransferPage.scan.notice.added':
+            '{count} item(s) added to the transfer draft.',
+        'branchTransferPage.scan.notice.merged': '{count} row(s) combined.',
+        'branchTransferPage.scan.notice.skipped':
+            '{count} item(s) were not transferred.',
+        'branchTransferPage.scan.notice.warehouseReminder':
+            'Choose a source and destination warehouse for each row, then submit the request separately.',
         'branchMembers.pageTitle': 'Employees — {branch}',
         'branchMembers.backDashboard': 'Back to dashboard',
         'branchMembers.branchCode': 'Branch {code}',
@@ -9016,6 +9067,30 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.pagination': '第 {current} / {last} 页',
         'branchTransferPage.previous': '上一页',
         'branchTransferPage.next': '下一页',
+        'branchTransferPage.scan.title': '向分支间调拨添加商品',
+        'branchTransferPage.scan.entityLabel': '商品',
+        'branchTransferPage.scan.addItems': '扫码添加商品',
+        'branchTransferPage.scan.notice.traceability':
+            '此条码包含批次、序列号或日期等 GS1 补充数据。当前调拨草稿无法保存这些信息，因此未应用任何数据。',
+
+        'branchTransferPage.scan.notice.invalidTraceability':
+            'GS1 扫描必须包含商品 GTIN 以及有效的批次或序列号；未应用任何数据。',
+        'branchTransferPage.scan.notice.mixedTraceability':
+            '同一批次中不要混合扫描同一商品的普通条码与批次/序列号条码。请单独完成现有行。',
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            '同一序列号被重复扫描。一个调拨中每个序列号只能出现一次。',
+        'branchTransferPage.scan.notice.traceabilitySelected':
+            '已将扫描的批次/序列号绑定到此商品；数量已锁定以保持追溯一致。',
+        'branchTransferPage.scan.kind.lot': '批次',
+        'branchTransferPage.scan.kind.serial': '序列号',
+        'branchTransferPage.scan.notice.empty': '未找到可调拨的商品。',
+        'branchTransferPage.scan.notice.added':
+            '已向调拨草稿添加 {count} 件商品。',
+        'branchTransferPage.scan.notice.merged': '已合并 {count} 行。',
+        'branchTransferPage.scan.notice.skipped': '有 {count} 项未被调拨。',
+        'branchTransferPage.scan.notice.warehouseReminder':
+            '请为每一行选择发出和接收仓库，然后单独提交申请。',
         'branchMembers.pageTitle': '员工 — {branch}',
         'branchMembers.backDashboard': '返回仪表板',
         'branchMembers.branchCode': '分支 {code}',
@@ -12833,6 +12908,34 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.pagination': 'Page {current} sur {last}',
         'branchTransferPage.previous': 'Page précédente',
         'branchTransferPage.next': 'Page suivante',
+        'branchTransferPage.scan.title':
+            'Ajouter des articles au transfert inter-succursales',
+        'branchTransferPage.scan.entityLabel': 'Produit',
+        'branchTransferPage.scan.addItems': 'Ajouter des articles par scan',
+        'branchTransferPage.scan.notice.traceability':
+            'Ce code contient des données GS1 supplémentaires (lot, numéro de série ou date). Le brouillon actuel ne peut pas les enregistrer ; aucune valeur n’a été appliquée.',
+
+        'branchTransferPage.scan.notice.invalidTraceability':
+            'Un scan GS1 doit contenir le GTIN du produit et un lot ou numéro de série valide. Aucune donnée n’a été appliquée.',
+        'branchTransferPage.scan.notice.mixedTraceability':
+            'Ne mélangez pas les scans ordinaires et les scans de lot/série pour un même produit. Complétez la ligne existante séparément.',
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            'Le même numéro de série a été scanné plusieurs fois. Chaque numéro ne peut apparaître qu’une fois dans un transfert.',
+        'branchTransferPage.scan.notice.traceabilitySelected':
+            'Les identifiants de lot/série sont associés à cet article. La quantité est verrouillée pour préserver la traçabilité.',
+        'branchTransferPage.scan.kind.lot': 'Lot',
+        'branchTransferPage.scan.kind.serial': 'Série',
+        'branchTransferPage.scan.notice.empty':
+            'Aucun produit transférable n’a été trouvé dans cet espace de travail.',
+        'branchTransferPage.scan.notice.added':
+            '{count} article(s) ajouté(s) au brouillon de transfert.',
+        'branchTransferPage.scan.notice.merged':
+            '{count} ligne(s) regroupée(s).',
+        'branchTransferPage.scan.notice.skipped':
+            '{count} élément(s) non transféré(s).',
+        'branchTransferPage.scan.notice.warehouseReminder':
+            'Choisissez un entrepôt source et destinataire pour chaque ligne, puis envoyez la demande séparément.',
         'branchMembers.pageTitle': 'Employés — {branch}',
         'branchMembers.backDashboard': 'Retour au tableau de bord',
         'branchMembers.branchCode': 'Succursale {code}',
@@ -17158,6 +17261,33 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'branchTransferPage.pagination': 'Страница {current} из {last}',
         'branchTransferPage.previous': 'Предыдущая страница',
         'branchTransferPage.next': 'Следующая страница',
+        'branchTransferPage.scan.title':
+            'Добавить товары в межфилиальный перевод',
+        'branchTransferPage.scan.entityLabel': 'Товар',
+        'branchTransferPage.scan.addItems': 'Добавить товары сканированием',
+        'branchTransferPage.scan.notice.traceability':
+            'Штрихкод содержит дополнительные данные GS1 о партии, серийном номере или дате. Текущий черновик перевода не сохраняет их, поэтому значения не применены.',
+
+        'branchTransferPage.scan.notice.invalidTraceability':
+            'Скан GS1 должен содержать GTIN товара и корректный номер партии или серийный номер. Данные не применены.',
+        'branchTransferPage.scan.notice.mixedTraceability':
+            'Не смешивайте обычные штрихкоды и коды партии/серийного номера одного товара в одной партии сканирования. Заполните строку отдельно.',
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            'Один и тот же серийный номер отсканирован повторно. В одной передаче каждый серийный номер может встречаться только один раз.',
+        'branchTransferPage.scan.notice.traceabilitySelected':
+            'Идентификаторы партии/серийные номера добавлены к позиции. Количество заблокировано для сохранения прослеживаемости.',
+        'branchTransferPage.scan.kind.lot': 'Партия',
+        'branchTransferPage.scan.kind.serial': 'Серийный номер',
+        'branchTransferPage.scan.notice.empty':
+            'В этом рабочем пространстве не найдено товаров для перемещения.',
+        'branchTransferPage.scan.notice.added':
+            'В черновик перемещения добавлено товаров: {count}.',
+        'branchTransferPage.scan.notice.merged': 'Объединено строк: {count}.',
+        'branchTransferPage.scan.notice.skipped':
+            'Не перемещено позиций: {count}.',
+        'branchTransferPage.scan.notice.warehouseReminder':
+            'Выберите склад отправления и склад назначения для каждой строки, затем отправьте запрос отдельно.',
         'branchMembers.pageTitle': 'Сотрудники — {branch}',
         'branchMembers.backDashboard': 'Вернуться на панель управления',
         'branchMembers.branchCode': 'Филиал {code}',

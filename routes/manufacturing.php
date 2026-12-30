@@ -36,6 +36,14 @@ Route::middleware(['auth', 'tenant.current', 'workspace.profile:industrial,manuf
             ->whereNumber('order')->name('orders.schedule.clear');
         Route::post('/orders/{order}/status/{action}', [ManufacturingController::class, 'transitionOrder'])
             ->whereNumber('order')->whereIn('action', ['start', 'pause', 'resume', 'complete', 'cancel'])->name('orders.transition');
+        Route::post('/orders/{order}/scanner/resolve', [ManufacturingController::class, 'resolveMaterialScan'])
+            ->whereNumber('order')
+            ->middleware('throttle:120,1')
+            ->name('orders.scanner.resolve');
+        Route::post('/orders/{order}/output-scanner/resolve', [ManufacturingController::class, 'resolveOutputScan'])
+            ->whereNumber('order')
+            ->middleware('throttle:120,1')
+            ->name('orders.output-scanner.resolve');
         Route::post('/orders/{order}/materials/{material}/consume', [ManufacturingController::class, 'consumeMaterial'])
             ->whereNumber('order')->whereNumber('material')->name('orders.materials.consume');
         Route::post('/orders/{order}/outputs', [ManufacturingController::class, 'recordOutput'])->whereNumber('order')->name('orders.outputs.store');

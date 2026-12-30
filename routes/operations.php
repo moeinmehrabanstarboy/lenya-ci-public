@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Workspaces\Operations\SharedOperationsController;
+use App\Http\Controllers\Workspaces\Operations\UniversalScannerController;
 use App\Http\Controllers\Workspaces\WorkspaceProcurementController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,22 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
     });
 
     Route::middleware('workspace.profile:*,operations|inventory')->group(function (): void {
+        Route::post('/scanner/resolve', [UniversalScannerController::class, 'resolve'])
+            ->middleware('throttle:120,1')
+            ->name('workspaces.operations.scanner.resolve');
+        Route::get('/catalog/products/{product}/barcodes', [UniversalScannerController::class, 'index'])
+            ->whereNumber('product')
+            ->middleware('throttle:60,1')
+            ->name('workspaces.operations.product-barcodes.index');
+        Route::post('/catalog/products/{product}/barcodes', [UniversalScannerController::class, 'store'])
+            ->whereNumber('product')
+            ->middleware('throttle:30,1')
+            ->name('workspaces.operations.product-barcodes.store');
+        Route::delete('/catalog/products/{product}/barcodes/{barcode}', [UniversalScannerController::class, 'destroy'])
+            ->whereNumber('product')
+            ->whereNumber('barcode')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.operations.product-barcodes.destroy');
         Route::get('/', [SharedOperationsController::class, 'dashboard'])
             ->name('workspaces.operations.dashboard');
 

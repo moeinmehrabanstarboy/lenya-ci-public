@@ -10681,3 +10681,1110 @@ These are route and request-context signals only. The 131 pages are **not accept
 - MySQL 8.4 run `52646144053` on `689b38d6` has passed initial migrations and is currently running the complete Laravel test suite; migration rollback/reapply remains pending. Security audit `52646147308` on the same head succeeded. The general tests workflow `52646140976` is in progress (SQLite PHPUnit and Assistant 4 browser jobs). No full-suite or MySQL rollback/reapply success is claimed yet.
 - Acceptance status remains **PARTIAL / IN PROGRESS**. Next action: inspect the final per-page artifact from `52645957451` after completion; apply only evidence-backed mount/Axe fixes, then rerun the 131-page workflow on a stable development head. Finish test and migration workflows, update this checkpoint with actual results, and complete route/service authorization, tenant/branch isolation, keyboard/focus and manual screen-reader acceptance. Automated Axe does not replace manual assistive-technology testing.
 - Continue only on `development`. Do not merge PR #182, rebase or change `main` without explicit authorization.
+## Assistant Matin — Universal Scanner mission preflight — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`; created directly from the observed `development` HEAD `750458485f80ac9a5798574208905e6bccbc0843`.
+- `development` last observed at start: `750458485f80ac9a5798574208905e6bccbc0843`; protected `main` last observed: `0339f608ea3055254128e7008210a1311838a14d`.
+- Initial audit: the existing operational catalog uses `operations_products`, with workspace-scoped SKU and a legacy single `barcode` column. Existing shared operation services already enforce tenant/workspace membership, profile access, permissions, branch scope, and use idempotent audited inventory/sales workflows.
+- No universal scanner subsystem or barcode association table was found in the initial tree audit. Existing product, POS, purchasing, inventory and stocktake flows will be extended rather than replaced.
+- No application code or schema has been changed in this preflight commit. No migration or test is claimed complete.
+- Architecture direction: preserve SKU and the legacy barcode field; add an additive multi-barcode registry with tenant/workspace uniqueness; scanner results only identify products or populate an uncommitted draft; stock, purchase, sale and finance writes remain on existing confirmation-controlled operations.
+- Validation at preflight: GitHub combined status for the base SHA returned no status rows; no passing CI result is inferred.
+- Next: commit the scanner architecture and dedicated checkpoint, then implement the barcode registry, safe resolver, scanner core, continuous scan session, camera/HID adapters and first catalog/POS/stocktake integrations.
+- No changes to `main`; no merge, rebase, PR merge or force-push.
+
+## Assistant Matin — Universal Scanner progress and CI correction — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`; pre-fix HEAD: `bb8de73b263ad325f33130248abadb6bcee1b6e1`.
+- Delivered: scanner architecture, additive multi-barcode registry/history migration, workspace-scoped resolver and registry endpoints, initial EAN/UPC/ITF/GS1 validator, and continuous scan session core.
+- Exact-head security audit passed on `bb8de73b263ad325f33130248abadb6bcee1b6e1`; SQLite and MySQL full suites each found only one new GS1 parser test failure. MySQL migration/rollback/reapply step passed.
+- Root cause identified: PHP casts numeric GS1 AI array keys (for example 10/17) to integers, but the parser used strict string comparison. Corrective commit changes candidate comparison to string and records the regression.
+- Approximate weighted mission progress: 25%. Camera/HID, scanner UI, decoder packaging, catalog/POS/stocktake/purchasing/manufacturing integration and full acceptance remain.
+- Continue only on `feature/lenya-universal-scanner`. No changes to `main`, no merge/rebase/cherry-pick.
+
+## Assistant Matin — Universal Scanner implementation progress — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`, HEAD `01ea778caa62a973cd84fcdc43dba0d2cdfc1c36`.
+- `development` observed at `0d6410995a8e38f6850dbcb4eb8f28daaccb007e`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Approximate weighted mission progress: 45%, not ready for merge. Delivered the additive multi-barcode registry/history migration and scoped resolver, validator and continuous scan core, USB/Bluetooth keyboard-wedge adapter, local lazy ZXing reader WASM, shared scanner dialog, catalog/POS/purchasing-order/stocktake draft integration and product barcode manager.
+- Existing SKU and `operations_products.barcode` primary compatibility contract remain intact. Scanning never posts a sale/payment, receives a purchase or mutates stock automatically.
+- Added/expanded tests include validator, GS1 parser regression, registry/service scope, legacy-primary reconciliation, barcode-format collection in a multi-scan session and scanner UI/core contract.
+- Exact current SHA Tests run `52017705202` is pending; Security Audit `52017705174` is queued. MySQL 8.4 run `52017669909` is still running on ancestor SHA `19e879e2628ccc7cf9588a0d792aa9bd882a61f2`; no final pass is claimed until it finishes.
+- Security Audit `52017527369` succeeded on ancestor SHA `cb35e6e1c61ef14c8c69687396de6e4fa8645836`.
+- Remaining: receive/purchase, adjustment/transfer, manufacturing and fixed asset integrations; camera source selector/torch; complete symbology/GS1 coverage and device/browser/Axe acceptance.
+- Continue only on `feature/lenya-universal-scanner`. `main` unchanged; no merge/rebase/cherry-pick.
+
+## Assistant Matin — Universal Scanner progress update — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`, exact HEAD `2402526b355ce5e76619d2a69767a3a797c05543`.
+- `development` observed `cce9f4b93e9af0a17f1b2e90f9764d961b5295e9`; protected `main` observed `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Weighted implementation progress approximately **70%**; not merge-ready.
+- Delivered: multi-barcode registry/history and safe workspace resolver; validator + scan session; local ZXing WASM camera with device selection and capability-gated torch; dedicated USB/Bluetooth HID input; catalog/POS/purchasing/receipt/inventory/stocktake/branch-transfer integrations; fixed-asset QR lookup; production reserved-material issue scan. All paths populate drafts; scanning alone does not post money, inventory, receipts, production issues or transfers.
+- Tests were added for validator, registry/security boundaries, legacy barcode reconciliation, queue, production order material scope and cap, fixed asset branch scope, transfer and draft confirmation.
+- Exact HEAD Security Audit `52020643123` passed. Tests run `52020643151` remains in progress on the full SQLite PHPUnit suite. Operations MySQL `52020643178` is pending. No SQLite/MySQL overall pass is claimed yet.
+- Remaining: broaden GS1/serial/lot genealogy; run exact-head CI to completion; fix any failures; physical camera/scanner, WAMP, mobile, accessibility/Axe and screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; `main` unchanged; no merge/rebase/cherry-pick.
+
+
+## Assistant Matin — Universal Scanner latest status — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; implementation HEAD before this checkpoint-only commit: `97ab9b8aa6abf09ea070e5d0ddb4c83cb04eb1ab`.
+- `development`: `66fb117fe67a095737c0e3084e3deb21c655d71b`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (untouched by scanner work).
+- Weighted implementation estimate: **75%**, not ready for handoff or merge.
+- Additional implementation: bounded GS1 AI 8002/8003/8004/8006/8008/8017/8018 parsing in PHP/JS; strict GRAI/ITIP/GSRN check digits and production date/time validation; GS1 lot/serial identity separation in multi-scan sessions; serialized duplicate suppression and fixed quantity; GS1 fields shown in scan review; manufacturing GTIN-to-UPC/EAN resolution within reserved material of the selected order; GS1 autodetection when HID omits its symbology; quantity input min/step aligned to 4 decimals.
+- Existing integrations: catalog aliases, POS/sale/purchase drafts, purchase receipt capped at remaining amount, stocktake, adjustment/transfer, branch transfer draft, fixed-asset QR lookup and reserved manufacturing material issue draft. Scanner never bypasses the existing final operation confirmation.
+- Traceability limitation: parsed GS1 lot/serial/expiry fields are preserved in scan queue for review but are not yet persisted into a structured stock lot/serial genealogy ledger. Repository audit found no general lot-balance model; do not claim end-to-end genealogy.
+- Exact implementation HEAD checks: Security Audit `52023874156` succeeded; SQLite Tests `52023874278` in progress; MySQL 8.4 `52023874205` in progress. No full test pass claimed yet.
+- Physical device, WAMP/browser matrix, screen-reader and Axe tests remain outstanding.
+- Continue on `feature/lenya-universal-scanner`; `main` untouched; no merge/rebase/cherry-pick/PR merge.
+
+## Assistant Matin — Universal Scanner HID input hardening — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`; latest code/test commits: `e9b7088deea3cb97cbb17a7823a5c81e526248d3` and `e3c4f5ca461200defc6881139c36fd74cd95c31c`; checkpoint sync commit: `74890722fba7bd4f3a01f6172126c61d03955ef1`.
+- Fixed a defensive boundary bug in `KeyboardWedgeAdapter`: caller-supplied `minLength` previously could exceed the global maximum and consequently lift the effective maximum. Both limits are now clamped to 512 characters.
+- Added regression coverage for oversized minimum/maximum values and rejection of the 513th character.
+- Changed scanner implementation/test files and assistant-specific checkpoint. Mission progress remains approximately 75%; structured stock lot/serial/expiry genealogy and physical device/WAMP/browser/Axe/screen-reader acceptance remain outstanding.
+- Exact-head CI lookup for code/test SHA `e3c4f5ca461200defc6881139c36fd74cd95c31c` returned no workflow runs and no combined status rows; no test pass is claimed. Local Node tests were not run in this environment.
+- Next: verify CI when it becomes available, then audit inventory posting contracts and design the additive traceability ledger without bypassing official inventory workflows.
+- Work only on this feature branch; `main` unchanged; no merge/rebase/cherry-pick/PR merge/force-push.
+
+## Assistant Matin — Universal Scanner GS1 resolution and HID hardening — 2026-12-26
+
+- Active branch: `feature/lenya-universal-scanner`; latest implementation/test SHA: `d6142b4b717889b0e00798e5a27674b7d4205609`; scanner-specific checkpoint sync: `fb43011b13da7c3d4ee746dae8b12e7a71aa0f68`.
+- HID keyboard-wedge input now clamps both configured min/max payload bounds to the 512-character hard limit; regression verifies that the 513th character is rejected.
+- GS1 resolver now deterministically prefers an active equivalent alias for the same product when an inactive historical alias also matches the normalized GTIN-14. Cross-product candidate ambiguity is still rejected; inactive is returned only when no active candidate remains. Added a feature regression for legacy EAN primary deactivation and active UPC alias resolution.
+- Changed: `resources/js/lib/universal-scanner-core.mjs`, `tests/Frontend/Scanner/universal-scanner.test.mjs`, `app/Services/Operations/SharedOperationsService.php`, `tests/Feature/Operations/UniversalScannerServiceTest.php`, and scanner checkpoint.
+- Exact-head workflow/status lookup on `d6142b4b717889b0e00798e5a27674b7d4205609` returned no runs/status rows. Local Node/PHPUnit was not run; no green test claim.
+- Mission remains approximately 75% complete, not merge-ready. Structured lot/serial/expiry traceability movements linked to official stock movements and physical camera/HID/WAMP/browser/Axe/screen-reader acceptance remain outstanding.
+- Next: check exact-head CI when available, then implement the additive traceability ledger only after mapping all official stock movement callers and preserving existing valuation/idempotency/confirmation contracts.
+- Continue only on this feature branch; `main` unchanged; no merge/rebase/cherry-pick/PR merge/force-push.
+
+## Assistant Matin — Universal Scanner GS1 GTIN resolution hardening — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; implementation fix `bad4181676fa270ba4533349678e3b32c8f2042b`; regression tests `3d71f4be98b0eb59d47fb81baa8d9a4e63cea112`; assistant checkpoint sync `ff890635aebccfde473db2607c5bf60dee9a25d7`.
+- GS1 resolver now evaluates exact GTIN and normalized equivalent representations in one workspace-scoped candidate set, detects cross-product ambiguity across registry and legacy primary values, prefers an active equivalent alias, and preserves inactive status when there is no active same-product equivalent.
+- Added feature coverage for inactive exact GTIN with active same-product UPC primary, and exact GTIN vs UPC alias owned by different products.
+- Exact-head CI on test SHA `3d71f4be98b0eb59d47fb81baa8d9a4e63cea112`: Tests run `52027790088` pending; Security Audit `52027790127` in progress; Operations MySQL `52027790071` in progress. No suite pass claimed.
+- Live branch comparison: 80 commits ahead / 26 behind current `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch is diverged; do not merge/rebase/cherry-pick without explicit authorization. Continue only on the scanner branch with self-contained fixes until reconciliation is authorized.
+- Protected `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; no write to `main` was made.
+- Read-only review of newer development history shows stock movements/stocktake documents have DB-level immutability protections. Any future lot/serial traceability implementation must use immutable allocation rows linked to official movement IDs and preserve the existing valuation/posting transaction.
+- Next: collect exact-head CI outcomes; continue scanner correctness and accessibility; defer deep lot-ledger integration until branch divergence is reconciled through an owner-approved strategy. Physical camera/HID/WAMP/browser/mobile/Axe/screen-reader acceptance remains outstanding.
+- No PR merge, branch merge, rebase, cherry-pick, force-push or history rewrite.
+
+## Assistant Matin — Universal Scanner exact-head CI refresh — 2026-12-26
+
+- Code/test SHA: `3d71f4be98b0eb59d47fb81baa8d9a4e63cea112`.
+- Security Audit run `52027790127`: **success**.
+- Tests run `52027790088`: still **pending**, no job rows/results surfaced yet.
+- Operations MySQL run `52027790071`: **in progress**.
+- No SQLite/frontend or MySQL pass claimed. Combined status has no rows; use the workflow run states above.
+- The scanner-only Checkpoint records the implementation, resolver behavior, regressions, branch divergence and next actions. No application changes in this CI refresh.
+- Continue only on `feature/lenya-universal-scanner`; `main` unchanged; no merge/rebase/cherry-pick/PR merge/force-push.
+
+## Assistant Matin — Universal Scanner exact decimal draft quantity handling — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; implementation commit `34418b1c0f4f950715f35d96a6d9c5dbecd53711`; regression-test commit `0cceed98cbab2f6eece13b93a0c60e350bef3e2e`; assistant checkpoint sync `efb3b5932289c4f790673a4374478d263e579152`.
+- Scanner-driven receipt, order and stocktake draft quantity accumulation now uses the existing BigInt-backed exact decimal finance helpers instead of JS floating point. Receipt capping uses exact decimal comparisons and preserves the existing manual confirmation step.
+- Frontend integration contract updated to require exact decimal arithmetic and prevent Number-based quantity summation.
+- Exact-head Actions on test SHA `0cceed98cbab2f6eece13b93a0c60e350bef3e2e`: Tests `52028211721` pending; Operations MySQL `52028211757` pending; Security Audit `52028211751` in progress. No suite pass claimed; no local execution claimed.
+- Branch remains diverged from current `development` (84 ahead / 26 behind, common base `750458485f80ac9a5798574208905e6bccbc0843`). Continue only with self-contained scanner work; no merge/rebase/cherry-pick without explicit authorization. Protected `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission estimate approximately 76%; structured stock lot/serial/expiry allocation persistence, physical device, WAMP/browser/mobile and accessibility acceptance remain outstanding.
+- Next: check exact-head CI, fix actual failures, continue isolated scanner accessibility and lifecycle hardening. Defer deep lot-ledger schema integration until branch divergence is reconciled with explicit owner authorization.
+
+## Assistant Matin — Universal Scanner decimal precision and camera performance — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; decimal implementation `34418b1c0f4f950715f35d96a6d9c5dbecd53711`; decimal regression `0cceed98cbab2f6eece13b93a0c60e350bef3e2e`; camera throttle `51586d53d8ed5d26ba633c1da8807a94b84d6320`; camera regression `176f25cab663608158ea537af0499e9607bce628`; assistant checkpoint sync `8631e44c9f3d9559103c43722ed69159dfad8bbe`.
+- Scanner receipt, order and stocktake draft quantity increments now use Lenya's BigInt-backed exact decimal finance helpers; no JS floating-point conversion/summation on these scanner paths. Receipt quantity caps compare against the remaining amount exactly; official server submit/confirmation remains intact.
+- WASM camera decoding is throttled to a 120ms minimum interval (about 8.3 decode cycles/second) while the preview animation remains smooth. Added frontend contract tests for the exact-decimal rules and decode cadence.
+- Latest exact test SHA `176f25cab663608158ea537af0499e9607bce628`: Tests `52028316161` pending; Security Audit `52028316215` queued; Operations MySQL `52028316204` queued. No full test suite pass claimed; no local commands executed.
+- Live branch compare: 90 ahead / 26 behind current `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Weighted mission estimate approximately 77%. Remaining: structured stock lot/serial/expiry allocation persistence and end-to-end genealogy, broaden GS1 acceptance fixtures, exact-head CI completion, physical camera/USB/Bluetooth scanner, local WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: inspect exact-head CI; repair actual failures; continue isolated scanner camera/keyboard/session and accessibility hardening. Do not integrate deep traceability schema into immutable stock ledgers until the user authorizes reconciling the diverged branch.
+- Continue only on `feature/lenya-universal-scanner`. No `main` edits, branch/PR merge, rebase, cherry-pick, force-push or history rewrite.
+
+## Assistant Matin — Universal Scanner camera lifecycle hardening — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; lifecycle implementation `2a06f90b54065ad05a113ba87c717e9fbd57bcc9`; lifecycle tests `48a84ee0c060c69bf71140cb0df51f930c39a666`; stale startup cancellation implementation `be70dafe80843587bc351dd2c51513173e17913d`; regression test `cc94a1cbdf46cd3457a69733a836ea4c68aed340`; scanner checkpoint sync `6f020211f103feaa7f6c85f3ba797fdbb5ba9688`.
+- Active camera track `ended` now stops/releases camera and reports a recovery message. Camera generation checks after awaited device enumeration and playback prevent stale sessions from reviving a stopped stream. A further guard after lazy WASM decoder initialization prevents calling `getUserMedia` after the dialog closed or source changed.
+- Regression contracts added for camera disconnection, stale async startup, and permission-request cancellation. Prior scanner updates: exact decimal accumulation for receipt/order/stocktake drafts; 120ms camera decode throttle; 512-character keyboard HID bound; cross-representation GS1 ambiguity detection.
+- Exact-head test SHA `cc94a1cbdf46cd3457a69733a836ea4c68aed340`: Tests `52028449153` pending; Security Audit `52028449149` pending; Operations MySQL `52028449092` queued. No full-suite pass claimed; no local tests/build/type check claimed.
+- Current branch compare: 96 commits ahead / 26 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission estimate approximately 78%. Major work remaining: persistent stock lot/serial/expiry allocation linked to immutable inventory movement rows; complete GS1 fixtures; exact-head CI; physical devices, WAMP/browser/mobile and accessibility acceptance.
+- Continue only on `feature/lenya-universal-scanner`. No merge/rebase/cherry-pick/PR merge/force-push/history rewrite, and no edits to `main`.
+
+## Assistant Matin — Universal Scanner camera cache and lifecycle follow-up — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; camera stream lifecycle implementation `2a06f90b54065ad05a113ba87c717e9fbd57bcc9`; track-disconnect/stale-start tests `48a84ee0c060c69bf71140cb0df51f930c39a666`; pre-permission cancellation implementation `be70dafe80843587bc351dd2c51513173e17913d`; cancellation test `cc94a1cbdf46cd3457a69733a836ea4c68aed340`; bounded duplicate cache implementation `58b1c34ab7b70c17672ef8f5a665d71d838765b2`; cache regression `37867a330a6829abba98f5fa6f23abf068a2c5b7`; scanner checkpoint sync `043450f8105d6b502734e7fc87755bc8f68b6920`.
+- Camera stream now recovers from native track `ended`; generation checks prevent stale async decoder initialization, device enumeration and video playback from reviving a closed session or issuing a delayed camera permission prompt.
+- Camera duplicate detection cache has a hard capacity of 128 and evicts its oldest identity while retaining the current 850ms suppression behavior. Pending in-flight resolver identities still clear in `finally`.
+- Other scanner work: camera WASM decode rate limited to 120ms; receipt/sales/stocktake scanner draft quantities use BigInt-backed exact decimals; GS1 equivalent aliases are checked together for ambiguity; HID payload hard max remains 512.
+- Latest test SHA `37867a330a6829abba98f5fa6f23abf068a2c5b7`: workflow/status query had not returned runs yet; no tests are claimed as passed. Earlier `cc94a1c` Actions: tests pending, security pending, MySQL queued. Local tests/build/device acceptance not performed.
+- Last live branch compare before latest commits: 96 ahead / 26 behind development, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Recheck before any integration; do not merge/rebase/cherry-pick without explicit permission. `main` untouched.
+- Mission estimate approximately 79%. Remaining: structured lot/serial/expiry allocation persistence in the immutable inventory ledger, broaden GS1 fixtures, exact-head CI completion, physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes, merge, rebase, cherry-pick, PR merge, force-push or history rewrite.
+
+## Assistant Matin — Universal Scanner queue, request-session and camera race hardening — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test commit `5562614df9bc4eb431c9a2ee0c3247960522ac73`; assistant checkpoint sync `ada82a6c8dd000c1a0958bf7432b0e1f4258f1ec`.
+- Scanner session generation now isolates each asynchronous barcode-resolution request from subsequent open/close/reconfiguration cycles. Responses and errors from stale sessions are ignored; old `finally` blocks cannot clear pending keys belonging to a newer session; busy reflects current pending requests.
+- Camera loop rechecks generation after asynchronous decode. Stale camera startup failures cannot stop a newer active stream. Decoder errors and torch results are ignored when they belong to an old generation/track.
+- Scanner queue hardening: BigInt-based exact quantity increments/totals; one-billion per-line limit and bounded numeric input; exact decimal receipt/sales/stocktake draft accumulation; deep clones for barcode/code arrays and GS1; 256-entry core and 128-entry component camera caches; OS key-repeat suppressed; camera decoder rate-limited to 120ms.
+- The duplicate test suffix discovered in `universal-scanner.test.mjs` was removed (`477b0aef6ad9dd74025997301319a284ac0eba48`). Latest checked test file: 556 lines / 34 unique test declarations. Static inspection only; do not state tests passed.
+- Latest exact SHA `5562614df9bc4eb431c9a2ee0c3247960522ac73`: workflow lookup returned no runs at time of check; no new CI result claimed. Prior older Actions remain pending/in progress and do not validate these latest fixes. No local Node/PHPUnit/type/build/browser/device suite was executed in this session.
+- Current branch compare: 119 commits ahead / 26 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. This is diverged; keep working only on this feature branch and do not merge/rebase/cherry-pick without explicit authorization. Protected `main` untouched.
+- Estimate approximately 81% complete. Outstanding: lot/serial/expiry allocation persistence tied to immutable stock movement rows; complete GS1 edge/application identifier fixtures; exact-head CI completion; physical camera/USB/Bluetooth; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Next: verify current Actions when available; continue isolated GS1/keyboard/session/accessibility work and repair demonstrated issues. Defer deep stock genealogy schema until the owner authorizes a branch reconciliation approach against current development.
+- No main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Assistant Matin — Universal Scanner GS1 year-window parity — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; JS century fix `976ad84ce023b3ceaf85e21daafa924c9d50ce94`; PHP parity fix `517bbce29e23c6deb70fbaeaf199fb6a0f1e4eb6`; JS tests `9ac6154065e82dd023d178a8a597e5b17ced4aa6`, `15b32ac0449f6b44cfaef68f7b23c13dd40b4a30`; PHP tests `2e2dc6c788922c3af4694084908fc597269e23cc`, `45748e833b46dff68918ec32914e8913ae6dc03c`; Checkpoint `0510568862b75c99079f8e10f1e47e6bb958631d`.
+- GS1 two-digit year interpretation now follows General Specifications §7.12 in both runtimes: relative to current UTC year, past-century rollover for +51..+99 difference and next-century rollover for -50..-99. The current-year rule limits encoded dates to 49 years prior / 50 years future. Fixed date AIs and date-time AIs share the same rule.
+- Deterministic parser test parameter `currentYear` added in JS and optional PHP `parseGs1` argument; production defaults to UTC current year. Regression tests verify `00-02-29` is valid for 2000 but invalid for 2100, `76-02-29` valid for 2076, and the same rollover affects date-time AI 8008.
+- Official rule reference: GS1 General Specifications Release 26.0, §7.12, ratified January 2026: `https://ref.gs1.org/standards/genspecs/`.
+- Static inspection: 15 PHP test methods and 35 JS test declarations, with no duplicate names; not a runtime test result.
+- Exact code/test SHA `45748e833b46dff68918ec32914e8913ae6dc03c`: Tests `52029512601` pending; Operations MySQL `52029512596` in progress; Security Audit `52029512668` pending. No suite pass claimed; no local tests/build/typecheck/browser/hardware execution.
+- Feature branch currently 127 ahead / 28 behind `development`, base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Estimate about 82%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movements; broaden GS1 accepted-AI fixtures; exact-head CI completion; physical camera/HID, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer deep lot-genealogy storage until the user authorizes reconciliation with newer inventory contracts on development.
+
+
+## Universal Scanner continuation — 2026-12-26
+
+- Feature branch HEAD before this checkpoint sync: `75c174a510804b46b9090e96cd39c68efb82dd9a`; scanner-specific checkpoint review commit: `d08304dd3a1df0aeee4b8ce76f16850f66b66814`.
+- GS1 AI 8003 behavior reviewed: the 14-character GRAI identifies the asset class and remains quantity-based; an optional serial extension makes it an individually serialized asset and duplicate scans are ignored. Existing core regression tests cover base GRAI, serialized GRAI, GIAI and ITIP. Latest integration test now asserts the exact classification contract.
+- Exact-head Actions on implementation SHA `75c174a510804b46b9090e96cd39c68efb82dd9a`: Tests pending, Security Audit pending, Operations MySQL in progress. No green result claimed; no local runtime or physical device tests were run.
+- Current branch comparison: 132 commits ahead / 28 behind `development` (merge base `750458485f80ac9a5798574208905e6bccbc0843`). Current `development`: `4bab722070b865a994a3d6d30b4acd6dfee16aa3`; `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Progress estimate approximately 82%. Outstanding: persistent lot/serial/expiry allocation linked to immutable inventory movements (blocked on owner-approved reconciliation because of branch divergence), broader GS1 edge fixtures, exact-head CI, and physical camera/HID plus browser/accessibility acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## Universal Scanner — GS1 harvest range validation — 2026-12-26
+
+- Implementation/test head: 8565bbc3aaf32294098cc54f06ce8cecd5d57924; scanner checkpoint sync: 6fabc4f9f45ba2108d846da57ae477816cef5c09.
+- GS1 AI 7007 range parsing now rejects equal or reversed end dates and handles century rollover using the same GS1 date-window rule in JS and PHP. Added JS and PHPUnit regressions for a valid 2026→2027 range, reversed range, and equal endpoints.
+- Exact-head CI for implementation SHA 8565bbc3aaf32294098cc54f06ce8cecd5d57924: Tests pending, Security Audit pending, Operations MySQL queued. No green result claimed; local tests not run.
+- Current comparison at the time of implementation: scanner branch 146 ahead / 30 behind development; merge base 750458485f80ac9a5798574208905e6bccbc0843. development observed at 59e7d83ae509cc15cfb89cbdd5493b8b3b6c4f4d. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
+- Work only on feature/lenya-universal-scanner. No main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Persistent lot/serial/expiry ledger remains deferred until owner-approved reconciliation with newer inventory contracts.
+
+
+## Universal Scanner — latest CI and branch reconciliation note — 2026-12-26
+
+- Scanner code/test changes are recorded at 8565bbc3aaf32294098cc54f06ce8cecd5d57924; latest checkpoint sync before this note: b85006ded0ce030f43044b93db667a5990fe9a86.
+- Exact-head Tests, Security Audit and Operations MySQL runs for 8565bbc3aaf32294098cc54f06ce8cecd5d57924 were observed cancelled. No passing CI result is claimed; fresh validation remains required.
+- Current comparison at the time of this note: feature/lenya-universal-scanner 150 ahead / 33 behind development; merge base 750458485f80ac9a5798574208905e6bccbc0843. development observed at db4b4264e0b8992128f63ffded5a803026c3e4c1. main remains 0339f608ea3055254128e7008210a1311838a14d, unchanged.
+- AI 7007 range ordering now checked in both PHP and JS; regressions cover valid year rollover, reversed and equal dates. Physical scanner, WAMP/browser, Axe/screen-reader acceptance remains pending.
+- Continue only on feature/lenya-universal-scanner. No main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Assistant Matin — Universal Scanner GS1 sector date coverage — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; current implementation/test head before checkpoint sync `4bfa9ca5510b2ae41aca83e17df5b00039930689`; assistant checkpoint sync `cadc72e5ef54c363435fc581ccb92074c952e532`.
+- Added parity for GS1 AI 7003 (expiry date-time YYMMDDhhmm), 7006 (first freeze date YYMMDD), 7007 (harvest date or optional two-date range YYMMDD[YYMMDD]) and 7011 (test-by date with optional hhmm) in PHP and JS. Dates use the previously implemented GS1 rolling century resolution. AI7007 range ordering remains enforced (end date strictly after start); AI7006 uses its FNC1-terminated variable-field rule.
+- Scanner review now displays these four fields; the queue preserves them through the GS1 traceability allow-list. Added PHP/JS regression tests for valid/invalid dates and times, optional values, truncated fields and FNC1 separators. Existing GS1 AI7007 rollover/reverse/equal range tests are retained.
+- Static checks: frontend scanner test file 675 lines / 39 unique test declarations, PHP BarcodeValue test file 357 lines / 18 methods, no duplicate test names. Static inspection only; no local tests were executed.
+- GS1 references: `https://ref.gs1.org/ai/7003`, `/7006`, `/7007`, `/7011`. Parser validates field structures but does not yet enforce every GS1 mandatory association and sector applicability condition.
+- Exact-head Actions on SHA `4bfa9ca5510b2ae41aca83e17df5b00039930689`: Tests `52030106963` pending/no job rows; Security Audit `52030106981` successful; Operations MySQL `52030107017` migrations succeeded, full Laravel suite in progress and rollback/reapply pending. No overall test suite pass claimed.
+- Live branch comparison: 156 commits ahead / 36 behind current `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. This is diverged. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Weighted mission estimate approximately 83%. Remaining: structured lot/serial/expiry allocations linked to immutable stock movements; GS1 mandatory associations/applicability and remaining sector AIs; exact-head CI completion; physical camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer deep lot-genealogy persistence until owner-approved reconciliation with newer inventory contracts.
+
+
+## Universal Scanner — camera privacy lifecycle hardening — 2026-12-26
+
+- Feature implementation/test head: 428bfc370e769d97474309283efc366a3d1f881e; scanner checkpoint sync: 908c5c5092a9c1819700f50cfa8192ce4ce1395d.
+- Camera stream now stops when the page becomes hidden and will not auto-restart when the page returns. Starting the camera while hidden is blocked; existing HID scanner path remains available. Added integration contract for this lifecycle.
+- Exact-head CI for 428bfc370e769d97474309283efc366a3d1f881e: Tests pending, Security Audit queued, Operations MySQL pending. Static source verification only; no runtime suite pass claimed.
+- Live comparison at implementation time: 160 ahead / 36 behind development; common base 750458485f80ac9a5798574208905e6bccbc0843. development observed at 6706a85bc2f6bd7095e5687a796df487a44424ff. main unchanged at 0339f608ea3055254128e7008210a1311838a14d.
+- Remaining acceptance: exact-head CI green; divergence reconciliation with explicit authorization; real camera and USB/Bluetooth HID tests on desktop/mobile browsers; accessibility/keyboard/screen-reader review; no physical device acceptance claimed.
+- Work only on feature/lenya-universal-scanner; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Assistant Matin — Universal Scanner GS1 asset and refurbishment status coverage — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test commit `a18c6281d4b07a2765c82e13b7a7795ad01a0f80`; assistant checkpoint sync `98fa2913393951c433781128e760928a25edff17`.
+- Added PHP/JavaScript parsing parity for GS1 AI 7020 Refurbishment lot ID, AI 7021 Functional status and AI 7022 Revision status (X82, 1–20 chars, FNC1-delimited); values are included in scan traceability review. Added JS/PHP regressions for valid values, invalid symbols/lengths and FNC1 boundaries.
+- Added UI display for 7020/7021/7022. Previously added date/sector AIs 7003, 7006, 7007 and 7011 remain supported; AI7007 range ordering still rejects equal/reversed ranges using GS1 century logic.
+- Static inspection: 40 JS unit test declarations and 19 PHP test methods, no duplicate names; integration contract 321 lines. Static only, not runtime passes.
+- GS1 references: `https://ref.gs1.org/ai/7020`, `/7021`, `/7022`. Parser validates formats but does not yet enforce all mandatory AI associations or sector applicability.
+- Exact-head CI for `a18c6281d4b07a2765c82e13b7a7795ad01a0f80`: Tests `52030484636` pending; Operations MySQL `52030484589` in progress; Security Audit `52030484550` in progress. No suite pass claimed; no local Node/PHPUnit/type/build/browser/device suite executed in this session.
+- Live feature comparison: 170 ahead / 36 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Estimate approximately 84%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; broader GS1 mandatory association/applicability validation and more verified AI coverage; exact-head CI completion; physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer deep stock genealogy schema until owner-authorized reconciliation with current development inventory contracts.
+
+
+## Universal Scanner — GS1 association validation parity — 2026-12-26
+
+- Scanner implementation/test head before checkpoint sync: d0e2f2a2c793b0052c7b4b716a45a51514aa966e; scanner-specific checkpoint sync: 8b565cefb83fcbce64c3fbde15222a20a9c2c003.
+- PHP and JS now enforce mandatory GS1 associations for sector AIs 7003/7005/7006/7007/7008/7009/7010/7011 (AI 01 or 02), AI 7004 (AI 01 and AI 10), AI 7020 (AI 416 and AI 01 or 8006), AI 7021 (AI 01 or 8006), and AI 7022 (AI 7021 plus AI 01 or 8006).
+- Regression fixtures in both runtimes cover valid associated values, missing associations, parenthesized strings, FNC1-separated strings, and the zero-length AI 7004 field permitted by its GS1 regex.
+- Exact-head CI for d0e2f2a2c793b0052c7b4b716a45a51514aa966e: Tests pending, Operations MySQL pending, Security Audit pending/in progress. No runtime test pass claimed; local tests were not run.
+- Live compare at implementation time: 190 ahead / 39 behind development; common base 750458485f80ac9a5798574208905e6bccbc0843. development observed at f56cb172f35ca4e46a74374233d278498b5d37e1. main unchanged at 0339f608ea3055254128e7008210a1311838a14d.
+- Remaining acceptance: final exact-head CI green; reconciliation with 39 newer development commits (no merge/rebase without explicit authorization); persistent lot/serial/expiry allocation linked to immutable stock movements; real camera/USB/Bluetooth tests; browser/mobile and accessibility/screen-reader acceptance.
+- Continue only on feature/lenya-universal-scanner; no main edits, merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Assistant Matin — Universal Scanner seafood GS1 AIs and empty AI7004 identity — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; seafood/production parser changes `f537accf55fde64db4479de8e68633dcfb2b77fa` (JS), `2f321bd943b36a9ab231f4de18968e3efd201345` (PHP), review UI `5f5ea2abb15e968d844c169d7f3a7be707b89dd9`; regression tests `6ad8b52b76fbc9a0e0598ef6c8f4cd658d979e76` (JS), `0a333a8921f70a2f5b6d387474d9f761832b4aa1` (PHP), integration contract `41342e4bbcbbc2d5b57a9b0529c22347a4c07e4c`.
+- Added GS1 AI 7004 active potency (0–4 numeric chars; empty payload is permitted by its format and requires GTIN+lot), AI7005 catch area (X82, max 12), AI7008 fish species (X82 max 3), AI7009 fishing gear type (X82 max 10), AI7010 production method (X82 max 2). Values appear in review UI and are preserved in the traceability allow-list. Association checks for GTIN/content identifier on 7005/7008/7009/7010 are active in PHP and JS.
+- Found and fixed a queue identity edge case: explicit empty AI7004 was previously dropped from the traceability identity tuple. Fix `5d6f18c741a002ab2d58234df1755f91a76a59ee` retains empty string values; regression `e849dcb6846c9d2bc142e5483222087b1efe4f85` confirms an AI7004-empty scan and the same product scan without AI7004 remain separate lines.
+- Mandatory GS1 association parity already present on branch: 7003/7005/7006/7007/7008/7009/7010/7011 need AI01 or AI02; 7004 needs AI01 + AI10; 7020 needs AI416 plus AI01 or AI8006; 7021 needs AI01 or AI8006; 7022 needs AI7021 plus AI01 or AI8006.
+- Exact current code/test SHA `e849dcb6846c9d2bc142e5483222087b1efe4f85`: Tests `52030904164` pending/no job rows; Operations MySQL `52030904153` pending; Security Audit `52030904142` in progress. No suite pass claimed; no local runtime tests/build/typecheck/browser/hardware acceptance executed.
+- Static inspection: 42 JS tests and 20 PHP tests with no duplicate names; scanner frontend integration contract 326 lines.
+- Current compare: feature branch 194 ahead / 41 behind current `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Estimated mission progress approximately 85%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; broader mandatory association/sector applicability validation and more GS1 AIs; exact-head CI completion; physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer persistent lot genealogy until an owner-approved reconciliation approach with current development's immutable inventory contracts.
+
+## Assistant Matin — Universal Scanner GS1 roll, CPID and model identifiers — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test commit `8ce608fd61a5a023554937ba445a1990022c9933`; assistant Checkpoint sync `36663677592015011dd2e68ebc8790fd83437afe`.
+- PHP/JS parity added for AI8001 roll dimensions (14 numeric chars, GTIN association), AI8005 price per unit (6 numeric chars, GTIN or content-ID association), AI8010 CPID (GS1 Y set, 5–30 chars), AI8011 CPID serial (1–12 digits; no leading zero except lone `0`; requires AI8010), AI8012 software version (X82 up to 20; GTIN or ITIP association), and AI8013 GMN (X82 up to 25). FNC1-required variable-field handling is used where applicable.
+- AI8011 participates in `GS1_SERIAL_AIS`; CPID serial scans stay unique, non-incrementable queue items with quantity 1. UI displays all added values. AI8005 is for review only; it is not applied as a price or financial posting.
+- Changes: JS parser `01ab5d7ce4a97696ba856d87c76ca726ab97fd7e`; PHP parser `650183c787ff703e5dfc2c4baae9e99719d39d8f`; PHP metadata defaults `fcafbb95660e3a8a32a9f7e0796e79754a1b7cea`; UI `240bfb4a4d7b4135fbe927f25e6104db81d3da95`; JS/PHP regressions `eebb2ab4353a2352f5b998293eb6eebc3e13b563` / `bfb5a0394bac427aa469b0dd6d3e553eb2f99931`; integration contract `8ce608fd61a5a023554937ba445a1990022c9933`.
+- Static inspection: 44 JS test declarations / 21 PHP test methods, no duplicate names; integration contract 333 lines. Static only, not a runtime test result.
+- Official GS1 references: `https://ref.gs1.org/ai/8001`, `/8005`, `/8010`, `/8011`, `/8012`, `/8013`.
+- Exact-head CI for `8ce608fd61a5a023554937ba445a1990022c9933`: Tests `52031347783` pending/no job rows; Security Audit `52031347744` in progress; Operations MySQL `52031347739` in progress during initialization. No suite pass claimed; no local Node/PHPUnit/type/build/browser/device suite executed in this session.
+- Current compare: feature branch 203 ahead / 45 behind development, base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission estimate approximately 86%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; remaining GS1 mandatory associations/applicability and useful AI coverage; exact-head CI completion; real camera/USB/Bluetooth devices; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer deep stock genealogy until owner-authorized reconciliation with current development's immutable inventory contracts.
+
+
+## Universal Scanner — GS1 one-of association and CPID serial parity — 2026-12-26
+
+- Current implementation base reviewed: `6572e5bccb44922ea735e0ad61f8031f8619f523` on `feature/lenya-universal-scanner`.
+- GS1 AI 8011 now accepts all numeric serial values of length 1–12, including leading zeroes, matching the registered expression `\d{1,12}`; CPID AI 8010 remains constrained to Y characters.
+- AI 8013 is already validated as X82 at this branch head; added an extended X82 regression using mixed case and permitted punctuation.
+- PHP and JS association validation now enforce exactly one of AI 01/02 for the sector AI group and AI 8005; exactly one of AI 01/8006 for AI 7020/7021/7022 and AI 8012; and exactly one of AI 8017/8018 for AI 8019. AI-specific additional requirements remain in place.
+- Added matching JS/PHP regressions for accepted leading-zero serials, extended GMN characters, valid alternate-key cases, and rejected dual-key combinations.
+- Official GS1 references: https://ref.gs1.org/ai/8010, https://ref.gs1.org/ai/8011, https://ref.gs1.org/ai/8012, https://ref.gs1.org/ai/8013, https://ref.gs1.org/ai/8005, https://ref.gs1.org/ai/7020, https://ref.gs1.org/ai/7021, https://ref.gs1.org/ai/7022, https://ref.gs1.org/ai/8019.
+- Static edits committed; runtime test result must be read from exact-head Actions. No local PHP/Node/browser/device suite was executed in this session.
+- Do not merge/rebase/cherry-pick or reconcile the feature branch against newer `development` commits without owner approval. `main` remains untouched.
+
+## Assistant Matin — Universal Scanner ITIP, digital signature and resolver cancellation — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test SHA before this checkpoint commit `369d517c12b9e09843e8baae446d8ab20d555b94`; scanner Checkpoint sync `2736ae09717af6e194199ad64a7ed539e3dad721`.
+- GS1 AI8026 ITIP content added to PHP/JS: fixed `N14+N2+N2` payload with embedded GTIN check digit, mandatory AI00 SSCC + AI37 count, invalid pairing with AI02 or AI8006. AI8026 is treated as a unique piece identity in the multi-scan session: duplicates ignored and different piece numbers remain separate.
+- GS1 AI8030 DigSig added to PHP/JS: `Z..90` (`[0-9A-Za-z_-]`), FNC1 terminator, mandatory exactly-one supported association (01+21, 8006+21, 8010+8011, or one of 8003/8004/8017/8018/00/253/255). UI displays the raw field and explicitly says no cryptographic validation has been performed; no action/financial side effects.
+- Scanner dialog now tracks each in-flight resolver with `AbortController` and cancels all pending resolve requests when the scan session closes/reconfigures/cleans up. Generation/session checks remain to prevent stale responses from affecting a later session.
+- Changed: JS core `14fe8d1fa90f7a88cc778412125bad1f9415566f`, PHP parser `ca738373b2665dfda34bd33be595570dfcad0e7f`, review UI `f622845403735fabe13f0b97d2f55a5b764e2699`, resolver abort `73bf388f7c1e7f9ffb11b679595d19a7dbc028fe`, JS tests `f9313afd3ec499543fa4fe5895bf699c8a2df579`, PHP tests `79c52645474c150e36fde74e41a35e59b8400779`, ITIP unique-session fix `2996a7693ecc042fd3aef864b73359ce10d3b672`, ITIP session test `aa33c19db586b0c99c106704373a7f42eb9e5924`, integration tests `ba9e96a554e9a0b6afc5451c5ee6d48357e57329` and `61e49bf7cfa64fff08633005a994025135cf3f92`, final current test SHA `369d517c12b9e09843e8baae446d8ab20d555b94`.
+- Static inspection: 48 JavaScript unit test declarations and 24 PHP test methods, no duplicate names; integration contract 341 lines. Static only, not a test execution result.
+- Exact-head Actions on `369d517c12b9e09843e8baae446d8ab20d555b94`: Tests `52032280667` pending/no job rows; Operations MySQL `52032280653` in progress at container initialization; Security Audit `52032280693` in progress (Composer audit complete, npm audit running). No full pass claimed; no local Node/PHPUnit/build/type/browser/hardware tests executed.
+- Current compare: feature branch **223 ahead / 50 behind** `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission estimate approximately **87%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and failures (if any); physical camera/USB/Bluetooth scanner acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Deep inventory genealogy must wait for an owner-approved reconciliation plan with current development's immutable inventory contracts.
+
+## Assistant Matin — Universal Scanner ITIP/DigSig and resolver timeout hardening — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test SHA before this checkpoint commit `520df8ad41fc30101b8ff36f9f1f130e2b6d6c28`; assistant Checkpoint sync `133296abb405aa79884b7c8c026017b676f430c0`.
+- GS1 AI8026 ITIP content added in PHP/JS: `N14+N2+N2`, embedded GTIN check digit, mandatory AI00 SSCC + AI37 count, invalid pairing with AI02 or AI8006. ITIP piece IDs are serialized unique scan units: repeated piece scans are ignored; distinct piece numbers remain separate.
+- GS1 AI8030 DigSig added in PHP/JS: Z format `1–90` `[0-9A-Za-z_-]`, FNC1 terminator, mandatory exactly-one allowed object association. UI displays the raw field and expressly states cryptographic verification is not performed; no financial/action side effects.
+- Resolver lifecycle: every in-flight resolve request has an AbortController; close/reconfiguration/cleanup aborts requests. Requests also time out after 15 seconds, including while reading the response body; timer is cleared in `finally`. Generation guards still prevent stale-session responses.
+- Related implementation: parser parity `14fe8d1fa90f7a88cc778412125bad1f9415566f` (JS), `ca738373b2665dfda34bd33be595570dfcad0e7f` (PHP); review UI `f622845403735fabe13f0b97d2f55a5b764e2699`; ITIP unique-piece semantics `2996a7693ecc042fd3aef864b73359ce10d3b672`; resolver AbortController `73bf388f7c1e7f9ffb11b679595d19a7dbc028fe`; timeout `1d05b1a4ae5fdf53b077e6897f3569ae76b9140a`; timeout contract `520df8ad41fc30101b8ff36f9f1f130e2b6d6c28`; latest integrated ITIP queue test `369d517c12b9e09843e8baae446d8ab20d555b94`.
+- Static inspection: 48 JS test declarations and 24 PHP test methods, no duplicate names; integration contract 348 lines. Static only, not runtime test execution.
+- Exact-head Actions on SHA `520df8ad41fc30101b8ff36f9f1f130e2b6d6c28`: Tests `52032493727` pending/no job rows; Operations MySQL `52032493832` pending/no job rows; Security Audit `52032493686` queued. No suite pass claimed; no local Node/PHPUnit/type/build/browser/device suite executed.
+- Current compare: feature branch 227 ahead / 51 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`. It remains diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission estimate approximately 88%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated failure fixes; camera/USB/Bluetooth physical acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Persistent lot genealogy must wait for owner-approved reconciliation with newer immutable inventory contracts.
+
+## Assistant Matin — Universal Scanner resolver timeout and HID timing hardening — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test SHA `ebcb1ad57059b938b0bbfb03916bb1a1edc34c8d`; assistant checkpoint sync `0a4d26fb9492d59af15cba324449f3e73446982d`.
+- Resolver lifecycle: active fetch requests are tracked with `AbortController` and cancelled on scanner session close/reconfiguration/cleanup. Each request also has a 15-second timeout covering response/body read; timeout displays retry guidance and timer is always cleared in `finally`.
+- HID keyboard wedge: max inter-key delay is clamped to 20–1000ms; non-finite configuration defaults to 100ms; invalid/negative timestamps reset and reject the buffer. Regression tests cover Infinity, oversized delay and invalid timestamps.
+- GS1 AI8026 ITIP: embedded GTIN check digit, SSCC AI00 + count AI37 required; AI02 and AI8006 combinations rejected. ITIP piece identities are treated as serialized unique scan units so repeated piece scans are ignored.
+- GS1 AI8030 DigSig: Z charset 1–90, one supported object association required; UI shows raw data and explicitly notes that cryptographic verification is not performed.
+- Exact-head Actions on `ebcb1ad57059b938b0bbfb03916bb1a1edc34c8d`: Tests `52032720693` pending/no job rows; Operations MySQL `52032720642` initializing containers; Security Audit `52032720619` in PHP setup before dependency audits. No suite pass claimed; no local tests/build/typecheck/browser/hardware run claimed.
+- Static inspection: 49 JS test declarations, 24 PHP test methods, no duplicate names; scanner integration contract 355 lines.
+- Live branch compare: 232 ahead / 52 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; branch diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Progress estimate approximately 89%. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Defer persistent lot genealogy until an explicitly owner-approved reconciliation approach with the newer immutable inventory contracts.
+
+
+## Universal Scanner — GS1 CPID serial leading-zero regression correction — 2026-12-26
+
+- Starting HEAD: `880c16a602568a37e8c496f0d51f25987b09e8d6`; development HEAD observed: `3f040ccfbb909f939fccc950d44b2abda2cf59e1`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Corrected PHP and JavaScript GS1 AI 8011 tests to match GS1 General Specifications Release 26.0, section 3.9.11: a CPID serial may not begin with zero unless the entire serial is exactly the single digit `0`. The false-positive `0123` fixture is now rejected; the valid single-zero exception remains asserted.
+- Official standard evidence: https://ref.gs1.org/standards/genspecs/ — lines 14812–14826 in the current Release 26.0 text specify numeric AI 8011 and the single-zero exception.
+- Production PHP/JS validators already implemented this rule; only the inconsistent regression expectations were corrected. Static content checks confirm 49 JS test declarations and 24 PHPUnit test methods.
+- No local Node/PHPUnit/type/build/browser/device suite was executed in this session. Exact-head CI after this commit is the validation gate; no pass is claimed here.
+- Branch comparison immediately before this commit remains diverged; reconcile only after explicit owner authorization. No merge/rebase/cherry-pick.
+- Continue only on `feature/lenya-universal-scanner`; main remains untouched.
+
+
+## Universal Scanner — GS1 AI 8001 roll winding-direction validation — 2026-12-26
+
+- Starting HEAD: `cf349568cc336b89f0b12f189315cdcbbd1611c7`; development HEAD observed: `99f4655e5435223aa9bf25f8cc02044fd32a7ed0`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PHP and JavaScript GS1 parsers now enforce AI 8001 N13 winding direction: only `0` (face out), `1` (face in), or `9` (undefined) is accepted. N14 remains the splice count (0–8 actual, 9 unknown).
+- Updated valid fixtures to use standards-compliant 14-digit roll dimensions; both test suites cover all three accepted directions with representative splice counts and reject direction 8.
+- Official GS1 General Specifications Release 26.0, section 3.9.1: https://ref.gs1.org/standards/genspecs/ (AI 8001 attributes and N13/N14 semantics, lines 14589–14608).
+- Static verification: validator rule present in both PHP and JS; 49 JS test declarations and 24 PHPUnit test methods. No local runtime test suite was executed.
+- Exact-head CI after this change is required; no passing result claimed. Branch remains diverged from development; no merge/rebase/cherry-pick.
+- Work only on `feature/lenya-universal-scanner`; main untouched.
+
+## Assistant Matin — GS1 internal-company AI local-only handling — 2026-12-26
+
+- Active branch `feature/lenya-universal-scanner`; latest feature code/test SHA before this checkpoint commit `d2f9069f4a1e96a9e688dfb6ef14b8ded61ca449`; assistant checkpoint sync `7432dcc8c14eeb50f4f96fcc3647d5b9bd65359f`.
+- GS1 internal AIs 90–99 are parsed and retained in local scan queue/identity, but are redacted from resolver payloads. Core helper `prepareGs1ResolverValue()` preserves public GS1 identifiers only in the outgoing request. An internal-only scan makes no resolver request and is kept as a local unknown item; malformed GS1 is rejected locally.
+- The scanner dialog sends `resolverValue` (sanitized), never raw value, to resolve. The original scan is used only for the local queue. UI labels internal AIs as company-only/local and says the values are not sent to server resolution. Queue-full, duplicate and inactive session outcomes display accurate feedback.
+- Changes: core helper/rules `1c1eaa8efe9e3d98bc94f8a3ef95fde73f8d6241`; dialog redaction/network boundary `ab9af72ee4ee007988d7c45b78bde50e7d200341`; UI privacy label `d26845e4003bdd112ace42a785ac3c3b0e0fd261`; accurate queue feedback `afbd1862d269917ed3a92b5b575242805c72a271`; JS unit tests `54eadfa9e282d62c8cc370b73b6efc109ef28b58`; integration contract `d2f9069f4a1e96a9e688dfb6ef14b8ded61ca449`.
+- Static inspection: 51 JS tests, 24 PHP test methods, no duplicate names; integration contract 370 lines / 25 declarations. Static only; no runtime tests executed locally.
+- Exact-head CI for `d2f9069f4a1e96a9e688dfb6ef14b8ded61ca449`: Tests `52033318503` pending; Operations MySQL `52033318486` in progress at container initialization; Security Audit `52033318490` in progress at checkout/PHP setup. No suite pass claimed.
+- Current compare: feature branch 244 ahead / 59 behind `development`, common base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission estimate approximately 90%. Remaining: structured lot/serial/expiry inventory allocation linked to immutable movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth, WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Continue only on `feature/lenya-universal-scanner`; do not modify `main`; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite. Persistent lot genealogy waits for owner-approved reconciliation with current development's immutable inventory contracts.
+
+
+## Universal Scanner — GS1 local-only AI TypeScript API contract — 2026-12-26
+
+- Starting HEAD: `eef571bffa9a0f5db9d35f3a2502f50cfd4b0742`; development HEAD observed: `70b654fc8a2c3a8135e248b6d48cc0208b08fcaa`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Existing internal AI 90–99 handling keeps the original values in the local scan queue and review UI while stripping them from the resolver network body. This commit declares the runtime exports `isGs1InternalAi` and `prepareGs1ResolverValue` in the ESM TypeScript declaration and pins their nullable resolver result shape.
+- Added a frontend integration contract so future changes cannot remove the declarations while leaving the dialog imports unresolved.
+- Static counts: 51 scanner-core JS tests, 24 PHP BarcodeValue test methods, and 26 frontend integration contracts. Runtime suites were not executed locally.
+- Exact-head CI before this declaration-only follow-up: Tests `52033449422` pending; Operations MySQL `52033449429` queued; Security Audit `52033449442` in progress. These do not validate this new commit.
+- Current compare before this commit: 246 ahead / 61 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch remains diverged; no merge/rebase/cherry-pick.
+- Work only on `feature/lenya-universal-scanner`; main unchanged; no merge or PR merge without explicit authorization.
+
+
+## Universal Scanner — FNC1-aware resolver privacy serialization — 2026-12-26
+
+- Feature branch code/test commit: `08eea17eb64b0c0248970afd43b4431a062379a2` (`fix(scanner): preserve GS1 FNC1 boundaries after redaction`).
+- After excluding private GS1 AIs 90–99, the resolver payload is now rebuilt as a raw GS1 element string with FNC1 inserted after variable-length public fields whenever another public AI follows. This retains valid data content containing AI-like parenthesized sequences and prevents accidental AI-boundary reinterpretation.
+- Added a JS regression that re-parses the sanitized payload and proves public X82 text `LOT(21)ALPHA` remains intact while internal AI 90 stays absent; updated the frontend integration contract.
+- Exact-head GitHub Actions for `08eea17eb64b0c0248970afd43b4431a062379a2`: Tests `52034016748` pending; Operations MySQL `52034016743` pending; Security Audit `52034016840` in progress. No runtime pass claimed. No local Node/PHPUnit/browser/device tests were run.
+- Current compare at verification: feature branch 251 ahead / 73 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch stays separate; no merge/rebase/cherry-pick is authorized. `main` unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Persistent lot/serial allocation schema remains deferred until the owner explicitly approves reconciliation with newer inventory contracts; do not build a parallel stock ledger.
+- Next: collect exact-head CI results, continue isolated scanner correctness and accessibility work, and complete physical camera/HID plus browser/mobile acceptance.
+
+## GS1 internal AI privacy and scanner request-pressure hardening — 2026-12-26
+
+### GS1 company-internal fields 90–99
+- Core now parses GS1 internal AIs 90–99 (AI90 X82 up to 30 chars; AI91–99 X82 up to 90 chars) and includes them in local scan identity/queue metadata.
+- `prepareGs1ResolverValue()` parses GS1 locally. With no internal AIs, the original value is preserved. With internal AIs, the resolver payload is reconstructed from public AIs only; internal values are not copied into the outbound body. A scan containing only internal AIs produces a local unknown queue item and sends no resolver request. Malformed GS1 is rejected locally.
+- Dialog sends `resolverValue`, not the original scanned value, to the resolve endpoint. Original barcode is passed only to the local session.
+- The queue trusts internal AIs only from the locally scanned value. Any internal AI included in resolver-returned metadata is stripped before the queue is built.
+- UI shows 90–99 fields explicitly as organization-local and labels them as not sent for server resolution. Queue-full, duplicate and inactive-session outcomes use separate accurate messages.
+- Tests cover mixed public+internal redaction, internal-only no-network handling, invalid private fields, private-field local retention, response-metadata isolation, AI90/AI99 length boundaries, and privacy boundary contracts.
+
+### Scanner reliability follow-up
+- Camera backgrounding stops an active stream and releases tracks; the handler now checks for an active stream so HID-only mode does not show a false camera warning.
+- Resolver network concurrency is capped at 16 in-flight requests. Internal-only GS1 scans remain local and bypass this network cap. Existing 15-second resolver timeout and AbortController session cancellation remain active.
+- HID timing config is clamped to 20–1000ms and invalid timestamps reset the input buffer.
+
+### Exact-head static review and CI
+- Application/test code head reviewed: `e12e31397dac28edc635cbfbd046752476a57dd9`.
+- Static inspection: 53 JS unit test declarations (0 duplicate-name groups); 24 PHP unit test methods (0 duplicate-name groups); 412 lines in scanner integration contract. Static inspection only; no local Node/PHPUnit/TypeScript/build/browser/hardware execution is claimed.
+- Exact-head GitHub Actions: tests pending [52034262494]; operations-mysql in_progress [52034262556]; security-audit completed (success) [52034262507].
+- No green/full-suite result is claimed unless explicitly shown by a completed successful workflow.
+- Current branch compare: 258 commits ahead / 75 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch remains diverged; no merge/rebase/cherry-pick is authorized.
+- Protected `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; no write to `main` has been made.
+
+### Remaining work
+- Mission estimate approximately **91%**. Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth device acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Persistent inventory genealogy remains deferred until the owner authorizes a reconciliation approach with current `development` immutable inventory contracts. Continue self-contained scanner fixes only.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## GS1 internal-company privacy boundary and scanner throughput controls — 2026-12-26
+
+### Internal GS1 AIs 90–99
+- Core recognizes AI90 (X82, max 30 characters) and AI91–99 (X82, max 90). They are retained in local scan data and included in local identity/deduplication.
+- `prepareGs1ResolverValue()` parses GS1 locally. If internal AIs are present, only public GS1 AIs are reconstructed in the outbound resolver payload; the raw scan remains local. An internal-only scan creates a local unknown queue item and does not issue a network request. Invalid GS1 is rejected locally.
+- The scanner dialog sends only `resolverValue` to the resolver. Internal data returned by a stale/unexpected server response is filtered out; only the internal attributes from the current local scan are retained.
+- The review UI labels AI90–99 as organization-private/local and explicitly states they are not sent for server resolution. Queue-full, duplicate and closed-session outcomes report accurately.
+- Server-side `BarcodeValue` tests explicitly reject company-internal AIs at the shared resolver parser boundary as defense in depth.
+- GS1 privacy detection requires recognizable GS1 framing: symbology identifier (such as ]C1), FNC1/GS separator, parenthesized HRI or an explicit GS1 format. If a HID scanner strips all GS1 framing and omits symbology, an internal AI payload can be indistinguishable from an ordinary barcode; physical device acceptance must verify that the scanner preserves GS1 framing.
+
+### Scanner reliability
+- Resolver network concurrency is capped at 16 in-flight requests. Internal-only scans are processed locally before this cap and do not consume network slots.
+- Camera is stopped when the page becomes hidden only if a camera stream is active; HID-only mode is not disturbed. Camera restart requires an explicit user action.
+- HID inter-key delay remains clamped to 20–1000ms; invalid timestamps reset the wedge buffer. Resolver requests have a 15-second timeout and are aborted on session close/reconfiguration.
+
+### Exact-head static review and CI
+- Code/test head reviewed: `db7888a49ddb1688d88ec5192ce06bd15e455210`.
+- Static inspection: 53 JS test declarations (0 duplicate-name groups); 25 PHP test methods (0 duplicate-name groups); 29 integration test declarations.
+- Exact-head Actions: security-audit in_progress [52034488946]; tests pending [52034488907]; operations-mysql in_progress [52034488935].
+- No local Node/PHPUnit/TypeScript/build/browser/hardware execution is claimed. No full test-suite pass is claimed unless a successful completed run is observed.
+- Branch compare: 261 ahead / 83 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Branch remains diverged; no merge/rebase/cherry-pick is authorized.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+
+### Remaining work
+- Mission estimate approximately **91%**. Remaining: structured lot/serial/expiry allocations linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance.
+- Persistent inventory genealogy remains deferred until the owner authorizes reconciliation with current `development` immutable inventory contracts. Continue self-contained scanner fixes only.
+- Git invariants: work only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+## Local-only GS1 privacy and exact scanner quantity follow-up — 2026-12-26
+
+- GS1 internal AI 90–99: core parser accepts AI90 X82 ≤30 and AI91–99 X82 ≤90; `prepareGs1ResolverValue()` strips these fields from any outbound resolver request. Internal-only scans stay in the local queue with no network request. Mixed scans send only public AI data. Malformed GS1 is rejected client-side.
+- Resolver metadata cannot inject private AIs: server-returned `gs1` metadata is filtered for 90–99; those values are retained only when present in the local scanned payload. UI explicitly labels them as organization-private/local and not sent to server. PHP's shared resolver parser rejects these internal AIs as defense in depth.
+- The internal-AI privacy boundary depends on recognizable GS1 framing (symbology identifier, FNC1/GS separator, parenthesized HRI or explicit GS1 format). HID devices that strip all framing and symbology require a separate hardware acceptance check; such a payload may be indistinguishable from an ordinary barcode.
+- Scanner concurrency is capped at 16 in-flight resolver requests; internal-only scans bypass the network cap. Resolver timeout is 15 seconds and session cleanup aborts all active requests.
+- Camera backgrounding only stops an active stream; HID-only mode is not disturbed. HID timing remains clamped to 20–1000ms.
+- MultiScanSession `totalQuantity` now returns an exact decimal string from BigInt units (no Number conversion); unit and frontend integration tests cover large four-decimal totals.
+- Static review for code/test head `b2b33a62607466a53cccab2c50be73eb0b1b4b7f`: 54 JS tests (0 duplicate-name groups), 25 PHP test methods (0 duplicate-name groups), 417 integration-contract lines. Static review only; no local runtime test execution is claimed.
+- Exact-head Actions: tests:pending#52034828633; security-audit:in_progress#52034828590; operations-mysql:in_progress#52034828600. No passing suite is claimed unless a completed successful workflow is observed.
+- Branch compare: 266 ahead / 106 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`; still diverged. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Remaining: structured lot/serial/expiry allocation linked to immutable stock movement IDs; exact-head CI completion and any demonstrated fixes; physical camera/USB/Bluetooth acceptance; WAMP/browser/mobile/Axe/screen-reader acceptance. Persistent inventory genealogy remains deferred until owner-approved reconciliation with current development's immutable inventory contracts.
+- Continue only on `feature/lenya-universal-scanner`; no main changes; no merge/rebase/cherry-pick/PR merge/force-push/history rewrite.
+
+
+## Local-only GS1 privacy boundary and DataBar fallback — 2026-12-26
+
+- Implementation commit: `f7df6416d16ca48a10c41ffae73b5dd77ea243b0`; tests/checkpoint follow-up is the current commit.
+- JavaScript scanner still preserves GS1 company AIs 90–99 in the local queue and filters them from resolver payloads. The Product Barcode Manager now applies the same local filter before catalog registration; private-only identifiers are not posted. User feedback identifies when fields were removed.
+- PHP `BarcodeValue` rejects company-internal AIs 90–99 at the parser boundary. Both `resolveProductBarcode` and `addProductBarcode` run that validation even when callers omit symbology, preventing private fields from being returned or persisted through direct service calls.
+- GS1 DataBar readers returning a bare, valid GTIN-14 (including the `]e0` symbology prefix) remain supported. Invalid check digits are rejected; the local scan queue receives AI 01 metadata for traceability.
+- Regression counts: 54 JavaScript scanner tests, 26 PHP BarcodeValue tests, 11 scanner feature tests, 31 frontend integration contracts. No local Node/PHPUnit/type/build/browser/device suite was executed in this session.
+- Prior compare before this follow-up: 269 ahead / 108 behind `development`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Protected `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and unchanged.
+- Exact-head CI is required after these tests land; no passing status is claimed.
+- Work only on `feature/lenya-universal-scanner`; no merge/rebase/cherry-pick/PR merge/force push/history rewrite.
+
+
+## Scanner accessibility semantics — mode and queue — 2026-12-26
+
+- Scanner source selectors now expose their active state via `aria-pressed`, while remaining grouped under the existing Persian-labelled scan-method group.
+- The scan queue now has explicit list/listitem semantics so assistive technology can identify the queue and its individual entries.
+- Added a frontend integration contract that pins both active-mode state and scan-queue semantics. Integration-contract count: 32.
+- Static source update only; no local runtime or screen-reader acceptance is claimed. Exact-head CI and device/browser accessibility checks remain required.
+- Current feature branch continues to diverge from development; no merge/rebase/cherry-pick. Main untouched.
+
+
+## Universal Scanner — workspace role enforcement regression — 2026-12-26
+
+- Starting feature HEAD: `a1d48f5852f27e75d34f50009f7867464c54578a`; development HEAD observed: `2b0414de2d55f18fc4024f535c5f43fe909982d3`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added a feature regression with a real active Tenant and Workspace member using the built-in `member` role. That role can resolve an existing barcode and list aliases (`store.view`) but cannot add or deactivate an alias (`store.manage`).
+- The test also verifies the barcode registry remains unchanged after denied mutation attempts. This pins the shared service `context()` permission boundary, independently of route middleware.
+- Static test inventory: 12 methods in `UniversalScannerServiceTest`. No local PHPUnit suite was run; exact-head Actions are still the validation gate.
+- Branch was already diverged (272 ahead / 129 behind development, base `750458485f80ac9a5798574208905e6bccbc0843`). No merge/rebase/cherry-pick.
+- Work only on `feature/lenya-universal-scanner`; main untouched.
+
+
+## HID wedge input correction — preserve per-key entry, reject paste — 2026-12-26
+
+- Starting HEAD: `4772eb493f8917ad15c5b935be565699b201e216`; development HEAD observed: `c762519e4c57cd521731a87fe73b1428476557d1`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Fixed a HID input lifecycle regression: a controlled input's `onChange` fires on every typed character, so resetting the keyboard-wedge adapter there would empty its buffer after each key and prevent complete scans.
+- Removed the per-character reset. Incomplete input still resets on blur and source/dialog lifecycle changes. Paste is now explicitly prevented and clears the adapter buffer, keeping clipboard text out of the scan channel.
+- Updated the integration contract to assert that `onChange` does not reset the adapter and `onPaste` prevents clipboard input. Frontend integration contract count: 33.
+- Static code review only; no local Node, browser, physical HID or screen-reader run was performed. Exact-head CI is required.
+- Branch remains diverged from development; no merge/rebase/cherry-pick. Main untouched.
+
+
+## Universal Scanner — supplemental GS1 draft safety — 2026-12-26
+
+- On `feature/lenya-universal-scanner`, added a shared check for GS1 fields beyond primary GTIN AIs 01/02/03. Manufacturing consumption, branch transfer and operations draft adapters now refuse to apply those scans until the corresponding workflow can persist their lot/serial/expiry/measurement/other metadata. This prevents silent loss; it does not yet deliver persistent lot genealogy.
+- Added core and integration regressions. Source counts: 56 scanner-core unit declarations and 34 scanner integration contracts; not runtime test results.
+- Development at patch preparation: `c762519e4c57cd521731a87fe73b1428476557d1`. Feature branch remains separate and divergent; no history reconciliation or merge. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head CI, physical camera/USB/Bluetooth, WAMP/browser/mobile and accessibility acceptance remain outstanding.
+
+
+## Universal Scanner — product-alias GS1 identity boundary — 2026-12-26
+
+- Product barcode aliases now reject GS1 data beyond primary GTIN AIs 01/02/03 at both frontend and server boundaries. GS1 resolver scans still return lot/expiry/serial data for local display; those data cannot be saved as a product-wide identifier.
+- Added PHP unit, workspace-service and frontend integration regressions. Source counts: 27 BarcodeValue unit methods, 13 scanner service feature methods, 35 scanner frontend contracts; not runtime results.
+- Persistent lot/serial stock genealogy still needs alignment with current immutable inventory contracts. Feature branch remains separate; no merge/rebase/cherry-pick. Main unchanged.
+
+
+## GS1 DataBar AIM identifier normalization — 2026-12-26
+
+- Starting HEAD: `1757ff4c9a8a5d1176a3677e2d84b32bcb6683e9`; development HEAD observed: `5911c3468078287bb8f672dd316cdecf739201ed`; protected main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- DataBar raw GTIN-14 fallback now emits explicit GS1 element string `(01)GTIN` in JavaScript and PHP. This keeps GTIN semantics when a reader sends AIM identifier `]e0` without a separate symbology field; resolver code can still parse AI 01 and search GTIN aliases.
+- Updated JS/PHP helper expectations and added a feature test calling `resolveProductBarcode(']e0' + GTIN)` with no format. It verifies successful resolution against an existing UPC-A product alias.
+- The latest product-alias guard from the parallel assistant remains intact: only primary GTIN AIs are stored as product aliases; batch, expiry and serial fields are rejected from that catalog write path.
+- Static counts: 56 JavaScript scanner tests, 27 PHP BarcodeValue tests, 14 scanner feature methods. No local runtime test suite was executed.
+- Branch remains diverged (276 ahead / 149 behind development, base `750458485f80ac9a5798574208905e6bccbc0843`). No merge/rebase/cherry-pick. Main untouched.
+
+
+## Universal Scanner — primary product barcode boundary — 2026-12-26
+
+- Primary product barcode creation/update and alias registration now share a PHP product identifier validator. GS1 with only AI 01/02/03 is normalized to GTIN; lot/serial/expiry/supplemental fields are rejected at the service boundary. DataBar GTIN-14 AIM fallback and ordinary barcodes remain supported.
+- Added PHP unit, scanner service feature and frontend integration coverage. Static source counts: 28, 15, 36; these are not test execution results.
+- Persistent inventory lot/serial allocations, exact-head CI and physical device/browser accessibility acceptance remain open. No merge/rebase/cherry-pick. Main unchanged.
+
+
+## Universal Scanner — Store catalog barcode boundary — 2026-12-26
+
+- Protected Store catalog variant creation, base product edits and variant edits from persisting lot/expiry/serial GS1 values as product-wide barcodes. New writes share `BarcodeValue::assertProductIdentifier()`; exact idempotent replays remain unchanged.
+- Added a PHP service feature test and frontend source contract. Static count: 58 shared operations feature tests; 37 scanner frontend integration tests. No runtime result is implied.
+- Exact-head security, tests, MySQL rollback/reapply and manual camera/HID/browser/accessibility acceptance remain required. Branch stays separate and divergent; main unchanged.
+
+
+## Universal Scanner — GS1 fixture corrections — 2026-12-27
+
+- Fixed invalid GS1 regression data (SSCC/GSRN, AI402 and AI416 check digits), removed required associations from “missing association” samples, corrected AI8011 invalid sample to nonnumeric input, and supplied GTIN to AI7007 date-pair tests.
+- This fixes test fixtures identified in the failed parent run; parser rules were not weakened. No local runtime test has run yet; exact-head CI remains required.
+- Development observed: `a2698014ed4d7526a1a4996b4cc75e2956358113`; main unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No history synchronization or merge.
+
+
+## Universal Scanner — legacy GS1 resolver/backfill guard — 2026-12-27
+
+- Invalid legacy full GS1 payloads containing lot/expiry/serial AIs are no longer treated as product-wide matches by operations or manufacturing resolver fallbacks. Valid GTIN aliases continue to resolve. Historical invalid aliases are displayed as inactive.
+- Registry migration backfill now rejects invalid product identifiers rather than creating active aliases. Added PHP and frontend regressions, including a manufacturing collision test.
+- Static counts: 16 scanner service feature tests and 38 scanner integration tests. Not runtime results.
+- Exact-head CI and MySQL verification remain required. Branch stays separate and divergent; no history operation or merge. Main unchanged.
+
+
+## Universal Scanner — manufacturing private-GS1 API boundary — 2026-12-27
+
+- Manufacturing material resolution now invokes the shared PHP GS1 resolver sanitizer before any barcode/SKU DB lookup. Direct AI 90–99 or malformed GS1 requests are rejected and cannot be echoed through resolver results; DataBar GTIN-only normalization remains supported.
+- Added PHP regression and frontend source contract. Static count: 31 manufacturing feature test methods; 39 scanner frontend integration tests; not runtime results.
+- Previous exact-head: security-audit passed, SQLite/MySQL suites were running. New exact-head CI still required. No merge or history sync; main unchanged.
+
+
+## Universal Scanner — GS1 helper and fixture corrections — 2026-12-27
+
+- Corrected Operations/Manufacturing PHP helper calls to the existing `hasSupplementalGs1Metadata()`; added PHP unit coverage and DB facade import for scanner legacy-backfill feature tests.
+- Removed server-private AIs from a broad server parser fixture while retaining dedicated rejection coverage; fixed invalid AI7022 negative fixtures in PHP and JS to test missing association rather than arbitrary AI order.
+- Prior CI showed 13 errors and 1 failure; these fixes target the reported causes. No green test result yet.
+- Branch remains separate/diverged, main untouched, no rebase/merge.
+
+
+## Universal Scanner — static formatting cleanup — 2026-12-27
+
+- Corrected the changed-PHP formatter findings in ManufacturingService, SharedOperationsService, UniversalScannerServiceTest and BarcodeValueTest. No behavior changes.
+- Previous exact-head security audit passed; quality had stopped at formatter; MySQL was still running. Fresh exact-head CI required.
+- Feature branch remains separate; no merge/rebase; main unchanged.
+
+
+## Universal Scanner — manufacturing resolver parse correction — 2026-12-27
+
+- Fixed one missing parenthesis in the manufacturing legacy barcode filter. The exact-head PHPUnit run showed a ParseError at ManufacturingService line 4081, cascading to 215 errors/60 failures.
+- Security audit passed; MySQL was still running at last poll. Fresh exact-head SQLite/MySQL verification required.
+- No merge, rebase or history sync; main unchanged.
+
+
+## Universal Scanner — exact-head static-quality redeclaration fix — 2026-12-27
+
+- Starting branch HEAD: `baa7daf105355e705601ad48e1964bffd87508ad`; branch: `feature/lenya-universal-scanner`.
+- Investigated exact-head GitHub Actions run `52040723273`: the full SQLite PHPUnit step passed, the MySQL operations run `52040723252` passed, and security audit `52040727813` passed. The quality job stopped at static analysis before frontend contract tests/build because two top-level test declarations collided.
+- Removed the repeated `KeyboardWedgeAdapter` import from `tests/Frontend/Scanner/universal-scanner.test.mjs` and removed the second top-level `manufacturingService` declaration from `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`; both files retain and reuse their original imports/bindings.
+- Narrowed `ScanMatch.status` in `resources/js/lib/universal-scanner-core.d.mts` to the explicit supported status literals, removing a redundant `| string` type constituent. Runtime scanner behavior is unchanged.
+- Updated both development and scanner-specific checkpoints. Exact-head CI for the new commit must still run; no success is claimed for the new SHA until those workflows finish.
+- Development observed at `0139988e699a88ae8761c08e6b737bb18c1ac305`; comparison remains diverged (285 ahead / 203 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #181 remains open and currently targets `main`; it was not retargeted, modified, or merged. No rebase, merge, cherry-pick or force push was performed.
+- NEXT: verify exact-head quality, frontend scanner contracts, build, SQLite/MySQL and security. Continue the documented remaining device/browser/Axe/manual scanner acceptance after CI. Keep lot/serial genealogy separate until its persistence contract is designed against immutable inventory movements.
+
+
+## Universal Scanner — non-blocking camera resolution — 2026-12-27
+
+- Implementation commit: `1b4706c0887978701adae487228aa01c43a371be` on `feature/lenya-universal-scanner`; previous HEAD: `f4952809ec0712983568c734913f79b8fc8d63f7`.
+- Camera frame decoding no longer waits for each HTTP resolver response. Each detection now starts its bounded resolver task without blocking the next animation-frame cycle; the existing 16-request in-flight ceiling, duplicate suppression, session-generation checks, timeout, cancellation and error feedback remain in force.
+- Added an integration contract proving the camera frame loop does not await `handleValue`, uses the capped resolver concurrency, and continues scheduling animation frames.
+- Files: `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx` and `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`.
+- Exact-head Actions for this implementation SHA: `tests` run `52100457329` pending, `operations-mysql` run `52100457357` pending, security runs `52100463277` and `52100457349` in progress at the last poll. No passing result is claimed for this SHA yet.
+- The prior static-quality repair at `f4952809ec0712983568c734913f79b8fc8d63f7` removed the duplicate test import and duplicate top-level binding and narrowed the declaration-only status union. Its latest exact-head Actions were still running when inspected; its security run had succeeded.
+- Current `development`: `e025071d4314072b4c82543da1e23b8dd1733779`. Compare remains diverged: 287 ahead / 205 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`. Reconciliation is deliberately deferred; do not merge, rebase or cherry-pick.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #181 remains open against `main`, untouched and unmerged.
+- NEXT: inspect exact-head CI results, run frontend scanner contracts and build, complete route-to-domain coverage review, then perform browser/camera/HID/Axe and physical-device acceptance. Do not claim end-to-end completeness until these acceptance gates pass. Persistent lot/serial genealogy remains outside this tranche until it can be attached safely to the immutable inventory movement/stocktake model.
+
+
+## Universal Scanner — catalog primary barcode registry synchronization — 2026-12-27
+
+- Implementation commit: `b67670e3a447165d71854765671fb06b52bde891` on `feature/lenya-universal-scanner`; previous HEAD: `3d2239563fa8b6fcd70c88463219fb9ee688870d`.
+- Existing product creation now registers a non-empty legacy primary barcode in `operations_product_barcodes` inside the same transaction, using the existing collision, immutability and idempotent reconciliation path.
+- Product edits now reconcile a changed primary barcode through the same registry service. Existing active identifiers are retained as secondary aliases; new primary identifiers are checked against all aliases in the workspace so direct catalog create/update cannot make a second product claim a registered alias.
+- Clearing the primary field marks its former active primary alias inactive, records an immutable `barcode_removed` event and audit entry, and leaves unrelated aliases untouched.
+- Added feature regressions for creation registration, changing primary to an existing alias, cross-product collision prevention on create/update, and clearing the primary while preserving alternate aliases. The legacy fallback test now explicitly simulates a pre-registry product row.
+- Changed files: `app/Services/Operations/SharedOperationsService.php` and `tests/Feature/Operations/UniversalScannerServiceTest.php`.
+- Exact-head CI for `b67670e`: tests run `52100933755` pending; MySQL run `52100933767` pending; security audit `52100933855` queued at last poll. No result is claimed as passing yet.
+- Current `development`: `e025071d4314072b4c82543da1e23b8dd1733779`. Compare remains diverged (289 ahead / 205 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). No history reconciliation, rebase or cherry-pick.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #181 remains open against `main`, untouched and unmerged.
+- NEXT: verify exact-head CI and static quality; review direct Store variant barcode writes against the same registry boundary; inspect resolver/UI privacy, branch scopes and accessibility; complete browser/HID/camera/Axe/device acceptance. Persistent lot/serial genealogy remains an explicit open domain integration, not something silently written into product-wide identifiers.
+
+
+## Universal Scanner — Store catalog registry and immutable primary-transition history — 2026-12-27
+
+- Latest implementation commit: `d04773f5f4811cc874ec3161dfded8a4ec1d1cb2` on `feature/lenya-universal-scanner`; previous implementation: `3eed03e06d3133a6fbc36efe84394acfc7af812e`.
+- Extracted shared barcode-registry reconciliation into `ProductBarcodeRegistrySynchronizer`, injected into both Operations and Store catalog services. Store variant creation and Store base/variant updates now synchronize their primary identifiers in the same transaction as the catalog write.
+- Primary transitions now write immutable `barcode_primary_changed` history with old/new barcode hashes and the prior registry row where available. Each transition event key is derived from its operation idempotency key, so switching A→B→A→B creates distinct history records instead of suppressing later transitions as duplicate legacy reconciliations.
+- Added a regression that changes a product primary alias back and forth and asserts three distinct transition events with the expected previous identifier hash. Existing Store regression covers primary registration/change for base products and variants, resolution, and rejection of claiming a secondary alias owned by another product.
+- Files in the two implementation tranches: `app/Services/Operations/ProductBarcodeRegistrySynchronizer.php` (new), `app/Services/Operations/SharedOperationsService.php`, `app/Services/Operations/StoreCatalogExtensionService.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`, and `tests/Feature/Operations/UniversalScannerServiceTest.php`.
+- Exact-head Actions for `d04773f`: Tests run `52101841580` pending; MySQL run `52101841534` queued; security runs `52101841596` in progress and `52101847362` queued at last poll. No pass is claimed yet. On immediately prior `3eed03e`, security succeeded, Tests was in progress and MySQL was cancelled; those results do not validate the current SHA.
+- Current `development`: `ada02403a2033c85058a8f270c8ef34dc2731f2c`. Compare remains diverged: 292 ahead / 208 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Do not reconcile the histories without an explicit plan; no merge/rebase/cherry-pick was performed.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #181 remains open against `main`, untouched and unmerged.
+- NEXT: inspect exact-head CI and correct any reproduced failures; finish audit of the scanner integrations and all remaining product barcode write paths; run browser/Axe and camera/HID device acceptance. Lot/serial genealogy remains an explicit open workflow/data-model task because product-level aliases are not a safe place to persist per-lot or per-unit metadata.
+
+
+## Universal Scanner — catalog validation field alignment — 2026-12-27
+
+- Implementation commit: `364b5cb46ab3e37d1eeeec7512b8ce69879f3eaf` on `feature/lenya-universal-scanner`; previous checkpoint HEAD: `7eb339756d9929ee0bc557443b539977cf0a5467`.
+- Product-level registry ownership/inactive-identifier conflicts now report validation under the catalog form field `barcode`, consistently for Operations products and Store base/variant records. This aligns server-side registry errors with each existing form rather than returning them as the generic scanner API's `value` field.
+- Updated both Operations scanner and Store catalog feature assertions to pin the field mapping. No resolver, registry identity, permission or persistence behavior changed.
+- Exact-head Actions for `364b5cb`: tests run `52102063020` pending; MySQL run `52102063035` in progress; security run `52102063003` succeeded and a duplicate security run `52102068202` is in progress. No full-suite or MySQL pass is claimed yet.
+- Current `development`: `e5eaa9097311632e523904caef32f61e7f10339c`; compare remains diverged (294 ahead / 209 behind, base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- PR #181 remains open, unmerged, and still targets `main`; no PR retarget, rebase, merge or cherry-pick was performed.
+- NEXT: inspect exact-head CI and resolve only reproducible failures; continue the remaining workflow/branch/privacy and device/browser accessibility review; keep the scanner separate until there is an explicit integration plan. Lot/serial genealogy and physical camera/HID/Axe acceptance remain open acceptance gates.
+
+
+## Universal Scanner — route throttling regression coverage — 2026-12-27
+
+- Latest implementation/test commit: `37fb509ae53d46d062c3225a48c3f4e74e323f90` on `feature/lenya-universal-scanner`; previous code commit: `364b5cb46ab3e37d1eeeec7512b8ce69879f3eaf`.
+- Added scanner integration contracts for all three server resolver families: Operations scanner and product barcode aliases, Finance fixed-asset scans, and Manufacturing order-material scans. The contract pins workspace/module profile middleware, numeric order binding, and 120/min resolver throttles; catalog alias list/create/deactivate endpoints retain 60/30/20 per-minute throttles.
+- The preceding code commit also aligned registry conflict errors to the existing catalog `barcode` form field and updated regression expectations. Primary transition history remains immutable and idempotency-keyed.
+- Exact-head Actions for `37fb509`: tests run `52102308355` pending; MySQL run `52102308340` pending; security run `52102308323` in progress and duplicate run `52102314318` queued. No exact-head pass is claimed. On previous `364b5cb`, security succeeded; tests were pending and MySQL was in progress at the last poll.
+- Current `development`: `f47f8ed206f23f01cdc4417b02f09ad6599f71df`; compare remains diverged (296 ahead / 210 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #181 remains open, unmerged, and still targets `main`; no retarget, rebase, merge or cherry-pick was performed.
+- NEXT: inspect exact-head CI and fix only evidence-backed failures; continue the remaining workflow/branch/privacy review and complete real-browser, Axe, camera/HID and physical-device acceptance. GS1 lot/serial genealogy remains explicitly open until inventory movement/stocktake contracts can persist it without data loss.
+
+
+## Universal Scanner — resolver response privacy allow-list — 2026-12-27
+
+- Latest implementation/test commit: `32c35a32108ffac1f4f082707aeda4a253bd4007` on `feature/lenya-universal-scanner`; previous branch HEAD: `6065256b5f60b0d84488a5ee85d3d1c350f302c2`.
+- Added a feature-level privacy contract for `SharedOperationsService::resolveProductBarcode()`. A matched resolver response is now pinned to the exact top-level shape `status, matched_by, product` and to the nine approved product summary fields only: `id, name, sku, type, unit, barcode, scanned_value, format, gs1`. The test explicitly rejects tenant/workspace/warehouse identifiers, stock balances and reservations, cost/price and financial-account fields.
+- This is an allow-list regression test; resolver behavior and returned payload were not changed.
+- Exact-head Actions for `32c35a3`: tests run `52102829332` pending; MySQL run `52102829342` pending; security run `52102829343` queued. No validation pass is claimed yet.
+- Current `development`: `030e8dce74bb9e798d288646104cfae4fb837f37`; compare remains diverged (298 ahead / 212 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #181 remains open, unmerged, and still targets `main`; no retarget, rebase, merge or cherry-pick was performed.
+- Inventory model review confirmed that `operations_inventory_movements` are immutable, with stock changes funneled through the transactional `applyStock()` helper plus a few explicit opening-valuation/manufacturing-reversal paths. Lot/serial genealogy must be implemented additively against those immutable movement references and all relevant receipt, stocktake, transfer, sale/consumption and reversal workflows; it must not overwrite movement history or add lot fields to product-wide aliases. This larger domain integration remains open.
+- NEXT: inspect exact-head CI and fix only reproducible issues; continue bounded review of inventory workflows and prepare an additive, fully testable lot/serial allocation design before coding it. Camera/HID physical device, real-browser/Axe and owner WAMP acceptance remain outstanding.
+
+
+## Universal Scanner — resilient multi-alias registration and privacy allow-list — 2026-12-27
+
+- Latest implementation/test chain: `f8a0d9bd38175c239be80e225d27abd75c0cbc11` (batch-contract assertion) over `07207f34a7bdd39efe9e77c6e6e615dbede207cf` (batch registration fix) on `feature/lenya-universal-scanner`; previous checkpoint HEAD: `fee5d307079214984865933b6529ebe7dce10c33`.
+- Product Barcode Manager now shares one GS1 product-alias sanitizer between manual and multi-scan registration. Batch registration no longer calls the single-add handler repeatedly while relying on React's asynchronous `busy` state; it submits each unique item under one batch lock, retains per-item validation/API failures, refreshes the alias list once, and reports partial success and refresh failure separately. Existing product-match filtering, private-AI stripping and GTIN-only alias policy remain intact.
+- Added frontend integration coverage for the shared sanitizer, sequential batch POST path, exactly one refresh GET, no nested single-add call, and visible partial-failure summary.
+- The preceding exact-head `32c35a3` added a PHP feature test pinning the resolver output allow-list: the three-field response envelope and nine safe product summary fields only; tenant/workspace/warehouse IDs, stock/reservation figures, costs/prices and financial-account fields must remain absent.
+- Exact-head Actions for `f8a0d9b`: tests run `52103239070` pending; MySQL run `52103239062` in progress; security runs `52103239058` and `52103244317` in progress. No pass is claimed yet; no local Node/PHPUnit/browser/device tests were run in this environment.
+- Current `development`: `cf6bd68a21addeb577d85fd72d3226de75b93df5`; compare remains diverged (301 ahead / 213 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #181 remains open, unmerged, and still targets `main`; no retarget, rebase, merge or cherry-pick was performed.
+- NEXT: inspect exact-head CI and fix only evidence-backed failures; continue the additive lot/serial allocation design against the immutable `applyStock()` movement path; complete camera/HID browser, Axe and owner-side WAMP acceptance. GS1 supplementary data remains protected from product-wide alias storage and is not yet persisted as inventory genealogy.
+
+
+## Universal Scanner — legacy supplemental GS1 regression fixture correction — 2026-12-27
+
+- Latest code/test commit: `fd82589b64d916a46081e7cc22ad1e7a3dfa511c` on `feature/lenya-universal-scanner`; previous HEAD: `98a0445e8aedc9a37f97f1ddc00b696e56fb90a3`.
+- Exact-head CI for `98a0445`: SQLite suite failed only at `test_legacy_supplemental_gs1_values_are_not_backfilled_or_resolved_as_product_barcodes` (2,058 tests, 1 failure); MySQL suite had the same one failure (2,055 passed, 1 failed); security audit passed on push and pull-request runs.
+- Root cause was a test-fixture mismatch, not a resolver defect: the test created a product with a legitimate UPC-A primary identifier (which is correctly registered as an active alias), then directly rewrote only the legacy `operations_products.barcode` column to a GS1 lot payload. Resolver behavior correctly continued to find the still-valid GTIN alias, contrary to the test's expected `unknown`.
+- Corrected the legacy-only fixture to create the product without a primary barcode before injecting the historical supplemental GS1 value. This isolates the intended assertion: a full GS1 lot payload stored only in the legacy product column is not backfilled or treated as a product-wide identifier. Existing positive coverage for a GS1 scan resolving through a separately registered GTIN alias remains intact.
+- Changed file: `tests/Feature/Operations/UniversalScannerServiceTest.php`. No production behavior changed in this correction.
+- Exact-head CI for `fd82589` must be checked before claiming a pass; local PHP/Node/browser/device tests were not run in this environment.
+- At review time, `development` was `cf6bd68a21addeb577d85fd72d3226de75b93df5`; compare was diverged (303 ahead / 213 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). No history reconciliation is permitted without a deliberate plan.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #181 remains open against `main`; it was not retargeted, modified, or merged. No rebase, merge, cherry-pick or force push was performed.
+- NEXT: inspect exact-head CI for `fd82589`; after it is green, continue the documented remaining lot/serial inventory genealogy design and implementation against immutable inventory movement references, followed by browser/Axe/camera/HID and owner-side WAMP acceptance.
+
+
+## Universal Scanner — purchase-receipt lot/serial traceability tranche — 2026-12-27
+
+- Latest branch HEAD: `0eac00015d516e5b9f3dfe977e0a5c79a57a5fb0` on `feature/lenya-universal-scanner`; previous recorded checkpoint commit: `571ba5cc1e2c96b3a26c783fba1cc0654e89930a`.
+- Corrected the legacy GS1 regression fixture in `tests/Feature/Operations/UniversalScannerServiceTest.php`: the legacy-only case now creates a product without a valid primary GTIN alias, so it actually tests that a supplemental GS1 lot value cannot resolve as a product identifier. This addressed the reproduced fixture flaw from the earlier SQLite/MySQL run.
+- Added additive traceability storage in `database/migrations/2026_12_27_120000_create_operations_inventory_traceability.php`: immutable lot/serial identity metadata plus immutable allocations against an inventory movement, with tenant/workspace/product composite foreign keys, positive-quantity checks and guarded rollback when history exists.
+- Added `InventoryTraceabilityService` to validate supported GS1 AIs, verify the scanned GTIN belongs to the receipt product's active barcode registry, enforce serial quantity = one, prevent serial replay, reconcile lot/serial quantities exactly to the inbound movement and create the traceability allocation in the same purchase receipt transaction.
+- Integrated receipt API validation and the purchase receiving service in `SharedOperationsController.php` and `SharedOperationsService.php`. Frontend receipt scans now retain supported lot/serial/date data in the draft; unsupported supplemental AIs and mixed lot/serial line types remain blocked instead of being silently discarded. Receipt confirmation remains a separate explicit action.
+- Inventory movement history now exposes the scoped traceability records for each visible movement. The operations UI displays the recorded lot/serial identifier and relevant GS1 dates in the movement-history table; it does not claim that these receipt allocations are current lot-level on-hand balances.
+- Added `tests/Feature/Operations/InventoryTraceabilityServiceTest.php` coverage for multiple lots and expiry, serial replay prevention, exact quantity reconciliation with transactional rollback, GTIN/product mismatch, serial quantity rules, immutable metadata/allocation history and the pageData history projection. Expanded `tests/Frontend/Scanner/universal-scanner-integration.test.mjs` to pin the receipt and movement-history contract.
+- Files changed in this tranche: `database/migrations/2026_12_27_120000_create_operations_inventory_traceability.php`, `app/Services/Operations/InventoryTraceabilityService.php`, `app/Services/Operations/SharedOperationsService.php`, `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `tests/Feature/Operations/InventoryTraceabilityServiceTest.php`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, and the earlier regression fixture `tests/Feature/Operations/UniversalScannerServiceTest.php`.
+- Exact-head Actions for `0eac000`: Tests run `52162643371` pending; MySQL run `52162643554` queued; security audit `52162643467` queued. No green CI claim yet. Local PHP, Node, TypeScript, build, browser/Axe or physical camera/HID checks were not run in this environment.
+- Remaining domain work before declaring complete: current traceability is persisted on inbound purchase receipt movements and visible in movement history only. Lot/serial allocation on stocktake, inter-warehouse and inter-branch transfers, sale/POS consumption, purchase/sale returns, manufacturing consumption/output and reversals is not yet complete; current inventory balance is still product/warehouse-level, not calculated by lot/serial. Keep unsupported scanner flows blocked until their downstream movement contracts are implemented. Also complete real browser, accessibility/Axe, camera/HID device and owner-side WAMP acceptance.
+- Current `development`: `16f468048fc5cc344733b2f2ea81fa781a08f373`. Compare is diverged (319 commits ahead / 218 behind; merge base `750458485f80ac9a5798574208905e6bccbc0843`). Do not reconcile, rebase or cherry-pick without a reviewed plan.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. PR #181 remains open against `main`; it was not retargeted, modified or merged. No main/development writes, merge, rebase, cherry-pick or force push were performed.
+- NEXT: inspect exact-head Actions for `0eac000`; fix only reproduced failures, then continue downstream movement traceability without weakening existing immutable-ledger and confirmation contracts.
+
+
+## Universal Scanner — end-to-end inventory traceability and pool-integrity hardening — 2026-12-27
+
+- Current implementation branch: `feature/lenya-universal-scanner`.
+- Latest code/test commit at checkpoint: `7ec0f84f9da82f2d5300798d6605e456d6c47c1d` (`test(scanner): align movement contract assertions with complete traceability`). Previous checkpoint section stopped at `0eac00015d516e5b9f3dfe977e0a5c79a57a5fb0`; it is historical, not the current branch head.
+- The additive traceability ledger now covers inbound purchase receipts and finished manufacturing outputs; immutable lot/serial units and movement allocations; stocktake scans and per-identity count adjustments; FEFO lot selection on sale, purchase return, manufacturing consumption and restaurant consumption; warehouse and branch transfer genealogy; partial sale returns; manufacturing issue/output reversals; and the visible movement/traceability balance projections.
+- Pool-integrity controls added in this tranche:
+  - Before accepting a traced inbound movement, the physical balance immediately before that movement must equal the existing lot/serial balance. This blocks attaching a new lot label over legacy untracked stock.
+  - Warehouse and branch transfer destinations are checked against their pre-transfer physical and traceability balances. A transfer with incomplete source allocations, an untraced source into a tracked destination, or a partial allocation that leaves physical stock unmatched is rejected.
+  - Positive inventory inflows into a product/warehouse with traceability history are blocked unless the specific trace-aware workflow creates or mirrors the allocations in the same transaction. Manual positive adjustment cannot silently increase the tracked pool.
+  - Outflows fail closed when traceability history exists, including when all formerly traced lots have been exhausted. Reversals of old sales/manufacturing movements without allocations are rejected in a traceability-managed warehouse.
+  - Sale returns require the original sale movement's traceability allocations to sum exactly to the original sale quantity before any lot/serial identity is restored. Partial returns consume the remaining allocations without restoring the same quantity twice.
+- Manufacturing finished-good scan now uses a separate order-scoped output resolver; the scanned product must be the current order's finished-good product. Traceability metadata is included in the output idempotency hash and saved atomically with the WIP/inventory movement. Full output reversal restores exact original lots; retry/reversal history does not rerun FEFO and substitute other lots.
+- Scanner UI feeds existing drafts and explicit confirmation workflows. Supported GS1 lot/serial/date fields are retained for purchase receiving and stocktake. Unsupported AIs remain blocked rather than silently discarded. Serial lines remain one unit; mixed lot/serial rows are rejected.
+- Additional regression coverage in `tests/Feature/Operations/InventoryTraceabilityServiceTest.php` includes FEFO sale and partial lot returns, complete sale genealogy, lot/serial stocktake, traced purchase receiving, serial uniqueness/replay, warehouse lot and serial transfers, rollback on physical/traceable balance mismatch, blocked untraced transfers, legacy untraced returns/reversals and incomplete original sale allocations. `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php` covers finished-good lot metadata through WIP output reversal. `tests/Frontend/Scanner/universal-scanner-integration.test.mjs` now asserts the current traceability-aware warehouse, stocktake, sales and manufacturing output contracts; stale assertions for the prior unsupported-output-reversal behavior and active-only trace check were updated.
+- Files changed across the traceability tranche include:
+  - `database/migrations/2026_12_27_120000_create_operations_inventory_traceability.php`
+  - `database/migrations/2026_12_27_130000_create_operations_stocktake_traceability_items.php`
+  - `app/Services/Operations/InventoryTraceabilityService.php`
+  - `app/Services/Operations/SharedOperationsService.php`
+  - `app/Services/Manufacturing/ManufacturingService.php`
+  - `app/Http/Controllers/Manufacturing/ManufacturingController.php`
+  - `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`
+  - `routes/manufacturing.php`
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+  - `resources/js/pages/workspaces/manufacturing/order.tsx`
+  - `tests/Feature/Operations/InventoryTraceabilityServiceTest.php`
+  - `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`
+  - `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`
+- Exact-head CI for `7ec0f84`: tests run `52168082196` pending; MySQL run `52168081877` pending; security runs `52168086755` and `52168081879` queued. Earlier security audits on `052ff1b` and `2a2b6f4` succeeded, but the full tests/MySQL jobs for those heads were cancelled or still running when superseded. No full-suite green result is recorded. Local PHP/PHPUnit, Node, TypeScript, build, browser/Axe, physical camera/HID and owner-side WAMP acceptance were not run in this environment.
+- Known migration/remediation gap: a warehouse with pre-existing physical quantity but no traceability ledger cannot currently be relabelled merely by scanning a new receipt; the baseline guard rejects this intentionally. Design and test an explicit, auditable opening-stock traceability reconciliation flow before onboarding such legacy balances. Do not weaken the balance guard or directly rewrite immutable movement history.
+- Remaining acceptance: obtain exact-head green SQLite/PHPUnit and MySQL CI; run frontend contract tests, TypeScript and production build; complete browser/Axe keyboard and screen-reader review; validate camera permissions/device switching/torch/privacy lifecycle and USB/Bluetooth HID on real devices; validate local WAMP migration and workflows. Review migration rollback/restore procedures and the explicit legacy opening-stock reconciliation design.
+- At review time, protected `main` remained `0339f608ea3055254128e7008210a1311838a14d`; `development` remained `9f68d816429f2f4a9a3c22eb231129befa314e3e`. Feature branch versus development is diverged: 410 ahead / 228 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Do not rebase, merge, cherry-pick or reconcile this divergence without a reviewed plan and explicit permission.
+- PR #181 remains open, head `feature/lenya-universal-scanner`, base `main`, and unmerged. No main/development writes, PR retargeting, merge, rebase, cherry-pick or force push were performed.
+- NEXT: inspect exact-head CI for `7ec0f84`; fix only reproduced failures. Then design the additive, auditable legacy opening-stock traceability reconciliation workflow and validate it on SQLite and MySQL before declaring the branch ready for review.
+
+
+## Universal Scanner — auditable legacy-stock traceability initialization — 2026-12-27
+
+- Current implementation branch and HEAD: `feature/lenya-universal-scanner` at `2bdcdcbe1fa2eab40d1604b91909e75ae240bd29` (`test(scanner): cover legacy stocktake initialization contract`).
+- This tranche resolves the legacy-stock remediation gap recorded in the previous checkpoint. A warehouse with physical inventory but no lot/serial history can now establish its opening traceability ledger through the existing authorized stocktake workflow, without rewriting or deleting historical movements.
+- Opening initialization is deliberately constrained:
+  - The warehouse/product must have no previous traceability movement history.
+  - The operator must scan the complete lot/serial set and the scan quantities must equal the current physical system quantity exactly.
+  - The counted quantity must equal the current physical quantity; a discrepancy is rejected and rolled back. Perform a regular aggregate stocktake first, then initialize traceability from a matching count.
+  - The service records one positive immutable opening movement with the scanned lot/serial allocations and one unallocated offset movement of the exact opposite quantity. Their net physical quantity is zero; when the current balance has a valid average unit cost/currency, both movements preserve that valuation.
+  - Immutable stocktake traceability snapshots record the reconciled opening quantities. Idempotent stocktake retries do not duplicate either movement. Later unlabelled inflows remain blocked.
+- Implementation: `InventoryTraceabilityService::attachStocktakeOpeningMovement` uses the scoped stocktake-opening contract; `prepareStocktakeCounts` flags a legacy baseline only when history is absent and the physical count is unchanged; `SharedOperationsService::recordStocktake` writes the opening/offset pair in the same transaction and records `traceability_initialized_count` in the audit metadata.
+- Regression tests added in `tests/Feature/Operations/InventoryTraceabilityServiceTest.php`:
+  - `test_stocktake_can_initialize_complete_lot_traceability_for_an_unchanged_legacy_balance` verifies two-lot initialization, movement pair, unchanged quantity and moving-average valuation, immutable snapshots, idempotency, and the post-initialization unlabelled-inflow guard.
+  - `test_legacy_traceability_initialization_requires_an_unchanged_physical_count` verifies that a mismatch creates no stocktake, no traceability units, and no stock adjustment.
+- Frontend contract coverage added in `tests/Frontend/Scanner/universal-scanner-integration.test.mjs` for opening movement, offset, strict physical-count equality, explicit inflow/reconciliation flags, and audit metadata. The stale warehouse guard text assertion was updated to the current fail-closed message.
+- Files changed in this tranche:
+  - `app/Services/Operations/InventoryTraceabilityService.php`
+  - `app/Services/Operations/SharedOperationsService.php`
+  - `tests/Feature/Operations/InventoryTraceabilityServiceTest.php`
+  - `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Exact-head CI for `2bdcdcbe` is running: PHPUnit/quality run `52168692977` in progress; MySQL run `52168692973` in progress; security audit runs `52168692984` and `52168698770` in progress. No exact-head green test-suite or MySQL result is available yet. Earlier exact-head security audits succeeded; these do not substitute for the current full suite.
+- Local PHP/PHPUnit, frontend Node/TypeScript/build, browser/Axe, camera/HID device, and WAMP acceptance were not run in this environment. Record the actual CI results before claiming completion.
+- Protected branch refs remained unchanged at inspection: `main` = `0339f608ea3055254128e7008210a1311838a14d`; `development` = `9f68d816429f2f4a9a3c22eb231129befa314e3e`. Feature branch versus development remains diverged: 416 ahead / 228 behind, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Do not rebase, merge, cherry-pick or reconcile this divergence without a reviewed plan and explicit permission.
+- PR #181 remains open, head `feature/lenya-universal-scanner`, base `main`, and unmerged. No main/development writes, PR retargeting, merge, rebase, cherry-pick or force push were performed.
+- NEXT: inspect the exact-head PHPUnit, MySQL and security results for `2bdcdcbe`; fix only reproduced failures. Then continue remaining scanner device/browser acceptance, TypeScript/build checks and review the full branch diff before reporting readiness.
+
+
+## Universal Scanner — stocktake scan consistency and product-wide traceability mode — 2026-12-27
+
+- Latest code/test commit at checkpoint:  d733a9fd025b16fa92343d964a336aea9b34d3b9 (test(scanner): pin workspace-wide lot and serial consistency), on feature/lenya-universal-scanner.
+- Stocktake scanner UX now requires the target warehouse before scanning. For a given product, the client rejects mixed ordinary and GS1 traceability scans, mixed lot and serial scan types, ordinary scans against an already traced on-hand balance, and new traced scans that would be combined with unmatched manually entered quantities. Feedback is shown before any draft mutation; no partial queue application occurs.
+- Server enforcement is broader than one warehouse: InventoryTraceabilityService::traceabilityHistoryKinds derives the product's historical traceability mode across every warehouse in the workspace. Inbound receipts and stocktake reconciliation reject changing an established lot product to serial tracking (or the reverse), including when its previous lots are currently depleted.
+- Regression tests:
+  - tests/Feature/Operations/InventoryTraceabilityServiceTest.php::test_product_cannot_switch_from_lot_to_serial_tracking_in_another_warehouse verifies the second receipt fails atomically and leaves no stock balance, receipt or serial unit in the second warehouse.
+  - tests/Frontend/Scanner/universal-scanner-integration.test.mjs pins the workspace-wide mode guard and the mixed stocktake scan rejection.
+- Files changed in this tranche: app/Services/Operations/InventoryTraceabilityService.php, resources/js/components/workspaces/operations/operations-live-page.tsx, tests/Feature/Operations/InventoryTraceabilityServiceTest.php, and tests/Frontend/Scanner/universal-scanner-integration.test.mjs.
+- Exact-head CI for d733a9f: tests run 52169403610 is pending; MySQL run 52169403592 is in progress; security audit runs 52169403591 and 52169409131 are in progress. Older f9aca73 tests/MySQL were cancelled when later commits superseded the head. No exact-head full-suite green result is recorded. Local PHP/PHPUnit, frontend contracts, TypeScript, build, browser/Axe, physical camera/HID or WAMP acceptance were not run in this environment.
+- At review time, protected main remained 0339f608ea3055254128e7008210a1311838a14d; development remained 9f68d816429f2f4a9a3c22eb231129befa314e3e. Feature branch versus development remains diverged: 423 ahead / 228 behind, merge base 750458485f80ac9a5798574208905e6bccbc0843. PR #181 remains open against main, head feature/lenya-universal-scanner, and unmerged.
+- No changes were made to main or development; no PR retargeting, merge, rebase, cherry-pick or force push was performed.
+- NEXT: inspect exact-head CI for d733a9f, fix only reproduced failures, then continue test/build/Axe/device acceptance and review the complete feature diff before reporting merge readiness.
+
+
+## Universal Scanner — FEFO expiry and Sell-By enforcement — 2026-12-27
+
+- Latest code/test commit: 5b99c5dafe9819ab24658f3d9fecfdaf2c77494c (test(scanner): enforce GS1 sell-by date in FEFO sales), on feature/lenya-universal-scanner.
+- FEFO outbound allocation now excludes lots whose GS1 Expiration Date AI 17 is before the current UTC date for sales, manufacturing consumption and restaurant consumption. Sales also exclude lots whose Sell-By AI 16 is before the current UTC date. The date itself remains eligible through that date; AI 15 Best Before remains a sorting/quality hint rather than a hard expiry block. Supplier purchase returns can still remove expired stock for return to the supplier.
+- Expired lots remain in physical stock and traceability history for reporting, stocktake and controlled handling; they are not silently deleted or adjusted. When no eligible lot can satisfy an outbound movement, the existing transaction fails and the stock/order state rolls back.
+- Tests added:
+  - tests/Feature/Operations/InventoryTraceabilityServiceTest.php::test_fefo_skips_expired_lots_and_blocks_sales_when_only_expired_stock_remains verifies the earlier-expiry lot is not selected and the next sale fails while only expired stock remains.
+  - tests/Feature/Operations/InventoryTraceabilityServiceTest.php::test_fefo_blocks_sale_of_a_lot_past_its_gs1_sell_by_date verifies AI 16 is enforced for sales.
+  - tests/Frontend/Scanner/universal-scanner-integration.test.mjs pins expiry AI 17, Sell-By AI 16, and the outbound date guard.
+- Changed files in this tranche: app/Services/Operations/InventoryTraceabilityService.php, tests/Feature/Operations/InventoryTraceabilityServiceTest.php, tests/Frontend/Scanner/universal-scanner-integration.test.mjs, and this checkpoint.
+- Exact-head CI for 5b99c5d: tests run 52169805923 pending; MySQL run 52169805894 pending; security audits 52169805888 and 52169811658 queued. The prior 198e2e6 security audit succeeded, but its test suite was cancelled when 5b99c5d superseded it. No exact-head green full-suite result is recorded. Local PHP/PHPUnit, frontend contracts, TypeScript, build, browser/Axe and camera/HID device acceptance remain unrun here.
+- Protected main remained 0339f608ea3055254128e7008210a1311838a14d and development remained 9f68d816429f2f4a9a3c22eb231129befa314e3e at review. The feature branch is diverged from development by 428 commits ahead / 228 behind, with merge base 750458485f80ac9a5798574208905e6bccbc0843. PR #181 remains open against main and unmerged.
+- No changes were made to main/development; no PR retargeting, merge, rebase, cherry-pick or force push was performed.
+- NEXT: inspect exact-head CI for 5b99c5d, fix only reproduced failures, then continue remaining browser/Axe, TypeScript/build, camera/HID and local WAMP acceptance before final readiness review.
+
+
+## Universal Scanner — CI regression corrections — 2026-12-29
+
+- Working branch: `feature/lenya-universal-scanner`; baseline HEAD: `add856d14ae6eb768822b2dd76e50653043b7fbc`. All changes in this entry are confined to this branch.
+- Latest exact-head CI before these corrections: Security Audit passed. SQLite suite reported 2,086 tests with 7 errors, 4 failures and 13 skipped; MySQL suite reported 2,075 passed, 9 failed and 2 skipped. The failures were traced to invalid overlength GS1 AI(10) fixtures, stale/inverted FEFO dates, a SQLite decimal-format assertion, a legacy mixed-stock fixture that used the now-blocked public adjustment API, an incorrect expectation for the existing FEFO purchase-return allocator, and overly strict FEFO re-planning on idempotent manufacturing-reversal retries.
+- Corrections in this commit: retain the GS1 AI(10) 20-character validation limit and shorten invalid test identifiers; make FEFO dates UTC-relative; make expired/sellable lot test dates relative to the run date; normalize SQLite numeric strings with `Decimal`; model legacy aggregate-only quantity directly in the mixed-ledger test fixture; assert purchase-return FEFO allocation and its immutable movement linkage; validate persisted reversal allocations on retries without recalculating a new FEFO plan.
+- Changed files: `app/Services/Operations/InventoryTraceabilityService.php`, `tests/Feature/Operations/InventoryTraceabilityServiceTest.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, plus both checkpoint files.
+- Test status for this commit: pending exact-head GitHub Actions rerun; no pass is claimed yet. Local execution was unavailable in this session, so authoritative validation is the branch's GitHub Actions matrix.
+- Integration blocker: last observed comparison to `development` was 431 commits ahead / 228 behind. PR #181 remains open against `main`; it was not retargeted or merged. `main` and `development` were not modified.
+- Next actions: inspect exact-head SQLite/MySQL, frontend contract/type/build and security jobs; fix any remaining regressions; then complete camera/HID browser, Axe and owner-side WAMP acceptance. Do not mark the branch 100% or merge-ready until integration is reconciled and device acceptance is complete.
+
+
+## Universal Scanner — Composer security remediation — 2026-12-29
+
+- Branch/parent: `feature/lenya-universal-scanner` / `337bc53e396aa0ec85d5075e9aebab5968b3506f`; only this branch is updated.
+- Exact-head security audit on `337bc53e396aa0ec85d5075e9aebab5968b3506f` failed because the lock file contained four advisories affecting three transitive dependencies: `egulias/email-validator 4.0.5` (two high-severity reports, patched in 4.0.7), `league/commonmark 2.11.1` (embed-fetch denial of service, patched in 2.12.0), and `nette/utils 4.1.6` (quadratic-time string processing, patched in 4.1.7).
+- Updated only the three corresponding locked package entries to the upstream patched tags. Composer manifests confirm their runtime requirements remain compatible with the project's PHP 8.3+ platform and their runtime dependency requirements remain unchanged; `composer.json` and the lock content hash are unchanged.
+- Upstream patch references: `egulias/EmailValidator 4.0.7` (GHSA-gqww-hx7q-rvqm and GHSA-8fc8-4g95-gg3h), `thephpleague/commonmark 2.12.0` (GHSA-5gh6-chcf-gvwv), and `nette/utils v4.1.7` (GHSA-hccp-p4jh-xqp3).
+- Changed files: `composer.lock` and both development checkpoint documents. No application behavior or version constraints were changed in this dependency-only commit.
+- Validation: dependency manifests and upstream tag commits verified; exact-head `composer audit`, full SQLite/MySQL suites, static checks and frontend build remain pending. Do not mark the audit resolved until the branch Actions audit passes.
+- Branch alignment: at review, `development` was `114081856209f8a020585b8c813261141b3566fa`, protected `main` was `0339f608ea3055254128e7008210a1311838a14d`, and comparison was 432 commits ahead / 234 behind. PR #181 still targets `main` and remains unmerged. Neither `development` nor `main` was modified.
+- NEXT: inspect exact-head CI after this lock refresh; fix only reproducible regressions; then complete remaining scanner/browser, Axe, TypeScript/build, camera/HID and local WAMP acceptance.
+
+
+## Universal Scanner — explicit pause/resume lifecycle — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent commit: `51a2fa5dcf735c44d9e4fee9de65cee823bfde00`.
+- Completed the architecture-plan pause/resume behavior in the actual scanner dialog, not just the queue model: operators can pause/resume from the session footer; a paused camera releases its media tracks and restarts only after an explicit resume; HID keystrokes are discarded while paused; pending resolver requests are aborted and generation-fenced so late responses cannot mutate a paused queue; the same queue and undo history are retained across pause/resume.
+- Added frontend integration coverage for the pause/resume lifecycle and race guards.
+- Changed files: `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, and both checkpoints.
+- Validation: source-level invariants added; exact-head frontend contract, TypeScript, build, PHPUnit and migration CI are pending. Manual camera/HID, browser accessibility/Axe and local WAMP acceptance remain unverified.
+- Exact-head security audit on previous commit `51a2fa5dcf735c44d9e4fee9de65cee823bfde00` passed after the three Composer security updates. Full test workflow was still queued/running at the last check; no full-suite pass is claimed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is tracked separately and neither branch was modified. No merge, rebase, force-push or PR retarget was performed.
+- NEXT: run exact-head CI for this change, fix any reproduced failures, then finish the remaining integration/device acceptance review.
+
+
+## Universal Scanner — paused-camera privacy guard — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `660377a9ddc5076db7e03fec505dbf8933efd69d`.
+- Closed the remaining paused-session camera path: the camera start action is disabled while paused, and the handler itself refuses to acquire media unless the session is running. Resume is the only path that re-enables camera start, after the queue transitions back to running.
+- Added a frontend integration assertion for the camera guard.
+- Changed files: `resources/js/components/workspaces/operations/universal-scanner-dialog.tsx`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, and both checkpoints.
+- Validation: exact-head CI pending; the prior dependency audit on `51a2fa5dcf735c44d9e4fee9de65cee823bfde00` passed. No full-suite pass is claimed yet.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is unchanged by this work. No integration or PR action was performed.
+- NEXT: inspect exact-head quality, MySQL, security and frontend build results; continue remaining acceptance gaps.
+
+
+## Universal Scanner — manual barcode symbology parity — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `c3c06f4440845a3d60db560983bb8a33acf0d5cb`.
+- Aligned the product barcode manager's manual format selector with the already-supported resolver/validator symbologies, adding Code 93, Micro QR, PDF417, Aztec, GS1, GS1 QR/DataMatrix and the GS1 DataBar families.
+- Added a frontend integration contract to prevent the manual selector from falling behind scanner-core format support.
+- Changed files: `resources/js/components/workspaces/operations/product-barcode-manager.tsx`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, and both checkpoints.
+- CI status at parent: security audit passed on `c3c06f4440845a3d60db560983bb8a33acf0d5cb`; MySQL migration succeeded and the complete MySQL suite was still running. The tests workflow for the same SHA remained pending; the earlier tests workflow on `660377a9` was still running. No full-suite pass is claimed.
+- Manual camera/HID, browser/Axe and local WAMP acceptance are not recorded yet.
+
+
+## Universal Scanner — isolated browser acceptance suite — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent commit: `7714c56b5d7be4805eaf0e544ba574539ecc5b02`.
+- Added an isolated Playwright fixture mounting the real scanner dialog. It stubs only the resolver endpoint and keeps applied scans in local React state; no business write API is called.
+- Browser coverage includes HID multi-scan, duplicate quantity increments, pause/resume blocking, local apply-to-draft, fake-camera on-demand acquisition and media-track release on pause/close, responsive overflow and serious/critical Axe checks.
+- Added a dedicated GitHub Actions workflow for feature-branch browser acceptance and a `test:browser:scanner` npm script. Playwright/Axe are temporary CI dependencies and do not enter the application lockfile.
+- Validation: workflow is newly added; the browser test has not yet run on GitHub Actions. Parent `7714c56b5d7be4805eaf0e544ba574539ecc5b02` has a passing security audit; full SQLite and MySQL jobs are still in progress.
+- At this update `development` is `63d9145800032df5f7ef6060d8515848bd9a6650`; this is an independent branch advance and was not changed by scanner work. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #181 still targets `main` and remains open; no PR, merge, rebase or change to `main` was performed.
+- NEXT: inspect the scanner-browser workflow and exact-head CI results, fix verified failures, and complete real device/browser acceptance.
+
+
+## Universal Scanner — browser test JavaScript syntax correction — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `c98ecb78c269208268b0105f8e964987b5b6f8dc`.
+- Removed TypeScript-only generic syntax from the `.mjs` Playwright callback; the browser test now uses standard JavaScript `querySelector` plus an `HTMLInputElement` runtime guard.
+- Exact-head browser workflow was queued at the time of this patch; no test result is claimed until it finishes.
+- `development` remains independently advanced at `63d9145800032df5f7ef6060d8515848bd9a6650`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
+- NEXT: confirm browser workflow syntax/runtime, inspect full PHPUnit/MySQL and dependency audit results.
+
+
+## Universal Scanner — robust browser fixture readiness check — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `6df59e1a45a5f1d5562aa80f535f869d5d8b1bf8`.
+- Removed dependence on one Vite log phrase from the browser fixture readiness loop. The check now relies only on successful HTTP responses from the fixture, transformed TSX harness module and React refresh endpoint.
+- This avoids false timeouts if Vite changes its dependency-optimization log wording while preserving actual endpoint readiness checks.
+- The prior browser run was still in its Vite fixture-startup phase; this exact-head workflow revision must verify the improved readiness gate.
+- `development` remains `63d9145800032df5f7ef6060d8515848bd9a6650`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
+- NEXT: inspect browser execution, SQLite, MySQL and security results.
+
+
+## Universal Scanner — duplicate test binding cleanup — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `1fb61a420fa60e5b034c28ba09ce2a92a36cb738`.
+- Removed the second top-level `manufacturingRoutes` declaration from `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`. The route fixture is now loaded exactly once and all manufacturing tests continue to reuse it.
+- Root cause of the shared static-quality failure was confirmed by GitHub Actions: `Identifier manufacturingRoutes has already been declared` in this test file. The previous run reported one error and 124 existing warnings across 416 files.
+- Full SQLite PHPUnit on parent `7714c56b5d7be4805eaf0e544ba574539ecc5b02` passed; later CI revalidation remains pending.
+- `development` and `main` remain untouched; no merge or PR retargeting occurred.
+- NEXT: rerun exact-head static quality, PHPUnit, MySQL and scanner browser acceptance.
+
+
+## Universal Scanner — browser mount diagnostics — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `65e171f9bfe5f0388f9e1379a320f14bdd3bbdb5`.
+- The dedicated Playwright workflow reached the real browser tests, but all three scenarios timed out while waiting for the scanner dialog. Vite startup and the isolated fixture server had succeeded.
+- Added console-error, uncaught page-error, failed-request and HTTP-error capture; a failed mount now records bounded DOM/module diagnostics and uploads a screenshot instead of yielding only a generic timeout.
+- The separate static-quality error `Identifier manufacturingRoutes has already been declared` was already removed in parent `65e171f9`; its exact-head revalidation is still pending.
+- NEXT: rerun scanner browser QA to identify and correct the actual mount failure; then re-run all gates.
+
+
+## Universal Scanner — browser provider and static-quality cleanup — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `1c459c57e3901a69ee89b9ca4df26619568ac1db`.
+- Fixed the Playwright mount root cause: the scanner's shared DialogContent reads `usePage()` from Inertia. The isolated browser harness now mounts the real component through `createInertiaApp` with a minimal, non-authenticated fixture page instead of rendering it outside Inertia.
+- Removed all 112 scanner test `no-floating-promises` warnings by explicitly marking Node test registration promises as intentionally unawaited (`void test(...)`): 56 unit tests, 53 integration contracts and 3 browser tests.
+- Removed the duplicated second GS1 AI 90–99 block from the variable AI rule map; the first definitions remain authoritative. Replaced the prohibited-control regex with an equivalent bounded character-code scan, removed an unnecessary Code 39 slash escape, narrowed the source type alias and removed an unused test binding.
+- No lint suppressions were introduced and validation behavior was not weakened.
+- Prior exact-head CI: MySQL 8.4 full suite and migration rollback/reapply passed; SQLite full suite, purchase receipt, workflow regression and migration rollback/reapply passed; Composer/npm dependency security audit passed. Static quality was failing on 127 scanner-specific warnings.
+- Browser run identified `usePage must be used within the Inertia component` as the reason the fixture never mounted. The new Inertia-backed harness must pass browser CI before browser acceptance is complete.
+- `main` remains protected and unchanged. `development` advanced independently; no changes or integration operations were made there.
+- NEXT: rerun exact-head static quality, browser HID/camera/Axe, SQLite/MySQL and dependency audit; fix any reproducible failures.
+
+
+## Universal Scanner — queue accessibility and camera diagnostics — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `a6e009f3cd69145591bfc3fe99ba778df0e8cc75`.
+- Fixed the two confirmed Axe violations in the scan queue: the scroll container is keyboard-focusable, and its empty state is now a valid `role=listitem` child. The queue item semantics remain unchanged.
+- Kept the passing HID multi-scan scenario. Added structured camera restart diagnostics to the Playwright browser test so a failed resume reports the visible state, camera buttons, media track state/device details, page errors and failed requests.
+- Latest parent browser result: HID multi-scan passed; Axe failed with `aria-required-children` (critical) and `scrollable-region-focusable` (serious) on the queue; camera resume timed out waiting for the camera stop button. These are being corrected/diagnosed without suppressing Axe or merely increasing timeouts.
+- Parent `a6e009f3` security audit passed. SQLite and MySQL suites were still running at last check; MySQL migrations had succeeded. No unverified full-suite pass is claimed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d` and is untouched. `development` advanced independently to `20c815f21965ac4f18d1ad56fd235d0ceeca7239`; it is untouched. No merge, rebase or PR retargeting.
+- NEXT: inspect camera resume diagnostics and fix a reproducible cause; rerun browser, full SQLite/MySQL, static quality and security checks.
+
+
+## Universal Scanner — canonical formatter handoff — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `68208d0328906844b9bb6aeb9b325d214c21e5f5`.
+- Extended only the feature branch's scanner-browser workflow to run the repository-pinned Oxfmt formatter/check across the scanner core, unit/integration tests and browser fixture.
+- The workflow uploads those exact formatted sources as a short-lived artifact so canonical formatting can be synchronized back to this feature branch without changing `development` or relying on a separate local formatter installation.
+- Prior static quality run on parent `a6e009f3` showed `vp check --no-fmt` passed with zero warnings/errors across 418 files; only `format:check:changed` failed on four scanner files. This workflow addresses that specific formatting gate.
+- Current scanner-browser run on parent `68208d03` was still running; its final Axe/camera result is pending. Security audit passed. SQLite and MySQL jobs remained in progress.
+- Protected `main` and independently advancing `development` are untouched. No merge, rebase or PR retargeting.
+- NEXT: fetch the formatter artifact, update the exact formatted blobs, inspect browser diagnostics, and rerun full validation.
+
+
+## Universal Scanner — guarded canonical formatter synchronization — 2026-12-29
+
+- Branch: `feature/lenya-universal-scanner`; parent: `20ad116fcc65e2e1eece353ca9d3b8ddbd14de80`.
+- The pinned Oxfmt output is now synchronized back to this feature branch by its dedicated browser workflow only when the event is a push to this exact branch. The step checks the live branch SHA equals the checked-out event SHA before committing and uses a normal non-force `git push`, so concurrent branch movement is rejected rather than overwritten.
+- The step stages only the seven scanner core/test/browser fixture files previously formatted in CI. It does not run on `development`, `main`, other feature branches or pull-request events. A separate canonical source artifact remains available for audit.
+- The preceding CI run on `68208d03` had passing HID and Axe browser scenarios, but the camera re-start still timed out; its failure report did not yet expose the detailed camera error. SQLite suite passed, security audit passed; MySQL was still running at last check.
+- NEXT: obtain the formatter commit produced by this guarded step; capture camera restart failure diagnostics and fix the root cause; rerun exact-head static quality, browser, SQLite/MySQL and security.
+
+
+## Universal Scanner — CI validation and formatter follow-up — 2026-12-29
+
+- Branch HEAD before formatter workflow update: `1b26ee8a256eb6fbb762551fc6be0fe747ac6380` (`feature/lenya-universal-scanner`). Browser HID/camera/Axe: 3/3 pass. SQLite PHPUnit, purchase receipt, workflow regressions and SQLite migration rollback/reapply: pass. MySQL 8.4 full Laravel suite and migration rollback/reapply: pass. Security audit: pass.
+- Static lint passed with zero warnings across 418 files. The only static-quality blocker was Oxfmt drift in `resources/js/components/workspaces/operations/operations-live-page.tsx`; TypeScript/build were not reached. Scanner-browser workflow was extended to format that integration file using the pinned project formatter under a guarded branch-only, non-force auto-commit step.
+- `development` advanced independently to `538660757e1e7b567d6ec68536110143770797cd` at the last preflight and remains untouched. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched. No merge, rebase or PR merge. Owner WAMP and physical camera/USB/Bluetooth device acceptance still pending.
+
+
+## Universal Scanner — final regression gates after canonical formatting — 2026-12-29
+
+- Feature branch parent: `c6ef40f723e95984d734b45450169d296cc83281`. The guarded repository formatter committed canonical Oxfmt output for `operations-live-page.tsx`; exact-size change was 401 additions / 138 deletions, formatting-only. The previous static-quality failure identified that file as the sole format mismatch; lint had already passed with zero warnings.
+- Added regression coverage for exact-case legacy barcode matching under case-insensitive SQL collations and for preventing invalid options on Inertia `router.reload`.
+- Previous exact-head validation: SQLite full PHPUnit, receipt/workflow regressions and migration rollback/reapply passed; MySQL 8.4 full Laravel suite and rollback/reapply passed; scanner Playwright HID/Axe/camera 3/3 passed; dependency security audit passed. TypeScript/build were not reached due to the formatter issue and must be rechecked on new HEAD.
+- `development` was last observed at `b33a22cad5d3c3c6ba416a6effcdab132b0d9ea3` and remains untouched; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched. No merge, rebase or PR merge. Owner WAMP/physical scanner device acceptance still pending.
+
+
+## Universal Scanner — Pint style correction — 2026-12-29
+
+- `532cf21c0e8fb291f8e6fce9d7cf06c4e1311931`: SQLite PHPUnit plus receipt/workflow regressions and SQLite migration rollback/reapply passed; static quality stopped only because Pint requested two extra blank lines removed from `UniversalScannerServiceTest.php`. Lint not implicated. Browser and security passed; MySQL was still running.
+- Corrected the two exact spacing issues only; rerun static quality and complete remaining CI on the follow-up commit. Branch remains isolated; no merge or changes to `development`/`main`.
+
+
+## Universal Scanner — status checkpoint — 2026-12-29
+
+- Assessed scanner HEAD: `0be4db9ad6c832e35489589dcf746a6f2ab50142` on `feature/lenya-universal-scanner`; weighted implementation/acceptance progress **79/100**.
+- Latest CI: SQLite PHPUnit and migration lifecycle pass; MySQL 8.4 full suite and migration lifecycle pass; static quality pass; dependency security audit pass. Frontend contracts: 814/847 passed, 33 failed, so frontend build was skipped. Last dedicated scanner Playwright run on parent `532cf21c` passed 3/3 (HID, Axe/mobile and camera lifecycle); latest intervening change is PHP test whitespace only.
+- Failed frontend contracts: 30 scanner-specific, two branch-transfer localization/touch-target regressions, one contextual-help expectation. Do not waive tests; align code and contracts.
+- Current `development`: `1bdb40f769169109ce6d9c141a4af888b702b05b`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Scanner comparison: 454 ahead / 315 behind. PR #181 targets `main` and is open. No merge, rebase or change to either protected branch.
+- Outstanding: scanner frontend contracts, two transfer-page regressions, frontend build, final exact-head browser rerun after runtime changes, physical USB/Bluetooth/camera and local WAMP acceptance, and branch divergence reconciliation subject to explicit authorization.
+
+
+## Latest reference refresh after concurrent development advance — 2026-12-29
+
+- Scanner branch before this documentation-only refresh: `e215f54adb08ca31f4c657e1a64bc5af1885bf3c`.
+- Latest observed `development`: `dfae0e447e4f1d3a1a1491c4326a34b340f0a651`; latest observed protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest comparison to `development`: `455 ahead / 322 behind`, merge base `750458485f80ac9a5798574208905e6bccbc0843`. `development` advanced independently during status reporting; no changes were made to it.
+- Weighted scanner implementation/acceptance progress remains **79/100**. Current blocking evidence remains: 814/847 frontend contracts pass and 33 fail; frontend build skipped; MySQL/security pass; browser 3/3 pass on the prior runtime-equivalent commit; physical/WAMP and integration reconciliation remain outstanding.
+
+## Universal Scanner continuation — 2026-12-29 (GS1, frontend contracts, branch-transfer UX)
+
+- Active branch: `feature/lenya-universal-scanner`; implementation/test source HEAD before this checkpoint: `9fb93b8c960a9744ec4563315a3cd9ec858c0b63`.
+- GS1 resolver now preserves AI source order while stripping internal company AIs, so public variable-length fields retain the correct FNC1 boundary. Fixed both raw DataBar GTIN-14 fallback expressions and added server-side rejection of private GS1 AIs at the resolver trust boundary.
+- Corrected scanner test fixtures for Code 39 validation, exact decimal string totals, conflicting resolver metadata, ITIP AI 8026 boundaries (FNC1 included for both unique scan values).
+- Updated frontend integration contracts to match the extracted shared scanner core, current manufacturing resolver wrapper, optional camera capability API, current receipt scanner target/title, real branch-transfer warehouse defaults, protected scanner route group, GS1 traceability ownership and current accessible queue markup. These changes keep the behavioral checks and correct their source boundaries; no validation coverage was removed.
+- Branch-transfer scanner launch, dialog title, GS1 guard and summary messages now use dictionary keys across all supported locales: fa, en, zh, fr, ru. Removed the page's hard-coded Persian scan strings and extended the localization and touch-target contracts. Corrected the contextual-help contract to assert the separate hospitality reservation-wizard Spotlight targets that are explicitly registered.
+- Source commits in this continuation: `8e7b64c43cbe37c44a2f0570d1e0f161a3c28646` (GS1 behavior), `7cfb7e3b8ce8a0835980d1de2c447f1f9d25c0ef` (integration/unit contracts), `767aae5b41c47a0536432b7281f3146f1d28c469` (five-locale branch transfer scan UX), `9fb93b8c960a9744ec4563315a3cd9ec858c0b63` (second ITIP fixture FNC1). Canonical formatter follow-ups: `1e76969b9e97d08cae58391476168d6f6e8cfefb`, `b1db321427d9604627d73303ef9e024f4158de8f`.
+- Files changed in the source/test commits: `resources/js/lib/universal-scanner-core.mjs`, `app/Services/Operations/BarcodeValue.php`, `tests/Frontend/Scanner/universal-scanner.test.mjs`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, `resources/js/pages/workspaces/branches/transfers/index.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/Workspaces/branch-components-localization.test.mjs`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- Validation snapshot (not a full green gate): dependency audit passed on `767aae5b41c47a0536432b7281f3146f1d28c469` (push run `52632896539`); scanner Playwright HID/camera/Axe passed on `7cfb7e3b8ce8a0835980d1de2c447f1f9d25c0ef` (run `52632705537`). On `9fb93b8c960a9744ec4563315a3cd9ec858c0b63`, scanner-browser run `52633093237` and MySQL run `52633093228` are in progress; tests run `52633093263` is queued/pending; PR dependency audit `52633104989` is in progress. The earlier exact-head tests/MySQL run on `767aae...` is not a final pass. No full-suite, TypeScript, build or local WAMP/device pass is claimed.
+- Current integration snapshot: `development` = `2f0d387e8c23670b916430b180ce3992729e58b8`; protected `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged). Compare to development: **462 ahead / 334 behind**, merge base `750458485f80ac9a5798574208905e6bccbc0843`. The branch is still divergent and therefore is **not yet declared ready to merge with development**. No rebase, merge or PR retarget was performed.
+- PR #181 remains open, unmerged, and still targets `main`; it is not being retargeted or merged.
+- NEXT: poll the exact-head tests, MySQL and scanner-browser results for `9fb93b8c960a9744ec4563315a3cd9ec858c0b63`; fix any evidence-backed failures, then verify TypeScript/build and update this checkpoint again. Local WAMP plus physical USB/Bluetooth/camera acceptance remains unverified. A separate, explicitly authorized divergence-reconciliation step is required before this branch can truly be prepared for development integration.
+
+## Latest concurrent development and CI refresh — 2026-12-29
+
+- Feature source HEAD: `8863f5b7921c1d5d2407898c4ffd389e5870c4e0`; active branch: `feature/lenya-universal-scanner`. Latest observed `development`: `98978744577f6c862a6525fa18a74b7fbf0f3e87`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Current comparison to `development`: **463 ahead / 351 behind**, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Both sides have unique commits; this is a real divergence, not a simple fast-forward.
+- Merge-base path comparison shows 8 files modified on both sides: `composer.lock`, `docs/DEVELOPMENT_CHECKPOINT.md`, `package.json`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `resources/js/pages/workspaces/branches/transfers/index.tsx`, `resources/js/pages/workspaces/manufacturing/order.tsx`, and `tests/Frontend/DesignSystem/contextual-help.test.mjs`. These need a deliberate three-way reconciliation before integration.
+- Exact scanner-browser run `52633093237` on source `9fb93b8c960a9744ec4563315a3cd9ec858c0b63`: **3/3 pass** (HID multi-scan/pause-resume/local draft; responsive accessibility/Axe; camera on-demand acquisition and track cleanup). Exact-head dependency audit `52633104989`: pass; documentation-refresh audit on prior checkpoint `52633261169`: pass.
+- MySQL 8.4 run `52633093228` on `9fb93b8c...`: migrations pass; complete Laravel suite still running at last check. SQLite/full quality run `52632896578` on `767aae5b...`: full SQLite PHPUnit still running; this run predates the second ITIP fixture correction. Exact test run `52633093263` for `9fb93b8c...` is queued behind it. Frontend contracts, TypeScript and build therefore have no final result yet.
+- PR #181 remains open, unmerged and targeted at `main`; it was not retargeted or merged.
+- No changes were made to `development` or `main`; no merge, rebase or history rewrite was performed. Physical USB/Bluetooth devices, a real camera and local WAMP acceptance remain unverified.
+- NEXT: record final exact-source SQLite/frontend/TypeScript/build and MySQL results when Actions completes. Before calling the branch development-merge-ready, obtain explicit authorization to reconcile the divergence and the 8 overlapping paths; do not silently merge or rebase.
+
+## Universal Scanner — latest CI and branch snapshot — 2026-12-29
+
+- Checkpoint parent/feature head: `5539cba27b34b6cae7ce51d4cf19a6acb636a78e`; latest observed `development`: `98978744577f6c862a6525fa18a74b7fbf0f3e87`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact GitHub comparison: **464 ahead / 358 behind**, merge base `750458485f80ac9a5798574208905e6bccbc0843`. Both branches are actively advancing. The common-base file intersection is 8 paths (composer/package manifests, the operations integration page, locale dictionaries, branch transfers, manufacturing order page, contextual-help tests and this checkpoint); these are overlap-review areas, not a confirmed conflict report.
+- Exact scanner Playwright run `52633093237` on source `9fb93b8c960a9744ec4563315a3cd9ec858c0b63`: completed **3/3 pass**. Security/dependency audits on `9fb93b8c...` and checkpoint parent `8863f5b7921c1d5d2407898c4ffd389e5870c4e0`: success.
+- MySQL 8.4 run `52633093228` on `9fb93b8c...`: migration step succeeded; complete Laravel suite still in progress at last read. SQLite/full quality run `52632896578` on `767aae5b...`: full SQLite PHPUnit still running; exact source test run `52633093263` for `9fb93b8c...` remains queued behind it. The queued source head includes the follow-up FNC1 fixture fix for both ITIP identifiers. Frontend contracts, TypeScript and build have not produced a final exact-source result.
+- PR #181 is still open, unmerged, and targeted at `main`; no retargeting/merge was done. No changes were made to `development` or `main`.
+- NEXT: inspect completion of MySQL and SQLite/quality, then the queued exact-source frontend contracts and build. The feature branch is **not yet declared development-merge-ready**: 358 commits behind and the listed overlap paths require an authorized integration/reconciliation pass. Physical USB/Bluetooth, real-camera and WAMP acceptance are also still unverified.
+
+## Universal Scanner — GS1 parser and frontend contract recovery — 2026-12-29
+
+- Current implementation branch: `feature/lenya-universal-scanner`; parent/source HEAD before this checkpoint: `684bc1c0f008d4ed0d4513caa515a72687d3375c`.
+- GS1 JS parser now attaches non-enumerable ordered AI entries and the resolver redactor uses that original order when rebuilding FNC1 boundaries. Corrected a recursive parser finalizer discovered by the frontend suite; the finalizer returns the parsed object. Added a unit fixture for variable AI 10 before private AI 90 followed by fixed GTIN AI 01 and serial AI 21, asserting the public resolver value remains parseable.
+- Updated integration contracts against the actual source: multiline receipt trigger with JSX trailing comma; object-guarded server GS1 metadata; multiline FNC1 handling; logistics AI maps; current three-way manufacturing material cap; server GTIN validation at `BarcodeValue::assertProductIdentifier`; actual GTIN validation message; traceability mode and stocktake summary formatting. These preserve behavioral coverage rather than removing assertions.
+- Previous frontend run on `81626ee4c459ca11b07e89b2b19c5ee2d0ae4e51` failed the source-contract suite (847 tests: 806 passed, 41 failed). The failure set included the recursive GS1 finalizer (root cause fixed in `723c800ecf03b0cd7f64fa6df03c94467a855332`) and source-shape assertions that were still checking pre-extraction/pre-formatting code (corrected in `d341fc289da3cb8f6ab99a091f9549e8caf80a25` and `684bc1c0f008d4ed0d4513caa515a72687d3375c`). No exact full-suite pass is claimed yet.
+- Relevant source/test commits: `8e7b64c43cbe37c44a2f0570d1e0f161a3c28646` GS1 order/DataBar/PHP trust boundary; `9fb93b8c960a9744ec4563315a3cd9ec858c0b63` ITIP FNC1 fixture; `81626ee4c459ca11b07e89b2b19c5ee2d0ae4e51` order-preservation fixture; `723c800ecf03b0cd7f64fa6df03c94467a855332` parser finalizer; `d341fc289da3cb8f6ab99a091f9549e8caf80a25` integration contract refresh; `684bc1c0f008d4ed0d4513caa515a72687d3375c` final contract fixes. Canonical formatter commit: `6d81ab0ff0570dd7a26cf53e0fcc120e69bf2609`.
+- Latest CI exact head `684bc1c0f008d4ed0d4513caa515a72687d3375c`: full `tests` run `52635915683` is in progress (checkout/preparation at last check); `operations-mysql` run `52635915648` is pending/queued; `scanner-browser` run `52635915695` is pending; security audits `52635923595` and `52635915734` are queued. Latest completed scanner-browser on `723c800...` passed all 3 HID/camera/Axe scenarios; security audit on `723c800...` passed. A prior full quality run reached frontend contracts and failed as above. MySQL suite has not reached a final pass; earlier MySQL 8.4 migration step succeeded, but the full suite run was cancelled during rerun contention.
+- Latest branch graph: `development` = `80dddc6750bad8170f50d468fa0094441356f897`; protected `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged). Compare from merge base `750458485f80ac9a5798574208905e6bccbc0843`: feature is **472 ahead / 365 behind**. Eight files are modified on both sides: `composer.lock`, `docs/DEVELOPMENT_CHECKPOINT.md`, `package.json`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `resources/js/pages/workspaces/branches/transfers/index.tsx`, `resources/js/pages/workspaces/manufacturing/order.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- PR #181 remains open, unmerged, and targeted at `main`. No merge, rebase, retarget, push to `development`, or change to `main` was performed. Local WAMP and physical HID/camera acceptance remain unverified.
+- NEXT: let the exact-head frontend suite finish; fix only evidence-backed remaining failures. Then verify TypeScript/build, MySQL full suite, and final scanner browser/Axe run. Do not mark the branch ready for development integration until the 365-commit divergence and 8 overlapping paths are reconciled under explicit authorization.
+
+## Scanner CI concurrency guard — 2026-12-29
+
+- Workflow fix commit: `54f5bca42560e808748caf4ab2fbbca8dc4f154f`. The scanner-browser formatter step now treats a branch-head change after checkout as a non-fatal skip for the formatter push; it never pushes a stale formatter commit over a newer branch head. The browser QA job continues on its checked-out revision.
+- Evidence: run `52635915695` on source `684bc1c0f008d4ed0d4513caa515a72687d3375c` completed canonical formatting and `vp fmt --check` successfully for all 10 scanner files, then its guarded formatter push failed because the branch had advanced while the job was running; Playwright was skipped. No application/browser test assertion failed in that run.
+- Rerun after guard fix: scanner-browser run `52636245839` on `54f5bca42560e808748caf4ab2fbbca8dc4f154f` is in progress (dependency installation at last check). Security audit run `52636257710` is in progress. Full SQLite quality run `52635915683` on code HEAD `684bc1c0f008d4ed0d4513caa515a72687d3375c` is still running the full SQLite PHPUnit suite; MySQL 8.4 run `52635915648` has passed migrations and is running the complete Laravel suite. Neither full suite has a final result yet.
+- Latest observed graph before this checkpoint: `development` = `80dddc6750bad8170f50d468fa0094441356f897`; `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged); feature = `54f5bca42560e808748caf4ab2fbbca8dc4f154f`; compare from merge base `750458485f80ac9a5798574208905e6bccbc0843`: **472 ahead / 365 behind**. Eight modified paths overlap across the two sides as listed in the prior scanner checkpoint section.
+- PR #181 remains open, unmerged, and still targets `main`. No merge/rebase/retarget was performed; neither `development` nor `main` was changed.
+- NEXT: verify the rerun reaches Playwright/Axe, then read the exact-head frontend results and both full database suites; update the checkpoint with final outcomes. The branch is not yet development-integration-ready because its history remains divergent and the eight overlapping paths require authorized reconciliation.
+
+## Current verification update — 2026-12-29
+
+- Checkpoint parent/feature head: `c2d88c692d033525fbd335daf365eb5424113ead`. Implementation/test head remains `684bc1c0f008d4ed0d4513caa515a72687d3375c`; later changes are documentation and the scanner-browser workflow concurrency guard.
+- Exact full SQLite quality run `52635915683` passed **Run full SQLite PHPUnit suite** and **Run SQLite purchase receipt integrity tests**. It is currently executing the SQLite workflow regression group; static quality, OpenAPI lint, frontend contracts, TypeScript/build, and the final job conclusion are not complete yet.
+- MySQL 8.4 run `52635915648` passed migrations and is currently executing the complete Laravel suite; no final result yet.
+- Scanner-browser run `52636245839` completed successfully: **3/3** passed — HID multi-scan/pause/resume and local-draft behavior; responsive scanner with no serious/critical Axe violations; camera acquired only on demand and released on pause/close. Canonical formatter check passed and no formatter-generated source commit was needed.
+- Security/dependency audits on `684bc1c0...`, `75b65d3...`, and `c2d88c6...` completed successfully.
+- Latest graph: `development` = `454cd2b95aa2684181a2cc87f2373b455280b1d8`; protected `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged); feature = `c2d88c692d033525fbd335daf365eb5424113ead`. Comparison from merge base `750458485f80ac9a5798574208905e6bccbc0843`: **475 ahead / 367 behind**. The same 8 overlapping paths remain: `composer.lock`, `docs/DEVELOPMENT_CHECKPOINT.md`, `package.json`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `resources/js/pages/workspaces/branches/transfers/index.tsx`, `resources/js/pages/workspaces/manufacturing/order.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- PR #181 remains open, unmerged, and targeted at `main`. No merge/rebase/retarget and no changes to `development` or `main`.
+- NEXT: wait for the remaining SQLite workflow/frontend/TypeScript/build checks and MySQL full suite to conclude, then record exact outcomes and fix only real failures. Branch integration is still blocked by divergence and overlapping paths pending explicit authorization.
+
+## Universal Scanner — fixed-asset scanning, GS1 identity safety and exact-head CI — 2026-12-29
+
+- Active branch: `feature/lenya-universal-scanner`; implementation HEAD before this checkpoint: `d76a32d8db01b67e6094e6b9dd6a34aa08d4b524`.
+- Fixed-asset scan now rejects multi-item queues before applying anything to the single-asset form; it never silently chooses the first scan. The integration contract also verifies that scanning remains a read-only form/search operation (no direct router mutation).
+- Fixed-asset GS1 registration uses only the explicit identity AIs 8004 (GIAI), 8003 (GRAI), and 8002 (mobile equipment). Multiple identity candidates are rejected rather than guessed. The resolver is tenant/workspace/branch scoped and returns an ambiguous status for multiple exact matches.
+- Fixed-asset serial lookup now filters database candidates using exact PHP string equality after indexed lookup, protecting MySQL installations with case-insensitive collations. The old query limit was removed so case variants cannot hide the exact row; feature coverage includes duplicate serial ambiguity, conflicting GS1 identity AIs, and the MySQL case-variant regression.
+- Canonical formatter workflow now includes `resources/js/pages/workspaces/fixed-assets/index.tsx` in push/PR path filters and formatter/commit/artifact coverage. Pint-only changes were applied to `WorkspaceFixedAssetController.php` and `FixedAssetRegisterTest.php` after CI reported the exact expected diffs.
+- Other completed scanner continuation work on this branch includes GS1 source-order/FNC1 preservation and private-AI redaction, DataBar GTIN-14 handling, exact decimal quantity/ITIP test fixtures, five-locale branch-transfer scan UI strings, and frontend integration contract alignment.
+- Files changed in the latest scanner/fixed-asset continuation: `resources/js/pages/workspaces/fixed-assets/index.tsx`, `app/Http/Controllers/Workspaces/WorkspaceFixedAssetController.php`, `tests/Feature/Financial/FixedAssetRegisterTest.php`, `tests/Frontend/Scanner/universal-scanner-integration.test.mjs`, `.github/workflows/scanner-browser.yml`, plus earlier branch continuation files `resources/js/lib/universal-scanner-core.mjs`, `app/Services/Operations/BarcodeValue.php`, `tests/Frontend/Scanner/universal-scanner.test.mjs`, `resources/js/pages/workspaces/branches/transfers/index.tsx`, `resources/js/lib/locale.ts`, and related localization/spotlight tests.
+- Exact-head CI for `d76a32d8db01b67e6094e6b9dd6a34aa08d4b524`: security audit run `52641048759` completed successfully (Composer and npm). Tests run `52641041963` is still in the SQLite PHPUnit phase; MySQL 8.4 run `52641042042` passed migrations and is in the complete Laravel suite. The latest scanner-browser run `52639743017` on parent `fb05edf0d1e1ce2991cc92e36fa4bed3caff85ea` completed successfully (HID multi-scan/pause-resume, camera lifecycle, responsive/Axe). On `fb05edf`, full SQLite PHPUnit, receipt/workflow regressions and SQLite migration rollback/reapply passed, but Static Quality failed only on Pint formatting in the two fixed-asset PHP files; those exact style changes are now committed as `d76a32d`. Frontend contracts, OpenAPI and build were skipped on that failed parent job; they still require the new exact-head run.
+- Branch graph at checkpoint time: `development` = `84828bf3d65c6ddccf460348e4c6fddbaa7ec4ba`; protected `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged); feature = `d76a32d8db01b67e6094e6b9dd6a34aa08d4b524`. GitHub comparison from merge base `750458485f80ac9a5798574208905e6bccbc0843`: **486 ahead / 381 behind**, with **51 overlapping changed paths**. This branch is not yet development-integration-ready; reconciling the divergent histories and overlapping files requires explicit authorization. No merge, rebase or history rewrite was performed.
+- PR #181 remains open, unmerged, and still targets `main`; no retarget or merge was performed. No changes were made to `development` or `main`.
+- Remaining acceptance gaps: exact-head Full Tests frontend contracts/OpenAPI/TypeScript/build; final MySQL 8.4 full suite and migration rollback/reapply; physical USB/Bluetooth and real camera device checks; local WAMP, mobile/screen-reader manual acceptance. Branch-transfer GS1 lot/serial selection is now implemented end-to-end; see the latest explicit branch-transfer traceability checkpoint below.
+- NEXT: inspect exact-head SQLite quality/frontend/build and MySQL completion; fix only evidence-backed failures. Then update checkpoints from final CI results. Do not merge/rebase/retarget PR #181 or alter `development`/`main` without explicit permission.
+
+
+## Universal Scanner — branch-transfer GS1 selection and exact-head state — 2026-12-30
+
+- Branch: `feature/lenya-universal-scanner`; implementation HEAD before this documentation commit: `a2bc032db0823b081459dd5644f79d4c44b82a00`.
+- Delivered: explicit GS1 lot/serial scan data now flows into branch-transfer drafts; server re-parses and validates the raw code, checks product GTIN/tenant/workspace/source-warehouse identity, matches immutable traceability unit metadata and balances, and requires exact-decimal quantity totals. Duplicate serials, mixed lot/serial types, unsupported AI data, foreign GTINs and unavailable units are rejected.
+- Selected unit IDs/quantities are persisted in the transfer-item JSON column. Drafting does not move stock. Dispatch revalidates the selections within the inventory transaction and records those exact allocations in the source-out/in-transit movement ledger. The per-transfer transit warehouse preserves the selected identities through receive. History resolves labels only in tenant/workspace scope and displays lot/serial plus quantity on mobile and desktop.
+- UI quantity is locked after explicit lot/serial selections. Five locales include traceability selection, validation and duplicate-serial messaging. Frontend contracts cover scan-to-draft handling and traceability history. A feature regression test covers choosing a non-FEFO lot and preserving it through request, approval, shipment and receipt.
+- Additive migration: `2026_12_29_140000_add_traceability_units_to_branch_operation_transfer_items.php`; rollback refuses to remove the column while persisted selections exist.
+- On parent `bd3f3ebdf82bf5d839ea2a0c15b737231e71fc1a`, security audits succeeded and scanner-browser Playwright completed **3/3** (HID multi-scan/pause/resume, camera lifecycle, responsive/Axe). SQLite full tests/frontend contracts and MySQL 8.4 full suite plus migration rollback/reapply were still running at last inspection.
+- Exact latest implementation HEAD `3c2e594cbc3c1c98bfb7be2dc93cb1c6287fc1fa`: scanner-browser run `52648406829` was in progress; security run `52648406820` completed successfully; tests `52648406771` and MySQL `52648406684` had not completed at the time of this checkpoint. The latest formatter bot commit `a2bc032db0823b081459dd5644f79d4c44b82a00` follows that implementation head; a new exact-head full CI suite is still required because formatter commits made with the workflow token do not automatically fan out all checks.
+- Current branch graph before this checkpoint commit: `development` = `1d865f4e34109c3851dc54e4fdb8338f62495cbd`; protected `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged); feature = `a2bc032db0823b081459dd5644f79d4c44b82a00`. Comparison from merge base `750458485f80ac9a5798574208905e6bccbc0843`: **498 ahead / 396 behind**. Comparing each tip with that merge base shows 8 overlapping paths: `composer.lock`, `docs/DEVELOPMENT_CHECKPOINT.md`, `package.json`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `resources/js/pages/workspaces/branches/transfers/index.tsx`, `resources/js/pages/workspaces/manufacturing/order.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- PR #181 remains open, unmerged and targeted at `main`. GitHub reports the PR as technically mergeable to that target; that does not make this branch ready for `development`: it is 396 commits behind and has 8 overlapping files requiring deliberate three-way reconciliation. No merge, rebase, retarget or history rewrite was performed; neither `development` nor `main` was modified.
+- Remaining acceptance: exact-head Full Tests (SQLite/PHPUnit, frontend contracts, OpenAPI, TypeScript, build), MySQL 8.4 full suite and rollback/reapply, negative tests for stale/foreign traceability selections, local WAMP acceptance, and physical USB/Bluetooth/camera plus mobile/screen-reader checks.
+- NEXT: inspect exact-head CI after this documentation commit, fix only reproduced failures, add negative tests for stale/foreign selected traceability unit IDs, then update the architecture and Checkpoint with final results. Do not merge/rebase/retarget PR #181 or alter `development`/`main` without explicit authorization.
+
+
+## Universal Scanner — negative source-warehouse isolation regression — 2026-12-30
+
+- Current implementation/test HEAD before this checkpoint commit: `72e9f24edb9952d292eb5b2c45f64a6fc03ab21f`.
+- Added a negative feature test in `tests/Feature/Workspaces/BranchOperationTransferTest.php`: the source warehouse has ordinary stock, while the requested GS1 lot exists only in another warehouse of the same branch. Draft creation must reject the selection before creating a transfer and must leave both warehouse balances unchanged. This complements the positive non-FEFO lot selection test.
+- The duplicate-serial UI guard and its five-locale message are also present. The browser test on UI parent `3c2e594cbc3c1c98bfb7be2dc93cb1c6287fc1fa` passed 3/3; no scanner UI code changed after that browser pass.
+- Exact HEAD CI for `72e9f24edb9952d292eb5b2c45f64a6fc03ab21f`: security audit run `52648886341` completed successfully (Composer/npm). MySQL 8.4 run `52648886329` is initializing/running; Full Tests `52648886343` is pending. Do not mark the test gate green until both finish.
+- Latest branch graph: `development` = `befe78ff5619bff27cbf46f0125ffab8461e9141`; protected `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged); feature = `72e9f24edb9952d292eb5b2c45f64a6fc03ab21f`. GitHub comparison from merge base `750458485f80ac9a5798574208905e6bccbc0843`: **503 ahead / 399 behind**. The common-base intersection remains 8 paths: `composer.lock`, `docs/DEVELOPMENT_CHECKPOINT.md`, `package.json`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `resources/js/pages/workspaces/branches/transfers/index.tsx`, `resources/js/pages/workspaces/manufacturing/order.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`.
+- PR #181 remains open, unmerged and targeted at `main`; it is not the `development` integration request. The branch is not development-merge-ready while 399 commits behind and while overlapping paths need three-way reconciliation. No merge/rebase/PR retarget was performed; neither `development` nor `main` was changed.
+- NEXT: inspect exact-head SQLite/frontend/build and MySQL/rollback results; fix only reproducible regressions from the two new traceability feature tests. Continue physical device, real camera, local WAMP and screen-reader acceptance after automated gates. Do not merge/rebase/retarget PR #181 or modify `development`/`main` without explicit authorization.
+
+
+## Universal Scanner — stale traceability selection and exact-head verification — 2026-12-30
+
+- Branch: `feature/lenya-universal-scanner`; exact code/test HEAD: `59c7faa740a77eb4a9a7ed3161b70567349fd153`.
+- Branch-transfer GS1 path was re-reviewed end-to-end. Draft creation re-parses the raw GS1 code, validates the product GTIN and tenant/workspace/source-warehouse scope, and persists the exact immutable traceability unit IDs and quantities. Shipment recomputes available traceability units from the source warehouse and validates the stored selections again under the inventory transaction. A lot moved after drafting is rejected even when another lot of the same product remains in the source warehouse; the failed shipment rolls back stock movements, quantity changes and its transit-warehouse creation. Receipt copies each item's own shipped allocations from its transit movement rather than re-running FEFO across other items.
+- Added feature coverage in `tests/Feature/Workspaces/BranchOperationTransferTest.php`: (a) a selected lot consumed by a posted sale after draft creation cannot be shipped; (b) two drafts selecting the same lot cannot both ship after the first transfer consumes it, even when a different lot remains; the stale dispatch must leave no movement, positive destination balance or transit warehouse. The fixtures use current UTC-derived GS1 expiry dates. Existing cross-warehouse negative coverage proves a lot present only in another source-branch warehouse is rejected without consuming ordinary stock or creating a transfer.
+- Latest exact-code CI (code/test HEAD `59c7faa740a77eb4a9a7ed3161b70567349fd153`; current feature tip `b1b4ee759199360789680aebec94be753e312c48` adds only checkpoint documentation): `tests` run `52649798287` completed bootstrap and is executing the full SQLite PHPUnit suite; purchase-receipt/workflow regressions, SQLite migration rollback/reapply, frontend install, Wayfinder, static quality, OpenAPI lint, frontend contracts and build remain pending. No failed step was reported at last inspection. `operations-mysql` run `52649798476` passed MySQL 8.4 migrations and is executing the complete Laravel suite; migration rollback/reapply is pending. Composer/npm security audits for push run `52649798298` and PR run `52649803426` succeeded. Scanner-browser run `52648406829` passed 3/3 HID multi-scan, responsive/Axe and camera lifecycle scenarios on runtime commit `3c2e594cbc3c1c98bfb7be2dc93cb1c6287fc1fa`; no scanner runtime files changed after that browser pass. Do not mark the full test gate green until exact-code SQLite/frontend/build and MySQL workflows complete.
+- Latest branch graph at this checkpoint: `development` = `befe78ff5619bff27cbf46f0125ffab8461e9141`; protected `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged); scanner code/test HEAD = `59c7faa740a77eb4a9a7ed3161b70567349fd153`; current feature tip includes documentation-only commits through `b1b4ee759199360789680aebec94be753e312c48`. Comparison from merge base `750458485f80ac9a5798574208905e6bccbc0843`: **514 ahead / 399 behind**. Eight paths have changes on both sides: `composer.lock`, `docs/DEVELOPMENT_CHECKPOINT.md`, `package.json`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `resources/js/lib/locale.ts`, `resources/js/pages/workspaces/branches/transfers/index.tsx`, `resources/js/pages/workspaces/manufacturing/order.tsx`, and `tests/Frontend/DesignSystem/contextual-help.test.mjs`. This remains a real history divergence and requires deliberate reconciliation before development integration.
+- PR #181 remains open, unmerged, and targeted at `main`; it was not retargeted or merged. No change was made to `development` or `main`; no merge, rebase or history rewrite was performed.
+- Manual acceptance remains unverified: physical USB/Bluetooth scanners, real camera devices, local WAMP, and mobile/screen-reader checks.
+- NEXT: complete exact-head SQLite/frontend/OpenAPI/TypeScript/build checks and MySQL 8.4 full-suite plus migration rollback/reapply; fix only failures reproduced by CI. Then refresh both checkpoints. Development integration remains blocked by the 399-commit divergence and overlapping paths until reconciliation is explicitly authorized.
+
+
+
+## Universal Scanner — final graph and CI refresh — 2026-12-30
+
+- Exact application/test commit under full CI: `59c7faa740a77eb4a9a7ed3161b70567349fd153`. The current branch tip before this documentation-only refresh was `73d514461c22dedabcf0ca9ee29e4a11c52a198f`; later commits in this section only update checkpoint documents.
+- At this graph preflight, `development` = `befe78ff5619bff27cbf46f0125ffab8461e9141`, protected `main` = `0339f608ea3055254128e7008210a1311838a14d`, and the feature was **516 ahead / 399 behind** from merge base `750458485f80ac9a5798574208905e6bccbc0843`. The eight paths touched on both sides are listed in the preceding section. No merge, rebase or history rewrite was performed.
+- Exact-code Tests run `52649798287`: bootstrap/preparation passed and the full SQLite PHPUnit suite was still in progress at the last poll; no failing step was reported. MySQL run `52649798476`: MySQL 8.4 migrations passed and the complete Laravel suite was still in progress; migration rollback/reapply remained pending. Security audits for push and PR passed. Scanner-browser `52648406829` passed 3/3 scenarios on unchanged runtime code.
+- PR #181 remains open, unmerged and targeted at `main`. Neither `development` nor `main` was changed. Do not treat this feature branch as ready for development integration while its history is 399 commits behind and the eight overlapping paths remain unreconciled.
+- Manual acceptance still outstanding: physical USB/Bluetooth devices, a real camera, local WAMP, and mobile/screen-reader review.
+- NEXT: inspect exact-code SQLite/frontend/build and MySQL completion; fix only CI-reproduced failures. Development integration requires an explicitly authorized history reconciliation; do not merge or rebase without that authorization.
+

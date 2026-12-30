@@ -21,6 +21,7 @@ class StoreCatalogExtensionService
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
+        private readonly ProductBarcodeRegistrySynchronizer $productBarcodeRegistry,
     ) {}
 
     /**
@@ -419,6 +420,54 @@ class StoreCatalogExtensionService
             throw ValidationException::withMessages([
                 'idempotency_key' => 'شناسه یکتای درخواست معتبر نیست.',
             ]);
+        }
+    }
+
+    private function syncPrimaryBarcodeRegistry(
+        int $tenantId,
+        int $workspaceId,
+        object $product,
+        string $previousValue,
+        User $actor,
+        string $idempotencyKey,
+    ): void {
+        if (trim((string) ($product->barcode ?? '')) !== '') {
+            $this->productBarcodeRegistry->ensureLegacyPrimaryBarcode(
+                $tenantId,
+                $workspaceId,
+                $product,
+                $actor,
+                $idempotencyKey,
+                $previousValue,
+            );
+
+            return;
+        }
+
+        $removedBarcode = $this->productBarcodeRegistry->deactivateLegacyPrimaryBarcode(
+            $tenantId,
+            $workspaceId,
+            (int) $product->id,
+            $previousValue,
+            $actor,
+            $idempotencyKey,
+            'store_catalog_update',
+        );
+
+        if ($removedBarcode !== null) {
+            $this->audit(
+                $tenantId,
+                $workspaceId,
+                $actor,
+                'operations.product.barcode.removed',
+                'operations_product',
+                (int) $product->id,
+                [
+                    'barcode_id' => $removedBarcode['barcode_id'],
+                    'value_hash' => $removedBarcode['value_hash'],
+                    'source' => $removedBarcode['source'],
+                ],
+            );
         }
     }
 
@@ -1527,6 +1576,10 @@ class StoreCatalogExtensionService
                 return (int) $existing->id;
             }
 
+            if ($barcode !== '') {
+                $barcode = BarcodeValue::assertProductIdentifier($barcode, null, 'barcode');
+            }
+
             $sku = $this->resourceCodes->next(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -1573,6 +1626,15 @@ class StoreCatalogExtensionService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            $this->syncPrimaryBarcodeRegistry(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (object) ['id' => $id, 'barcode' => $barcode !== '' ? $barcode : null],
+                '',
+                $actor,
+                $key,
+            );
 
             $this->recordProductEvent(
                 $tenant->getKey(),
@@ -1721,6 +1783,10 @@ class StoreCatalogExtensionService
                 }
 
                 return;
+            }
+
+            if ($barcode !== '') {
+                $barcode = BarcodeValue::assertProductIdentifier($barcode, null, 'barcode');
             }
 
             if ((int) $product->revision !== $expectedRevision) {
@@ -1912,6 +1978,17 @@ class StoreCatalogExtensionService
                     'updated_at' => now(),
                 ]);
 
+            $previousBarcode = (string) ($product->barcode ?? '');
+            $product->barcode = $barcode !== '' ? $barcode : null;
+            $this->syncPrimaryBarcodeRegistry(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $product,
+                $previousBarcode,
+                $actor,
+                $key,
+            );
+
             foreach ($children as $child) {
                 $oldPrefix = (string) $product->name.' — ';
                 $variantLabel = str_starts_with((string) $child->name, $oldPrefix)
@@ -2045,6 +2122,10 @@ class StoreCatalogExtensionService
                 return;
             }
 
+            if ($barcode !== '') {
+                $barcode = BarcodeValue::assertProductIdentifier($barcode, null, 'barcode');
+            }
+
             if ((int) $variant->revision !== $expectedRevision) {
                 abort(409, 'تنوع کالا توسط کاربر دیگری تغییر کرده است.');
             }
@@ -2154,6 +2235,17 @@ class StoreCatalogExtensionService
                     'revision' => $nextRevision,
                     'updated_at' => now(),
                 ]);
+
+            $previousBarcode = (string) ($variant->barcode ?? '');
+            $variant->barcode = $barcode !== '' ? $barcode : null;
+            $this->syncPrimaryBarcodeRegistry(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $variant,
+                $previousBarcode,
+                $actor,
+                $key,
+            );
 
             $this->recordProductEvent(
                 $tenant->getKey(),

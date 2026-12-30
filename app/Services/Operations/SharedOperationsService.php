@@ -36,6 +36,7 @@ class SharedOperationsService
         private readonly WorkspaceProfileAccess $profileAccess,
         private readonly ManufacturingCostingLedgerService $manufacturingCostingLedger,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
+        private readonly ProductBarcodeRegistrySynchronizer $productBarcodeRegistry,
     ) {}
 
     private function context(
@@ -1098,6 +1099,127 @@ class SharedOperationsService
             ->orderByDesc('operations_inventory_movements.id')
             ->paginate(20)
             ->withQueryString();
+
+        $movementIds = $movements->getCollection()
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $traceabilityByMovement = [];
+        if ($movementIds !== []) {
+            $traceabilityByMovement = DB::table('operations_inventory_movement_traceability as allocation')
+                ->join('operations_inventory_traceability_units as traceability_units', function ($join): void {
+                    $join->on('traceability_units.id', '=', 'allocation.traceability_unit_id')
+                        ->on('traceability_units.tenant_id', '=', 'allocation.tenant_id')
+                        ->on('traceability_units.workspace_id', '=', 'allocation.workspace_id')
+                        ->on('traceability_units.product_id', '=', 'allocation.product_id');
+                })
+                ->where('allocation.tenant_id', $tenant->getKey())
+                ->where('allocation.workspace_id', $workspace->getKey())
+                ->whereIn('allocation.movement_id', $movementIds)
+                ->orderBy('allocation.movement_id')
+                ->orderBy('allocation.id')
+                ->get([
+                    'allocation.movement_id',
+                    'allocation.product_id',
+                    'allocation.quantity',
+                    'traceability_units.kind',
+                    'traceability_units.identifier',
+                    'traceability_units.lot_code',
+                    'traceability_units.expiry_ai',
+                    'traceability_units.production_ai',
+                    'traceability_units.packaging_ai',
+                    'traceability_units.best_before_ai',
+                    'traceability_units.sell_by_ai',
+                ])
+                ->groupBy('movement_id')
+                ->map(static fn ($rows): array => $rows->map(static fn ($row): array => [
+                    'product_id' => (int) $row->product_id,
+                    'kind' => (string) $row->kind,
+                    'identifier' => (string) $row->identifier,
+                    'lot_code' => $row->lot_code !== null ? (string) $row->lot_code : null,
+                    'quantity' => Decimal::add((string) $row->quantity, '0'),
+                    'expiry_ai' => $row->expiry_ai !== null ? (string) $row->expiry_ai : null,
+                    'production_ai' => $row->production_ai !== null ? (string) $row->production_ai : null,
+                    'packaging_ai' => $row->packaging_ai !== null ? (string) $row->packaging_ai : null,
+                    'best_before_ai' => $row->best_before_ai !== null ? (string) $row->best_before_ai : null,
+                    'sell_by_ai' => $row->sell_by_ai !== null ? (string) $row->sell_by_ai : null,
+                ])->values()->all())
+                ->all();
+        }
+
+        $movements->getCollection()->transform(static function ($movement) use ($traceabilityByMovement) {
+            $movement->traceability = $traceabilityByMovement[(string) $movement->id] ?? [];
+
+            return $movement;
+        });
+
+        $traceabilityBalancesQuery = DB::table('operations_inventory_traceability_units as units')
+            ->join('operations_inventory_movement_traceability as allocations', function ($join): void {
+                $join->on('allocations.traceability_unit_id', '=', 'units.id')
+                    ->on('allocations.tenant_id', '=', 'units.tenant_id')
+                    ->on('allocations.workspace_id', '=', 'units.workspace_id')
+                    ->on('allocations.product_id', '=', 'units.product_id');
+            })
+            ->join('operations_inventory_movements as movements', function ($join): void {
+                $join->on('movements.id', '=', 'allocations.movement_id')
+                    ->on('movements.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('movements.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('movements.product_id', '=', 'allocations.product_id');
+            })
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'units.product_id')
+                    ->on('products.tenant_id', '=', 'units.tenant_id')
+                    ->on('products.workspace_id', '=', 'units.workspace_id');
+            })
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'movements.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'movements.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'movements.workspace_id');
+            })
+            ->where('units.tenant_id', $tenant->getKey())
+            ->where('units.workspace_id', $workspace->getKey());
+        if ($allowedBranchIds !== null) {
+            $traceabilityBalancesQuery->whereIn('movements.warehouse_id', $visibleWarehouseIds);
+        }
+        $traceabilityBalances = $traceabilityBalancesQuery
+            ->select([
+                'units.id',
+                'units.product_id',
+                'units.kind',
+                'units.identifier',
+                'units.lot_code',
+                'units.expiry_ai',
+                'units.best_before_ai',
+                'products.name as product_name',
+                'products.sku',
+                'warehouses.id as warehouse_id',
+                'warehouses.name as warehouse_name',
+            ])
+            ->selectRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) as on_hand_quantity',
+            )
+            ->groupBy(
+                'units.id',
+                'units.product_id',
+                'units.kind',
+                'units.identifier',
+                'units.lot_code',
+                'units.expiry_ai',
+                'units.best_before_ai',
+                'products.name',
+                'products.sku',
+                'warehouses.id',
+                'warehouses.name',
+            )
+            ->havingRaw(
+                'SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) > 0',
+            )
+            ->orderByRaw('CASE WHEN units.expiry_ai IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('units.expiry_ai')
+            ->orderBy('units.id')
+            ->paginate(50)
+            ->withQueryString();
+
         $purchaseOrdersQuery = DB::table('operations_purchase_orders')
             ->where('operations_purchase_orders.tenant_id', $tenant->id)
             ->where('operations_purchase_orders.workspace_id', $workspace->id)
@@ -1333,7 +1455,8 @@ class SharedOperationsService
             'guideCounts' => $guideCounts,
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
-                'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
+                'balances' => $balances, 'traceabilityBalances' => $traceabilityBalances,
+                'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
                 'transfers' => $transfers, 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
@@ -2312,7 +2435,10 @@ class SharedOperationsService
                 $existingUnitId,
             );
             $unit = trim((string) $unitRecord->name);
-            $barcode = trim((string) ($data['barcode'] ?? ''));
+            $rawBarcode = trim((string) ($data['barcode'] ?? ''));
+            $barcode = $rawBarcode !== ''
+                ? BarcodeValue::assertProductIdentifier($rawBarcode, null, 'barcode')
+                : '';
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
@@ -2406,6 +2532,15 @@ class SharedOperationsService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            if ($barcode !== '') {
+                $this->productBarcodeRegistry->ensureLegacyPrimaryBarcode(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (object) ['id' => $id, 'barcode' => $barcode],
+                    $actor,
+                    $idempotencyKey,
+                );
+            }
 
             DB::table('operations_product_catalog_events')->insert([
                 'tenant_id' => $tenant->getKey(),
@@ -2516,7 +2651,10 @@ class SharedOperationsService
 
             $sku = (string) $product->sku;
             $name = trim((string) $data['name']);
-            $barcode = filled($data['barcode'] ?? null) ? trim((string) $data['barcode']) : null;
+            $rawBarcode = filled($data['barcode'] ?? null) ? trim((string) $data['barcode']) : null;
+            $barcode = $rawBarcode !== null
+                ? BarcodeValue::assertProductIdentifier($rawBarcode, null, 'barcode')
+                : null;
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
@@ -2641,6 +2779,42 @@ class SharedOperationsService
                     'revision' => $toRevision,
                     'updated_at' => now(),
                 ]);
+            if ($barcode !== null && $barcode !== '') {
+                $previousBarcode = (string) ($product->barcode ?? '');
+                $product->barcode = $barcode;
+                $this->productBarcodeRegistry->ensureLegacyPrimaryBarcode(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $product,
+                    $actor,
+                    $idempotencyKey,
+                    $previousBarcode,
+                );
+            } else {
+                $removedBarcode = $this->productBarcodeRegistry->deactivateLegacyPrimaryBarcode(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $productId,
+                    (string) ($product->barcode ?? ''),
+                    $actor,
+                    $idempotencyKey,
+                );
+                if ($removedBarcode !== null) {
+                    $this->audit(
+                        $tenant->getKey(),
+                        $workspace->getKey(),
+                        $actor->getKey(),
+                        'operations.product.barcode.removed',
+                        'operations_product',
+                        $productId,
+                        [
+                            'barcode_id' => $removedBarcode['barcode_id'],
+                            'value_hash' => $removedBarcode['value_hash'],
+                            'source' => $removedBarcode['source'],
+                        ],
+                    );
+                }
+            }
 
             DB::table('operations_product_catalog_events')->insert([
                 'tenant_id' => $tenant->id,
@@ -2944,23 +3118,117 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['quantity' => 'بهای مثبت و معتبر موجودی این کالا مشخص نیست؛ پیش از مصرف تولید، ارزش‌گذاری افتتاحیه یا دریافت خرید معتبر ثبت کنید.']);
             }
             DB::table('operations_stock_balances')->where('id', $balance->id)->update(['reserved_quantity' => Decimal::subtract((string) $balance->reserved_quantity, $quantity), 'updated_at' => now()]);
-            $this->applyStock((int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId, '-'.$quantity, $idempotencyKey, (int) $actor->getKey(), 'manufacturing_consumption', 'manufacturing_order', $productionOrderId, $reason);
+            $this->applyStock(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                '-'.$quantity,
+                $idempotencyKey,
+                (int) $actor->getKey(),
+                'manufacturing_consumption',
+                'manufacturing_order',
+                $productionOrderId,
+                $reason,
+                allowTraceabilityReconciliation: true,
+            );
+            $movementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->value('id');
 
-            return (int) DB::table('operations_inventory_movements')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', $idempotencyKey)->value('id');
+            app(InventoryTraceabilityService::class)->allocateOutboundMovementByFefo(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                $movementId,
+                $actor,
+                'manufacturing_consumption',
+            );
+
+            return $movementId;
         });
     }
 
-    public function receiveManufacturingStock(int $workspaceId, User $actor, int $productId, int $warehouseId, string $quantity, string $unitCost, string $currency, string $idempotencyKey, int $productionOrderId, string $reason): int
-    {
-        return DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity, $unitCost, $currency, $idempotencyKey, $productionOrderId, $reason): int {
+    public function receiveManufacturingStock(
+        int $workspaceId,
+        User $actor,
+        int $productId,
+        int $warehouseId,
+        string $quantity,
+        string $unitCost,
+        string $currency,
+        string $idempotencyKey,
+        int $productionOrderId,
+        string $reason,
+        array $traceability = [],
+    ): int {
+        return DB::transaction(function () use (
+            $workspaceId,
+            $actor,
+            $productId,
+            $warehouseId,
+            $quantity,
+            $unitCost,
+            $currency,
+            $idempotencyKey,
+            $productionOrderId,
+            $reason,
+            $traceability,
+        ): int {
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]);
             if ($branchIds === null) {
                 throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
             }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
-            $this->applyStock((int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId, $quantity, $idempotencyKey, (int) $actor->getKey(), 'manufacturing_output', 'manufacturing_order', $productionOrderId, $reason, $unitCost, $currency);
+            if ($traceability === [] && app(InventoryTraceabilityService::class)->hasProductTraceabilityHistory(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+            )) {
+                throw ValidationException::withMessages([
+                    'traceability' => 'این انبار برای محصول تولیدی موجودی بچ/سریال دارد؛ رسید تولید جدید نیز باید شناسه‌های ردیابی کامل داشته باشد.',
+                ]);
+            }
 
-            return (int) DB::table('operations_inventory_movements')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', $idempotencyKey)->value('id');
+            $this->applyStock(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $warehouseId,
+                $quantity,
+                $idempotencyKey,
+                (int) $actor->getKey(),
+                'manufacturing_output',
+                'manufacturing_order',
+                $productionOrderId,
+                $reason,
+                $unitCost,
+                $currency,
+                allowTraceabilityInflow: $traceability !== [],
+            );
+
+            $movementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->value('id');
+
+            if ($traceability !== []) {
+                app(InventoryTraceabilityService::class)->attachManufacturingOutput(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $productId,
+                    $movementId,
+                    $productionOrderId,
+                    $actor,
+                    $traceability,
+                );
+            }
+
+            return $movementId;
         });
     }
 
@@ -3101,6 +3369,15 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برگشت دیگری استفاده شده است.']);
                 }
 
+                app(InventoryTraceabilityService::class)->restoreManufacturingOutputReversal(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $outputId,
+                    (int) $movement->id,
+                    (int) $existingMovement->id,
+                    $actor,
+                );
+
                 return (int) $existingMovement->id;
             }
 
@@ -3212,7 +3489,7 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
 
-            return (int) DB::table('operations_inventory_movements')->insertGetId([
+            $reversalMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'warehouse_id' => $output->warehouse_id,
@@ -3230,6 +3507,17 @@ class SharedOperationsService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            app(InventoryTraceabilityService::class)->restoreManufacturingOutputReversal(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $outputId,
+                (int) $movement->id,
+                $reversalMovementId,
+                $actor,
+            );
+
+            return $reversalMovementId;
         });
     }
 
@@ -3406,6 +3694,20 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برگشت دیگری استفاده شده است.']);
                 }
 
+                app(InventoryTraceabilityService::class)->mirrorReversalAllocations(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $issue->product_id,
+                    (int) $issue->warehouse_id,
+                    (int) $movement->id,
+                    (int) $existingMovement->id,
+                    $actor,
+                    'manufacturing_consumption',
+                    'manufacturing_consumption_reversal',
+                    'manufacturing_material_issue_reversal',
+                    $issueId,
+                );
+
                 return (int) $existingMovement->id;
             }
 
@@ -3496,7 +3798,7 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
 
-            return (int) DB::table('operations_inventory_movements')->insertGetId([
+            $reversalMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'warehouse_id' => $issue->warehouse_id,
@@ -3514,6 +3816,22 @@ class SharedOperationsService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            app(InventoryTraceabilityService::class)->mirrorReversalAllocations(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $issue->product_id,
+                (int) $issue->warehouse_id,
+                (int) $movement->id,
+                $reversalMovementId,
+                $actor,
+                'manufacturing_consumption',
+                'manufacturing_consumption_reversal',
+                'manufacturing_material_issue_reversal',
+                $issueId,
+            );
+
+            return $reversalMovementId;
         });
     }
 
@@ -4040,6 +4358,22 @@ class SharedOperationsService
                         'restaurant_order',
                         $orderId,
                         'مصرف مواد اولیه سفارش رستوران #'.$orderId,
+                        allowTraceabilityReconciliation: true,
+                    );
+                    $movementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $movementKey)
+                        ->value('id');
+
+                    app(InventoryTraceabilityService::class)->allocateOutboundMovementByFefo(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $reservation->product_id,
+                        (int) $reservation->warehouse_id,
+                        $movementId,
+                        $actor,
+                        'restaurant_consumption',
                     );
                 }
 
@@ -4091,7 +4425,7 @@ class SharedOperationsService
         }
     }
 
-    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null, ?string $enteredQuantity = null, ?int $enteredUnitId = null, ?string $conversionFactor = null): void
+    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null, ?string $enteredQuantity = null, ?int $enteredUnitId = null, ?string $conversionFactor = null, bool $allowTraceabilityReconciliation = false, bool $allowTraceabilityInflow = false): void
     {
         if (DB::table('operations_inventory_movements')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('idempotency_key', $key)->exists()) {
             throw ValidationException::withMessages(['idempotency_key' => 'این درخواست قبلاً ثبت شده است.']);
@@ -4127,6 +4461,31 @@ class SharedOperationsService
         if (! $product->track_inventory) {
             throw ValidationException::withMessages(['product_id' => 'برای خدمت بدون موجودی امکان گردش انبار وجود ندارد.']);
         }
+        if (Decimal::compare($delta, '0') > 0
+            && ! $allowTraceabilityInflow
+            && app(InventoryTraceabilityService::class)->hasProductTraceabilityHistory(
+                $tenantId,
+                $workspaceId,
+                $productId,
+            )) {
+            throw ValidationException::withMessages([
+                'quantity' => 'این انبار سابقه بچ/سریال دارد؛ ورود بدون شناسه‌های ردیابی یا گردش انتقال متناظر مجاز نیست.',
+            ]);
+        }
+
+        if (Decimal::compare($delta, '0') < 0
+            && ! $allowTraceabilityReconciliation
+            && ! in_array($type, ['transfer_out', 'branch_transfer_out', 'branch_transfer_out_transit'], true)
+            && app(InventoryTraceabilityService::class)->hasProductTraceabilityHistory(
+                $tenantId,
+                $workspaceId,
+                $productId,
+            )) {
+            throw ValidationException::withMessages([
+                'quantity' => 'این انبار سابقه بچ/سریال دارد؛ خروج بدون تخصیص دقیق شناسه‌های ردیابی مجاز نیست.',
+            ]);
+        }
+
         $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('product_id', $productId)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
         if (! $balance) {
             DB::table('operations_stock_balances')->insert(['tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'product_id' => $productId, 'warehouse_id' => $warehouseId, 'quantity' => 0, 'created_at' => now(), 'updated_at' => now()]);
@@ -4462,17 +4821,48 @@ class SharedOperationsService
                 ? (string) $sourceBalance->valuation_currency
                 : null;
 
+            $outMovementKey = hash('sha256', $idempotencyKey.':out');
+            $inMovementKey = hash('sha256', $idempotencyKey.':in');
             $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $fromWarehouseId,
-                '-'.$quantity, hash('sha256', $idempotencyKey.':out'), $actor->id,
+                '-'.$quantity, $outMovementKey, $actor->id,
                 'transfer_out', 'warehouse_transfer', $transferId, $reason, null, null,
                 $enteredQuantity, (int) $conversion['source_unit']->id, $conversion['factor'],
             );
             $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $toWarehouseId,
-                $quantity, hash('sha256', $idempotencyKey.':in'), $actor->id,
+                $quantity, $inMovementKey, $actor->id,
                 'transfer_in', 'warehouse_transfer', $transferId, $reason, $transferUnitCost, $transferCurrency,
                 $enteredQuantity, (int) $conversion['source_unit']->id, $conversion['factor'],
+                allowTraceabilityInflow: true,
+            );
+
+            $outMovementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $outMovementKey)
+                ->value('id');
+            $inMovementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $inMovementKey)
+                ->value('id');
+
+            if ($outMovementId < 1 || $inMovementId < 1) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'گردش‌های موجودی انتقال برای ثبت ردیابی پیدا نشدند.',
+                ]);
+            }
+
+            app(InventoryTraceabilityService::class)->mirrorWarehouseTransfer(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
+                $fromWarehouseId,
+                $toWarehouseId,
+                $outMovementId,
+                $inMovementId,
+                $actor,
             );
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.transferred', 'operations_inventory_transfer', $transferId, [
@@ -4503,12 +4893,22 @@ class SharedOperationsService
 
             try {
                 $items = collect($data['items'])
-                    ->map(static fn (array $item): array => [
-                        'product_id' => (int) $item['product_id'],
-                        'unit_id' => isset($item['unit_id']) ? (int) $item['unit_id'] : null,
-                        'counted_quantity' => Decimal::add(trim((string) $item['counted_quantity']), '0'),
-                        'note' => filled($item['note'] ?? null) ? trim((string) $item['note']) : null,
-                    ])
+                    ->map(static function (array $item): array {
+                        if (array_key_exists('traceability', $item) && ! is_array($item['traceability'])) {
+                            throw ValidationException::withMessages([
+                                'items' => 'ساختار ردیابی بچ و سریال برای موجودی‌گیری معتبر نیست.',
+                            ]);
+                        }
+
+                        return [
+                            'product_id' => (int) $item['product_id'],
+                            'unit_id' => isset($item['unit_id']) ? (int) $item['unit_id'] : null,
+                            'counted_quantity' => Decimal::add(trim((string) $item['counted_quantity']), '0'),
+                            'note' => filled($item['note'] ?? null) ? trim((string) $item['note']) : null,
+                            'traceability_supplied' => array_key_exists('traceability', $item),
+                            'traceability' => $item['traceability'] ?? [],
+                        ];
+                    })
                     ->sortBy('product_id')
                     ->values();
             } catch (\InvalidArgumentException) {
@@ -4518,9 +4918,10 @@ class SharedOperationsService
             }
             foreach ($items as $item) {
                 if (Decimal::compare($item['counted_quantity'], '0') < 0
-                    || ($item['note'] !== null && mb_strlen($item['note']) > 255)) {
+                    || ($item['note'] !== null && mb_strlen($item['note']) > 255)
+                    || count($item['traceability']) > 100) {
                     throw ValidationException::withMessages([
-                        'items' => 'مقدار شمارش‌شده نمی‌تواند منفی باشد و یادداشت حداکثر ۲۵۵ نویسه است.',
+                        'items' => 'مقدار شمارش‌شده نمی‌تواند منفی باشد، یادداشت حداکثر ۲۵۵ نویسه است و برای هر قلم حداکثر ۱۰۰ شناسه ردیابی مجاز است.',
                     ]);
                 }
             }
@@ -4593,12 +4994,37 @@ class SharedOperationsService
                     'inventory',
                 );
 
+                $traceability = [];
+                foreach ($item['traceability'] as $scan) {
+                    if (! is_array($scan)
+                        || ! is_scalar($scan['quantity'] ?? null)
+                        || ! is_string($scan['raw_value'] ?? null)) {
+                        throw ValidationException::withMessages([
+                            'items' => 'ساختار شناسه ردیابی موجودی‌گیری معتبر نیست.',
+                        ]);
+                    }
+
+                    try {
+                        $enteredTraceQuantity = Decimal::add(trim((string) $scan['quantity']), '0');
+                    } catch (\InvalidArgumentException) {
+                        throw ValidationException::withMessages([
+                            'items' => 'مقدار هر شناسه ردیابی باید عددی با حداکثر چهار رقم اعشار باشد.',
+                        ]);
+                    }
+
+                    $traceability[] = [
+                        ...$scan,
+                        'quantity' => Decimal::multiply($enteredTraceQuantity, $conversion['factor']),
+                    ];
+                }
+
                 return [
                     ...$item,
                     'entered_quantity' => $item['counted_quantity'],
                     'entered_unit_id' => (int) $conversion['source_unit']->id,
                     'unit_conversion_factor' => $conversion['factor'],
                     'counted_quantity' => $conversion['quantity'],
+                    'traceability' => $traceability,
                 ];
             });
 
@@ -4628,6 +5054,9 @@ class SharedOperationsService
             ]);
 
             $adjustedCount = 0;
+            $traceabilityInitializedCount = 0;
+            $traceabilityService = app(InventoryTraceabilityService::class);
+
             foreach ($items as $item) {
                 $productId = (int) $item['product_id'];
                 $balance = DB::table('operations_stock_balances')
@@ -4657,31 +5086,10 @@ class SharedOperationsService
                         ->first();
                 }
 
-                $systemQuantity = (string) $balance->quantity;
-                $countedQuantity = (string) $item['counted_quantity'];
+                $systemQuantity = Decimal::add((string) $balance->quantity, '0');
+                $countedQuantity = Decimal::add((string) $item['counted_quantity'], '0');
                 $difference = Decimal::add($countedQuantity, '-'.$systemQuantity);
-
-                // applyStock enforces both non-negative stock and the reserved
-                // quantity floor, so a stocktake cannot consume committed stock.
-                if (Decimal::compare($difference, '0') !== 0) {
-                    $this->applyStock(
-                        $tenant->id, $workspace->id, $productId, $warehouseId, $difference,
-                        hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId), $actor->id,
-                        'stocktake_adjustment', 'stocktake', $stocktakeId, $reason,
-                        Decimal::compare($difference, '0') > 0 && $balance->average_unit_cost !== null
-                            ? (string) $balance->average_unit_cost
-                            : null,
-                        Decimal::compare($difference, '0') > 0 && $balance->valuation_currency !== null
-                            ? (string) $balance->valuation_currency
-                            : null,
-                        $difference,
-                        (int) $lockedProducts[$productId]->unit_id,
-                        '1.0000000000',
-                    );
-                    $adjustedCount++;
-                }
-
-                DB::table('operations_stocktake_items')->insert([
+                $stocktakeItemId = (int) DB::table('operations_stocktake_items')->insertGetId([
                     'tenant_id' => $tenant->id,
                     'workspace_id' => $workspace->id,
                     'stocktake_id' => $stocktakeId,
@@ -4696,12 +5104,214 @@ class SharedOperationsService
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                $traceabilityPlan = null;
+                if ($item['traceability_supplied']) {
+                    $traceabilityPlan = $traceabilityService->prepareStocktakeCounts(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $productId,
+                        $warehouseId,
+                        $actor,
+                        $systemQuantity,
+                        $countedQuantity,
+                        $item['traceability'],
+                    );
+                } elseif ($traceabilityService->hasProductTraceabilityHistory(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $productId,
+                )) {
+                    throw ValidationException::withMessages([
+                        'items' => 'این کالا موجودی دارای بچ یا سریال دارد؛ برای جرد دقیق، تمام بچ‌ها و سریال‌ها را اسکن کنید.',
+                    ]);
+                }
+
+                $movementIds = [];
+                $adjustments = [];
+
+                if (($traceabilityPlan['baseline_initialization'] ?? false) === true) {
+                    if (($balance->average_unit_cost === null) !== ($balance->valuation_currency === null)) {
+                        throw ValidationException::withMessages([
+                            'unit_cost' => 'ارزش‌گذاری افتتاحیهٔ موجودی با ارز یا بهای ناقص قابل بازطبقه‌بندی نیست.',
+                        ]);
+                    }
+
+                    $openingUnitCost = $balance->average_unit_cost !== null
+                        ? (string) $balance->average_unit_cost
+                        : null;
+                    $openingCurrency = $balance->valuation_currency !== null
+                        ? (string) $balance->valuation_currency
+                        : null;
+                    $openingKey = hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId.':traceability-opening');
+                    $this->applyStock(
+                        $tenant->id,
+                        $workspace->id,
+                        $productId,
+                        $warehouseId,
+                        $systemQuantity,
+                        $openingKey,
+                        $actor->id,
+                        'stocktake_adjustment',
+                        'stocktake_traceability_opening',
+                        $stocktakeId,
+                        $reason,
+                        $openingUnitCost,
+                        $openingCurrency,
+                        $systemQuantity,
+                        (int) $lockedProducts[$productId]->unit_id,
+                        '1.0000000000',
+                        allowTraceabilityInflow: true,
+                    );
+
+                    $openingMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $openingKey)
+                        ->value('id');
+                    if ($openingMovementId < 1) {
+                        throw ValidationException::withMessages([
+                            'items' => 'گردش افتتاحیه ردیابی موجودی پیدا نشد.',
+                        ]);
+                    }
+
+                    $traceabilityService->attachStocktakeOpeningMovement(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $productId,
+                        $openingMovementId,
+                        $stocktakeId,
+                        $actor,
+                        $item['traceability'],
+                    );
+
+                    // Counter-movement keeps physical quantity and valuation
+                    // unchanged while the positive immutable movement becomes
+                    // the source of the opening lot/serial allocations.
+                    $offsetKey = hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId.':traceability-offset');
+                    $this->applyStock(
+                        $tenant->id,
+                        $workspace->id,
+                        $productId,
+                        $warehouseId,
+                        '-'.$systemQuantity,
+                        $offsetKey,
+                        $actor->id,
+                        'stocktake_adjustment',
+                        'stocktake_traceability_offset',
+                        $stocktakeId,
+                        $reason,
+                        allowTraceabilityReconciliation: true,
+                    );
+
+                    $offsetMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $offsetKey)
+                        ->value('id');
+                    if ($offsetMovementId < 1) {
+                        throw ValidationException::withMessages([
+                            'items' => 'گردش جبرانی افتتاحیه ردیابی موجودی پیدا نشد.',
+                        ]);
+                    }
+
+                    $traceabilityInitializedCount++;
+                }
+
+                if (($traceabilityPlan['tracked'] ?? false) === true) {
+                    foreach ($traceabilityPlan['units'] as $traceUnit) {
+                        if (Decimal::compare($traceUnit['difference_quantity'], '0') !== 0) {
+                            $adjustments[] = [
+                                'traceability_unit_id' => (int) $traceUnit['traceability_unit_id'],
+                                'difference_quantity' => (string) $traceUnit['difference_quantity'],
+                            ];
+                        }
+                    }
+                } elseif (Decimal::compare($difference, '0') !== 0) {
+                    $adjustments[] = [
+                        'traceability_unit_id' => null,
+                        'difference_quantity' => $difference,
+                    ];
+                }
+
+                // Post additions before reductions so a balanced lot-to-lot
+                // recount does not temporarily cross the reserved-stock floor.
+                usort(
+                    $adjustments,
+                    static fn (array $left, array $right): int =>
+                        (Decimal::compare($left['difference_quantity'], '0') > 0 ? 0 : 1)
+                        <=>
+                        (Decimal::compare($right['difference_quantity'], '0') > 0 ? 0 : 1),
+                );
+
+                foreach ($adjustments as $adjustment) {
+                    $unitId = $adjustment['traceability_unit_id'];
+                    $delta = $adjustment['difference_quantity'];
+                    $movementKey = $unitId === null
+                        ? hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId)
+                        : hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId.':trace:'.$unitId);
+                    $isAddition = Decimal::compare($delta, '0') > 0;
+
+                    $this->applyStock(
+                        $tenant->id,
+                        $workspace->id,
+                        $productId,
+                        $warehouseId,
+                        $delta,
+                        $movementKey,
+                        $actor->id,
+                        'stocktake_adjustment',
+                        'stocktake',
+                        $stocktakeId,
+                        $reason,
+                        $isAddition && $balance->average_unit_cost !== null
+                            ? (string) $balance->average_unit_cost
+                            : null,
+                        $isAddition && $balance->valuation_currency !== null
+                            ? (string) $balance->valuation_currency
+                            : null,
+                        $delta,
+                        (int) $lockedProducts[$productId]->unit_id,
+                        '1.0000000000',
+                        $unitId !== null,
+                        allowTraceabilityInflow: $unitId !== null,
+                    );
+
+                    if ($unitId !== null) {
+                        $movementId = (int) DB::table('operations_inventory_movements')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('idempotency_key', $movementKey)
+                            ->value('id');
+                        if ($movementId < 1) {
+                            throw ValidationException::withMessages([
+                                'items' => 'گردش اصلاحی بچ یا سریال برای موجودی‌گیری پیدا نشد.',
+                            ]);
+                        }
+                        $movementIds[$unitId] = $movementId;
+                    }
+                    $adjustedCount++;
+                }
+
+                if (($traceabilityPlan['tracked'] ?? false) === true) {
+                    $traceabilityService->recordStocktakeSnapshot(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $productId,
+                        $stocktakeId,
+                        $stocktakeItemId,
+                        $actor,
+                        $traceabilityPlan,
+                        $movementIds,
+                    );
+                }
             }
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.stocktake_recorded', 'operations_stocktake', $stocktakeId, [
                 'branch_ids' => $branchIds,
                 'item_count' => $items->count(),
                 'adjusted_count' => $adjustedCount,
+                'traceability_initialized_count' => $traceabilityInitializedCount,
             ]);
 
             return $stocktakeId;
@@ -4764,13 +5374,15 @@ class SharedOperationsService
                         ? (string) $sourceBalance->valuation_currency
                         : null;
 
+                    $sourceMovementKey = $baseKey.'-source-out';
+                    $transitMovementKey = $baseKey.'-transit-in';
                     $this->applyStock(
                         $tenantId,
                         $workspaceId,
                         $productId,
                         (int) $item['source_warehouse_id'],
                         '-'.$quantity,
-                        $baseKey.'-source-out',
+                        $sourceMovementKey,
                         (int) $actor->getKey(),
                         'branch_transfer_out',
                         'branch_operation_transfer',
@@ -4783,7 +5395,7 @@ class SharedOperationsService
                         $productId,
                         $transitWarehouseId,
                         $quantity,
-                        $baseKey.'-transit-in',
+                        $transitMovementKey,
                         (int) $actor->getKey(),
                         'branch_transfer_in_transit',
                         'branch_operation_transfer',
@@ -4791,6 +5403,37 @@ class SharedOperationsService
                         null,
                         $transferUnitCost,
                         $transferCurrency,
+                        allowTraceabilityInflow: true,
+                    );
+
+                    $sourceMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('idempotency_key', $sourceMovementKey)
+                        ->value('id');
+                    $transitMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('idempotency_key', $transitMovementKey)
+                        ->value('id');
+
+                    if ($sourceMovementId < 1 || $transitMovementId < 1) {
+                        throw ValidationException::withMessages([
+                            'quantity' => 'گردش‌های ارسال بین‌شعبه‌ای برای ثبت ردیابی پیدا نشدند.',
+                        ]);
+                    }
+
+                    app(InventoryTraceabilityService::class)->mirrorBranchTransfer(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        (int) $item['source_warehouse_id'],
+                        $transitWarehouseId,
+                        $sourceMovementId,
+                        $transitMovementId,
+                        $actor,
+                        'ship',
+                        $item['traceability_units'] ?? [],
                     );
                 } else {
                     $transitBalance = DB::table('operations_stock_balances')
@@ -4804,13 +5447,15 @@ class SharedOperationsService
                         ? (string) $transitBalance->valuation_currency
                         : null;
 
+                    $transitOutMovementKey = $baseKey.'-transit-out';
+                    $destinationMovementKey = $baseKey.'-destination-in';
                     $this->applyStock(
                         $tenantId,
                         $workspaceId,
                         $productId,
                         $transitWarehouseId,
                         '-'.$quantity,
-                        $baseKey.'-transit-out',
+                        $transitOutMovementKey,
                         (int) $actor->getKey(),
                         'branch_transfer_out_transit',
                         'branch_operation_transfer',
@@ -4823,7 +5468,7 @@ class SharedOperationsService
                         $productId,
                         (int) $item['destination_warehouse_id'],
                         $quantity,
-                        $baseKey.'-destination-in',
+                        $destinationMovementKey,
                         (int) $actor->getKey(),
                         'branch_transfer_received',
                         'branch_operation_transfer',
@@ -4831,6 +5476,36 @@ class SharedOperationsService
                         null,
                         $transferUnitCost,
                         $transferCurrency,
+                        allowTraceabilityInflow: true,
+                    );
+
+                    $transitOutMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('idempotency_key', $transitOutMovementKey)
+                        ->value('id');
+                    $destinationMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('idempotency_key', $destinationMovementKey)
+                        ->value('id');
+
+                    if ($transitOutMovementId < 1 || $destinationMovementId < 1) {
+                        throw ValidationException::withMessages([
+                            'quantity' => 'گردش‌های دریافت بین‌شعبه‌ای برای ثبت ردیابی پیدا نشدند.',
+                        ]);
+                    }
+
+                    app(InventoryTraceabilityService::class)->mirrorBranchTransfer(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        $transitWarehouseId,
+                        (int) $item['destination_warehouse_id'],
+                        $transitOutMovementId,
+                        $destinationMovementId,
+                        $actor,
+                        'receive',
                     );
                 }
             }
@@ -5277,6 +5952,17 @@ class SharedOperationsService
                     (int) $actor->getKey(),
                 );
                 $quantity = $weight['quantity'];
+                if (array_key_exists('traceability', $line) && ! is_array($line['traceability'])) {
+                    throw ValidationException::withMessages([
+                        'items' => 'ساختار اطلاعات ردیابی رسید معتبر نیست.',
+                    ]);
+                }
+                $traceabilityScans = $line['traceability'] ?? [];
+                if ($traceabilityScans !== [] && (! $product->track_inventory || $weight['weight_method'] !== null)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'ردیابی بچ و سریال فقط برای دریافت عادی کالای انباری پشتیبانی می‌شود.',
+                    ]);
+                }
                 $stockUnit = DB::table('operations_units')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -5297,13 +5983,38 @@ class SharedOperationsService
                     if ($organizationCurrency === '' || $receiptCurrency !== $organizationCurrency) {
                         throw ValidationException::withMessages(['currency' => 'دریافت خرید با ارز عملیاتی Workspace یکسان نیست؛ ثبت نرخ تبدیل تأییدشده هنوز در دسترس نیست.']);
                     }
+                    $movementKey = hash('sha256', $data['idempotency_key'].':'.$item->id);
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
-                        $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id),
+                        $quantity, $movementKey,
                         $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null,
                         (string) $item->unit_price, $receiptCurrency,
                         $quantity, (int) $stockUnit->id, '1.0000',
+                        allowTraceabilityInflow: $traceabilityScans !== [],
                     );
+
+                    if ($traceabilityScans !== []) {
+                        $movementId = (int) DB::table('operations_inventory_movements')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('idempotency_key', $movementKey)
+                            ->value('id');
+
+                        if ($movementId < 1) {
+                            throw ValidationException::withMessages([
+                                'items' => 'گردش ورود موجودی برای ثبت ردیابی پیدا نشد.',
+                            ]);
+                        }
+
+                        app(InventoryTraceabilityService::class)->attachPurchaseReceipt(
+                            (int) $tenant->getKey(),
+                            (int) $workspace->getKey(),
+                            (int) $item->product_id,
+                            $movementId,
+                            $actor,
+                            $traceabilityScans,
+                        );
+                    }
                 }
                 DB::table('operations_purchase_receipt_items')->insert([
                     'tenant_id' => $tenant->id,
@@ -5520,13 +6231,14 @@ class SharedOperationsService
                 }
 
                 if ($product->track_inventory) {
+                    $movementKey = 'sale:'.$orderId.':'.$line->id;
                     $this->applyStock(
                         $tenant->id,
                         $workspace->id,
                         (int) $line->product_id,
                         (int) $order->warehouse_id,
                         '-'.$line->quantity,
-                        'sale:'.$orderId.':'.$line->id,
+                        $movementKey,
                         $actor->id,
                         'sale',
                         'sale_order',
@@ -5537,6 +6249,22 @@ class SharedOperationsService
                         $line->entered_quantity !== null ? (string) $line->entered_quantity : (string) $line->quantity,
                         $line->entered_unit_id !== null ? (int) $line->entered_unit_id : (int) $product->unit_id,
                         $line->unit_conversion_factor !== null ? (string) $line->unit_conversion_factor : '1.0000',
+                        allowTraceabilityReconciliation: true,
+                    );
+                    $movementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $movementKey)
+                        ->value('id');
+
+                    app(InventoryTraceabilityService::class)->allocateOutboundMovementByFefo(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $line->product_id,
+                        (int) $order->warehouse_id,
+                        $movementId,
+                        $actor,
+                        'sale',
                     );
                 }
             }
@@ -5697,11 +6425,28 @@ class SharedOperationsService
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) {
+                    $movementKey = hash('sha256', $idempotencyKey.':'.$item->id);
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
-                        '-'.$line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id), $actor->id,
+                        '-'.$line['quantity'], $movementKey, $actor->id,
                         'purchase_return', 'purchase_return', $returnId, $reason, null, null,
                         (string) $line['quantity'], $product->unit_id !== null ? (int) $product->unit_id : null, '1.0000000000',
+                        allowTraceabilityReconciliation: true,
+                    );
+                    $movementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $movementKey)
+                        ->value('id');
+
+                    app(InventoryTraceabilityService::class)->allocateOutboundMovementByFefo(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $item->product_id,
+                        (int) $order->warehouse_id,
+                        $movementId,
+                        $actor,
+                        'purchase_return',
                     );
                 }
                 DB::table('operations_purchase_order_items')
@@ -5770,6 +6515,8 @@ class SharedOperationsService
                 }
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
+                $traceabilityOriginalMovementId = null;
+                $traceabilityReturnMovementId = null;
                 if ($product->track_inventory) {
                     $originalSaleMovement = DB::table('operations_inventory_movements')
                         ->where('tenant_id', $tenant->getKey())
@@ -5781,6 +6528,7 @@ class SharedOperationsService
                         ->where('warehouse_id', $order->warehouse_id)
                         ->where('idempotency_key', 'sale:'.$orderId.':'.$item->id)
                         ->first([
+                            'id',
                             'quantity',
                             'unit_cost',
                             'total_cost',
@@ -5806,16 +6554,24 @@ class SharedOperationsService
                         ]);
                     }
 
+                    $traceabilityOriginalMovementId = (int) $originalSaleMovement->id;
+                    $returnMovementKey = hash('sha256', $idempotencyKey.':'.$item->id);
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
-                        (string) $line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id),
+                        (string) $line['quantity'], $returnMovementKey,
                         $actor->id, 'sale_return', 'sale_return', $returnId, null,
                         (string) $originalSaleMovement->unit_cost,
                         (string) $originalSaleMovement->valuation_currency,
                         (string) $line['quantity'],
                         $product->unit_id !== null ? (int) $product->unit_id : null,
                         '1.0000000000',
+                        allowTraceabilityInflow: true,
                     );
+                    $traceabilityReturnMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $returnMovementKey)
+                        ->value('id');
                 }
                 DB::table('operations_sales_order_items')
                     ->where('tenant_id', $tenant->getKey())
@@ -5827,6 +6583,21 @@ class SharedOperationsService
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_return_id' => $returnId,
                     'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
                 ]);
+
+                if ($traceabilityOriginalMovementId !== null && $traceabilityReturnMovementId !== null) {
+                    app(InventoryTraceabilityService::class)->restoreSaleReturnMovement(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $item->product_id,
+                        (int) $order->warehouse_id,
+                        $orderId,
+                        (int) $item->id,
+                        $traceabilityOriginalMovementId,
+                        $returnId,
+                        $traceabilityReturnMovementId,
+                        $actor,
+                    );
+                }
             }
 
             $hasOriginalCostJournal = DB::table('operations_inventory_cost_journal_links')
@@ -6047,4 +6818,582 @@ class SharedOperationsService
             ]);
         });
     }
+
+    /**
+     * Resolve a scanned identifier inside the current tenant and workspace.
+     * This endpoint intentionally returns an allow-listed product summary only.
+     */
+    public function resolveProductBarcode(int $workspaceId, User $actor, string $value, ?string $format = null): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $value = BarcodeValue::assertValid($value, $format);
+        $prepared = BarcodeValue::prepareGs1ResolverValue($value, $format);
+        $value = $prepared['resolver_value'] ?? '';
+        if ($value === '') {
+            return ['status' => 'unknown'];
+        }
+
+        $canonicalFormat = BarcodeValue::canonicalFormat($format);
+        $gs1 = [];
+
+        if (BarcodeValue::looksLikeGs1($value, $format)) {
+            try {
+                $gs1 = BarcodeValue::parseGs1($value);
+            } catch (ValidationException) {
+                // Some DataBar readers return the GTIN alone without AI
+                // framing. Keep exact barcode resolution available and only
+                // synthesize AI 01 for a structurally valid GTIN-14.
+                if (preg_match('/^\d{14}$/', $value) === 1
+                    && BarcodeValue::hasValidMod10CheckDigit($value)) {
+                    $gs1 = ['01' => $value];
+                }
+            }
+        }
+
+        $lookupValues = [$value];
+        $gtin = $gs1['01'] ?? $gs1['02'] ?? null;
+        if (is_string($gtin) && preg_match('/^\d{14}$/', $gtin) === 1) {
+            // A GTIN-14 with a zero packaging indicator can be stored in an
+            // existing catalogue as EAN-13 or UPC-A. Keep all candidates as
+            // strings and prefer the most specific, 14-digit representation.
+            $lookupValues[] = $gtin;
+            if ($gtin[0] === '0') {
+                $lookupValues[] = substr($gtin, 1);
+            }
+            if (str_starts_with($gtin, '00')) {
+                $lookupValues[] = substr($gtin, 2);
+            }
+        }
+        $lookupValues = array_values(array_unique(array_filter(
+            $lookupValues,
+            fn (string $candidate): bool => $candidate !== '',
+        )));
+        $hasSupplementalGs1Metadata = BarcodeValue::hasSupplementalGs1Metadata($gs1);
+
+        $candidateHashes = array_map(
+            fn (string $candidate): string => hash('sha256', $candidate),
+            $lookupValues,
+        );
+        $candidateBarcodes = DB::table('operations_product_barcodes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('value_hash', $candidateHashes)
+            ->orderBy('id')
+            ->get(['id', 'product_id', 'value', 'value_hash', 'format', 'status'])
+            ->reject(fn (object $row): bool => $hasSupplementalGs1Metadata && (string) $row->value === $value
+            )
+            ->values();
+
+        // Always inspect all equivalent identifiers, not only aliases when the
+        // exact value is absent. Otherwise an exact inactive row can mask an
+        // active GTIN-equivalent alias, and a direct match can hide a second
+        // product that owns another representation of the same GTIN.
+        // Compare exact strings in PHP because MySQL collations may otherwise
+        // treat case variants as the same identifier.
+        $legacyMatches = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNotNull('barcode')
+            ->whereIn('barcode', $lookupValues)
+            ->get(['id', 'tenant_id', 'workspace_id', 'sku', 'name', 'type', 'unit', 'barcode', 'status'])
+            ->filter(fn (object $row): bool => in_array((string) $row->barcode, $lookupValues, true)
+                && ! ($hasSupplementalGs1Metadata && (string) $row->barcode === $value)
+            )
+            ->values();
+
+        $candidateProductIds = $candidateBarcodes->pluck('product_id')
+            ->merge($legacyMatches->pluck('id'))
+            ->unique();
+        if ($candidateProductIds->count() > 1) {
+            return ['status' => 'ambiguous'];
+        }
+
+        $barcode = $candidateBarcodes->first(
+            fn (object $row): bool => $row->status === 'active' && (string) $row->value === $value,
+        ) ?? $candidateBarcodes->firstWhere('status', 'active');
+
+        $inactiveValues = $candidateBarcodes
+            ->where('status', '!=', 'active')
+            ->pluck('value')
+            ->map(static fn ($candidate): string => (string) $candidate)
+            ->all();
+        $activeLegacyMatches = $legacyMatches
+            ->reject(fn (object $row): bool => in_array((string) $row->barcode, $inactiveValues, true))
+            ->values();
+
+        $matchedBy = 'barcode';
+        $product = null;
+
+        if ($barcode) {
+            $matchedBy = (string) $barcode->value === $value ? 'barcode' : 'gs1_gtin';
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $barcode->product_id)
+                ->first();
+        } elseif ($activeLegacyMatches->isNotEmpty()) {
+            $product = $activeLegacyMatches->first();
+            if ((string) $product->barcode !== $value || count($lookupValues) > 1) {
+                $matchedBy = 'gs1_gtin';
+            }
+        } elseif ($candidateBarcodes->isNotEmpty()) {
+            // Preserve a precise inactive result when no active equivalent
+            // identifier exists for this same product.
+            $inactiveBarcode = $candidateBarcodes->firstWhere('value', $value)
+                ?? $candidateBarcodes->first();
+            if ($inactiveBarcode->status !== 'active') {
+                return ['status' => 'inactive'];
+            }
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $inactiveBarcode->product_id)
+                ->first();
+            $matchedBy = (string) $inactiveBarcode->value === $value ? 'barcode' : 'gs1_gtin';
+        } else {
+            $product = $legacyMatches->first();
+            if ($product && ((string) $product->barcode !== $value || count($lookupValues) > 1)) {
+                $matchedBy = 'gs1_gtin';
+            }
+        }
+
+        if (! $product) {
+            return ['status' => 'unknown'];
+        }
+
+        if ($product->status !== 'active') {
+            return ['status' => 'inactive'];
+        }
+
+        return [
+            'status' => 'matched',
+            'matched_by' => $matchedBy,
+            'product' => [
+                'id' => (int) $product->id,
+                'name' => (string) $product->name,
+                'sku' => (string) $product->sku,
+                'type' => (string) $product->type,
+                'unit' => (string) $product->unit,
+                'barcode' => (string) ($product->barcode ?? ''),
+                'scanned_value' => $value,
+                'format' => $barcode?->format ?? $canonicalFormat,
+                'gs1' => $gs1,
+            ],
+        ];
+    }
+
+    /**
+     * List barcode identifiers assigned to a product in the active workspace.
+     */
+    public function productBarcodes(int $workspaceId, int $productId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $product = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->first(['id', 'barcode']);
+
+        abort_unless($product, 404);
+
+        $items = DB::table('operations_product_barcodes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->orderByDesc('is_primary')
+            ->orderBy('id')
+            ->get(['id', 'value', 'format', 'is_primary', 'status', 'created_at'])
+            ->map(function (object $row): array {
+                $status = (string) $row->status;
+                try {
+                    BarcodeValue::assertProductIdentifier((string) $row->value, $row->format);
+                } catch (ValidationException) {
+                    // Older releases may have stored lot/serial GS1 values as
+                    // product-wide aliases. Keep their history visible but inert.
+                    $status = 'inactive';
+                }
+
+                return [
+                    'id' => (int) $row->id,
+                    'value' => (string) $row->value,
+                    'format' => $row->format,
+                    'is_primary' => (bool) $row->is_primary,
+                    'status' => $status,
+                    'created_at' => (string) $row->created_at,
+                    'is_legacy' => false,
+                ];
+            })->all();
+
+        $legacyValue = BarcodeValue::normalize((string) ($product->barcode ?? ''));
+        $legacyStatus = 'active';
+        if ($legacyValue !== '') {
+            try {
+                $legacyValue = BarcodeValue::assertProductIdentifier($legacyValue);
+            } catch (ValidationException) {
+                // Keep invalid legacy values visible for remediation, but never active.
+                $legacyStatus = 'inactive';
+            }
+
+            $legacyHash = hash('sha256', $legacyValue);
+            $registered = collect($items)->contains(
+                fn (array $item): bool => hash_equals($legacyHash, hash('sha256', $item['value'])),
+            );
+
+            if (! $registered) {
+                array_unshift($items, [
+                    'id' => null,
+                    'value' => $legacyValue,
+                    'format' => null,
+                    'is_primary' => true,
+                    'status' => $legacyStatus,
+                    'created_at' => null,
+                    'is_legacy' => true,
+                ]);
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Register an additional barcode. The old operations_products.barcode
+     * column remains the primary compatibility field.
+     */
+    public function addProductBarcode(int $workspaceId, int $productId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $productId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            $value = BarcodeValue::assertProductIdentifier(
+                (string) ($data['value'] ?? ''),
+                $data['format'] ?? null,
+                'value',
+            );
+            $format = BarcodeValue::canonicalFormat($data['format'] ?? null);
+            $key = $data['idempotency_key'] ?? null;
+            if (! is_string($key) || preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $key) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای ثبت بارکد معتبر نیست.',
+                ]);
+            }
+
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $productId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($product, 404);
+
+            $this->productBarcodeRegistry->ensureLegacyPrimaryBarcode(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $product,
+                $actor,
+                $key,
+                (string) ($product->barcode ?? ''),
+            );
+
+            $legacyCollision = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNotNull('barcode')
+                ->where('barcode', $value)
+                ->where('id', '!=', $productId)
+                ->get(['id', 'barcode'])
+                ->first(fn (object $row): bool => (string) $row->barcode === $value);
+
+            if ($legacyCollision) {
+                throw ValidationException::withMessages([
+                    'value' => 'این شناسه از قبل در کاتالوگ همین فضای کاری استفاده شده است.',
+                ]);
+            }
+
+            $valueHash = hash('sha256', $value);
+            $makePrimary = (bool) ($data['is_primary'] ?? false) || trim((string) ($product->barcode ?? '')) === '';
+            $payloadHash = hash('sha256', json_encode([
+                'product_id' => $productId,
+                'value_hash' => $valueHash,
+                'format' => $format,
+                'is_primary' => $makePrimary,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingEvent = DB::table('operations_product_barcode_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)
+                    || (int) $existingEvent->product_id !== $productId) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای بارکد دیگری استفاده شده است.',
+                    ]);
+                }
+
+                $metadata = json_decode((string) $existingEvent->metadata, true);
+
+                return (int) ($metadata['barcode_id'] ?? 0);
+            }
+
+            $existingBarcode = DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('value_hash', $valueHash)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingBarcode) {
+                if ((int) $existingBarcode->product_id !== $productId) {
+                    throw ValidationException::withMessages([
+                        'value' => 'این شناسه قبلاً به کالای دیگری در همین فضای کاری اختصاص یافته است.',
+                    ]);
+                }
+
+                if ($existingBarcode->status !== 'active') {
+                    throw ValidationException::withMessages([
+                        'value' => 'این شناسه قبلاً غیرفعال شده است و قابل استفاده مجدد نیست.',
+                    ]);
+                }
+
+                if ($makePrimary && ! (bool) $existingBarcode->is_primary) {
+                    DB::table('operations_product_barcodes')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('product_id', $productId)
+                        ->update(['is_primary' => false, 'updated_at' => now()]);
+
+                    DB::table('operations_product_barcodes')
+                        ->where('id', $existingBarcode->id)
+                        ->update(['is_primary' => true, 'updated_at' => now()]);
+
+                    DB::table('operations_products')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $productId)
+                        ->update(['barcode' => $value, 'updated_at' => now()]);
+
+                    DB::table('operations_product_barcode_events')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'product_id' => $productId,
+                        'actor_user_id' => $actor->getKey(),
+                        'event_type' => 'barcode_primary_changed',
+                        'idempotency_key' => $key,
+                        'payload_hash' => $payloadHash,
+                        'metadata' => json_encode([
+                            'barcode_id' => (int) $existingBarcode->id,
+                            'value' => $value,
+                            'format' => $format,
+                            'is_primary' => true,
+                        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                        'occurred_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.product.barcode.primary_changed', 'operations_product', $productId, [
+                        'barcode_id' => (int) $existingBarcode->id,
+                        'value_hash' => $valueHash,
+                    ]);
+                }
+
+                return (int) $existingBarcode->id;
+            }
+
+            $barcodeId = (int) DB::table('operations_product_barcodes')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'value' => $value,
+                'value_hash' => $valueHash,
+                'format' => $format,
+                'is_primary' => $makePrimary,
+                'status' => 'active',
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if ($makePrimary) {
+                DB::table('operations_product_barcodes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->where('id', '!=', $barcodeId)
+                    ->update(['is_primary' => false, 'updated_at' => now()]);
+
+                DB::table('operations_products')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $productId)
+                    ->update(['barcode' => $value, 'updated_at' => now()]);
+            }
+
+            DB::table('operations_product_barcode_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'actor_user_id' => $actor->getKey(),
+                'event_type' => $makePrimary ? 'barcode_primary_changed' : 'barcode_added',
+                'idempotency_key' => $key,
+                'payload_hash' => $payloadHash,
+                'metadata' => json_encode([
+                    'barcode_id' => $barcodeId,
+                    'value' => $value,
+                    'format' => $format,
+                    'is_primary' => $makePrimary,
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.product.barcode.added', 'operations_product', $productId, [
+                'barcode_id' => $barcodeId,
+                'value_hash' => $valueHash,
+                'is_primary' => $makePrimary,
+            ]);
+
+            return $barcodeId;
+        });
+    }
+
+    /**
+     * Disable a barcode without deleting its immutable history or allowing
+     * the identifier to be silently reassigned to another product.
+     */
+    public function removeProductBarcode(int $workspaceId, int $productId, int $barcodeId, User $actor, string $idempotencyKey): void
+    {
+        DB::transaction(function () use ($workspaceId, $productId, $barcodeId, $actor, $idempotencyKey): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای حذف بارکد معتبر نیست.',
+                ]);
+            }
+
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $productId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($product, 404);
+
+            $barcode = DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $productId)
+                ->where('id', $barcodeId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($barcode, 404);
+
+            $payloadHash = hash('sha256', json_encode([
+                'product_id' => $productId,
+                'barcode_id' => $barcodeId,
+                'action' => 'remove',
+            ], JSON_THROW_ON_ERROR));
+
+            $existingEvent = DB::table('operations_product_barcode_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)
+                    || (int) $existingEvent->product_id !== $productId) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای عملیات دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            if ($barcode->status === 'inactive') {
+                return;
+            }
+
+            $wasPrimary = (bool) $barcode->is_primary || (string) ($product->barcode ?? '') === (string) $barcode->value;
+            $nextPrimary = null;
+
+            if ($wasPrimary) {
+                $nextPrimary = DB::table('operations_product_barcodes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->where('status', 'active')
+                    ->where('id', '!=', $barcodeId)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $barcodeId)
+                ->update([
+                    'status' => 'inactive',
+                    'is_primary' => false,
+                    'updated_at' => now(),
+                ]);
+
+            if ($wasPrimary) {
+                if ($nextPrimary) {
+                    DB::table('operations_product_barcodes')
+                        ->where('id', $nextPrimary->id)
+                        ->update(['is_primary' => true, 'updated_at' => now()]);
+                }
+
+                DB::table('operations_products')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $productId)
+                    ->update([
+                        'barcode' => $nextPrimary?->value,
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            DB::table('operations_product_barcode_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'actor_user_id' => $actor->getKey(),
+                'event_type' => 'barcode_removed',
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'metadata' => json_encode([
+                    'barcode_id' => $barcodeId,
+                    'value_hash' => (string) $barcode->value_hash,
+                    'was_primary' => $wasPrimary,
+                    'promoted_barcode_id' => $nextPrimary?->id,
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.product.barcode.removed', 'operations_product', $productId, [
+                'barcode_id' => $barcodeId,
+                'value_hash' => (string) $barcode->value_hash,
+                'was_primary' => $wasPrimary,
+            ]);
+        });
+    }
+
+    /**
+     * Reconcile the legacy primary barcode before adding aliases. This keeps
+     * product forms that still write operations_products.barcode compatible.
+     */
+
 }

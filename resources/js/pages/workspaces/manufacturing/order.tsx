@@ -6,8 +6,10 @@ import {
     Factory,
     PackageCheck,
     ReceiptText,
+    ScanLine,
 } from 'lucide-react';
 import { useState } from 'react';
+import { hasGs1SupplementalMetadata } from '@/lib/universal-scanner-core.mjs';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 import type { FormEvent } from 'react';
@@ -32,6 +34,9 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import ManufacturingPrerequisiteGuideDialog, {
     type ManufacturingGuideStep,
 } from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
+import UniversalScannerDialog, {
+    type ScanQueueItem,
+} from '@/components/workspaces/operations/universal-scanner-dialog';
 
 type Order = {
     id: number;
@@ -137,6 +142,11 @@ type OutputRow = {
     quantity: string;
     scrap_quantity: string;
     created_at: string;
+};
+type ManufacturingTraceabilityScan = {
+    raw_value: string;
+    quantity: string;
+    format: string | null;
 };
 type IssueRow = {
     id: number;
@@ -361,6 +371,11 @@ export default function ManufacturingOrderPage() {
     const [selectedWipEntryId, setSelectedWipEntryId] = useState<number | null>(
         null,
     );
+    const [materialScannerOpen, setMaterialScannerOpen] = useState(false);
+    const [scannerMode, setScannerMode] = useState<'material' | 'output'>('material');
+    const [materialScanFeedback, setMaterialScanFeedback] = useState('');
+    const [outputScanFeedback, setOutputScanFeedback] = useState('');
+    const [outputTraceabilityKind, setOutputTraceabilityKind] = useState<'lot' | 'serial' | null>(null);
     const base = '/workspaces/' + props.workspaceId + '/manufacturing';
     const orderUrl = base + '/orders/' + order.id;
 
@@ -386,6 +401,7 @@ export default function ManufacturingOrderPage() {
         quantity: '',
         scrap_quantity: '0',
         note: '',
+        traceability: [] as ManufacturingTraceabilityScan[],
         idempotency_key: key('mfg-output'),
     });
     const operationForm = useForm({
@@ -527,6 +543,9 @@ export default function ManufacturingOrderPage() {
             onSuccess: () => {
                 outputForm.reset('quantity', 'note');
                 outputForm.setData('scrap_quantity', '0');
+                outputForm.setData('traceability', []);
+                setOutputTraceabilityKind(null);
+                setOutputScanFeedback('');
                 outputForm.setData('idempotency_key', key('mfg-output'));
             },
         });
@@ -623,6 +642,156 @@ export default function ManufacturingOrderPage() {
 
     const remaining = (material: Material) =>
         material.remaining_consumption_allowance;
+
+    const quantityUnits = (value: string): number => {
+        const normalized = value.trim();
+        if (!/^\d+(?:\.\d{1,4})?$/u.test(normalized)) return 0;
+        const [whole, fraction = ''] = normalized.split('.');
+        return Number(whole) * 10000 + Number((fraction + '0000').slice(0, 4));
+    };
+
+    const formatQuantityUnits = (value: number): string => {
+        const safe = Math.max(0, Math.floor(value));
+        return Math.floor(safe / 10000) + '.' + String(safe % 10000).padStart(4, '0');
+    };
+
+    function applyScannedMaterials(items: ScanQueueItem[]): void {
+        if (items.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
+            setMaterialScanFeedback(
+                'این اسکن داده تکمیلی GS1 مانند بچ، سریال یا تاریخ انقضا دارد؛ فرم مصرف فعلی آن را ذخیره نمی‌کند و هیچ مقداری اعمال نشد.',
+            );
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        const matches = new Map<number, ScanQueueItem>();
+        for (const item of items) {
+            if (item.status !== 'matched' || !item.productId) continue;
+            const materialId = Number(item.productId);
+            if (Number.isSafeInteger(materialId) && materialId > 0) {
+                matches.set(materialId, item);
+            }
+        }
+
+        if (matches.size !== 1) {
+            setMaterialScanFeedback(
+                matches.size > 1
+                    ? 'فرم مصرف هر بار یک ماده را ثبت می‌کند. مواد متفاوت را جداگانه اسکن و ثبت کنید.'
+                    : 'هیچ ماده قابل‌مصرفی در همین سفارش شناسایی نشد.',
+            );
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        const [materialId, scanned] = [...matches.entries()][0];
+        const material = props.materials.find((row) => row.id === materialId);
+        if (!material || material.supply_mode !== 'stock') {
+            setMaterialScanFeedback('این ماده از نوع تأمین انباریِ قابل برداشت در این سفارش نیست.');
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        const remainingAllowance = quantityUnits(material.remaining_consumption_allowance);
+        const remainingReserved = quantityUnits(material.reserved_quantity);
+        const latestRemaining = scanned.remainingQuantity
+            ? quantityUnits(scanned.remainingQuantity)
+            : remainingAllowance;
+        const available = Math.min(remainingAllowance, remainingReserved, latestRemaining);
+        const requested = quantityUnits(scanned.quantity) || 10000;
+        const accepted = Math.min(requested, available);
+
+        if (accepted <= 0) {
+            setMaterialScanFeedback('برای این ماده رزرو قابل‌مصرفی باقی نمانده است.');
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        materialForm.setData('material_id', String(material.id));
+        materialForm.setData('quantity', formatQuantityUnits(accepted));
+        setMaterialScanFeedback(
+            'ماده «' + material.product_name + '» به فرم مصرف منتقل شد. مقدار از مانده رزرو و سقف مصوب بیشتر نمی‌شود؛ ضایعات و یادداشت را بازبینی و مصرف را جداگانه ثبت کنید.' +
+                (accepted < requested ? ' مقدار اسکن‌شده به سقف مجاز محدود شد.' : ''),
+        );
+        setMaterialScannerOpen(false);
+    }
+
+    function applyScannedOutputTraceability(items: ScanQueueItem[]): void {
+        const supportedAis = new Set([
+            '01', '02', '03', '10', '11', '13', '15', '16', '17', '21',
+        ]);
+        const additions: ManufacturingTraceabilityScan[] = [];
+        const kinds = new Set<'lot' | 'serial'>();
+        let invalid = 0;
+
+        for (const item of items) {
+            if (
+                item.status !== 'matched' ||
+                Number(item.productId) !== Number(order.product_id)
+            ) {
+                invalid += 1;
+                continue;
+            }
+
+            const gs1 = item.gs1 ?? {};
+            const hasGtin = Boolean(gs1['01'] || gs1['02'] || gs1['03']);
+            const hasLotOrSerial = Boolean(gs1['10'] || gs1['21']);
+            const hasUnsupportedAi = Object.keys(gs1).some((ai) => !supportedAis.has(ai));
+            const rawValue = item.scannedCodes?.[0]?.value ?? item.lastBarcode ?? '';
+            if (!hasGtin || !hasLotOrSerial || hasUnsupportedAi || !rawValue) {
+                invalid += 1;
+                continue;
+            }
+
+            const serial = typeof gs1['21'] === 'string' && gs1['21'] !== '';
+            kinds.add(serial ? 'serial' : 'lot');
+            additions.push({
+                raw_value: rawValue,
+                quantity: serial ? '1.0000' : String(item.quantity || '1.0000'),
+                format: item.scannedCodes?.[0]?.format ?? item.format ?? null,
+            });
+        }
+
+        if (
+            invalid > 0 ||
+            additions.length !== items.length ||
+            additions.length === 0 ||
+            kinds.size !== 1 ||
+            (outputTraceabilityKind !== null && !kinds.has(outputTraceabilityKind))
+        ) {
+            setOutputScanFeedback(
+                'همه اسکن‌ها باید محصول نهایی همین سفارش و شناسه GS1 دارای GTIN و بچ یا سریال هم‌نوع باشند؛ هیچ تغییری اعمال نشد.',
+            );
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        const combined = [...outputForm.data.traceability, ...additions];
+        const quantity = combined.reduce(
+            (sum, item) => sum + quantityUnits(item.quantity),
+            0,
+        );
+        const remaining = Math.max(
+            0,
+            quantityUnits(order.planned_quantity) - quantityUnits(order.produced_quantity),
+        );
+        if (quantity <= 0 || quantity > remaining) {
+            setOutputScanFeedback(
+                'جمع مقدار بچ‌ها و سریال‌های اسکن‌شده از مانده قابل تولید سفارش بیشتر است؛ هیچ مقداری اعمال نشد.',
+            );
+            setMaterialScannerOpen(false);
+            return;
+        }
+
+        outputForm.setData('traceability', combined);
+        setOutputTraceabilityKind([...kinds][0]);
+        outputForm.setData('quantity', formatQuantityUnits(quantity));
+        setOutputScanFeedback(
+            additions.length.toLocaleString('fa-IR') +
+                ' شناسه بچ/سریال به رسید محصول نهایی اضافه شد. مقدار با جمع اسکن‌ها هماهنگ شد؛ رسید را بازبینی و جداگانه ثبت کنید.',
+        );
+        setMaterialScannerOpen(false);
+    }
+
     const totalProduced = Number(order.produced_quantity);
     const planned = Number(order.planned_quantity);
     const progress =
@@ -1354,11 +1523,30 @@ export default function ManufacturingOrderPage() {
                                 </table>
                             </div>
                         )}
+                        {materialScanFeedback ? (
+                            <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">
+                                {materialScanFeedback}
+                            </p>
+                        ) : null}
                         {props.canManage && order.status === 'in_progress' && (
                             <form
                                 onSubmit={consume}
                                 className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-5"
                             >
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="sm:col-span-2 lg:col-span-5"
+                                    disabled={materialForm.processing || props.materials.length === 0}
+                                    onClick={() => {
+                                        setScannerMode('material');
+                                        setMaterialScanFeedback('');
+                                        setMaterialScannerOpen(true);
+                                    }}
+                                >
+                                    <ScanLine aria-hidden="true" />
+                                    انتخاب ماده و مقدار با اسکن پیوسته
+                                </Button>
                                 <SelectField
                                     label="ماده مصرف‌شده"
                                     required
@@ -1467,6 +1655,25 @@ export default function ManufacturingOrderPage() {
                                         onSubmit={recordOutput}
                                         className="grid gap-3 sm:grid-cols-2"
                                     >
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="sm:col-span-2"
+                                            disabled={outputForm.processing}
+                                            onClick={() => {
+                                                setScannerMode('output');
+                                                setOutputScanFeedback('');
+                                                setMaterialScannerOpen(true);
+                                            }}
+                                        >
+                                            <ScanLine aria-hidden="true" />
+                                            اسکن بچ و سریال محصول نهایی
+                                        </Button>
+                                        {outputScanFeedback ? (
+                                            <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm sm:col-span-2">
+                                                {outputScanFeedback}
+                                            </p>
+                                        ) : null}
                                         <Field
                                             label="مقدار محصول سالم"
                                             value={outputForm.data.quantity}
@@ -2372,6 +2579,17 @@ export default function ManufacturingOrderPage() {
                         </div>
                     </CardContent>
                 </Card>
+                <UniversalScannerDialog
+                    open={materialScannerOpen}
+                    onOpenChange={setMaterialScannerOpen}
+                    workspaceId={props.workspaceId}
+                    title={scannerMode === 'output' ? 'اسکن بچ و سریال محصول نهایی' : 'اسکن ماده اولیه برای مصرف سفارش'}
+                    entityLabel={scannerMode === 'output' ? 'محصول نهایی' : 'ماده اولیه'}
+                    resolveEndpoint={orderUrl + (scannerMode === 'output' ? '/output-scanner/resolve' : '/scanner/resolve')}
+                    duplicatePolicy="increment"
+                    quantityEnabled
+                    onApply={scannerMode === 'output' ? applyScannedOutputTraceability : applyScannedMaterials}
+                />
                 <ManufacturingPrerequisiteGuideDialog
                     open={stockGuideOpen}
                     onOpenChange={setStockGuideOpen}

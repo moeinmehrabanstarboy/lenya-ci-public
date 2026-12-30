@@ -2,19 +2,20 @@
 
 namespace Tests\Feature\Financial;
 
+use App\Models\Branch;
 use App\Models\FixedAsset;
 use App\Models\FixedAssetEvent;
 use App\Models\Plan;
 use App\Models\User;
-use App\Support\Financial\DecimalAmount;
+use App\Services\FixedAssets\WorkspaceFixedAssetService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
-use App\Services\FixedAssets\WorkspaceFixedAssetService;
+use App\Support\Financial\DecimalAmount;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use Tests\TestCase;
@@ -66,6 +67,272 @@ class FixedAssetRegisterTest extends TestCase
             'to_status' => 'active',
             'actor_id' => $owner->getKey(),
         ]);
+    }
+
+    public function test_fixed_asset_scanner_resolves_qr_codes_and_respects_branch_scope(): void
+    {
+        [$owner, $tenant, $workspace, $mainBranch] = $this->createFixedAssetWorkspace();
+        $otherBranch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            ['name' => 'شعبه اسکن محدود', 'code' => 'ASSET-SCAN-OTHER', 'is_main' => false],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+        $visible = $service->create($workspace, $owner, [
+            ...$this->assetData($mainBranch),
+            'asset_code' => 'LAP-SCAN-001',
+            'serial_number' => 'SERIAL-SCAN-001',
+        ]);
+        $hidden = $service->create($workspace, $owner, [
+            ...$this->assetData($otherBranch),
+            'asset_code' => 'LAP-SCAN-HIDDEN',
+            'serial_number' => 'SERIAL-SCAN-HIDDEN',
+        ]);
+        $hiddenGrai = $service->create($workspace, $owner, [
+            ...$this->assetData($otherBranch),
+            'asset_code' => 'GRAI-SCAN-HIDDEN',
+            'serial_number' => '00036000291452ASSET-RETURN-HIDDEN',
+        ]);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $eventCount = DB::table('fixed_asset_events')
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'LENYA-ASSET:LAP-SCAN-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $visible->getKey())
+            ->assertJsonPath('product.asset_code', 'LAP-SCAN-001')
+            ->assertJsonPath('product.type', 'fixed_asset')
+            ->assertJsonMissingPath('product.acquisition_cost');
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'SERIAL-SCAN-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $visible->getKey());
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'LAP-SCAN-HIDDEN',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'unknown');
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => '(8003)00036000291452ASSET-RETURN-HIDDEN',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'unknown');
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'UNKNOWN-ASSET-QR',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'unknown');
+
+        $this->assertSame(
+            $eventCount,
+            DB::table('fixed_asset_events')->where('workspace_id', $workspace->getKey())->count(),
+            'Asset lookup is read-only and must not append lifecycle events.',
+        );
+        $this->assertDatabaseHas('fixed_assets', [
+            'id' => $hidden->getKey(),
+            'asset_code' => 'LAP-SCAN-HIDDEN',
+        ]);
+        $this->assertDatabaseHas('fixed_assets', [
+            'id' => $hiddenGrai->getKey(),
+            'asset_code' => 'GRAI-SCAN-HIDDEN',
+            'serial_number' => '00036000291452ASSET-RETURN-HIDDEN',
+        ]);
+    }
+
+    public function test_fixed_asset_scanner_resolves_gs1_giai_grai_and_mobile_equipment_identifiers(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $giaiAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'GIAI-ASSET-001',
+            'serial_number' => 'GIAI-SERIAL-001',
+        ]);
+        $graiAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'GRAI-ASSET-001',
+            'serial_number' => '00036000291452ASSET-RETURN-01',
+        ]);
+        $mobileAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'MOBILE-ASSET-001',
+            'serial_number' => '359881234567890',
+        ]);
+
+        $eventsBefore = DB::table('fixed_asset_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => '(8004)GIAI-SERIAL-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $giaiAsset->getKey())
+            ->assertJsonPath('product.gs1.8004', 'GIAI-SERIAL-001');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => ']C1800300036000291452ASSET-RETURN-01',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $graiAsset->getKey())
+            ->assertJsonPath('product.gs1.8003', '00036000291452ASSET-RETURN-01');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => '(8002)359881234567890',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $mobileAsset->getKey())
+            ->assertJsonPath('product.gs1.8002', '359881234567890');
+
+        $this->assertSame(
+            $eventsBefore,
+            DB::table('fixed_asset_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'GS1 asset lookup must stay read-only.',
+        );
+    }
+
+    public function test_fixed_asset_serial_lookup_returns_ambiguous_when_multiple_assets_share_the_exact_serial(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'DUPLICATE-SERIAL-ASSET-1',
+            'serial_number' => 'SHARED-SERIAL-001',
+        ]);
+        $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'DUPLICATE-SERIAL-ASSET-2',
+            'serial_number' => 'SHARED-SERIAL-001',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'SHARED-SERIAL-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'ambiguous');
+    }
+
+    public function test_fixed_asset_gs1_scan_does_not_guess_when_multiple_identifiers_match_different_assets(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $giaiAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'GIAI-CONFLICT-001',
+        ]);
+        $graiAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($branch),
+            'asset_code' => 'GRAI-CONFLICT-001',
+            'serial_number' => '00036000291452ASSET-01',
+        ]);
+
+        self::assertNotSame($giaiAsset->getKey(), $graiAsset->getKey());
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => '(8004)GIAI-CONFLICT-001(8003)00036000291452ASSET-01',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'ambiguous');
+    }
+
+    public function test_fixed_asset_serial_lookup_filters_all_collation_candidates_before_selecting_an_exact_match(): void
+    {
+        if (DB::getDriverName() !== 'mysql') {
+            $this->markTestSkipped('This regression specifically covers MySQL case-insensitive serial-number collations.');
+        }
+
+        [$owner, $tenant, $workspace, $branch] = $this->createFixedAssetWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $serialVariants = [
+            'serial-case-match-01',
+            'Serial-Case-Match-01',
+            'sErIaL-cAsE-mAtCh-01',
+            'SERIAL-CASE-MATCH-01',
+        ];
+        $assets = [];
+        foreach ($serialVariants as $index => $serialNumber) {
+            $assets[] = $service->create($workspace, $owner, [
+                ...$this->assetData($branch),
+                'asset_code' => 'SERIAL-COLLATION-ASSET-'.($index + 1),
+                'serial_number' => $serialNumber,
+            ]);
+        }
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->postJson(route('workspaces.fixed-assets.scanner.resolve', $workspace), [
+                'value' => 'SERIAL-CASE-MATCH-01',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'matched')
+            ->assertJsonPath('product.id', (int) $assets[3]->getKey())
+            ->assertJsonPath('product.asset_code', 'SERIAL-COLLATION-ASSET-4');
     }
 
     public function test_negative_acquisition_cost_and_duplicate_asset_codes_are_rejected(): void
@@ -338,11 +605,11 @@ class FixedAssetRegisterTest extends TestCase
         app(ProvisionPersonalTenant::class)->execute($foreignOwner);
 
         try {
-            app(\App\Services\FixedAssets\WorkspaceFixedAssetService::class)
+            app(WorkspaceFixedAssetService::class)
                 ->update($workspace, $asset, $owner, ['name' => 'تغییر غیرمجاز']);
 
             $this->fail('A foreign active Tenant must not update this Workspace asset.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->assertDatabaseHas('fixed_assets', [
                 'id' => $asset->getKey(),
                 'tenant_id' => $tenant->getKey(),
@@ -353,7 +620,7 @@ class FixedAssetRegisterTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
     private function createFixedAssetWorkspace(): array
     {
@@ -389,7 +656,7 @@ class FixedAssetRegisterTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function assetData(\App\Models\Branch $branch): array
+    private function assetData(Branch $branch): array
     {
         return [
             'asset_code' => 'LAP-001',

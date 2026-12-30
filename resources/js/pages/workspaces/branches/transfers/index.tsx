@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { hasGs1SupplementalMetadata } from '@/lib/universal-scanner-core.mjs';
 import {
     ArrowRight,
     ArrowLeftRight,
@@ -9,6 +10,7 @@ import {
     ClipboardList,
     Package,
     Plus,
+    ScanLine,
     Send,
     X,
 } from 'lucide-react';
@@ -21,6 +23,9 @@ import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import UniversalScannerDialog, {
+    type ScanQueueItem,
+} from '@/components/workspaces/operations/universal-scanner-dialog';
 
 type Status =
     | 'draft'
@@ -37,6 +42,11 @@ type TransferItem = {
     source_warehouse_id: number;
     destination_warehouse_id: number;
     quantity: string;
+    traceability?: {
+        kind: 'lot' | 'serial';
+        identifier: string;
+        quantity: string;
+    }[];
     product_name?: string;
     sku?: string;
     source_warehouse_name?: string;
@@ -90,11 +100,20 @@ type Props = {
     filters: { search: string; status: Status | 'all' };
 };
 
+type DraftTraceability = {
+    raw_value: string;
+    quantity: string;
+    format: string | null;
+    kind: 'lot' | 'serial';
+    identifier: string;
+};
+
 type DraftItem = {
     product_id: number | '';
     source_warehouse_id: number | '';
     destination_warehouse_id: number | '';
     quantity: string;
+    traceability: DraftTraceability[];
 };
 
 const emptyItem = (): DraftItem => ({
@@ -102,6 +121,7 @@ const emptyItem = (): DraftItem => ({
     source_warehouse_id: '',
     destination_warehouse_id: '',
     quantity: '',
+    traceability: [],
 });
 
 export default function BranchTransfersPage({
@@ -119,6 +139,7 @@ export default function BranchTransfersPage({
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState<Status | 'all'>(filters.status);
     const [notice, setNotice] = useState('');
+    const [scannerOpen, setScannerOpen] = useState(false);
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     const numberLocale = locale === 'fa' ? 'fa-IR' : locale;
@@ -241,6 +262,301 @@ export default function BranchTransfersPage({
         string | undefined
     >;
 
+    const quantityUnits = (value: string): number => {
+        const normalized = value.trim();
+        if (!/^\d+(?:\.\d{1,4})?$/u.test(normalized)) return 0;
+        const [whole, fraction = ''] = normalized.split('.');
+        return Number(whole) * 10000 + Number((fraction + '0000').slice(0, 4));
+    };
+
+    const formatQuantityUnits = (value: number): string => {
+        const safe = Math.max(0, Math.floor(value));
+        return (
+            Math.floor(safe / 10000) +
+            '.' +
+            String(safe % 10000).padStart(4, '0')
+        );
+    };
+
+    function applyScannedTransferItems(scanned: ScanQueueItem[]): void {
+        type ScannedProductGroup = {
+            quantityUnits: number;
+            traceability: DraftTraceability[];
+            traceable: boolean;
+        };
+
+        const grouped = new Map<number, ScannedProductGroup>();
+        let skipped = 0;
+        let invalidTraceability = false;
+        let mixedTraceability = false;
+        let duplicateSerial = false;
+
+        for (const item of scanned) {
+            if (item.status !== 'matched' || !item.productId) {
+                skipped += 1;
+                continue;
+            }
+
+            const productId = Number(item.productId);
+            if (
+                !Number.isSafeInteger(productId) ||
+                productId < 1 ||
+                !products.some((product) => product.id === productId)
+            ) {
+                skipped += 1;
+                continue;
+            }
+
+            const scannedUnits = quantityUnits(item.quantity);
+            if (scannedUnits < 1 || !Number.isSafeInteger(scannedUnits)) {
+                skipped += 1;
+                continue;
+            }
+
+            const gs1 = item.gs1;
+            const traceable = hasGs1SupplementalMetadata(gs1);
+            let traceabilityScan: DraftTraceability | null = null;
+
+            if (traceable) {
+                const serial =
+                    typeof gs1?.['21'] === 'string' ? gs1['21'] : null;
+                const lot = typeof gs1?.['10'] === 'string' ? gs1['10'] : null;
+                const hasGtin = ['01', '02', '03'].some(
+                    (ai) => typeof gs1?.[ai] === 'string' && gs1[ai] !== '',
+                );
+                const code = item.scannedCodes.find(
+                    (candidate) => candidate.value.trim() !== '',
+                ) ?? {
+                    value: item.barcode,
+                    format: item.format,
+                };
+
+                if ((!serial && !lot) || !hasGtin || !code.value.trim()) {
+                    invalidTraceability = true;
+                    break;
+                }
+
+                traceabilityScan = {
+                    raw_value: code.value,
+                    quantity: item.quantity,
+                    format: code.format,
+                    kind: serial ? 'serial' : 'lot',
+                    identifier: serial ?? lot ?? '',
+                };
+            }
+
+            const existing = grouped.get(productId);
+            if (existing && existing.traceable !== traceable) {
+                mixedTraceability = true;
+                break;
+            }
+
+            if (existing) {
+                if (
+                    traceabilityScan?.kind === 'serial' &&
+                    existing.traceability.some(
+                        (entry) =>
+                            entry.kind === 'serial' &&
+                            entry.identifier === traceabilityScan.identifier,
+                    )
+                ) {
+                    duplicateSerial = true;
+                    break;
+                }
+                existing.quantityUnits += scannedUnits;
+                if (traceabilityScan) {
+                    existing.traceability.push(traceabilityScan);
+                }
+            } else {
+                grouped.set(productId, {
+                    quantityUnits: scannedUnits,
+                    traceability: traceabilityScan ? [traceabilityScan] : [],
+                    traceable,
+                });
+            }
+        }
+
+        if (invalidTraceability || mixedTraceability || duplicateSerial) {
+            setNotice(
+                translate(
+                    locale,
+                    duplicateSerial
+                        ? 'branchTransferPage.scan.notice.duplicateSerial'
+                        : invalidTraceability
+                          ? 'branchTransferPage.scan.notice.invalidTraceability'
+                          : 'branchTransferPage.scan.notice.mixedTraceability',
+                ),
+            );
+            setScannerOpen(false);
+            return;
+        }
+
+        if (grouped.size === 0) {
+            setNotice(
+                translate(locale, 'branchTransferPage.scan.notice.empty'),
+            );
+            setScannerOpen(false);
+            return;
+        }
+
+        const next = form.data.items.map((item) => ({
+            ...item,
+            traceability: [...item.traceability],
+        }));
+        let added = 0;
+        let merged = 0;
+        let capacitySkipped = 0;
+        let incompatibleExisting = false;
+
+        for (const [productId, group] of grouped) {
+            let targetIndex = next.findIndex(
+                (item) =>
+                    item.product_id === productId &&
+                    item.source_warehouse_id === '' &&
+                    item.destination_warehouse_id === '',
+            );
+
+            if (targetIndex < 0) {
+                const matchingRows = next
+                    .map((item, index) => ({ item, index }))
+                    .filter(({ item }) => item.product_id === productId);
+                if (matchingRows.length === 1) {
+                    targetIndex = matchingRows[0].index;
+                }
+            }
+
+            if (targetIndex >= 0) {
+                const existing = next[targetIndex];
+                const existingUnits = quantityUnits(existing.quantity);
+                const existingTraceable = existing.traceability.length > 0;
+
+                if (
+                    (existingUnits > 0 &&
+                        existingTraceable !== group.traceable) ||
+                    (existingTraceable && !group.traceable)
+                ) {
+                    incompatibleExisting = true;
+                    break;
+                }
+
+                const combinedTraceability = [
+                    ...existing.traceability,
+                    ...group.traceability,
+                ];
+                const serials = combinedTraceability
+                    .filter((entry) => entry.kind === 'serial')
+                    .map((entry) => entry.identifier);
+                if (new Set(serials).size !== serials.length) {
+                    duplicateSerial = true;
+                    incompatibleExisting = true;
+                    break;
+                }
+
+                next[targetIndex] = {
+                    ...existing,
+                    quantity: formatQuantityUnits(
+                        existingUnits + group.quantityUnits,
+                    ),
+                    traceability: combinedTraceability,
+                };
+                merged += 1;
+                continue;
+            }
+
+            const emptyIndex = next.findIndex(
+                (item) =>
+                    item.product_id === '' &&
+                    item.source_warehouse_id === '' &&
+                    item.destination_warehouse_id === '',
+            );
+            const newItem: DraftItem = {
+                ...emptyItem(),
+                product_id: productId,
+                quantity: formatQuantityUnits(group.quantityUnits),
+                traceability: group.traceability,
+            };
+
+            if (emptyIndex >= 0) {
+                next[emptyIndex] = newItem;
+                added += 1;
+            } else if (next.length < 100) {
+                next.push(newItem);
+                added += 1;
+            } else {
+                capacitySkipped += 1;
+            }
+        }
+
+        if (incompatibleExisting) {
+            setNotice(
+                translate(
+                    locale,
+                    duplicateSerial
+                        ? 'branchTransferPage.scan.notice.duplicateSerial'
+                        : 'branchTransferPage.scan.notice.mixedTraceability',
+                ),
+            );
+            setScannerOpen(false);
+            return;
+        }
+
+        form.setData('items', next);
+        form.clearErrors('items');
+        validation.clearErrors();
+
+        const scanNotices = [
+            ...(added > 0
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.added',
+                          {
+                              count: added.toLocaleString(numberLocale),
+                          },
+                      ),
+                  ]
+                : []),
+            ...(merged > 0
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.merged',
+                          {
+                              count: merged.toLocaleString(numberLocale),
+                          },
+                      ),
+                  ]
+                : []),
+            ...(skipped + capacitySkipped > 0
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.skipped',
+                          {
+                              count: (skipped + capacitySkipped).toLocaleString(
+                                  numberLocale,
+                              ),
+                          },
+                      ),
+                  ]
+                : []),
+            ...(Array.from(grouped.values()).some((group) => group.traceable)
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.traceabilitySelected',
+                      ),
+                  ]
+                : []),
+            translate(
+                locale,
+                'branchTransferPage.scan.notice.warehouseReminder',
+            ),
+        ];
+        setNotice(scanNotices.join(' '));
+        setScannerOpen(false);
+    }
+
     function itemFieldError(
         index: number,
         field: keyof DraftItem,
@@ -344,6 +660,16 @@ export default function BranchTransfersPage({
         form.transform((data) => ({
             ...data,
             idempotency_key: crypto.randomUUID(),
+            items: data.items.map((item) => ({
+                ...item,
+                traceability: item.traceability.map(
+                    ({ raw_value, quantity, format }) => ({
+                        raw_value,
+                        quantity,
+                        format,
+                    }),
+                ),
+            })),
         }));
         form.post('/branches/' + branch.id + '/transfers', {
             preserveScroll: true,
@@ -814,6 +1140,26 @@ export default function BranchTransfersPage({
                                         size="sm"
                                         className="min-h-11"
                                         variant="outline"
+                                        disabled={
+                                            form.processing ||
+                                            form.data.items.length >= 100
+                                        }
+                                        onClick={() => setScannerOpen(true)}
+                                    >
+                                        <ScanLine
+                                            aria-hidden="true"
+                                            className="me-1 size-4"
+                                        />
+                                        {translate(
+                                            locale,
+                                            'branchTransferPage.scan.addItems',
+                                        )}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        className="min-h-11"
+                                        variant="outline"
                                         disabled={form.data.items.length >= 100}
                                         onClick={() => {
                                             form.setData('items', [
@@ -1198,6 +1544,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                         inputMode="decimal"
+                                                        readOnly={
+                                                            item.traceability
+                                                                .length > 0
+                                                        }
                                                         value={item.quantity}
                                                         onChange={(event) =>
                                                             updateItem(index, {
@@ -1230,6 +1580,45 @@ export default function BranchTransfersPage({
                                                         role="alert"
                                                         message={quantityError}
                                                     />
+                                                    {item.traceability.length >
+                                                        0 && (
+                                                        <div
+                                                            className="space-y-1 rounded-md bg-muted/40 p-2 text-xs"
+                                                            aria-live="polite"
+                                                        >
+                                                            {item.traceability.map(
+                                                                (entry) => (
+                                                                    <p
+                                                                        key={
+                                                                            entry.kind +
+                                                                            ':' +
+                                                                            entry.identifier
+                                                                        }
+                                                                        className="break-all"
+                                                                    >
+                                                                        {translate(
+                                                                            locale,
+                                                                            entry.kind ===
+                                                                                'serial'
+                                                                                ? 'branchTransferPage.scan.kind.serial'
+                                                                                : 'branchTransferPage.scan.kind.lot',
+                                                                        )}
+                                                                        :{' '}
+                                                                        {
+                                                                            entry.identifier
+                                                                        }{' '}
+                                                                        ·{' '}
+                                                                        {formatNumber(
+                                                                            quantityUnits(
+                                                                                entry.quantity,
+                                                                            ) /
+                                                                                10000,
+                                                                        )}
+                                                                    </p>
+                                                                ),
+                                                            )}
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                             <InputError
@@ -1447,6 +1836,41 @@ export default function BranchTransfersPage({
                                                             ({item.sku})
                                                         </span>
                                                     </dd>
+                                                    {item.traceability &&
+                                                        item.traceability
+                                                            .length > 0 && (
+                                                            <dd className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                                                                {item.traceability.map(
+                                                                    (
+                                                                        entry,
+                                                                        traceIndex,
+                                                                    ) => (
+                                                                        <span
+                                                                            key={
+                                                                                traceIndex
+                                                                            }
+                                                                            className="rounded bg-muted px-2 py-1"
+                                                                        >
+                                                                            {translate(
+                                                                                locale,
+                                                                                entry.kind ===
+                                                                                    'serial'
+                                                                                    ? 'branchTransferPage.scan.kind.serial'
+                                                                                    : 'branchTransferPage.scan.kind.lot',
+                                                                            )}
+                                                                            :{' '}
+                                                                            {
+                                                                                entry.identifier
+                                                                            }{' '}
+                                                                            ×{' '}
+                                                                            {
+                                                                                entry.quantity
+                                                                            }
+                                                                        </span>
+                                                                    ),
+                                                                )}
+                                                            </dd>
+                                                        )}
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-3">
                                                     <div className="min-w-0">
@@ -1538,6 +1962,43 @@ export default function BranchTransfersPage({
                                                                 <span className="text-xs text-muted-foreground">
                                                                     ({item.sku})
                                                                 </span>
+                                                                {item.traceability &&
+                                                                    item
+                                                                        .traceability
+                                                                        .length >
+                                                                        0 && (
+                                                                        <div className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">
+                                                                            {item.traceability.map(
+                                                                                (
+                                                                                    entry,
+                                                                                    traceIndex,
+                                                                                ) => (
+                                                                                    <span
+                                                                                        key={
+                                                                                            traceIndex
+                                                                                        }
+                                                                                        className="rounded bg-muted px-2 py-1"
+                                                                                    >
+                                                                                        {translate(
+                                                                                            locale,
+                                                                                            entry.kind ===
+                                                                                                'serial'
+                                                                                                ? 'branchTransferPage.scan.kind.serial'
+                                                                                                : 'branchTransferPage.scan.kind.lot',
+                                                                                        )}
+                                                                                        :{' '}
+                                                                                        {
+                                                                                            entry.identifier
+                                                                                        }{' '}
+                                                                                        ×{' '}
+                                                                                        {
+                                                                                            entry.quantity
+                                                                                        }
+                                                                                    </span>
+                                                                                ),
+                                                                            )}
+                                                                        </div>
+                                                                    )}
                                                             </td>
                                                             <td className="px-3 py-2">
                                                                 {
@@ -1609,6 +2070,19 @@ export default function BranchTransfersPage({
                     )}
                 </section>
             </div>
+            <UniversalScannerDialog
+                open={scannerOpen}
+                onOpenChange={setScannerOpen}
+                workspaceId={branch.workspace_id}
+                title={translate(locale, 'branchTransferPage.scan.title')}
+                entityLabel={translate(
+                    locale,
+                    'branchTransferPage.scan.entityLabel',
+                )}
+                duplicatePolicy="increment"
+                quantityEnabled
+                onApply={applyScannedTransferItems}
+            />
         </>
     );
 }
