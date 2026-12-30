@@ -85,3 +85,19 @@ Implement Stage 2 in the shared primitive style layer: refine Button press/hover
 - Branch compare: 9 commits ahead, 0 behind the initial development base. Current observed development remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Exact-HEAD Actions at the last poll: tests run `52861654574`, security audit `52861654512`, and MySQL run `52861654496` all pending. No passing result is claimed. Local Node tests, TypeScript, Oxfmt, build and visual browser review have not been run.
 - Next: Stage 3 — refine the shared authenticated shell, header, workspace rail, command/notification surfaces and mobile dock with floating spatial layers, preserving collapse, navigation, workspace-switch and notification behavior.
+
+
+## Stage 3 — authenticated application shell (2026-12-30)
+
+- Implementation HEAD before this checkpoint refresh: `a18862efbea2b20f61ba5f972150fb1864b4da80`.
+- Added `resources/css/liquid-glass-shell.css`, imported after the shared component styles from `resources/css/app.css`.
+- Applied spatial glass layers to the sticky top navigation, page-context header, workspace selector/tenant/user controls, workspace rail and context card, current navigation group/item, command center sheet/hero/search/result cards, notification trigger/menu/rows and the floating mobile dock.
+- Desktop navigation and workspace rail use different transparency, blur and edge-highlight levels; the command center and notifications use floating materials; the mobile dock has a higher-depth floating treatment, touch press feedback and safe-area-aware insets.
+- Reduced-motion and no-backdrop-filter fallbacks are included. Existing responsive navigation visibility and grid/position rules remain authoritative.
+- No navigation component, Inertia state, workspace switching, permission filtering, sidebar collapse logic, command action, notification state or API behavior was changed.
+- Files changed in Stage 3: `resources/css/liquid-glass-shell.css` (new), `resources/css/app.css`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`.
+- Stage 3 commits: `66df93049cd21110be19dae9410a8db421e16737`, `9df5c23b7edaf4bc902400c62224d4c31e6f05f0`, `a18862efbea2b20f61ba5f972150fb1864b4da80`.
+- Branch compare: 14 commits ahead, 0 behind initial development base. Current observed development base remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- CI: exact current HEAD `a18862ef...` has tests run `52861867216` pending, MySQL run `52861867215` pending and security audit `52861867267` queued. Stage 1 tests/MySQL runs were cancelled while subsequent commits superseded them; Stage 1 security audit succeeded. Stage 2 security audit succeeded, tests run was cancelled, and MySQL run remained in progress at the last poll. These outcomes do not establish full validation.
+- Local frontend contract execution, PHP suite, TypeScript, Oxfmt, production build and visual/browser review remain unverified.
+- Next: Stage 4 dashboard surfaces (hero, workspace cards, statistics, activity/profile, filters, tables, empty/loading states) using layered card roles and existing real data.
