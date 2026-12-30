@@ -98,4 +98,5 @@ jobs:
         run: npm run types:check
 
       - name: Build production frontend
+        if: ${{ always() }}
         run: npm run build
