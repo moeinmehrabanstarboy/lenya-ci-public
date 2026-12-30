@@ -412,3 +412,22 @@ void test('a preview requested during autosave is queued and replayed after pers
         /disabled=\{\s*\(busy !== null && busy !== 'autosave'\)\s*\|\|\s*Boolean\(preview\?\.actionPreview\)\s*\}/,
     );
 });
+
+
+void test('shared field errors announce server and client validation changes politely', () => {
+    const inputError = readFileSync(
+        fromRoot('../../../resources/js/components/input-error.tsx'),
+        'utf8',
+    );
+
+    assert.match(inputError, /role="status"/);
+    assert.match(inputError, /aria-live="polite"/);
+    assert.match(inputError, /aria-atomic="true"/);
+    assert.match(
+        inputError,
+        /aria-atomic="true"[\s\S]*?\{\.\.\.props\}/,
+        'callers must be able to override announcement semantics when a form needs a different strategy',
+    );
+    assert.match(inputError, /\{\.\.\.props\}[\s\S]*?className=/);
+    assert.match(inputError, /\{message\}/);
+});
