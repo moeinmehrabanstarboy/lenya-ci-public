@@ -764,6 +764,9 @@ void test('shared controls, overlays and portal surfaces use role-specific Liqui
     assert.match(liquidGlassComponents, /:active[\s\S]*?transform:\s*translateY\(1px\) scale\(0\.985\)/);
     assert.match(liquidGlassComponents, /:focus-visible[\s\S]*?outline:\s*2px solid/);
     assert.match(liquidGlassComponents, /aria-invalid/);
+    assert.match(liquidGlassComponents, /overflow-y:\s*auto/);
+    assert.match(liquidGlassComponents, /max-height:\s*calc\([\s\S]*100dvh/);
+    assert.match(liquidGlassComponents, /overscroll-behavior:\s*contain/);
     assert.match(liquidGlassComponents, /safe-area-inset-bottom/);
     assert.match(liquidGlassComponents, /prefers-reduced-motion:\s*reduce/);
     assert.match(liquidGlassComponents, /backdrop-filter:\s*blur\(var\(--lenya-glass-blur-floating\)\)/);
