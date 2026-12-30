@@ -341,6 +341,56 @@ jobs:
           }
 
           for (const path of paths) mergeFile(path);
+
+          function namedRouteBlocks(source, file) {
+            const pattern = /^[ \t]*Route::(?:get|post|patch|put|delete)\([\s\S]*?->name\(\s*['"]([^'"]+)['"]\s*\);/gm;
+            const blocks = [];
+            for (const match of source.matchAll(pattern)) {
+              const start = source.lastIndexOf('\n', match.index - 1) + 1;
+              const end = match.index + match[0].length;
+              blocks.push({
+                name: match[1],
+                block: source.slice(start, end).trimEnd(),
+              });
+            }
+            return blocks;
+          }
+
+          function mergeFeatureFixedAssetRoutes() {
+            const path = 'routes/advanced-finance.php';
+            const target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const targetNames = new Set(namedRouteBlocks(target, path).map((route) => route.name));
+            const missing = namedRouteBlocks(feature, path).filter((route) =>
+              route.name.startsWith('workspaces.fixed-assets.') && !targetNames.has(route.name)
+            );
+            if (missing.length === 0) {
+              console.log(path + ': no missing fixed-asset routes');
+              return;
+            }
+
+            const anchor = "->name('workspaces.fixed-assets.transition');";
+            const anchorIndex = target.indexOf(anchor);
+            if (anchorIndex < 0) {
+              throw new Error('Cannot place fixed-asset route additions: transition route anchor not found.');
+            }
+            const insertAt = anchorIndex + anchor.length;
+            const additions = missing.map((route) => route.block).join('\n\n');
+            const merged = target.slice(0, insertAt) + '\n\n' + additions + target.slice(insertAt);
+            fs.writeFileSync(path, merged);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+
+            const registered = new Set(namedRouteBlocks(merged, path).map((route) => route.name));
+            for (const route of missing) {
+              if (!registered.has(route.name)) {
+                throw new Error('Fixed-asset route was not added: ' + route.name);
+              }
+            }
+            console.log(path + ': added ' + missing.length + ' missing fixed-asset routes');
+          }
+
+          mergeFeatureFixedAssetRoutes();
           NODE
 
       - name: Lint merged industry PHP and expose syntax context
