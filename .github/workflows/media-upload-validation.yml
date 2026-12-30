@@ -1,0 +1,102 @@
+# Feature-only CI gate for private multi-file media upload and related attachment flows.
+name: media-upload-validation
+
+on:
+  push:
+    branches:
+      - feature/media-upload-experience
+    paths:
+      - 'app/Http/Controllers/Growth/GrowthMediaController.php'
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'tests/Feature/Growth/GrowthMediaLibraryTest.php'
+      - 'tests/Feature/Growth/GrowthCampaignSpendReceiptTest.php'
+      - 'tests/Feature/Projects/ProjectAccountingWorkflowTest.php'
+      - 'tests/Frontend/Growth/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/media-upload-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media-upload-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-media-upload:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/media-upload-experience' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the media feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: feature/media-upload-experience
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run focused private media feature tests
+        run: php artisan test tests/Feature/Growth/GrowthMediaLibraryTest.php
+
+      - name: Run focused campaign receipt feature test
+        run: php artisan test tests/Feature/Growth/GrowthCampaignSpendReceiptTest.php
+
+      - name: Run focused project document integrity test
+        run: php artisan test tests/Feature/Projects/ProjectAccountingWorkflowTest.php --filter=test_private_project_document_download_rejects_modified_file_and_records_integrity_event
+
+      - name: Run focused media frontend contracts
+        run: node --test tests/Frontend/Growth/media-upload-experience.test.mjs tests/Frontend/Growth/platform-articles.test.mjs
+
+      - name: Verify changed media frontend formatting
+        run: |
+          ./node_modules/.bin/vp fmt --check \
+            resources/js/components/media/media-dropzone.tsx \
+            resources/js/pages/admin/growth/media/index.tsx \
+            resources/js/pages/admin/growth/articles/index.tsx \
+            resources/js/pages/admin/growth/campaigns/index.tsx \
+            resources/js/pages/workspaces/branding/edit.tsx \
+            resources/js/pages/workspaces/projects/show.tsx \
+            resources/css/app.css \
+            resources/css/media-upload.css \
+            tests/Frontend/Growth/media-upload-experience.test.mjs \
+            tests/Frontend/Growth/platform-articles.test.mjs
+
+      - name: Verify changed PHP formatting and syntax
+        run: |
+          php -l app/Http/Controllers/Growth/GrowthMediaController.php
+          vendor/bin/pint --test app/Http/Controllers/Growth/GrowthMediaController.php tests/Feature/Growth/GrowthMediaLibraryTest.php
+
+      - name: Type-check frontend
+        run: npm run types:check
+
+      - name: Build production frontend
+        if: ${{ always() }}
+        run: npm run build

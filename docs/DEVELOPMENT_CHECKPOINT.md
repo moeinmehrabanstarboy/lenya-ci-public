@@ -12391,28 +12391,55 @@ NaN
 - The aggregate frontend quality gate previously failed on three untouched existing syntax errors in Financial, SharedOperations and Dashboard test files; the full contract/build steps in that job were skipped. These unrelated files remain unchanged.
 
 
-## Docs non-blocking loading experience — workstream start — 2026-12-30
+## Growth Agent focused test result — 2026-12-30
 
-- New isolated branch: `feature/docs-nonblocking-loading`.
-- Base development HEAD: `b45f201d5e6fccb89501002454bf9d4166d5cb06`.
-- Branch created from that exact development commit. `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; no writes to `main` or `development`.
-- Scope: accessible delayed Docs navigation status, restrained route-entry transition, per-request Docs catalog/Markdown reuse, smaller article response payload, focused tests and recovery notes.
-- Starting findings: Inertia progress is disabled globally; Docs has no local route feedback. `DocsCatalog` repeatedly rebuilds article metadata during a single request. Article-show responses currently include an unused full articles list with body search text.
-- Implementation has not started; tests have not run. Registry updates are being committed first.
-- No PR, merge, rebase, cherry-pick or synchronization is authorized.
-- Dedicated checkpoint: `docs/docs-loading-experience/DEVELOPMENT_CHECKPOINT.md`.
+- Corrected focused workflow run 52792297239 passed on commit ff8ff8d3773f989839cab6085417ae46db3942e8: all 5/5 tests passed. This verifies the waiting panel/accessibility copy contract, prompt editability and duplicate-request guard, elapsed timer cleanup/reset, responsive/reduced-motion styles and frontend-contract registration.
+- The first post-merge run 52791585345 had 4/5 passed; its only failure was the text assertion that did not accept a newline in a Persian sentence. The corrected regex accepts whitespace. Production UI and backend logic were unchanged in the fix.
+- The focused workflow's trigger is now enabled on development pushes and feature-branch pushes, plus PRs targeting development.
+- Security audit on PR head 3b5ee55fbc35831a0680458d26ae9bcb5418e735 completed success (run 52791585417). A subsequent audit run on ff8ff8 was cancelled by a newer revision; the successful exact PR-head audit remains recorded.
+- Post-merge repository Tests run 52791776025 is still in progress at last observation; its full SQLite PHPUnit suite is running. UX 131-page browser acceptance run 52791775965 is in progress. Settings browser run 52791775992 succeeded. Operations MySQL run 52791776042 and post-merge Security Audit run 52791776062 were cancelled; no pass is claimed for them.
+- Earlier aggregate static-quality run failed on three untouched existing syntax issues in Financial/money-input.test.mjs, SharedOperations/contract.test.mjs and Dashboard/personal-profile-contract.test.mjs; unrelated scope. The frontend-contract/build stage in that aggregate job was skipped, but the dedicated Growth Agent contract now passed separately.
+- Current code branch remains development; main untouched. Final merge SHA is 0997e098c5654c48c26f51c8ebd444d2c7638da9; latest checkpoint/code follow-up is recorded by subsequent commits.
 
 
-## Docs non-blocking loading experience — implementation slice — 2026-12-30
+## Media upload experience — synchronized pre-merge checkpoint (2026-12-30)
 
-- Work branch: feature/docs-nonblocking-loading; implementation commit: 9b79b994810b7d5899a10441de09ab21088a22eb.
-- Base development HEAD: b45f201d5e6fccb89501002454bf9d4166d5cb06. At this checkpoint, development had independently advanced to 8d1926e4032d54fe68547ce5e6aa6b07a80e73ed; no synchronization was performed. main remains 0339f608ea3055254128e7008210a1311838a14d.
-- Added Docs-only Inertia GET navigation feedback with a 160 ms delay, polite status, animated progress, a non-blocking current page, and cleanup. Feedback POSTs are excluded.
-- Added route-entry motion, RTL-aware progress movement, reduced-motion fallback and hover prefetch for article links.
-- Split lightweight article summaries from index-only full-text search records. Published definitions, summaries and Markdown file contents are cached for the catalog instance/request. Categories, related links, and previous/next navigation use compact summaries.
-- Article-show responses no longer send the unused full articles list or full-text search/body-text fields; the Docs index search contract remains intact.
-- Added backend, frontend and delayed browser regression coverage. The Docs browser workflow now runs on this branch and includes the focused contracts.
-- Files changed: DocsController, DocsCatalog, Docs layout/sidebar/index/show, Docs CSS, package.json, Docs feature/frontend/browser tests and the Docs browser workflow.
-- CI on implementation commit: Docs browser workflow 52793668770 was in progress; Composer/npm install completed, Playwright browser setup was in progress. Tests workflow 52793668773 was in progress. Security Audit 52793668928 was queued. Focused tests had not begun; no passing result is claimed.
-- Manual WAMP/browser acceptance is not available in this session. Next: poll exact-head CI, fix confirmed failures only, and record actual results.
-- No PR, merge, rebase, cherry-pick or synchronization is authorized. Keep development and main untouched.
+- Repository: moeinmehrabanstarboy/lenya-ci-public
+- Feature branch: `feature/media-upload-experience`
+- Feature HEAD before synchronization: `4229bcf0006ab7c4a8a8d2cb213052cec53a8902`
+- Latest development HEAD used as synchronization parent: `bdb682e07672cbacfcaa33103780e2d37d45e5d4`
+- Development included the latest Growth Agent non-blocking waiting implementation, its focused 5/5 contract result, the Growth Agent stylesheet/workflow, and the current governance and checkpoint updates. These are preserved in the synchronized feature tree.
+- Shared-file integration: `package.json` retains the Growth Agent waiting contract registration and adds `tests/Frontend/Growth/media-upload-experience.test.mjs`; `resources/css/app.css` retains `growth-agent-experience.css` and adds `media-upload.css`.
+- Media-specific files carried over: media formatter and validation workflows, Growth media controller and library page, shared multi-file dropzone, media CSS, article and campaign integrations, workspace branding and project document upload integrations, the Growth media feature test, and the Growth media/article frontend contracts.
+- Exact-head focused validation on media implementation predecessor `7c1b967bbaf386e70843dfd4025827a4803cc295`: Growth media library 10 tests / 95 assertions passed; campaign receipt 1 test / 22 assertions passed; project document integrity test passed; frontend media/article contracts 13/13 passed; Oxfmt, Pint and PHP syntax passed; dependency audit passed; production frontend build passed.
+- Repository-wide TypeScript check reported 43 errors in unrelated route-generation, workspace, Features and finance files; none referenced a media feature changed file. TypeScript remains a repo baseline blocker and is not claimed as passing.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: verify this synchronized tree and merge PR #185 into `development`; then append the actual merge SHA and post-merge CI results.
+
+
+
+## Media upload experience — merged into development (2026-12-30)
+
+- Pull request: #185 — Add shared multi-file media upload experience.
+- Source branch: `feature/media-upload-experience`.
+- Final synchronized source HEAD: `47f18ceb2e02d702b6acecb3fdf9d80bc41874ab`.
+- Merge commit and verified `development` HEAD: `77cafce2d84f705438165a7dfdc1ff6f89d5236d`.
+- PR #185 state: merged; merge method: normal merge commit.
+- The feature branch was synchronized with `development` before merging. Growth Agent waiting UX files, tests, workflow, governance documents and CSS import remain intact; `package.json` includes both Growth Agent and media frontend contracts; `resources/css/app.css` imports both feature stylesheets.
+- Delivered a shared multi-file media dropzone with selection/drag feedback, previews, queue interactions and animation/reduced-motion handling; integrated it into Growth media library, Growth article and campaign flows, workspace branding and project-document uploads. Backend upload validation/storage, private media handling and audit coverage are included.
+- Focused exact-head validation on the media implementation predecessor: Growth media library 10 tests / 95 assertions passed; campaign receipt 1 test / 22 assertions passed; project document integrity test passed; frontend media/article contracts 13/13 passed; Oxfmt, Pint and PHP syntax passed; dependency security audit passed; production frontend build passed.
+- Repository-wide TypeScript check reported 43 errors in unrelated generated-route, workspace, Features and finance files. No reported TypeScript error referenced a file changed by this media feature; repository-wide type-check remains an existing blocker and is not marked as passing.
+- Post-merge exact-head workflows on `77cafce2d84f705438165a7dfdc1ff6f89d5236d` at checkpoint time: Growth frontend build/types, Growth backend tests, Growth dependency security audit, MySQL 8.4 Growth tests, repository Tests, Operations MySQL, Security Audit, Growth Agent waiting contract and UX 131-page browser acceptance were queued/pending. No post-merge CI pass is claimed here; inspect these exact-head runs before follow-up changes.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: review exact-head post-merge CI results. Fix only confirmed regressions in the media upload scope; leave unrelated pre-existing TypeScript errors with their respective owners.
+
+## Docs non-blocking loading experience — synchronized integration candidate — 2026-12-30
+
+- Source branch: feature/docs-nonblocking-loading; pre-sync feature HEAD: fd843d0374d5808d085c996682f1c06d7430a0ca.
+- Latest development base incorporated: 8d1926e4032d54fe68547ce5e6aa6b07a80e73ed.
+- Reconciled the two overlapping files without discarding either stream: retained current development `package.json` entries (including media upload contract) and added the Docs loading contract; retained the current development root checkpoint and appended this Docs workstream record.
+- No application Docs files changed on development since the feature branch base; Docs implementation files were carried forward intact.
+- Source branch was synchronized using a two-parent merge commit on the feature branch, not rebase or cherry-pick. The resulting exact merge commit SHA is recorded in Git history.
+- Exact-head Docs/backend/frontend/browser CI must pass before final PR merge. No result is inferred from the earlier cancelled run.
+- main remains untouched at 0339f608ea3055254128e7008210a1311838a14d.
+

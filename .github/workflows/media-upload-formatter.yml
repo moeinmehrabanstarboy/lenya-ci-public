@@ -1,0 +1,118 @@
+name: media-upload-formatter
+
+on:
+  push:
+    branches:
+      - feature/media-upload-experience
+    paths:
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'tests/Frontend/Growth/**'
+      - 'package.json'
+      - 'app/Http/Controllers/Growth/GrowthMediaController.php'
+      - 'tests/Feature/Growth/GrowthMediaLibraryTest.php'
+      - '.github/workflows/media-upload-formatter.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: media-upload-formatter-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  format:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/media-upload-experience' && !contains(github.event.head_commit.message || '', '[media-format]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the media feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: feature/media-upload-experience
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install pinned frontend dependencies
+        run: npm ci
+
+      - name: Format and verify only changed media feature frontend and PHP files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_REF" != "refs/heads/feature/media-upload-experience" ]]; then
+            echo "This formatter is restricted to feature/media-upload-experience." >&2
+            exit 1
+          fi
+
+          mapfile -t frontend_files < <(
+            git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" |
+              grep -E '^(resources/js/|resources/css/|tests/Frontend/Growth/|package.json)' |
+              grep -E '\\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)$' || true
+          )
+          mapfile -t php_files < <(
+            git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" |
+              grep -E '^(app/Http/Controllers/Growth/GrowthMediaController.php|tests/Feature/Growth/GrowthMediaLibraryTest.php)$' || true
+          )
+
+          if [[ "${#frontend_files[@]}" -eq 0 && "${#php_files[@]}" -eq 0 ]]; then
+            echo "No supported media feature source files changed."
+            exit 0
+          fi
+
+          if [[ "${#frontend_files[@]}" -gt 0 ]]; then
+            ./node_modules/.bin/vp fmt "${frontend_files[@]}"
+            ./node_modules/.bin/vp fmt --check "${frontend_files[@]}"
+          fi
+
+          if [[ "${#php_files[@]}" -gt 0 ]]; then
+            vendor/bin/pint "${php_files[@]}"
+            vendor/bin/pint --test "${php_files[@]}"
+          fi
+
+          git diff --check
+
+      - name: Commit formatting to this feature branch only
+        if: ${{ success() }}
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          EXPECTED_HEAD: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_NAME" != "feature/media-upload-experience" ]]; then
+            echo "Refusing to write outside the media feature branch." >&2
+            exit 1
+          fi
+
+          if git diff --quiet; then
+            echo "Oxfmt/Pint reported no changes."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- resources/js resources/css tests/Frontend/Growth package.json app/Http/Controllers/Growth/GrowthMediaController.php tests/Feature/Growth/GrowthMediaLibraryTest.php
+          git commit -m "style(media): format shared uploader and PHP [media-format]"
+
+          git fetch origin "$GITHUB_REF_NAME"
+          remote_head="$(git rev-parse FETCH_HEAD)"
+          test "$remote_head" = "$EXPECTED_HEAD"
+
+          git push origin "HEAD:refs/heads/feature/media-upload-experience"

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import MediaDropzone from '@/components/media/media-dropzone';
 import {
     Card,
     CardContent,
@@ -728,6 +729,12 @@ export default function ProjectShow() {
         progress_report_id: '',
         idempotency_key: key('project-document'),
     });
+    const [pendingDocumentFiles, setPendingDocumentFiles] = useState<File[]>(
+        [],
+    );
+    const [documentBatchProgress, setDocumentBatchProgress] = useState<
+        number | null
+    >(null);
 
     function submitContract(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1073,18 +1080,76 @@ export default function ProjectShow() {
             },
         );
     }
-    function submitDocument(event: FormEvent<HTMLFormElement>) {
+    async function submitDocument(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        documentForm.post(projectBase + '/documents', {
-            preserveScroll: true,
-            onSuccess: () => {
-                documentForm.reset();
-                documentForm.setData(
-                    'idempotency_key',
-                    key('project-document'),
+        if (documentForm.processing || pendingDocumentFiles.length === 0)
+            return;
+
+        const files = pendingDocumentFiles;
+        const totalBytes = files.reduce((total, file) => total + file.size, 0);
+        let uploadedBytes = 0;
+        setDocumentBatchProgress(0);
+
+        try {
+            for (let index = 0; index < files.length; index += 1) {
+                const file = files[index];
+                let succeeded = false;
+                documentForm.clearErrors();
+                documentForm.transform((data) => ({
+                    ...data,
+                    file,
+                    idempotency_key: key('project-document'),
+                }));
+
+                await new Promise<void>((resolve) => {
+                    documentForm.post(projectBase + '/documents', {
+                        forceFormData: true,
+                        preserveScroll: true,
+                        onProgress: (progress) => {
+                            const currentBytes =
+                                uploadedBytes +
+                                (file.size * (progress?.percentage ?? 0)) / 100;
+                            setDocumentBatchProgress(
+                                totalBytes > 0
+                                    ? Math.min(
+                                          100,
+                                          Math.round(
+                                              (currentBytes / totalBytes) * 100,
+                                          ),
+                                      )
+                                    : 0,
+                            );
+                        },
+                        onSuccess: () => {
+                            succeeded = true;
+                        },
+                        onFinish: () => resolve(),
+                    });
+                });
+
+                if (!succeeded) {
+                    setPendingDocumentFiles(files.slice(index));
+                    return;
+                }
+
+                uploadedBytes += file.size;
+                setPendingDocumentFiles(files.slice(index + 1));
+                setDocumentBatchProgress(
+                    totalBytes > 0
+                        ? Math.min(
+                              100,
+                              Math.round((uploadedBytes / totalBytes) * 100),
+                          )
+                        : 100,
                 );
-            },
-        });
+            }
+
+            documentForm.reset();
+            documentForm.setData('idempotency_key', key('project-document'));
+            setPendingDocumentFiles([]);
+        } finally {
+            setDocumentBatchProgress(null);
+        }
     }
 
     return (
@@ -3926,70 +3991,37 @@ export default function ProjectShow() {
                                     onSubmit={submitDocument}
                                     className="space-y-3"
                                 >
-                                    <label className="grid gap-1.5 text-sm">
-                                        <span className="font-medium">
-                                            انتخاب فایل (PDF، JPG، PNG، DOCX،
-                                            XLSX)
-                                        </span>
-                                        <Input
-                                            type="file"
-                                            required
-                                            accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
-                                            onChange={(event) =>
-                                                documentForm.setData(
-                                                    'file',
-                                                    event.target.files?.[0] ??
-                                                        null,
-                                                )
-                                            }
-                                        />
-                                    </label>
-                                    {documentForm.errors.file && (
-                                        <p
-                                            className="text-sm text-destructive"
-                                            role="alert"
-                                        >
-                                            {documentForm.errors.file}
-                                        </p>
-                                    )}
-                                    {documentForm.progress && (
-                                        <div
-                                            className="space-y-1"
-                                            aria-live="polite"
-                                        >
-                                            <div className="flex justify-between text-xs text-muted-foreground">
-                                                <span>بارگذاری فایل</span>
-                                                <span>
-                                                    {
-                                                        documentForm.progress
-                                                            .percentage
-                                                    }
-                                                    %
-                                                </span>
-                                            </div>
-                                            <div className="h-2 overflow-hidden rounded-full bg-muted">
-                                                <div
-                                                    className="h-full rounded-full bg-primary transition-[width]"
-                                                    style={{
-                                                        width:
-                                                            documentForm
-                                                                .progress
-                                                                .percentage +
-                                                            '%',
-                                                    }}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
+                                    <MediaDropzone
+                                        title="افزودن مدارک به پرونده پروژه"
+                                        description="تا ۱۰ فایل PDF، JPG، PNG، DOCX یا XLSX را هم‌زمان انتخاب کنید؛ حداکثر ۲۰ مگابایت برای هر فایل."
+                                        accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                                        files={pendingDocumentFiles}
+                                        onFilesChange={setPendingDocumentFiles}
+                                        multiple
+                                        maxFiles={10}
+                                        maxFileSize={20 * 1024 * 1024}
+                                        disabled={documentForm.processing}
+                                        uploading={documentForm.processing}
+                                        progress={
+                                            documentBatchProgress ??
+                                            documentForm.progress?.percentage ??
+                                            null
+                                        }
+                                        error={documentForm.errors.file ?? null}
+                                    />
                                     <Button
                                         disabled={
                                             documentForm.processing ||
-                                            !documentForm.data.file
+                                            pendingDocumentFiles.length === 0
                                         }
                                     >
                                         {documentForm.processing
-                                            ? 'در حال بارگذاری…'
-                                            : 'افزودن مدرک'}
+                                            ? 'در حال بارگذاری مدارک…'
+                                            : 'افزودن ' +
+                                              pendingDocumentFiles.length.toLocaleString(
+                                                  'fa-IR',
+                                              ) +
+                                              ' مدرک'}
                                     </Button>
                                 </form>
                             )}

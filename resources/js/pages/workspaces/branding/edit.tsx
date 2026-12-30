@@ -1,6 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
-import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -8,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import OrganizationSection from '@/components/workspaces/core/OrganizationSection';
+import MediaDropzone from '@/components/media/media-dropzone';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
 
@@ -96,8 +96,6 @@ export default function EditWorkspaceBrand({
         variant: 'primary',
         file: null,
     });
-    const [logoInputKey, setLogoInputKey] = useState(0);
-
     function submitBrand(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
@@ -170,7 +168,6 @@ export default function EditWorkspaceBrand({
             onSuccess: () => {
                 logoForm.setData('file', null);
                 logoForm.clearErrors();
-                setLogoInputKey((current) => current + 1);
             },
             onError: () => {
                 window.requestAnimationFrame(() => {
@@ -508,24 +505,21 @@ export default function EditWorkspaceBrand({
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="logo-file">
-                                    تصویر لوگو (JPEG، PNG یا WebP · حداکثر ۵
-                                    مگابایت)
-                                </Label>
-                                <Input
-                                    key={logoInputKey}
+                                <MediaDropzone
                                     id="logo-file"
-                                    type="file"
+                                    title="انتخاب تصویر لوگو"
+                                    description="JPEG، PNG یا WebP · حداکثر ۵ مگابایت"
                                     accept="image/jpeg,image/png,image/webp"
-                                    required
-                                    onChange={(event) => {
-                                        const selectedFile =
-                                            event.target.files?.[0] ?? null;
+                                    files={
+                                        logoForm.data.file
+                                            ? [logoForm.data.file]
+                                            : []
+                                    }
+                                    onFilesChange={(files) => {
+                                        const selectedFile = files[0] ?? null;
                                         logoForm.setData('file', selectedFile);
                                         logoForm.clearErrors('file');
-
                                         if (!selectedFile) return;
-
                                         if (selectedFile.size > 5_242_880) {
                                             logoForm.setError(
                                                 'file',
@@ -551,12 +545,11 @@ export default function EditWorkspaceBrand({
                                             );
                                         }
                                     }}
-                                    aria-invalid={Boolean(logoForm.errors.file)}
-                                    aria-describedby={
-                                        logoForm.errors.file
-                                            ? 'logo-file-error'
-                                            : undefined
-                                    }
+                                    maxFiles={1}
+                                    maxFileSize={5 * 1024 * 1024}
+                                    disabled={!canManage || logoForm.processing}
+                                    uploading={logoForm.processing}
+                                    error={logoForm.errors.file ?? null}
                                 />
                                 <InputError
                                     id="logo-file-error"
