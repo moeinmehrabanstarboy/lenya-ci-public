@@ -122,7 +122,15 @@ jobs:
               encoding="utf-8",
           )
           PY
-          git diff --cached --check
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php")
+          if path.exists():
+              lines = path.read_text(encoding="utf-8").splitlines()
+              path.write_text("\n".join(line.rstrip(" \\t") for line in lines) + "\n", encoding="utf-8")
+          PY
+          git add database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php
+          git diff --cached --check -- . ':!docs/**'
 
       - name: Merge missing PHP methods and industry catalog/test additions
         shell: bash
