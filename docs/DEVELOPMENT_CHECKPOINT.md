@@ -6343,3 +6343,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - MySQL retry run `52658634318`, latest job `162965775689`, has passed setup and initial MySQL 8.4 migrations and remains in the full Laravel suite; migration rollback/reapply is pending. No completed MySQL result is claimed.
 - Fresh refs: `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is `628393ea5d4c49da0f6e5c6e62bedee101c27026`. Feature vs development is diverged: **1,891 ahead / 2,429 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - PR #180 remains open/unmerged targeting `main`; no retarget, merge, rebase or cherry-pick was performed. Tests and Operations MySQL PR triggers accept only `development` as base; no workflow-dispatch action is exposed in this runtime. Neither `main` nor `development` was changed.
+
+## Financial branch final functional inventory pass — 2026-12-30
+
+- Financial edge-case audit confirms broad existing coverage: 20 cheque lifecycle/reversal/FX/maturity tests, 4 legacy-FX snapshot/review/immutability tests, and 14 financial report/cash-flow/currency/CSV-safety tests. These are included in the successful 2,190-test SQLite suite on the pre-format-fix revision.
+- Commercial coverage is also present in settlement, operations, procurement and concurrency suites as recorded in the financial checkpoint. The prior remaining commercial reconciliation matrix is superseded by these existing tests.
+- Remaining finance work is limited by statutory policy and owner-approved legacy FX migration/reconciliation; do not introduce depreciation/revaluation/disposal formulas or bulk historical FX changes without approved policy/evidence.
+- MySQL 8.4 retry job `162965775689` remains in the full Laravel suite; initial migrations passed and rollback/reapply is not yet run. Exact-head security audit passed; OpenAPI/frontend/build and exact-head test workflow remain unverified due PR/CI trigger configuration.
+- Branch governance unchanged: PR #180 remains open/unmerged targeting `main`; no retarget, merge, rebase or cherry-pick. `main` stays at `0339f608ea3055254128e7008210a1311838a14d`; `development` was last observed at `628393ea5d4c49da0f6e5c6e62bedee101c27026`. Neither protected branch was modified.
