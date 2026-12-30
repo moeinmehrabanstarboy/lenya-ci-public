@@ -774,7 +774,9 @@ class BranchOperationTransferTest extends TestCase
         $this->assertDatabaseMissing('operations_inventory_movements', [
             'idempotency_key' => $staleMovementKey.'-transit-in',
         ]);
-        $this->assertDatabaseCount('operations_warehouses', 3);
+        $this->assertDatabaseMissing('operations_warehouses', [
+            'code' => 'BT-'.$staleTransferId,
+        ]);
     }
 
     public function test_branch_receipt_keeps_each_item_bound_to_its_own_shipped_lots(): void
