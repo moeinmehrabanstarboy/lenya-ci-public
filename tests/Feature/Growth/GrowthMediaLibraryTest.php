@@ -406,4 +406,63 @@ class GrowthMediaLibraryTest extends TestCase
             'subject_id' => $expired->id,
         ]);
     }
+
+    public function test_growth_admin_can_upload_multiple_private_media_files_in_one_batch(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/media', [
+                'files' => [
+                    UploadedFile::fake()->image('multi-one.png', 640, 480),
+                    UploadedFile::fake()->image('multi-two.png', 960, 540),
+                ],
+                'alt_text' => 'تصاویر مجموعه',
+                'caption' => 'رسانه‌های بارگذاری‌شده به‌صورت گروهی',
+                'retention_days' => 365,
+            ])
+            ->assertRedirect();
+
+        $assets = GrowthMediaAsset::query()->orderBy('id')->get();
+        $this->assertCount(2, $assets);
+        $this->assertDatabaseCount('growth_audit_logs', 2);
+
+        foreach ($assets as $asset) {
+            $this->assertSame('local', $asset->disk);
+            $this->assertStringStartsWith('growth/media/', $asset->path);
+            $this->assertSame('تصاویر مجموعه', $asset->alt_text);
+            $this->assertSame('رسانه‌های بارگذاری‌شده به‌صورت گروهی', $asset->caption);
+            Storage::disk('local')->assertExists($asset->path);
+            $this->assertDatabaseHas('growth_audit_logs', [
+                'action' => 'media.asset_uploaded',
+                'subject_id' => $asset->id,
+            ]);
+        }
+    }
+
+    public function test_growth_media_batch_rolls_back_all_files_when_shared_quota_is_exceeded(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        $firstFile = UploadedFile::fake()->image('quota-first.png', 640, 480);
+        $secondFile = UploadedFile::fake()->image('quota-second.png', 640, 480);
+        config([
+            'growth.platform_admin_ids' => [$admin->id],
+            'upload.server_quota_bytes' => (int) $firstFile->getSize(),
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/media', [
+                'files' => [$firstFile, $secondFile],
+                'retention_days' => 365,
+            ])
+            ->assertSessionHasErrors('files.1');
+
+        $this->assertDatabaseCount('growth_media_assets', 0);
+        $this->assertDatabaseCount('growth_audit_logs', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('growth/media'));
+    }
+
 }

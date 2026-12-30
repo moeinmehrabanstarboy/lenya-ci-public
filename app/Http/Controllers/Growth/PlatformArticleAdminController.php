@@ -7,6 +7,7 @@ use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthMediaAsset;
 use App\Models\PlatformArticle;
 use App\Models\PlatformArticleRevision;
+use App\Services\Storage\ServerUploadQuota;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -98,61 +99,103 @@ final class PlatformArticleAdminController extends Controller
         ]);
     }
 
-    public function uploadMedia(Request $request): JsonResponse
+    public function uploadMedia(Request $request, ServerUploadQuota $uploadQuota): JsonResponse
     {
         abort_unless(Schema::hasTable('growth_media_assets'), 503);
 
         $data = $request->validate([
-            'file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:10240'],
+            'file' => ['required_without:files', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:10240'],
+            'files' => ['required_without:file', 'array', 'min:1', 'max:20'],
+            'files.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:10240'],
             'alt_text' => ['nullable', 'string', 'max:180'],
             'caption' => ['nullable', 'string', 'max:1000'],
+            'alt_texts' => ['sometimes', 'array', 'max:20'],
+            'alt_texts.*' => ['nullable', 'string', 'max:180'],
+            'captions' => ['sometimes', 'array', 'max:20'],
+            'captions.*' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $file = $data['file'];
-        $extension = strtolower((string) $file->guessExtension());
-        abort_unless(in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true), 422, 'Unsupported image extension.');
-
-        $path = $file->storeAs('growth/media', Str::uuid().'.'.$extension, 'local');
-        abort_unless(is_string($path) && str_starts_with($path, 'growth/media/'), 500, 'Media storage failed.');
+        abort_if(isset($data['file']) && isset($data['files']), 422);
+        $batch = isset($data['files']);
+        $files = array_values($data['files'] ?? [$data['file']]);
+        $storedPaths = [];
 
         try {
-            $asset = DB::transaction(function () use ($request, $data, $file, $path): GrowthMediaAsset {
-                $asset = GrowthMediaAsset::query()->create([
-                    'disk' => 'local',
-                    'path' => $path,
-                    'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
-                    'mime_type' => (string) $file->getMimeType(),
-                    'size_bytes' => (int) $file->getSize(),
-                    'sha256' => hash_file('sha256', $file->getRealPath()),
-                    'alt_text' => $data['alt_text'] ?? null,
-                    'caption' => $data['caption'] ?? null,
-                    'retention_until' => now()->addDays(365),
-                    'created_by' => $request->user()->id,
-                ]);
+            $assets = DB::transaction(function () use (
+                $request,
+                $data,
+                $files,
+                $batch,
+                $uploadQuota,
+                &$storedPaths,
+            ): array {
+                $created = [];
 
-                GrowthAuditLog::query()->create([
-                    'actor_id' => $request->user()->id,
-                    'action' => 'media.article_image_uploaded',
-                    'subject_type' => GrowthMediaAsset::class,
-                    'subject_id' => $asset->id,
-                    'after' => [
-                        'mime_type' => $asset->mime_type,
-                        'size_bytes' => $asset->size_bytes,
-                        'sha256' => $asset->sha256,
-                    ],
-                    'ip_address' => $request->ip(),
-                    'request_id' => $request->header('X-Request-Id'),
-                ]);
+                foreach ($files as $index => $file) {
+                    $errorKey = $batch ? 'files.'.$index : 'file';
+                    $fileSize = $file->getSize();
+                    $extension = strtolower((string) $file->guessExtension());
 
-                return $asset;
-            });
+                    if (
+                        ! $file->isValid()
+                        || ! is_int($fileSize)
+                        || $fileSize < 1
+                        || ! in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)
+                    ) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            $errorKey => 'تصویر نامعتبر است یا قالب آن پشتیبانی نمی‌شود.',
+                        ]);
+                    }
+
+                    $uploadQuota->assertCanStore($fileSize, $errorKey);
+                    $path = $file->storeAs('growth/media', Str::uuid().'.'.$extension, 'local');
+
+                    if (! is_string($path) || ! str_starts_with($path, 'growth/media/')) {
+                        throw new \RuntimeException('Media storage failed.');
+                    }
+
+                    $storedPaths[] = $path;
+                    $asset = GrowthMediaAsset::query()->create([
+                        'disk' => 'local',
+                        'path' => $path,
+                        'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
+                        'mime_type' => (string) $file->getMimeType(),
+                        'size_bytes' => $fileSize,
+                        'sha256' => hash_file('sha256', $file->getRealPath()),
+                        'alt_text' => $data['alt_texts'][$index] ?? ($data['alt_text'] ?? $file->getClientOriginalName()),
+                        'caption' => $data['captions'][$index] ?? ($data['caption'] ?? null),
+                        'retention_until' => now()->addDays(365),
+                        'created_by' => $request->user()->id,
+                    ]);
+
+                    GrowthAuditLog::query()->create([
+                        'actor_id' => $request->user()->id,
+                        'action' => 'media.article_image_uploaded',
+                        'subject_type' => GrowthMediaAsset::class,
+                        'subject_id' => $asset->id,
+                        'after' => [
+                            'mime_type' => $asset->mime_type,
+                            'size_bytes' => $asset->size_bytes,
+                            'sha256' => $asset->sha256,
+                        ],
+                        'ip_address' => $request->ip(),
+                        'request_id' => $request->header('X-Request-Id'),
+                    ]);
+
+                    $created[] = $asset;
+                }
+
+                return $created;
+            }, 1);
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            if ($storedPaths !== []) {
+                Storage::disk('local')->delete($storedPaths);
+            }
 
             throw $exception;
         }
 
-        return response()->json([
+        $serialize = fn (GrowthMediaAsset $asset): array => [
             'id' => $asset->id,
             'original_name' => $asset->original_name,
             'mime_type' => $asset->mime_type,
@@ -160,7 +203,14 @@ final class PlatformArticleAdminController extends Controller
             'caption' => $asset->caption,
             'preview_url' => '/admin/growth/media/'.$asset->id.'/preview',
             'public_url' => '/growth/media/'.$asset->id.'/published-preview',
-        ], 201);
+        ];
+
+        $serializedAssets = array_map($serialize, $assets);
+
+        return response()->json(
+            $batch ? ['assets' => $serializedAssets] : $serializedAssets[0],
+            201,
+        );
     }
 
     public function store(Request $request): RedirectResponse

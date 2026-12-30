@@ -530,4 +530,56 @@ final class PlatformArticlesTest extends TestCase
 
         $this->assertSame('draft', $article->fresh()->status);
     }
+
+    public function test_article_inline_media_upload_accepts_a_batch_and_keeps_each_asset_private(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+
+        $response = $this->actingAs($admin)
+            ->postJson('/admin/growth/articles/media', [
+                'files' => [
+                    UploadedFile::fake()->image('inline-one.png', 800, 600),
+                    UploadedFile::fake()->image('inline-two.png', 800, 600),
+                ],
+                'alt_texts' => ['تصویر یک', 'تصویر دو'],
+                'captions' => ['', ''],
+            ])
+            ->assertCreated()
+            ->assertJsonCount(2, 'assets');
+
+        $assets = $response->json('assets');
+        $this->assertDatabaseCount('growth_media_assets', 2);
+        $this->assertDatabaseCount('growth_audit_logs', 2);
+
+        foreach ($assets as $index => $payload) {
+            $asset = GrowthMediaAsset::query()->findOrFail($payload['id']);
+            $this->assertSame('تصویر '.($index === 0 ? 'یک' : 'دو'), $asset->alt_text);
+            $this->assertStringStartsWith('growth/media/', $asset->path);
+            Storage::disk('local')->assertExists($asset->path);
+            $this->get($payload['public_url'])->assertNotFound();
+        }
+    }
+
+    public function test_article_inline_media_batch_uses_shared_quota_and_rolls_back_partial_storage(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+        $firstFile = UploadedFile::fake()->image('article-quota-one.png', 800, 600);
+        $secondFile = UploadedFile::fake()->image('article-quota-two.png', 800, 600);
+        config(['upload.server_quota_bytes' => (int) $firstFile->getSize()]);
+
+        $this->actingAs($admin)
+            ->postJson('/admin/growth/articles/media', [
+                'files' => [$firstFile, $secondFile],
+                'alt_texts' => ['اول', 'دوم'],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('files.1');
+
+        $this->assertDatabaseCount('growth_media_assets', 0);
+        $this->assertDatabaseCount('growth_audit_logs', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('growth/media'));
+    }
+
 }

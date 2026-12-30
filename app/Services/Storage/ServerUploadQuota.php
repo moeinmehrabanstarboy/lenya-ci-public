@@ -49,11 +49,11 @@ final class ServerUploadQuota
      * the remaining server allowance. Call only inside the same DB transaction
      * that persists the uploaded file metadata.
      */
-    public function assertCanStore(int $incomingBytes): void
+    public function assertCanStore(int $incomingBytes, string $errorKey = 'file'): void
     {
         if ($incomingBytes < 1) {
             throw ValidationException::withMessages([
-                'file' => 'فایل بارگذاری‌شده خالی یا نامعتبر است.',
+                $errorKey => 'فایل بارگذاری‌شده خالی یا نامعتبر است.',
             ]);
         }
 
@@ -65,7 +65,7 @@ final class ServerUploadQuota
             $usedMiB = round($usage['used_bytes'] / 1048576, 1);
 
             throw ValidationException::withMessages([
-                'file' => sprintf(
+                $errorKey => sprintf(
                     'ظرفیت مشترک بارگذاری سرور %d مگابایت است و اکنون %s مگابایت آن مصرف شده؛ فضای کافی برای این فایل باقی نمانده است.',
                     $limitMiB,
                     number_format($usedMiB, 1, '.', ''),
@@ -78,6 +78,7 @@ final class ServerUploadQuota
      * Serialize uploads and deletions so the persisted usage snapshot cannot
      * race another file mutation.
      */
+
     public function lockForMutation(): void
     {
         if (DB::transactionLevel() < 1) {
