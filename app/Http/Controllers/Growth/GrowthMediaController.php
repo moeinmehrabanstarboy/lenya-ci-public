@@ -92,6 +92,12 @@ class GrowthMediaController extends Controller
         $storedPaths = [];
         try {
             DB::transaction(function () use ($request, $validated, $preparedFiles, $totalBytes, $uploadQuota, &$storedPaths): void {
+                // A retried transaction must not leave the previous attempt's disk objects behind.
+                if ($storedPaths !== []) {
+                    Storage::disk('local')->delete($storedPaths);
+                    $storedPaths = [];
+                }
+
                 // Reserve shared capacity once for the complete batch.
                 $uploadQuota->assertCanStore($totalBytes);
 

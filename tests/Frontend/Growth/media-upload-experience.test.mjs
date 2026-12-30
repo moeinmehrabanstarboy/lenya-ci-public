@@ -31,5 +31,6 @@ void test('Growth media library atomically stores a bounded multiple-file batch 
     assert.ok(controller.includes("'disk' => 'local'"));
     assert.ok(controller.includes("'action' => 'media.asset_uploaded'"));
     assert.ok(controller.includes("Storage::disk('local')->delete($storedPaths)"));
+    assert.ok(controller.includes("$storedPaths = [];"));
     assert.ok(featureTests.includes('test_growth_admin_can_upload_multiple_private_media_files_atomically'));
 });
