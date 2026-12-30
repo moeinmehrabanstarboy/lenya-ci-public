@@ -12619,3 +12619,17 @@ NaN
 - Manual WAMP/browser acceptance remains outstanding.
 - `main` verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 - No subsequent merge or change to `main` was made.
+
+
+## Shared task disclosure form-interaction fix — 2026-12-30
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Feature branch: `fix/task-disclosure-form-interaction-20261230`; based on current `development` HEAD `0341871b6c5bda6b8cfb74499925fe02c300b759`.
+- An earlier attempt branch, `fix/task-disclosure-form-interaction` at `75bdf3e3b30da831677159c23af77fa47ecee773`, was created from the immediately preceding development revision. Development advanced concurrently, so that branch was left unchanged and this latest-base branch was created without merging, rebasing, cherry-picking or force-updating it.
+- Diagnosis: `BusinessTaskSection` renders the shared `Card`; the `Card` primitive delegates to `BusinessTaskCard`, which auto-wraps cards containing native forms with the shared `TaskDisclosure`. The current financial-accounts page uses this path and therefore renders the trigger shown in the report. The shared disclosure used Radix's trigger plus a force-mounted panel guarded only by `inert={!isOpen}`.
+- Fix: the shared trigger now updates the controlled disclosure state directly, publishes explicit `aria-expanded` / `aria-controls`, and keeps state/animation data attributes. The content remains mounted to preserve form values but uses the native `hidden={!isOpen}` boundary instead of `inert`, making the open panel focusable and editable.
+- Coverage: added `tests/Frontend/DesignSystem/task-disclosure.test.mjs` and registered it in `test:frontend:contracts`; contracts cover direct trigger toggling, the native hidden/focus boundary, and the shared BusinessTaskCard/BusinessTaskSection path.
+- Files changed: `resources/js/components/workspaces/core/TaskDisclosure.tsx`, `tests/Frontend/DesignSystem/task-disclosure.test.mjs`, `package.json`, and this checkpoint.
+- Validation: source-level contract assertions checked against the branch; Node test execution, Oxfmt, TypeScript, production build and browser/WAMP acceptance remain pending in this environment.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched. No PR and no merge.
+
