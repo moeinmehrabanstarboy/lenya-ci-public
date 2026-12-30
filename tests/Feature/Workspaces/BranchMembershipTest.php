@@ -23,6 +23,53 @@ class BranchMembershipTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_disabled_tenant_member_cannot_be_added_to_a_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $member = $this->addWorkspaceMember(
+            $tenant,
+            $workspace,
+        );
+        $member->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $member->getKey(),
+            'employee',
+        );
+    }
+
+    public function test_disabled_branch_member_cannot_be_reactivated(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $member = $this->addWorkspaceMember($tenant, $workspace);
+        $manager = app(ManageBranchMembers::class);
+        $manager->add($branch, $owner, (int) $member->getKey(), 'employee');
+        $manager->update($branch, $owner, $member, 'employee', 'inactive');
+        $member->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        $manager->update($branch, $owner, $member, 'branch_manager', 'active');
+    }
+
+    public function test_disabled_branch_member_cannot_be_transferred_to_another_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $destination = $this->createBranch($workspace, $owner, 'شعبه دوم', 'STAFF-SECOND');
+        $member = $this->addWorkspaceMember($tenant, $workspace);
+        $manager = app(ManageBranchMembers::class);
+        $manager->add($branch, $owner, (int) $member->getKey(), 'employee');
+        $member->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        $manager->transfer($branch, $owner, $member, (int) $destination->getKey());
+    }
+
     public function test_branch_membership_requires_active_tenant_and_workspace_memberships(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createScenario();

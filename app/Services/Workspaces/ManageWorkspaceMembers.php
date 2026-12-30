@@ -45,6 +45,10 @@ class ManageWorkspaceMembers
                 ]);
             }
 
+            if ($member->disabled_at !== null) {
+                throw new AuthorizationException('A disabled account cannot be added to an active Workspace membership.');
+            }
+
             $existingMembership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -155,6 +159,16 @@ class ManageWorkspaceMembers
             $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
             $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
+
+            if (
+                $member->disabled_at !== null
+                && (
+                    $grantsAdditionalPermissions
+                    || ($status === 'active' && $membership->status !== 'active')
+                )
+            ) {
+                throw new AuthorizationException('A disabled account cannot receive active membership or additional Workspace permissions.');
+            }
 
             // Downgrades and deactivations stay available in read-only workspaces.
             // Activations or permission grants require an eligible writable workspace.

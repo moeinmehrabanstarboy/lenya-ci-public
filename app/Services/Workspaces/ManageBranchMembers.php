@@ -193,6 +193,7 @@ class ManageBranchMembers
             $this->assertCanAssignRole($role, $actorAuthority);
 
             $member = User::query()->whereKey($userId)->firstOrFail();
+            $this->assertMemberAccountIsActive($member);
 
             $tenantMembershipExists = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -300,6 +301,10 @@ class ManageBranchMembers
             $membership = $this->membership($targetBranch, $tenant, $workspace, $member);
 
             abort_unless($membership, 404);
+
+            if ($status === 'active') {
+                $this->assertMemberAccountIsActive($member);
+            }
 
             if ($status === 'active' && ! $organization->isActive()) {
                 throw ValidationException::withMessages([
@@ -513,6 +518,7 @@ class ManageBranchMembers
             $destinationAuthority = $this->assertCanManage($destination, $tenant, $workspace, $organization, $actor);
 
             $sourceMembership = $this->membership($source, $tenant, $workspace, $member);
+            $this->assertMemberAccountIsActive($member);
 
             if (! $sourceMembership || $sourceMembership->status !== 'active') {
                 throw ValidationException::withMessages([
@@ -615,6 +621,13 @@ class ManageBranchMembers
                 ],
             );
         });
+    }
+
+    private function assertMemberAccountIsActive(User $member): void
+    {
+        if ($member->disabled_at !== null) {
+            throw new AuthorizationException('A disabled account cannot receive active branch membership.');
+        }
     }
 
     private function context(Branch $branch, bool $forUpdate = false): array

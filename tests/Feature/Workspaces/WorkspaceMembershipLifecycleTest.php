@@ -10,7 +10,9 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +21,52 @@ use Tests\TestCase;
 class WorkspaceMembershipLifecycleTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_disabled_member_cannot_be_added_or_reactivated_in_workspace(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+        $member->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ManageWorkspaceMembers::class)->add(
+            $workspace,
+            $tenant,
+            $owner,
+            (string) $member->email,
+            'member',
+        );
+    }
+
+    public function test_disabled_workspace_member_cannot_be_reactivated_or_promoted(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+
+        $member->forceFill(['disabled_at' => now()])->save();
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ManageWorkspaceMembers::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $member,
+            'manager',
+            'active',
+        );
+    }
 
     public function test_member_can_leave_workspace_without_losing_tenant_membership(): void
     {
