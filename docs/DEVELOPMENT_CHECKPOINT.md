@@ -6387,3 +6387,9 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Destructive mission evidence purge remains unscheduled pending approved data-retention policy and legal-hold/recovery sign-off. No deletion was executed.
 - Exact-head Security Audit `52671838000` passed; SQLite Tests run `52671832679` is queued and Operations MySQL run `52671832694` is initializing. Results are pending.
 - PR #180 remains open/unmerged, still targets `main`; no merge, rebase or retarget. Protected branch SHA verification recorded in the financial checkpoint.
+
+## Financial branch destructive purge guard — latest
+
+- Mission-evidence purge now requires explicit `--force` for actual deletion; default invocation refuses before mutation. The `--dry-run` path remains non-destructive and needs no force. Compatibility alias forwards both flags; tests cover dry-run safety, unsafe paths, default refusal and explicit force forwarding. Commits: `776ad56`, `ba93468`, `0119f26`, `aa59f37`.
+- Exact code-head Security Audit on `0119f26` passed. Tests run `52672931502` is executing full SQLite; MySQL run `52672931388` passed initial migrations and is executing full Laravel suite. Results pending. Latest docs head is `aa59f37`.
+- Purge remains unscheduled pending approved retention policy and legal-hold/recovery sign-off; no deletion was executed. PR #180 remains open/unmerged targeting `main`; no main/development changes or integration operations.
