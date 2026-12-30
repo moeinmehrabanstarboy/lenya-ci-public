@@ -230,4 +230,4 @@ export default function BusinessTaskCard({
     );
 }
 
-Object.assign(BusinessTaskCard, { displayName: 'BusinessTaskCard' });
+Object.assign(BusinessTaskCard, { displayName: 'BusinessTaskCard' });  

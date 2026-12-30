@@ -87,4 +87,4 @@ Object.assign(CardTitle, { displayName: 'CardTitle' });
 Object.assign(CardDescription, { displayName: 'CardDescription' });
 Object.assign(CardContent, { displayName: 'CardContent' });
 
-export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent };
+export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent };  
