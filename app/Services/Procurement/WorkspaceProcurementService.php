@@ -67,6 +67,11 @@ final class WorkspaceProcurementService
                     ->on('budgets.workspace_id', '=', 'requests.workspace_id')
                     ->on('budgets.id', '=', 'requests.budget_id');
             })
+            ->leftJoin('cost_centers as centers', function ($join): void {
+                $join->on('centers.tenant_id', '=', 'requests.tenant_id')
+                    ->on('centers.workspace_id', '=', 'requests.workspace_id')
+                    ->on('centers.id', '=', 'requests.cost_center_id');
+            })
             ->where('requests.tenant_id', $tenant->getKey())
             ->where('requests.workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('requests.branch_id', $branchScope))
@@ -91,6 +96,8 @@ final class WorkspaceProcurementService
                 'branches.name as branch_name',
                 'budgets.name as budget_name',
                 'requests.budget_id',
+                'requests.cost_center_id',
+                'centers.name as cost_center_name',
                 'requests.selected_quote_id',
                 'requests.purchase_order_id',
             ]);
@@ -417,6 +424,8 @@ final class WorkspaceProcurementService
                 'branchName' => $request->branch_name,
                 'budgetId' => $request->budget_id ? (int) $request->budget_id : null,
                 'budgetName' => $request->budget_name,
+                'costCenterId' => $request->cost_center_id ? (int) $request->cost_center_id : null,
+                'costCenterName' => $request->cost_center_name,
                 'budgetCommitment' => ($commitment = $commitments->get($request->id)) ? [
                     'amount' => (string) $commitment->amount,
                     'currency' => (string) $commitment->currency,
@@ -526,6 +535,16 @@ final class WorkspaceProcurementService
             ->orderBy('name')
             ->get(['id', 'name', 'currency', 'starts_on', 'ends_on', 'branch_id']);
 
+        $costCenters = DB::table('cost_centers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('is_active', true)
+            ->when($branchScope !== null, fn ($query) => $query->where(function ($scope) use ($branchScope): void {
+                $scope->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+            }))
+            ->orderBy('name')
+            ->get(['id', 'name', 'branch_id']);
+
         $approvalRoles = collect([
             ['role' => 'owner', 'name' => 'مالک فضای کاری'],
             ['role' => 'admin', 'name' => 'مدیر سامانه'],
@@ -575,6 +594,7 @@ final class WorkspaceProcurementService
             'products' => $products,
             'suppliers' => $suppliers,
             'budgets' => $budgets,
+            'costCenters' => $costCenters,
             'policy' => $policy ? [
                 'version' => (int) $policy->version,
                 'approvalSteps' => json_decode((string) $policy->approval_steps, true) ?: [],
@@ -909,6 +929,15 @@ final class WorkspaceProcurementService
             $budgetId = isset($data['budget_id']) && $data['budget_id'] !== ''
                 ? (int) $data['budget_id']
                 : null;
+            $costCenterId = isset($data['cost_center_id']) && $data['cost_center_id'] !== ''
+                ? (int) $data['cost_center_id']
+                : null;
+            $this->assertCostCenterReference(
+                $tenant,
+                $workspace,
+                $costCenterId,
+                $warehouse->branch_id === null ? null : (int) $warehouse->branch_id,
+            );
             if ($budgetId !== null) {
                 $this->assertBudgetReference($tenant, $workspace, $actor, $budgetId, $warehouse->branch_id ? (int) $warehouse->branch_id : null, $currency);
             }
@@ -946,6 +975,7 @@ final class WorkspaceProcurementService
 
                     $samePayload = (int) $existingRequest->warehouse_id === (int) $warehouse->id
                         && (int) ($existingRequest->budget_id ?? 0) === (int) ($budgetId ?? 0)
+                        && (int) ($existingRequest->cost_center_id ?? 0) === (int) ($costCenterId ?? 0)
                         && (string) $existingRequest->required_by === (string) $data['required_by']
                         && strtoupper((string) $existingRequest->currency) === $currency
                         && $existingRequest->department === (trim((string) ($data['department'] ?? '')) ?: null)
@@ -982,6 +1012,7 @@ final class WorkspaceProcurementService
                 'branch_id' => $warehouse->branch_id,
                 'warehouse_id' => $warehouse->id,
                 'budget_id' => $budgetId,
+                'cost_center_id' => $costCenterId,
                 'requested_by' => $actor->getKey(),
                 'request_number' => 'PRQ-'.now()->format('Ymd').'-'.strtoupper(bin2hex(random_bytes(4))),
                 'status' => 'draft',
@@ -1102,6 +1133,16 @@ final class WorkspaceProcurementService
                 );
             }
 
+            $costCenterId = isset($data['cost_center_id']) && $data['cost_center_id'] !== ''
+                ? (int) $data['cost_center_id']
+                : null;
+            $this->assertCostCenterReference(
+                $tenant,
+                $workspace,
+                $costCenterId,
+                $warehouse->branch_id === null ? null : (int) $warehouse->branch_id,
+            );
+
             $previousItems = DB::table('procurement_request_items')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1145,6 +1186,7 @@ final class WorkspaceProcurementService
                     'branch_id' => $warehouse->branch_id,
                     'warehouse_id' => $warehouse->id,
                     'budget_id' => $budgetId,
+                    'cost_center_id' => $costCenterId,
                     'required_by' => $data['required_by'],
                     'department' => trim((string) ($data['department'] ?? '')) ?: null,
                     'purpose' => trim((string) $data['purpose']),
@@ -1160,6 +1202,8 @@ final class WorkspaceProcurementService
                 'warehouse_id' => (int) $warehouse->id,
                 'previous_budget_id' => $request->budget_id ? (int) $request->budget_id : null,
                 'budget_id' => $budgetId,
+                'previous_cost_center_id' => $request->cost_center_id ? (int) $request->cost_center_id : null,
+                'cost_center_id' => $costCenterId,
                 'previous_required_by' => (string) $request->required_by,
                 'required_by' => (string) $data['required_by'],
                 'previous_estimated_total' => (string) $request->estimated_total,
@@ -2046,6 +2090,187 @@ final class WorkspaceProcurementService
         });
     }
 
+    /**
+     * Convert compatible awarded requisitions into one canonical Purchase Order.
+     *
+     * @param  array<int, mixed>  $requestIds
+     */
+    public function consolidateToPurchaseOrder(Workspace $workspace, array $requestIds, User $actor): int
+    {
+        return DB::transaction(function () use ($workspace, $requestIds, $actor): int {
+            [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.manage');
+
+            $ids = [];
+            foreach ($requestIds as $rawId) {
+                $id = filter_var($rawId, FILTER_VALIDATE_INT);
+                if ($id === false || $id < 1) {
+                    throw ValidationException::withMessages(['request_ids' => 'شناسه هر درخواست برای تجمیع باید معتبر باشد.']);
+                }
+                $ids[] = (int) $id;
+            }
+            $ids = array_values(array_unique($ids));
+            sort($ids);
+
+            if (count($ids) < 2 || count($ids) > 25) {
+                throw ValidationException::withMessages(['request_ids' => 'برای تجمیع باید بین دو تا ۲۵ درخواست انتخاب شود.']);
+            }
+
+            // Lock in stable ID order to avoid deadlocks on overlapping batch submissions.
+            $requests = [];
+            foreach ($ids as $id) {
+                $requests[] = $this->lockRequest($tenant, $workspace, $id, $actor);
+            }
+
+            $existingOrderIds = collect($requests)->pluck('purchase_order_id')->filter()
+                ->map(static fn ($id): int => (int) $id)->unique()->values();
+            if ($existingOrderIds->count() === 1 && collect($requests)->every(
+                static fn ($request): bool => (int) ($request->purchase_order_id ?? 0) === (int) $existingOrderIds->first()
+                    && (string) $request->status === 'converted',
+            )) {
+                return (int) $existingOrderIds->first();
+            }
+            if ($existingOrderIds->isNotEmpty()) {
+                throw ValidationException::withMessages(['request_ids' => 'درخواست انتخاب‌شده قبلاً به سفارش دیگری متصل است؛ برای تجمیع همه درخواست‌ها باید هنوز تبدیل نشده باشند.']);
+            }
+
+            $first = $requests[0];
+            $warehouseId = (int) $first->warehouse_id;
+            $branchId = $first->branch_id === null ? null : (int) $first->branch_id;
+            $costCenterId = $first->cost_center_id === null ? null : (int) $first->cost_center_id;
+            $currency = strtoupper((string) $first->currency);
+            $supplierId = null;
+            $quotesByRequest = [];
+            $quoteIds = [];
+
+            foreach ($requests as $request) {
+                if (
+                    (string) $request->status !== 'awarded'
+                    || ! $request->selected_quote_id
+                    || (int) $request->warehouse_id !== $warehouseId
+                    || ($request->branch_id === null ? null : (int) $request->branch_id) !== $branchId
+                    || ($request->cost_center_id === null ? null : (int) $request->cost_center_id) !== $costCenterId
+                    || strtoupper((string) $request->currency) !== $currency
+                ) {
+                    throw ValidationException::withMessages(['request_ids' => 'درخواست‌ها باید همگی پیشنهاد منتخب داشته و از نظر شعبه، انبار، مرکز هزینه و ارز یکسان باشند.']);
+                }
+
+                $quote = DB::table('procurement_supplier_quotes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('procurement_request_id', $request->id)
+                    ->where('id', (int) $request->selected_quote_id)
+                    ->where('status', 'awarded')
+                    ->lockForUpdate()
+                    ->first();
+                if (! $quote || (string) $quote->valid_until < now()->toDateString()) {
+                    throw ValidationException::withMessages(['request_ids' => 'یکی از پیشنهادهای منتخب منقضی یا نامعتبر است؛ ابتدا پیشنهاد را به‌روزرسانی کنید.']);
+                }
+                if (strtoupper((string) $quote->currency) !== $currency) {
+                    throw ValidationException::withMessages(['request_ids' => 'ارز پیشنهاد منتخب با ارز مشترک درخواست‌ها یکسان نیست.']);
+                }
+
+                $quoteSupplierId = (int) $quote->supplier_party_id;
+                if ($supplierId !== null && $supplierId !== $quoteSupplierId) {
+                    throw ValidationException::withMessages(['request_ids' => 'برای تجمیع در یک سفارش، تأمین‌کننده منتخب همه درخواست‌ها باید یکسان باشد.']);
+                }
+                $supplierId = $quoteSupplierId;
+                $quotesByRequest[(int) $request->id] = $quote;
+                $quoteIds[] = (int) $quote->id;
+            }
+
+            $organizationType = (string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('business_type');
+            $profile = $this->profileAccess->profile($workspace);
+            $orderPermission = ($profile['family'] ?? null) === 'contracting'
+                ? 'projects.manage'
+                : (in_array($organizationType, ['retail', 'store', 'shop', 'market'], true) ? 'store.manage' : 'operations.manage');
+            if (! $this->permissions->allows($role, $orderPermission, (int) $workspace->getKey())) {
+                throw new AuthorizationException('برای ایجاد سفارش تجمیعی، مجوز مدیریت خرید و عملیات لازم است.');
+            }
+
+            $quoteLines = DB::table('procurement_supplier_quote_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('quote_id', $quoteIds)
+                ->orderBy('id')
+                ->get(['quote_id', 'product_id', 'unit_id', 'quantity', 'unit_price']);
+            $byQuote = $quoteLines->groupBy('quote_id');
+            $consolidatedLines = [];
+
+            foreach ($requests as $request) {
+                $quote = $quotesByRequest[(int) $request->id];
+                $lines = $byQuote->get((int) $quote->id, collect());
+                if ($lines->isEmpty()) {
+                    throw ValidationException::withMessages(['request_ids' => 'یکی از پیشنهادهای منتخب فاقد قلم معتبر است.']);
+                }
+                foreach ($lines as $line) {
+                    $key = implode(':', [(int) $line->product_id, (int) $line->unit_id, (string) $line->unit_price]);
+                    if (! isset($consolidatedLines[$key])) {
+                        $consolidatedLines[$key] = [
+                            'product_id' => (int) $line->product_id,
+                            'unit_id' => (int) $line->unit_id,
+                            'quantity' => '0.0000',
+                            'unit_price' => (string) $line->unit_price,
+                        ];
+                    }
+                    $consolidatedLines[$key]['quantity'] = Decimal::add(
+                        (string) $consolidatedLines[$key]['quantity'],
+                        (string) $line->quantity,
+                    );
+                }
+            }
+
+            $fingerprint = implode('|', array_map(
+                static fn ($request): string => implode(':', [(int) $request->id, (int) $request->revision, (int) $request->selected_quote_id]),
+                $requests,
+            ));
+            $orderId = $this->operations->createPurchase((int) $workspace->getKey(), $actor, [
+                'party_id' => $supplierId,
+                'warehouse_id' => $warehouseId,
+                'currency' => $currency,
+                'cost_center_id' => $costCenterId,
+                'idempotency_key' => 'procurement-batch-'.substr(hash('sha256', $fingerprint), 0, 48),
+                'items' => array_values($consolidatedLines),
+            ]);
+
+            foreach ($requests as $request) {
+                $quote = $quotesByRequest[(int) $request->id];
+                DB::table('procurement_requests')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', (int) $request->id)
+                    ->update([
+                        'purchase_order_id' => $orderId,
+                        'status' => 'converted',
+                        'revision' => (int) $request->revision + 1,
+                        'updated_at' => now(),
+                    ]);
+
+                DB::table('procurement_budget_commitments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('procurement_request_id', (int) $request->id)
+                    ->whereIn('status', ['held', 'ordered'])
+                    ->update([
+                        'status' => 'ordered',
+                        'purchase_order_id' => $orderId,
+                        'updated_at' => now(),
+                    ]);
+
+                $this->event($tenant, $workspace, (int) $request->id, $actor, 'purchase_order_consolidated', 'awarded', 'converted', [
+                    'purchase_order_id' => $orderId,
+                    'quote_id' => (int) $quote->id,
+                    'consolidated_request_ids' => $ids,
+                    'cost_center_id' => $costCenterId,
+                ]);
+            }
+
+            return $orderId;
+        });
+    }
+
     public function convertToPurchaseOrder(Workspace $workspace, int $requestId, User $actor): int
     {
         return DB::transaction(function () use ($workspace, $requestId, $actor): int {
@@ -2095,6 +2320,7 @@ final class WorkspaceProcurementService
                 'party_id' => (int) $quote->supplier_party_id,
                 'warehouse_id' => (int) $request->warehouse_id,
                 'currency' => (string) $request->currency,
+                'cost_center_id' => $request->cost_center_id === null ? null : (int) $request->cost_center_id,
                 'idempotency_key' => 'procurement-'.$requestId.'-r'.(int) $request->revision,
                 'items' => $lines->map(fn ($line): array => [
                     'product_id' => (int) $line->product_id,
@@ -2541,6 +2767,32 @@ final class WorkspaceProcurementService
 
         if ($scope !== null && ! in_array($branchId, $scope, true)) {
             throw new AuthorizationException('به انبار یا شعبهٔ درخواست دسترسی ندارید.');
+        }
+    }
+
+    private function assertCostCenterReference(
+        Tenant $tenant,
+        Workspace $workspace,
+        ?int $costCenterId,
+        ?int $branchId,
+    ): void {
+        if ($costCenterId === null) {
+            return;
+        }
+
+        $center = DB::table('cost_centers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $costCenterId)
+            ->where('is_active', true)
+            ->lockForUpdate()
+            ->first(['id', 'branch_id']);
+
+        $centerBranchId = $center?->branch_id === null ? null : (int) $center->branch_id;
+        if (! $center || ($centerBranchId !== null && $centerBranchId !== $branchId)) {
+            throw ValidationException::withMessages([
+                'cost_center_id' => 'مرکز هزینه باید فعال و متعلق به همین فضای کاری و همین شعبه یا کل فضای کاری باشد.',
+            ]);
         }
     }
 

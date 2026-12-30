@@ -7776,6 +7776,27 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['warehouse_id' => 'انبار معتبر نیست.']);
             }
 
+            $costCenterId = $kind === 'purchase' && filled($data['cost_center_id'] ?? null)
+                ? (int) $data['cost_center_id']
+                : null;
+            if ($costCenterId !== null) {
+                $costCenter = DB::table('cost_centers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $costCenterId)
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first(['id', 'branch_id']);
+
+                $warehouseBranchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+                $costCenterBranchId = $costCenter?->branch_id === null ? null : (int) $costCenter->branch_id;
+                if (! $costCenter || ($costCenterBranchId !== null && $costCenterBranchId !== $warehouseBranchId)) {
+                    throw ValidationException::withMessages([
+                        'cost_center_id' => 'مرکز هزینه خرید باید فعال و در محدوده همین شعبه یا کل فضای کاری باشد.',
+                    ]);
+                }
+            }
+
             $priceList = null;
             $priceListItems = collect();
             if ($priceListId !== null) {
@@ -7925,6 +7946,8 @@ class SharedOperationsService
             ];
             if ($kind === 'sale') {
                 $orderValues['price_list_id'] = $priceList?->id;
+            } else {
+                $orderValues['cost_center_id'] = $costCenterId;
             }
             $id = DB::table($table)->insertGetId($orderValues);
             foreach ($lines as $line) {

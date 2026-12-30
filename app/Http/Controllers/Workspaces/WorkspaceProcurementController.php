@@ -414,6 +414,25 @@ final class WorkspaceProcurementController extends Controller
         return back()->with('success', 'پیگیری مغایرت رسید به‌روزرسانی شد.');
     }
 
+    public function consolidateRequests(
+        Workspace $workspace,
+        Request $request,
+        WorkspaceProcurementService $procurement,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'request_ids' => ['required', 'array', 'min:2', 'max:25'],
+            'request_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+
+        $orderId = $procurement->consolidateToPurchaseOrder(
+            $workspace,
+            $validated['request_ids'],
+            $request->user(),
+        );
+
+        return back()->with('success', "درخواست‌های منتخب در سفارش خرید شمارهٔ {$orderId} تجمیع شدند.");
+    }
+
     public function convertRequest(
         Workspace $workspace,
         int $requisition,
@@ -446,6 +465,7 @@ final class WorkspaceProcurementController extends Controller
         $rules = [
             'warehouse_id' => ['required', 'integer', 'min:1'],
             'budget_id' => ['nullable', 'integer', 'min:1'],
+            'cost_center_id' => ['nullable', 'integer', 'min:1'],
             'required_by' => ['required', 'date', 'after_or_equal:today'],
             'department' => ['nullable', 'string', 'max:120'],
             'purpose' => ['required', 'string', 'min:3', 'max:180'],

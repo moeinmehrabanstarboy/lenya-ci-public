@@ -143,6 +143,9 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
             Route::post('/requests/{requisition}/quotes/{quote}/award', [WorkspaceProcurementController::class, 'awardQuote'])
                 ->middleware('throttle:15,1')
                 ->name('workspaces.procurement.quotes.award');
+            Route::post('/requests/consolidate', [WorkspaceProcurementController::class, 'consolidateRequests'])
+                ->middleware('throttle:5,1')
+                ->name('workspaces.procurement.requests.consolidate');
             Route::post('/requests/{requisition}/convert', [WorkspaceProcurementController::class, 'convertRequest'])
                 ->middleware('throttle:10,1')
                 ->name('workspaces.procurement.requests.convert');
