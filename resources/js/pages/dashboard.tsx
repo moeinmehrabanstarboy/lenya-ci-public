@@ -1,5 +1,12 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
 import {
     Activity,
     Archive,
@@ -243,8 +250,7 @@ function WorkspaceGroup({
             const deltaX = previous ? previous.left - bounds.left : 0;
             const deltaY = previous ? previous.top - bounds.top : 0;
             const moved =
-                previous &&
-                (Math.abs(deltaX) > 0.5 || Math.abs(deltaY) > 0.5);
+                previous && (Math.abs(deltaX) > 0.5 || Math.abs(deltaY) > 0.5);
             const keyframes: Keyframe[] = previous
                 ? moved
                     ? [
@@ -351,7 +357,7 @@ function WorkspaceGroup({
             ) : (
                 <div
                     ref={gridRef}
-                    className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3 dashboard-workspace-grid"
+                    className="dashboard-workspace-grid grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
                 >
                     {workspaces.map((workspace) => (
                         <div
