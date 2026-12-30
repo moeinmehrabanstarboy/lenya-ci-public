@@ -328,12 +328,11 @@ void test('workspace selector and primary controls remain compact on narrow phon
 });
 
 void test('the main-navbar workspace selector is rendered only when a workspace can be selected', () => {
-    assert.match(
-        topNavigation,
-        /const hasWorkspaceSwitcher =\\s*tenancy\\.currentWorkspaceId !== null && tenancy\\.workspaces\\.length > 0;/,
+    assert.ok(
+        topNavigation.includes(
+            'const hasWorkspaceSwitcher =\\n        tenancy.currentWorkspaceId !== null && tenancy.workspaces.length > 0;',
+        ),
     );
-    assert.match(
-        topNavigation,
-        /hasWorkspaceSwitcher \\? \\([\\s\\S]*?lenya-app-nav-workspace-switcher/,
-    );
+    assert.ok(topNavigation.includes('{hasWorkspaceSwitcher ? ('));
+    assert.ok(topNavigation.includes('lenya-app-nav-workspace-switcher min-w-0'));
 });
