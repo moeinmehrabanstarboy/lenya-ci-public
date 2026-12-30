@@ -12603,3 +12603,19 @@ NaN
 - Current `development` observed: `fb65ca39eddf754dffad4951d70f19973e8f3b9a`; its only commit after feature-base creation was outside the changed files in this workstream. No branch synchronization or integration was attempted.
 - Current `main` observed: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - No PR opened and no merge performed.
+
+
+## Missions evidence form UX — merged into development (2026-12-30)
+
+- PR #192: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/192 — merged successfully.
+- Source branch: `feature/missions-evidence-form-ux-2026-12-30`; synchronized feature head before merge: `d506a4c95ccb9863908304d649763b1ed1d24af4`.
+- Destination pre-merge HEAD: `7a9866ce1782c1b87c95cca8a73228bb20432853`.
+- Merge commit: `04cc3316829d38599b82ed43fdda6935c2aa720e`; development HEAD verified at this merge commit.
+- Before PR merge, latest unrelated development commits were preserved using a normal two-parent sync merge on the feature branch; no rebase or force update was used. PR diff remained scoped to six mission/checkpoint files.
+- Integrated: prevent nested auto-disclosure from blocking mission form inputs; full-width expanded mission card; accessible file-picker/drag-drop, selected-file summary/removal, expanded resizable text entry and character count; remove nested AppLayout so the global shell renders one sidebar; add frontend contracts.
+- Integrated files: `resources/js/components/ui/card.tsx`, `resources/js/components/workspaces/core/BusinessTaskCard.tsx`, `resources/js/pages/missions/index.tsx`, `tests/Frontend/PlatformMissions/contract.test.mjs`, `docs/MISSIONS_EVIDENCE_FORM_CHECKPOINT.md`, and this root checkpoint.
+- Exact application/test commit `d91b0fe01f6a83c69b3c73324890c278f0feca5b` Security Audit succeeded (run `52804705260`). Full Tests and Operations MySQL runs for that revision did not complete before branch synchronization; no full-suite pass is claimed.
+- Exact merge-commit CI runs at recording time: Tests `52806170939` pending; Operations MySQL `52806170960` pending; Development Frontend Format `52806170878` in progress and `52806170909` pending; Security Audit `52806170876` queued; UX 131-page browser acceptance `52806170899` pending. No result is inferred from queued/in-progress runs.
+- Manual WAMP/browser acceptance remains outstanding.
+- `main` verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- No subsequent merge or change to `main` was made.
