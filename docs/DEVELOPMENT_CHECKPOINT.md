@@ -13247,3 +13247,16 @@ NaN
 - The follow-up commit `b9abe946bd7f97a92f03343f97ff38d964bc6903` contains the pointer-gap/accessibility correction and sidebar label/alignment cleanup. No workflow run or combined status was returned for this exact head at the time of the snapshot, so CI does not yet validate the final branch head.
 - Next: refresh the SQLite job for `099f4437c7b8a51d17678ab48943706915a863fd`, then obtain validation for the final head `b9abe946bd7f97a92f03343f97ff38d964bc6903` (frontend contracts, formatting/type check and production build). Review RTL/LTR and narrow viewport behavior locally before any merge request.
 - No pull request or merge was created; the branch remains isolated.
+
+
+## Navigation shell refinement — merged into development (2026-12-30)
+
+- Pull request [#205](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/205) was merged successfully using a normal merge commit.
+- Source branch: `feature/lenya-navigation-shell-polish`; merged head: `e9737c61f8ae56554a0ba7d9f99c875dd5825d0d`.
+- Development merge commit: `f966d0646eb7207aadcde8ef4d5a3b62d679e596`.
+- Delivered the shared three-column page context (actions left, centered title/description, back navigation right), viewport-clamped wrapping page actions, contextual help on the physical right, Lenya Workspace OS navbar branding, avatar-only profile with adjacent notifications, removed duplicate sidebar brand, explicit sidebar collapse/expand control and refined sidebar motion with reduced-motion support.
+- Preserved feature branch after merge; no branch deletion, rebase or force update.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; it was not changed.
+- CI triggered by PR #205 was still running at the first post-merge refresh: tests/SQLite, MySQL workflow, security audit and browser QA were in progress. Earlier source-commit CI showed dependency audit success and MySQL migrations plus rollback/reapply success, but the full MySQL suite was cancelled and the SQLite suite had not reached frontend contracts/build at the prior snapshot. No full-suite, frontend or production-build success is claimed until exact workflow results complete.
+- Local WAMP/browser acceptance was not run from this GitHub connector session.
+- Next: refresh PR #205 checks and address any failing test/quality steps on development. Keep main unchanged; no follow-up merge is authorized by this checkpoint.
