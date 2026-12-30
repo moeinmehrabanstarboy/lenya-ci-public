@@ -6313,3 +6313,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Governance: PR #180 remains open/unmerged and currently targets `main`; it was not retargeted or merged. No change was made to `main` or `development`; no rebase, cherry-pick or force-push was performed.
 - Owner/environment gates remain: provider sandbox credentials and signed-off contracts/policies, statutory tax/legal approval, KMS/HSM custody/rotation, lawful retention/deletion policy, production restore evidence and approved RPO/RTO, local WAMP/browser acceptance, and named support/SLA ownership.
 - Next: verify exact-head CI for `680e4b04...`, fix only reproduced failures, and continue the remaining commercial/platform validation. Do not claim merge readiness while owner-gated items and branch divergence/PR target mismatch remain unresolved.
+
+## CI poll update — corrected financial branch head — 2026-12-30
+
+- Corrected code/test commit: `680e4b04d0064a9198dcaea28d62a7e1cf588681`.
+- Exact-head push workflow runs now visible:
+  - Tests run `52658634311`, quality job `162961117810`: **in progress** in the full SQLite PHPUnit suite; no final SQLite, Pint, OpenAPI, frontend-contract or build result is claimed yet.
+  - Operations MySQL run `52658634318`, job `162961115502`: **in progress** at MySQL 8.4 migrations; full suite and rollback/reapply remain pending.
+  - Security Audit run `52658634342`: **success**.
+- The previous `7c0a676...` run remains historical evidence only: SQLite functional suite passed (2,190 tests / 25,959 assertions / 36 skipped), MySQL 8.4 full suite and rollback/reapply succeeded, and security audit succeeded; its static stage failed only on the formatting issue corrected in `680e4b0...`.
+- The corrected source commit is followed by checkpoint-only commits `b3fa3398e866b8097ae0227e176f12fbadb4d2e9` and `c06441286cb4930630e80797550152d9fd7dc328`. No application behavior changed in those documentation commits.
+- Latest observed PR #180 head: `c06441286cb4930630e80797550152d9fd7dc328`; PR remains open/unmerged and targets `main`. Feature vs `development` is diverged (1,885 ahead / 2,425 behind at this poll; merge base `abdd55484c8502d63508554e6a93f324cce50d04`). Protected refs remain unchanged.
+- Next: collect the final outcomes for runs `52658634311` and `52658634318`; if the static stage is green, verify OpenAPI, frontend contracts and the Composer-backed production build. Continue code-only commercial/platform work where evidence is available, but keep external provider, legal/tax, KMS/HSM, production recovery and support/SLA gates explicitly owner-approved.
