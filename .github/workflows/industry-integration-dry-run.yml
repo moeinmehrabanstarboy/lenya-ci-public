@@ -8,7 +8,7 @@ on:
       - '.github/workflows/industry-integration-dry-run.yml'
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -719,6 +719,56 @@ jobs:
           git status --short > /tmp/merge-status.txt
           cat /tmp/merge-state.txt
           cat /tmp/merge-stat.txt
+
+      - name: Push validated integration as a two-parent merge commit to development
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          FEATURE_SHA="$(sed -n 's/^feature=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          test -n "$FEATURE_SHA"
+
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH_HEADER"
+
+          REMOTE_DEV="$(git ls-remote origin refs/heads/development | awk 'NR == 1 { print $1 }')"
+          REMOTE_FEATURE="$(git ls-remote origin refs/heads/feature/lenya-industry-pack-platform | awk 'NR == 1 { print $1 }')"
+          if [[ "$REMOTE_DEV" != "$DEV_SHA" ]]; then
+            echo "development advanced during validation; refusing to push a stale candidate."
+            echo "validated=$DEV_SHA current=$REMOTE_DEV"
+            exit 1
+          fi
+          if [[ "$REMOTE_FEATURE" != "$FEATURE_SHA" ]]; then
+            echo "Industry feature advanced during validation; refusing to merge an unvalidated head."
+            echo "validated=$FEATURE_SHA current=$REMOTE_FEATURE"
+            exit 1
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          TREE_SHA="$(git write-tree)"
+          CANDIDATE_COMMIT="$(
+            printf '%s\n\n%s\n' \
+              'Merge feature/lenya-industry-pack-platform into development' \
+              "Validated against development $DEV_SHA and feature $FEATURE_SHA" \
+            | git commit-tree "$TREE_SHA" -p "$DEV_SHA" -p "$FEATURE_SHA"
+          )"
+          printf 'candidate_commit=%s\ncandidate_tree=%s\n' "$CANDIDATE_COMMIT" "$TREE_SHA" | tee -a /tmp/merge-state.txt
+
+          # Non-force push: branch protection or any concurrent development update rejects this commit.
+          git push origin "$CANDIDATE_COMMIT:refs/heads/development"
+
+          VERIFIED_DEV="$(git ls-remote origin refs/heads/development | awk 'NR == 1 { print $1 }')"
+          if [[ "$VERIFIED_DEV" != "$CANDIDATE_COMMIT" ]]; then
+            echo "The development ref did not resolve to the validated merge commit."
+            exit 1
+          fi
+          echo "Validated Industry integration is now on development: $CANDIDATE_COMMIT"
 
       - name: Upload validated candidate metadata
         if: always()
