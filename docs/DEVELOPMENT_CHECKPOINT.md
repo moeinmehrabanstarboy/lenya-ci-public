@@ -11862,3 +11862,17 @@ These are route and request-context signals only. The 131 pages are **not accept
 - No failed steps have been reported by the active exact-head browser, quality, or MySQL jobs at this checkpoint. This is an in-progress state, not final UX acceptance. Do not mark the 131-page gate or MySQL validation complete until their workflows finish and the Axe artifact is inspected.
 - Files changed for the implementation: `resources/js/pages/admin/growth/leads/index.tsx` and `tests/Frontend/DesignSystem/ui-page-inventory.test.mjs`; this checkpoint update changes only this documentation file. Application fix commit: `e5748c6f9d7ba9279bb6fdf84c515b78f0816ff0`; regression-test commit: `78354f079dea706e33618ad69adcb98102b93aa5`.
 - NEXT: inspect final exact-head UX 131 artifact for all 131 mounted components, zero serious/critical Axe violations, zero browser/execution errors, zero horizontal overflow, zero blocked mutations, and zero external requests. Confirm the full Tests workflow (frontend build, SQLite loyalty regression, final status) and MySQL Laravel suite plus migration rollback/reapply. Fix only reproduced failures and rerun exact-head validation. Keep all work on `development`; leave `main` untouched and do not merge any PR or branch.
+
+
+## Exact-head Tests workflow completed — UX/MySQL gates still active — 2026-12-30
+
+- Branch: `development`. Application/test head validated: `78354f079dea706e33618ad69adcb98102b93aa5`. Branch head before this documentation commit: `1bac643c97c1be5bedd530007dad9618fc7b7058`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Tests workflow `52671553838` on the exact application/test head completed with conclusion `success` (2026-12-30 03:37:05Z). All required jobs completed successfully:
+  - Quality job: full SQLite PHPUnit, SQLite purchase receipt integrity, SQLite workflow regressions, migration rollback/reapply, static quality, OpenAPI lint, frontend contract tests, frontend production build, and the separate SQLite loyalty regression.
+  - Assistant4 browser job: browser/Axe checks, unmocked browser-to-Laravel AI API, real action/form lifecycle E2E, and AI load-provisioning checks.
+  - Live Persian Piper/Faster-Whisper round trip and Qwen3.5 Persian inference/tool-call tests.
+- Formatter run `52671553830` and security audit run `52671554022` on the same application/test head both succeeded.
+- UX browser run `52671553888` remains in progress in `Mount all 131 page components and run per-page Axe checks`. The report/artifact has not been uploaded. Do not claim a zero-violation outcome until the artifact is available and inspected.
+- MySQL run `52671553890` remains in progress in the complete Laravel suite against MySQL 8.4. Migrations succeeded; the migration rollback/reapply check is pending. No failed steps reported at the latest inspection.
+- No application files changed after the validated code/test head. The last documentation-only checkpoint commits are `2b0e650201447507af02ae885a2feaa81249dce3` and `1bac643c97c1be5bedd530007dad9618fc7b7058`; they add documentation only and leave the validated application/test head unchanged.
+- NEXT: inspect UX 131 artifact and prove all 131 page components mounted with zero serious/critical Axe violations, browser/execution errors, horizontal overflow, blocked mutations, or blocked external requests. Wait for the MySQL 8.4 suite and rollback/reapply to finish. Fix only reproduced failures, rerun affected exact-head checks, and keep `main` untouched. Do not merge any branch or PR.
