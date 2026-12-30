@@ -826,7 +826,7 @@ export default function AnnouncementsIndex({
                                 <article
                                     key={item.id}
                                     className={
-                                        'lenya-announcement-card flex min-h-[15rem] items-stretch gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-colors duration-200 sm:gap-4' +
+                                        'lenya-announcement-card flex min-h-[16rem] items-stretch sm:min-h-[15rem] gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-colors duration-200 sm:gap-4' +
                                         (unread ? ' is-unread' : ' is-read') +
                                         (archived ? ' is-archived' : '')
                                     }
@@ -869,11 +869,11 @@ export default function AnnouncementsIndex({
                                         )}
                                     </span>
                                     <div className="flex min-w-0 flex-1 flex-col">
-                                        <div className="min-h-[4.75rem]">
-                                            <h2 className="line-clamp-2 min-h-[3rem] break-words font-extrabold leading-6">
+                                        <div className="min-h-[6.25rem]">
+                                            <h2 className="min-h-[3rem] break-words font-extrabold leading-6">
                                                 {item.title}
                                             </h2>
-                                            <div className="mt-1 flex min-h-6 flex-nowrap items-center gap-2 overflow-hidden">
+                                            <div className="mt-1 flex min-h-[3rem] flex-wrap items-center gap-2">
                                                 <span className="whitespace-nowrap rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-semibold text-muted-foreground">
                                                     {translate(
                                                         locale,
@@ -898,7 +898,7 @@ export default function AnnouncementsIndex({
                                                 )}
                                             </div>
                                         </div>
-                                        <p className="mt-2 min-h-[5.25rem] line-clamp-3 overflow-hidden whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
+                                        <p className="mt-2 min-h-[5.25rem] break-words whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
                                             {item.body}
                                         </p>
                                         <time

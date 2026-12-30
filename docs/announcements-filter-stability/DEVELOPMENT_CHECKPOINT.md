@@ -11,8 +11,8 @@
 ## Scope and implementation
 
 - Keep announcement card geometry stable while switching between all, unread and archived filters.
-- Reserve the same action-column footprint for read and unread cards; use an accessible-hidden placeholder when mark-as-read is unavailable.
-- Reserve consistent title, metadata, body-preview and timestamp space. Clamp title to two lines and body preview to three lines.
+- Reserve the same action-column footprint for read and unread cards; use an accessible-hidden placeholder when mark-as-read is unavailable. On narrow screens, metadata badges wrap inside a reserved area.
+- Reserve consistent title, metadata, body and timestamp space; allow full title and body content to remain visible without clamping.
 - Track Inertia filter requests and expose `aria-busy`; prevent repeated view/category/search submissions during a pending filter visit.
 - Preserve full announcement data, recipient scoping, pagination, per-item read/archive behavior and translations.
 
@@ -27,7 +27,7 @@
 
 ## Validation
 
-- Added a focused frontend contract for stable card dimensions, reserved action slot and filter busy-state.
+- Added a focused frontend contract for stable card dimensions, responsive metadata, non-truncated content, reserved action slot and filter busy-state.
 - Local Node tests, TypeScript, production build and browser visual checks have not been executed in this environment.
 - Exact-head CI results must be inspected before describing validation as passed.
 
