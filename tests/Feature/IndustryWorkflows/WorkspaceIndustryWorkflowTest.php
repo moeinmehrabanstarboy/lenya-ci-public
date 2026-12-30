@@ -4433,8 +4433,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('active', $reactivatedMembership->status);
 
         $membershipLookupCount = 0;
+        $membershipLookupBindings = [];
         $observeMembershipLookups = true;
-        DB::listen(static function ($query) use (&$membershipLookupCount, &$observeMembershipLookups): void {
+        DB::listen(static function ($query) use (&$membershipLookupCount, &$membershipLookupBindings, &$observeMembershipLookups): void {
             if (
                 ! $observeMembershipLookups
                 || ! str_contains($query->sql, 'industry_workflow_items')
@@ -4445,6 +4446,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             }
 
             $membershipLookupCount++;
+            $membershipLookupBindings = $query->bindings;
         });
 
         $completedBooking = $service->transition(
@@ -4458,6 +4460,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $observeMembershipLookups = false;
         $this->assertSame(1, $membershipLookupCount, 'Membership records should be loaded once per booking completion.');
+        $this->assertContains('sport-attendance-member-001', $membershipLookupBindings);
+        $this->assertContains('sport-attendance-member-003', $membershipLookupBindings);
+        $this->assertNotContains('sport-attendance-member-002', $membershipLookupBindings, 'Unrelated branch memberships must not be loaded.');
         $this->assertSame('completed', $completedBooking->status);
     }
 

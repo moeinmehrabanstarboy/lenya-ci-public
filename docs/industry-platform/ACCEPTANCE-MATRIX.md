@@ -604,3 +604,10 @@ Release acceptance remains open for owner WAMP/browser RTL and responsive review
 
 
 | High-capacity sports booking completion | Resolve and lock same-branch memberships once per booking, then validate each attendance reference/status/date against that snapshot; do not rescan all memberships per attendance row. | test_sports_member_attendance_is_branch_booking_and_membership_scoped_and_privacy_safe |
+
+
+### Sports attendance targeted membership snapshot
+
+| Scenario | Required behavior | Regression |
+|---|---|---|
+| A booking contains multiple attendees in a high-volume branch | Lock only membership rows referenced by the booking's attendance entries; one query for the booking; unrelated branch memberships are not selected. | test_sports_member_attendance_is_branch_booking_and_membership_scoped_and_privacy_safe |

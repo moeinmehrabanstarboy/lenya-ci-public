@@ -7440,24 +7440,42 @@ final class WorkspaceIndustryWorkflowService
             ]);
         }
 
-        // Load and lock branch memberships once instead of issuing a full
-        // membership scan for every attendance entry in a high-capacity booking.
+        // Restrict the locked membership snapshot to the references actually
+        // present in this booking; do not load unrelated branch memberships.
+        $memberReferences = $entries
+            ->map(static fn (IndustryWorkflowItem $entry): string => Str::lower(trim((string) (($entry->details ?? [])['member_reference'] ?? ''))))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
         $membershipsByReference = [];
-        $membershipRows = IndustryWorkflowItem::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->getKey())
-            ->where('domain_key', 'sports_facility')
-            ->where('record_type', 'membership')
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->get(['status', 'details']);
 
-        foreach ($membershipRows as $membershipRow) {
-            $reference = Str::lower(trim((string) ($membershipRow->details['member_reference'] ?? '')));
+        if ($memberReferences !== []) {
+            $membershipReferenceExpression = match (DB::connection()->getDriverName()) {
+                'mysql' => "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(industry_workflow_items.details, '$.member_reference'))))",
+                'sqlite' => "LOWER(TRIM(json_extract(industry_workflow_items.details, '$.member_reference')))",
+                default => null,
+            };
 
-            if ($reference !== '' && ! array_key_exists($reference, $membershipsByReference)) {
-                $membershipsByReference[$reference] = $membershipRow;
+            $membershipQuery = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'sports_facility')
+                ->where('record_type', 'membership')
+                ->orderBy('id')
+                ->lockForUpdate();
+
+            if ($membershipReferenceExpression !== null) {
+                $membershipQuery->whereIn(DB::raw($membershipReferenceExpression), $memberReferences);
+            }
+
+            foreach ($membershipQuery->get(['status', 'details']) as $membershipRow) {
+                $reference = Str::lower(trim((string) ($membershipRow->details['member_reference'] ?? '')));
+
+                if ($reference !== '' && ! array_key_exists($reference, $membershipsByReference)) {
+                    $membershipsByReference[$reference] = $membershipRow;
+                }
             }
         }
 
