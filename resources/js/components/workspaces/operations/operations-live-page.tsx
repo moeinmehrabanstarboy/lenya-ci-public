@@ -1101,10 +1101,25 @@ export default function OperationsLivePage({
     const [storePriceListsLoaded, setStorePriceListsLoaded] = useState(false);
     const [selectedPosPriceList, setSelectedPosPriceList] = useState('');
     const [stocktakeLines, setStocktakeLines] = useState<StocktakeLine[]>([
-        { product_id: '', counted_quantity: '', note: '', lot_number: '', serial_numbers_text: '', expires_on: '' },
+        {
+            product_id: '',
+            counted_quantity: '',
+            note: '',
+            lot_number: '',
+            serial_numbers_text: '',
+            expires_on: '',
+        },
     ]);
-    const [manualReservationLines, setManualReservationLines] = useState<ManualReservationLine[]>([
-        { key: 0, product_id: '', quantity: '1', lot_number: '', serial_numbers_text: '' },
+    const [manualReservationLines, setManualReservationLines] = useState<
+        ManualReservationLine[]
+    >([
+        {
+            key: 0,
+            product_id: '',
+            quantity: '1',
+            lot_number: '',
+            serial_numbers_text: '',
+        },
     ]);
     const manualReservationLineKey = useRef(1);
     const [editingProductId, setEditingProductId] = useState<number | null>(
@@ -1222,7 +1237,14 @@ export default function OperationsLivePage({
                     ]);
                     setSelectedPosPriceList('');
                     setStocktakeLines([
-                        { product_id: '', counted_quantity: '', note: '', lot_number: '', serial_numbers_text: '', expires_on: '' },
+                        {
+                            product_id: '',
+                            counted_quantity: '',
+                            note: '',
+                            lot_number: '',
+                            serial_numbers_text: '',
+                            expires_on: '',
+                        },
                     ]);
                     setEditingProductId(null);
                     setEditingCategoryId(null);
@@ -1347,7 +1369,14 @@ export default function OperationsLivePage({
             if (!window.confirm(message)) return;
             send(path, build(), 'post', false, () => {
                 setStocktakeLines([
-                    { product_id: '', counted_quantity: '', note: '', lot_number: '', serial_numbers_text: '', expires_on: '' },
+                    {
+                        product_id: '',
+                        counted_quantity: '',
+                        note: '',
+                        lot_number: '',
+                        serial_numbers_text: '',
+                        expires_on: '',
+                    },
                 ]);
             });
         };
@@ -2561,11 +2590,15 @@ export default function OperationsLivePage({
                                     track_inventory:
                                         val('track_inventory', '1') === '1',
                                     tracking_mode:
-                                        val('track_inventory', '1') === '1' && val('type', 'product') === 'product'
+                                        val('track_inventory', '1') === '1' &&
+                                        val('type', 'product') === 'product'
                                             ? val('tracking_mode', 'none')
                                             : 'none',
                                     requires_expiry_date:
-                                        val('track_inventory', '1') === '1' && val('type', 'product') === 'product' && val('requires_expiry_date', '0') === '1',
+                                        val('track_inventory', '1') === '1' &&
+                                        val('type', 'product') === 'product' &&
+                                        val('requires_expiry_date', '0') ===
+                                            '1',
                                 };
                                 send(
                                     editingProductId
@@ -2643,29 +2676,49 @@ export default function OperationsLivePage({
                                     { value: '0', label: 'ندارد' },
                                 ]}
                             />
-                            {val('type', 'product') === 'product' && val('track_inventory', '1') === '1' && (
-                                <>
-                                    <SelectField
-                                        label="رهگیری موجودی"
-                                        value={val('tracking_mode', 'none')}
-                                        onChange={(v) => set('tracking_mode', v)}
-                                        options={[
-                                            { value: 'none', label: 'بدون رهگیری بچ/سریال' },
-                                            { value: 'lot', label: 'رهگیری بچ / محموله' },
-                                            { value: 'serial', label: 'رهگیری شماره‌سریال' },
-                                        ]}
-                                    />
-                                    <SelectField
-                                        label="الزام ثبت تاریخ انقضا"
-                                        value={val('requires_expiry_date', '0')}
-                                        onChange={(v) => set('requires_expiry_date', v)}
-                                        options={[
-                                            { value: '0', label: 'اختیاری' },
-                                            { value: '1', label: 'اجباری' },
-                                        ]}
-                                    />
-                                </>
-                            )}
+                            {val('type', 'product') === 'product' &&
+                                val('track_inventory', '1') === '1' && (
+                                    <>
+                                        <SelectField
+                                            label="رهگیری موجودی"
+                                            value={val('tracking_mode', 'none')}
+                                            onChange={(v) =>
+                                                set('tracking_mode', v)
+                                            }
+                                            options={[
+                                                {
+                                                    value: 'none',
+                                                    label: 'بدون رهگیری بچ/سریال',
+                                                },
+                                                {
+                                                    value: 'lot',
+                                                    label: 'رهگیری بچ / محموله',
+                                                },
+                                                {
+                                                    value: 'serial',
+                                                    label: 'رهگیری شماره‌سریال',
+                                                },
+                                            ]}
+                                        />
+                                        <SelectField
+                                            label="الزام ثبت تاریخ انقضا"
+                                            value={val(
+                                                'requires_expiry_date',
+                                                '0',
+                                            )}
+                                            onChange={(v) =>
+                                                set('requires_expiry_date', v)
+                                            }
+                                            options={[
+                                                {
+                                                    value: '0',
+                                                    label: 'اختیاری',
+                                                },
+                                                { value: '1', label: 'اجباری' },
+                                            ]}
+                                        />
+                                    </>
+                                )}
                             <label className="grid gap-1 text-sm md:col-span-2">
                                 <span>توضیحات</span>
                                 <textarea
@@ -2907,8 +2960,19 @@ export default function OperationsLivePage({
                                                                 ? '1'
                                                                 : '0',
                                                         );
-                                                        set('tracking_mode', String(row.tracking_mode ?? 'none'));
-                                                        set('requires_expiry_date', row.requires_expiry_date ? '1' : '0');
+                                                        set(
+                                                            'tracking_mode',
+                                                            String(
+                                                                row.tracking_mode ??
+                                                                    'none',
+                                                            ),
+                                                        );
+                                                        set(
+                                                            'requires_expiry_date',
+                                                            row.requires_expiry_date
+                                                                ? '1'
+                                                                : '0',
+                                                        );
                                                     }}
                                                 >
                                                     ویرایش
@@ -3121,11 +3185,18 @@ export default function OperationsLivePage({
                                     unit_cost: val('opening_unit_cost') || null,
                                     currency: val('valuation_currency') || null,
                                     reason: val('adjustment_reason'),
-                                    lot_number: val('adjustment_lot_number') || null,
-                                    serial_numbers: val('adjustment_serial_numbers')
-                                        ? val('adjustment_serial_numbers').split(/[\\n,;]+/).map((item) => item.trim()).filter(Boolean)
+                                    lot_number:
+                                        val('adjustment_lot_number') || null,
+                                    serial_numbers: val(
+                                        'adjustment_serial_numbers',
+                                    )
+                                        ? val('adjustment_serial_numbers')
+                                              .split(/[\\n,;]+/)
+                                              .map((item) => item.trim())
+                                              .filter(Boolean)
                                         : null,
-                                    expires_on: val('adjustment_expires_on') || null,
+                                    expires_on:
+                                        val('adjustment_expires_on') || null,
                                     idempotency_key: key(),
                                 }),
                                 'گردش موجودی ثبت شود؟ مقدار موجودی همان کالا و انبار تغییر خواهد کرد.',
@@ -3278,31 +3349,83 @@ export default function OperationsLivePage({
                                     />
                                 </>
                             )}
-                            {val('opening_valuation', '0') !== '1' && val('product_id') && (
-                                <>
-                                    {products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode === 'lot' && (
-                                        <Field
-                                            label={val('direction', 'in') === 'in' ? 'شماره بچ / محموله' : 'بچ خروج (اختیاری؛ خالی = انتخاب خودکار بر اساس تاریخ انقضا)'}
-                                            value={val('adjustment_lot_number')}
-                                            onChange={(v) => set('adjustment_lot_number', v)}
-                                            required={val('direction', 'in') === 'in'}
-                                        />
-                                    )}
-                                    {products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode === 'serial' && (
-                                        <Field
-                                            label="شماره‌سریال‌ها (برای ورود و خروج، دقیقاً یک شماره برای هر واحد)"
-                                            value={val('adjustment_serial_numbers')}
-                                            onChange={(v) => set('adjustment_serial_numbers', v)}
-                                            required
-                                        />
-                                    )}
-                                    {val('direction', 'in') === 'in'
-                                        && products.find((product) => Number(product.id) === Number(val('product_id')))?.requires_expiry_date
-                                        && products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode !== 'none' && (
-                                            <Field label="تاریخ انقضا" type="date" value={val('adjustment_expires_on')} onChange={(v) => set('adjustment_expires_on', v)} required />
+                            {val('opening_valuation', '0') !== '1' &&
+                                val('product_id') && (
+                                    <>
+                                        {products.find(
+                                            (product) =>
+                                                Number(product.id) ===
+                                                Number(val('product_id')),
+                                        )?.tracking_mode === 'lot' && (
+                                            <Field
+                                                label={
+                                                    val('direction', 'in') ===
+                                                    'in'
+                                                        ? 'شماره بچ / محموله'
+                                                        : 'بچ خروج (اختیاری؛ خالی = انتخاب خودکار بر اساس تاریخ انقضا)'
+                                                }
+                                                value={val(
+                                                    'adjustment_lot_number',
+                                                )}
+                                                onChange={(v) =>
+                                                    set(
+                                                        'adjustment_lot_number',
+                                                        v,
+                                                    )
+                                                }
+                                                required={
+                                                    val('direction', 'in') ===
+                                                    'in'
+                                                }
+                                            />
                                         )}
-                                </>
-                            )}
+                                        {products.find(
+                                            (product) =>
+                                                Number(product.id) ===
+                                                Number(val('product_id')),
+                                        )?.tracking_mode === 'serial' && (
+                                            <Field
+                                                label="شماره‌سریال‌ها (برای ورود و خروج، دقیقاً یک شماره برای هر واحد)"
+                                                value={val(
+                                                    'adjustment_serial_numbers',
+                                                )}
+                                                onChange={(v) =>
+                                                    set(
+                                                        'adjustment_serial_numbers',
+                                                        v,
+                                                    )
+                                                }
+                                                required
+                                            />
+                                        )}
+                                        {val('direction', 'in') === 'in' &&
+                                            products.find(
+                                                (product) =>
+                                                    Number(product.id) ===
+                                                    Number(val('product_id')),
+                                            )?.requires_expiry_date &&
+                                            products.find(
+                                                (product) =>
+                                                    Number(product.id) ===
+                                                    Number(val('product_id')),
+                                            )?.tracking_mode !== 'none' && (
+                                                <Field
+                                                    label="تاریخ انقضا"
+                                                    type="date"
+                                                    value={val(
+                                                        'adjustment_expires_on',
+                                                    )}
+                                                    onChange={(v) =>
+                                                        set(
+                                                            'adjustment_expires_on',
+                                                            v,
+                                                        )
+                                                    }
+                                                    required
+                                                />
+                                            )}
+                                    </>
+                                )}
                             <Field
                                 label="دلیل تعدیل"
                                 value={val('adjustment_reason')}
@@ -3443,8 +3566,14 @@ export default function OperationsLivePage({
                         <>
                             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
                                 <div>
-                                    <p className="font-semibold">موجودی‌برداری مرحله‌ای و کور</p>
-                                    <p className="mt-1 text-xs text-muted-foreground">چند دور شمارش مستقل، پنهان‌بودن مانده سیستم و تأیید مدیر پیش از هر تعدیل موجودی.</p>
+                                    <p className="font-semibold">
+                                        موجودی‌برداری مرحله‌ای و کور
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        چند دور شمارش مستقل، پنهان‌بودن مانده
+                                        سیستم و تأیید مدیر پیش از هر تعدیل
+                                        موجودی.
+                                    </p>
                                 </div>
                                 <Link
                                     href={base + '/inventory/stocktakes/staged'}
@@ -3496,12 +3625,20 @@ export default function OperationsLivePage({
                                             unit_id: line.unit_id
                                                 ? Number(line.unit_id)
                                                 : null,
-                                            counted_quantity: line.counted_quantity,
+                                            counted_quantity:
+                                                line.counted_quantity,
                                             note: line.note || null,
-                                            lot_number: line.lot_number.trim() || null,
-                                            serial_numbers: line.serial_numbers_text.trim()
-                                                ? line.serial_numbers_text.split(/[\\n,;]+/).map((value) => value.trim()).filter(Boolean)
-                                                : [],
+                                            lot_number:
+                                                line.lot_number.trim() || null,
+                                            serial_numbers:
+                                                line.serial_numbers_text.trim()
+                                                    ? line.serial_numbers_text
+                                                          .split(/[\\n,;]+/)
+                                                          .map((value) =>
+                                                              value.trim(),
+                                                          )
+                                                          .filter(Boolean)
+                                                    : [],
                                             expires_on: line.expires_on || null,
                                         })),
                                     }),
@@ -3548,11 +3685,21 @@ export default function OperationsLivePage({
                                                 String(product.id),
                                             ),
                                     );
-                                    const selectedProduct = products.find((product) => String(product.id) === line.product_id);
-                                    const trackingMode = selectedProduct?.tracking_mode ?? 'none';
-                                    const requiresExpiryDate = selectedProduct?.requires_expiry_date === true
-                                        || selectedProduct?.requires_expiry_date === 1
-                                        || selectedProduct?.requires_expiry_date === '1';
+                                    const selectedProduct = products.find(
+                                        (product) =>
+                                            String(product.id) ===
+                                            line.product_id,
+                                    );
+                                    const trackingMode =
+                                        selectedProduct?.tracking_mode ??
+                                        'none';
+                                    const requiresExpiryDate =
+                                        selectedProduct?.requires_expiry_date ===
+                                            true ||
+                                        selectedProduct?.requires_expiry_date ===
+                                            1 ||
+                                        selectedProduct?.requires_expiry_date ===
+                                            '1';
                                     return (
                                         <div
                                             key={index}
@@ -3673,33 +3820,103 @@ export default function OperationsLivePage({
                                                     )
                                                 }
                                             />
-                                            {(trackingMode === 'lot' || trackingMode === 'serial' || requiresExpiryDate) && (
+                                            {(trackingMode === 'lot' ||
+                                                trackingMode === 'serial' ||
+                                                requiresExpiryDate) && (
                                                 <div className="grid gap-2 rounded-lg bg-muted/30 p-3 md:col-span-5 md:grid-cols-3">
                                                     {trackingMode === 'lot' && (
                                                         <Field
                                                             label="شماره بچ (افزایش الزامی؛ کاهش برای انتخاب بچ)"
-                                                            value={line.lot_number}
-                                                            onChange={(value) => setStocktakeLines((old) => old.map((item, itemIndex) => itemIndex === index ? { ...item, lot_number: value } : item))}
+                                                            value={
+                                                                line.lot_number
+                                                            }
+                                                            onChange={(value) =>
+                                                                setStocktakeLines(
+                                                                    (old) =>
+                                                                        old.map(
+                                                                            (
+                                                                                item,
+                                                                                itemIndex,
+                                                                            ) =>
+                                                                                itemIndex ===
+                                                                                index
+                                                                                    ? {
+                                                                                          ...item,
+                                                                                          lot_number:
+                                                                                              value,
+                                                                                      }
+                                                                                    : item,
+                                                                        ),
+                                                                )
+                                                            }
                                                             placeholder="خالی = تخصیص FEFO هنگام کاهش"
                                                         />
                                                     )}
-                                                    {trackingMode === 'serial' && (
+                                                    {trackingMode ===
+                                                        'serial' && (
                                                         <div className="space-y-1.5 md:col-span-2">
                                                             <Field
                                                                 label="شماره‌سریال دقیق اقلام اضافه یا کسرشده"
-                                                                value={line.serial_numbers_text}
-                                                                onChange={(value) => setStocktakeLines((old) => old.map((item, itemIndex) => itemIndex === index ? { ...item, serial_numbers_text: value } : item))}
+                                                                value={
+                                                                    line.serial_numbers_text
+                                                                }
+                                                                onChange={(
+                                                                    value,
+                                                                ) =>
+                                                                    setStocktakeLines(
+                                                                        (old) =>
+                                                                            old.map(
+                                                                                (
+                                                                                    item,
+                                                                                    itemIndex,
+                                                                                ) =>
+                                                                                    itemIndex ===
+                                                                                    index
+                                                                                        ? {
+                                                                                              ...item,
+                                                                                              serial_numbers_text:
+                                                                                                  value,
+                                                                                          }
+                                                                                        : item,
+                                                                            ),
+                                                                    )
+                                                                }
                                                                 placeholder="هر شماره در یک خط یا با کاما جدا شود"
                                                             />
-                                                            <p className="text-xs text-muted-foreground">تعداد شماره‌ها باید برابر قدرمطلق اختلاف شمارش باشد.</p>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                تعداد شماره‌ها
+                                                                باید برابر
+                                                                قدرمطلق اختلاف
+                                                                شمارش باشد.
+                                                            </p>
                                                         </div>
                                                     )}
                                                     {requiresExpiryDate && (
                                                         <Field
                                                             label="تاریخ انقضا (برای افزایش موجودی)"
                                                             type="date"
-                                                            value={line.expires_on}
-                                                            onChange={(value) => setStocktakeLines((old) => old.map((item, itemIndex) => itemIndex === index ? { ...item, expires_on: value } : item))}
+                                                            value={
+                                                                line.expires_on
+                                                            }
+                                                            onChange={(value) =>
+                                                                setStocktakeLines(
+                                                                    (old) =>
+                                                                        old.map(
+                                                                            (
+                                                                                item,
+                                                                                itemIndex,
+                                                                            ) =>
+                                                                                itemIndex ===
+                                                                                index
+                                                                                    ? {
+                                                                                          ...item,
+                                                                                          expires_on:
+                                                                                              value,
+                                                                                      }
+                                                                                    : item,
+                                                                        ),
+                                                                )
+                                                            }
                                                         />
                                                     )}
                                                 </div>
@@ -3850,14 +4067,15 @@ export default function OperationsLivePage({
                             <form
                                 onSubmit={(event) => {
                                     event.preventDefault();
-                                    const policy = inventoryReorderPolicies.find(
-                                        (row) =>
-                                            Number(row.id) ===
-                                            editingInventoryReorderPolicyId,
-                                    );
+                                    const policy =
+                                        inventoryReorderPolicies.find(
+                                            (row) =>
+                                                Number(row.id) ===
+                                                editingInventoryReorderPolicyId,
+                                        );
                                     const editing =
-                                        editingInventoryReorderPolicyId !== null &&
-                                        policy;
+                                        editingInventoryReorderPolicyId !==
+                                            null && policy;
                                     const data: OperationPayload = {
                                         minimum_quantity: val(
                                             'reorder_minimum_quantity',
@@ -3882,7 +4100,9 @@ export default function OperationsLivePage({
                                               }
                                             : {
                                                   warehouse_id: Number(
-                                                      val('reorder_warehouse_id'),
+                                                      val(
+                                                          'reorder_warehouse_id',
+                                                      ),
                                                   ),
                                                   product_id: Number(
                                                       val('reorder_product_id'),
@@ -3939,8 +4159,10 @@ export default function OperationsLivePage({
                                         products
                                             .filter(
                                                 (product) =>
-                                                    product.status === 'active' &&
-                                                    product.type === 'product' &&
+                                                    product.status ===
+                                                        'active' &&
+                                                    product.type ===
+                                                        'product' &&
                                                     product.track_inventory ===
                                                         true,
                                             )
@@ -4029,10 +4251,7 @@ export default function OperationsLivePage({
                                                     'reorder_target_quantity',
                                                     '',
                                                 );
-                                                set(
-                                                    'reorder_status',
-                                                    'active',
-                                                );
+                                                set('reorder_status', 'active');
                                             }}
                                         >
                                             انصراف
@@ -4096,7 +4315,9 @@ export default function OperationsLivePage({
                                                     );
                                                     set(
                                                         'reorder_warehouse_id',
-                                                        String(row.warehouse_id),
+                                                        String(
+                                                            row.warehouse_id,
+                                                        ),
                                                     );
                                                     set(
                                                         'reorder_product_id',
@@ -4116,7 +4337,9 @@ export default function OperationsLivePage({
                                                     );
                                                     set(
                                                         'reorder_status',
-                                                        scalarString(row.status),
+                                                        scalarString(
+                                                            row.status,
+                                                        ),
                                                     );
                                                 }}
                                             >
@@ -4143,32 +4366,85 @@ export default function OperationsLivePage({
                                     {
                                         key: 'tracking_mode',
                                         label: 'روش',
-                                        render: (row) => row.tracking_mode === 'serial' ? 'سریال' : 'بچ',
+                                        render: (row) =>
+                                            row.tracking_mode === 'serial'
+                                                ? 'سریال'
+                                                : 'بچ',
                                     },
                                     { key: 'lot_number', label: 'شماره بچ' },
-                                    { key: 'serial_number', label: 'شماره سریال' },
-                                    { key: 'remaining_quantity', label: 'مانده فیزیکی' },
-                                    { key: 'reserved_quantity', label: 'رزروشده' },
-                                    { key: 'available_quantity', label: 'موجودی آزاد' },
+                                    {
+                                        key: 'serial_number',
+                                        label: 'شماره سریال',
+                                    },
+                                    {
+                                        key: 'remaining_quantity',
+                                        label: 'مانده فیزیکی',
+                                    },
+                                    {
+                                        key: 'reserved_quantity',
+                                        label: 'رزروشده',
+                                    },
+                                    {
+                                        key: 'available_quantity',
+                                        label: 'موجودی آزاد',
+                                    },
                                     {
                                         key: 'unit_symbol',
                                         label: 'واحد',
-                                        render: (row) => display(row.unit_symbol || row.unit_name || 'واحد پایه'),
+                                        render: (row) =>
+                                            display(
+                                                row.unit_symbol ||
+                                                    row.unit_name ||
+                                                    'واحد پایه',
+                                            ),
                                     },
                                     {
                                         key: 'expires_on',
                                         label: 'انقضا',
                                         render: (row) => {
-                                            const labels: Record<string, string> = {
+                                            const labels: Record<
+                                                string,
+                                                string
+                                            > = {
                                                 no_expiry: 'بدون تاریخ',
                                                 expired: 'منقضی',
                                                 expiring: 'نزدیک انقضا',
                                                 valid: 'معتبر',
                                             };
                                             return (
-                                                <span className={row.expiry_status === 'expired' ? 'text-destructive font-semibold' : row.expiry_status === 'expiring' ? 'text-amber-600 font-semibold' : 'text-muted-foreground'}>
-                                                    {row.expires_on ? display(row.expires_on) : labels[String(row.expiry_status)] ?? '—'}
-                                                    {row.expires_on && labels[String(row.expiry_status)] ? ' · ' + labels[String(row.expiry_status)] : ''}
+                                                <span
+                                                    className={
+                                                        row.expiry_status ===
+                                                        'expired'
+                                                            ? 'font-semibold text-destructive'
+                                                            : row.expiry_status ===
+                                                                'expiring'
+                                                              ? 'font-semibold text-amber-600'
+                                                              : 'text-muted-foreground'
+                                                    }
+                                                >
+                                                    {row.expires_on
+                                                        ? display(
+                                                              row.expires_on,
+                                                          )
+                                                        : (labels[
+                                                              String(
+                                                                  row.expiry_status,
+                                                              )
+                                                          ] ?? '—')}
+                                                    {row.expires_on &&
+                                                    labels[
+                                                        String(
+                                                            row.expiry_status,
+                                                        )
+                                                    ]
+                                                        ? ' · ' +
+                                                          labels[
+                                                              String(
+                                                                  row.expiry_status,
+                                                              )
+                                                          ]
+                                                        : ''}
                                                 </span>
                                             );
                                         },
@@ -4191,29 +4467,49 @@ export default function OperationsLivePage({
                                     { key: 'product_name', label: 'کالا' },
                                     { key: 'sku', label: 'کد کالا' },
                                     { key: 'lot_number', label: 'شماره بچ' },
-                                    { key: 'serial_number', label: 'شماره سریال' },
+                                    {
+                                        key: 'serial_number',
+                                        label: 'شماره سریال',
+                                    },
                                     {
                                         key: 'event_type',
                                         label: 'رویداد',
                                         render: (row) => {
-                                            const labels: Record<string, string> = {
+                                            const labels: Record<
+                                                string,
+                                                string
+                                            > = {
                                                 receipt: 'ورود',
                                                 sale_out: 'خروج فروش',
                                                 adjustment_out: 'خروج تعدیل',
                                                 transfer_out: 'انتقال خروجی',
                                                 transfer_in: 'انتقال ورودی',
                                                 sale_return_in: 'برگشت فروش',
-                                                purchase_return_out: 'برگشت خرید',
-                                                manufacturing_issue: 'مصرف تولید',
-                                                manufacturing_return: 'برگشت تولید',
-                                                restaurant_issue: 'مصرف دستور غذا',
+                                                purchase_return_out:
+                                                    'برگشت خرید',
+                                                manufacturing_issue:
+                                                    'مصرف تولید',
+                                                manufacturing_return:
+                                                    'برگشت تولید',
+                                                restaurant_issue:
+                                                    'مصرف دستور غذا',
                                             };
-                                            return labels[String(row.event_type)] ?? display(row.event_type);
+                                            return (
+                                                labels[
+                                                    String(row.event_type)
+                                                ] ?? display(row.event_type)
+                                            );
                                         },
                                     },
                                     { key: 'quantity', label: 'مقدار' },
-                                    { key: 'from_warehouse_name', label: 'از انبار' },
-                                    { key: 'to_warehouse_name', label: 'به انبار' },
+                                    {
+                                        key: 'from_warehouse_name',
+                                        label: 'از انبار',
+                                    },
+                                    {
+                                        key: 'to_warehouse_name',
+                                        label: 'به انبار',
+                                    },
                                     { key: 'actor_name', label: 'ثبت‌کننده' },
                                 ]}
                             />
@@ -4228,39 +4524,92 @@ export default function OperationsLivePage({
                                 onSubmit={submitConfirmed(
                                     '/inventory/reservations',
                                     () => ({
-                                        warehouse_id: Number(val('manual_reservation_warehouse_id')),
-                                        reference: val('manual_reservation_reference') || null,
-                                        reason: val('manual_reservation_reason'),
-                                        items: manualReservationLines.map((line) => {
-                                            const trackingMode = String(
-                                                products.find((product) => Number(product.id) === Number(line.product_id))?.tracking_mode ?? 'none',
-                                            );
+                                        warehouse_id: Number(
+                                            val(
+                                                'manual_reservation_warehouse_id',
+                                            ),
+                                        ),
+                                        reference:
+                                            val(
+                                                'manual_reservation_reference',
+                                            ) || null,
+                                        reason: val(
+                                            'manual_reservation_reason',
+                                        ),
+                                        items: manualReservationLines.map(
+                                            (line) => {
+                                                const trackingMode = String(
+                                                    products.find(
+                                                        (product) =>
+                                                            Number(
+                                                                product.id,
+                                                            ) ===
+                                                            Number(
+                                                                line.product_id,
+                                                            ),
+                                                    )?.tracking_mode ?? 'none',
+                                                );
 
-                                            return {
-                                                product_id: Number(line.product_id),
-                                                quantity: line.quantity,
-                                                ...(trackingMode === 'lot' && line.lot_number.trim() !== ''
-                                                    ? { lot_number: line.lot_number.trim() }
-                                                    : {}),
-                                                ...(trackingMode === 'serial'
-                                                    ? {
-                                                          serial_numbers: line.serial_numbers_text
-                                                              .split(/[,\r\n;]+/)
-                                                              .map((serial) => serial.trim())
-                                                              .filter((serial) => serial !== ''),
-                                                      }
-                                                    : {}),
-                                            };
-                                        }),
+                                                return {
+                                                    product_id: Number(
+                                                        line.product_id,
+                                                    ),
+                                                    quantity: line.quantity,
+                                                    ...(trackingMode ===
+                                                        'lot' &&
+                                                    line.lot_number.trim() !==
+                                                        ''
+                                                        ? {
+                                                              lot_number:
+                                                                  line.lot_number.trim(),
+                                                          }
+                                                        : {}),
+                                                    ...(trackingMode ===
+                                                    'serial'
+                                                        ? {
+                                                              serial_numbers:
+                                                                  line.serial_numbers_text
+                                                                      .split(
+                                                                          /[,\r\n;]+/,
+                                                                      )
+                                                                      .map(
+                                                                          (
+                                                                              serial,
+                                                                          ) =>
+                                                                              serial.trim(),
+                                                                      )
+                                                                      .filter(
+                                                                          (
+                                                                              serial,
+                                                                          ) =>
+                                                                              serial !==
+                                                                              '',
+                                                                      ),
+                                                          }
+                                                        : {}),
+                                                };
+                                            },
+                                        ),
                                         idempotency_key: key(),
                                     }),
                                     'اقلام انتخاب‌شده از موجودی آزاد انبار رزرو شوند؟',
                                     () => {
-                                        setManualReservationLines([{ key: 0, product_id: '', quantity: '1', lot_number: '', serial_numbers_text: '' }]);
+                                        setManualReservationLines([
+                                            {
+                                                key: 0,
+                                                product_id: '',
+                                                quantity: '1',
+                                                lot_number: '',
+                                                serial_numbers_text: '',
+                                            },
+                                        ]);
                                         manualReservationLineKey.current = 1;
                                         set('manual_reservation_reference', '');
                                         set('manual_reservation_reason', '');
-                                        set('manual_reservation_warehouse_id', '');
+                                        set(
+                                            'manual_reservation_warehouse_id',
+                                            '',
+                                        );
                                     },
                                 )}
                                 className="space-y-3"
@@ -4268,36 +4617,69 @@ export default function OperationsLivePage({
                                 <div className="grid gap-3 md:grid-cols-3">
                                     <SelectField
                                         label="انبار"
-                                        value={val('manual_reservation_warehouse_id')}
-                                        onChange={(value) => set('manual_reservation_warehouse_id', value)}
-                                        options={optionRows(inventoryWriteWarehouses)}
+                                        value={val(
+                                            'manual_reservation_warehouse_id',
+                                        )}
+                                        onChange={(value) =>
+                                            set(
+                                                'manual_reservation_warehouse_id',
+                                                value,
+                                            )
+                                        }
+                                        options={optionRows(
+                                            inventoryWriteWarehouses,
+                                        )}
                                         required
                                     />
                                     <Field
                                         label="مرجع (اختیاری)"
-                                        value={val('manual_reservation_reference')}
-                                        onChange={(value) => set('manual_reservation_reference', value)}
+                                        value={val(
+                                            'manual_reservation_reference',
+                                        )}
+                                        onChange={(value) =>
+                                            set(
+                                                'manual_reservation_reference',
+                                                value,
+                                            )
+                                        }
                                     />
                                     <Field
                                         label="علت رزرو"
                                         value={val('manual_reservation_reason')}
-                                        onChange={(value) => set('manual_reservation_reason', value)}
+                                        onChange={(value) =>
+                                            set(
+                                                'manual_reservation_reason',
+                                                value,
+                                            )
+                                        }
                                         required
                                     />
                                 </div>
                                 {manualReservationLines.map((line, index) => {
-                                    const selectedProductIds = manualReservationLines
-                                        .filter((other) => other.key !== line.key)
-                                        .map((other) => other.product_id);
-                                    const eligibleProducts = products.filter((product) =>
-                                        product.status === 'active'
-                                        && product.track_inventory
-                                        && !selectedProductIds.includes(String(product.id))
+                                    const selectedProductIds =
+                                        manualReservationLines
+                                            .filter(
+                                                (other) =>
+                                                    other.key !== line.key,
+                                            )
+                                            .map((other) => other.product_id);
+                                    const eligibleProducts = products.filter(
+                                        (product) =>
+                                            product.status === 'active' &&
+                                            product.track_inventory &&
+                                            !selectedProductIds.includes(
+                                                String(product.id),
+                                            ),
                                     );
                                     const selectedProduct = products.find(
-                                        (product) => Number(product.id) === Number(line.product_id),
+                                        (product) =>
+                                            Number(product.id) ===
+                                            Number(line.product_id),
                                     );
-                                    const trackingMode = String(selectedProduct?.tracking_mode ?? 'none');
+                                    const trackingMode = String(
+                                        selectedProduct?.tracking_mode ??
+                                            'none',
+                                    );
 
                                     return (
                                         <div
@@ -4307,12 +4689,28 @@ export default function OperationsLivePage({
                                             <SelectField
                                                 label={`کالا ${index + 1}`}
                                                 value={line.product_id}
-                                                onChange={(value) => setManualReservationLines((old) =>
-                                                    old.map((item) => item.key === line.key
-                                                        ? { ...item, product_id: value, lot_number: '', serial_numbers_text: '' }
-                                                        : item)
+                                                onChange={(value) =>
+                                                    setManualReservationLines(
+                                                        (old) =>
+                                                            old.map((item) =>
+                                                                item.key ===
+                                                                line.key
+                                                                    ? {
+                                                                          ...item,
+                                                                          product_id:
+                                                                              value,
+                                                                          lot_number:
+                                                                              '',
+                                                                          serial_numbers_text:
+                                                                              '',
+                                                                      }
+                                                                    : item,
+                                                            ),
+                                                    )
+                                                }
+                                                options={optionRows(
+                                                    eligibleProducts,
                                                 )}
-                                                options={optionRows(eligibleProducts)}
                                                 required
                                             />
                                             <Field
@@ -4321,9 +4719,21 @@ export default function OperationsLivePage({
                                                 min={0.0001}
                                                 step={0.0001}
                                                 value={line.quantity}
-                                                onChange={(value) => setManualReservationLines((old) =>
-                                                    old.map((item) => item.key === line.key ? { ...item, quantity: value } : item)
-                                                )}
+                                                onChange={(value) =>
+                                                    setManualReservationLines(
+                                                        (old) =>
+                                                            old.map((item) =>
+                                                                item.key ===
+                                                                line.key
+                                                                    ? {
+                                                                          ...item,
+                                                                          quantity:
+                                                                              value,
+                                                                      }
+                                                                    : item,
+                                                            ),
+                                                    )
+                                                }
                                                 required
                                             />
                                             {trackingMode === 'lot' ? (
@@ -4331,30 +4741,68 @@ export default function OperationsLivePage({
                                                     label="شماره بچ/لات (اختیاری)"
                                                     value={line.lot_number}
                                                     placeholder="در صورت خالی بودن، FEFO اعمال می‌شود"
-                                                    onChange={(value) => setManualReservationLines((old) =>
-                                                        old.map((item) => item.key === line.key ? { ...item, lot_number: value } : item)
-                                                    )}
+                                                    onChange={(value) =>
+                                                        setManualReservationLines(
+                                                            (old) =>
+                                                                old.map(
+                                                                    (item) =>
+                                                                        item.key ===
+                                                                        line.key
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  lot_number:
+                                                                                      value,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                        )
+                                                    }
                                                 />
                                             ) : null}
                                             {trackingMode === 'serial' ? (
                                                 <Field
                                                     label="شماره‌سریال‌ها"
-                                                    value={line.serial_numbers_text}
+                                                    value={
+                                                        line.serial_numbers_text
+                                                    }
                                                     placeholder="SERIAL-001, SERIAL-002"
                                                     required
-                                                    onChange={(value) => setManualReservationLines((old) =>
-                                                        old.map((item) => item.key === line.key ? { ...item, serial_numbers_text: value } : item)
-                                                    )}
+                                                    onChange={(value) =>
+                                                        setManualReservationLines(
+                                                            (old) =>
+                                                                old.map(
+                                                                    (item) =>
+                                                                        item.key ===
+                                                                        line.key
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  serial_numbers_text:
+                                                                                      value,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                        )
+                                                    }
                                                 />
                                             ) : null}
                                             <div className="flex items-end">
                                                 <Button
                                                     type="button"
                                                     variant="outline"
-                                                    disabled={manualReservationLines.length === 1 || processing}
-                                                    onClick={() => setManualReservationLines((old) =>
-                                                        old.filter((item) => item.key !== line.key)
-                                                    )}
+                                                    disabled={
+                                                        manualReservationLines.length ===
+                                                            1 || processing
+                                                    }
+                                                    onClick={() =>
+                                                        setManualReservationLines(
+                                                            (old) =>
+                                                                old.filter(
+                                                                    (item) =>
+                                                                        item.key !==
+                                                                        line.key,
+                                                                ),
+                                                        )
+                                                    }
                                                 >
                                                     حذف قلم
                                                 </Button>
@@ -4366,20 +4814,38 @@ export default function OperationsLivePage({
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        disabled={manualReservationLines.length >= 100 || processing}
-                                        onClick={() => setManualReservationLines((old) => [
-                                            ...old,
-                                            { key: manualReservationLineKey.current++, product_id: '', quantity: '1', lot_number: '', serial_numbers_text: '' },
-                                        ])}
+                                        disabled={
+                                            manualReservationLines.length >=
+                                                100 || processing
+                                        }
+                                        onClick={() =>
+                                            setManualReservationLines((old) => [
+                                                ...old,
+                                                {
+                                                    key: manualReservationLineKey.current++,
+                                                    product_id: '',
+                                                    quantity: '1',
+                                                    lot_number: '',
+                                                    serial_numbers_text: '',
+                                                },
+                                            ])
+                                        }
                                     >
                                         افزودن قلم
                                     </Button>
-                                    <Button disabled={!canManageInventory || processing}>
+                                    <Button
+                                        disabled={
+                                            !canManageInventory || processing
+                                        }
+                                    >
                                         ثبت رزرو
                                     </Button>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                    حداکثر ۱۰۰ قلم در هر درخواست. برای کالای بچ‌محور می‌توانید بچ مشخص کنید یا تخصیص FEFO را به سیستم بسپارید؛ برای کالای سریالی باید به تعداد واحدها، شماره‌سریال یکتا وارد شود.
+                                    حداکثر ۱۰۰ قلم در هر درخواست. برای کالای
+                                    بچ‌محور می‌توانید بچ مشخص کنید یا تخصیص FEFO
+                                    را به سیستم بسپارید؛ برای کالای سریالی باید
+                                    به تعداد واحدها، شماره‌سریال یکتا وارد شود.
                                 </p>
                             </form>
                             <DataTable
@@ -4395,48 +4861,80 @@ export default function OperationsLivePage({
                                     {
                                         key: 'traceability_summary',
                                         label: 'شناسه رهگیری',
-                                        render: (row) => String(row.traceability_summary ?? 'بدون رهگیری'),
+                                        render: (row) =>
+                                            String(
+                                                row.traceability_summary ??
+                                                    'بدون رهگیری',
+                                            ),
                                     },
                                     {
                                         key: 'status',
                                         label: 'وضعیت',
-                                        render: (row) => row.status === 'reserved'
-                                            ? 'رزرو فعال'
-                                            : row.status === 'consumed' ? 'مصرف‌شده' : 'آزادشده',
+                                        render: (row) =>
+                                            row.status === 'reserved'
+                                                ? 'رزرو فعال'
+                                                : row.status === 'consumed'
+                                                  ? 'مصرف‌شده'
+                                                  : 'آزادشده',
                                     },
                                     { key: 'reason', label: 'علت' },
                                     {
                                         key: 'actions',
                                         label: 'عملیات',
-                                        render: (row) => row.status === 'reserved' ? (
-                                            <div className="flex flex-wrap gap-2">
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={!canManageInventory || processing}
-                                                    onClick={() => confirmAndSend(
-                                                        'رزرو آزاد شود و مقدار آن دوباره به موجودی آزاد برگردد؟',
-                                                        '/inventory/reservations/' + row.id + '/release',
-                                                        { idempotency_key: key() },
-                                                    )}
-                                                >
-                                                    آزادسازی
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    disabled={!canManageInventory || processing}
-                                                    onClick={() => confirmAndSend(
-                                                        'رزرو مصرف شود؟ یک خروج در دفتر گردش موجودی ثبت خواهد شد.',
-                                                        '/inventory/reservations/' + row.id + '/consume',
-                                                        { idempotency_key: key() },
-                                                    )}
-                                                >
-                                                    مصرف رزرو
-                                                </Button>
-                                            </div>
-                                        ) : <span className="text-xs text-muted-foreground">—</span>,
+                                        render: (row) =>
+                                            row.status === 'reserved' ? (
+                                                <div className="flex flex-wrap gap-2">
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            !canManageInventory ||
+                                                            processing
+                                                        }
+                                                        onClick={() =>
+                                                            confirmAndSend(
+                                                                'رزرو آزاد شود و مقدار آن دوباره به موجودی آزاد برگردد؟',
+                                                                '/inventory/reservations/' +
+                                                                    row.id +
+                                                                    '/release',
+                                                                {
+                                                                    idempotency_key:
+                                                                        key(),
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        آزادسازی
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        disabled={
+                                                            !canManageInventory ||
+                                                            processing
+                                                        }
+                                                        onClick={() =>
+                                                            confirmAndSend(
+                                                                'رزرو مصرف شود؟ یک خروج در دفتر گردش موجودی ثبت خواهد شد.',
+                                                                '/inventory/reservations/' +
+                                                                    row.id +
+                                                                    '/consume',
+                                                                {
+                                                                    idempotency_key:
+                                                                        key(),
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        مصرف رزرو
+                                                    </Button>
+                                                </div>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">
+                                                    —
+                                                </span>
+                                            ),
                                     },
                                 ]}
                             />
@@ -5129,23 +5627,64 @@ export default function OperationsLivePage({
                                                                             </div>
                                                                         ) : null}
                                                                         {(() => {
-                                                                            const product = products.find((candidate) => Number(candidate.id) === Number(line.product_id));
-                                                                            const mode = product?.tracking_mode ?? 'none';
-                                                                            return mode === 'lot' || mode === 'serial' || product?.requires_expiry_date ? (
+                                                                            const product =
+                                                                                products.find(
+                                                                                    (
+                                                                                        candidate,
+                                                                                    ) =>
+                                                                                        Number(
+                                                                                            candidate.id,
+                                                                                        ) ===
+                                                                                        Number(
+                                                                                            line.product_id,
+                                                                                        ),
+                                                                                );
+                                                                            const mode =
+                                                                                product?.tracking_mode ??
+                                                                                'none';
+                                                                            return mode ===
+                                                                                'lot' ||
+                                                                                mode ===
+                                                                                    'serial' ||
+                                                                                product?.requires_expiry_date ? (
                                                                                 <div className="grid gap-2 sm:grid-cols-2">
-                                                                                    {mode === 'lot' && (
+                                                                                    {mode ===
+                                                                                        'lot' && (
                                                                                         <Field
                                                                                             label="شماره بچ / محموله"
-                                                                                            value={val(prefix + '_lot_number')}
-                                                                                            onChange={(v) => set(prefix + '_lot_number', v)}
+                                                                                            value={val(
+                                                                                                prefix +
+                                                                                                    '_lot_number',
+                                                                                            )}
+                                                                                            onChange={(
+                                                                                                v,
+                                                                                            ) =>
+                                                                                                set(
+                                                                                                    prefix +
+                                                                                                        '_lot_number',
+                                                                                                    v,
+                                                                                                )
+                                                                                            }
                                                                                             required
                                                                                         />
                                                                                     )}
-                                                                                    {mode === 'serial' && (
+                                                                                    {mode ===
+                                                                                        'serial' && (
                                                                                         <Field
                                                                                             label="شماره‌سریال‌ها (هر مورد در یک خط یا با ویرگول)"
-                                                                                            value={val(prefix + '_serial_numbers')}
-                                                                                            onChange={(v) => set(prefix + '_serial_numbers', v)}
+                                                                                            value={val(
+                                                                                                prefix +
+                                                                                                    '_serial_numbers',
+                                                                                            )}
+                                                                                            onChange={(
+                                                                                                v,
+                                                                                            ) =>
+                                                                                                set(
+                                                                                                    prefix +
+                                                                                                        '_serial_numbers',
+                                                                                                    v,
+                                                                                                )
+                                                                                            }
                                                                                             required
                                                                                         />
                                                                                     )}
@@ -5153,8 +5692,19 @@ export default function OperationsLivePage({
                                                                                         <Field
                                                                                             label="تاریخ انقضا"
                                                                                             type="date"
-                                                                                            value={val(prefix + '_expires_on')}
-                                                                                            onChange={(v) => set(prefix + '_expires_on', v)}
+                                                                                            value={val(
+                                                                                                prefix +
+                                                                                                    '_expires_on',
+                                                                                            )}
+                                                                                            onChange={(
+                                                                                                v,
+                                                                                            ) =>
+                                                                                                set(
+                                                                                                    prefix +
+                                                                                                        '_expires_on',
+                                                                                                    v,
+                                                                                                )
+                                                                                            }
                                                                                             required
                                                                                         />
                                                                                     )}
@@ -5247,14 +5797,71 @@ export default function OperationsLivePage({
                                                                                                           '_quantity',
                                                                                                       remaining,
                                                                                                   ),
-                                                                                        ...(products.find((product) => Number(product.id) === Number(line.product_id))?.tracking_mode === 'lot'
-                                                                                            ? { lot_number: val(prefix + '_lot_number') }
+                                                                                        ...(products.find(
+                                                                                            (
+                                                                                                product,
+                                                                                            ) =>
+                                                                                                Number(
+                                                                                                    product.id,
+                                                                                                ) ===
+                                                                                                Number(
+                                                                                                    line.product_id,
+                                                                                                ),
+                                                                                        )
+                                                                                            ?.tracking_mode ===
+                                                                                        'lot'
+                                                                                            ? {
+                                                                                                  lot_number:
+                                                                                                      val(
+                                                                                                          prefix +
+                                                                                                              '_lot_number',
+                                                                                                      ),
+                                                                                              }
                                                                                             : {}),
-                                                                                        ...(products.find((product) => Number(product.id) === Number(line.product_id))?.tracking_mode === 'serial'
-                                                                                            ? { serial_numbers: val(prefix + '_serial_numbers').split(/[\\n,;]+/).map((item) => item.trim()).filter(Boolean) }
+                                                                                        ...(products.find(
+                                                                                            (
+                                                                                                product,
+                                                                                            ) =>
+                                                                                                Number(
+                                                                                                    product.id,
+                                                                                                ) ===
+                                                                                                Number(
+                                                                                                    line.product_id,
+                                                                                                ),
+                                                                                        )
+                                                                                            ?.tracking_mode ===
+                                                                                        'serial'
+                                                                                            ? {
+                                                                                                  serial_numbers:
+                                                                                                      val(
+                                                                                                          prefix +
+                                                                                                              '_serial_numbers',
+                                                                                                      )
+                                                                                                          .split(
+                                                                                                              /[\\n,;]+/,
+                                                                                                          )
+                                                                                                          .map(
+                                                                                                              (
+                                                                                                                  item,
+                                                                                                              ) =>
+                                                                                                                  item.trim(),
+                                                                                                          )
+                                                                                                          .filter(
+                                                                                                              Boolean,
+                                                                                                          ),
+                                                                                              }
                                                                                             : {}),
-                                                                                        ...(val(prefix + '_expires_on')
-                                                                                            ? { expires_on: val(prefix + '_expires_on') }
+                                                                                        ...(val(
+                                                                                            prefix +
+                                                                                                '_expires_on',
+                                                                                        )
+                                                                                            ? {
+                                                                                                  expires_on:
+                                                                                                      val(
+                                                                                                          prefix +
+                                                                                                              '_expires_on',
+                                                                                                      ),
+                                                                                              }
                                                                                             : {}),
                                                                                         ...(method
                                                                                             ? {
