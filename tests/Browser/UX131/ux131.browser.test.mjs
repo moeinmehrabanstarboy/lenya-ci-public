@@ -165,30 +165,133 @@ async function collectKeyboardEvidence() {
         }
     });
 
-    const focusableCount = await page.evaluate((focusableSelector) => {
-        return Array.from(document.querySelectorAll(focusableSelector)).filter(
-            (element) => {
-                if (!(element instanceof HTMLElement)) {
-                    return false;
-                }
+    const keyboardInventory = await page.evaluate((focusableSelector) => {
+        const candidates = Array.from(
+            document.querySelectorAll(focusableSelector),
+        ).filter((element) => {
+            if (!(element instanceof HTMLElement)) {
+                return false;
+            }
 
-                const style = window.getComputedStyle(element);
-                const rect = element.getBoundingClientRect();
+            const style = window.getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
 
-                return (
-                    element.tabIndex >= 0 &&
-                    !element.matches(':disabled') &&
-                    style.display !== 'none' &&
-                    style.visibility !== 'hidden' &&
-                    rect.width > 0 &&
-                    rect.height > 0
-                );
-            },
-        ).length;
+            return (
+                element.tabIndex >= 0 &&
+                !element.matches(':disabled') &&
+                style.display !== 'none' &&
+                style.visibility !== 'hidden' &&
+                rect.width > 0 &&
+                rect.height > 0
+            );
+        });
+        const requiredRoles = new Set([
+            'button',
+            'link',
+            'checkbox',
+            'radio',
+            'switch',
+            'tab',
+            'combobox',
+            'menuitem',
+            'menuitemcheckbox',
+            'menuitemradio',
+            'option',
+            'searchbox',
+            'gridcell',
+            'treeitem',
+            'slider',
+            'spinbutton',
+            'textbox',
+        ]);
+        const deriveAccessibleName = (element) => {
+            const labelledBy = element
+                .getAttribute('aria-labelledby')
+                ?.split(/\s+/)
+                .map(
+                    (id) =>
+                        document.getElementById(id)?.textContent?.trim() ?? '',
+                )
+                .filter(Boolean)
+                .join(' ')
+                .trim();
+            const associatedLabel = Array.from(element.labels ?? [])
+                .map((label) => label.textContent?.trim() ?? '')
+                .filter(Boolean)
+                .join(' ')
+                .trim();
+            const descendantAlt = Array.from(
+                element.querySelectorAll('img[alt]'),
+            )
+                .map((image) => image.getAttribute('alt')?.trim() ?? '')
+                .filter(Boolean)
+                .join(' ')
+                .trim();
+            const descendantSvgTitle = Array.from(
+                element.querySelectorAll('svg title'),
+            )
+                .map((title) => title.textContent?.trim() ?? '')
+                .filter(Boolean)
+                .join(' ')
+                .trim();
+            const inputValue =
+                element instanceof HTMLInputElement
+                    ? element.value.trim()
+                    : '';
+
+            return (
+                labelledBy ||
+                element.getAttribute('aria-label')?.trim() ||
+                associatedLabel ||
+                element.innerText?.trim() ||
+                descendantAlt ||
+                descendantSvgTitle ||
+                element.getAttribute('title')?.trim() ||
+                element.getAttribute('placeholder')?.trim() ||
+                inputValue ||
+                element.getAttribute('alt')?.trim() ||
+                ''
+            );
+        };
+        const interactiveCandidates = candidates.filter((element) => {
+            const tag = element.tagName.toLowerCase();
+            const role = element.getAttribute('role')?.toLowerCase() ?? '';
+
+            return (
+                [
+                    'a',
+                    'area',
+                    'button',
+                    'input',
+                    'select',
+                    'textarea',
+                    'iframe',
+                ].includes(tag) || requiredRoles.has(role)
+            );
+        });
+        const accessibleNameIssues = interactiveCandidates
+            .filter((element) => !deriveAccessibleName(element))
+            .map((element) => ({
+                id: element.id,
+                tag: element.tagName.toLowerCase(),
+                role: element.getAttribute('role'),
+                type: element.getAttribute('type'),
+                tabIndex: element.tabIndex,
+            }));
+
+        return {
+            focusable_count: candidates.length,
+            interactive_name_candidates: interactiveCandidates.length,
+            accessible_name_issues: accessibleNameIssues,
+        };
     }, selector);
-
+    const focusableCount = keyboardInventory.focusable_count;
     const targets = [];
-    const issues = [];
+    const issues = keyboardInventory.accessible_name_issues.map((target) => ({
+        step: 0,
+        issue: 'keyboard-interactive-control-has-no-accessible-name',
+        target,
+    }));
     const visited = new Set();
     const maxTabStops = Math.min(focusableCount, 6);
 
@@ -387,6 +490,8 @@ async function collectKeyboardEvidence() {
 
     return {
         focusable_candidates: focusableCount,
+        interactive_name_candidates: keyboardInventory.interactive_name_candidates,
+        accessible_name_issues: keyboardInventory.accessible_name_issues,
         checked_tab_stops: targets.length,
         max_tab_stops: maxTabStops,
         targets,
@@ -766,14 +871,14 @@ void it(
                 keyboard_focus_issue_pages: report.pages.filter(
                     ({ keyboard }) => (keyboard?.issues.length ?? 0) > 0,
                 ).length,
+                keyboard_interactive_name_candidates: report.pages.reduce(
+                    (total, { keyboard }) =>
+                        total + (keyboard?.interactive_name_candidates ?? 0),
+                    0,
+                ),
                 keyboard_accessible_name_issue_targets: report.pages.reduce(
                     (total, { keyboard }) =>
-                        total +
-                        (keyboard?.issues.filter(
-                            ({ issue }) =>
-                                issue ===
-                                'keyboard-focused-interactive-control-has-no-accessible-name',
-                        ).length ?? 0),
+                        total + (keyboard?.accessible_name_issues.length ?? 0),
                     0,
                 ),
                 route_access_guard_failures: routeAccessIssues.length,
@@ -838,6 +943,10 @@ void it(
             assert.equal(report.summary.mounted_pages, 131);
             assert.equal(report.summary.keyboard_smoke_pages, 131);
             assert.equal(report.summary.keyboard_focus_issue_pages, 0);
+            assert.ok(
+                report.summary.keyboard_interactive_name_candidates >=
+                    report.summary.keyboard_smoke_pages,
+            );
             assert.equal(
                 report.summary.keyboard_accessible_name_issue_targets,
                 0,
@@ -861,6 +970,8 @@ void it(
                 'UX131_RENDERED_PAGES=' + report.summary.mounted_pages,
                 'UX131_KEYBOARD_FOCUS_ISSUES=' +
                     report.summary.keyboard_focus_issue_pages,
+                'UX131_KEYBOARD_INTERACTIVE_NAME_CANDIDATES=' +
+                    report.summary.keyboard_interactive_name_candidates,
                 'UX131_KEYBOARD_NAME_ISSUES=' +
                     report.summary.keyboard_accessible_name_issue_targets,
                 'UX131_ROUTE_GUARD_FAILURES=' +
