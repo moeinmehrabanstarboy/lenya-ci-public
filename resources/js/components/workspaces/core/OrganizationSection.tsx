@@ -12,6 +12,7 @@ type Props = {
     title: string;
     description?: string;
     tourTarget?: string;
+    defaultOpen?: boolean;
     children: ReactNode;
 };
 
@@ -19,11 +20,13 @@ export default function OrganizationSection({
     title,
     description,
     tourTarget,
+    defaultOpen = false,
     children,
 }: Props) {
     return (
         <Card
             data-lenya-tour-target={tourTarget}
+            defaultOpen={defaultOpen}
             forceCollapsible
             className="workspace-onboarding-section space-y-5 rounded-xl border bg-card p-4 sm:p-6"
         >

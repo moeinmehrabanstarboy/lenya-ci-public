@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import OrganizationSection from '@/components/workspaces/core/OrganizationSection';
+import BusinessProfilePicker from '@/components/workspaces/BusinessProfilePicker';
 import WorkspaceOnboardingStepper from '@/components/workspaces/core/WorkspaceOnboardingStepper';
 import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
@@ -83,11 +84,9 @@ type CreatePageProps = {
 };
 
 const steps = [
-    'فضای کاری',
+    'انتخاب کسب‌وکار',
     'هویت سازمان',
-    'راه‌های تماس',
-    'نشانی',
-    'تنظیمات محلی',
+    'اطلاعات تکمیلی',
     'بازبینی',
 ];
 const emptyOrganization: BusinessForm['organization'] = {
@@ -327,11 +326,6 @@ export default function CreateBusinessWorkspace() {
     const moduleLabels = new Map(
         moduleOptions.map((module) => [module.key, module.label]),
     );
-    const familyProfiles = workspaceProfiles.filter(
-        (profile) =>
-            profile.family === selectedFamily &&
-            profile.id !== 'commercial.legacy',
-    );
     const [activeStep, setActiveStep] = useState(0);
     const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
 
@@ -419,13 +413,22 @@ export default function CreateBusinessWorkspace() {
         validation.clearFieldError('organization.contracting_type');
     }
 
-    function selectFamily(familyId: string) {
-        const firstProfile = workspaceProfiles.find(
-            (profile) =>
-                profile.family === familyId &&
-                profile.id !== 'commercial.legacy',
-        );
-        if (firstProfile) selectProfile(firstProfile.id);
+    function clearProfileSelection() {
+        setData({
+            ...data,
+            workspace_profile: '',
+            optional_modules: [],
+            organization: {
+                ...data.organization,
+                business_type: '',
+                industry_type: '',
+                contracting_type: '',
+            },
+        });
+        validation.clearFieldError('workspace_profile');
+        validation.clearFieldError('organization.business_type');
+        validation.clearFieldError('organization.industry_type');
+        validation.clearFieldError('organization.contracting_type');
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -449,13 +452,13 @@ export default function CreateBusinessWorkspace() {
                 'organization.email': 2,
                 'organization.phone': 2,
                 'organization.website': 2,
-                'organization.country_code': 3,
-                'organization.province': 3,
-                'organization.city': 3,
-                'organization.address': 3,
-                'organization.postal_code': 3,
-                'organization.timezone': 4,
-                'organization.currency': 4,
+                'organization.country_code': 2,
+                'organization.province': 2,
+                'organization.city': 2,
+                'organization.address': 2,
+                'organization.postal_code': 2,
+                'organization.timezone': 2,
+                'organization.currency': 2,
             };
             setActiveStep(stepByField[firstInvalid] ?? 0);
             window.requestAnimationFrame(() => {
@@ -497,26 +500,8 @@ export default function CreateBusinessWorkspace() {
                     ].some((key) => first.includes(key))
                 )
                     setActiveStep(1);
-                else if (
-                    ['email', 'phone', 'website'].some((key) =>
-                        first.includes(key),
-                    )
-                )
+                else
                     setActiveStep(2);
-                else if (
-                    [
-                        'province',
-                        'city',
-                        'address',
-                        'postal_code',
-                        'country_code',
-                    ].some((key) => first.includes(key))
-                )
-                    setActiveStep(3);
-                else if (
-                    ['timezone', 'currency'].some((key) => first.includes(key))
-                )
-                    setActiveStep(4);
 
                 window.requestAnimationFrame(() => {
                     document
@@ -538,7 +523,7 @@ export default function CreateBusinessWorkspace() {
             <Head title="ایجاد فضای کسب‌وکار" />
             <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--finance workspace-onboarding-page mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance workspace-onboarding-page mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 overflow-x-clip p-4 sm:p-6 lg:p-8"
             >
                 <header className="workspace-onboarding-hero">
                     <Button
@@ -562,9 +547,8 @@ export default function CreateBusinessWorkspace() {
                         راه‌اندازی فضای کسب‌وکار
                     </h1>
                     <p className="workspace-onboarding-description mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
-                        اطلاعات را در چند مرحله وارد کنید. تا پیش از ثبت نهایی
-                        می‌توانید بین مراحل جابه‌جا شوید و اطلاعات واردشده حفظ
-                        می‌شود.
+                        ابتدا نوع فعالیت را پیدا کنید؛ اطلاعات تکمیلی را می‌توانید در مرحله بعد
+                        وارد کنید و هر زمان لازم بود تغییر دهید.
                     </p>
                 </header>
 
@@ -612,118 +596,61 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 0 && (
                             <OrganizationSection
                                 title="اطلاعات پایه فضای کاری"
-                                description="ابتدا خانواده فعالیت و سپس نوع مجموعه را انتخاب کنید."
+                                defaultOpen
+                                description="با جست‌وجو یا انتخاب دسته، نزدیک‌ترین نوع فعالیت را پیدا کنید."
                             >
-                                <Field
-                                    id="workspace-name"
-                                    label="نام فضای کاری"
-                                    required
-                                    maxLength={150}
-                                    value={data.name}
-                                    onChange={(value) => {
-                                        setData('name', value);
-                                        setLocalErrors((current) => ({
-                                            ...current,
-                                            name: '',
-                                        }));
-                                        validation.clearFieldError('name');
-                                    }}
-                                    onBlur={() =>
-                                        validation.validateField('name')
-                                    }
-                                    error={
-                                        errors.name ??
-                                        validation.errors.name ??
-                                        localErrors.name
-                                    }
-                                    placeholder="نام قابل نمایش فضای کاری"
+                                <BusinessProfilePicker
+                                    families={workspaceFamilies}
+                                    profiles={workspaceProfiles}
+                                    selectedProfileId={data.workspace_profile}
+                                    onSelect={selectProfile}
+                                    onFamilyChange={clearProfileSelection}
                                 />
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="workspace-family">
-                                            خانواده فعالیت *
-                                        </Label>
-                                        <select
-                                            id="workspace-family"
-                                            value={selectedFamily}
-                                            onChange={(event) =>
-                                                selectFamily(event.target.value)
-                                            }
-                                            className="workspace-onboarding-select h-11 w-full rounded-lg border bg-background px-3 text-sm"
-                                        >
-                                            {workspaceFamilies.map((family) => (
-                                                <option
-                                                    key={family.id}
-                                                    value={family.id}
-                                                >
-                                                    {family.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="workspace-profile">
-                                            نوع فعالیت *
-                                        </Label>
-                                        <select
-                                            id="workspace-profile"
-                                            required
-                                            value={data.workspace_profile}
-                                            onChange={(event) =>
-                                                selectProfile(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            onBlur={() =>
-                                                validation.validateField(
-                                                    'workspace_profile',
-                                                )
-                                            }
-                                            aria-invalid={Boolean(
-                                                profileSelectionError ??
-                                                localErrors.workspace_profile,
-                                            )}
-                                            aria-describedby={
-                                                profileSelectionError ||
-                                                localErrors.workspace_profile
-                                                    ? 'workspace-profile-error'
-                                                    : undefined
-                                            }
-                                            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
-                                        >
-                                            <option value="">
-                                                نوع فعالیت را انتخاب کنید
-                                            </option>
-                                            {familyProfiles.map((profile) => (
-                                                <option
-                                                    key={profile.id}
-                                                    value={profile.id}
-                                                >
-                                                    {profile.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <InputError
-                                            id="workspace-profile-error"
-                                            role="alert"
-                                            message={
-                                                profileSelectionError ??
-                                                localErrors.workspace_profile
-                                            }
-                                        />
-                                    </div>
-                                </div>
+                                <InputError
+                                    id="workspace-profile-error"
+                                    role="alert"
+                                    message={
+                                        profileSelectionError ??
+                                        localErrors.workspace_profile
+                                    }
+                                />
+                                {selectedProfile && (
+                                    <Field
+                                        id="workspace-name"
+                                        label="نام فضای کاری"
+                                        required
+                                        maxLength={150}
+                                        value={data.name}
+                                        onChange={(value) => {
+                                            setData('name', value);
+                                            setLocalErrors((current) => ({
+                                                ...current,
+                                                name: '',
+                                            }));
+                                            validation.clearFieldError('name');
+                                        }}
+                                        onBlur={() =>
+                                            validation.validateField('name')
+                                        }
+                                        error={
+                                            errors.name ??
+                                            validation.errors.name ??
+                                            localErrors.name
+                                        }
+                                        placeholder="مثلاً فروشگاه مرکزی"
+                                    />
+                                )}
                                 {selectedProfile && (
                                     <p className="workspace-onboarding-profile-note rounded-lg border border-dashed px-3 py-3 text-sm leading-7 text-muted-foreground">
                                         {selectedProfile.description}
                                     </p>
                                 )}
                                 {selectedPack && (
-                                    <section
+                                    <details
                                         aria-label="پیش‌نمایش بسته صنفی"
                                         className="rounded-xl border bg-card p-4 shadow-sm"
-                                    >
-                                        <header className="flex flex-wrap items-start justify-between gap-3">
+                                     open={!selectedPack.platform_compatible}>
+                                        <summary className="flex flex-wrap items-start justify-between gap-3">
                                             <div className="min-w-0 space-y-1">
                                                 <p className="text-xs font-medium text-muted-foreground">
                                                     بسته صنفی نسخه‌دار
@@ -739,7 +666,7 @@ export default function CreateBusinessWorkspace() {
                                             <span className="shrink-0 rounded-full border px-3 py-1 text-xs font-medium">
                                                 نسخه {selectedPack.version}
                                             </span>
-                                        </header>
+                                        <span className="workspace-profile-details-hint">مشاهده و شخصی‌سازی امکانات</span></summary>
                                         <p className="mt-3 text-sm leading-7 text-muted-foreground">
                                             {selectedPack.description}
                                         </p>
@@ -953,7 +880,7 @@ export default function CreateBusinessWorkspace() {
                                                 وجود ندارد.
                                             </p>
                                         )}
-                                    </section>
+                                    </details>
                                 )}
                             </OrganizationSection>
                         )}
@@ -961,6 +888,7 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 1 && (
                             <OrganizationSection
                                 title="اطلاعات هویتی سازمان"
+                                defaultOpen
                                 description="مشخصات عمومی و حقوقی سازمان را ثبت کنید."
                             >
                                 <FieldRow>
@@ -1159,7 +1087,7 @@ export default function CreateBusinessWorkspace() {
                             </OrganizationSection>
                         )}
 
-                        {activeStep === 3 && (
+                        {activeStep === 2 && (
                             <OrganizationSection
                                 title="نشانی سازمان"
                                 description="نشانی را مطابق اطلاعات رسمی سازمان وارد کنید."
@@ -1309,7 +1237,7 @@ export default function CreateBusinessWorkspace() {
                             </OrganizationSection>
                         )}
 
-                        {activeStep === 4 && (
+                        {activeStep === 2 && (
                             <OrganizationSection
                                 title="تنظیمات محلی"
                                 description="این مقادیر را فقط در صورت اطلاع دقیق وارد کنید؛ هیچ مقدار پیش‌فرضی به فرم تحمیل نشده است."
@@ -1367,9 +1295,10 @@ export default function CreateBusinessWorkspace() {
                             </OrganizationSection>
                         )}
 
-                        {activeStep === 5 && (
+                        {activeStep === 3 && (
                             <OrganizationSection
                                 title="بازبینی نهایی"
+                                defaultOpen
                                 description="پیش از ثبت، خلاصه اطلاعات را بررسی کنید. با انتخاب بازگشت می‌توانید هر بخش را اصلاح کنید."
                             >
                                 <dl className="workspace-onboarding-review grid gap-3 sm:grid-cols-2">
