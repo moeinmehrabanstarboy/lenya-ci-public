@@ -91,7 +91,6 @@ void test('solution form has responsive layout, visible keyboard focus and reduc
     assert.ok(styles.includes('@media (prefers-reduced-motion: reduce)'));
 });
 
-
 void test('Growth dashboard is localized, validates report ranges and exposes a text alternative for trends', () => {
     const dashboard = read('resources/js/pages/admin/growth/dashboard.tsx');
     const localeSource = read('resources/js/lib/locale.ts');
@@ -160,7 +159,9 @@ void test('Growth dashboard is localized, validates report ranges and exposes a 
     assert.ok(dashboard.includes('dir={direction}'));
     assert.ok(dashboard.includes('router.get('));
     assert.ok(dashboard.includes('onError:'));
-    assert.ok(dashboard.includes('toTimestamp - fromTimestamp >= 366 * 86400000'));
+    assert.ok(
+        dashboard.includes('toTimestamp - fromTimestamp >= 366 * 86400000'),
+    );
     assert.ok(dashboard.includes('id="admin-growth-trend-data"'));
     assert.ok(dashboard.includes('formatLocaleDate(point.date, locale)'));
 
@@ -172,12 +173,13 @@ void test('Growth dashboard is localized, validates report ranges and exposes a 
                 localeSource.indexOf('    ' + candidate + ': {', start + 1),
             )
             .filter((index) => index > start);
-        const end = nextLocaleStarts.length > 0
-            ? Math.min(...nextLocaleStarts)
-            : localeSource.indexOf(
-                  '\n};\n\nexport function normalizeLocale',
-                  start,
-              );
+        const end =
+            nextLocaleStarts.length > 0
+                ? Math.min(...nextLocaleStarts)
+                : localeSource.indexOf(
+                      '\n};\n\nexport function normalizeLocale',
+                      start,
+                  );
         const dictionary = localeSource.slice(start, end);
         assert.notEqual(start, -1, language + ' dictionary must exist');
 

@@ -182,25 +182,37 @@ export default function GrowthDashboard({
                                 {translate(locale, 'growth.dashboard.heading')}
                             </h1>
                             <p className="admin-growth-description mt-3 max-w-2xl leading-8">
-                                {translate(locale, 'growth.dashboard.description')}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.description',
+                                )}
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                             <span className="admin-growth-status rounded-full border px-4 py-2 text-sm">
-                                {translate(locale, 'growth.dashboard.liveStatus')}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.liveStatus',
+                                )}
                             </span>
                             <Link
                                 href="/admin/growth/plans"
                                 className="admin-growth-action rounded-full border px-4 py-2 text-sm font-semibold transition"
                             >
-                                {translate(locale, 'growth.dashboard.plansLink')}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.plansLink',
+                                )}
                             </Link>
                         </div>
                     </div>
                 </header>
 
                 <section
-                    aria-label={translate(locale, 'growth.dashboard.filters.title')}
+                    aria-label={translate(
+                        locale,
+                        'growth.dashboard.filters.title',
+                    )}
                     className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5"
                 >
                     <label className="grid min-w-0 gap-2 text-sm">
@@ -210,7 +222,9 @@ export default function GrowthDashboard({
                             type="date"
                             value={from}
                             aria-invalid={Boolean(filterError)}
-                            aria-describedby={filterError ? 'growth-filter-error' : undefined}
+                            aria-describedby={
+                                filterError ? 'growth-filter-error' : undefined
+                            }
                             onChange={(event) => {
                                 setFrom(event.target.value);
                                 setFilterError(null);
@@ -226,7 +240,9 @@ export default function GrowthDashboard({
                             value={to}
                             min={from || undefined}
                             aria-invalid={Boolean(filterError)}
-                            aria-describedby={filterError ? 'growth-filter-error' : undefined}
+                            aria-describedby={
+                                filterError ? 'growth-filter-error' : undefined
+                            }
                             onChange={(event) => {
                                 setTo(event.target.value);
                                 setFilterError(null);
@@ -245,7 +261,10 @@ export default function GrowthDashboard({
                             className="h-11 min-w-0 rounded-lg border bg-background px-3"
                         >
                             <option value="">
-                                {translate(locale, 'growth.dashboard.filters.allIndustries')}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.filters.allIndustries',
+                                )}
                             </option>
                             {industries.map((industry) => (
                                 <option key={industry.id} value={industry.id}>
@@ -265,7 +284,10 @@ export default function GrowthDashboard({
                             className="h-11 min-w-0 rounded-lg border bg-background px-3"
                         >
                             <option value="">
-                                {translate(locale, 'growth.dashboard.filters.allCampaigns')}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.filters.allCampaigns',
+                                )}
                             </option>
                             {campaigns.map((campaign) => (
                                 <option key={campaign.id} value={campaign.id}>
@@ -310,7 +332,10 @@ export default function GrowthDashboard({
                             className="rounded-2xl border bg-card p-5 transition hover:-translate-y-1 hover:shadow-lg"
                         >
                             <p className="text-sm text-muted-foreground">
-                                {translate(locale, 'growth.dashboard.metric.' + label)}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.metric.' + label,
+                                )}
                             </p>
                             <p className="mt-3 text-3xl font-black tabular-nums">
                                 {number(metrics[key], locale)}
@@ -326,11 +351,17 @@ export default function GrowthDashboard({
                     ))}
                     <article className="rounded-2xl border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
-                            {translate(locale, 'growth.dashboard.metric.conversionRate')}
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.conversionRate',
+                            )}
                         </p>
                         <p className="mt-3 text-3xl font-black">
                             {metrics.conversion_rate === null
-                                ? translate(locale, 'growth.dashboard.metric.unavailable')
+                                ? translate(
+                                      locale,
+                                      'growth.dashboard.metric.unavailable',
+                                  )
                                 : metrics.conversion_rate.toLocaleString(
                                       locale === 'fa' ? 'fa-IR' : locale,
                                   ) + '٪'}
@@ -344,18 +375,26 @@ export default function GrowthDashboard({
                             {Object.keys(
                                 metrics.customer_acquisition_cost_by_currency,
                             ).length === 0
-                                ? translate(locale, 'growth.dashboard.metric.unavailable')
+                                ? translate(
+                                      locale,
+                                      'growth.dashboard.metric.unavailable',
+                                  )
                                 : Object.entries(
                                       metrics.customer_acquisition_cost_by_currency,
                                   )
                                       .map(
                                           ([currency, amount]) =>
-                                              number(amount, locale) + ' ' + currency,
+                                              number(amount, locale) +
+                                              ' ' +
+                                              currency,
                                       )
                                       .join(' · ')}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            {translate(locale, 'growth.dashboard.metric.cacNote')}
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.cacNote',
+                            )}
                         </p>
                         {Object.entries(comparison.cac_by_currency).length >
                             0 && (
@@ -365,7 +404,10 @@ export default function GrowthDashboard({
                                         ([currency, value]) =>
                                             currency +
                                             ': ' +
-                                            changeLabel(value.change_percent, locale),
+                                            changeLabel(
+                                                value.change_percent,
+                                                locale,
+                                            ),
                                     )
                                     .join(' · ')}
                             </p>
@@ -379,18 +421,27 @@ export default function GrowthDashboard({
                             {number(metrics.lifetime_value, locale)}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            {translate(locale, 'growth.dashboard.metric.ltvNote')}
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.ltvNote',
+                            )}
                         </p>
                     </article>
                     <article className="rounded-2xl border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
-                            {translate(locale, 'growth.dashboard.metric.retention')}
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.retention',
+                            )}
                         </p>
                         <p className="mt-3 text-xl font-black text-muted-foreground">
                             {number(metrics.retention_rate, locale)}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            {translate(locale, 'growth.dashboard.metric.retentionNote')}
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.retentionNote',
+                            )}
                         </p>
                     </article>
                     <article className="rounded-2xl border bg-card p-5">
@@ -401,29 +452,43 @@ export default function GrowthDashboard({
                             {number(metrics.churn_rate, locale)}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            {translate(locale, 'growth.dashboard.metric.churnNote')}
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.churnNote',
+                            )}
                         </p>
                     </article>
                     <article className="rounded-2xl border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
-                            {translate(locale, 'growth.dashboard.metric.revenue')}
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.revenue',
+                            )}
                         </p>
                         <p className="mt-3 text-xl font-black">
                             {Object.keys(
                                 metrics.revenue_attribution_by_currency,
                             ).length === 0
-                                ? translate(locale, 'growth.dashboard.metric.unavailable')
+                                ? translate(
+                                      locale,
+                                      'growth.dashboard.metric.unavailable',
+                                  )
                                 : Object.entries(
                                       metrics.revenue_attribution_by_currency,
                                   )
                                       .map(
                                           ([currency, amount]) =>
-                                              number(amount, locale) + ' ' + currency,
+                                              number(amount, locale) +
+                                              ' ' +
+                                              currency,
                                       )
                                       .join(' · ')}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            {translate(locale, 'growth.dashboard.metric.currencyNote')}
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.currencyNote',
+                            )}
                         </p>
                         {Object.entries(comparison.revenue_by_currency).length >
                             0 && (
@@ -433,7 +498,10 @@ export default function GrowthDashboard({
                                         ([currency, value]) =>
                                             currency +
                                             ': ' +
-                                            changeLabel(value.change_percent, locale),
+                                            changeLabel(
+                                                value.change_percent,
+                                                locale,
+                                            ),
                                     )
                                     .join(' · ')}
                             </p>
@@ -447,19 +515,45 @@ export default function GrowthDashboard({
                 >
                     <div className="flex flex-wrap items-end justify-between gap-3">
                         <div>
-                            <h2 id="admin-growth-trend-title" className="text-xl font-black">{translate(locale, 'growth.dashboard.trend.title')}</h2>
+                            <h2
+                                id="admin-growth-trend-title"
+                                className="text-xl font-black"
+                            >
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.trend.title',
+                                )}
+                            </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {translate(locale, 'growth.dashboard.trend.description')}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.trend.description',
+                                )}
                             </p>
                         </div>
                         <div className="flex gap-4 text-xs">
-                            <span>● {translate(locale, 'growth.dashboard.trend.visitors')}</span>
-                            <span className="text-emerald-700 dark:text-emerald-300">● {translate(locale, 'growth.dashboard.trend.leads')}</span>
+                            <span>
+                                ●{' '}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.trend.visitors',
+                                )}
+                            </span>
+                            <span className="text-emerald-700 dark:text-emerald-300">
+                                ●{' '}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.trend.leads',
+                                )}
+                            </span>
                         </div>
                     </div>
                     <div
                         role="region"
-                        aria-label={translate(locale, 'growth.dashboard.trend.region')}
+                        aria-label={translate(
+                            locale,
+                            'growth.dashboard.trend.region',
+                        )}
                         aria-labelledby="admin-growth-trend-title"
                         aria-describedby="admin-growth-trend-data"
                         tabIndex={0}
@@ -472,11 +566,17 @@ export default function GrowthDashboard({
                                 title={
                                     formatLocaleDate(point.date, locale) +
                                     ' · ' +
-                                    translate(locale, 'growth.dashboard.trend.visitors') +
+                                    translate(
+                                        locale,
+                                        'growth.dashboard.trend.visitors',
+                                    ) +
                                     ': ' +
                                     number(point.visitors, locale) +
                                     ' · ' +
-                                    translate(locale, 'growth.dashboard.trend.leads') +
+                                    translate(
+                                        locale,
+                                        'growth.dashboard.trend.leads',
+                                    ) +
                                     ': ' +
                                     number(point.leads, locale)
                                 }
@@ -512,7 +612,9 @@ export default function GrowthDashboard({
                         })}
                     </p>
                     <div id="admin-growth-trend-data" className="sr-only">
-                        <h3>{translate(locale, 'growth.dashboard.trend.region')}</h3>
+                        <h3>
+                            {translate(locale, 'growth.dashboard.trend.region')}
+                        </h3>
                         <ul>
                             {trend.map((point) => (
                                 <li key={point.date}>
@@ -520,8 +622,14 @@ export default function GrowthDashboard({
                                         locale,
                                         'growth.dashboard.trend.daySummary',
                                         {
-                                            date: formatLocaleDate(point.date, locale),
-                                            visitors: number(point.visitors, locale),
+                                            date: formatLocaleDate(
+                                                point.date,
+                                                locale,
+                                            ),
+                                            visitors: number(
+                                                point.visitors,
+                                                locale,
+                                            ),
                                             leads: number(point.leads, locale),
                                         },
                                     )}
@@ -532,7 +640,12 @@ export default function GrowthDashboard({
                 </section>
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
-                    <h2 id="admin-growth-industries-title" className="text-xl font-black">{translate(locale, 'growth.dashboard.table.industries')}</h2>
+                    <h2
+                        id="admin-growth-industries-title"
+                        className="text-xl font-black"
+                    >
+                        {translate(locale, 'growth.dashboard.table.industries')}
+                    </h2>
                     <div
                         role="region"
                         aria-labelledby="admin-growth-industries-title"
@@ -540,11 +653,26 @@ export default function GrowthDashboard({
                         className="mt-5 overflow-x-auto"
                     >
                         <table className="w-full min-w-[420px] text-start text-sm">
-                            <caption className="sr-only">{translate(locale, 'growth.dashboard.table.industries')}</caption>
+                            <caption className="sr-only">
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.industries',
+                                )}
+                            </caption>
                             <thead>
                                 <tr className="border-b text-muted-foreground">
-                                    <th scope="col" className="p-3">{translate(locale, 'growth.dashboard.table.industry')}</th>
-                                    <th scope="col" className="p-3">{translate(locale, 'growth.dashboard.table.leads')}</th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.industry',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.leads',
+                                        )}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -567,14 +695,20 @@ export default function GrowthDashboard({
                         </table>
                         {metrics.industry_performance.length === 0 && (
                             <p className="py-8 text-center text-sm text-muted-foreground">
-                                {translate(locale, 'growth.dashboard.table.emptyIndustries')}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.emptyIndustries',
+                                )}
                             </p>
                         )}
                     </div>
                 </section>
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
-                    <h2 id="admin-growth-channels-title" className="text-xl font-black">
+                    <h2
+                        id="admin-growth-channels-title"
+                        className="text-xl font-black"
+                    >
                         {translate(locale, 'growth.dashboard.table.channels')}
                     </h2>
                     <div
@@ -584,11 +718,26 @@ export default function GrowthDashboard({
                         className="mt-5 overflow-x-auto"
                     >
                         <table className="w-full min-w-[420px] text-start text-sm">
-                            <caption className="sr-only">{translate(locale, 'growth.dashboard.table.channels')}</caption>
+                            <caption className="sr-only">
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.channels',
+                                )}
+                            </caption>
                             <thead>
                                 <tr className="border-b text-muted-foreground">
-                                    <th scope="col" className="p-3">{translate(locale, 'growth.dashboard.table.channel')}</th>
-                                    <th scope="col" className="p-3">{translate(locale, 'growth.dashboard.table.leads')}</th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.channel',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.leads',
+                                        )}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -609,7 +758,10 @@ export default function GrowthDashboard({
                         </table>
                         {metrics.channel_performance.length === 0 && (
                             <p className="py-8 text-center text-sm text-muted-foreground">
-                                {translate(locale, 'growth.dashboard.table.emptyChannels')}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.emptyChannels',
+                                )}
                                 است.
                             </p>
                         )}
@@ -617,7 +769,12 @@ export default function GrowthDashboard({
                 </section>
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
-                    <h2 id="admin-growth-campaigns-title" className="text-xl font-black">{translate(locale, 'growth.dashboard.table.campaigns')}</h2>
+                    <h2
+                        id="admin-growth-campaigns-title"
+                        className="text-xl font-black"
+                    >
+                        {translate(locale, 'growth.dashboard.table.campaigns')}
+                    </h2>
                     <div
                         role="region"
                         aria-labelledby="admin-growth-campaigns-title"
@@ -625,14 +782,44 @@ export default function GrowthDashboard({
                         className="mt-5 overflow-x-auto"
                     >
                         <table className="w-full min-w-[640px] text-start text-sm">
-                            <caption className="sr-only">{translate(locale, 'growth.dashboard.table.campaigns')}</caption>
+                            <caption className="sr-only">
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.campaigns',
+                                )}
+                            </caption>
                             <thead>
                                 <tr className="border-b text-muted-foreground">
-                                    <th scope="col" className="p-3">{translate(locale, 'growth.dashboard.table.campaign')}</th>
-                                    <th scope="col" className="p-3">{translate(locale, 'growth.dashboard.table.campaignChannel')}</th>
-                                    <th scope="col" className="p-3">{translate(locale, 'growth.dashboard.table.views')}</th>
-                                    <th scope="col" className="p-3">{translate(locale, 'growth.dashboard.table.leads')}</th>
-                                    <th scope="col" className="p-3">{translate(locale, 'growth.dashboard.table.customers')}</th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.campaign',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.campaignChannel',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.views',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.leads',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.customers',
+                                        )}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -649,13 +836,22 @@ export default function GrowthDashboard({
                                                 {campaign.channel}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {number(campaign.page_views_count, locale)}
+                                                {number(
+                                                    campaign.page_views_count,
+                                                    locale,
+                                                )}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {number(campaign.leads_count, locale)}
+                                                {number(
+                                                    campaign.leads_count,
+                                                    locale,
+                                                )}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {number(campaign.paid_conversions_count, locale)}
+                                                {number(
+                                                    campaign.paid_conversions_count,
+                                                    locale,
+                                                )}
                                             </td>
                                         </tr>
                                     ),
@@ -664,7 +860,10 @@ export default function GrowthDashboard({
                         </table>
                         {metrics.campaign_performance.length === 0 && (
                             <p className="py-8 text-center text-sm text-muted-foreground">
-                                {translate(locale, 'growth.dashboard.table.emptyCampaigns')}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.emptyCampaigns',
+                                )}
                             </p>
                         )}
                     </div>
