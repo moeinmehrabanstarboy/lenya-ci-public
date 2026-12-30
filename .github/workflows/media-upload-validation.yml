@@ -1,3 +1,4 @@
+# Feature-only CI gate for private multi-file media upload and related attachment flows.
 name: media-upload-validation
 
 on:
