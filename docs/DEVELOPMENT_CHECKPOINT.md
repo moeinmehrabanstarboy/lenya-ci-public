@@ -13010,3 +13010,14 @@ NaN
   - Development frontend format `52830957328`: **queued**.
 - The Settings browser result is now confirmed on the merge commit; full PHP/MySQL, security and formatting outcomes are not yet claimed.
 - Current development after checkpoint refresh: `65af258d8d1e3f867f5238c8c5764362e406c083`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+### Settings merge — latest post-merge CI results (2026-12-30)
+
+- Security audit on final merge commit `ba5d082e0b8ce228d7f2c8d59c60eaebcfbea41a`, run `52830956693`: **success**.
+- Settings RTL/responsive/accessibility Playwright on the final merge commit, run `52830956580`: **success**.
+- Operations MySQL run `52830956577`: still in progress at this refresh; no full-suite result is claimed.
+- Full SQLite/PHPUnit run `52830957237`: still queued at this refresh; no full-suite result is claimed.
+- Development frontend format workflow `52830957328`: workflow marked failed because it refused to push after detecting that development had advanced from the expected merge SHA `ba5d082e0b8ce228d7f2c8d59c60eaebcfbea41a` to `efdfe4fd7b8dc18bbc15f62f236ff71cfcc8bf7e` during the job. The log confirms `vp fmt` and `vp fmt --check` both completed successfully (“All matched files use the correct format”); the runner then refused its automatic formatting commit to avoid a non-fast-forward push. Its 10-file formatting commit remained inside the runner and was not pushed.
+- The exact formatting deltas still need to be applied/rechecked on the current development head by a fresh safe formatter run. This does not undo PR #197 or change the successful Settings browser/security results.
+- Development after this checkpoint refresh: `efdfe4fd7b8dc18bbc15f62f236ff71cfcc8bf7e`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
