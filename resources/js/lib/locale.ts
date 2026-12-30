@@ -2432,12 +2432,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.title': 'تحلیل استفاده از محصول',
         'privacy.analytics.description':
             'رویدادهایی مانند مشاهده ماژول‌ها و استفاده از قابلیت‌ها به‌صورت خودکار ثبت می‌شوند. متن گفتگوها، ورودی‌های آزاد، رمزها و محتوای شخصی وارد این تحلیل نمی‌شوند.',
-        'privacy.analytics.enabled': 'جمع‌آوری خودکار داده‌های استفاده فعال است',
-        'privacy.analytics.disabled': 'ثبت خودکار داده‌های استفاده برای حساب‌های فعال انجام می‌شود.',
+        'privacy.analytics.enabled':
+            'جمع‌آوری خودکار داده‌های استفاده فعال است',
+        'privacy.analytics.disabled':
+            'ثبت خودکار داده‌های استفاده برای حساب‌های فعال انجام می‌شود.',
         'privacy.action.saving': 'در حال ذخیره…',
         'privacy.action.disable': 'غیرفعال‌سازی و حذف سوابق تحلیلی',
         'privacy.action.enable': 'موافقت و فعال‌سازی تحلیل استفاده',
-        'privacy.action.savedEnabled': 'ثبت خودکار رویدادهای ساختاریافته استفاده فعال است.',
+        'privacy.action.savedEnabled':
+            'ثبت خودکار رویدادهای ساختاریافته استفاده فعال است.',
         'privacy.action.savedDisabled':
             'ثبت خودکار فقط داده‌های ساختاریافته و مجاز را برای حساب‌های فعال ثبت می‌کند.',
         'privacy.action.failed':
@@ -3330,7 +3333,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.featureKicker': 'پذیرش قابلیت‌ها',
         'adminIntelligence.customer.featureAdoption':
             'استفاده از قابلیت‌ها در این حساب',
-        'adminIntelligence.customer.analyticsDisabled': 'ثبت خودکار فعالیت فعال است',
+        'adminIntelligence.customer.analyticsDisabled':
+            'ثبت خودکار فعالیت فعال است',
         'adminIntelligence.customer.consentRequired':
             'رویدادهای ساختاریافته استفاده از محصول برای حساب‌های فعال به‌صورت خودکار ثبت می‌شوند؛ محتوای شخصی و متن آزاد جمع‌آوری نمی‌شود.',
         'adminIntelligence.customer.featuresWithEvents': 'قابلیت دارای رویداد',
@@ -6631,7 +6635,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.description':
             'Events such as module views and feature use are collected automatically. Conversations, free-form input, passwords, and personal content are not included.',
         'privacy.analytics.enabled': 'Automatic usage collection is active',
-        'privacy.analytics.disabled': 'Automatic usage collection runs for enabled accounts.',
+        'privacy.analytics.disabled':
+            'Automatic usage collection runs for enabled accounts.',
         'privacy.action.saving': 'Saving…',
         'privacy.action.disable': 'Disable and delete analytics history',
         'privacy.action.enable': 'Agree and enable usage analytics',
@@ -7567,7 +7572,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.featureKicker': 'FEATURE ADOPTION',
         'adminIntelligence.customer.featureAdoption':
             'Feature usage for this account',
-        'adminIntelligence.customer.analyticsDisabled': 'Automatic activity tracking is active',
+        'adminIntelligence.customer.analyticsDisabled':
+            'Automatic activity tracking is active',
         'adminIntelligence.customer.consentRequired':
             'Structured product-usage events are collected automatically for active accounts; personal content and free-form text are not collected.',
         'adminIntelligence.customer.featuresWithEvents': 'Features with events',
@@ -14828,8 +14834,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.title': 'Analyse de l’utilisation du produit',
         'privacy.analytics.description':
             'Les événements tels que la consultation des modules et l’utilisation des fonctionnalités sont collectés automatiquement. Les conversations, les saisies libres, les mots de passe et le contenu personnel ne sont pas inclus.',
-        'privacy.analytics.enabled': 'La collecte automatique des usages est active',
-        'privacy.analytics.disabled': 'La collecte automatique des usages est active pour les comptes actifs.',
+        'privacy.analytics.enabled':
+            'La collecte automatique des usages est active',
+        'privacy.analytics.disabled':
+            'La collecte automatique des usages est active pour les comptes actifs.',
         'privacy.action.saving': 'Enregistrement…',
         'privacy.action.disable':
             'Désactiver et supprimer l’historique analytique',
@@ -15820,7 +15828,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'ADOPTION DES FONCTIONNALITÉS',
         'adminIntelligence.customer.featureAdoption':
             'Utilisation des fonctionnalités pour ce compte',
-        'adminIntelligence.customer.analyticsDisabled': 'Le suivi automatique de l’activité est actif',
+        'adminIntelligence.customer.analyticsDisabled':
+            'Le suivi automatique de l’activité est actif',
         'adminIntelligence.customer.consentRequired':
             'Les événements structurés d’utilisation sont collectés automatiquement pour les comptes actifs ; aucun contenu personnel ni texte libre n’est collecté.',
         'adminIntelligence.customer.featuresWithEvents':
@@ -19242,8 +19251,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.title': 'Аналитика использования продукта',
         'privacy.analytics.description':
             'Автоматически регистрируются такие события, как просмотр модулей и использование функций. Переписки, произвольный ввод, пароли и личное содержимое не включаются.',
-        'privacy.analytics.enabled': 'Автоматический сбор данных об использовании включён',
-        'privacy.analytics.disabled': 'Для активных аккаунтов данные об использовании собираются автоматически.',
+        'privacy.analytics.enabled':
+            'Автоматический сбор данных об использовании включён',
+        'privacy.analytics.disabled':
+            'Для активных аккаунтов данные об использовании собираются автоматически.',
         'privacy.action.saving': 'Сохранение…',
         'privacy.action.disable': 'Отключить и удалить историю аналитики',
         'privacy.action.enable':
@@ -20194,7 +20205,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.featureKicker': 'ИСПОЛЬЗОВАНИЕ ФУНКЦИЙ',
         'adminIntelligence.customer.featureAdoption':
             'Использование функций этой учётной записью',
-        'adminIntelligence.customer.analyticsDisabled': 'Автоматическое отслеживание активности включено',
+        'adminIntelligence.customer.analyticsDisabled':
+            'Автоматическое отслеживание активности включено',
         'adminIntelligence.customer.consentRequired':
             'Структурированные события использования продукта автоматически регистрируются для активных аккаунтов; личное содержимое и произвольный текст не собираются.',
         'adminIntelligence.customer.featuresWithEvents': 'Функции с событиями',
