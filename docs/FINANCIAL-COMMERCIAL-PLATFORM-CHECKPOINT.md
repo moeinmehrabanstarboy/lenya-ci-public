@@ -5267,3 +5267,13 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - `tests/Feature/Financial/FinancialReportTest.php` contains 14 tests for reversal-aware/currency-separated reports, exact decimal aggregation, legacy base vs unconvertible FX treatment, journal categories, organization-timezone filters, CSV formula-injection defense, branch-scoped cash-flow forecasts and cheque maturity handling.
 - These tests are part of the full SQLite run that passed on the pre-Pint-fix code revision. Exact-current-branch MySQL verification remains pending in job `162965775689`; the full Laravel suite is still running after successful MySQL migrations.
 - Do not invent statutory posting formulas or bulk-rewrite historic FX records. A statutory accounting policy, source-document evidence, migration operator and owner-approved reconciliation procedure are required before those operations can be finalized.
+
+## Final poll for this continuation — 2026-12-30
+
+- Current feature ref before this checkpoint append: `d9ae8a76e1e4c2710131627af2a21dfcbe6fadf3`; current code/test fix remains `dcc0c3abc3856cef1324652b2b24ddfff9cccbb5`.
+- Protected refs verified directly: `main` = `0339f608ea3055254128e7008210a1311838a14d` (unchanged); `development` = `628393ea5d4c49da0f6e5c6e62bedee101c27026`.
+- Fresh feature/development comparison: **1,895 ahead / 2,429 behind**, `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- PR #180 head = `d9ae8a76e1e4c2710131627af2a21dfcbe6fadf3`; state open, unmerged, target `main`. No PR target change, merge, rebase or cherry-pick.
+- MySQL job retry `162965775689` remains in progress in the full Laravel suite; initial MySQL 8.4 migrations passed, migration rollback/reapply is pending. No completed MySQL suite claim.
+- SQLite suite passed on `680e4b0` (2,190 tests / 25,959 assertions / 36 skipped); SQLite purchase-receipt integrity, workflow regression and migration rollback/reapply checks passed. Pint was corrected in `dcc0c3a`; Security Audit `52659887218` passed on that corrected code head. OpenAPI, frontend contracts, Composer-backed build and latest-HEAD test matrix are still unverified.
+- Neither `main` nor `development` was changed. This checkpoint does not grant merge approval or production release authorization.
