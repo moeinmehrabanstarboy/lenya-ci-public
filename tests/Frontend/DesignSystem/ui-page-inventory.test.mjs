@@ -695,8 +695,8 @@ await test('Growth follow-up reminder metadata uses explicit accessible theme ut
     assert.equal(
         reminderClassNames.filter(
             (className) =>
-                className.includes('text-slate-600') &&
-                className.includes('dark:text-neutral-300'),
+                className.includes('growth-reminder-meta') &&
+                className.includes('text-muted-foreground'),
         ).length,
         2,
     );
