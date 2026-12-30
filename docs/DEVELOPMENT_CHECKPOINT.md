@@ -12811,3 +12811,15 @@ NaN
 - Moved its related finance navigation and refresh action into the left action zone; preserved the back destination, page title/description, and `financial-payables-overview` guided-tour anchor.
 - Reduced the page's top spacing to complement the compact shared navbar. No business or accounting behavior changed.
 - CI for the latest feature commit is pending; no pass is claimed for this follow-up yet.
+
+
+## Compact page-context navigation — latest checkpoint (2026-12-30)
+
+- Latest source commit: `91931bcd58401df1cbf534180fed44bbaedb7aff` on `feature/compact-page-context-navigation`.
+- Seven business-finance pages use the shared page-context header: financial balances, fixed assets, financial accounts, financial analytics, financial receivables, financial reports, and financial payables.
+- Static source/contract verification: 20/20 checks passed against the branch files. This is not a substitute for running the Node contract suite or the full CI job.
+- Security Audit passed on source SHA `91931bcd58401df1cbf534180fed44bbaedb7aff` (run `52814484955`).
+- GitHub Tests workflow for the same SHA (run `52814484915`) was still pending with no runner job started at the last check. The full Node/frontend test suite is therefore not yet confirmed.
+- Local tests and visual acceptance on WAMP were not available in this environment. Remaining non-finance page headers have not yet been migrated.
+- Current observed `development` HEAD: `e98f0fe5c97c42ba8c8deb18fa56944110db9636`. The feature intentionally remains based on the verified development SHA from branch creation and has not been synchronized.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR, merge, or changes to either protected branch were made.
