@@ -80,6 +80,26 @@ jobs:
             tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
           )
 
+          # Only fast-forward past the checkpoint-only commits that may land
+          # while this CI job is preparing the formatter. Never absorb code work.
+          git fetch origin "$GITHUB_REF"
+          remote_sha="$(git rev-parse FETCH_HEAD)"
+          if [[ "$remote_sha" != "$GITHUB_SHA" ]]; then
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" "$remote_sha"; then
+              echo "Remote feature branch is not a descendant of this checkout." >&2
+              exit 1
+            fi
+
+            changed_paths="$(git diff --name-only "$GITHUB_SHA" "$remote_sha")"
+            if [[ "$changed_paths" != "docs/DEVELOPMENT_CHECKPOINT.md" ]]; then
+              echo "Feature branch contains concurrent non-checkpoint changes; refusing to format or push." >&2
+              printf '%s\\n' "$changed_paths"
+              exit 1
+            fi
+
+            git merge --ff-only "$remote_sha"
+          fi
+
           ./node_modules/.bin/vp fmt "${files[@]}"
           ./node_modules/.bin/vp fmt --check "${files[@]}"
 
@@ -90,8 +110,8 @@ jobs:
             git commit -m "style(frontend): format pinned navigation experience"
 
             git fetch origin "$GITHUB_REF"
-            remote_sha="$(git rev-parse FETCH_HEAD)"
-            if [[ "$remote_sha" != "$GITHUB_SHA" ]]; then
+            latest_remote_sha="$(git rev-parse FETCH_HEAD)"
+            if [[ "$latest_remote_sha" != "$remote_sha" ]]; then
               echo "Feature branch advanced during formatting; refusing to push." >&2
               exit 1
             fi
