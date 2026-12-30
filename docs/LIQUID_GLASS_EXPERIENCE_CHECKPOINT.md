@@ -1,0 +1,71 @@
+# Lenya Liquid Glass Experience — Development Checkpoint
+
+- Updated: 2026-12-30
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Working branch: `feature/lenya-liquid-glass-experience`
+- Branch base / latest observed `origin/development` at mission start: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`
+- Latest observed `main` at mission start: `0339f608ea3055254128e7008210a1311838a14d` (not modified).
+- Current branch HEAD: `fb6f699249904da7a96c8817720379d213c9d066`
+- Compare against `development`: 4 commits ahead, 0 behind. The branch was created directly from the exact development SHA above.
+
+## Mission status
+
+- Completed: Stage 1 — shared visual foundations.
+- In progress: Stage 2 — shared interactive primitives.
+- Not started: Stage 3 — application shell refinement; Stage 4 — dashboard; Stage 5 — mobile dock and touch surfaces; Stage 6 — product-wide page coverage; Stage 7 — final validation.
+
+## Delivered in Stage 1
+
+- Added `resources/css/liquid-glass-system.css` with role-specific material tokens for controls, surfaces, panels and floating layers; separate light/dark glass tuning; layered ambient cyan/blue/violet lighting; highlight, reflection, border and shadow tokens; motion timing/easing; responsive blur; reduced-motion support; and a fallback for browsers without backdrop filtering.
+- Loaded the new stylesheet from `resources/css/app.css`.
+- Applied the ambient shell class to the existing shared header-layout shell in `resources/js/components/app-shell.tsx`; no routing, state, permission, tenant or backend behavior changed.
+- Added a contract to `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` for the foundational tokens, theme variants, responsive/reduced-motion behavior and fallback.
+- The base is deliberately additive: semantic product colors and existing feature data remain the source of truth; material utilities are role-specific instead of applying one generic blur to every surface.
+
+## Files changed
+
+- `resources/css/liquid-glass-system.css` (new)
+- `resources/css/app.css`
+- `resources/js/components/app-shell.tsx`
+- `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md` (append-only mission handoff)
+- `docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md` (this file)
+
+## Stage 1 commits
+
+- `36c844cc97b4d9fad434b1b7f4ccb8b670e5f905` — add shared Liquid Glass material foundations.
+- `d5108280c88ed45302e38d8efd4096d04bfeeef5` — load the foundation stylesheet.
+- `5949c03a44c7ff98bf8d7263f7096d6bf6fc9d46` — apply the ambient shell class.
+- `fb6f699249904da7a96c8817720379d213c9d066` — add design-system contract coverage.
+
+## Validation status
+
+- Source files and import wiring were re-fetched from the mission branch and checked for expected tokens/classes.
+- The design-system contract was added but has not yet been executed in a local Node runtime.
+- GitHub Actions for exact branch HEAD `fb6f699249904da7a96c8817720379d213c9d066`: tests run `52861435284` pending; MySQL run `52861435279` queued; security audit run `52861435263` pending at the last poll. No pass is claimed.
+- TypeScript, Oxfmt, frontend contracts, production build and visual/browser checks remain unverified in this GitHub connector session.
+- Do not infer success from queued or pending workflows.
+
+## Files still requiring work
+
+- Shared primitives: `resources/css/app-ui-system.css`, Button/Input/Select/Card/Dialog/Sheet/Dropdown/Tooltip/Toast styles and any minimal component-level semantic hooks needed.
+- Application shell: `resources/css/app-navigation.css`, `resources/css/app-workspace-sidebar.css`, top navigation, page context header, workspace switcher, notification center, command center and mobile dock.
+- Dashboard: dashboard surfaces, statistics, profile, activity calendar, workspace discovery, filters, tables, empty/loading states.
+- Product-wide migration: auth/settings/workspaces/finance/admin/specialized/public pages; inventory before changing page-specific visual rules.
+- Final acceptance: RTL/LTR, light/dark, desktop/tablet/mobile, touch and keyboard behavior, WCAG 2.2 AA, security checks, production build and performance review.
+
+## Architectural decisions
+
+- Keep application behavior, Laravel routes/controllers, server validation, Inertia navigation, permissions, role/tenant boundaries, AI/Flame and real server-provided data untouched.
+- Extend the existing Lenya design system instead of replacing its semantic color tokens.
+- Use distinct material roles: controls are tighter/less blurred; content surfaces use moderate blur; panels and floating surfaces use deeper blur, specular highlights and layered shadow.
+- Prefer CSS layered gradients and semantic data-slot selectors for shared components. Avoid changing business behavior in primitive TSX files unless a stable styling hook is required.
+- Preserve the existing 44px interactive target contract, keyboard focus, reduced motion, RTL and LTR.
+
+## Stop/resume protocol
+
+On every continuation: re-read this file, re-check the branch ref and compare with `development`, inspect current changes/commit list, then continue from the first incomplete stage. Never rewrite a newer branch head or discard user commits. Keep `main` untouched. Do not merge, rebase, cherry-pick or open a PR without explicit authorization.
+
+## Exact next action
+
+Implement Stage 2 in the shared primitive style layer: refine Button press/hover/exit feedback, form controls and validation/focus surfaces, then portal surfaces (Select/Dropdown/Dialog/Sheet/Tooltip/Toast) and Card materials. Add focused regression contracts, commit the completed tranche, and refresh both checkpoint documents with the exact resulting SHA and actual Actions status.
