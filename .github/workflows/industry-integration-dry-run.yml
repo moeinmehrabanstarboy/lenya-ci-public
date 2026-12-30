@@ -55,7 +55,8 @@ jobs:
           FEATURE_SHA="$(git rev-parse origin/feature/lenya-industry-pack-platform)"
           printf 'development=%s\nfeature=%s\n' "$DEV_SHA" "$FEATURE_SHA" | tee /tmp/merge-state.txt
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/174/files?per_page=100" --jq '.[].filename' > /tmp/pr-files.txt
-          grep -vFx '.github/workflows/industry-integration-dry-run.yml' /tmp/pr-files.txt > /tmp/pr-files-1.txt
+          grep -vFx '.github/workflows/industry-integration-dry-run.yml' /tmp/pr-files.txt > /tmp/pr-files-0.txt
+          grep -vFx '.github/workflows/industry-contract-test-format.yml' /tmp/pr-files-0.txt > /tmp/pr-files-1.txt
           grep -vFx 'app/Services/Operations/InventoryTraceabilityService.php' /tmp/pr-files-1.txt > /tmp/pr-files-2.txt
           grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-2.txt > /tmp/pr-files-3.txt
           grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/index.tsx' /tmp/pr-files-3.txt > /tmp/pr-files-4.txt
