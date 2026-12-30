@@ -20,9 +20,15 @@ type Props = {
     scenarios: Record<string, Scenario>;
     sessions: Session[];
     result: DemoResult | null;
+    notice?: string | null;
 };
 
-export default function GrowthDemos({ scenarios, sessions, result }: Props) {
+export default function GrowthDemos({
+    scenarios,
+    sessions,
+    result,
+    notice,
+}: Props) {
     function run(scenario: string) {
         router.post(
             '/admin/growth/demos/' + scenario + '/run',
@@ -66,6 +72,15 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                     تولید می‌شوند. هیچ خرید، سفارش، رزرو، تراکنش یا تغییر واقعی
                     اجرا نمی‌شود.
                 </div>
+                {notice && (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-xl border border-amber-500/25 bg-amber-500/[.05] p-4 text-sm leading-7"
+                    >
+                        {notice}
+                    </div>
+                )}
                 <section
                     className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
                     data-lenya-tour-target="admin-growth-demos-scenarios"
