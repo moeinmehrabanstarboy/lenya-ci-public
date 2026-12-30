@@ -60,3 +60,22 @@ No merge into development or main is performed by this synchronization commit. N
 - No application/runtime behavior changed. Focused Docs browser QA and Security Audit passed on the predecessor; the formatter and full relevant checks must be rerun on this exact commit.
 - Aggregate non-Docs checks also showed existing formatting findings in Payments files. Those files are out of scope and unchanged.
 - Next: verify exact-head focused Docs backend/frontend/browser, formatter, repository tests, MySQL and security checks; merge PR #187 into `development` only after relevant checks pass. `main` remains untouched.
+
+
+## Integrated into development — 2026-12-30
+
+- PR: #187 — Improve non-blocking loading experience for public Docs.
+- Source branch: `feature/docs-nonblocking-loading`; final head: `e08ef5b16576e141e9fd5a084f95122127fe69d0` (branch preserved for audit/recovery).
+- Target: `development`; pre-merge base: `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`.
+- Merge commit: `68abf6b44039b71b506da94ab500e07fc2071fe4` (normal two-parent merge; parent 1 was the pre-merge development HEAD and parent 2 was the feature HEAD).
+- Exact feature-head test results: `DocsPublicAccessTest.php` — 12 passed / 319 assertions; Docs frontend contracts — 9 passed; Docs browser responsive/accessibility suite — 7 passed; Pint — all 3 changed Docs PHP files passed.
+- Focused Docs browser workflow run `52795979623`: success. Dependency vulnerability audit `52795979681`: success. Security job in validation run `52795979602`: success.
+- Repository-wide checks surfaced unrelated baseline problems outside this PR: malformed regular expressions in Dashboard and Financial frontend contract files, and formatting issues in Payment files. No unrelated files were modified to silence those findings.
+- Full SQLite and MySQL suites were still running at the integration point; post-merge development tests are pending/in progress and must be checked independently. No full-suite pass is claimed here.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+
+## Resume / next action
+
+- Verify post-merge development test, MySQL and security workflow results for merge commit `68abf6b44039b71b506da94ab500e07fc2071fe4` (and any later checkpoint-only commit).
+- Keep all follow-up Docs fixes within the Docs workstream; leave existing Dashboard, Financial and Payments baseline findings with their owners unless the project owner assigns them.
+- Do not merge or alter any other branch as part of this work.
