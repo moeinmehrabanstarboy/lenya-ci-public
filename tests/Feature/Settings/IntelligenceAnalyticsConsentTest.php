@@ -227,11 +227,14 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         );
         $this->assertSame(1, count($payload['branch_memberships']));
         $this->assertSame('inactive', $payload['branch_memberships'][0]['status']);
-        $this->assertSame($eventUuid, $payload['usage_analytics']['events'][0]['event_uuid']);
+        $exportedEvent = collect($payload['usage_analytics']['events'])
+            ->firstWhere('event_uuid', $eventUuid);
+
+        $this->assertNotNull($exportedEvent);
         $this->assertTrue($payload['privacy']['analytics_collection_automatic']);
         $this->assertTrue($payload['usage_analytics']['included']);
-        $this->assertArrayNotHasKey('session_fingerprint', $payload['usage_analytics']['events'][0]);
-        $this->assertArrayNotHasKey('properties', $payload['usage_analytics']['events'][0]);
+        $this->assertArrayNotHasKey('session_fingerprint', $exportedEvent);
+        $this->assertArrayNotHasKey('properties', $exportedEvent);
 
         $this->assertStringNotContainsString('other.person@example.test', $encoded);
         $this->assertStringNotContainsString('other-user-secret', $encoded);
