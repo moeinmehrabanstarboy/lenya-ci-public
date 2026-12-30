@@ -159,35 +159,148 @@ class AdvancedFinancialController extends Controller
     }
 
     public function applyCustomerCreditNote(
+        Workspace $workspace,
+        int $receivable,
         int $creditNote,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
         $documents->applyCustomerCreditNote(
+            (int) $workspace->getKey(),
             $creditNote,
+            $receivable,
+            $request->user(),
             $data,
+        );
+
         return back()->with('success', 'اعتبار مشتری با فاکتور دریافتنی تهاتر شد و سند حسابداری ثبت شد.');
+    }
+
     public function reverseCustomerCreditNote(
+        Workspace $workspace,
+        int $receivable,
+        int $creditNote,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
         $documents->reverseCustomerCreditNote(
+            (int) $workspace->getKey(),
+            $receivable,
+            $creditNote,
+            $request->user(),
+            $data,
+        );
+
         return back()->with('success', 'برگشت اعتبار مشتری در دفترکل ثبت شد و مانده دریافتنی بازیابی شد.');
+    }
+
     public function refundCustomerCreditNote(
+        Workspace $workspace,
+        int $receivable,
+        int $creditNote,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['required', 'integer', 'min:1'],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
         $documents->refundCustomerCreditNote(
+            (int) $workspace->getKey(),
+            $receivable,
+            $creditNote,
+            $request->user(),
+            $data,
+        );
+
         return back()->with('success', 'بازپرداخت اعتبار مشتری در حساب صندوق/بانک و دفترکل ثبت شد.');
+    }
+
     public function reverseCustomerCreditNoteRefund(
+        Workspace $workspace,
+        int $receivable,
+        int $creditNote,
         int $refund,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
         $documents->reverseCustomerCreditNoteRefund(
+            (int) $workspace->getKey(),
+            $receivable,
+            $creditNote,
             $refund,
+            $request->user(),
+            $data,
+        );
+
         return back()->with('success', 'برگشت بازپرداخت اعتبار مشتری در دفترکل ثبت شد و مانده اعتبار بازیابی شد.');
+    }
+
     public function reversePurchaseReturnCashRefund(
+        Workspace $workspace,
         int $purchaseOrder,
         int $purchaseReturn,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
         $documents->reversePurchaseReturnCashRefund(
+            (int) $workspace->getKey(),
             $purchaseOrder,
             $purchaseReturn,
+            $request->user(),
+            $data,
+        );
+
         return back()->with('success', 'برگشت بازپرداخت نقدی مرجوعی خرید در دفترکل ثبت شد.');
+    }
+
     public function reverseSupplierCreditNote(
+        Workspace $workspace,
+        int $payable,
+        int $creditNote,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
         $documents->reverseSupplierCreditNote(
+            (int) $workspace->getKey(),
+            $payable,
+            $creditNote,
+            $request->user(),
+            $data,
+        );
+
         return back()->with('success', 'برگشت اعتبار تأمین‌کننده ثبت شد و مانده پرداختنی بازیابی شد.');
+    }
+
     public function bankReconciliation(
         Workspace $workspace,
         Request $request,
