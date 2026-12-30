@@ -416,3 +416,15 @@
 - Comment-only trigger commit 7c0706fb56806c4a87101105f72954853d615bd1 caused UX131 run 52675912497, currently active on the same formatted code; its latest recorded step was Install Chromium. It checks all 131 inventory rows using the updated harness.
 - Tests dispatch 52675757527 remains pending; MySQL 8.4 dispatch 52675761002 is in the full Laravel suite step after migrations succeeded. Their final results and MySQL rollback/reapply are not yet confirmed.
 - NEXT: inspect the new artifact; require 131 keyboard smoke pages and 0 keyboard accessible-name failures, 0 keyboard focus failures, 0 route context issues, 0 Axe violations, and no render/browser/overflow/blocked-request regressions. Confirm full Tests and MySQL results. Screen-reader and real authorization isolation remain manual gates.
+
+
+## Latest native-label exact retest status — 2026-12-30
+
+- UX131 run 52675912497 runs on workflow-only trigger commit 7c0706fb56806c4a87101105f72954853d615bd1 and checks formatted harness code 5d6780922a2bdcf0067f9277e89b248debfe316d. It is currently active in the 131-page mount/Axe/keyboard stage; all setup and Vite start steps succeeded, no failed step reported, and no artifact has been uploaded yet.
+- The new keyboard collector (harness commit e96b16e33c562d91084d686e44a71272dfbad533, formatted by Oxfmt commit 5d6780922a2bdcf0067f9277e89b248debfe316d) resolves native active.labels, aria-labelledby text, descendant image alt text, and asserts non-empty accessible names on interactive controls. Its summary field keyboard_accessible_name_issue_targets must be zero.
+- Exact workflow status:
+  - Tests workflow_dispatch 52675757527 on 5d67809: active. Assistant4 browser job 163020005985 is in browser/Axe validation; Quality job 163020006724 is in full SQLite PHPUnit. No failures reported. Live Qwen/Piper jobs skipped by workflow_dispatch; rely on previous successful push tests 52671553838 for those live smoke scenarios, not a new check on 5d67809.
+  - MySQL 8.4 workflow_dispatch 52675761002 on 5d67809: migrations succeeded; full Laravel suite active; rollback/reapply pending. No failure reported.
+  - Security audit workflow_dispatch 52675765962 on 5d67809: success.
+- Prior keyboard baseline artifact 18208998057: 1,503 Tab stops, all focus-visible; no invisible, hidden, disabled, or unstyled-focus target; 131 keyboard smoke pages and 0 route context issues. The only blank accessibleText was a collector bug for the Login remember-me checkbox with native label “مرا به خاطر بسپار”; new harness must now capture that name and assert no missing accessible name targets.
+- NEXT: inspect exact artifact after UX run completion, confirm native accessible label, zero missing names/focus/route-context/Axe issues, and zero rendering/network regressions. Verify full SQLite and MySQL results and migration rollback/reapply. Manual screen-reader and authenticated behavior checks remain open.
