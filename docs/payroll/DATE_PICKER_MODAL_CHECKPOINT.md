@@ -48,3 +48,10 @@
 - Reduced-motion users skip the close animation and the dialog closes immediately, while normal users retain the existing transition.
 - Focused contract assertions now verify both public and internal defaults and the reduced-motion close path.
 - Actual test/build/browser results remain pending; no pass is claimed.
+
+
+### Payroll page regression coverage (2026-12-30)
+
+- Extended the shared Persian calendar contract to assert that the payroll time-entry page consumes `PersianDateInput` for its required date field and does not override the modal presentation.
+- No page implementation change is necessary; the global shared default handles the reported issue.
+- Test execution remains pending.

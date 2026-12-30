@@ -234,6 +234,9 @@ await test('Persian date and time inputs keep canonical ISO form values', () => 
 await test('shared Persian date fields open a centered, dimmed modal by default', () => {
     const picker = read('resources/js/components/ui/persian-date-picker.tsx');
     const cheques = read('resources/js/pages/workspaces/cheques/index.tsx');
+    const payrollTimeEntries = read(
+        'resources/js/pages/workspaces/payroll/time-entries/index.tsx',
+    );
 
     assert.ok(picker.includes('createPortal('));
     assert.ok(picker.includes('data-slot="persian-date-calendar-overlay"'));
@@ -245,6 +248,12 @@ await test('shared Persian date fields open a centered, dimmed modal by default'
         ),
     );
     assert.ok(picker.includes('onTransitionEnd'));
+    assert.match(
+        payrollTimeEntries,
+        /import \{ PersianDateInput \} from '@\/components\/ui\/persian-date-picker'/,
+    );
+    assert.match(payrollTimeEntries, /<PersianDateInput\s+required\s+type="date"/);
+    assert.doesNotMatch(payrollTimeEntries, /calendarPresentation="popover"/);
     assert.ok(picker.includes("calendarPresentation?: 'popover' | 'modal'"));
     const timeField = picker.slice(
         picker.indexOf('function PersianTimeField('),

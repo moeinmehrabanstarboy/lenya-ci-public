@@ -12815,3 +12815,10 @@ NaN
 - No payroll-specific date-picker override, form payload, ISO conversion, min/max validation, database behavior or route behavior was changed.
 - Validation: source-level edits complete; focused Node contract, formatter, TypeScript, production build and browser acceptance are not yet run in this GitHub-only environment.
 - Next: verify exact-branch Actions after this implementation commit and record actual results; perform WAMP browser acceptance for payroll time entries and another in-card date form.
+
+
+### Payroll time-entry coverage — 2026-12-30
+
+- Added an explicit PersianCalendar contract assertion that `/workspaces/{workspace}/payroll/time-entries` imports and uses the shared `PersianDateInput` directly for its required date field, with no per-page popover override.
+- The shared component's modal default therefore governs the reported card-contained field without payroll-specific modifications.
+- This is a source-contract assertion; CI and local/manual interaction results are tracked separately below.
