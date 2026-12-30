@@ -614,6 +614,16 @@ await test('UX131 typed browser fixtures preserve safe canonical data for all al
         ].props;
     assert.equal(dataImport.rows[0].source_data, '{}');
     assert.equal(dataImport.rows[0].errors, '{}');
+
+    const growthLeads =
+        fixtureDocument.pages[
+            'resources/js/pages/admin/growth/leads/index.tsx'
+        ].props;
+    assert.equal(growthLeads.follow_up_reminders.length, 1);
+    assert.equal(
+        growthLeads.follow_up_reminders[0].follow_up_at,
+        '2026-12-29T12:00:00.000Z',
+    );
 });
 
 await test('UX131 contrast and keyboard-scroll fixes remain in the shared page sources', () => {
