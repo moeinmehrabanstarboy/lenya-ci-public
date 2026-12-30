@@ -973,8 +973,7 @@ export default function DashboardLayoutBuilder({
                             if (!saving) handleDrop(event, item.id);
                         }}
                     >
-                        <>
-                                <button
+                        <button
                                     type="button"
                                     className="dashboard-layout-width-handle"
                                     data-dashboard-layout-control=""
@@ -1078,7 +1077,6 @@ export default function DashboardLayoutBuilder({
                                         <EyeOff aria-hidden="true" className="size-4" />
                                     </button>
                                 ) : null}
-                        </>}
                         {item.content}
                     </div>
                 ))}
