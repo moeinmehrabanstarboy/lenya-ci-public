@@ -12283,3 +12283,17 @@ NaN
 - Files added/updated in this follow-up: `resources/css/lenya-scrollbar.css`, `resources/css/app.css`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`, `docs/design-system/apple-hig/STATUS.md`, `docs/design-system/apple-hig/CHANGELOG.md`, and this checkpoint.
 - Source-only validation and GitHub Actions status must be rechecked after the final docs commit; browser visual verification is still pending.
 - Implementation commits: new stylesheet `d727b4db3d7010f4798e5f5c23bc98a85e3d9d77`; app import `f1d03fdc5630834a69c14f3c44d1e444e9f74099`; design-system regression contract `1ab3967ed818c1c3aec06efcb9bfb0d461f7d513`.
+
+
+## Growth demo GET/POST handling — 2026-12-30
+
+- Branch: `development`.
+- Base HEAD before this fix: `98bc62282851a657c734dea89bfe87ba4d12a34a`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; it was not modified.
+- Root cause: `POST /admin/growth/demos/{scenario}/run` is intentionally state-changing: it creates a demo session, event, and audit log. Opening the same URL in a browser sends GET and previously produced an unhandled 405. The existing React button already submits via Inertia `router.post`.
+- Added a safe GET handler for the same URL. It validates the scenario and feature flag, redirects to the demo index with an explanatory flash notice, and does not execute the sandbox or create persisted records. The original throttled POST route remains the only execution endpoint.
+- The demo index now displays the one-time notice accessibly with `role="status"` and `aria-live="polite"`.
+- Added `tests/Feature/Growth/GrowthDemoHttpMethodTest.php` covering the valid GET redirect, absence of session/event creation, and 404 for an unknown scenario.
+- Files changed: `routes/growth.php`, `app/Http/Controllers/Growth/GrowthDemoController.php`, `resources/js/pages/admin/growth/demos/index.tsx`, `tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, and this checkpoint.
+- Validation: source-level route/controller/UI/test review completed. PHPUnit, frontend tests, TypeScript, build, and browser validation were not executable in this GitHub-only environment; no passing test result is claimed.
+- Next: run `php artisan test tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, then frontend/type/build checks locally or verify exact-head CI. Keep work on `development`; do not modify `main` or merge anything without explicit authorization.
