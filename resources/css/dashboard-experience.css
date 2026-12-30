@@ -1616,6 +1616,57 @@
     gap: 4px;
 }
 
+/* Reveal layout affordances only when a card is intentionally targeted. */
+.dashboard-layout-drag-handle,
+.dashboard-layout-width-handle {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 160ms var(--lenya-easing-standard),
+        visibility 160ms var(--lenya-easing-standard),
+        transform 160ms var(--lenya-easing-standard);
+}
+
+.dashboard-layout-item:focus-within .dashboard-layout-drag-handle,
+.dashboard-layout-item:focus-within .dashboard-layout-width-handle,
+.dashboard-layout-item[data-dashboard-layout-touch-active='true'] .dashboard-layout-drag-handle,
+.dashboard-layout-item[data-dashboard-layout-touch-active='true'] .dashboard-layout-width-handle {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.dashboard-layout-item:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .dashboard-layout-item:hover .dashboard-layout-drag-handle,
+    .dashboard-layout-item:hover .dashboard-layout-width-handle {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .dashboard-layout-item:hover .dashboard-layout-drag-handle {
+        transform: translateY(0);
+    }
+}
+
+.dashboard-layout-item[data-dashboard-layout-touch-active='true'] {
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-layout-drag-handle,
+    .dashboard-layout-width-handle {
+        transition: none;
+    }
+}
+
 .dashboard-layout-editor {
     display: grid;
     min-width: 0;
