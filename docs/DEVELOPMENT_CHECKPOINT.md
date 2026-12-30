@@ -12035,3 +12035,19 @@ NaN
 - Implementation commits: e0055a3e8243678e24d6fcecc65b47b1e55154f7 (performance/network isolation/accessible-name scanner improvements), ee993632c1706322f735383548dce7e6892e807e (contract assertions), plus preceding Growth Leads contrast fix e5748c6f9d7ba9279bb6fdf84c515b78f0816ff0 and regression contract 78354f079dea706e33618ad69adcb98102b93aa5.
 - Detailed report and remaining human checks are in docs/UX_131_PAGE_ACCEPTANCE_CHECKPOINT.md. Manual items remain: actual screen-reader testing, end-to-end keyboard journeys beyond first six Tab stops per page, visual focus-indicator review on representative devices, and authenticated tenant/role/workspace/branch isolation. Automated route-stack checks do not replace these manual checks.
 - NEXT: continue manual assistive-technology and permission-boundary acceptance, or undertake any further UX feature work with its own scoped test evidence. Do not merge PR #182 or any branch without explicit authorization. Main remains untouched.
+
+
+## Full focusable-control accessible-name audit added — exact-head CI pending — 2026-12-30
+
+- Working branch: development. Test-harness implementation commit: 8b903c0b6c1d79cebb4cea4cc8c785cd008d088a. Repository Oxfmt commit: e6b70867d148b38d74e01a991060037eb10350fb. Protected main remains 0339f608ea3055254128e7008210a1311838a14d.
+- Expanded tests/Browser/UX131/ux131.browser.test.mjs so every visible, enabled, keyboard-focusable candidate in each of the 131 pages receives an accessible-name preflight scan in one DOM evaluation, not only the first six Tab stops. The collector resolves aria-labelledby, aria-label, native associated labels, visible text, descendant image alt / SVG title, title, placeholder, input value and alt. The report now records keyboard_interactive_name_candidates and every accessible_name_issues target; strict assertion requires zero missing names.
+- The six-stop-per-page Tab test remains in place for actual keyboard order and :focus-visible behavior; the new DOM name scan extends name coverage without extra per-element keyboard round trips.
+- Added frontend contract assertions in tests/Frontend/DesignSystem/ui-page-inventory.test.mjs for the all-focusable name scan and SVG title fallback. The change is test-only; no application/runtime UI source changed.
+- Commit 8b903c0 contains the implementation and static contract in one commit on development. Formatter workflow 52680495284 then created formatting-only commit e6b7086; its diff is limited to formatting in the same two test files. All code work remains on development.
+- Exact-head retest IDs after this extension:
+  - UX 131 browser push run 52680495249 started on pre-Oxfmt code commit 8b903c0. This test harness is semantically identical to the formatted version e6b7086; inspect its output and, after other runs settle, ensure a UX run is also completed on the formatted commit if needed.
+  - Full Tests workflow_dispatch 52680549068 runs on formatted commit e6b7086.
+  - MySQL 8.4 workflow_dispatch 52680551648 runs on formatted commit e6b7086.
+  - Formatter workflow 52680495284 succeeded. Do not claim new exact-head tests green until each final run concludes and its evidence is checked.
+- The previous full automated baseline remains green on ee993 / 04f032: 131 pages, 768 keyboard stops, zero missing names among those stops, 3,614 desktop Axe passes and 3,540 mobile Axe passes with zero violations; MySQL 8.4 11/11; full SQLite Tests + Assistant4 E2E; Oxfmt and security audit. The new broad name scan extends that baseline rather than changing app behavior.
+- NEXT: inspect run 52680549068 and 52680551648 on e6b7086, then rerun/inspect UX131 on formatted code to prove keyboard_accessible_name_issue_targets=0 across every visible focusable interactive control. Keep main untouched; do not merge PR #182.
